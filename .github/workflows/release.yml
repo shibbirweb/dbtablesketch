@@ -1,0 +1,266 @@
+# Builds the server binaries every release carries (DR-05, docs/plans/08-releases.md, What each
+# channel publishes): the app and the WebAssembly modules once, then the server in release mode
+# with that app embedded for five targets, each on a runner of its own OS and architecture, packed
+# as dbtablesketch-<version>-<target>.tar.gz (.zip for Windows) and smoke-tested there
+# (scripts/release/release-assets.ts, scripts/release/smoke-test-binary.ts).
+#
+# A pull request that changes this workflow or its scripts, and a run by hand, build and
+# smoke-test every target as a dry run that publishes nothing (DR-05.9). A call checks that the
+# tag matches the repository's version before any build (DR-05.3).
+#
+# Follows the gate rules (scripts/ci/workflow-gates.ts): no path filters and no job-level if, so
+# every job always reports; steps run only when the `changes` job's plan says the binaries build.
+# When they do not, every target's job runs its no-op step on ubuntu-latest (D7 in
+# docs/plans/tasks/release-build/README.md).
+name: Release
+
+on:
+  pull_request:
+  # By hand: a dry run of the branch's own version.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: An existing release tag (vX.Y.Z or vX.Y.Z-beta.N); a run by hand is a dry run for now
+        type: string
+        required: false
+        default: ""
+  # Publish beta and Publish stable, after they publish a release.
+  workflow_call:
+    inputs:
+      version:
+        description: The published version (X.Y.Z or X.Y.Z-beta.N); empty when nothing was published
+        type: string
+        required: false
+        default: ""
+      channel:
+        description: The calling channel, beta or stable
+        type: string
+        required: true
+      revision:
+        description: The release commit
+        type: string
+        required: false
+        default: ""
+      dry_run:
+        description: Build and smoke-test every target without publishing
+        type: boolean
+        required: false
+        default: true
+
+permissions: {}
+
+# A call from a publish workflow gets a group of its own per release and is never cancelled.
+concurrency:
+  group: release-${{ inputs.channel && format('release-{0}', inputs.version) || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !inputs.channel }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    name: release changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      should_build: ${{ steps.plan.outputs.should_build }}
+      is_dry_run: ${{ steps.plan.outputs.is_dry_run }}
+      version: ${{ steps.plan.outputs.version }}
+      channel: ${{ steps.plan.outputs.channel }}
+      revision: ${{ steps.plan.outputs.revision }}
+      release_tag: ${{ steps.plan.outputs.release_tag }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.revision }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - id: areas
+        run: bun scripts/ci/changes.ts
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      - id: plan
+        name: Decide whether the binaries build, and whether they publish
+        run: bun scripts/release/release-assets.ts plan
+        env:
+          CALLED_CHANNEL: ${{ inputs.channel }}
+          CALLED_VERSION: ${{ inputs.version }}
+          CALLED_REVISION: ${{ inputs.revision }}
+          CALLED_DRY_RUN: ${{ inputs.dry_run }}
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_FILES_CHANGED: ${{ steps.areas.outputs.binaryRelease }}
+          COMMIT_SHA: ${{ github.sha }}
+      # DR-05.3: stops the run before any build when the tag is not the repository's version.
+      - if: steps.plan.outputs.should_build == 'true'
+        name: Check the tag against the repository's version
+        run: bun scripts/release/release-assets.ts check-tag "v$VERSION"
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+
+  # D2: the app in server mode with its WebAssembly modules, built once, so every binary embeds
+  # the same files.
+  app:
+    name: release app
+    needs: changes
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - if: needs.changes.outputs.should_build != 'true'
+        run: echo "No release and no change to the release build, nothing to build."
+      - if: needs.changes.outputs.should_build == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.changes.outputs.revision }}
+          persist-credentials: false
+      - if: needs.changes.outputs.should_build == 'true'
+        name: Install the pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - if: needs.changes.outputs.should_build == 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: needs.changes.outputs.should_build == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: needs.changes.outputs.should_build == 'true'
+        run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.should_build == 'true'
+        name: Install the pinned wasm-bindgen CLI, sha256 checked (CR-04.1)
+        run: bun scripts/ci/install-wasm-bindgen.ts "$RUNNER_TEMP/wasm-bindgen"
+      - if: needs.changes.outputs.should_build == 'true'
+        name: Build core.wasm and import.wasm for the app
+        working-directory: apps/web
+        run: bun run build:wasm
+      - if: needs.changes.outputs.should_build == 'true'
+        name: Build the app in server mode
+        working-directory: apps/web
+        run: bun run build:server
+        env:
+          PUBLIC_APP_CHANNEL: ${{ needs.changes.outputs.channel }}
+          PUBLIC_APP_COMMIT: ${{ needs.changes.outputs.revision }}
+          PUBLIC_APP_RELEASE_TAG: ${{ needs.changes.outputs.release_tag }}
+      - if: needs.changes.outputs.should_build == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-app
+          path: apps/web/build/
+          retention-days: 1
+          if-no-files-found: error
+
+  # D1, DR-05.1, DR-05.2: each target built natively on its own runner, packed, then unpacked and
+  # smoke-tested on that same runner. The musl targets link statically by default (crt-static),
+  # so no RUSTFLAGS are needed; the smoke test checks it.
+  build:
+    name: release build (${{ matrix.target }})
+    needs: [changes, app]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
+    steps:
+      - if: needs.changes.outputs.should_build != 'true'
+        run: echo "No release and no change to the release build, nothing to build."
+      - if: needs.changes.outputs.should_build == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.changes.outputs.revision }}
+          persist-credentials: false
+      - if: needs.changes.outputs.should_build == 'true'
+        name: Install the pinned toolchain and the target
+        run: |
+          rustup toolchain install
+          rustup target add "$TARGET"
+        env:
+          TARGET: ${{ matrix.target }}
+      - if: needs.changes.outputs.should_build == 'true' && matrix.os == 'linux'
+        name: Install musl-tools for the C code (ring, SQLite)
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes musl-tools
+      - if: needs.changes.outputs.should_build == 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: release-${{ matrix.target }}
+      - if: needs.changes.outputs.should_build == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: needs.changes.outputs.should_build == 'true'
+        run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.should_build == 'true'
+        name: The app from the app job, for the binary to embed
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-app
+          path: apps/web/build
+      - if: needs.changes.outputs.should_build == 'true'
+        name: Build the server in release mode
+        run: cargo build -p dbtablesketch-server --release --locked --target "$TARGET"
+        env:
+          TARGET: ${{ matrix.target }}
+          DBTABLESKETCH_CHANNEL: ${{ needs.changes.outputs.channel }}
+          DBTABLESKETCH_COMMIT: ${{ needs.changes.outputs.revision }}
+          DBTABLESKETCH_RELEASE_TAG: ${{ needs.changes.outputs.release_tag }}
+          # musl-tools' compiler for the C code of the musl targets; other targets ignore these.
+          CC_x86_64_unknown_linux_musl: musl-gcc
+          CC_aarch64_unknown_linux_musl: musl-gcc
+      - if: needs.changes.outputs.should_build == 'true'
+        id: pack
+        name: Pack the archive
+        run: |
+          archive_path=$(bun scripts/release/release-assets.ts pack "$TARGET" "target/$TARGET/release/$BINARY_NAME" "$RUNNER_TEMP/release-archives" --version "$VERSION")
+          echo "Packed $archive_path"
+          echo "archive_path=$archive_path" >> "$GITHUB_OUTPUT"
+        env:
+          TARGET: ${{ matrix.target }}
+          BINARY_NAME: ${{ matrix.binaryName }}
+          VERSION: ${{ needs.changes.outputs.version }}
+      - if: needs.changes.outputs.should_build == 'true'
+        name: Smoke-test the archive on its own OS and architecture
+        run: |
+          static_check=()
+          if [ "$TARGET_OS" = "linux" ]; then
+            static_check=(--static)
+          fi
+          bun scripts/release/smoke-test-binary.ts "$ARCHIVE_PATH" --version "$VERSION" "${static_check[@]}"
+        env:
+          ARCHIVE_PATH: ${{ steps.pack.outputs.archive_path }}
+          VERSION: ${{ needs.changes.outputs.version }}
+          TARGET_OS: ${{ matrix.os }}
+      - if: needs.changes.outputs.should_build == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-archive-${{ matrix.target }}
+          path: ${{ steps.pack.outputs.archive_path }}
+          retention-days: ${{ needs.changes.outputs.is_dry_run == 'true' && 1 || 7 }}
+          if-no-files-found: error
+
+  passed:
+    name: release passed
+    if: always()
+    needs: [changes, app, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun scripts/ci/gate.ts
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}

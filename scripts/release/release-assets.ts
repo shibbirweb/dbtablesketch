@@ -4,13 +4,21 @@
 // repository's version.
 //
 //     bun scripts/release/release-assets.ts targets
+//     bun scripts/release/release-assets.ts plan   # reads the environment below; writes GITHUB_OUTPUT
 //     bun scripts/release/release-assets.ts check-tag <tag>
 //     bun scripts/release/release-assets.ts pack <target> <binary> <out-folder> --version <version>
 //     bun scripts/release/release-assets.ts sums <folder>
 //     bun scripts/release/release-assets.ts manifest <folder> --version <version> --channel <beta|stable> --date <YYYY-MM-DD>
 //
 // `targets` prints the build matrix (`{ "include": [...] }`) and writes it as `matrix` to
-// GITHUB_OUTPUT when that is set. `check-tag` exits 1 when the tag is not `v` plus the root
+// GITHUB_OUTPUT when that is set. `plan` decides for release.yml's `changes` job whether the
+// five builds run and with what: a call from Publish beta or Publish stable (CALLED_CHANNEL set)
+// builds its version, publishing unless it is a dry run, and a call with no version builds
+// nothing; a run by hand and a pull request that changes release.yml or its scripts build the
+// workspace version as a `dev` dry run; anything else builds nothing, and its matrix runs every
+// target's no-op job on ubuntu-latest so no pull request waits for a macOS or Windows runner (D7).
+// It reads CALLED_CHANNEL, CALLED_VERSION, CALLED_REVISION, CALLED_DRY_RUN, EVENT_NAME,
+// RELEASE_FILES_CHANGED and COMMIT_SHA. `check-tag` exits 1 when the tag is not `v` plus the root
 // Cargo.toml's version. `pack` writes `dbtablesketch-<version>-<target>.tar.gz` (`.zip` for
 // Windows) with the binary, LICENSE and README.md at its top and prints its path. `sums` writes
 // SHA256SUMS for every other file in the folder, so the workflow writes the manifest first.
@@ -112,6 +120,87 @@ export function releaseTargetNamed(targetTriple: string): ReleaseTarget {
 export function archiveFileName(version: string, releaseTarget: ReleaseTarget): string {
   releaseChannelOf(version);
   return `dbtablesketch-${version}-${releaseTarget.target}.${releaseTarget.archiveFormat}`;
+}
+
+// The plan
+
+/** What release.yml's build jobs do on this run (DR-05.3, DR-05.9). */
+export type BinaryReleasePlan = {
+  shouldBuild: boolean;
+  isDryRun: boolean;
+  version: string;
+  channel: ReleaseChannel | "dev";
+  revision: string;
+  releaseTag: string;
+};
+
+/** Where release.yml runs from, as its `changes` job sees it. */
+export type BinaryReleaseRunContext = {
+  calledChannel: string;
+  calledVersion: string;
+  calledRevision: string;
+  calledDryRun: string;
+  eventName: string;
+  releaseFilesChanged: boolean;
+  commitSha: string;
+  workspaceVersion: string;
+};
+
+/** Whether the five targets build, and whether a release publishes them (only a call that is not a dry run). */
+export function binaryReleasePlan(context: BinaryReleaseRunContext): BinaryReleasePlan {
+  const nothing: BinaryReleasePlan = {
+    shouldBuild: false,
+    isDryRun: true,
+    version: "",
+    channel: "dev",
+    revision: "",
+    releaseTag: "",
+  };
+  if (context.calledChannel !== "") {
+    if (context.calledVersion === "") {
+      return nothing;
+    }
+    const channel = releaseChannelOf(context.calledVersion);
+    if (channel !== context.calledChannel) {
+      throw new Error(
+        `${context.calledVersion} is a ${channel} version, but the ${context.calledChannel} channel called`,
+      );
+    }
+    return {
+      shouldBuild: true,
+      isDryRun: context.calledDryRun !== "false",
+      version: context.calledVersion,
+      channel,
+      revision: context.calledRevision || context.commitSha,
+      releaseTag: `v${context.calledVersion}`,
+    };
+  }
+  const isDryRunBuild =
+    context.eventName === "workflow_dispatch" ||
+    (context.eventName === "pull_request" && context.releaseFilesChanged);
+  if (!isDryRunBuild) {
+    return nothing;
+  }
+  return {
+    shouldBuild: true,
+    isDryRun: true,
+    version: context.workspaceVersion,
+    channel: "dev",
+    revision: context.commitSha,
+    releaseTag: "",
+  };
+}
+
+/** The runner a target's job takes when nothing builds: every no-op job runs here (D7). */
+export const noBuildRunner = "ubuntu-latest";
+
+/** The build matrix: the five targets on their own runners, or on `ubuntu-latest` when nothing builds (D7). */
+export function buildMatrix(shouldBuild: boolean): { include: ReleaseTarget[] } {
+  return {
+    include: releaseTargets.map((releaseTarget) =>
+      shouldBuild ? releaseTarget : { ...releaseTarget, runner: noBuildRunner },
+    ),
+  };
 }
 
 // The tag
@@ -398,6 +487,14 @@ export function writeReleaseManifest({
 
 // Command line
 
+function writeOutputs(lines: string[]): void {
+  console.log(lines.join("\n"));
+  const outputPath = process.env.GITHUB_OUTPUT;
+  if (outputPath) {
+    appendFileSync(outputPath, `${lines.join("\n")}\n`);
+  }
+}
+
 function requiredOption(value: string | undefined, name: string): string {
   if (value === undefined || value === "") {
     throw new Error(`Give --${name}.`);
@@ -415,6 +512,7 @@ function parseChannel(value: string | undefined): ReleaseChannel {
 const usage = [
   "Usage: bun scripts/release/release-assets.ts",
   "  targets",
+  "  plan",
   "  check-tag <tag>",
   "  pack <target> <binary> <out-folder> --version <version>",
   "  sums <folder>",
@@ -434,12 +532,34 @@ if (import.meta.main) {
   const [command, ...rest] = positionals;
   try {
     if (command === "targets") {
-      const matrix = JSON.stringify({ include: releaseTargets });
+      const matrix = JSON.stringify(buildMatrix(true));
       console.log(matrix);
       const outputPath = process.env.GITHUB_OUTPUT;
       if (outputPath) {
         appendFileSync(outputPath, `matrix=${matrix}\n`);
       }
+    } else if (command === "plan") {
+      const plan = binaryReleasePlan({
+        calledChannel: process.env.CALLED_CHANNEL ?? "",
+        calledVersion: process.env.CALLED_VERSION ?? "",
+        calledRevision: process.env.CALLED_REVISION ?? "",
+        calledDryRun: process.env.CALLED_DRY_RUN ?? "",
+        eventName: process.env.EVENT_NAME ?? "",
+        releaseFilesChanged: process.env.RELEASE_FILES_CHANGED === "true",
+        commitSha: process.env.COMMIT_SHA ?? "",
+        workspaceVersion: workspaceVersion(
+          readFileSync(join(repositoryRoot, "Cargo.toml"), "utf8"),
+        ),
+      });
+      writeOutputs([
+        `should_build=${plan.shouldBuild}`,
+        `is_dry_run=${plan.isDryRun}`,
+        `version=${plan.version}`,
+        `channel=${plan.channel}`,
+        `revision=${plan.revision}`,
+        `release_tag=${plan.releaseTag}`,
+        `matrix=${JSON.stringify(buildMatrix(plan.shouldBuild))}`,
+      ]);
     } else if (command === "check-tag" && rest.length === 1) {
       const repositoryVersion = workspaceVersion(
         readFileSync(join(repositoryRoot, "Cargo.toml"), "utf8"),

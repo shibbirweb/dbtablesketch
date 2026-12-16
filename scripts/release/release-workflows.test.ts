@@ -1,4 +1,4 @@
-// Checks the four release workflows from their YAML: pinned actions, least permissions, the
+// Checks the five release workflows from their YAML: pinned actions, least permissions, the
 // dry run short-circuits and the publish conditions (docs/plans/08-releases.md, Workflows).
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -13,6 +13,8 @@ type Step = {
   env?: Record<string, string>;
 };
 type Job = {
+  "runs-on"?: string;
+  strategy?: { "fail-fast"?: boolean; matrix?: unknown };
   permissions?: Record<string, string>;
   needs?: string | string[];
   outputs?: Record<string, string>;
@@ -32,6 +34,7 @@ const workflowNames = [
   "beta-publish",
   "stable-promote",
   "stable-publish",
+  "release",
 ] as const;
 type WorkflowName = (typeof workflowNames)[number];
 
@@ -104,6 +107,12 @@ describe("release workflows", () => {
       "stable-publish": {
         publish: { contents: "write", "security-events": "read" },
         docker: { contents: "read", packages: "write" },
+        passed: { contents: "read" },
+      },
+      release: {
+        changes: { contents: "read" },
+        app: { contents: "read" },
+        build: { contents: "read" },
         passed: { contents: "read" },
       },
     };
@@ -293,5 +302,81 @@ describe("release workflows", () => {
       const gateSteps = stepsOf(workflow, "passed");
       expect(gateSteps.some((step) => step.run === "bun scripts/ci/gate.ts")).toBe(true);
     }
+  });
+});
+
+describe("the release build", () => {
+  const releaseWorkflow = readWorkflow("release");
+  const buildSteps = stepsOf(releaseWorkflow, "build");
+  const publishingPermissions = ["contents", "packages", "id-token", "attestations"];
+
+  test("DR-05.9 a pull request run publishes nothing", () => {
+    expect(Object.keys(releaseWorkflow.on).sort()).toEqual([
+      "pull_request",
+      "workflow_call",
+      "workflow_dispatch",
+    ]);
+    for (const [jobName, job] of Object.entries(releaseWorkflow.jobs)) {
+      for (const permission of publishingPermissions) {
+        expect(job.permissions?.[permission], `${jobName} ${permission}`).not.toBe("write");
+      }
+      for (const step of job.steps ?? []) {
+        expect(step.uses ?? "", `${jobName} ${step.name ?? step.uses}`).not.toContain(
+          "login-action",
+        );
+        expect(step.run ?? "", `${jobName} ${step.name ?? step.run}`).not.toMatch(
+          /\b(docker login|gh release|gh attestation)\b/,
+        );
+      }
+    }
+    const plan = stepsOf(releaseWorkflow, "changes").find((step) => step.id === "plan");
+    expect(plan?.run).toBe("bun scripts/release/release-assets.ts plan");
+    expect(plan?.env?.RELEASE_FILES_CHANGED).toBe("${{ steps.areas.outputs.binaryRelease }}");
+  });
+
+  test("DR-05.1 every target builds and packs", () => {
+    const build = releaseWorkflow.jobs.build;
+    expect(build?.["runs-on"]).toBe("${{ matrix.runner }}");
+    expect(build?.strategy).toEqual({
+      "fail-fast": false,
+      matrix: "${{ fromJSON(needs.changes.outputs.matrix) }}",
+    });
+    expect(releaseWorkflow.jobs.changes?.outputs?.matrix).toBe("${{ steps.plan.outputs.matrix }}");
+    const cargoBuild = buildSteps.find((step) => step.run?.startsWith("cargo build"));
+    expect(cargoBuild?.run).toBe(
+      'cargo build -p dbtablesketch-server --release --locked --target "$TARGET"',
+    );
+    const appDownload = buildSteps.findIndex((step) => step.uses?.includes("download-artifact"));
+    expect(appDownload).toBeGreaterThan(-1);
+    expect(appDownload).toBeLessThan(buildSteps.indexOf(cargoBuild as Step));
+    const appBuild = stepNamed(releaseWorkflow, "app", "Build the app in server mode");
+    expect(appBuild.run).toBe("bun run build:server");
+    const pack = buildSteps.find((step) => step.id === "pack");
+    expect(pack?.run).toContain("bun scripts/release/release-assets.ts pack");
+  });
+
+  test("DR-05.2 every archive is smoke-tested on its own runner", () => {
+    const packIndex = buildSteps.findIndex((step) => step.id === "pack");
+    const smokeIndex = buildSteps.findIndex((step) =>
+      step.run?.includes("bun scripts/release/smoke-test-binary.ts"),
+    );
+    const uploadIndex = buildSteps.findIndex((step) => step.uses?.includes("upload-artifact"));
+    expect(packIndex).toBeGreaterThan(-1);
+    expect(smokeIndex).toBeGreaterThan(packIndex);
+    expect(uploadIndex).toBeGreaterThan(smokeIndex);
+    expect(buildSteps[smokeIndex]?.run).toContain("--static");
+    expect(buildSteps[smokeIndex]?.env?.TARGET_OS).toBe("${{ matrix.os }}");
+  });
+
+  test("DR-05.3 the tag check runs before the builds", () => {
+    const tagCheck = stepNamed(
+      releaseWorkflow,
+      "changes",
+      "Check the tag against the repository's version",
+    );
+    expect(tagCheck.run).toBe('bun scripts/release/release-assets.ts check-tag "v$VERSION"');
+    expect(releaseWorkflow.jobs.app?.needs).toBe("changes");
+    expect(releaseWorkflow.jobs.build?.needs).toEqual(["changes", "app"]);
+    expect(releaseWorkflow.jobs.passed?.needs).toEqual(["changes", "app", "build"]);
   });
 });

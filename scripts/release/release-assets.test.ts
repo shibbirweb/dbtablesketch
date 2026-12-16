@@ -8,6 +8,9 @@ import {
   type ArchiveRecord,
   archiveCommand,
   archiveFileName,
+  type BinaryReleaseRunContext,
+  binaryReleasePlan,
+  buildMatrix,
   manifestProblems,
   packArchive,
   releaseManifest,
@@ -184,6 +187,69 @@ describe("the tag", () => {
     expect(tagVersionProblem("0.2.0", "0.2.0")).toContain('does not start with "v"');
     expect(tagVersionProblem("v0.2.0-beta.1", "0.2.0")).toContain("differs");
     expect(tagVersionProblem("v0.2.0-rc.1", "0.2.0")).toContain("is not a release version");
+  });
+});
+
+describe("the plan", () => {
+  const pullRequest: BinaryReleaseRunContext = {
+    calledChannel: "",
+    calledVersion: "",
+    calledRevision: "",
+    calledDryRun: "",
+    eventName: "pull_request",
+    releaseFilesChanged: false,
+    commitSha: "abc123",
+    workspaceVersion: "0.2.0-beta.1",
+  };
+
+  test("DR-05.9 a pull request that changes the release files builds a dev dry run", () => {
+    expect(binaryReleasePlan({ ...pullRequest, releaseFilesChanged: true })).toEqual({
+      shouldBuild: true,
+      isDryRun: true,
+      version: "0.2.0-beta.1",
+      channel: "dev",
+      revision: "abc123",
+      releaseTag: "",
+    });
+    expect(binaryReleasePlan({ ...pullRequest, eventName: "workflow_dispatch" }).isDryRun).toBe(
+      true,
+    );
+    expect(binaryReleasePlan(pullRequest).shouldBuild).toBe(false);
+    expect(binaryReleasePlan({ ...pullRequest, eventName: "push" }).shouldBuild).toBe(false);
+  });
+
+  test("DR-05.3 a call builds its version with its tag, and publishes only when it is no dry run", () => {
+    const call = {
+      ...pullRequest,
+      eventName: "workflow_run",
+      calledChannel: "beta",
+      calledVersion: "0.3.0-beta.2",
+      calledRevision: "def456",
+      calledDryRun: "false",
+    };
+    expect(binaryReleasePlan(call)).toEqual({
+      shouldBuild: true,
+      isDryRun: false,
+      version: "0.3.0-beta.2",
+      channel: "beta",
+      revision: "def456",
+      releaseTag: "v0.3.0-beta.2",
+    });
+    expect(binaryReleasePlan({ ...call, calledDryRun: "true" }).isDryRun).toBe(true);
+    expect(binaryReleasePlan({ ...call, calledRevision: "" }).revision).toBe("abc123");
+    expect(binaryReleasePlan({ ...call, calledVersion: "" }).shouldBuild).toBe(false);
+    expect(() => binaryReleasePlan({ ...call, calledChannel: "stable" })).toThrow(
+      "is a beta version, but the stable channel called",
+    );
+  });
+
+  test("DR-05.2 every target runs on its own runner when it builds, and on ubuntu-latest when not", () => {
+    expect(buildMatrix(true).include).toEqual([...releaseTargets]);
+    const idle = buildMatrix(false).include;
+    expect(idle.map((entry) => entry.target)).toEqual(
+      releaseTargets.map((releaseTarget) => releaseTarget.target),
+    );
+    expect(new Set(idle.map((entry) => entry.runner))).toEqual(new Set(["ubuntu-latest"]));
   });
 });
 
