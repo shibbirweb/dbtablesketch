@@ -70,7 +70,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-16.
-- [ ] Part 1 Offer rules (SV-08.5)
+- [x] Part 1 Offer rules (SV-08.5), 2026-12-16
 - [ ] Part 2 GitHub release source (SV-08.3, SV-08.7)
 - [ ] Part 3 Check service and API (SV-08.2, SV-08.3, SV-08.7, SV-08.8)
 - [ ] Part 4 Daily check (SV-08.4)
@@ -82,11 +82,12 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D2 (2026-12-16, adviser): the server learns its channel at build time from `DBTABLESKETCH_CHANNEL` (`option_env!`, `dev` when unset), the same value as the app's `PUBLIC_APP_CHANNEL`: the `Dockerfile` passes its `APP_CHANNEL` build argument to the cargo build (docker-image D8), and DR-05's `release.yml` will pass it for the binaries. Reason: pull requests and `develop` build with the repository's version (docker-image D3), so the version alone cannot tell a release build from a development one. `dev` (and `edge`) never ask GitHub (SV-08.5).
 - D3 (2026-12-16, adviser): the server's request is tested in Rust only, through the `ReleaseSource` fake and the fake clock; the page's Playwright tests route the app's own `/api/instance/update-check` answers with `page.route`, since a browser route cannot see the server's outgoing request and no test may reach GitHub. No hidden setting points the server at another URL.
 - D4 (2026-12-16, adviser): the check's state (the last result, its time, the last failure's time) lives in memory in the service, not in the database: a restart forgets it, and the `daily` mode checks again soon after start anyway (SV-08.4). Part 3 may store it if a criterion needs it across restarts and records why.
+- D5 (2026-12-16, part 1): release versions are parsed by hand (`ReleaseVersion: FromStr`, digits only, optional leading `v`), no version crate. GitHub tags are `v<version>` (`scripts/release/release-decisions.ts:29`). A running build whose own version does not parse is treated like a development build: `should_ask_github` is false and `offer_for` answers `DevelopmentBuild`, since it could not compare an answer.
 
 ## Handoff
 
-- Done: the plan (2026-12-16).
-- Left: parts 1 to 5; part 1 next.
-- Decisions: D1 to D4 (adviser).
-- Files: this plan folder.
+- Done: part 1. `features/update_check/` with `build.rs` (`BuildChannel { Stable, Beta, Dev }` with `from_build_value` and `name`, `RunningBuild { version: Option<ReleaseVersion>, channel }`, `running_build()` from `CARGO_PKG_VERSION` and `option_env!("DBTABLESKETCH_CHANNEL")`) and `offer.rs` (`ReleaseVersion` with `Ord`, `Display` without the `v`, `FromStr` erroring `NotAReleaseVersion`; `PublishedRelease { version_tag, is_draft, published_at, notes, url }`; `OfferedRelease { version, published_at, notes, url }`; `UpdateOffer { NewerRelease(OfferedRelease), Latest, DevelopmentBuild }`; `offer_for(&RunningBuild, &[PublishedRelease])`; `should_ask_github(&RunningBuild)`). 13 unit tests, 12 marked `// AC: SV-08.5`. The `Dockerfile`'s cargo build step sets `DBTABLESKETCH_CHANNEL="$APP_CHANNEL"`. Local: fmt, clippy, `cargo test -p dbtablesketch-server`, `crate-licenses.ts` and the Docker script tests pass; `bun run check` fails locally only on the unbuilt WASM modules in this new worktree (no app code changed).
+- Left: parts 2 to 5; part 2 next (the `ReleaseSource` port maps GitHub's JSON into `PublishedRelease`: `tag_name` to `version_tag`, `draft` to `is_draft`, `published_at` parsed as RFC 3339, `body` (null as empty) to `notes`, `html_url` to `url`).
+- Decisions: D5 (part 1).
+- Files: `crates/dbtablesketch-server/src/features/update_check/{mod.rs, build.rs, offer.rs}`, `crates/dbtablesketch-server/src/features/mod.rs`, `Dockerfile`, this README.
 - Open questions: none.

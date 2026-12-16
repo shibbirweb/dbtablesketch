@@ -43,10 +43,11 @@ RUN --mount=type=cache,id=cargo-registry-${TARGETARCH},target=/usr/local/cargo/r
 RUN cd apps/web && PUBLIC_APP_CHANNEL="$APP_CHANNEL" bun run build:server
 
 # SV-02.1: the server in release mode; rust-embed embeds `apps/web/build` as it compiles. The
-# binary is copied out of the cached `target/`, which is not part of the layer.
+# binary is copied out of the cached `target/`, which is not part of the layer. SV-08.5: the
+# server learns its channel from `DBTABLESKETCH_CHANNEL`, so only a release image asks for updates.
 RUN --mount=type=cache,id=cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,id=cargo-target-${TARGETARCH},target=/source/target,sharing=locked \
-    cargo build -p dbtablesketch-server --release --locked \
+    DBTABLESKETCH_CHANNEL="$APP_CHANNEL" cargo build -p dbtablesketch-server --release --locked \
     && cp target/release/dbtablesketch /usr/local/bin/dbtablesketch
 
 # SV-02.3: the data folder, made here since the runtime image has no shell to make it.
