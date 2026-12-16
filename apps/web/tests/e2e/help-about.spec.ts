@@ -11,7 +11,7 @@ const appVersion = (
 ).version;
 
 for (const side of sides) {
-  test(`PG-10.3 Help > About shows the version and channel and links the source code and docs (${side})`, async ({
+  test(`PG-10.3 SV-09.2 Help > About shows the version and channel and links the exact source and the docs (${side})`, async ({
     page,
   }) => {
     await openSample(page, side);

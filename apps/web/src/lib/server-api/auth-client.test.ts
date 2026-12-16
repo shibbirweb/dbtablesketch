@@ -273,11 +273,35 @@ describe("the auth client", () => {
       jsonResponse(200, { sign_up_open: false }),
       jsonResponse(200, { sign_up_open: "yes" }),
     ]);
-    expect(await client.publicInstance()).toEqual({ isSignUpOpen: true });
-    expect(await client.publicInstance()).toEqual({ isSignUpOpen: false });
-    expect(await client.publicInstance()).toEqual({ isSignUpOpen: false });
+    expect(await client.publicInstance()).toMatchObject({ isSignUpOpen: true });
+    expect(await client.publicInstance()).toMatchObject({ isSignUpOpen: false });
+    expect(await client.publicInstance()).toMatchObject({ isSignUpOpen: false });
     expect(requests[0]?.path).toBe("/api/instance/public");
     expect(requests[0]?.init.method).toBe("GET");
+  });
+
+  test("SV-09.3 the public instance gives the server's source link", async () => {
+    const { client } = fakeFetch([
+      jsonResponse(200, { sign_up_open: false, source_url: "https://git.example.com/fork" }),
+      jsonResponse(200, { sign_up_open: false, source_url: "http://git.example.com/fork" }),
+    ]);
+    expect(await client.publicInstance()).toEqual({
+      isSignUpOpen: false,
+      sourceUrl: "https://git.example.com/fork",
+    });
+    expect((await client.publicInstance()).sourceUrl).toBe("http://git.example.com/fork");
+  });
+
+  test("SV-09.3 a source link that is not a web address reads as none", async () => {
+    const { client } = fakeFetch([
+      jsonResponse(200, { sign_up_open: true }),
+      jsonResponse(200, { sign_up_open: true, source_url: 42 }),
+      jsonResponse(200, { sign_up_open: true, source_url: "javascript:alert(1)" }),
+      jsonResponse(200, { sign_up_open: true, source_url: "git.example.com/fork" }),
+    ]);
+    for (let answerNumber = 0; answerNumber < 4; answerNumber += 1) {
+      expect(await client.publicInstance()).toEqual({ isSignUpOpen: true, sourceUrl: null });
+    }
   });
 
   test("Retry-After reads whole seconds only", () => {

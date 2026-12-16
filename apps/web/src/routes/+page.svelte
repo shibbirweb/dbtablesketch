@@ -21,7 +21,7 @@
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
-  import { appChannel, appVersion, isServerMode, sourceCodeUrl } from "#lib/app-info.ts";
+  import { appChannel, appVersion, isServerMode } from "#lib/app-info.ts";
   import AppLogo from "#lib/components/app-logo.svelte";
   import { startCoreWorker } from "#lib/core";
   import {
@@ -68,6 +68,8 @@
     SavingPreferences,
     type NewDiagramPlace,
   } from "#lib/features/diagrams/saving-preferences.svelte.ts";
+  import SourceCodeFooter from "#lib/features/source-code/source-code-footer.svelte";
+  import { useSourceLink } from "#lib/features/source-code/source-link.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { CoreSession } from "#lib/state/core-session.svelte.ts";
   import { hasFileNamed, type OpenedFile } from "#lib/storage/file-storage.ts";
@@ -78,6 +80,7 @@
   const storage = useAppStorage();
   const handOff = useOpenedFileHandOff();
   const pendingImports = usePendingImportHandOff();
+  const sourceLink = useSourceLink();
   const diagramList = provideDiagramListState(storage.diagrams, storage.fileLinks);
 
   let now = $state(new Date());
@@ -395,7 +398,7 @@
     <div class="ml-auto flex items-center gap-2">
       <a
         class="hidden text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:inline"
-        href={sourceCodeUrl}
+        href={sourceLink.url}
         rel="external noopener">{messages.sourceCode}</a
       >
       {#if !isServerMode}
@@ -518,9 +521,16 @@
     </div>
   </main>
 
-  <footer class="border-t px-4 py-3 text-sm text-muted-foreground sm:px-6">
-    {messages.tagline}
-  </footer>
+  {#if isServerMode}
+    <!-- Server mode links the running server's source here too (SV-09.2). -->
+    <SourceCodeFooter class="justify-between border-t px-4 py-3 sm:px-6">
+      <span>{messages.tagline}</span>
+    </SourceCodeFooter>
+  {:else}
+    <footer class="border-t px-4 py-3 text-sm text-muted-foreground sm:px-6">
+      {messages.tagline}
+    </footer>
+  {/if}
 </div>
 
 <FileDropTarget onFile={isServerMode ? openLaunchpadWithFile : openFile} />
