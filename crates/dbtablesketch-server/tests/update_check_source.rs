@@ -285,8 +285,11 @@ async fn a_closed_port_is_unreachable() {
         closed_listener.local_addr().expect("its address")
     );
     drop(closed_listener);
+    // The real timeout: Windows retries a refused connection for about 2 seconds before it fails,
+    // longer than the short timeout the other tests use.
+    let release_source = GithubReleases::new(base_url, user_agent(&running_build()));
 
-    let releases = adapter(base_url).fetch_releases().await;
+    let releases = release_source.fetch_releases().await;
 
     assert_eq!(releases, Err(ReleaseSourceProblem::Unreachable));
 }
