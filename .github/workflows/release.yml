@@ -85,11 +85,11 @@ jobs:
       image_channel: ${{ steps.plan.outputs.image_channel }}
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
-      # The release commit when called. A run by hand for a tag runs this branch's scripts here, which
-      # read the tag's commit and its Cargo.toml with git without checking it out (D14).
+      # The run's own commit, never the release commit or a tag: this job runs the default branch's
+      # scripts, which read the release commit's Cargo.toml with git (every branch and tag is
+      # fetched) without checking it out, and the jobs below build that commit (D14).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.revision }}
           fetch-depth: 0
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0

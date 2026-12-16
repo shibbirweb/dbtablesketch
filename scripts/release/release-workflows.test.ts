@@ -350,8 +350,9 @@ describe("release workflows", () => {
     const changesCheckout = stepsOf(releaseWorkflow, "changes").find((step) =>
       step.uses?.startsWith("actions/checkout@"),
     );
-    // A run by hand's tag is never checked out where the plan runs (D14).
-    expect(changesCheckout?.with?.ref).toBe("${{ inputs.revision }}");
+    // Neither the release commit nor a run by hand's tag is checked out where the plan runs (D14).
+    expect(changesCheckout?.with?.ref).toBeUndefined();
+    expect(changesCheckout?.with?.["fetch-depth"]).toBe(0);
     for (const jobName of ["app", "build", "publish", "verify"]) {
       const checkout = stepsOf(releaseWorkflow, jobName).find((step) =>
         step.uses?.startsWith("actions/checkout@"),
