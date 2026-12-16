@@ -20,13 +20,16 @@ path = "src/main.rs"
 [dependencies]
 argon2 = { version = "=0.6.0", default-features = false, features = ["alloc", "getrandom", "password-hash"] }
 async-trait = "=0.1.92"
-axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "original-uri", "tokio"] }
+axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "original-uri", "query", "tokio"] }
 clap = { version = "=4.6.10", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+# The core reads each stored document (decision D4 of the server-storage plan): without its `import`
+# feature, so the server carries no SQL parser. A path crate of this workspace, so not pinned.
+dbtablesketch-core = { path = "../dbtablesketch-core", default-features = false }
 getrandom = { version = "=0.4.4", default-features = false }
 rpassword = "=7.5.5"
 rust-embed = { version = "=8.14.0", default-features = false }
 serde = { version = "=1.0.230", features = ["derive"] }
-serde_json = "=1.0.157"
+serde_json = { version = "=1.0.157", features = ["raw_value"] }
 sha2 = { version = "=0.11.3", default-features = false }
 sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "sqlite-bundled", "postgres", "migrate", "macros"] }
 thiserror = "=2.0.21"

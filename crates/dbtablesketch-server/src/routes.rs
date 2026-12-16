@@ -16,6 +16,7 @@ use crate::features::auth::current_user::{CurrentUser, send_renewed_session_cook
 use crate::features::auth::guards::{
     SIGN_IN_PAGE_PATH, refuse_cross_origin_requests, require_setup, sign_in_page_location,
 };
+use crate::features::diagrams::routes::diagram_routes;
 use crate::features::health::health_routes;
 use crate::state::AppState;
 
@@ -51,7 +52,10 @@ pub fn app_routes(state: &AppState) -> Router<AppState> {
 /// Every path, the fallback too, goes through the cross-origin check (SV-04.13) and then the
 /// setup guard (SV-03.1).
 pub fn api_routes(state: &AppState) -> Router<AppState> {
-    let routes = Router::new().merge(health_routes()).merge(auth_routes());
+    let routes = Router::new()
+        .merge(health_routes())
+        .merge(auth_routes())
+        .merge(diagram_routes());
     #[cfg(debug_assertions)]
     let routes = routes.route(SLOW_TEST_PATH, get(slow_test_answer));
     routes
