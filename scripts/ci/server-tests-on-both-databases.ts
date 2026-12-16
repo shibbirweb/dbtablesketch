@@ -56,6 +56,7 @@ export const otherTestFiles = [
   "router",
   "settings",
   "test_database",
+  "update_check_source",
 ];
 
 /** A server test in a report: `<file>::<test>` for `tests/<file>.rs`, `lib::<path>` for unit tests. */
