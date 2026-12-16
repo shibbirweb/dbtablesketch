@@ -15,6 +15,10 @@ FROM rust:1.100.1-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea
 ARG TARGETARCH
 # The app channel (`dev`, `beta` or `stable`), shown in the app and deciding the design preview.
 ARG APP_CHANNEL=dev
+# SV-09.1: the commit the image is built from and, for a release image, its release tag
+# (`v<version>`), which give the source link. The build has no `.git` to ask (`.dockerignore`).
+ARG REVISION=unknown
+ARG RELEASE_TAG=
 WORKDIR /source
 
 # Bun from its pinned image rather than an install script.
@@ -40,14 +44,17 @@ RUN --mount=type=cache,id=cargo-registry-${TARGETARCH},target=/usr/local/cargo/r
     && WASM_BINDGEN="$(find /opt/wasm-bindgen -name wasm-bindgen -type f)" bun run build:wasm
 
 # SV-02.1: the app built with PUBLIC_APP_MODE=server (`build:server`) into `apps/web/build`.
-RUN cd apps/web && PUBLIC_APP_CHANNEL="$APP_CHANNEL" bun run build:server
+RUN cd apps/web \
+    && PUBLIC_APP_CHANNEL="$APP_CHANNEL" PUBLIC_APP_COMMIT="$REVISION" PUBLIC_APP_RELEASE_TAG="$RELEASE_TAG" \
+    bun run build:server
 
 # SV-02.1: the server in release mode; rust-embed embeds `apps/web/build` as it compiles. The
 # binary is copied out of the cached `target/`, which is not part of the layer. SV-08.5: the
 # server learns its channel from `DBTABLESKETCH_CHANNEL`, so only a release image asks for updates.
 RUN --mount=type=cache,id=cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,id=cargo-target-${TARGETARCH},target=/source/target,sharing=locked \
-    DBTABLESKETCH_CHANNEL="$APP_CHANNEL" cargo build -p dbtablesketch-server --release --locked \
+    DBTABLESKETCH_CHANNEL="$APP_CHANNEL" DBTABLESKETCH_COMMIT="$REVISION" DBTABLESKETCH_RELEASE_TAG="$RELEASE_TAG" \
+    cargo build -p dbtablesketch-server --release --locked \
     && cp target/release/dbtablesketch /usr/local/bin/dbtablesketch
 
 # SV-02.3: the data folder, made here since the runtime image has no shell to make it.

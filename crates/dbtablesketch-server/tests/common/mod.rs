@@ -186,6 +186,8 @@ pub fn stable_build(version: &str) -> RunningBuild {
     RunningBuild {
         version: Some(version.parse().expect("a release version")),
         channel: BuildChannel::Stable,
+        commit: None,
+        release_tag: None,
     }
 }
 

@@ -67,7 +67,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-17.
-- [ ] Part 1 Link rules (SV-09.1)
+- [x] Part 1 Link rules (SV-09.1), 2026-12-17
 - [ ] Part 2 Server source URL (SV-09.3)
 - [ ] Part 3 Pages and ready (SV-09.2, SV-09.3)
 
@@ -78,8 +78,11 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: the plan.
-- Left: parts 1 to 3; part 1 next.
-- Decisions: D1, D2.
-- Files: this folder.
+- Done: part 1. The rule in both languages with the same cases: `sourceCodeLinkFor` and `repositoryUrl` in `apps/web/src/lib/source-code-link.ts` (6 `SV-09.1` Vitest tests in `source-code-link.test.ts`), and `RunningBuild::source_code_link()` with `REPOSITORY_URL` in `crates/dbtablesketch-server/src/features/update_check/build.rs` (7 `// AC: SV-09.1` tests). `RunningBuild` has `commit: Option<String>` (only a 40-character lowercase hash) and `release_tag: Option<String>` (only when not empty), read by `running_build()` from `DBTABLESKETCH_COMMIT` and `DBTABLESKETCH_RELEASE_TAG`; every other `RunningBuild { .. }` (`tests/common/mod.rs`, `tests/update_check_api.rs`, `source.rs`, `offer.rs`) has `commit: None, release_tag: None`. The app: `vite.config.ts` `buildSourceValues()` defines `__APP_COMMIT__` and `__APP_RELEASE_TAG__` (`PUBLIC_APP_COMMIT`, `PUBLIC_APP_RELEASE_TAG`, else git; `""` without git), declared in `app.d.ts`; `app-info.ts` exports `appCommit`, `appReleaseTag` and `sourceCodeUrl` from the rule, so Help > About and the start page already link the exact source. `Dockerfile`: build-stage `ARG REVISION=unknown` and `ARG RELEASE_TAG=` passed to `build:server` and the cargo step; `docker.yml`'s two release jobs pass `RELEASE_TAG=v<release_version>`, the pull request job passes nothing. The Pages workflow needed no change (`website.yml` checks out with `fetch-depth: 0`, so git gives the commit and tag).
+- Local checks: Rust fmt, clippy and `cargo test -p dbtablesketch-server --locked` passed, then `cargo clean`. App: the new Vitest file and `editor-commands.test.ts` (which imports `app-info.ts`) passed; format and lint passed. This laptop has no `wasm-bindgen` CLI, so the WebAssembly modules were not built: the web typecheck's only two errors and the 159 failing Vitest tests are the missing `wasm-modules`, which CI builds.
+- Left: parts 2 and 3; part 2 next. Part 2 answers `running_build().source_code_link()` as `source_url` unless `DBTABLESKETCH_SOURCE_URL` is set.
+- For DR-05 (`feat/release-build`): the release binaries' build must set `DBTABLESKETCH_COMMIT` (the full commit hash) and `DBTABLESKETCH_RELEASE_TAG` (`v<version>`) on the cargo build, and `PUBLIC_APP_COMMIT` and `PUBLIC_APP_RELEASE_TAG` on `build:server` (or leave the two `PUBLIC_` ones unset with a full-history checkout, so git fills them).
+- Notes: `docker.yml`'s release jobs also run as unpublished dry runs (pull requests that change release files, manual runs), where `RELEASE_TAG` names a tag that may not exist yet; those images are never published. The pull request image's `REVISION` is `github.sha`, the pull request's merge commit.
+- Decisions: D1, D2; none new.
+- Files: `apps/web/src/lib/source-code-link.ts`, `source-code-link.test.ts`, `app-info.ts`, `app.d.ts`, `apps/web/vite.config.ts`, `crates/dbtablesketch-server/src/features/update_check/build.rs`, `offer.rs`, `source.rs`, `tests/common/mod.rs`, `tests/update_check_api.rs`, `Dockerfile`, `.github/workflows/docker.yml`.
 - Open questions: none.

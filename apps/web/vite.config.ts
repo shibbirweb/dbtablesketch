@@ -3,6 +3,7 @@
 // build: `/dbtablesketch/app` on GitHub Pages (PUBLIC_BASE_PATH), empty in server mode. The mode
 // comes from PUBLIC_APP_MODE: `static` when unset, `server` for the build the binary serves
 // (`bun run build:server`, served from `/`).
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -96,6 +97,34 @@ function hasDesignPreview(): boolean {
   return process.env.PUBLIC_DESIGN_PREVIEW !== "false";
 }
 
+/** The output of a git command, or "" when git is missing or this is not a repository. */
+function gitOutput(gitArguments: string[]): string {
+  try {
+    return execFileSync("git", gitArguments, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The commit and release tag the build is made from (SV-09.1, D2 of the source-code-link plan):
+ * PUBLIC_APP_COMMIT and PUBLIC_APP_RELEASE_TAG when set (the image build has no `.git`), else
+ * HEAD's commit and HEAD's `v<version>` tag from git, each "" when unknown.
+ */
+function buildSourceValues(): { commit: string; releaseTag: string } {
+  const commit = process.env.PUBLIC_APP_COMMIT ?? gitOutput(["rev-parse", "HEAD"]);
+  const versionTag = `v${appPackage.version}`;
+  const releaseTag =
+    process.env.PUBLIC_APP_RELEASE_TAG ??
+    (gitOutput(["tag", "--points-at", "HEAD"]).split("\n").includes(versionTag) ? versionTag : "");
+  return { commit, releaseTag };
+}
+
+const sourceValues = buildSourceValues();
+
 export default defineConfig({
   plugins: [
     requireWasmModules(),
@@ -113,6 +142,8 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(appPackage.version),
     __APP_CHANNEL__: JSON.stringify(process.env.PUBLIC_APP_CHANNEL ?? "dev"),
     __APP_MODE__: JSON.stringify(appMode),
+    __APP_COMMIT__: JSON.stringify(sourceValues.commit),
+    __APP_RELEASE_TAG__: JSON.stringify(sourceValues.releaseTag),
     __HAS_DESIGN_PREVIEW__: JSON.stringify(hasDesignPreview()),
   },
   resolve: {
