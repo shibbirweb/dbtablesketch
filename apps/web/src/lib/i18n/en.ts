@@ -1386,6 +1386,25 @@ export const messages = {
     signOutEverywhereDescription:
       "Every session of your account ends, this one too. You sign in again on each device.",
     cancel: "Cancel",
+    deleteAccount: "Delete account",
+    deleteAccountDescription: "Delete your account and every diagram you saved on this server.",
+    deletingAccount: "Deleting account...",
+    adminCannotDeleteAccount: "The instance admin cannot delete their account.",
+    deleteAccountTitle: "Delete your account?",
+    countingDiagrams: "Counting your diagrams...",
+    deleteAccountWarning: (diagramCount: number) => {
+      if (diagramCount === 0) {
+        return "This deletes your account. You have no diagrams. This cannot be undone.";
+      }
+      const diagrams = diagramCount === 1 ? "your diagram" : `your ${diagramCount} diagrams`;
+      return `This deletes your account and ${diagrams}. This cannot be undone.`;
+    },
+    deleteAccountWarningWithoutCount:
+      "This deletes your account and every diagram you saved. This cannot be undone.",
+    deletePasswordLabel: "Password",
+    deleteConfirmationLabel: "Type your email to confirm",
+    deleteConfirmationHint: (email: string) =>
+      `Type ${email} exactly as shown, without regard to case.`,
   },
   /** What ServerStorage says when the server gives no API answer (server mode, SV-06). */
   serverStorage: {
