@@ -215,7 +215,14 @@ describe("docker.yml", () => {
     );
     expect(releaseJobs.map(([jobName]) => jobName)).toEqual(["release", "release-manifest"]);
     for (const [jobName, job] of releaseJobs) {
-      expect(job.permissions, jobName).toEqual({ contents: "read", packages: "write" });
+      // DR-05.5: the manifest job also attests the image it makes.
+      const attestationPermissions: Record<string, string> =
+        jobName === "release-manifest" ? { "id-token": "write", attestations: "write" } : {};
+      expect(job.permissions, jobName).toEqual({
+        contents: "read",
+        packages: "write",
+        ...attestationPermissions,
+      });
       const writingSteps = (job.steps ?? []).filter(
         (step) => registryWrites(jobName, { steps: [step] }).length > 0,
       );
