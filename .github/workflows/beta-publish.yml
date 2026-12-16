@@ -7,7 +7,8 @@
 # alert on develop holds the beta back until a fix passes CI.
 #
 # Run by hand (workflow_dispatch) it is a dry run: it prints the decision and the notes and
-# publishes nothing. Nothing is attached to the release until release.yml (Phase 1b).
+# publishes nothing. Nothing is attached to the release until release.yml (Phase 1b). The docker
+# job then calls docker.yml, which pushes the release's images only when the release was published.
 #
 # workflow_run runs this file from the default branch (develop), never from a pull request.
 # Follows the gate rules (scripts/ci/workflow-gates.ts): no job-level if, a `passed` gate.
@@ -38,6 +39,11 @@ jobs:
     permissions:
       contents: write
       security-events: read
+    # For the docker job: the version it builds (empty when there is nothing to publish) and
+    # whether the release was published, so the images push only then.
+    outputs:
+      docker_version: ${{ steps.decision.outputs.should_act == 'true' && steps.decision.outputs.version || '' }}
+      is_published: ${{ steps.trigger.outputs.is_publish == 'true' && steps.decision.outputs.should_act == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,10 +109,26 @@ jobs:
           VERSION: ${{ steps.decision.outputs.version }}
           TAG_NAME: ${{ steps.decision.outputs.tag_name }}
 
+  # SV-02.2, SV-02.7: the release's Docker images (docker.yml's release jobs). A published
+  # release pushes them; a dry run with a beta to publish builds and checks them only; with
+  # nothing to publish the release jobs do nothing.
+  docker:
+    name: publish beta docker image
+    needs: [publish]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
+    with:
+      version: ${{ needs.publish.outputs.docker_version }}
+      channel: beta
+      revision: ${{ github.event.workflow_run.head_sha || github.sha }}
+      dry_run: ${{ needs.publish.outputs.is_published != 'true' }}
+
   passed:
     name: publish beta passed
     if: always()
-    needs: [publish]
+    needs: [publish, docker]
     runs-on: ubuntu-latest
     permissions:
       contents: read

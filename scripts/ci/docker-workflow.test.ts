@@ -1,5 +1,6 @@
 // The Docker workflow builds and tests the server image on every pull request and push to
-// develop, and only its release job may log in to a registry or push an image (SV-02.1).
+// develop, and only its release jobs may log in to a registry or push an image, and only when a
+// publish workflow calls it for a release that is not a dry run (SV-02.1, SV-02.2, SV-02.7).
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,15 +12,28 @@ type Step = {
   run?: string;
   with?: Record<string, unknown>;
 };
-type Job = { name?: string; permissions?: Record<string, string> | string; steps?: Step[] };
+type Job = {
+  name?: string;
+  needs?: string | string[];
+  "runs-on"?: string;
+  strategy?: { matrix?: { include?: Record<string, string>[] } };
+  permissions?: Record<string, string> | string;
+  steps?: Step[];
+};
+type WorkflowCallInput = { type?: string; required?: boolean; default?: unknown };
 type DockerWorkflow = {
   on: Record<string, unknown>;
   permissions?: Record<string, string> | string;
   jobs: Record<string, Job>;
 };
 
-/** The one job allowed to log in and push (part 5 adds it, for published releases). */
-const releaseJobName = "release";
+/** The only jobs allowed to log in and push: `release` and `release-*`. */
+function isReleaseJob(jobName: string): boolean {
+  return jobName === "release" || jobName.startsWith("release-");
+}
+
+const releaseCondition = "needs.changes.outputs.release == 'true'";
+const publishCondition = "needs.changes.outputs.release_dry_run != 'true'";
 
 const dockerWorkflow = Bun.YAML.parse(
   readFileSync(join(import.meta.dir, "..", "..", ".github", "workflows", "docker.yml"), "utf8"),
@@ -72,9 +86,9 @@ function stepUsing(jobName: string, action: string): Step | undefined {
 }
 
 describe("docker.yml", () => {
-  test("SV-02.1 only the release job logs in to a registry or pushes an image", () => {
+  test("SV-02.1 only the release jobs log in to a registry or push an image", () => {
     const writes = Object.entries(dockerWorkflow.jobs)
-      .filter(([jobName]) => jobName !== releaseJobName)
+      .filter(([jobName]) => !isReleaseJob(jobName))
       .flatMap(([jobName, job]) => registryWrites(jobName, job));
     expect(writes).toEqual([]);
     const workflowPermissions = dockerWorkflow.permissions;
@@ -153,9 +167,114 @@ describe("docker.yml", () => {
     }
   });
 
-  test("job names do not clash with the other workflows' checks", () => {
-    for (const [jobName, job] of Object.entries(dockerWorkflow.jobs)) {
-      expect(job.name, jobName).toBe(`docker ${jobName}`);
+  test("SV-02.1 the release jobs log in and push only for a release that is not a dry run", () => {
+    const releaseJobs = Object.entries(dockerWorkflow.jobs).filter(([jobName]) =>
+      isReleaseJob(jobName),
+    );
+    expect(releaseJobs.map(([jobName]) => jobName)).toEqual(["release", "release-manifest"]);
+    for (const [jobName, job] of releaseJobs) {
+      expect(job.permissions, jobName).toEqual({ contents: "read", packages: "write" });
+      const writingSteps = (job.steps ?? []).filter(
+        (step) => registryWrites(jobName, { steps: [step] }).length > 0,
+      );
+      expect(writingSteps.length, jobName).toBeGreaterThan(0);
+      for (const step of writingSteps) {
+        expect(step.if ?? "", step.name ?? step.uses).toContain(releaseCondition);
+        expect(step.if ?? "", step.name ?? step.uses).toContain(publishCondition);
+      }
     }
+    for (const login of [
+      stepUsing("release", "docker/login-action"),
+      stepUsing("release-manifest", "docker/login-action"),
+    ]) {
+      expect(login?.with).toEqual({
+        registry: "ghcr.io",
+        username: "${{ github.actor }}",
+        password: "${{ secrets.GITHUB_TOKEN }}",
+      });
+    }
+  });
+
+  test("SV-02.1 SV-02.7 the changes job plans the release jobs with the tags script", () => {
+    const runs = stepsOf("changes").map((step) => step.run ?? "");
+    expect(runs).toContain("bun scripts/release/docker-tags.ts plan");
+    const callTrigger = dockerWorkflow.on.workflow_call as {
+      inputs?: Record<string, WorkflowCallInput>;
+    };
+    expect(Object.keys(callTrigger.inputs ?? {}).sort()).toEqual([
+      "channel",
+      "dry_run",
+      "revision",
+      "version",
+    ]);
+    expect(callTrigger.inputs?.dry_run).toMatchObject({ type: "boolean", default: true });
+    expect(Object.keys(dockerWorkflow.on)).toContain("workflow_dispatch");
+  });
+
+  test("SV-02.7 each architecture builds, checks and runs its image on a runner of its own", () => {
+    const release = dockerWorkflow.jobs.release;
+    expect(release?.["runs-on"]).toBe("${{ matrix.runner }}");
+    expect(release?.strategy?.matrix?.include).toEqual([
+      { platform: "linux/amd64", architecture: "amd64", runner: "ubuntu-24.04" },
+      { platform: "linux/arm64", architecture: "arm64", runner: "ubuntu-24.04-arm" },
+    ]);
+    const build = stepsOf("release").find(
+      (step) => step.uses?.startsWith("docker/build-push-action@") && step.with?.load === true,
+    );
+    expect(build?.with).toMatchObject({
+      platforms: "${{ matrix.platform }}",
+      push: false,
+      tags: "dbtablesketch:release",
+    });
+    const buildArguments = String(build?.with?.["build-args"]);
+    for (const buildArgument of [
+      "VERSION=${{ needs.changes.outputs.release_version }}",
+      "REVISION=${{ needs.changes.outputs.release_revision }}",
+      "APP_CHANNEL=${{ needs.changes.outputs.release_channel }}",
+    ]) {
+      expect(buildArguments).toContain(buildArgument);
+    }
+    const runs = stepsOf("release").map((step) => step.run ?? "");
+    expect(
+      runs.some(
+        (run) =>
+          run.startsWith("bun scripts/ci/docker-image-checks.ts dbtablesketch:release --version") &&
+          run.includes("--revision"),
+      ),
+    ).toBe(true);
+    expect(runs).toContain("bun scripts/ci/docker-image-checks.ts dbtablesketch:release --run");
+  });
+
+  test("SV-02.2 SV-02.7 the manifest job tags one list for both architectures with the script's tags", () => {
+    expect(dockerWorkflow.jobs["release-manifest"]?.needs).toEqual(["changes", "release"]);
+    const runs = stepsOf("release-manifest").map((step) => step.run ?? "");
+    const create = runs.find((run) => run.includes("docker buildx imagetools create"));
+    expect(create).toContain("bun scripts/release/docker-tags.ts tags");
+    expect(runs.some((run) => run.includes("linux/amd64 linux/arm64"))).toBe(true);
+  });
+
+  test("the release jobs are no-ops when there is no release and no change to its files", () => {
+    for (const jobName of ["release", "release-manifest"]) {
+      const steps = stepsOf(jobName);
+      const noOps = steps.filter((step) => step.if === "needs.changes.outputs.release != 'true'");
+      expect(noOps, jobName).toHaveLength(1);
+      expect(noOps[0]?.run).toStartWith("echo ");
+      for (const step of steps.filter((step) => step !== noOps[0])) {
+        expect(step.if ?? "", step.name ?? step.uses).toContain(releaseCondition);
+      }
+    }
+  });
+
+  test("job names do not clash with the other workflows' checks", () => {
+    const jobNames = Object.fromEntries(
+      Object.entries(dockerWorkflow.jobs).map(([jobName, job]) => [jobName, job.name]),
+    );
+    expect(jobNames).toEqual({
+      changes: "docker changes",
+      image: "docker image",
+      release: "docker release (${{ matrix.platform }})",
+      "release-manifest": "docker release manifest",
+      passed: "docker passed",
+    });
   });
 });

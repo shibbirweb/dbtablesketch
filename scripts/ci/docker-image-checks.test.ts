@@ -8,6 +8,7 @@ import {
   processUserIds,
   sessionCookieFrom,
   userIdFrom,
+  versionOutputCheck,
 } from "./docker-image-checks";
 
 const expectedBuild = { version: "0.3.0", revision: "065cfdde0123456789abcdef0123456789abcdef" };
@@ -129,6 +130,16 @@ describe("image configuration checks", () => {
         (result) => result.problem !== null,
       ),
     ).toHaveLength(1);
+  });
+});
+
+describe("version output check", () => {
+  test("SV-02.2 `--version` must print dbtablesketch and the image's version", () => {
+    expect(versionOutputCheck("dbtablesketch 0.2.0-beta.3\n", "0.2.0-beta.3").problem).toBeNull();
+    expect(versionOutputCheck("dbtablesketch 0.2.0-beta.2", "0.2.0-beta.3").problem).toBe(
+      'it printed "dbtablesketch 0.2.0-beta.2"',
+    );
+    expect(versionOutputCheck("", "1.4.2").problem).toBe('it printed ""');
   });
 });
 

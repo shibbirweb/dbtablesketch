@@ -4,6 +4,8 @@
 //     bun scripts/ci/docker-image-checks.ts <image> --version <version> --revision <commit>
 //     bun scripts/ci/docker-image-checks.ts <image> --run [--port 8080]
 //
+// The configuration checks also run `<image> --version` and compare it with the version.
+//
 // The run starts the image with a fresh named volume and no other setting, waits for `healthy`,
 // checks the server's user and the database file in the volume, sets up the admin and stores a
 // diagram, then starts a new container on the same volume and finds the session and the diagram
@@ -132,6 +134,16 @@ export function imageConfigChecks(config: ImageConfig, expected: ExpectedBuild):
   }
 
   return results;
+}
+
+/** SV-02.2: `docker run --rm <image> --version` prints `dbtablesketch <version>`. */
+export function versionOutputCheck(output: string, version: string): CheckResult {
+  const expected = `dbtablesketch ${version}`;
+  return check(
+    "SV-02.2",
+    `\`--version\` prints "${expected}"`,
+    output.trim() === expected ? null : `it printed "${output.trim()}"`,
+  );
 }
 
 /** The user ids of the processes `docker top <container> -o pid,uid` lists. */
@@ -442,12 +454,13 @@ if (import.meta.main) {
       console.error("The configuration checks need --version and --revision.");
       process.exit(2);
     }
-    const failures = reportChecks(
-      imageConfigChecks(inspectImage(image), {
+    const failures = reportChecks([
+      ...imageConfigChecks(inspectImage(image), {
         version: values.version,
         revision: values.revision,
       }),
-    );
+      versionOutputCheck(docker(["run", "--rm", image, "--version"]), values.version),
+    ]);
     if (failures > 0) {
       console.log(`${failures} image check(s) failed.`);
       process.exit(1);

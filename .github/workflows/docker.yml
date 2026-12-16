@@ -2,8 +2,15 @@
 # with the app embedded in the release binary.
 #
 # Pull requests and pushes to develop build the linux/amd64 image and test it, and never log in
-# to a registry or push an image (SV-02.1). Only a release job may do that, and
+# to a registry or push an image (SV-02.1). Only the release jobs may do that, and
 # scripts/ci/docker-workflow.test.ts checks it.
+#
+# The release jobs (SV-02.2, SV-02.7) build linux/amd64 and linux/arm64, each on a runner of its
+# own architecture, check and run each image, then join them in one manifest list with every tag
+# scripts/release/docker-tags.ts gives. Publish beta and Publish stable call this workflow after
+# they publish a release (workflow_call; a release the workflow token creates starts no workflow
+# of its own). Only such a call that is not a dry run logs in and pushes. A pull request that
+# changes the release files, and a run by hand, build and check both images as a dry run.
 #
 # Follows the gate rules (scripts/ci/workflow-gates.ts): no path filters and no job-level if,
 # so every job always reports; steps run only when the `changes` job says the image's sources
@@ -14,13 +21,38 @@ on:
   pull_request:
   push:
     branches: [develop]
+  # By hand: always a dry run of the release jobs, on the branch's own version.
+  workflow_dispatch:
+  # Publish beta and Publish stable, after they publish a release.
+  workflow_call:
+    inputs:
+      version:
+        description: The published version (X.Y.Z or X.Y.Z-beta.N); empty when nothing was published
+        type: string
+        required: false
+        default: ""
+      channel:
+        description: The calling channel, beta or stable
+        type: string
+        required: true
+      revision:
+        description: The release commit
+        type: string
+        required: false
+        default: ""
+      dry_run:
+        description: Build and check both images without logging in or pushing
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: read
 
+# A call from a publish workflow gets a group of its own per release and is never cancelled.
 concurrency:
-  group: docker-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: docker-${{ inputs.channel && format('release-{0}', inputs.version) || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !inputs.channel }}
 
 defaults:
   run:
@@ -31,7 +63,13 @@ jobs:
     name: docker changes
     runs-on: ubuntu-latest
     outputs:
-      docker: ${{ steps.areas.outputs.docker }}
+      # A call builds only the release images.
+      docker: ${{ steps.release_plan.outputs.is_called == 'true' && 'false' || steps.areas.outputs.docker }}
+      release: ${{ steps.release_plan.outputs.should_build }}
+      release_dry_run: ${{ steps.release_plan.outputs.is_dry_run }}
+      release_version: ${{ steps.release_plan.outputs.version }}
+      release_channel: ${{ steps.release_plan.outputs.channel }}
+      release_revision: ${{ steps.release_plan.outputs.revision }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,6 +83,17 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      - id: release_plan
+        name: Decide whether the release images build, and whether they publish
+        run: bun scripts/release/docker-tags.ts plan
+        env:
+          CALLED_CHANNEL: ${{ inputs.channel }}
+          CALLED_VERSION: ${{ inputs.version }}
+          CALLED_REVISION: ${{ inputs.revision }}
+          CALLED_DRY_RUN: ${{ inputs.dry_run }}
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_FILES_CHANGED: ${{ steps.areas.outputs.dockerRelease }}
+          COMMIT_SHA: ${{ github.sha }}
 
   # Builds the image, checks its configuration, then runs it: healthy within 30 seconds, as its
   # non-root user, and keeping the admin, the session and a diagram across a new container on
@@ -106,10 +155,205 @@ jobs:
         name: Run the image, restart it on the same volume and check what it kept
         run: bun scripts/ci/docker-image-checks.ts dbtablesketch:check --run
 
+  # SV-02.7: one job per architecture, each on a runner of that architecture. Each builds the
+  # release image, checks it (labels, user, volume, health, `--version` printing the version) and
+  # runs it; only a release that is not a dry run then logs in and pushes it by digest.
+  release:
+    name: docker release (${{ matrix.platform }})
+    needs: changes
+    strategy:
+      matrix:
+        include:
+          - platform: linux/amd64
+            architecture: amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            architecture: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - if: needs.changes.outputs.release != 'true'
+        run: echo "No release and no change to the release images, nothing to build."
+      - if: needs.changes.outputs.release == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.changes.outputs.release_revision }}
+          persist-credentials: false
+      - if: needs.changes.outputs.release == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: needs.changes.outputs.release == 'true'
+        name: Check the release version and print its tags
+        run: |
+          echo "Version $VERSION ($CHANNEL), revision $REVISION, dry run: $DRY_RUN"
+          bun scripts/release/docker-tags.ts tags "$VERSION" --channel "$CHANNEL"
+        env:
+          VERSION: ${{ needs.changes.outputs.release_version }}
+          CHANNEL: ${{ needs.changes.outputs.release_channel }}
+          REVISION: ${{ needs.changes.outputs.release_revision }}
+          DRY_RUN: ${{ needs.changes.outputs.release_dry_run }}
+      - if: needs.changes.outputs.release == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: needs.changes.outputs.release == 'true'
+        name: Build the release image for ${{ matrix.platform }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Dockerfile
+          platforms: ${{ matrix.platform }}
+          push: false
+          load: true
+          tags: dbtablesketch:release
+          build-args: |
+            VERSION=${{ needs.changes.outputs.release_version }}
+            REVISION=${{ needs.changes.outputs.release_revision }}
+            APP_CHANNEL=${{ needs.changes.outputs.release_channel }}
+          cache-from: type=gha,scope=docker-release-${{ matrix.architecture }}
+          cache-to: type=gha,mode=max,scope=docker-release-${{ matrix.architecture }}
+      - if: needs.changes.outputs.release == 'true'
+        name: Check the image's version, user, volume, port, health check and labels
+        run: bun scripts/ci/docker-image-checks.ts dbtablesketch:release --version "$VERSION" --revision "$REVISION"
+        env:
+          VERSION: ${{ needs.changes.outputs.release_version }}
+          REVISION: ${{ needs.changes.outputs.release_revision }}
+      - if: needs.changes.outputs.release == 'true'
+        name: Run the image until healthy and check what a new container keeps
+        run: bun scripts/ci/docker-image-checks.ts dbtablesketch:release --run
+      - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run == 'true'
+        name: Report the dry run
+        run: |
+          echo "Dry run: the $PLATFORM image is built, checked and healthy; nothing is pushed."
+        env:
+          PLATFORM: ${{ matrix.platform }}
+      - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run != 'true'
+        name: Log in to the GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # The same build again, from the cache the first one filled, pushed by digest only; the
+      # manifest job tags the list once both architectures are in.
+      - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run != 'true'
+        id: push
+        name: Push the image by digest
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Dockerfile
+          platforms: ${{ matrix.platform }}
+          provenance: false
+          sbom: false
+          build-args: |
+            VERSION=${{ needs.changes.outputs.release_version }}
+            REVISION=${{ needs.changes.outputs.release_revision }}
+            APP_CHANNEL=${{ needs.changes.outputs.release_channel }}
+          outputs: type=image,name=ghcr.io/shibbirweb/dbtablesketch,push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=docker-release-${{ matrix.architecture }}
+      - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run != 'true'
+        name: Keep the digest for the manifest job
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          echo "$DIGEST" > "$RUNNER_TEMP/digests/$ARCHITECTURE"
+          echo "Pushed $PLATFORM as $DIGEST"
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          ARCHITECTURE: ${{ matrix.architecture }}
+          PLATFORM: ${{ matrix.platform }}
+      - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docker-digest-${{ matrix.architecture }}
+          path: ${{ runner.temp }}/digests/${{ matrix.architecture }}
+          if-no-files-found: error
+          retention-days: 1
+
+  # SV-02.2, SV-02.7: one manifest list for both architectures, tagged with every tag of the
+  # release, then inspected for both platforms. A dry run prints the tags it would give.
+  release-manifest:
+    name: docker release manifest
+    needs: [changes, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - if: needs.changes.outputs.release != 'true'
+        run: echo "No release and no change to the release images, no manifest to make."
+      - if: needs.changes.outputs.release == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.changes.outputs.release_revision }}
+          persist-credentials: false
+      - if: needs.changes.outputs.release == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run == 'true'
+        name: Report the dry run
+        run: |
+          echo "Dry run: both images are built, checked and healthy. A release would tag:"
+          bun scripts/release/docker-tags.ts tags "$VERSION" --channel "$CHANNEL"
+        env:
+          VERSION: ${{ needs.changes.outputs.release_version }}
+          CHANNEL: ${{ needs.changes.outputs.release_channel }}
+      - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: docker-digest-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+      - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run != 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run != 'true'
+        name: Log in to the GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run != 'true'
+        name: Create the manifest list with every tag
+        run: |
+          tag_arguments=()
+          while IFS= read -r reference; do
+            tag_arguments+=(--tag "$reference")
+          done < <(bun scripts/release/docker-tags.ts tags "$VERSION" --channel "$CHANNEL")
+          image_sources=()
+          for digest_file in "$RUNNER_TEMP"/digests/*; do
+            image_sources+=("$IMAGE_NAME@$(cat "$digest_file")")
+          done
+          if [ "${#image_sources[@]}" -ne 2 ]; then
+            echo "Expected the two architectures' digests, found ${#image_sources[@]}."
+            exit 1
+          fi
+          docker buildx imagetools create "${tag_arguments[@]}" "${image_sources[@]}"
+        env:
+          IMAGE_NAME: ghcr.io/shibbirweb/dbtablesketch
+          VERSION: ${{ needs.changes.outputs.release_version }}
+          CHANNEL: ${{ needs.changes.outputs.release_channel }}
+      - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run != 'true'
+        name: Check the manifest list holds linux/amd64 and linux/arm64
+        run: |
+          platforms=$(docker buildx imagetools inspect --raw "$IMAGE_NAME:$VERSION" \
+            | jq -r '[.manifests[].platform | "\(.os)/\(.architecture)"] | sort | join(" ")')
+          echo "$IMAGE_NAME:$VERSION platforms: $platforms"
+          if [ "$platforms" != "linux/amd64 linux/arm64" ]; then
+            echo "Expected linux/amd64 and linux/arm64."
+            exit 1
+          fi
+        env:
+          IMAGE_NAME: ghcr.io/shibbirweb/dbtablesketch
+          VERSION: ${{ needs.changes.outputs.release_version }}
+
   passed:
     name: docker passed
     if: always()
-    needs: [changes, image]
+    needs: [changes, image, release, release-manifest]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

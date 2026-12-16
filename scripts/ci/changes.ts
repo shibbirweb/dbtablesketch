@@ -11,9 +11,17 @@ export type Areas = {
   website: boolean;
   canvas: boolean;
   docker: boolean;
+  dockerRelease: boolean;
 };
 
-const allAreas: Areas = { rust: true, js: true, website: true, canvas: true, docker: true };
+const allAreas: Areas = {
+  rust: true,
+  js: true,
+  website: true,
+  canvas: true,
+  docker: true,
+  dockerRelease: true,
+};
 
 const rustPatterns = [
   /^crates\//,
@@ -111,10 +119,25 @@ const dockerPatterns = [
   /^scripts\/ci\/(install-wasm-bindgen|wasm-bindgen-version|docker-image-checks)\.ts$/,
 ];
 
+// What docker.yml's release jobs build from and run (SV-02.7): the workflow that holds them, the
+// publish workflows that call it, the Dockerfile and its context, the tags script and the image
+// checks. A pull request that changes one builds both architectures as a dry run. Other workflow
+// changes do not, since the two builds are slow; the image job still builds linux/amd64 for them.
+const dockerReleasePatterns = [
+  /^\.github\/workflows\/(docker|beta-publish|stable-publish)\.yml$/,
+  /^Dockerfile$/,
+  /^\.dockerignore$/,
+  /^scripts\/release\/docker-tags\.ts$/,
+  /^scripts\/ci\/(install-wasm-bindgen|wasm-bindgen-version|docker-image-checks)\.ts$/,
+];
+
 /** Areas touched by a list of changed paths. A change to CI itself runs everything. */
 export function areasFor(files: string[]): Areas {
+  const dockerRelease = files.some((file) =>
+    dockerReleasePatterns.some((pattern) => pattern.test(file)),
+  );
   if (files.some((file) => file.startsWith(".github/workflows/"))) {
-    return { ...allAreas };
+    return { ...allAreas, dockerRelease };
   }
   const isRust = (file: string) => rustPatterns.some((pattern) => pattern.test(file));
   const isNotJs = (file: string) => notJsPatterns.some((pattern) => pattern.test(file));
@@ -134,6 +157,7 @@ export function areasFor(files: string[]): Areas {
     docker: files.some(
       (file) => !isNotJs(file) && dockerPatterns.some((pattern) => pattern.test(file)),
     ),
+    dockerRelease,
   };
 }
 
