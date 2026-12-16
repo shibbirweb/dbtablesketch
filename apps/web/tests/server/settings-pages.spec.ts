@@ -5,37 +5,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-import { admin, openSignUpThroughApi, setUpThroughApi } from "./account-steps";
+import {
+  admin,
+  member,
+  openInstanceSettings,
+  openSignUpThroughApi,
+  setUpThroughApi,
+  signInPage,
+  signUpMemberInPage,
+} from "./account-steps";
 import { expect, test } from "./server-fixture";
-
-/** The member a test signs up; the password is built at run time (decision D8). */
-const member = {
-  name: "Bea Member",
-  email: "bea@example.com",
-  password: "battery staple ".repeat(2),
-};
-
-/** Signs the page's own browser context in, so its cookie is the browser's. */
-async function signInPage(page: Page, account: { email: string; password: string }) {
-  const answer = await page.request.post("/api/auth/sign-in", {
-    data: { email: account.email, password: account.password },
-  });
-  expect(answer.status()).toBe(200);
-}
-
-/** Signs a member up with the page's own context (sign-up must be open), which signs them in. */
-async function signUpMemberInPage(page: Page) {
-  const answer = await page.request.post("/api/auth/sign-up", { data: member });
-  expect(answer.status()).toBe(201);
-}
-
-/** Opens /settings/instance and waits until the admin's settings show. */
-async function openInstanceSettings(page: Page) {
-  const settingsAnswer = page.waitForResponse("**/api/instance/settings");
-  await page.goto("/settings/instance");
-  await settingsAnswer;
-  await expect(page.getByRole("switch", { name: "Public sign-up" })).toBeVisible();
-}
 
 function profileSection(page: Page) {
   return page.getByRole("region", { name: "Profile" });
@@ -72,8 +51,11 @@ test("SV-05.1 the admin sees Instance, saves public sign-up and sees it after a 
 
   const signUpSwitch = page.getByRole("switch", { name: "Public sign-up" });
   await expect(signUpSwitch).not.toBeChecked();
-  // The update check is not on the page until SV-08 builds it (decision D10).
-  await expect(page.getByRole("radio")).toHaveCount(0);
+  // The update check modes (SV-08.1), off on a new instance.
+  await expect(page.getByRole("radio")).toHaveCount(3);
+  await expect(page.getByRole("radio", { name: "Off" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Manual" })).not.toBeChecked();
+  await expect(page.getByRole("radio", { name: "Daily" })).not.toBeChecked();
   await signUpSwitch.check();
   const saveAnswer = page.waitForResponse(
     (response) =>

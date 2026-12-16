@@ -1,6 +1,6 @@
 //! The state every handler reads with `State`.
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use crate::assets::{AppAssets, EmbeddedApp};
 use crate::features::accounts::repository::UserRepository;
@@ -14,8 +14,12 @@ use crate::features::diagrams::repository::DiagramRepository;
 use crate::features::diagrams::routes::DEFAULT_MAX_DIAGRAM_BYTES;
 use crate::features::health::HealthCheck;
 use crate::features::instance::repository::InstanceSettingsRepository;
+use crate::features::update_check::build::{InstallMethod, RunningBuild, running_build};
+use crate::features::update_check::service::UpdateCheckState;
+use crate::features::update_check::source::{ReleaseSource, user_agent};
 use crate::infrastructure::argon2_hasher::Argon2PasswordHasher;
 use crate::infrastructure::db::AppDatabase;
+use crate::infrastructure::github_releases::{GITHUB_API_URL, GithubReleases};
 use crate::infrastructure::system_clock::SystemClock;
 
 /// What the handlers share, cloned into each request. The ports are `Arc<dyn Trait + Send + Sync>`
@@ -52,7 +56,24 @@ pub struct AppState {
     /// The largest diagram document the diagram routes take, in bytes
     /// (`DBTABLESKETCH_MAX_DIAGRAM_BYTES`, SV-05.8).
     pub max_diagram_bytes: usize,
+    /// Where published releases come from (SV-08.3): GitHub's Releases API.
+    pub release_source: Arc<dyn ReleaseSource>,
+    /// The build the server runs, its version and channel (SV-08.5).
+    pub running_build: RunningBuild,
+    /// How the server was installed (`DBTABLESKETCH_INSTALL_METHOD`, SV-08.6).
+    pub install_method: InstallMethod,
+    /// The last update check's outcome, kept in memory (SV-08.3, SV-08.7).
+    pub update_check: Arc<UpdateCheckState>,
 }
+
+/// The GitHub adapter, built once per process: building it reads the system's CA roots, and the
+/// state is built again for every request in some tests.
+static GITHUB_RELEASES: LazyLock<Arc<GithubReleases>> = LazyLock::new(|| {
+    Arc::new(GithubReleases::new(
+        GITHUB_API_URL.to_owned(),
+        user_agent(&running_build()),
+    ))
+});
 
 impl AppState {
     /// The state over an open app database (SQLite or PostgreSQL, through the same ports), with the
@@ -74,6 +95,10 @@ impl AppState {
             sign_in_limiter: Arc::new(SignInLimiter::default()),
             trust_proxy: false,
             max_diagram_bytes: DEFAULT_MAX_DIAGRAM_BYTES,
+            release_source: GITHUB_RELEASES.clone(),
+            running_build: running_build(),
+            install_method: InstallMethod::Binary,
+            update_check: Arc::new(UpdateCheckState::default()),
         }
     }
 
@@ -102,6 +127,14 @@ impl AppState {
     pub fn with_max_diagram_bytes(self, max_diagram_bytes: usize) -> Self {
         Self {
             max_diagram_bytes,
+            ..self
+        }
+    }
+
+    /// The same state with the install method (`DBTABLESKETCH_INSTALL_METHOD`, SV-08.6).
+    pub fn with_install_method(self, install_method: InstallMethod) -> Self {
+        Self {
+            install_method,
             ..self
         }
     }

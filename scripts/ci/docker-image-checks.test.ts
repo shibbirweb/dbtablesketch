@@ -20,6 +20,7 @@ const goodConfig: ImageConfig = {
     "DBTABLESKETCH_DATA_DIR=/data",
     "DBTABLESKETCH_HOST=0.0.0.0",
     "DBTABLESKETCH_PORT=8080",
+    "DBTABLESKETCH_INSTALL_METHOD=docker",
   ],
   ExposedPorts: { "8080/tcp": {} },
   Volumes: { "/data": {} },
@@ -52,12 +53,23 @@ function tarHeader(name: string, entryType: string, userId: number, size: number
 }
 
 describe("image configuration checks", () => {
-  test("SV-02.3 SV-02.4 SV-02.5 SV-02.8 a well-built image passes every check", () => {
+  test("SV-02.3 SV-02.4 SV-02.5 SV-02.8 SV-08.6 a well-built image passes every check", () => {
     const results = imageConfigChecks(goodConfig, expectedBuild);
     expect(results.filter((result) => result.problem !== null)).toEqual([]);
     expect(new Set(results.map((result) => result.criterion))).toEqual(
-      new Set(["SV-02.3", "SV-02.4", "SV-02.5", "SV-02.8"]),
+      new Set(["SV-02.3", "SV-02.4", "SV-02.5", "SV-02.8", "SV-08.6"]),
     );
+  });
+
+  test("SV-08.6 the image tells the update check it is a Docker install", () => {
+    expect(
+      problemsOf({
+        ...goodConfig,
+        Env: (goodConfig.Env ?? []).filter(
+          (setting) => !setting.startsWith("DBTABLESKETCH_INSTALL_METHOD="),
+        ),
+      }),
+    ).toEqual(["SV-08.6 DBTABLESKETCH_INSTALL_METHOD=docker is not in Config.Env"]);
   });
 
   test("SV-02.3 the user must be a numeric id other than 0", () => {
@@ -84,7 +96,11 @@ describe("image configuration checks", () => {
     expect(
       problemsOf({
         ...goodConfig,
-        Env: ["DBTABLESKETCH_DATA_DIR=/var/lib/dbtablesketch", "DBTABLESKETCH_PORT=8080"],
+        Env: [
+          "DBTABLESKETCH_DATA_DIR=/var/lib/dbtablesketch",
+          "DBTABLESKETCH_PORT=8080",
+          "DBTABLESKETCH_INSTALL_METHOD=docker",
+        ],
       }),
     ).toEqual([
       "SV-02.4 DBTABLESKETCH_DATA_DIR=/data is not in Config.Env",
