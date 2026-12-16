@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/diagram-settings` (runs beside other independent feature worktrees, owner 2026-12-16) | 2026-12-17 |
 | Branch | `feat/diagram-settings` from `origin/develop` at `5cb6ec01`; each part pulls it first | 2026-12-17 |
 | Commits | `<type>:[#112] summary` | 2026-12-17 |
-| Pull request | #PR (draft; part 4 marks it ready) | 2026-12-17 |
+| Pull request | #801 (draft; part 4 marks it ready) | 2026-12-17 |
 | CI | every part | 2026-12-17 |
 | Issues | #112 (DM-05); part sub-issues #797 to #800 (label `part`) | 2026-12-17 |
 | Criteria | DM-05.1 to DM-05.5, DM-05.7 (tests name them; the adviser ticks them at the fold) | 2026-12-17 |
