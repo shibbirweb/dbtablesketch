@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 448 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, 2026-12-16) |
+| **Feature acceptance** | 0 / 175 features accepted, 462 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, 2026-12-16) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -139,10 +139,14 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     Instance settings, sign-up and the account page merged (#757 for
     #267 and #230, one task: SV-05 and AC-01 have every criterion ticked;
     `/settings/instance` shows only Public sign-up until SV-08, D10 of
-    its plan). Next, in dependency order (adviser, 2026-12-16): SV-02
-    the Docker image (its restart and smoke tests need setup, sign-in and
-    saved diagrams), then SV-08, SV-09, AC-02, the DM features, DR-05
-    and WS-07. The writer
+    its plan). Saving and new diagrams in server mode merged (#773 for
+    #110, #107 and #112, one task: the server build saves only to the
+    server, file format 6, autosave per diagram, the launchpad; DM-03
+    and DM-07 have every criterion ticked, and DM-05.6). Next, in
+    dependency order (adviser, 2026-12-16): SV-02 the Docker image in
+    flight (#765, its last part, the smoke spec, after #773), then
+    SV-08, SV-09, AC-02, the remaining DM features (DM-01, DM-08, DM-10,
+    DM-11), DR-05 and WS-07. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
     does. Owner points from #307 (adviser's defaults
     meanwhile): the DBML parser lives where code mode runs (D15); brotli
@@ -168,8 +172,32 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-16): nothing; SV-02 the Docker image next (Next
-  up 2). SV-05 and AC-01 merged and folded as one task (#757, part
+- In flight (2026-12-16): SV-02 the Docker image (#264, worktree
+  `worktrees/docker-image`, branch `feat/docker-image`, draft PR #765,
+  part issues #759 to #764 on Opus). Parts 1, 2, 3, 5 and 6 checked
+  and closed (the healthcheck command, the `Dockerfile` on distroless
+  cc nonroot, `docker.yml` with the image checks, the release images
+  for amd64 and arm64 from the publish workflows with a dry run on pull
+  requests, the size budget 17,670,000 bytes, the CHANGELOG line); D13
+  ran part 6 before part 4. Part 4 (the smoke spec against the image,
+  then `gh pr ready 765`) is running on `develop` merged in. Before the
+  merge: `bun scripts/ci/sync-required-checks.ts 765 --apply` for the
+  new Docker jobs (D4).
+- Saving and new diagrams in server mode merged and folded (#773 for
+  #110, #107 and #112, part issues #766 to #772, all on Opus; plan in
+  `archive/server-saving/`, choices in its D1 to D8). The server build
+  saves only to the server (no Save as, first-visit question, save
+  places or Preferences there, D2, D5); file format 6 keeps
+  `autosave_seconds` (null is off), 20 on a new diagram; Diagram
+  settings has the Autosave switch and 20 seconds, 1 minute or 5
+  minutes (server mode only); leaving the editor saves first with
+  autosave on and asks with it off; server saves go one at a time; New
+  diagram opens the launchpad (Empty, Import SQL, Open a file, and
+  files dropped on the start page), created on the server before the
+  editor opens. Left as it is: the start page's Open file button in
+  server mode still opens a file in the editor (DM-07 does not name
+  it).
+- SV-05 and AC-01 merged and folded as one task (#757, part
   issues #750 to #756 under #267, all on Opus; plan in
   `archive/instance-settings-and-accounts/`, choices in its D1 to D10):
   instance settings one row per key (`sign_up_open`, `update_check`)
@@ -192,10 +220,8 @@ in [HISTORY.md](HISTORY.md).
   thumbnails up to 256 KiB. The server build's editor saves through
   `ServerStorage` (revision kept in the adapter, D13), saves at once on a
   hidden tab, asks Reload or Save as a copy on a conflict and shows "not
-  saved" with the reason and a 20 s retry. Left for later tasks: Save as
-  in server mode still offers This device, Browser and Download (DM-03
-  or DM-07), the dashboard (DM-01), the editor's thumbnail upload
-  (DM-01.6). The WS-02.2 fix folded the same day (#739, #748): the
+  saved" with the reason and a 20 s retry. Left for later tasks: the
+  dashboard (DM-01), the editor's thumbnail upload (DM-01.6). The WS-02.2 fix folded the same day (#739, #748): the
   owner keeps Cloudflare Web Analytics on.
 - SV-07 merged and folded (#735
   for #269, part issues #731 to #734, all on Opus; plan in
@@ -358,11 +384,6 @@ in [HISTORY.md](HISTORY.md).
 
 Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 
-- 2026-12-14: SQLite by default, PostgreSQL optional merged (#735 for
-  #269, four parts on Opus): SV-07.1 to SV-07.5, SV-07.7 and SV-07.8
-  ticked, 417 / 537; SV-07.6 moves to SV-06's task. The `server tests
-  (PostgreSQL 15)` job added and required. The plan archived. Paused by
-  the owner; SV-06 next when the owner resumes.
 - 2026-12-16: The owner resumed work and keeps Cloudflare Web Analytics
   on. WS-02.2 reworded and its test allows only the beacon (#739 for
   #737, one part on Sonnet); `website live` green, WS-02.2 ticked again,
@@ -375,3 +396,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   (#757 for #267 and #230, seven parts on Opus): SV-05.1 to SV-05.8
   and AC-01.1 to AC-01.8 ticked, 448 / 537; the plan archived. SV-02
   next.
+- 2026-12-16: Saving and new diagrams in server mode merged (#773 for
+  #110, #107 and #112, seven parts on Opus): DM-03.1 to DM-03.7,
+  DM-05.6 and DM-07.1 to DM-07.6 ticked, 462 / 537; the plan archived.
+  SV-02 (#765) runs its last part; the 2026-12-14 log line moved to
+  HISTORY.md.
