@@ -76,7 +76,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-17.
-- [ ] Part 1 Favorites API (DM-10.1, DM-10.4)
+- [x] Part 1 Favorites API (DM-10.1, DM-10.4)
 - [ ] Part 2 Dashboard state (DM-01.2, DM-08.3, DM-10.3, DM-11.2)
 - [ ] Part 3 Cards and first use (DM-01.1, DM-01.3, DM-01.4, DM-01.7, DM-11.1)
 - [ ] Part 4 Sort, view and star (DM-01.2, DM-10.2, DM-10.3)
@@ -93,8 +93,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: the plan.
-- Left: parts 1 to 10; part 1 next.
-- Decisions: D1.
-- Files: this folder.
+- Done: part 1. `DiagramRepository::set_favorite(owner_user_id, diagram_id, is_favorite, now) -> bool` in both adapters (owner check and `INSERT ... ON CONFLICT DO NOTHING` or `DELETE` in one transaction), `DiagramService::set_favorite`, handlers `add_favorite` and `remove_favorite` on `PUT` and `DELETE /api/diagrams/{diagram_id}/favorite` (204, no body; 404 `not_found` for a missing or another user's diagram; 401 without a session). `NoDiagramRepository` answers `false`. Tests in `crates/dbtablesketch-server/tests/diagram_favorites.rs` (DM-10.1 twice, DM-10.4 twice), added to `databaseTestFiles`; all server tests pass locally on SQLite, clippy and `bun run check` clean. CI: see the head commit.
+- Left: parts 2 to 10; part 2 next (the dashboard state; the star in part 4 calls these two routes).
+- Decisions: D1. `diagram_list.rs`'s `add_favorite` still writes the row directly, since one test puts a member's favorite on the admin's diagram, which the route refuses; only its doc comment changed.
+- Files: `crates/dbtablesketch-server/src/features/diagrams/{repository.rs, service.rs, handlers.rs, routes.rs}`, `src/infrastructure/db/{sqlite.rs, postgres.rs}`, `tests/common/mod.rs`, `tests/diagram_favorites.rs`, `tests/diagram_list.rs`, `scripts/ci/server-tests-on-both-databases.ts`.
+- Note for later parts: a fresh worktree needs `bun install`, and `bun run check` needs `apps/web/src/lib/core/wasm-modules/` (git-ignored; `wasm-bindgen` is not installed on this laptop, so part 1 copied the built modules from the main checkout).
 - Open questions: none.

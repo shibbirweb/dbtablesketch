@@ -372,7 +372,7 @@ impl InstanceSettingsRepository for NoStoredInstanceSettings {
 }
 
 /// A diagram store that keeps nothing, for the router tests over fakes: creating answers
-/// `Created` and every diagram and thumbnail is missing.
+/// `Created` and every diagram, thumbnail and favorite is missing.
 pub struct NoDiagramRepository;
 
 #[async_trait]
@@ -408,6 +408,16 @@ impl DiagramRepository for NoDiagramRepository {
 
     async fn list(&self, _owner_user_id: &str) -> Result<Vec<DiagramListEntry>, AppError> {
         Ok(Vec::new())
+    }
+
+    async fn set_favorite(
+        &self,
+        _owner_user_id: &str,
+        _diagram_id: &str,
+        _is_favorite: bool,
+        _now: OffsetDateTime,
+    ) -> Result<bool, AppError> {
+        Ok(false)
     }
 
     async fn save_thumbnail(

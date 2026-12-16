@@ -35,6 +35,7 @@ export const databaseTestFiles = [
   "binary",
   "database_choice",
   "diagram_api",
+  "diagram_favorites",
   "diagram_list",
   "diagram_repository",
   "diagram_thumbnails",
