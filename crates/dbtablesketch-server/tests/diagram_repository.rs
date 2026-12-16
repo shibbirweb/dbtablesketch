@@ -158,7 +158,10 @@ async fn creating_a_diagram_with_an_id_any_user_has_answers_already_exists_and_k
     let database = database_with_two_users("existing-id").await;
     create_owner_diagram(&database).await;
 
-    for owner_user_id in [OWNER_USER_ID, OTHER_USER_ID] {
+    for (owner_user_id, owner_label) in [
+        (OWNER_USER_ID, "the same owner"),
+        (OTHER_USER_ID, "another user"),
+    ] {
         let outcome = diagrams(&database)
             .create(new_diagram(
                 owner_user_id,
@@ -168,7 +171,7 @@ async fn creating_a_diagram_with_an_id_any_user_has_answers_already_exists_and_k
             ))
             .await
             .expect("the create runs");
-        assert_eq!(outcome, CreateOutcome::AlreadyExists, "{owner_user_id}");
+        assert_eq!(outcome, CreateOutcome::AlreadyExists, "{owner_label}");
     }
 
     let stored = find_owner_diagram(&database)
