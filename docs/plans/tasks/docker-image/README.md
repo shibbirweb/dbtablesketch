@@ -72,7 +72,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-16.
-- [ ] Part 1 Healthcheck command (SV-02.5)
+- [x] Part 1 Healthcheck command (SV-02.5)
 - [ ] Part 2 Dockerfile (SV-02.1, SV-02.3, SV-02.4, SV-02.5, SV-02.8)
 - [ ] Part 3 Docker workflow (SV-02.1, SV-02.3, SV-02.4, SV-02.5, SV-02.8)
 - [ ] Part 4 Smoke spec (SV-02.6)
@@ -85,11 +85,12 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D2 (2026-12-16, adviser): the runtime image has no shell (SV-02.5's health check needs none): a distroless or `scratch`-based image with a static (musl) or glibc-matched binary, chosen in part 2 by size and by what the binary needs (TLS roots for SV-08's GitHub request later), recorded there. The user is a numeric id other than 0 (65532, distroless's `nonroot`, unless part 2 records another).
 - D3 (2026-12-16, adviser): the image's version is the repository's version (`Cargo.toml`, which Prepare release writes), so `dbtablesketch --version` prints the tag's version on a release; pull requests and `develop` build with the same version and their commit in the `revision` label.
 - D4 (2026-12-16, adviser): the Docker workflow's jobs become required checks once they pass on this pull request (the adviser syncs them, as for `server tests (PostgreSQL 15)`).
+- D5 (2026-12-16, part 1): `dbtablesketch healthcheck` exits 1 on a bad setting or a usage error too, not the binary's usual 2, since SV-02.5 asks for 1 on any failure and Docker keeps exit code 2 for itself. The command is not known until the arguments parse, so on a failed parse `main.rs` looks for the word `healthcheck` among the arguments; `--help` and `--version` still exit 0. The code lives in `src/healthcheck.rs` (not under `features/health/`, since it is a client of the endpoint, not part of it), and the server's `tokio` gains the `io-util` feature for the read and write (no new crate).
 
 ## Handoff
 
-- Done: the plan.
-- Left: parts 1 to 6.
-- Decisions: D1 to D4.
-- Files: this plan folder.
+- Done: part 1. `dbtablesketch healthcheck` (`src/healthcheck.rs`: `check_health(address, timeout)`, `healthcheck_address(&settings)`, `HealthcheckProblem { NoAnswer, Status(u16), TimedOut }`, `HEALTHCHECK_TIMEOUT` of 5 seconds) sends one `GET /api/health HTTP/1.1` over `tokio::net::TcpStream` and reads the status line. It reads the same settings as the server (flags, `DBTABLESKETCH_*`, the settings file), asks `0.0.0.0` and `::` on `127.0.0.1` and `::1`, never opens the database, prints nothing on success and one stderr line on failure (`dbtablesketch: the server at 127.0.0.1:8080 did not answer`, `... answered 503`, `... did not answer in time`), exit 0 or 1 (D5). `tests/healthcheck.rs` has 9 SV-02.5 tests (listed in `otherTestFiles`), plus one unit test of the status line parser. Locally: fmt, clippy, `cargo test -p dbtablesketch-server` (all pass), `bun test scripts/ci`, `crate-licenses.ts`, prettier and lint pass; the web typecheck fails locally only because this worktree has no generated WASM modules (CI builds them).
+- Left: parts 2 to 6. Part 2's `HEALTHCHECK` is `["CMD", "/usr/local/bin/dbtablesketch", "healthcheck"]` (or wherever the binary lands) with the image's `DBTABLESKETCH_HOST=0.0.0.0` and port 8080 in its environment, so the check needs no flags.
+- Decisions: D5.
+- Files: `crates/dbtablesketch-server/src/healthcheck.rs`, `src/config.rs` (`ServerCommand::Healthcheck`, `CommandLineSubcommand::Healthcheck`), `src/lib.rs`, `src/main.rs`, `Cargo.toml` (`tokio` `io-util`), `tests/healthcheck.rs`, `scripts/ci/server-tests-on-both-databases.ts`. No CI job added or renamed.
 - Open questions: none.

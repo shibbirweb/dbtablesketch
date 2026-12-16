@@ -292,6 +292,9 @@ pub enum ServerCommand {
     Serve,
     /// `reset-password`: set a user's password from the terminal (SV-04.15). Never listens.
     ResetPassword(ResetPasswordArguments),
+    /// `healthcheck`: ask the running server's health endpoint (SV-02.5). Never opens the
+    /// database and never listens.
+    Healthcheck,
 }
 
 /// The flags of `reset-password` (SV-04.15).
@@ -377,6 +380,9 @@ enum CommandLineSubcommand {
         #[arg(long)]
         password_stdin: bool,
     },
+    /// Check that the server at the configured address answers its health endpoint; exits 0 when
+    /// it does, 1 otherwise.
+    Healthcheck,
 }
 
 /// The settings file. Unknown keys are refused before this is read (and by serde as well). Not
@@ -483,7 +489,7 @@ pub fn load_settings(
 }
 
 /// [`load_settings`] with the command the arguments name: serving without a subcommand,
-/// `reset-password` with its flags.
+/// `reset-password` with its flags, or `healthcheck`.
 pub fn load_startup(
     arguments: impl IntoIterator<Item = OsString>,
     environment: &HashMap<String, String>,
@@ -501,6 +507,7 @@ pub fn load_startup(
             email,
             is_password_from_stdin: password_stdin,
         }),
+        Some(CommandLineSubcommand::Healthcheck) => ServerCommand::Healthcheck,
     };
     let settings = merge_settings(command_line, environment)?;
     Ok(Startup {
