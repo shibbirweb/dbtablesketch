@@ -2,7 +2,7 @@
 
 ## Goal
 
-A Playwright smoke spec run by `docker.yml` against the image started with `docker run -p 8080:8080 -v <volume>:/data` and no other setting: it sets up the admin, signs in, creates a diagram, adds a table, imports a SQL file, reloads and finds both (SV-02.6).
+A Playwright smoke spec run by `docker.yml` against the image started with `docker run -p 8080:8080 -v <volume>:/data` and no other setting: it sets up the admin, signs in, creates a diagram, adds a table, imports a SQL file, reloads and finds both (SV-02.6). As the last part (D13) it also writes the pull request description (what the task adds, the test plan as plain bullets) and runs `gh pr ready 765`.
 
 ## Read first
 
@@ -27,7 +27,7 @@ A Playwright smoke spec run by `docker.yml` against the image started with `dock
 
 ## Done when
 
-- When the SV-02.6 tests pass in CI and every check on the head commit passes.
+- When the SV-02.6 tests pass in CI, every check on the head commit passes and pull request #765 is ready for review.
 
 ## Review before ending
 

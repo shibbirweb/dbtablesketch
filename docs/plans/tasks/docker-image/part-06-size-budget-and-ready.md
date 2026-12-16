@@ -2,7 +2,7 @@
 
 ## Goal
 
-`performance-budgets.json` gains a `docker` block with `compressedBytes` set from the first real `linux/amd64` image plus about 10%, and `docker.yml` fails when the image's compressed size is over it (SV-02.9); the `CHANGELOG.md` line. Not the pull request ready: part 4 runs after this part and marks it ready (D12).
+`performance-budgets.json` gains a `docker` block with `compressedBytes` set from the first real `linux/amd64` image plus about 10%, and `docker.yml` fails when the image's compressed size is over it (SV-02.9); the `CHANGELOG.md` line. Not the pull request ready: part 4 runs after this part and marks it ready (D13).
 
 ## Read first
 
@@ -16,7 +16,7 @@
 2. The amd64 image measured by `docker save dbtablesketch:check | gzip | wc -c` (gzip's default level 6): 16,188,334 bytes on part 3's run, 16,189,945 bytes on run 49784465961 (part 5's head). Unpacked 43,580,493 bytes.
 3. The budget rule is the one `performance-budgets.json`'s `$comment` gives for `bundle` and `wasm`: the size measured on CI when the budget is set, plus about 10%, rounded up to the next 10 kB. The measurement method changes in this part (gzip level 9 in Bun, see Code), so set the budget from this part's own CI run: push once with a provisional `17810000` (16,189,945 x 1.1 rounded up; level 9 is never larger than level 6), read the printed level-9 size in the `docker image` log, then set the real budget and push again.
 4. The `docker image` job is skipped when a publish workflow calls `docker.yml` (D11 b), so the release jobs never run the size check, as part 5's Handoff says.
-5. Part 4 has not run yet; it waits for the `server-saving` task (D10, D12). Do not touch the smoke spec or `gh pr ready`.
+5. Part 4 has not run yet; it waits for the `server-saving` task (D10, D13). Do not touch the smoke spec or `gh pr ready`.
 
 ## Code
 
