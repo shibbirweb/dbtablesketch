@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/update-check` (the only feature worktree) | 2026-12-16 |
 | Branch | `feat/update-check` from `origin/develop` at `f9fe5080`; each part pulls it first | 2026-12-16 |
 | Commits | `<type>:[#270] summary` | 2026-12-16 |
-| Pull request | draft, number recorded here when opened (part 5 marks it ready) | 2026-12-16 |
+| Pull request | #781 (draft; part 5 marks it ready) | 2026-12-16 |
 | CI | every part | 2026-12-16 |
 | Issues | #270 (SV-08); part sub-issues #776 to #780 (label `part`) | 2026-12-16 |
 | Criteria | SV-08.1 to SV-08.8 (tests name them; the adviser ticks them at the fold) | 2026-12-16 |
