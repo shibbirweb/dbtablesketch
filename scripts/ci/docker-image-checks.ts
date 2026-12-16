@@ -53,7 +53,7 @@ function sameList(actual: string[], expected: string[]): boolean {
   );
 }
 
-/** Every check on the image's configuration (SV-02.3, SV-02.4, SV-02.5, SV-02.8). */
+/** Every check on the image's configuration (SV-02.3, SV-02.4, SV-02.5, SV-02.8, SV-08.6). */
 export function imageConfigChecks(config: ImageConfig, expected: ExpectedBuild): CheckResult[] {
   const results: CheckResult[] = [];
 
@@ -102,6 +102,17 @@ export function imageConfigChecks(config: ImageConfig, expected: ExpectedBuild):
       ),
     );
   }
+
+  const installMethodSetting = "DBTABLESKETCH_INSTALL_METHOD=docker";
+  results.push(
+    check(
+      "SV-08.6",
+      `the environment sets ${installMethodSetting}`,
+      environment.includes(installMethodSetting)
+        ? null
+        : `${installMethodSetting} is not in Config.Env`,
+    ),
+  );
 
   const healthTest = config.Healthcheck?.Test ?? [];
   const [healthForm, healthProgram, ...healthArguments] = healthTest;

@@ -25,8 +25,15 @@ clap = { version = "=4.6.10", default-features = false, features = ["std", "deri
 # The core reads each stored document (decision D4 of the server-storage plan): without its `import`
 # feature, so the server carries no SQL parser. A path crate of this workspace, so not pinned.
 dbtablesketch-core = { path = "../dbtablesketch-core", default-features = false }
+http-body-util = "=0.1.5"
+hyper = { version = "=1.12.0", default-features = false, features = ["client", "http1"] }
+hyper-rustls = { version = "=0.27.11", default-features = false, features = ["http1", "native-tokio", "ring", "tls12"] }
+hyper-util = { version = "=0.1.21", default-features = false, features = ["client-legacy", "http1", "tokio"] }
 getrandom = { version = "=0.4.4", default-features = false }
 rpassword = "=7.5.5"
+# The update check's TLS provider is ring (Apache-2.0 AND ISC); aws-lc-rs carries an OpenSSL license
+# the allow list does not take. CA roots come from the system (`rustls-native-certs`).
+rustls = { version = "=0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
 rust-embed = { version = "=8.14.0", default-features = false }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = { version = "=1.0.157", features = ["raw_value"] }
@@ -42,5 +49,4 @@ tracing-subscriber = { version = "=0.3.23", default-features = false, features =
 uuid = { version = "=1.29.3", default-features = false, features = ["std", "v7"] }
 
 [dev-dependencies]
-http-body-util = "=0.1.5"
 tower = { version = "=0.5.3", default-features = false, features = ["util"] }

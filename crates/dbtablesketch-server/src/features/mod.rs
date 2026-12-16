@@ -5,3 +5,4 @@ pub mod auth;
 pub mod diagrams;
 pub mod health;
 pub mod instance;
+pub mod update_check;
