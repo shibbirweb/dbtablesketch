@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 493 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, 2026-12-17) |
+| **Feature acceptance** | 0 / 175 features accepted, 496 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, 2026-12-17) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -161,9 +161,14 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     `release-manifest.json` and build provenance attestations; Publish
     beta and Publish stable call `release.yml`, which pushes the image
     only after every build passed; DR-05 has every criterion ticked; the
-    first assets come with the first release). Next, in dependency
+    first assets come with the first release). The source code link
+    merged (#795 for #271: every source link names the exact source of
+    the running build, `DBTABLESKETCH_SOURCE_URL` for a modified one, a
+    footer on the dashboard, `/login` and `/setup`; SV-09 has every
+    criterion ticked). Next, in dependency
     order (adviser, 2026-12-16; independent tasks in parallel
-    worktrees, owner 2026-12-16 and 2026-12-17): SV-09 under way, then the remaining DM features (DM-01, DM-08,
+    worktrees, owner 2026-12-16 and 2026-12-17): DM-05 under way (part 1
+    waits for the owner's review of the preview's dialog), then the remaining DM features (DM-01, DM-08,
     DM-10, DM-11, after SV-09 since both change `/`) and WS-07 (DR-05's manifest is there; the page needs a release that
     has one);
     once a release has published an image, the landing page's Self-host
@@ -193,12 +198,23 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-17): SV-09 the source code link
-  (`worktrees/source-code-link`, `feat/source-code-link`, #795, part
-  issues #792 to #794; parts 1 and 2 checked; part 3's pages slowed
-  PF-01.5 at 2,000 tables and PF-03.1 on every run, so part 3 is back
-  in a session to find and fix it without raising a budget). It must
-  merge `develop` for the new required `release` checks. The dashboard (DM-01, DM-08,
+- In flight (2026-12-17): DM-05 the Diagram settings dialog
+  (`worktrees/diagram-settings`, `feat/diagram-settings`, draft #801,
+  part issues #797 to #800): part 1 put the dialog in the design
+  preview (a shared `canvas-ui` view); the owner reviews it before part
+  2 (D1). The dashboard (DM-01, DM-08, DM-10, DM-11, one task) starts
+  now that SV-09 is on `develop`; its plan is in the adviser's scratch
+  folder.
+- SV-09 merged and folded (#795 for #271, part issues #792 to #794,
+  all on Opus; plan in `archive/source-code-link/`, choices in its D1
+  and D2): the source link rule in both languages (a tag link only when
+  the build's commit carries `v<version>`, since Pages builds every
+  `develop` push on `beta`), the build values (`PUBLIC_APP_COMMIT`,
+  `PUBLIC_APP_RELEASE_TAG`, `DBTABLESKETCH_COMMIT`,
+  `DBTABLESKETCH_RELEASE_TAG`), `DBTABLESKETCH_SOURCE_URL`, `source_url`
+  in the public answer, the footer. Part 3 first slowed PF-01.5 and
+  PF-03.1 on every run; keeping the static build's link a plain
+  constant fixed it, no budget raised. The dashboard (DM-01, DM-08,
   DM-10, DM-11, one task) is planned in the adviser's scratch folder
   and starts once SV-09 is on `develop`.
 - AC-02 merged and folded (#785 for #231, part issues #782 to #784,
@@ -485,3 +501,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   required; the plan archived (folded with AC-02 in one pull request).
   SV-09's part 3 is back in a session for a performance regression it
   caused.
+- 2026-12-17: The source code link merged (#795 for #271, three parts
+  on Opus): SV-09.1 to SV-09.3 ticked, 496 / 537; the plan archived.
+  DM-05 (#801) waits for the owner's review of part 1; the dashboard
+  starts next.
