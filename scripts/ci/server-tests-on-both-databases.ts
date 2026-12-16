@@ -37,6 +37,7 @@ export const databaseTestFiles = [
   "diagram_thumbnails",
   "first_run",
   "guards",
+  "instance_settings",
   "migrations",
   "reset_password",
   "secrets",

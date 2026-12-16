@@ -3,6 +3,8 @@
 pub mod repository;
 pub mod reset_password;
 
+use std::borrow::Cow;
+
 use crate::error::FieldError;
 
 /// The most characters a name may have, after trimming (decision D6 of the server-accounts
@@ -17,14 +19,14 @@ pub fn name_field_error(name: &str) -> Option<FieldError> {
     let name = name.trim();
     if name.is_empty() {
         return Some(FieldError {
-            field: "name",
+            field: Cow::Borrowed("name"),
             code: "name_required",
             message: "Enter a name.",
         });
     }
     if name.chars().count() > NAME_MAX_CHARACTERS {
         return Some(FieldError {
-            field: "name",
+            field: Cow::Borrowed("name"),
             code: "name_too_long",
             message: "Use at most 100 characters.",
         });
@@ -48,7 +50,7 @@ pub fn email_field_error(email: &str) -> Option<FieldError> {
         None
     } else {
         Some(FieldError {
-            field: "email",
+            field: Cow::Borrowed("email"),
             code: "email_invalid",
             message: "Enter an email address like name@example.com.",
         })

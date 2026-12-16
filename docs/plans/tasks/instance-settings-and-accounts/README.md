@@ -76,7 +76,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-16.
-- [ ] Part 1 Instance settings API (SV-05.2 to SV-05.5)
+- [x] Part 1 Instance settings API (SV-05.2 to SV-05.5)
 - [ ] Part 2 Sign-up API (SV-05.6, SV-05.7, AC-01.2, AC-01.3)
 - [ ] Part 3 Account API (AC-01.5, AC-01.6, AC-01.7)
 - [ ] Part 4 Diagram size bound (SV-05.8)
@@ -91,11 +91,13 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D3 (2026-12-16, adviser): `GET /api/instance/public` answers `{"sign_up_open": ...}` now; SV-09.3 adds `source_url` when it is built, and its test checks the exact set of keys.
 - D4 (2026-12-16, adviser): SV-05.8 replaces server-storage's D8 (a fixed 32 MiB limit, 413 `body_too_large`) on the diagram routes with the startup setting `DBTABLESKETCH_MAX_DIAGRAM_BYTES` (default 64 MiB, 413 `diagram_too_large`); the thumbnail route keeps its 256 KiB and `body_too_large`.
 - D5 (2026-12-16, adviser): "the dashboard" in AC-01.1 and AC-01.4 is the start page `/` until DM-01 builds it, as server-accounts' D3.
+- D6 (2026-12-16, part 1): an unknown instance setting is answered under its own key (`fields.<key>`, code `unknown_setting`, message "This instance has no setting with this name."), so several unknown keys are each reported. For that `FieldError.field` is now `Cow<'static, str>` (no longer `Copy`); every existing answer is the same, and existing rules write `field: Cow::Borrowed("...")`. The other codes: `setting_boolean_required` ("Give true or false.") and `update_check_invalid` ("Choose off, manual or daily."). A member gets 403 `forbidden` on `PUT` before the body is read, so a bad body from a member is still 403.
 
 ## Handoff
 
-- Done: the plan.
-- Left: parts 1 to 7.
-- Decisions: D1 to D5.
-- Files: this plan folder.
+- Done: part 1. Migration `0007_instance_settings.sql` (both folders). `src/features/instance/`: `settings.rs` (the registry `INSTANCE_SETTINGS`, `SIGN_UP_OPEN_KEY`, `UPDATE_CHECK_KEY`, `UpdateCheckMode`, `InstanceSettings { sign_up_open, update_check }`, `setting_values`), `repository.rs` (`InstanceSettingsRepository { read_all, save }`, both adapters at the end of `sqlite.rs` and `postgres.rs`), `service.rs` (`InstanceSettingsService` with `read()`, `settings_body()`, `read_for_admin(user)`, `save(admin, changes)`, and the free `require_admin(user)`), `handlers.rs`, `dto.rs`, `routes.rs` (`instance_routes()` merged into `api_routes`). `AppError::Forbidden` (403 `forbidden`). `AppDatabase.instance_settings` and `AppState.instance_settings`; tests' `fixture_state_with` uses the fake `NoStoredInstanceSettings`. `tests/instance_settings.rs` covers SV-05.2 to SV-05.5 (in `databaseTestFiles`). Locally: fmt, clippy, `cargo test -p dbtablesketch-server` (SQLite), `bun test scripts/ci` and the crate licenses pass. `bun run check` fails only on `apps/web` typecheck for the unbuilt `wasm-modules/` (not built in this worktree; no app file changed).
+- Left: parts 2 to 7. Part 2 reads `sign_up_open` through `InstanceSettingsService::read()` and builds `GET /api/instance/public` beside `instance_routes()`.
+- Decisions: D6.
+- Files: `crates/dbtablesketch-server/{migrations/*/0007_instance_settings.sql, src/error.rs, src/features/instance/*, src/features/mod.rs, src/infrastructure/db/{mod.rs, sqlite.rs, postgres.rs}, src/state.rs, src/routes.rs, tests/common/mod.rs, tests/instance_settings.rs}`, the `Cow::Borrowed` field in `accounts/mod.rs`, `auth/password.rs`, `auth/session_service.rs`, `diagrams/{handlers.rs, service.rs}`; `scripts/ci/server-tests-on-both-databases.ts`.
+- CI: see the part's head commit (written below once it has run).
 - Open questions: none.

@@ -1,5 +1,7 @@
 //! The password rule (SV-04.10) and the port that hashes and verifies passwords (SV-04.6).
 
+use std::borrow::Cow;
+
 use crate::error::{AppError, FieldError};
 
 /// The fewest characters a password may have (SV-04.10).
@@ -34,7 +36,7 @@ pub fn password_field_error(password: &str) -> Option<FieldError> {
         None
     } else {
         Some(FieldError {
-            field: "password",
+            field: Cow::Borrowed("password"),
             code: PASSWORD_LENGTH_CODE,
             message: "Use 12 to 128 characters.",
         })

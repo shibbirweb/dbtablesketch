@@ -22,6 +22,7 @@ use crate::features::diagrams::repository::{
     NewDiagram, SaveOutcome, StoredDiagram, ThumbnailOutcome,
 };
 use crate::features::health::HealthCheck;
+use crate::features::instance::repository::InstanceSettingsRepository;
 
 /// The PostgreSQL migrations from `migrations/postgres/`, built into the binary: the same versions
 /// and names as the SQLite ones (SV-07.4). sqlx runs each one in a transaction of its own
@@ -526,5 +527,40 @@ impl DiagramRepository for PostgresDatabase {
         .fetch_optional(&self.pool)
         .await
         .map_err(AppError::internal)
+    }
+}
+
+#[async_trait]
+impl InstanceSettingsRepository for PostgresDatabase {
+    async fn read_all(&self) -> Result<Vec<(String, String)>, AppError> {
+        sqlx::query_as::<_, (String, String)>(
+            "SELECT key, value FROM instance_settings ORDER BY key",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(AppError::internal)
+    }
+
+    async fn save(
+        &self,
+        values: Vec<(String, String)>,
+        updated_at: OffsetDateTime,
+    ) -> Result<(), AppError> {
+        let updated_at = stored_time(updated_at)?;
+        let mut transaction = self.pool.begin().await.map_err(AppError::internal)?;
+        for (key, value) in &values {
+            sqlx::query(
+                "INSERT INTO instance_settings (key, value, updated_at) VALUES ($1, $2, $3) \
+                 ON CONFLICT (key) DO UPDATE SET value = excluded.value, \
+                 updated_at = excluded.updated_at",
+            )
+            .bind(key)
+            .bind(value)
+            .bind(&updated_at)
+            .execute(&mut *transaction)
+            .await
+            .map_err(AppError::internal)?;
+        }
+        transaction.commit().await.map_err(AppError::internal)
     }
 }

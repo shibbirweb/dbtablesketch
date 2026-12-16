@@ -7,11 +7,14 @@
 //! - `invalid_json` (400): the body is not the JSON object the endpoint takes.
 //! - `invalid_fields` (422): some fields break their rules; the answer adds `fields`, one entry
 //!   per failing field with its own code (`name_required`, `name_too_long`, `email_invalid`,
-//!   `email_required`, `password_length`, `password_required`) and message.
+//!   `email_required`, `password_length`, `password_required`, `unknown_setting`,
+//!   `setting_boolean_required`, `update_check_invalid`) and message.
 //! - `invalid_credentials` (401): sign-in with a wrong password or an unknown email, the same
 //!   answer for both (SV-04.3).
 //! - `unauthenticated` (401): the endpoint needs a session and the request has no working one
 //!   (SV-04.2).
+//! - `forbidden` (403): the signed-in user may not do this, such as a user who is not the
+//!   instance admin changing the instance settings (SV-05.2).
 //! - `cross_origin` (403): an unsafe API request (`POST`, `PUT`, `PATCH`, `DELETE`) came from
 //!   another site (SV-04.13).
 //! - `setup_token_invalid` (403): setup without the server's setup token (SV-03.6).
@@ -35,6 +38,8 @@
 //!
 //! Later features add theirs here.
 
+use std::borrow::Cow;
+
 use axum::Json;
 use axum::http::StatusCode;
 use axum::http::header::RETRY_AFTER;
@@ -45,10 +50,11 @@ use serde_json::{Map, Value, json};
 pub const INTERNAL_ERROR_MESSAGE: &str = "Something went wrong on the server.";
 
 /// One field that breaks its rule, in an `invalid_fields` answer.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FieldError {
-    /// The field's name in the request body.
-    pub field: &'static str,
+    /// The field's name in the request body: owned when the request chose it, such as an unknown
+    /// instance setting's key (SV-05.3).
+    pub field: Cow<'static, str>,
     /// The rule's stable code, such as `password_length`.
     pub code: &'static str,
     /// What to change, for the person filling in the form.
@@ -77,6 +83,9 @@ pub enum AppError {
     /// No working session: 401, code `unauthenticated`.
     #[error("unauthenticated")]
     Unauthenticated,
+    /// The signed-in user may not do this: 403, code `forbidden`.
+    #[error("forbidden")]
+    Forbidden,
     /// An unsafe API request from another site: 403, code `cross_origin`.
     #[error("cross-origin request")]
     CrossOrigin,
@@ -148,6 +157,7 @@ impl AppError {
             Self::InvalidFields(_) => "invalid_fields",
             Self::InvalidCredentials => "invalid_credentials",
             Self::Unauthenticated => "unauthenticated",
+            Self::Forbidden => "forbidden",
             Self::CrossOrigin => "cross_origin",
             Self::SetupTokenInvalid => "setup_token_invalid",
             Self::SetupRequired => "setup_required",
@@ -173,7 +183,7 @@ impl AppError {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
             Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
-            Self::CrossOrigin | Self::SetupTokenInvalid => StatusCode::FORBIDDEN,
+            Self::Forbidden | Self::CrossOrigin | Self::SetupTokenInvalid => StatusCode::FORBIDDEN,
             Self::SetupRequired
             | Self::AlreadySetUp
             | Self::DiagramExists
@@ -194,6 +204,7 @@ impl AppError {
             Self::InvalidFields(_) => "Some fields need changes.",
             Self::InvalidCredentials => "Email or password is incorrect.",
             Self::Unauthenticated => "Sign in to continue.",
+            Self::Forbidden => "Only the instance admin can do this.",
             Self::CrossOrigin => "This request came from another site.",
             Self::SetupTokenInvalid => "The setup token is missing or wrong.",
             Self::SetupRequired => "Set up this server first.",
@@ -224,7 +235,7 @@ impl IntoResponse for AppError {
                 .iter()
                 .map(|field_error| {
                     (
-                        field_error.field.to_owned(),
+                        field_error.field.to_string(),
                         json!({ "code": field_error.code, "message": field_error.message }),
                     )
                 })

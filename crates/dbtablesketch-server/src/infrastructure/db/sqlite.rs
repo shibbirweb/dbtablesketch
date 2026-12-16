@@ -21,6 +21,7 @@ use crate::features::diagrams::repository::{
     NewDiagram, SaveOutcome, StoredDiagram, ThumbnailOutcome,
 };
 use crate::features::health::HealthCheck;
+use crate::features::instance::repository::InstanceSettingsRepository;
 
 /// The app database's file in the data folder when no database setting is given (decision D6).
 pub const DATABASE_FILE_NAME: &str = "dbtablesketch.sqlite3";
@@ -536,5 +537,40 @@ impl DiagramRepository for SqliteDatabase {
         .fetch_optional(&self.readers)
         .await
         .map_err(AppError::internal)
+    }
+}
+
+#[async_trait]
+impl InstanceSettingsRepository for SqliteDatabase {
+    async fn read_all(&self) -> Result<Vec<(String, String)>, AppError> {
+        sqlx::query_as::<_, (String, String)>(
+            "SELECT key, value FROM instance_settings ORDER BY key",
+        )
+        .fetch_all(&self.readers)
+        .await
+        .map_err(AppError::internal)
+    }
+
+    async fn save(
+        &self,
+        values: Vec<(String, String)>,
+        updated_at: OffsetDateTime,
+    ) -> Result<(), AppError> {
+        let updated_at = stored_time(updated_at)?;
+        let mut transaction = self.writer.begin().await.map_err(AppError::internal)?;
+        for (key, value) in &values {
+            sqlx::query(
+                "INSERT INTO instance_settings (key, value, updated_at) VALUES (?, ?, ?) \
+                 ON CONFLICT (key) DO UPDATE SET value = excluded.value, \
+                 updated_at = excluded.updated_at",
+            )
+            .bind(key)
+            .bind(value)
+            .bind(&updated_at)
+            .execute(&mut *transaction)
+            .await
+            .map_err(AppError::internal)?;
+        }
+        transaction.commit().await.map_err(AppError::internal)
     }
 }

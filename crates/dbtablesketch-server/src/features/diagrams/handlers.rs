@@ -1,5 +1,7 @@
 //! The diagram endpoints: parse, call the service, answer.
 
+use std::borrow::Cow;
+
 use axum::Json;
 use axum::body::Bytes;
 use axum::extract::rejection::{BytesRejection, QueryRejection};
@@ -19,7 +21,7 @@ use crate::features::auth::current_user::CurrentUser;
 
 /// The field error a missing or non-integer `base_revision` answers with.
 const BASE_REVISION_REQUIRED: FieldError = FieldError {
-    field: "base_revision",
+    field: Cow::Borrowed("base_revision"),
     code: "base_revision_required",
     message: "Give the revision this save started from as a whole number.",
 };

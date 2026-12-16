@@ -18,6 +18,7 @@ use crate::features::auth::guards::{
 };
 use crate::features::diagrams::routes::diagram_routes;
 use crate::features::health::health_routes;
+use crate::features::instance::routes::instance_routes;
 use crate::state::AppState;
 
 /// The folder of the app's built scripts, styles and modules: a missing file here is a 404, never
@@ -55,7 +56,8 @@ pub fn api_routes(state: &AppState) -> Router<AppState> {
     let routes = Router::new()
         .merge(health_routes())
         .merge(auth_routes())
-        .merge(diagram_routes());
+        .merge(diagram_routes())
+        .merge(instance_routes());
     #[cfg(debug_assertions)]
     let routes = routes.route(SLOW_TEST_PATH, get(slow_test_answer));
     routes

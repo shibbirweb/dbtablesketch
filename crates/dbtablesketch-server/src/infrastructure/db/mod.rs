@@ -24,6 +24,7 @@ use crate::features::accounts::repository::UserRepository;
 use crate::features::auth::repository::{SessionRepository, SetupState};
 use crate::features::diagrams::repository::{DiagramListEntry, DiagramRepository};
 use crate::features::health::HealthCheck;
+use crate::features::instance::repository::InstanceSettingsRepository;
 
 /// The open app database as the rest of the server sees it: its ports, whichever database is
 /// behind them, and a way to close its connections. `AppState` is built from it, so handlers and
@@ -40,6 +41,8 @@ pub struct AppDatabase {
     pub sessions: Arc<dyn SessionRepository>,
     /// Where diagrams are stored.
     pub diagrams: Arc<dyn DiagramRepository>,
+    /// Where the instance settings are stored.
+    pub instance_settings: Arc<dyn InstanceSettingsRepository>,
     connections: DatabaseConnections,
 }
 
@@ -68,7 +71,8 @@ impl From<SqliteDatabase> for AppDatabase {
             setup: ports.clone(),
             users: ports.clone(),
             sessions: ports.clone(),
-            diagrams: ports,
+            diagrams: ports.clone(),
+            instance_settings: ports,
             connections: DatabaseConnections::Sqlite(database),
         }
     }
@@ -82,7 +86,8 @@ impl From<PostgresDatabase> for AppDatabase {
             setup: ports.clone(),
             users: ports.clone(),
             sessions: ports.clone(),
-            diagrams: ports,
+            diagrams: ports.clone(),
+            instance_settings: ports,
             connections: DatabaseConnections::Postgres(database),
         }
     }

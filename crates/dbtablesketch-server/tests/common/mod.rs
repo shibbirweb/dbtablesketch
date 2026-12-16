@@ -29,6 +29,7 @@ use dbtablesketch_server::features::diagrams::repository::{
     StoredDiagram, ThumbnailOutcome,
 };
 use dbtablesketch_server::features::health::HealthCheck;
+use dbtablesketch_server::features::instance::repository::InstanceSettingsRepository;
 use dbtablesketch_server::state::AppState;
 use rust_embed::RustEmbed;
 use time::OffsetDateTime;
@@ -207,6 +208,25 @@ impl UserRepository for FakeUserRepository {
     }
 }
 
+/// An instance settings store that keeps nothing, for the router tests over fakes: every setting
+/// reads its default.
+pub struct NoStoredInstanceSettings;
+
+#[async_trait]
+impl InstanceSettingsRepository for NoStoredInstanceSettings {
+    async fn read_all(&self) -> Result<Vec<(String, String)>, AppError> {
+        Ok(Vec::new())
+    }
+
+    async fn save(
+        &self,
+        _values: Vec<(String, String)>,
+        _updated_at: OffsetDateTime,
+    ) -> Result<(), AppError> {
+        Ok(())
+    }
+}
+
 /// A diagram store that keeps nothing, for the router tests over fakes: creating answers
 /// `Created` and every diagram and thumbnail is missing.
 pub struct NoDiagramRepository;
@@ -360,6 +380,7 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         clock: Arc::new(FixedClock::default()),
         sessions: Arc::new(SignedInSessionRepository),
         diagrams: Arc::new(NoDiagramRepository),
+        instance_settings: Arc::new(NoStoredInstanceSettings),
         public_url: None,
         setup_token: None,
         sign_in_limiter: Arc::new(SignInLimiter::default()),

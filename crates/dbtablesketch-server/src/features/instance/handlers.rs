@@ -1,0 +1,38 @@
+//! The instance settings endpoints: parse, call the service, answer.
+
+use axum::Json;
+use axum::extract::State;
+use axum::extract::rejection::JsonRejection;
+
+use super::dto::{InstanceSettingsBody, InstanceSettingsChanges};
+use super::service::{InstanceSettingsService, require_admin};
+use crate::error::AppError;
+use crate::features::auth::current_user::CurrentUser;
+
+/// `GET /api/instance/settings` (SV-05.2, SV-05.5): 200 with every instance setting; 403
+/// `forbidden` for a user who is not the instance admin.
+pub async fn read_instance_settings(
+    State(instance_settings_service): State<InstanceSettingsService>,
+    current_user: CurrentUser,
+) -> Result<Json<InstanceSettingsBody>, AppError> {
+    let settings = instance_settings_service
+        .read_for_admin(&current_user.user)
+        .await?;
+    Ok(Json(settings))
+}
+
+/// `PUT /api/instance/settings` (SV-05.2 to SV-05.5): 200 with every instance setting after the
+/// save; 403 `forbidden` for a user who is not the instance admin, whatever the body; 400
+/// `invalid_json` for a body that is not a JSON object; 422 `invalid_fields`.
+pub async fn save_instance_settings(
+    State(instance_settings_service): State<InstanceSettingsService>,
+    current_user: CurrentUser,
+    changes: Result<Json<InstanceSettingsChanges>, JsonRejection>,
+) -> Result<Json<InstanceSettingsBody>, AppError> {
+    require_admin(&current_user.user)?;
+    let Json(changes) = changes.map_err(|_| AppError::InvalidJson)?;
+    let settings = instance_settings_service
+        .save(&current_user.user, changes)
+        .await?;
+    Ok(Json(settings))
+}
