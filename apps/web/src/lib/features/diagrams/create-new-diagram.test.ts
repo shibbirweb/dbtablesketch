@@ -8,8 +8,13 @@ import { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { openBrowserDatabase, sharedDatabaseConnection } from "#lib/storage/browser-database.ts";
 import { BrowserStorage } from "#lib/storage/browser-storage.ts";
 import type { FileLink, FileLinks } from "#lib/storage/file-links.ts";
+import {
+  StorageError,
+  type DiagramSummary,
+  type StorageAdapter,
+} from "#lib/storage/storage-adapter.ts";
 
-import { createNewDiagram } from "./create-new-diagram.ts";
+import { createNewDiagram, createServerDiagram } from "./create-new-diagram.ts";
 
 const sessions: CoreSession[] = [];
 
@@ -138,5 +143,60 @@ describe("createNewDiagram", () => {
     expect(JSON.parse(textOf(created.unsavedFile?.bytes ?? new ArrayBuffer(0))).id).toBe(
       created.diagramId,
     );
+  });
+});
+
+/** A server storage stand-in that records each save, or fails each with `failure`. */
+function recordingStorage(failure: Error | null = null) {
+  const saves: { diagramId: string; bytes: ArrayBuffer; summary: DiagramSummary }[] = [];
+  const storage = {
+    save: async (diagramId: string, bytes: ArrayBuffer, summary: DiagramSummary) => {
+      if (failure) {
+        throw failure;
+      }
+      saves.push({ diagramId, bytes, summary });
+    },
+  } as unknown as StorageAdapter;
+  return { saves, storage };
+}
+
+describe("createServerDiagram", () => {
+  test("DM-07.2 createServerDiagram creates the trimmed name and the dialect on the server and returns its id", async () => {
+    const { saves, storage } = recordingStorage();
+
+    const diagramId = await createServerDiagram({
+      diagramName: "  Orders  ",
+      dialect: "postgresql",
+      startSession,
+      storage,
+      now,
+    });
+
+    expect(saves).toHaveLength(1);
+    const saved = saves[0];
+    if (!saved) {
+      throw new Error("The diagram was not saved.");
+    }
+    expect(saved.diagramId).toBe(diagramId);
+    expect(saved.summary).toEqual({
+      id: diagramId,
+      name: "Orders",
+      dialect: "postgresql",
+      tableCount: 0,
+      savedAt: now(),
+    });
+    const document = JSON.parse(textOf(saved.bytes));
+    expect(document).toMatchObject({ id: diagramId, name: "Orders", dialect: "postgresql" });
+    expect(document.schema.tables).toEqual([]);
+  });
+
+  test("DM-07.6 createServerDiagram passes on the storage's error", async () => {
+    const failure = new StorageError("offline", "Could not reach the server.");
+    const { saves, storage } = recordingStorage(failure);
+
+    await expect(
+      createServerDiagram({ diagramName: "Orders", dialect: "mysql", startSession, storage, now }),
+    ).rejects.toBe(failure);
+    expect(saves).toEqual([]);
   });
 });

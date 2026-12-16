@@ -1,7 +1,8 @@
 // New diagram from the list (DB-01.1): an empty diagram with a name and a dialect, made by the
 // core (`new`) and saved where new diagrams go (PG-11.4, D5 of the saving plan): in browser storage
 // right away, also in a file in a chosen folder (This device), or nowhere until the first Save as
-// (Decide later), handed to the editor page unsaved.
+// (Decide later), handed to the editor page unsaved. In server mode the launchpad creates it on
+// the server instead (DM-07.2).
 import type { Dialect } from "@dbtablesketch/core-protocol";
 
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
@@ -71,6 +72,41 @@ export async function createNewDiagram(options: NewDiagramOptions): Promise<NewD
       await options.fileLinks.write({ diagramId, fileHandle, folderHandle, fileName, stamp });
     }
     return { diagramId, unsavedFile: null };
+  } finally {
+    session.close();
+  }
+}
+
+type ServerDiagramOptions = {
+  diagramName: string;
+  dialect: Dialect;
+  /** Starts a core session for the new diagram; it is closed once the diagram is created. */
+  startSession: () => Promise<CoreSession>;
+  /** The server's storage: a diagram it never loaded is created with `POST` (revision 1). */
+  storage: StorageAdapter;
+  /** The current time as ISO 8601, used as the saved time. */
+  now: () => string;
+};
+
+/**
+ * Server mode (DM-07.2): makes the empty diagram in a short core session and creates it on the
+ * server (`POST`, revision 1), with no file link; throws the storage's error (DM-07.6). Returns the
+ * new diagram's id.
+ */
+export async function createServerDiagram(options: ServerDiagramOptions): Promise<string> {
+  const session = await options.startSession();
+  try {
+    const diagramId = await session.create(options.diagramName.trim(), options.dialect);
+    const summary = await session.summary();
+    const bytes = await session.serialize();
+    await options.storage.save(diagramId, bytes, {
+      id: diagramId,
+      name: summary.name,
+      dialect: summary.dialect,
+      tableCount: summary.tables,
+      savedAt: options.now(),
+    });
+    return diagramId;
   } finally {
     session.close();
   }

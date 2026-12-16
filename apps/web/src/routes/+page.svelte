@@ -24,7 +24,10 @@
   import { appChannel, appVersion, isServerMode, sourceCodeUrl } from "#lib/app-info.ts";
   import AppLogo from "#lib/components/app-logo.svelte";
   import { startCoreWorker } from "#lib/core";
-  import { createNewDiagram } from "#lib/features/diagrams/create-new-diagram.ts";
+  import {
+    createNewDiagram,
+    createServerDiagram,
+  } from "#lib/features/diagrams/create-new-diagram.ts";
   import DeleteDiagramDialog from "#lib/features/diagrams/delete-diagram-dialog.svelte";
   import { provideDiagramListState } from "#lib/features/diagrams/diagram-list-state.svelte.ts";
   import {
@@ -34,6 +37,9 @@
   } from "#lib/features/diagrams/driver-link.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
+  import LaunchpadDialog, {
+    type LaunchpadChoice,
+  } from "#lib/features/diagrams/launchpad-dialog.svelte";
   import {
     diagramToReopen,
     forgetLastDiagram,
@@ -122,12 +128,34 @@
     if (!driverLink.isKnown) {
       toast.info(messages.driverLink.unknownDriver(driverLink.driver));
     }
+    if (isServerMode) {
+      await startServerDiagramFromDriverLink(driverLink.dialect);
+      return;
+    }
     // "This device" needs a folder window, which needs a click: a link saves it for later.
     const place = newDiagramPlace() === "device" ? "later" : newDiagramPlace();
     await saveNewDiagram(
       { diagramName: messages.newDiagramDialog.defaultName, dialect: driverLink.dialect, place },
       { replaceState: true },
     );
+  }
+
+  /** Server mode: a driver link creates the diagram on the server with the default name. */
+  async function startServerDiagramFromDriverLink(dialect: Dialect) {
+    try {
+      const diagramId = await createServerDiagram({
+        diagramName: messages.newDiagramDialog.defaultName,
+        dialect,
+        startSession,
+        storage: storage.diagrams,
+        now: currentTimeIso,
+      });
+      await goto(resolve("/d/[id]", { id: diagramId }), { replaceState: true });
+    } catch (error) {
+      toast.error(messages.newDiagramDialog.notCreated, {
+        description: (error as Error).message,
+      });
+    }
   }
 
   async function reopenLastDiagram() {
@@ -242,6 +270,32 @@
         description: (error as Error).message,
       });
     }
+  }
+
+  /**
+   * Server mode's Create (DM-07.2, DM-07.6): Empty creates the diagram on the server, then opens
+   * the editor; a failure answers its reason, which the launchpad shows with the values kept.
+   * Import SQL and Open a file come with part 6 of the server-saving plan and do nothing yet.
+   */
+  async function createOnServer(choice: LaunchpadChoice): Promise<string | null> {
+    if (choice.start !== "empty") {
+      return null;
+    }
+    let diagramId: string;
+    try {
+      diagramId = await createServerDiagram({
+        diagramName: choice.diagramName,
+        dialect: choice.dialect,
+        startSession,
+        storage: storage.diagrams,
+        now: currentTimeIso,
+      });
+    } catch (error) {
+      return (error as Error).message;
+    }
+    isNewDiagramOpen = false;
+    await goto(resolve("/d/[id]", { id: diagramId }));
+    return null;
   }
 
   /** Opens a chosen or dropped file; a file dropped with Shift held opens in a new tab (PG-09.10). */
@@ -436,12 +490,21 @@
 
 <FileDropTarget onFile={openFile} />
 
-<NewDiagramDialog
-  isOpen={isNewDiagramOpen}
-  onClose={() => (isNewDiagramOpen = false)}
-  onCreate={createDiagram}
-  newDiagramPlace={newDiagramPlace()}
-/>
+{#if isServerMode}
+  <!-- The launchpad (DM-07): the server is the only place, so it asks how to start instead. -->
+  <LaunchpadDialog
+    isOpen={isNewDiagramOpen}
+    onClose={() => (isNewDiagramOpen = false)}
+    onCreate={createOnServer}
+  />
+{:else}
+  <NewDiagramDialog
+    isOpen={isNewDiagramOpen}
+    onClose={() => (isNewDiagramOpen = false)}
+    onCreate={createDiagram}
+    newDiagramPlace={newDiagramPlace()}
+  />
+{/if}
 <RenameDiagramDialog
   diagram={diagramToRename}
   onClose={() => (diagramToRename = null)}

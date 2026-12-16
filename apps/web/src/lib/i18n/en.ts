@@ -65,6 +65,18 @@ export const messages = {
     cancel: "Cancel",
     notCreated: "The diagram was not created",
   },
+  /** Server mode's New diagram, the launchpad (DM-07.1); name, dialect and buttons as above. */
+  launchpad: {
+    title: "New diagram",
+    description: "An empty diagram or a start from SQL or a file, saved on this server.",
+    startLabel: "Start with",
+    starts: {
+      empty: "Empty",
+      import_sql: "Import SQL",
+      open_file: "Open a file (.dbts.json)",
+    },
+    notCreated: "The diagram was not created.",
+  },
   driverLink: {
     unknownDriver: (driver: string) =>
       `"${driver}" is not a database DBTableSketch knows, so the new diagram uses MySQL.`,
