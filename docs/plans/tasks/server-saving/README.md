@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/server-saving` (beside `worktrees/docker-image`, owner 2026-12-16: parallel worktrees for independent tasks) | 2026-12-16 |
 | Branch | `feat/server-saving` from `origin/develop` at `f35767a0`; each part pulls it first | 2026-12-16 |
 | Commits | `<type>:[#110] summary` (DM-07's parts may name `#107`, DM-05.6 `#112`) | 2026-12-16 |
-| Pull request | opened with the plan commit (draft; part 7 marks it ready) | 2026-12-16 |
+| Pull request | #773 (draft; part 7 marks it ready) | 2026-12-16 |
 | CI | every part | 2026-12-16 |
 | Issues | #110 (DM-03), #107 (DM-07), #112 (DM-05); part sub-issues #766 to #772 under #110 (label `part`) | 2026-12-16 |
 | Criteria | DM-03.1 to DM-03.7, DM-07.1 to DM-07.6, DM-05.6 (tests name them; the adviser ticks them at the fold) | 2026-12-16 |
