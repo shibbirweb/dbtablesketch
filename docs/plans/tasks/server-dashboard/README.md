@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/server-dashboard` (runs beside other independent feature worktrees, owner 2026-12-16) | 2026-12-17 |
 | Branch | `feat/server-dashboard` from `origin/develop` at `d54bd4cd`; each part pulls it first | 2026-12-17 |
 | Commits | `<type>:[#103] summary` (the dashboard's issue for every part) | 2026-12-17 |
-| Pull request | #PR (draft; part 10 marks it ready) | 2026-12-17 |
+| Pull request | #813 (draft; part 10 marks it ready) | 2026-12-17 |
 | CI | every part | 2026-12-17 |
 | Issues | #103 (DM-01), #108 (DM-08), #105 (DM-10), #106 (DM-11); part sub-issues #803 to #812 under #103 (label `part`) | 2026-12-17 |
 | Criteria | DM-01.1 to DM-01.8, DM-08.1 to DM-08.5, DM-10.1 to DM-10.4, DM-11.1 to DM-11.6 (tests name them; the adviser ticks them at the fold) | 2026-12-17 |
