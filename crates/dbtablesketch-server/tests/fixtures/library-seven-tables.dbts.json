@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 5,
+  "format_version": 6,
   "id": "0193b8a0-0000-7000-8000-000000000701",
   "name": "Library",
   "description": "Books, members and loans across the city's branches.",

@@ -6,6 +6,7 @@ import { fromVersion1To2 } from "./from-1-to-2";
 import { fromVersion2To3 } from "./from-2-to-3";
 import { fromVersion3To4 } from "./from-3-to-4";
 import { fromVersion4To5 } from "./from-4-to-5";
+import { fromVersion5To6 } from "./from-5-to-6";
 
 /** A parsed diagram file of any version, before it is known to follow the current schema. */
 export type DocumentJson = Record<string, unknown>;
@@ -25,4 +26,5 @@ export const upgradeSteps: readonly UpgradeStep[] = [
   fromVersion2To3,
   fromVersion3To4,
   fromVersion4To5,
+  fromVersion5To6,
 ];

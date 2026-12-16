@@ -1,7 +1,7 @@
 {
  "document": {
   "format": "dbtablesketch",
-  "format_version": 5,
+  "format_version": 6,
   "id": "00000000-0000-7000-8000-000000000001",
   "name": "Generated 14 tables",
   "description": "",
@@ -14,7 +14,7 @@
     "array_dims": 0
    },
    "comments_collapsed": false,
-   "autosave_seconds": null,
+   "autosave_seconds": 20,
    "relationship_style": "labels"
   },
   "schema": {

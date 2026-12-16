@@ -192,7 +192,7 @@ test.describe("open and save", () => {
     const first = await downloadWithSaveAsAndRead(page);
     const second = await downloadWithSaveAsAndRead(page);
     expect(second.text).toBe(first.text);
-    expect(first.text).toMatch(/^\{\n {2}"format": "dbtablesketch",\n {2}"format_version": 5,\n/);
+    expect(first.text).toMatch(/^\{\n {2}"format": "dbtablesketch",\n {2}"format_version": 6,\n/);
     expect(first.text.endsWith("}\n")).toBe(true);
   });
 

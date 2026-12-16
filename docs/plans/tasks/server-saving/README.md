@@ -72,7 +72,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-16.
-- [ ] Part 1 Format version 6 (DM-03.5)
+- [x] Part 1 Format version 6 (DM-03.5)
 - [ ] Part 2 Save to the server (DM-03.1, DM-03.2)
 - [ ] Part 3 Autosave setting (DM-03.3, DM-03.4, DM-05.6)
 - [ ] Part 4 Leaving and one save (DM-03.6, DM-03.7)
@@ -85,11 +85,13 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D1 (2026-12-16, adviser): DM-03, DM-07 and DM-05.6 are one task: they are the server build's saving, which the owner found confusing (static mode's places shown on the server). "The dashboard" in DM-07 is the start page `/` of the server build until DM-01 builds the dashboard there (as the instance-settings plan's D5).
 - D2 (2026-12-16, adviser): in server mode the editor's only save place is the server. Save as, the first-visit save-place question (PG-11.4), the new diagram's place choice and the File menu's autosave switch (PG-17.2) are not shown there; the autosave switch is Diagram settings' (DM-05.6). A file of the diagram is still one Export (JSON) away, and File > Make a copy stays (it creates the copy on the server through `ServerStorage`).
 - D3 (2026-12-16, adviser): the next file format version is 6 (`06-data-model.md`, `autosave_seconds`; DM-03.5, decided 2026-12-12). Static mode ignores `autosave_seconds` and keeps its File menu switch (PG-17.2).
+- D4 (2026-12-16, part 1): part 1 changes only the format, not what a new diagram holds: `defaultSettings` (`apps/web/src/lib/core/ts-core/defaults.ts`) and `default_settings` (`crates/dbtablesketch-core/src/defaults.rs`) still give `autosave_seconds: null`, which in version 6 means off. Part 3 makes both 20 ("20 on a new diagram"), together, with the conformance check `new starts an empty diagram ...` (`packages/core-protocol/conformance/checks/session-checks.ts`) asserting it. Reason: the part's Code section did not list the defaults, and the change reaches every new-diagram test, which part 3 owns.
 
 ## Handoff
 
-- Done: the plan.
-- Left: parts 1 to 7.
-- Decisions: D1 to D3.
-- Files: this plan folder.
+- Done: part 1. Format version 6 on both cores: `currentFormatVersion = 6` (`packages/file-format/src/format.ts`), `CURRENT_FORMAT_VERSION = 6` (`crates/dbtablesketch-core/src/file_format/mod.rs`); the step `fromVersion5To6` (`packages/file-format/src/upgrade-steps/from-5-to-6.ts`) and `FromVersion5To6` (`crates/dbtablesketch-core/src/file_format/upgrade_steps/from_5_to_6.rs`, exported with `DEFAULT_AUTOSAVE_SECONDS = 20`) turn a non-number `settings.autosave_seconds` into 20 and keep a number. Schema `const: 6` and a description on `autosave_seconds`. Fixtures: new `upgrade/blog-version-5.dbts.json` (null); `valid/blog.dbts.json` is version 6 with `autosave_seconds: 20` (so every older upgrade fixture now upgrades to 20); `valid/empty.dbts.json` stays `null` at version 6 (autosave off); `newer/` files renamed to `*-version-7`. DM-03.5 tests: three in `packages/file-format/src/file-format.test.ts`, three in `crates/dbtablesketch-core/tests/file_format_upgrades.rs`. Every current-format document moved to 6 (core-protocol fixtures, conformance `documents.ts` and its newer document now 7, the `new` conformance check, design parity and e2e fixtures, the server's test fixture, `preview-document.ts`); the auto layout and export fixtures were regenerated (`WRITE_AUTO_LAYOUT_FIXTURES=1`, `WRITE_EXPORT_FIXTURES=1`). `06-data-model.md` examples at 6 and the row says "From format version 6".
+- Local checks: file-format and core-protocol Vitest pass; the app's Vitest passes except the tests that start the WASM worker, and `bun run check` passes except two missing `wasm-modules` imports: `wasm-bindgen` is not installed on the laptop, so `bun run build:wasm` cannot run here (CI builds them). `cargo test` for core and server, clippy, fmt, `generated-protocol-types.ts` and the Rust conformance harness pass; `cargo clean` ran. CI: see the head commit's check runs.
+- Left: parts 2 to 7.
+- Decisions: D4 (new diagrams still get `null` until part 3 makes the default 20 on both cores).
+- Files: the above; `newer-file-warning.test.ts` keeps its example message (version 6 of 5), which is only parsed text.
 - Open questions: none.
