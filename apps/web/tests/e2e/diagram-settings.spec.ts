@@ -63,7 +63,11 @@ test("DM-05.1 the design preview's Diagram settings shows every field", async ({
   await name.fill("Shop orders");
   await description.fill("Orders and payments");
   await lineNotation.getByRole("radio", { name: "Labels (1, 0..*)" }).check();
-  await tableColor.getByRole("radio", { name: "Teal", exact: true }).check();
+  // The swatch is the radio's visible face, so the click lands on its label.
+  await tableColor
+    .locator("label", { has: page.getByRole("radio", { name: "Teal", exact: true }) })
+    .click();
+  await expect(tableColor.getByRole("radio", { name: "Teal", exact: true })).toBeChecked();
   await columnType.selectOption("varchar");
   await expect(columnTypeParams).toHaveValue("255");
   await columnTypeParams.fill("100");
