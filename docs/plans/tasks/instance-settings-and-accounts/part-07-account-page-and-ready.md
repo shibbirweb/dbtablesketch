@@ -29,7 +29,7 @@
 Files: `apps/web/src/routes/settings/account/+page.svelte`, `apps/web/src/routes/settings/instance/+page.svelte` and `apps/web/tests/server/settings-pages.spec.ts` (D10), `apps/web/src/lib/server-api/auth-client.ts` (or an account client) and its test, `apps/web/src/lib/i18n/en.ts`, new `apps/web/tests/server/account-page.spec.ts`, `CHANGELOG.md`, this plan's README.
 
 1. The client calls (fact 1) with Vitest on a fake `fetch`.
-2. The page (fact 2), from part 6's first version.
+2. The page (fact 2), from part 6's first version; the instance page and its test without the update check (fact 6).
 3. `account-page.spec.ts` (titles start with the criterion): AC-01.5 (change the name, reload, see it; change the email with the right password, reload, see it; a wrong password shows the message under Current password and changes nothing; another account's email shows `email_taken`); AC-01.8 (Sign out ends on `/login` and `/settings/account` sends to `/login?next=`; Sign out everywhere after the confirmation ends on `/login` and a second context's session answers 401); axe on the page. Never run locally.
 4. The `CHANGELOG.md` lines (fact 4); wait for every check on the head commit (32); the description (fact 7) with `gh pr edit 757 --body-file`; `gh pr ready 757`.
 
