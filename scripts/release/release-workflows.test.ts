@@ -350,7 +350,8 @@ describe("release workflows", () => {
     const changesCheckout = stepsOf(releaseWorkflow, "changes").find((step) =>
       step.uses?.startsWith("actions/checkout@"),
     );
-    expect(changesCheckout?.with?.ref).toBe("${{ inputs.revision || inputs.tag }}");
+    // A run by hand's tag is never checked out where the plan runs (D14).
+    expect(changesCheckout?.with?.ref).toBe("${{ inputs.revision }}");
     for (const jobName of ["app", "build", "publish", "verify"]) {
       const checkout = stepsOf(releaseWorkflow, jobName).find((step) =>
         step.uses?.startsWith("actions/checkout@"),
@@ -612,7 +613,10 @@ describe("the release build", () => {
       "changes",
       "Check the tag against the repository's version",
     );
-    expect(tagCheck.run).toBe('bun scripts/release/release-assets.ts check-tag "v$VERSION"');
+    expect(tagCheck.run).toBe(
+      'bun scripts/release/release-assets.ts check-tag "v$VERSION" --revision "$REVISION"',
+    );
+    expect(tagCheck.env?.REVISION).toBe("${{ steps.plan.outputs.revision }}");
     expect(releaseWorkflow.jobs.app?.needs).toBe("changes");
     expect(releaseWorkflow.jobs.build?.needs).toEqual(["changes", "app"]);
     expect(releaseWorkflow.jobs.passed?.needs).toEqual([

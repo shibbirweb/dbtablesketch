@@ -85,10 +85,11 @@ jobs:
       image_channel: ${{ steps.plan.outputs.image_channel }}
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
-      # The release commit when called, the tag when run by hand for one (its own version and scripts).
+      # The release commit when called. A run by hand for a tag runs this branch's scripts here, which
+      # read the tag's commit and its Cargo.toml with git without checking it out (D14).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.revision || inputs.tag }}
+          ref: ${{ inputs.revision }}
           fetch-depth: 0
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -113,12 +114,14 @@ jobs:
           DISPATCH_TAG: ${{ inputs.tag }}
           RELEASE_FILES_CHANGED: ${{ steps.areas.outputs.binaryRelease }}
           COMMIT_SHA: ${{ github.sha }}
-      # DR-05.3: stops the run before any build when the tag is not the repository's version.
+      # DR-05.3: stops the run before any build when the tag is not the repository's version at the
+      # commit the jobs below build.
       - if: steps.plan.outputs.should_build == 'true'
         name: Check the tag against the repository's version
-        run: bun scripts/release/release-assets.ts check-tag "v$VERSION"
+        run: bun scripts/release/release-assets.ts check-tag "v$VERSION" --revision "$REVISION"
         env:
           VERSION: ${{ steps.plan.outputs.version }}
+          REVISION: ${{ steps.plan.outputs.revision }}
 
   # D2: the app in server mode with its WebAssembly modules, built once, so every binary embeds
   # the same files.

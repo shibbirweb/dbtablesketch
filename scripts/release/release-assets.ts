@@ -5,7 +5,7 @@
 //
 //     bun scripts/release/release-assets.ts targets
 //     bun scripts/release/release-assets.ts plan   # reads the environment below; writes GITHUB_OUTPUT
-//     bun scripts/release/release-assets.ts check-tag <tag>
+//     bun scripts/release/release-assets.ts check-tag <tag> [--revision <commit>]
 //     bun scripts/release/release-assets.ts pack <target> <binary> <out-folder> --version <version>
 //     bun scripts/release/release-assets.ts sums <folder>
 //     bun scripts/release/release-assets.ts manifest <folder> --version <version> --channel <beta|stable|dev> --date <YYYY-MM-DD>
@@ -22,7 +22,8 @@
 // waits for a macOS or Windows runner (D7). It also gives the version docker.yml builds the images
 // for (D12). It reads CALLED_CHANNEL, CALLED_VERSION, CALLED_REVISION, CALLED_DRY_RUN, EVENT_NAME,
 // DISPATCH_TAG, RELEASE_FILES_CHANGED and COMMIT_SHA. `check-tag` exits 1 when the tag is not `v` plus the root
-// Cargo.toml's version. `pack` writes `dbtablesketch-<version>-<target>.tar.gz` (`.zip` for
+// Cargo.toml's version, read at `--revision` when given (the release commit, never checked out in
+// the `changes` job, D14). `pack` writes `dbtablesketch-<version>-<target>.tar.gz` (`.zip` for
 // Windows) with the binary, LICENSE and README.md at its top and prints its path. `sums` writes
 // SHA256SUMS for every other file in the folder, so the workflow writes the manifest first.
 // `manifest` writes release-manifest.json for the five archives in the folder, checked against
@@ -688,6 +689,27 @@ function requiredOption(value: string | undefined, name: string): string {
   return value;
 }
 
+/**
+ * The root Cargo.toml at a commit (read with `git show`, so the commit is never checked out and
+ * none of its code runs, D14), or in the working tree when no commit is given.
+ */
+function cargoManifestAt(revision: string | undefined): string {
+  if (revision === undefined || revision === "") {
+    return readFileSync(join(repositoryRoot, "Cargo.toml"), "utf8");
+  }
+  if (!/^[0-9a-f]{40}$/.test(revision)) {
+    throw new Error(`"${revision}" is not a full commit hash.`);
+  }
+  const result = spawnSync("git", ["show", `${revision}:Cargo.toml`], {
+    cwd: repositoryRoot,
+    encoding: "utf8",
+  });
+  if (result.status !== 0) {
+    throw new Error(`Could not read Cargo.toml at ${revision}: ${result.stderr.trim()}`);
+  }
+  return result.stdout;
+}
+
 /** The commit a release tag points at in this checkout, or empty when it has no such tag. */
 function tagCommit(tag: string): string {
   const result = spawnSync(
@@ -719,7 +741,7 @@ const usage = [
   "Usage: bun scripts/release/release-assets.ts",
   "  targets",
   "  plan",
-  "  check-tag <tag>",
+  "  check-tag <tag> [--revision <commit>]",
   "  pack <target> <binary> <out-folder> --version <version>",
   "  sums <folder>",
   "  manifest <folder> --version <version> --channel <beta|stable|dev> --date <YYYY-MM-DD>",
@@ -734,6 +756,7 @@ if (import.meta.main) {
       version: { type: "string" },
       channel: { type: "string" },
       date: { type: "string" },
+      revision: { type: "string" },
     },
   });
   const [command, ...rest] = positionals;
@@ -773,9 +796,7 @@ if (import.meta.main) {
         `matrix=${JSON.stringify(buildMatrix(plan.shouldBuild))}`,
       ]);
     } else if (command === "check-tag" && rest.length === 1) {
-      const repositoryVersion = workspaceVersion(
-        readFileSync(join(repositoryRoot, "Cargo.toml"), "utf8"),
-      );
+      const repositoryVersion = workspaceVersion(cargoManifestAt(values.revision));
       const problem = tagVersionProblem(rest[0] ?? "", repositoryVersion);
       if (problem !== null) {
         throw new Error(problem);
