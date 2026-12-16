@@ -59,6 +59,8 @@ mod tests {
         let build = RunningBuild {
             version: Some("0.3.0-beta.2".parse::<ReleaseVersion>().expect("a version")),
             channel: BuildChannel::Beta,
+            commit: None,
+            release_tag: None,
         };
 
         assert_eq!(user_agent(&build), "dbtablesketch/0.3.0-beta.2");
@@ -70,6 +72,8 @@ mod tests {
         let build = RunningBuild {
             version: None,
             channel: BuildChannel::Dev,
+            commit: None,
+            release_tag: None,
         };
 
         assert_eq!(

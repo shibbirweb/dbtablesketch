@@ -108,6 +108,7 @@ async fn run(settings: &Settings, environment: &HashMap<String, String>) -> Resu
         .map(|setup_token| SetupToken::new(setup_token.value()));
     let state = AppState::with_embedded_app(database.clone())
         .with_public_url(settings.public_url.clone())
+        .with_source_url(settings.source_url.clone())
         .with_setup_token(setup_token)
         .with_trust_proxy(settings.trust_proxy)
         .with_max_diagram_bytes(settings.max_diagram_bytes)

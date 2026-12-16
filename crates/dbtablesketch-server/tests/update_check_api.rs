@@ -437,6 +437,8 @@ async fn sv_08_5_a_development_build_never_asks() {
     let development_build = RunningBuild {
         version: Some("0.2.0".parse().expect("a release version")),
         channel: BuildChannel::Dev,
+        commit: None,
+        release_tag: None,
     };
     let server = TestServer::start(
         "development-build",

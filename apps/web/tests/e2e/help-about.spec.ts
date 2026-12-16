@@ -11,7 +11,7 @@ const appVersion = (
 ).version;
 
 for (const side of sides) {
-  test(`PG-10.3 Help > About shows the version and channel and links the source code and docs (${side})`, async ({
+  test(`PG-10.3 SV-09.2 Help > About shows the version and channel and links the exact source and the docs (${side})`, async ({
     page,
   }) => {
     await openSample(page, side);
@@ -22,7 +22,11 @@ for (const side of sides) {
     await expect(about.getByTestId("about-version")).toHaveText(appVersion);
     await expect(about.getByTestId("about-channel")).toHaveText("dev");
     const sourceLink = about.getByRole("link", { name: "Source code" });
-    await expect(sourceLink).toHaveAttribute("href", "https://github.com/shibbirweb/dbtablesketch");
+    // A development build made in git links the commit it was built from (SV-09.1).
+    await expect(sourceLink).toHaveAttribute(
+      "href",
+      /^https:\/\/github\.com\/shibbirweb\/dbtablesketch\/tree\/[0-9a-f]{40}$/,
+    );
     await expect(sourceLink).toHaveAttribute("target", "_blank");
     await expect(about.getByRole("link", { name: "Documentation" })).toHaveAttribute(
       "href",

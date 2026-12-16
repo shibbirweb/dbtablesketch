@@ -17,6 +17,11 @@
 # Environment variable: DBTABLESKETCH_PUBLIC_URL. Default: not set, so the session cookie has no Secure.
 # public_url = "https://dbtablesketch.example.com"
 
+# Where a modified build's source code is (http:// or https://); every source link points there.
+# Set it when you run a changed copy, so its users can get that copy's source.
+# Environment variable: DBTABLESKETCH_SOURCE_URL. Default: not set, so the source link points at this build's own source.
+# source_url = "https://git.example.com/dbtablesketch-fork"
+
 # A secret first-run setup asks for, so only people who know it can create the admin.
 # Environment variable: DBTABLESKETCH_SETUP_TOKEN. Default: not set, so setup needs no token.
 # setup_token = "a-long-random-secret"

@@ -106,6 +106,7 @@ fn sv_01_5_with_nothing_set_every_setting_takes_its_default() {
             host: IpAddr::V4(Ipv4Addr::LOCALHOST),
             port: 8080,
             public_url: None,
+            source_url: None,
             setup_token: None,
             trust_proxy: false,
             data_dir: PathBuf::from("data"),
@@ -375,10 +376,111 @@ fn sv_01_7_config_example_toml_with_every_key_set_loads_the_defaults() {
         settings,
         Settings {
             public_url: Some("https://dbtablesketch.example.com".to_string()),
+            source_url: Some("https://git.example.com/dbtablesketch-fork".to_string()),
             setup_token: Some(SecretSetting::new("a-long-random-secret")),
             database_url: Some(SecretSetting::new("sqlite://data/dbtablesketch.sqlite3")),
             ..defaults
         }
+    );
+}
+
+// AC: SV-09.3
+#[test]
+fn sv_09_3_the_source_url_comes_from_each_place_command_line_first() {
+    let defaults = load_settings(arguments(&[]), &environment(&[])).expect("the settings load");
+    assert_eq!(defaults.source_url, None, "not set by default");
+
+    let file = write_settings_file(
+        "source-url.toml",
+        "source_url = \"https://git.example.com/from-file\"\n",
+    );
+    let file_path = path_text(&file);
+    let all_three = load_settings(
+        arguments(&[
+            "--source-url",
+            "https://git.example.com/from-flag/",
+            "--config",
+            file_path,
+        ]),
+        &environment(&[(
+            "DBTABLESKETCH_SOURCE_URL",
+            "https://git.example.com/from-variable",
+        )]),
+    )
+    .expect("the settings load");
+    assert_eq!(
+        all_three.source_url.as_deref(),
+        Some("https://git.example.com/from-flag"),
+        "the command line wins, kept without a trailing /"
+    );
+
+    let without_flag = load_settings(
+        arguments(&["--config", file_path]),
+        &environment(&[(
+            "DBTABLESKETCH_SOURCE_URL",
+            "http://git.example.com/from-variable",
+        )]),
+    )
+    .expect("the settings load");
+    assert_eq!(
+        without_flag.source_url.as_deref(),
+        Some("http://git.example.com/from-variable"),
+        "then the environment variable"
+    );
+
+    let without_variable = load_settings(arguments(&["--config", file_path]), &environment(&[]))
+        .expect("the settings load");
+    assert_eq!(
+        without_variable.source_url.as_deref(),
+        Some("https://git.example.com/from-file"),
+        "then the settings file"
+    );
+}
+
+// AC: SV-09.3
+#[test]
+fn sv_09_3_a_source_url_that_is_not_a_web_address_is_refused() {
+    for bad_value in [
+        "ftp://git.example.com/fork",
+        "git.example.com/fork",
+        "https://",
+    ] {
+        let message = invalid_setting_message(load_settings(
+            arguments(&[]),
+            &environment(&[("DBTABLESKETCH_SOURCE_URL", bad_value)]),
+        ));
+        assert_eq!(
+            message,
+            format!(
+                "DBTABLESKETCH_SOURCE_URL: {bad_value} is not a URL that starts with http:// or https://"
+            )
+        );
+    }
+    let message = invalid_setting_message(load_settings(
+        arguments(&["--source-url", "ftp://git.example.com/fork"]),
+        &environment(&[]),
+    ));
+    assert_eq!(
+        message,
+        "--source-url: ftp://git.example.com/fork is not a URL that starts with http:// or https://"
+    );
+}
+
+// AC: SV-09.3
+#[test]
+fn sv_09_3_the_binary_exits_with_code_2_on_a_bad_source_url() {
+    let output = Command::new(env!("CARGO_BIN_EXE_dbtablesketch"))
+        .args(["--source-url", "ftp://git.example.com/fork"])
+        .output()
+        .expect("the binary runs");
+    assert_eq!(
+        output.status.code(),
+        Some(i32::from(SETTINGS_ERROR_EXIT_CODE))
+    );
+    let error_output = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        error_output.contains("dbtablesketch: --source-url: ftp://git.example.com/fork is not"),
+        "stderr: {error_output}"
     );
 }
 

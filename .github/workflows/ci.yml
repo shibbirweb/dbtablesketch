@@ -439,6 +439,9 @@ jobs:
       - if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
         name: The server binary (debug build)
         run: cargo build -p dbtablesketch-server --locked
+        # The commit the app's build reads from git, so both link the same source (SV-09.2).
+        env:
+          DBTABLESKETCH_COMMIT: ${{ github.sha }}
       - if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.js == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

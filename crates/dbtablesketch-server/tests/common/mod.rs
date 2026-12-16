@@ -186,6 +186,8 @@ pub fn stable_build(version: &str) -> RunningBuild {
     RunningBuild {
         version: Some(version.parse().expect("a release version")),
         channel: BuildChannel::Stable,
+        commit: None,
+        release_tag: None,
     }
 }
 
@@ -532,6 +534,7 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         diagrams: Arc::new(NoDiagramRepository),
         instance_settings: Arc::new(NoStoredInstanceSettings),
         public_url: None,
+        source_url: None,
         setup_token: None,
         sign_in_limiter: Arc::new(SignInLimiter::default()),
         trust_proxy: false,
