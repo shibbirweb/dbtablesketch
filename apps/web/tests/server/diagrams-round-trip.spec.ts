@@ -8,7 +8,13 @@ import type { Page } from "@playwright/test";
 
 import { card, header, tableCount } from "../e2e/canvas-behavior-pages";
 import { nodePosition, tableNode } from "../e2e/canvas-diagrams";
-import { openOnlineShopFromServer, storedDocument, type StoredDocument } from "./diagram-steps";
+import {
+  onlineShopId,
+  onlineShopText,
+  openOnlineShopFromServer,
+  storedDocument,
+  type StoredDocument,
+} from "./diagram-steps";
 import { expect, test } from "./server-fixture";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -17,6 +23,26 @@ const addedTableName = "audit_log";
 const renamedColumnName = "order_note";
 /** The online shop's place of users in its layout, before the drag. */
 const usersStartPosition = { x: 40, y: 70 };
+
+/**
+ * Opens the diagram at 100%, its top left near the canvas's, as the static tests' openSample
+ * does: fitted to the view the canvas draws the tables without their column rows. The saved view
+ * is written before every load, so the reload opens the same view.
+ */
+async function openAtFullSize(page: Page): Promise<void> {
+  const layout = (JSON.parse(onlineShopText) as StoredDocument).layout.tables;
+  const positions = Object.values(layout);
+  const savedView = {
+    x: 48 - Math.min(...positions.map((position) => position.x)),
+    y: 72 - Math.min(...positions.map((position) => position.y)),
+    zoom: 1,
+  };
+  await page.addInitScript(({ key, view }) => localStorage.setItem(key, JSON.stringify(view)), {
+    key: `dbtablesketch.viewport.${onlineShopId}`,
+    view: savedView,
+  });
+  await openOnlineShopFromServer(page);
+}
 
 const tablesPanel = (page: Page) => page.getByRole("tabpanel", { name: "Tables" });
 
@@ -67,7 +93,7 @@ async function addNamedTable(page: Page): Promise<void> {
 test("SV-06.8 a table added, a column renamed and a table moved are saved to the server and there after a reload", async ({
   page,
 }) => {
-  await openOnlineShopFromServer(page);
+  await openAtFullSize(page);
 
   const movedUsers = await dragUsers(page);
   await renameOrdersNote(page);
