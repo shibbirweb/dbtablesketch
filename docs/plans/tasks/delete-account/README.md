@@ -69,7 +69,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 - [x] Plan drafted 2026-12-17.
 - [x] Part 1 Deletion in one transaction (AC-02.3, AC-02.4), 2026-12-17
-- [ ] Part 2 Delete account endpoint (AC-02.2, AC-02.4, AC-02.5)
+- [x] Part 2 Delete account endpoint (AC-02.2, AC-02.4, AC-02.5), 2026-12-17
 - [ ] Part 3 Dialog and ready (AC-02.1, AC-02.5)
 
 ## Decisions
@@ -83,8 +83,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: part 1. `UserRepository::delete_account(user_id) -> Result<bool, AppError>` in `src/features/accounts/repository.rs`, in both adapters (`infrastructure/db/sqlite.rs` on the writer, `postgres.rs` on the pool): one transaction deleting the user's sessions, then their diagrams, then the user (D1); `false`, with nothing deleted, when no user has the id. `FakeUserRepository` in `tests/common/mod.rs` removes the user from its list. Tests in `tests/account_deletion.rs` (in `databaseTestFiles`): AC-02.4 everything of the user goes and the other user's rows stay, AC-02.3 the D2 trigger fails the deletion and every count is unchanged, AC-02.4 an unknown id answers `false`. Passing locally on SQLite; CI runs PostgreSQL.
-- Left: part 2 (`DELETE /api/account` in `account_service.rs`, `handlers.rs`, `routes.rs`, `dto.rs`, calling `delete_account`), then part 3.
-- Decisions: D1 to D3, nothing new.
-- Files: the four files above, `tests/account_deletion.rs`, `scripts/ci/server-tests-on-both-databases.ts`.
+- Done: part 2. `DELETE /api/account` with `{password, confirmation}` (`DeleteAccountRequest` in `dto.rs`, a missing field counts as empty) in `routes.rs`; the thin handler `delete_account` in `handlers.rs` answers 204 with the cookie cleared; `AccountService::delete_account(user, AccountDeletion)` in `account_service.rs` checks in D4's order: admin 409 `last_admin`, confirmation (trimmed, without case, D5) 422 `confirmation_mismatch`, then `check_current_password` (429 `too_many_sign_ins`, 422 `wrong_password` counted), then `UserRepository::delete_account` (`false` maps to 401 `unauthenticated`). A bad body answers 400 `invalid_json`. `AppError::ConfirmationMismatch` and `AppError::LastAdmin` in `error.rs` with the messages "Type your email to confirm." and "The instance admin cannot delete their account.". `cleared_cookie_answer` moved from `auth/handlers.rs` to `auth/cookie.rs` as a `pub fn` (the auth `handlers` module is private, so `pub(crate)` there could not be reached); sign-out and sign-out everywhere use it from there. Tests in `tests/account_deletion_api.rs` (6, in `databaseTestFiles`): AC-02.2 204 with the cookie cleared and only the admin's rows left, wrong password, empty password, wrong confirmation and no body delete nothing, five wrong passwords then 429, no session 401; AC-02.4 both browsers' cookies 401, old email `invalid_credentials`, old diagram ids 404 `not_found` to the admin; AC-02.5 the admin gets 409 `last_admin`, keeps the cookie, session and diagram. Passing locally on SQLite; CI runs PostgreSQL.
+- Left: part 3 (the dialog on `/settings/account`, Playwright, CHANGELOG line, pull request ready).
+- Notes for part 3: `wrong_password` answers carry the field error under `fields.current_password` (the shared `AppError::WrongPassword` shape), not under `password`; the dialog shows it under its password input. `last_admin` and `confirmation_mismatch` have no `fields`.
+- Decisions: D1 to D5, nothing new.
+- Files: `src/error.rs`, `src/features/accounts/{account_service.rs, handlers.rs, routes.rs, dto.rs}`, `src/features/auth/{cookie.rs, handlers.rs}`, `tests/account_deletion_api.rs`, `scripts/ci/server-tests-on-both-databases.ts`.
 - Open questions: none.
