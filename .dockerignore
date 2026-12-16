@@ -1,0 +1,39 @@
+# The image's build context (SV-02.1): only what the Dockerfile's build stage reads, the Rust
+# workspace, the Bun workspaces and the scripts that build the WebAssembly modules.
+
+# Version control, worktrees and agent settings
+.git
+worktrees
+.claude
+
+# Build outputs, rebuilt inside the image
+target
+**/node_modules
+apps/web/build
+apps/web/src/lib/core/wasm-modules
+**/.svelte-kit
+**/dist
+**/pkg
+
+# The website is a Bun workspace: the lockfile needs its package.json, nothing else
+website/*
+!website/package.json
+
+# Docs and test outputs
+docs
+**/test-results
+**/playwright-report
+**/coverage
+**/test-reports
+**/*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+**/.DS_Store
+.idea
+.vscode
+**/*.swp

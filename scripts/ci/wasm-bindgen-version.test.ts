@@ -19,6 +19,7 @@ test("the Linux archive is found by platform and architecture, with its release 
   expect(archiveUrl(archive!)).toBe(
     "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz",
   );
+  expect(archiveFor("linux", "arm64")?.target).toBe("aarch64-unknown-linux-musl");
   expect(archiveFor("darwin", "arm64")?.target).toBe("aarch64-apple-darwin");
   expect(archiveFor("win32", "x64")).toBeUndefined();
 });

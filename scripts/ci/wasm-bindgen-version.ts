@@ -20,13 +20,22 @@ export type WasmBindgenArchive = {
   sha256: string;
 };
 
-/** The archives the project installs: Linux for CI, macOS on Apple silicon for local builds. */
+/**
+ * The archives the project installs: Linux on x64 for CI, Linux on arm64 for the arm64 Docker
+ * image (SV-02.7) and Docker builds on Apple silicon, macOS on Apple silicon for local builds.
+ */
 export const wasmBindgenArchives: WasmBindgenArchive[] = [
   {
     platform: "linux",
     architecture: "x64",
     target: "x86_64-unknown-linux-musl",
     sha256: "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f",
+  },
+  {
+    platform: "linux",
+    architecture: "arm64",
+    target: "aarch64-unknown-linux-musl",
+    sha256: "99ffc93ce80081b91632e2b539b782821a8f3439ab0fddc645287462b2f55d3d",
   },
   {
     platform: "darwin",
