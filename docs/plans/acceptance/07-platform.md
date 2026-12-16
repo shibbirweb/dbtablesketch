@@ -182,14 +182,14 @@ Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#routes) (`/logi
 
 Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#routes) (`/settings/...`), decision D6 in [04-decisions.md](../04-decisions.md). Instance settings are the ones the admin changes while the server runs; they live in the app database. Startup settings (address, data folder, database URL) stay in SV-01.5's flags, variables and file. Email is not sent in Phase 1b (D6, Email).
 
-- [ ] SV-05.1 `/settings/instance` shows the instance settings to the instance admin (SV-03.2) and saves them; the settings navigation shows Instance only to the admin, and a signed-in user who is not the admin opening `/settings/instance` is sent to `/settings/account` (Playwright on the server build).
-- [ ] SV-05.2 `GET /api/instance/settings` and `PUT /api/instance/settings` answer 403 with the code `forbidden` for a signed-in user who is not the admin and change nothing, and 401 (SV-04.14) without a session.
-- [ ] SV-05.3 `PUT /api/instance/settings` with an unknown key or a value of the wrong type or outside its list (`update_check: "hourly"`) answers 422 with the field errors and changes nothing.
-- [ ] SV-05.4 A saved instance setting survives a restart: a test saves it on a SQLite file, builds a new `AppState` on the same file and `GET /api/instance/settings` answers the saved value.
-- [ ] SV-05.5 Public sign-up is off on a new instance (`sign_up_open: false`) and the admin can turn it on.
-- [ ] SV-05.6 While sign-up is off, `POST /api/auth/sign-up` answers 403 with the code `sign_up_closed` and creates no user, `/login` shows no link to create an account, and AC-01's sign-up page says "Sign-up is closed on this instance. Ask its admin for an account."; while it is on, the link shows and sign-up works (AC-01).
-- [ ] SV-05.7 `GET /api/instance/public` needs no session and answers only what the signed-out pages need (`sign_up_open` and the source link of SV-09.3), never another setting.
-- [ ] SV-05.8 A request body larger than `DBTABLESKETCH_MAX_DIAGRAM_BYTES` (default 64 MiB, a safety bound well above the largest supported diagram, not a feature limit) answers 413 with the code `diagram_too_large`; the editor shows that message and keeps the unsaved changes.
+- [x] SV-05.1 `/settings/instance` shows the instance settings to the instance admin (SV-03.2) and saves them; the settings navigation shows Instance only to the admin, and a signed-in user who is not the admin opening `/settings/instance` is sent to `/settings/account` (Playwright on the server build). (#757)
+- [x] SV-05.2 `GET /api/instance/settings` and `PUT /api/instance/settings` answer 403 with the code `forbidden` for a signed-in user who is not the admin and change nothing, and 401 (SV-04.14) without a session. (#757)
+- [x] SV-05.3 `PUT /api/instance/settings` with an unknown key or a value of the wrong type or outside its list (`update_check: "hourly"`) answers 422 with the field errors and changes nothing. (#757)
+- [x] SV-05.4 A saved instance setting survives a restart: a test saves it on a SQLite file, builds a new `AppState` on the same file and `GET /api/instance/settings` answers the saved value. (#757)
+- [x] SV-05.5 Public sign-up is off on a new instance (`sign_up_open: false`) and the admin can turn it on. (#757)
+- [x] SV-05.6 While sign-up is off, `POST /api/auth/sign-up` answers 403 with the code `sign_up_closed` and creates no user, `/login` shows no link to create an account, and AC-01's sign-up page says "Sign-up is closed on this instance. Ask its admin for an account."; while it is on, the link shows and sign-up works (AC-01). (#757)
+- [x] SV-05.7 `GET /api/instance/public` needs no session and answers only what the signed-out pages need (`sign_up_open` and the source link of SV-09.3), never another setting. (#757)
+- [x] SV-05.8 A request body larger than `DBTABLESKETCH_MAX_DIAGRAM_BYTES` (default 64 MiB, a safety bound well above the largest supported diagram, not a feature limit) answers 413 with the code `diagram_too_large`; the editor shows that message and keeps the unsaved changes. (#757)
 
 Later: SMTP settings and email: invites, notifications and password reset by email (Phase 3, TM-01). Later: user management by the admin (Phase 3, the instance admin role planned with TM-01 to TM-07).
 
