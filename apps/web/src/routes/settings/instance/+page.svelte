@@ -1,10 +1,10 @@
 <script lang="ts">
   // The instance section (/settings/instance, SV-05.1): the admin's settings for everyone on this
-  // server, for now Public sign-up (SV-05.5); SV-08 adds the update check here once the check
-  // runs (decision D10 of the instance-settings-and-accounts plan; the API already stores its
-  // mode). Save sends only the changed settings and shows the values the server saved, or its
-  // error under the refused setting (decision D6). Anyone but the admin is sent to
-  // /settings/account before anything shows.
+  // server, Public sign-up (SV-05.5) and the update check mode (SV-08.1), then the Updates section
+  // (SV-08.2, SV-08.6, SV-08.7): the running version, Check for updates and the last result.
+  // Save sends only the changed settings and shows the values the server saved, or its error
+  // under the refused setting (decision D6). Anyone but the admin is sent to /settings/account
+  // before anything shows (SV-08.8).
   import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
   import { onMount } from "svelte";
 
@@ -15,17 +15,31 @@
 
   import FormProblem from "#lib/features/accounts/form-problem.svelte";
   import { useSettingsSession } from "#lib/features/settings/settings-session.svelte.ts";
+  import UpdatesSection from "#lib/features/settings/updates-section.svelte";
   import { messages } from "#lib/i18n/en.ts";
   import {
     InstanceSettingsClient,
     instanceSettingWireKeys,
     type InstanceSettings,
+    type UpdateCheckMode,
   } from "#lib/server-api/instance-settings-client.ts";
   import { AuthRequestError, type FieldError } from "#lib/server-api/server-api-request.ts";
+  import {
+    UpdateCheckClient,
+    type UpdateCheckStatus,
+  } from "#lib/server-api/update-check-client.ts";
 
   const labels = messages.settingsPages;
   const session = useSettingsSession();
   const settingsClient = new InstanceSettingsClient(messages.accountPages);
+  const updateCheckClient = new UpdateCheckClient(messages.accountPages);
+
+  /** The three update check modes with their labels and hints, in the order the page shows them. */
+  const updateCheckChoices: Array<{ mode: UpdateCheckMode; label: string; hint: string }> = [
+    { mode: "off", label: labels.updateCheckOff, hint: labels.updateCheckOffHint },
+    { mode: "manual", label: labels.updateCheckManual, hint: labels.updateCheckManualHint },
+    { mode: "daily", label: labels.updateCheckDaily, hint: labels.updateCheckDailyHint },
+  ];
 
   /** Whether the saved settings are known yet. */
   let loadState = $state<"loading" | "ready" | "failed">("loading");
@@ -33,11 +47,18 @@
   let savedSettings = $state<InstanceSettings | null>(null);
 
   let isSignUpOpen = $state(false);
+  let updateCheck = $state<UpdateCheckMode>("off");
   let isSaving = $state(false);
   let isSavedNoticeShown = $state(false);
   /** The server's errors by the setting's API key (`sign_up_open`). */
   let fieldErrors = $state<Record<string, FieldError>>({});
   let formProblem = $state<string | null>(null);
+
+  /** The Updates section's status; a failed read shows a message there, not on the page. */
+  let updateStatusState = $state<"loading" | "ready" | "failed">("loading");
+  let updateStatus = $state<UpdateCheckStatus | null>(null);
+  let isCheckingForUpdates = $state(false);
+  let checkProblem = $state<string | null>(null);
 
   /** Only the settings that differ from the saved ones, which is what Save sends. */
   const changes = $derived.by(() => {
@@ -48,10 +69,16 @@
     if (isSignUpOpen !== savedSettings.isSignUpOpen) {
       changedSettings.isSignUpOpen = isSignUpOpen;
     }
+    if (updateCheck !== savedSettings.updateCheck) {
+      changedSettings.updateCheck = updateCheck;
+    }
     return changedSettings;
   });
   const hasChanges = $derived(Object.keys(changes).length > 0);
   const signUpErrorMessage = $derived(fieldErrors[instanceSettingWireKeys.isSignUpOpen]?.message);
+  const updateCheckErrorMessage = $derived(
+    fieldErrors[instanceSettingWireKeys.updateCheck]?.message,
+  );
 
   onMount(() => {
     if (!session.isAdmin) {
@@ -66,6 +93,7 @@
     try {
       showSettings(await settingsClient.readSettings());
       loadState = "ready";
+      void loadUpdateStatus();
     } catch (error) {
       if (await leaveWhenForbidden(error)) {
         return;
@@ -77,6 +105,41 @@
   function showSettings(settings: InstanceSettings) {
     savedSettings = settings;
     isSignUpOpen = settings.isSignUpOpen;
+    updateCheck = settings.updateCheck;
+  }
+
+  /** Reads the Updates section's status (after the settings load and after every save). */
+  async function loadUpdateStatus() {
+    try {
+      updateStatus = await updateCheckClient.readStatus();
+      updateStatusState = "ready";
+    } catch (error) {
+      if (await leaveWhenForbidden(error)) {
+        return;
+      }
+      updateStatusState = "failed";
+    }
+  }
+
+  /** Check for updates: the server asks GitHub, or answers its cached result (SV-08.3). */
+  async function checkForUpdates() {
+    if (isCheckingForUpdates) {
+      return;
+    }
+    isCheckingForUpdates = true;
+    checkProblem = null;
+    try {
+      updateStatus = await updateCheckClient.checkNow();
+      updateStatusState = "ready";
+    } catch (error) {
+      if (await leaveWhenForbidden(error)) {
+        return;
+      }
+      checkProblem =
+        error instanceof AuthRequestError ? error.message : messages.accountPages.unexpectedAnswer;
+    } finally {
+      isCheckingForUpdates = false;
+    }
   }
 
   /** The server refused the admin's role (it changed since the page loaded): opens Account. */
@@ -100,6 +163,7 @@
     try {
       showSettings(await settingsClient.saveSettings(changes));
       isSavedNoticeShown = true;
+      void loadUpdateStatus();
     } catch (error) {
       if (await leaveWhenForbidden(error)) {
         return;
@@ -118,8 +182,9 @@
     if (error.code === "invalid_fields" && Object.keys(error.fields).length > 0) {
       fieldErrors = error.fields;
       // An error under no field on this page, such as an unknown setting, still shows.
+      const pageFieldKeys: string[] = Object.values(instanceSettingWireKeys);
       const otherErrors = Object.entries(error.fields)
-        .filter(([key]) => key !== instanceSettingWireKeys.isSignUpOpen)
+        .filter(([key]) => !pageFieldKeys.includes(key))
         .map(([, fieldError]) => fieldError.message);
       formProblem = otherErrors.length > 0 ? otherErrors.join(" ") : null;
     } else {
@@ -137,74 +202,140 @@
 </svelte:head>
 
 {#if session.isAdmin}
-  <section
-    class="rounded-lg border bg-card p-5 shadow-xs sm:p-6"
-    aria-labelledby="instance-heading"
-  >
-    <h2 id="instance-heading" class="text-lg font-semibold tracking-tight">{labels.instance}</h2>
-    <p class="mt-1 text-sm text-muted-foreground">{labels.instanceDescription}</p>
+  <div class="grid gap-6">
+    <section
+      class="rounded-lg border bg-card p-5 shadow-xs sm:p-6"
+      aria-labelledby="instance-heading"
+    >
+      <h2 id="instance-heading" class="text-lg font-semibold tracking-tight">{labels.instance}</h2>
+      <p class="mt-1 text-sm text-muted-foreground">{labels.instanceDescription}</p>
 
-    {#if loadState === "ready"}
-      <form class="mt-6 grid gap-6" onsubmit={save} novalidate>
-        {#if formProblem}
-          <FormProblem lines={[formProblem]} />
-        {/if}
+      {#if loadState === "ready"}
+        <form class="mt-6 grid gap-6" onsubmit={save} novalidate>
+          {#if formProblem}
+            <FormProblem lines={[formProblem]} />
+          {/if}
 
-        <div class="grid gap-1.5">
-          <label class="flex cursor-pointer items-center justify-between gap-4 text-sm font-medium">
-            {labels.signUpOpenLabel}
-            <input
-              type="checkbox"
-              role="switch"
-              aria-checked={isSignUpOpen}
-              class="size-4 shrink-0 accent-blueprint"
-              bind:checked={isSignUpOpen}
-              onchange={changed}
-              disabled={isSaving}
-              aria-describedby={signUpErrorMessage
-                ? "sign-up-open-hint sign-up-open-error"
-                : "sign-up-open-hint"}
-              aria-invalid={signUpErrorMessage ? "true" : undefined}
-            />
-          </label>
-          <p id="sign-up-open-hint" class="text-xs text-muted-foreground">
-            {labels.signUpOpenHint}
-          </p>
-          {#if signUpErrorMessage}
-            <p
-              id="sign-up-open-error"
-              class="text-sm text-destructive"
-              data-field-error={instanceSettingWireKeys.isSignUpOpen}
+          <div class="grid gap-1.5">
+            <label
+              class="flex cursor-pointer items-center justify-between gap-4 text-sm font-medium"
             >
-              {signUpErrorMessage}
+              {labels.signUpOpenLabel}
+              <input
+                type="checkbox"
+                role="switch"
+                aria-checked={isSignUpOpen}
+                class="size-4 shrink-0 accent-blueprint"
+                bind:checked={isSignUpOpen}
+                onchange={changed}
+                disabled={isSaving}
+                aria-describedby={signUpErrorMessage
+                  ? "sign-up-open-hint sign-up-open-error"
+                  : "sign-up-open-hint"}
+                aria-invalid={signUpErrorMessage ? "true" : undefined}
+              />
+            </label>
+            <p id="sign-up-open-hint" class="text-xs text-muted-foreground">
+              {labels.signUpOpenHint}
             </p>
+            {#if signUpErrorMessage}
+              <p
+                id="sign-up-open-error"
+                class="text-sm text-destructive"
+                data-field-error={instanceSettingWireKeys.isSignUpOpen}
+              >
+                {signUpErrorMessage}
+              </p>
+            {/if}
+          </div>
+
+          <fieldset
+            class="grid gap-2"
+            aria-describedby={updateCheckErrorMessage ? "update-check-error" : undefined}
+          >
+            <legend class="mb-2 text-sm font-medium">{labels.updateCheckModeLabel}</legend>
+            {#each updateCheckChoices as choice (choice.mode)}
+              <div class="grid gap-0.5">
+                <label class="flex cursor-pointer items-center gap-3 text-sm font-medium">
+                  <input
+                    type="radio"
+                    name="update-check"
+                    value={choice.mode}
+                    class="size-4 shrink-0 accent-blueprint"
+                    bind:group={updateCheck}
+                    onchange={changed}
+                    disabled={isSaving}
+                    aria-describedby={`update-check-${choice.mode}-hint`}
+                  />{choice.label}
+                </label>
+                <p
+                  id={`update-check-${choice.mode}-hint`}
+                  class="pl-7 text-xs text-muted-foreground"
+                >
+                  {choice.hint}
+                </p>
+              </div>
+            {/each}
+            {#if updateCheckErrorMessage}
+              <p
+                id="update-check-error"
+                class="text-sm text-destructive"
+                data-field-error={instanceSettingWireKeys.updateCheck}
+              >
+                {updateCheckErrorMessage}
+              </p>
+            {/if}
+          </fieldset>
+
+          <div class="flex items-center gap-3">
+            <Button type="submit" disabled={isSaving || !hasChanges} aria-busy={isSaving}>
+              {#if isSaving}
+                <LoaderCircleIcon aria-hidden="true" class="animate-spin" />{labels.saving}
+              {:else}
+                {labels.save}
+              {/if}
+            </Button>
+            <p class="text-sm text-muted-foreground" role="status" data-testid="settings-saved">
+              {isSavedNoticeShown ? labels.saved : ""}
+            </p>
+          </div>
+        </form>
+      {:else if loadState === "failed"}
+        <div class="mt-6 grid gap-3">
+          <FormProblem lines={[labels.loadFailed]} />
+          <div>
+            <Button variant="outline" onclick={() => void loadSettings()}>{labels.tryAgain}</Button>
+          </div>
+        </div>
+      {:else}
+        <p class="mt-6 flex items-center gap-2 text-sm text-muted-foreground" role="status">
+          <LoaderCircleIcon aria-hidden="true" class="size-4 animate-spin" />{labels.loading}
+        </p>
+      {/if}
+    </section>
+
+    {#if loadState === "ready" && updateStatusState !== "loading"}
+      <section
+        class="rounded-lg border bg-card p-5 shadow-xs sm:p-6"
+        aria-labelledby="updates-heading"
+      >
+        <h2 id="updates-heading" class="text-lg font-semibold tracking-tight">
+          {labels.updatesHeading}
+        </h2>
+        <p class="mt-1 text-sm text-muted-foreground">{labels.updatesDescription}</p>
+        <div class="mt-6">
+          {#if updateStatusState === "ready" && updateStatus !== null}
+            <UpdatesSection
+              status={updateStatus}
+              isChecking={isCheckingForUpdates}
+              {checkProblem}
+              onCheck={() => void checkForUpdates()}
+            />
+          {:else}
+            <FormProblem lines={[labels.updateStatusLoadFailed]} />
           {/if}
         </div>
-
-        <div class="flex items-center gap-3">
-          <Button type="submit" disabled={isSaving || !hasChanges} aria-busy={isSaving}>
-            {#if isSaving}
-              <LoaderCircleIcon aria-hidden="true" class="animate-spin" />{labels.saving}
-            {:else}
-              {labels.save}
-            {/if}
-          </Button>
-          <p class="text-sm text-muted-foreground" role="status" data-testid="settings-saved">
-            {isSavedNoticeShown ? labels.saved : ""}
-          </p>
-        </div>
-      </form>
-    {:else if loadState === "failed"}
-      <div class="mt-6 grid gap-3">
-        <FormProblem lines={[labels.loadFailed]} />
-        <div>
-          <Button variant="outline" onclick={() => void loadSettings()}>{labels.tryAgain}</Button>
-        </div>
-      </div>
-    {:else}
-      <p class="mt-6 flex items-center gap-2 text-sm text-muted-foreground" role="status">
-        <LoaderCircleIcon aria-hidden="true" class="size-4 animate-spin" />{labels.loading}
-      </p>
+      </section>
     {/if}
-  </section>
+  </div>
 {/if}

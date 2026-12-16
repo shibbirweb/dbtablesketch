@@ -71,9 +71,11 @@ COPY --from=build /usr/local/bin/dbtablesketch /usr/local/bin/dbtablesketch
 COPY --from=build --chown=65532:65532 /data /data
 
 # SV-02.4: everything the server keeps lives in the one volume, and it listens on 0.0.0.0:8080.
+# SV-08.6: DBTABLESKETCH_INSTALL_METHOD=docker makes the update check offer `docker pull`.
 ENV DBTABLESKETCH_DATA_DIR=/data \
     DBTABLESKETCH_HOST=0.0.0.0 \
-    DBTABLESKETCH_PORT=8080
+    DBTABLESKETCH_PORT=8080 \
+    DBTABLESKETCH_INSTALL_METHOD=docker
 VOLUME /data
 EXPOSE 8080
 
