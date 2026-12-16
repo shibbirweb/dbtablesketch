@@ -57,6 +57,7 @@ export const otherTestFiles = [
   "healthcheck",
   "router",
   "settings",
+  "source_url",
   "test_database",
   "update_check_source",
 ];
