@@ -201,6 +201,8 @@ describe("the plan", () => {
     calledRevision: "",
     calledDryRun: "",
     eventName: "pull_request",
+    dispatchTag: "",
+    dispatchTagCommit: "",
     releaseFilesChanged: false,
     commitSha: "abc123",
     workspaceVersion: "0.2.0-beta.1",
@@ -214,6 +216,8 @@ describe("the plan", () => {
       channel: "dev",
       revision: "abc123",
       releaseTag: "",
+      imageVersion: "0.2.0-beta.1",
+      imageChannel: "beta",
     });
     expect(binaryReleasePlan({ ...pullRequest, eventName: "workflow_dispatch" }).isDryRun).toBe(
       true,
@@ -238,13 +242,94 @@ describe("the plan", () => {
       channel: "beta",
       revision: "def456",
       releaseTag: "v0.3.0-beta.2",
+      imageVersion: "0.3.0-beta.2",
+      imageChannel: "beta",
     });
     expect(binaryReleasePlan({ ...call, calledDryRun: "true" }).isDryRun).toBe(true);
     expect(binaryReleasePlan({ ...call, calledRevision: "" }).revision).toBe("abc123");
-    expect(binaryReleasePlan({ ...call, calledVersion: "" }).shouldBuild).toBe(false);
+    expect(binaryReleasePlan({ ...call, calledVersion: "" })).toMatchObject({
+      shouldBuild: false,
+      imageVersion: "",
+    });
     expect(() => binaryReleasePlan({ ...call, calledChannel: "stable" })).toThrow(
       "is a beta version, but the stable channel called",
     );
+  });
+
+  describe("a run by hand", () => {
+    const dispatch: BinaryReleaseRunContext = {
+      ...pullRequest,
+      eventName: "workflow_dispatch",
+      commitSha: "branch789",
+    };
+
+    test("DR-05.8 a run by hand for a beta tag rebuilds that tag from its commit and publishes", () => {
+      expect(
+        binaryReleasePlan({
+          ...dispatch,
+          dispatchTag: "v0.2.0-beta.1",
+          dispatchTagCommit: "tag111",
+        }),
+      ).toEqual({
+        shouldBuild: true,
+        isDryRun: false,
+        version: "0.2.0-beta.1",
+        channel: "beta",
+        revision: "tag111",
+        releaseTag: "v0.2.0-beta.1",
+        imageVersion: "",
+        imageChannel: "beta",
+      });
+    });
+
+    test("DR-05.8 a run by hand for a stable tag rebuilds it on the stable channel", () => {
+      expect(
+        binaryReleasePlan({ ...dispatch, dispatchTag: "v0.2.0", dispatchTagCommit: "tag222" }),
+      ).toEqual({
+        shouldBuild: true,
+        isDryRun: false,
+        version: "0.2.0",
+        channel: "stable",
+        revision: "tag222",
+        releaseTag: "v0.2.0",
+        imageVersion: "",
+        imageChannel: "stable",
+      });
+    });
+
+    test("DR-05.8 a run by hand with an empty tag stays a dry run of the branch's version", () => {
+      expect(binaryReleasePlan(dispatch)).toEqual({
+        shouldBuild: true,
+        isDryRun: true,
+        version: "0.2.0-beta.1",
+        channel: "dev",
+        revision: "branch789",
+        releaseTag: "",
+        imageVersion: "0.2.0-beta.1",
+        imageChannel: "beta",
+      });
+    });
+
+    test("DR-05.8 a run by hand refuses a tag that is not a release tag or not in the repository", () => {
+      expect(() =>
+        binaryReleasePlan({ ...dispatch, dispatchTag: "0.2.0", dispatchTagCommit: "tag333" }),
+      ).toThrow('does not start with "v"');
+      expect(() =>
+        binaryReleasePlan({ ...dispatch, dispatchTag: "v0.2.0-rc.1", dispatchTagCommit: "tag333" }),
+      ).toThrow("is not a release version");
+      expect(() => binaryReleasePlan({ ...dispatch, dispatchTag: "v9.9.9" })).toThrow(
+        "The repository has no tag v9.9.9 to rebuild.",
+      );
+    });
+
+    test("DR-05.8 a tag only counts on a run by hand", () => {
+      const pullRequestWithTag = {
+        ...pullRequest,
+        dispatchTag: "v0.2.0",
+        dispatchTagCommit: "tag222",
+      };
+      expect(binaryReleasePlan(pullRequestWithTag).shouldBuild).toBe(false);
+    });
   });
 
   test("DR-05.2 every target runs on its own runner when it builds, and on ubuntu-latest when not", () => {

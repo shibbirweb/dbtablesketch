@@ -6,11 +6,16 @@
 # built and passed its smoke test, `publish` writes release-manifest.json and SHA256SUMS for the five
 # archives and, for a release that is not a dry run, attests the archives' build provenance and
 # uploads all seven files to the existing release, replacing assets of the same names; `verify`
-# then downloads them back and checks them (DR-05.4 to DR-05.6, DR-05.8).
+# then downloads them back and checks them (DR-05.4 to DR-05.6, DR-05.8). Also once every target
+# has passed, `docker` calls docker.yml for the release's images and their tags (SV-02.2), so the
+# image push waits for every build and smoke test too (DR-05.8).
 #
-# A pull request that changes this workflow or its scripts, and a run by hand, build and
-# smoke-test every target as a dry run that publishes nothing (DR-05.9). A call checks that the
-# tag matches the repository's version before any build (DR-05.3).
+# Publish beta and Publish stable call this workflow for the release they published, and every job
+# builds from the tag's commit (DR-05.7). A run by hand for an existing tag rebuilds that tag from
+# its commit and replaces its release's assets, without creating a release or pushing images
+# (DR-05.8). A pull request that changes this workflow or its scripts, and a run by hand without a
+# tag, build and smoke-test every target and both images as a dry run that publishes nothing
+# (DR-05.9). Before any build the tag must match the repository's version at its commit (DR-05.3).
 #
 # Follows the gate rules (scripts/ci/workflow-gates.ts): no path filters and no job-level if, so
 # every job always reports; steps run only when the `changes` job's plan says the binaries build.
@@ -20,11 +25,11 @@ name: Release
 
 on:
   pull_request:
-  # By hand: a dry run of the branch's own version.
+  # By hand: with a tag, rebuild that release's assets; without one, a dry run of the branch's version.
   workflow_dispatch:
     inputs:
       tag:
-        description: An existing release tag (vX.Y.Z or vX.Y.Z-beta.N); a run by hand is a dry run for now
+        description: An existing release tag (vX.Y.Z or vX.Y.Z-beta.N) whose assets to rebuild and replace; empty for a dry run
         type: string
         required: false
         default: ""
@@ -50,18 +55,14 @@ on:
         type: boolean
         required: false
         default: true
-      verify_image:
-        description: The run also pushed and attested the release's Docker image, so verify its attestation
-        type: boolean
-        required: false
-        default: false
 
 permissions: {}
 
-# A call from a publish workflow gets a group of its own per release and is never cancelled.
+# A call from a publish workflow, and a rebuild of a tag, get a group of their own per release and
+# are never cancelled.
 concurrency:
-  group: release-${{ inputs.channel && format('release-{0}', inputs.version) || github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ !inputs.channel }}
+  group: release-${{ inputs.channel && format('release-{0}', inputs.version) || inputs.tag && format('rebuild-{0}', inputs.tag) || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !(inputs.channel || inputs.tag) }}
 
 defaults:
   run:
@@ -80,11 +81,14 @@ jobs:
       channel: ${{ steps.plan.outputs.channel }}
       revision: ${{ steps.plan.outputs.revision }}
       release_tag: ${{ steps.plan.outputs.release_tag }}
+      image_version: ${{ steps.plan.outputs.image_version }}
+      image_channel: ${{ steps.plan.outputs.image_channel }}
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
+      # The release commit when called, the tag when run by hand for one (its own version and scripts).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.revision }}
+          ref: ${{ inputs.revision || inputs.tag }}
           fetch-depth: 0
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -106,6 +110,7 @@ jobs:
           CALLED_REVISION: ${{ inputs.revision }}
           CALLED_DRY_RUN: ${{ inputs.dry_run }}
           EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_TAG: ${{ inputs.tag }}
           RELEASE_FILES_CHANGED: ${{ steps.areas.outputs.binaryRelease }}
           COMMIT_SHA: ${{ github.sha }}
       # DR-05.3: stops the run before any build when the tag is not the repository's version.
@@ -256,6 +261,26 @@ jobs:
           retention-days: ${{ needs.changes.outputs.is_dry_run == 'true' && 1 || 7 }}
           if-no-files-found: error
 
+  # DR-05.7, DR-05.8, SV-02.2: the release's images (docker.yml's release jobs), started only after
+  # every target built and passed its smoke test. A release that is not a dry run pushes them with
+  # every tag and attests them; a dry run builds and checks both; a rebuild of a tag and a run with
+  # nothing to build leave them alone (D12 in docs/plans/tasks/release-build/README.md). A called
+  # job gets no more permissions than these (D11).
+  docker:
+    name: release docker image
+    needs: [changes, app, build]
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/docker.yml
+    with:
+      version: ${{ needs.changes.outputs.image_version }}
+      channel: ${{ needs.changes.outputs.image_channel }}
+      revision: ${{ needs.changes.outputs.revision }}
+      dry_run: ${{ needs.changes.outputs.is_dry_run == 'true' }}
+
   # DR-05.4, DR-05.5, DR-05.6, DR-05.8: runs only after every build and smoke test passed. Writes the
   # manifest first, so SHA256SUMS lists it too. Only a release that is not a dry run attests the
   # archives and uploads to the release, which must already exist: `gh release upload --clobber`
@@ -329,10 +354,11 @@ jobs:
           ASSETS_FOLDER: ${{ runner.temp }}/release-assets
 
   # DR-05.4, DR-05.5, DR-05.6: downloads every asset back from the release and checks it against
-  # SHA256SUMS, the manifest and the attestations. A dry run published nothing, so it checks nothing.
+  # SHA256SUMS, the manifest and the attestations, and the image's attestation when this run pushed
+  # it. A dry run published nothing, so it checks nothing.
   verify:
     name: release verify
-    needs: [changes, publish]
+    needs: [changes, docker, publish]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -374,7 +400,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.changes.outputs.version }}
           DOWNLOAD_FOLDER: ${{ runner.temp }}/release-download
-      - if: needs.changes.outputs.is_dry_run != 'true' && inputs.verify_image
+      - if: needs.changes.outputs.is_dry_run != 'true' && needs.changes.outputs.image_version != ''
         name: Verify the Docker image's attestation
         run: gh attestation verify "oci://ghcr.io/shibbirweb/dbtablesketch:$VERSION" --repo "$GITHUB_REPOSITORY"
         env:
@@ -384,7 +410,7 @@ jobs:
   passed:
     name: release passed
     if: always()
-    needs: [changes, app, build, publish, verify]
+    needs: [changes, app, build, docker, publish, verify]
     runs-on: ubuntu-latest
     permissions:
       contents: read

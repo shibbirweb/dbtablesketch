@@ -7,10 +7,12 @@
 #
 # The release jobs (SV-02.2, SV-02.7) build linux/amd64 and linux/arm64, each on a runner of its
 # own architecture, check and run each image, then join them in one manifest list with every tag
-# scripts/release/docker-tags.ts gives. Publish beta and Publish stable call this workflow after
-# they publish a release (workflow_call; a release the workflow token creates starts no workflow
-# of its own). Only such a call that is not a dry run logs in and pushes. A pull request that
-# changes the release files, and a run by hand, build and check both images as a dry run.
+# scripts/release/docker-tags.ts gives. release.yml calls this workflow once every server binary
+# has built and passed its smoke test (DR-05.8), for the release Publish beta or Publish stable
+# published (workflow_call; a release the workflow token creates starts no workflow of its own).
+# Only such a call that is not a dry run logs in and pushes. A pull request that changes the
+# release files, a run by hand and release.yml's own dry run build and check both images as a dry
+# run.
 #
 # Follows the gate rules (scripts/ci/workflow-gates.ts): no path filters and no job-level if,
 # so every job always reports; steps run only when the `changes` job says the image's sources
@@ -49,9 +51,10 @@ on:
 permissions:
   contents: read
 
-# A call from a publish workflow gets a group of its own per release and is never cancelled.
+# A call that publishes gets a group of its own per release; a dry-run call one per run (pull
+# requests' release.yml runs call it too). Calls are never cancelled.
 concurrency:
-  group: docker-${{ inputs.channel && format('release-{0}', inputs.version) || github.event.pull_request.number || github.ref }}
+  group: docker-${{ inputs.channel && (inputs.dry_run && format('call-{0}', github.run_id) || format('release-{0}', inputs.version)) || github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ !inputs.channel }}
 
 defaults:

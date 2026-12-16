@@ -15,11 +15,13 @@
 // GITHUB_OUTPUT when that is set. `plan` decides for release.yml's `changes` job whether the
 // five builds run and with what: a call from Publish beta or Publish stable (CALLED_CHANNEL set)
 // builds its version, publishing unless it is a dry run, and a call with no version builds
-// nothing; a run by hand and a pull request that changes release.yml or its scripts build the
-// workspace version as a `dev` dry run; anything else builds nothing, and its matrix runs every
-// target's no-op job on ubuntu-latest so no pull request waits for a macOS or Windows runner (D7).
-// It reads CALLED_CHANNEL, CALLED_VERSION, CALLED_REVISION, CALLED_DRY_RUN, EVENT_NAME,
-// RELEASE_FILES_CHANGED and COMMIT_SHA. `check-tag` exits 1 when the tag is not `v` plus the root
+// nothing; a run by hand for an existing tag (DISPATCH_TAG) rebuilds that tag from its commit and
+// replaces its release's assets (DR-05.8); a run by hand without a tag and a pull request that
+// changes release.yml or its scripts build the workspace version as a `dev` dry run; anything else
+// builds nothing, and its matrix runs every target's no-op job on ubuntu-latest so no pull request
+// waits for a macOS or Windows runner (D7). It also gives the version docker.yml builds the images
+// for (D12). It reads CALLED_CHANNEL, CALLED_VERSION, CALLED_REVISION, CALLED_DRY_RUN, EVENT_NAME,
+// DISPATCH_TAG, RELEASE_FILES_CHANGED and COMMIT_SHA. `check-tag` exits 1 when the tag is not `v` plus the root
 // Cargo.toml's version. `pack` writes `dbtablesketch-<version>-<target>.tar.gz` (`.zip` for
 // Windows) with the binary, LICENSE and README.md at its top and prints its path. `sums` writes
 // SHA256SUMS for every other file in the folder, so the workflow writes the manifest first.
@@ -49,7 +51,7 @@ import { parseArgs } from "node:util";
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 
-import { parseVersion, workspaceVersion } from "../version";
+import { formatVersion, parseVersion, workspaceVersion } from "../version";
 import { imageName, type ReleaseChannel, releaseChannelOf } from "./docker-tags";
 
 const repositoryRoot = join(import.meta.dir, "..", "..");
@@ -128,7 +130,7 @@ export function archiveFileName(version: string, releaseTarget: ReleaseTarget): 
 
 // The plan
 
-/** What release.yml's build jobs do on this run (DR-05.3, DR-05.9). */
+/** What release.yml's build jobs do on this run (DR-05.3, DR-05.7, DR-05.8, DR-05.9). */
 export type BinaryReleasePlan = {
   shouldBuild: boolean;
   isDryRun: boolean;
@@ -136,6 +138,10 @@ export type BinaryReleasePlan = {
   channel: ReleaseChannel | "dev";
   revision: string;
   releaseTag: string;
+  /** The version docker.yml builds the release images for; empty when it builds none (D12). */
+  imageVersion: string;
+  /** The channel docker.yml is called with: the image version's own, or the plan's when it builds none. */
+  imageChannel: ReleaseChannel | "dev";
 };
 
 /** Where release.yml runs from, as its `changes` job sees it. */
@@ -145,12 +151,19 @@ export type BinaryReleaseRunContext = {
   calledRevision: string;
   calledDryRun: string;
   eventName: string;
+  /** A run by hand's `tag` input; empty for a dry run of the branch's own version. */
+  dispatchTag: string;
+  /** The commit `dispatchTag` points at, or empty when the repository has no such tag. */
+  dispatchTagCommit: string;
   releaseFilesChanged: boolean;
   commitSha: string;
   workspaceVersion: string;
 };
 
-/** Whether the five targets build, and whether a release publishes them (only a call that is not a dry run). */
+/**
+ * Whether the five targets build, and whether a release publishes them: a call that is not a dry
+ * run, or a run by hand for an existing tag, which rebuilds it and replaces its assets (DR-05.8).
+ */
 export function binaryReleasePlan(context: BinaryReleaseRunContext): BinaryReleasePlan {
   const nothing: BinaryReleasePlan = {
     shouldBuild: false,
@@ -159,6 +172,8 @@ export function binaryReleasePlan(context: BinaryReleaseRunContext): BinaryRelea
     channel: "dev",
     revision: "",
     releaseTag: "",
+    imageVersion: "",
+    imageChannel: "dev",
   };
   if (context.calledChannel !== "") {
     if (context.calledVersion === "") {
@@ -177,6 +192,30 @@ export function binaryReleasePlan(context: BinaryReleaseRunContext): BinaryRelea
       channel,
       revision: context.calledRevision || context.commitSha,
       releaseTag: `v${context.calledVersion}`,
+      imageVersion: context.calledVersion,
+      imageChannel: channel,
+    };
+  }
+  if (context.eventName === "workflow_dispatch" && context.dispatchTag !== "") {
+    const problem = releaseTagProblem(context.dispatchTag);
+    if (problem !== null) {
+      throw new Error(problem);
+    }
+    if (context.dispatchTagCommit === "") {
+      throw new Error(`The repository has no tag ${context.dispatchTag} to rebuild.`);
+    }
+    const version = context.dispatchTag.slice(1);
+    const channel = releaseChannelOf(version);
+    // The images are not rebuilt: pushing an older tag's images again would move its channel tags back.
+    return {
+      shouldBuild: true,
+      isDryRun: false,
+      version,
+      channel,
+      revision: context.dispatchTagCommit,
+      releaseTag: context.dispatchTag,
+      imageVersion: "",
+      imageChannel: channel,
     };
   }
   const isDryRunBuild =
@@ -192,6 +231,8 @@ export function binaryReleasePlan(context: BinaryReleaseRunContext): BinaryRelea
     channel: "dev",
     revision: context.commitSha,
     releaseTag: "",
+    imageVersion: context.workspaceVersion,
+    imageChannel: releaseChannelOf(context.workspaceVersion),
   };
 }
 
@@ -209,13 +250,24 @@ export function buildMatrix(shouldBuild: boolean): { include: ReleaseTarget[] } 
 
 // The tag
 
-/** Why a tag cannot be released from a repository at this version, or null when it can (DR-05.3). */
-export function tagVersionProblem(tag: string, repositoryVersion: string): string | null {
+/** Why a tag is not a release tag (vX.Y.Z or vX.Y.Z-beta.N), or null when it is. */
+export function releaseTagProblem(tag: string): string | null {
   if (!tag.startsWith("v")) {
     return `The tag "${tag}" does not start with "v"; release tags are v<version>.`;
   }
-  if (parseVersion(tag) === null) {
+  const version = tag.slice(1);
+  const parsed = parseVersion(version);
+  if (parsed === null || formatVersion(parsed) !== version) {
     return `The tag "${tag}" is not a release version (vX.Y.Z or vX.Y.Z-beta.N).`;
+  }
+  return null;
+}
+
+/** Why a tag cannot be released from a repository at this version, or null when it can (DR-05.3). */
+export function tagVersionProblem(tag: string, repositoryVersion: string): string | null {
+  const problem = releaseTagProblem(tag);
+  if (problem !== null) {
+    return problem;
   }
   if (tag !== `v${repositoryVersion}`) {
     return `The tag ${tag} differs from the repository's version ${repositoryVersion} (expected v${repositoryVersion}).`;
@@ -636,6 +688,19 @@ function requiredOption(value: string | undefined, name: string): string {
   return value;
 }
 
+/** The commit a release tag points at in this checkout, or empty when it has no such tag. */
+function tagCommit(tag: string): string {
+  const result = spawnSync(
+    "git",
+    ["rev-parse", "--verify", "--quiet", `refs/tags/${tag}^{commit}`],
+    {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+    },
+  );
+  return result.status === 0 ? result.stdout.trim() : "";
+}
+
 /** The manifest's channel: the given one, or on a dry run (`dev`) the version's own (D9). */
 export function manifestChannelFor(
   channelOption: string | undefined,
@@ -681,12 +746,15 @@ if (import.meta.main) {
         appendFileSync(outputPath, `matrix=${matrix}\n`);
       }
     } else if (command === "plan") {
+      const dispatchTag = process.env.DISPATCH_TAG ?? "";
       const plan = binaryReleasePlan({
         calledChannel: process.env.CALLED_CHANNEL ?? "",
         calledVersion: process.env.CALLED_VERSION ?? "",
         calledRevision: process.env.CALLED_REVISION ?? "",
         calledDryRun: process.env.CALLED_DRY_RUN ?? "",
         eventName: process.env.EVENT_NAME ?? "",
+        dispatchTag,
+        dispatchTagCommit: releaseTagProblem(dispatchTag) === null ? tagCommit(dispatchTag) : "",
         releaseFilesChanged: process.env.RELEASE_FILES_CHANGED === "true",
         commitSha: process.env.COMMIT_SHA ?? "",
         workspaceVersion: workspaceVersion(
@@ -700,6 +768,8 @@ if (import.meta.main) {
         `channel=${plan.channel}`,
         `revision=${plan.revision}`,
         `release_tag=${plan.releaseTag}`,
+        `image_version=${plan.imageVersion}`,
+        `image_channel=${plan.imageChannel}`,
         `matrix=${JSON.stringify(buildMatrix(plan.shouldBuild))}`,
       ]);
     } else if (command === "check-tag" && rest.length === 1) {
