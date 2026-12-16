@@ -22,6 +22,7 @@ use crate::config::Settings;
 use crate::error::AppError;
 use crate::features::accounts::repository::UserRepository;
 use crate::features::auth::repository::{SessionRepository, SetupState};
+use crate::features::diagrams::repository::{DiagramListEntry, DiagramRepository};
 use crate::features::health::HealthCheck;
 
 /// The open app database as the rest of the server sees it: its ports, whichever database is
@@ -37,6 +38,8 @@ pub struct AppDatabase {
     pub users: Arc<dyn UserRepository>,
     /// Where sign-in sessions are stored.
     pub sessions: Arc<dyn SessionRepository>,
+    /// Where diagrams are stored.
+    pub diagrams: Arc<dyn DiagramRepository>,
     connections: DatabaseConnections,
 }
 
@@ -64,7 +67,8 @@ impl From<SqliteDatabase> for AppDatabase {
             health: ports.clone(),
             setup: ports.clone(),
             users: ports.clone(),
-            sessions: ports,
+            sessions: ports.clone(),
+            diagrams: ports,
             connections: DatabaseConnections::Sqlite(database),
         }
     }
@@ -77,7 +81,8 @@ impl From<PostgresDatabase> for AppDatabase {
             health: ports.clone(),
             setup: ports.clone(),
             users: ports.clone(),
-            sessions: ports,
+            sessions: ports.clone(),
+            diagrams: ports,
             connections: DatabaseConnections::Postgres(database),
         }
     }
@@ -106,6 +111,18 @@ fn stored_time(time: OffsetDateTime) -> Result<String, AppError> {
 /// A time read back from its RFC 3339 text.
 fn read_time(text: &str) -> Result<OffsetDateTime, AppError> {
     OffsetDateTime::parse(text, &Rfc3339).map_err(AppError::internal)
+}
+
+/// Puts list entries newest `updated_at` first, the newer id first on a tie. Done on the read
+/// times rather than in SQL, since RFC 3339 text with fractions of a second of different lengths
+/// (`10:00:00Z`, `10:00:00.5Z`) does not sort as text in time order.
+fn sort_newest_first(entries: &mut [DiagramListEntry]) {
+    entries.sort_by(|first, second| {
+        second
+            .updated_at
+            .cmp(&first.updated_at)
+            .then_with(|| second.id.cmp(&first.id))
+    });
 }
 
 /// The schemes of a PostgreSQL database setting.

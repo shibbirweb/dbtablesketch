@@ -75,7 +75,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-16.
-- [ ] Part 1 Diagrams table and repository
+- [x] Part 1 Diagrams table and repository (2026-12-16)
 - [ ] Part 2 Diagram API (SV-06.1 to SV-06.5, SV-06.7)
 - [ ] Part 3 Diagram list and restart (SV-06.6, SV-06.12, SV-07.6)
 - [ ] Part 4 Thumbnails (SV-06.13, SV-06.14)
@@ -90,11 +90,14 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D3 (2026-12-16, adviser): favorites and thumbnails live in tables of their own (`diagram_favorites`, `diagram_thumbnails`), added in their own migrations by the parts that use them (3 and 4), each deleted with its diagram by `ON DELETE CASCADE`. DM-10 adds the favorite endpoints later; until then `is_favorite` is read from the empty table.
 - D4 (2026-12-16, adviser): the server depends on `dbtablesketch-core` with `default-features = false` (no `import`, so no sqlparser) and reads each document with `read_document`: an error is 422 `invalid_document`, a read-only result (a newer `format_version`) is 422 `format_too_new`. The list fields come from the read diagram.
 - D5 (2026-12-16, adviser): a save is one conditional statement (`UPDATE ... WHERE id = ? AND owner_user_id = ? AND revision = ?`), so two saves with the same base revision give one 200 and one 409 on both databases without a lock; when it changes no row, a read tells 404 from 409.
+- D6 (2026-12-16, part 1): `list` sorts newest first on the read times in Rust (`sort_newest_first` in `infrastructure/db/mod.rs`, the newer id first on a tie), after `ORDER BY updated_at DESC`. Times are RFC 3339 text whose fraction of a second has no fixed length (`10:00:00Z`, `10:00:00.5Z`, `10:00:00.55Z`), so the text alone does not sort in time order; a test covers it.
 
 ## Handoff
 
-- Done: the plan.
-- Left: parts 1 to 7.
-- Decisions: D1 to D5.
-- Files: this plan folder.
+- Done: part 1. Migration `0004_diagrams.sql` in both folders (`revision` and `table_count` `INTEGER` on SQLite, `BIGINT` on PostgreSQL; index `diagrams_owner_updated_at`). The port `DiagramRepository` in `src/features/diagrams/repository.rs` with `DiagramListFields`, `NewDiagram`, `DiagramChange`, `StoredDiagram`, `DiagramListEntry`, `CreateOutcome`, `SaveOutcome`, as the Code section named them. Both adapters: `create` is `INSERT ... ON CONFLICT (id) DO NOTHING`; `save` is one `UPDATE ... WHERE id AND owner_user_id AND revision ... RETURNING revision`, then one read for `RevisionConflict` or `NotFound`; on SQLite writes go through the writer, reads through the readers. `AppDatabase.diagrams` and `AppState.diagrams`. 11 tests in `tests/diagram_repository.rs`, listed in `databaseTestFiles`.
+- Not in the Code section: `tests/common/mod.rs` gained `NoDiagramRepository` (keeps nothing, every diagram missing) for `fixture_state_with`, since `AppState` has a new field.
+- Checks: fmt, workspace clippy, `cargo test -p dbtablesketch-server --locked` on SQLite (all pass), `bun test scripts/ci`, `crate-licenses.ts` (225 crates), prettier and eslint on the script; `cargo clean` ran. Not run on the laptop's PostgreSQL (its password is not known to the session); CI's `server tests (PostgreSQL 15)` job runs them.
+- Left: parts 2 to 7. Part 2 builds the diagram API on `state.diagrams` and `SaveOutcome`.
+- Decisions: D6 (list sorted on read times).
+- Files: `crates/dbtablesketch-server/{migrations/sqlite/0004_diagrams.sql, migrations/postgres/0004_diagrams.sql, src/features/diagrams/, src/features/mod.rs, src/infrastructure/db/{mod.rs, sqlite.rs, postgres.rs}, src/state.rs, tests/common/mod.rs, tests/diagram_repository.rs}`, `scripts/ci/server-tests-on-both-databases.ts`.
 - Open questions: none.

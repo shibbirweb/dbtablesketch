@@ -9,11 +9,15 @@ use sqlx::migrate::Migrator;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use time::OffsetDateTime;
 
-use super::{DatabaseError, migration_error, read_time, stored_time};
+use super::{DatabaseError, migration_error, read_time, sort_newest_first, stored_time};
 use crate::config::Settings;
 use crate::error::AppError;
 use crate::features::accounts::repository::{NewUser, User, UserRepository, UserWithPasswordHash};
 use crate::features::auth::repository::{NewSession, SessionRepository, SetupState, StoredSession};
+use crate::features::diagrams::repository::{
+    CreateOutcome, DiagramChange, DiagramListEntry, DiagramListFields, DiagramRepository,
+    NewDiagram, SaveOutcome, StoredDiagram,
+};
 use crate::features::health::HealthCheck;
 
 /// The app database's file in the data folder when no database setting is given (decision D6).
@@ -301,5 +305,162 @@ impl SessionRepository for SqliteDatabase {
             .await
             .map_err(AppError::internal)?;
         Ok(())
+    }
+}
+
+#[async_trait]
+impl DiagramRepository for SqliteDatabase {
+    async fn create(&self, new_diagram: NewDiagram) -> Result<CreateOutcome, AppError> {
+        let created_at = stored_time(new_diagram.created_at)?;
+        let list_fields = &new_diagram.list_fields;
+        // An id any user's diagram has already changes no row (decision D2).
+        let inserted = sqlx::query(
+            "INSERT INTO diagrams (id, owner_user_id, revision, document, name, description, \
+             dialect, table_count, created_at, updated_at) \
+             VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
+        )
+        .bind(&new_diagram.id)
+        .bind(&new_diagram.owner_user_id)
+        .bind(&new_diagram.document)
+        .bind(&list_fields.name)
+        .bind(&list_fields.description)
+        .bind(&list_fields.dialect)
+        .bind(list_fields.table_count)
+        .bind(&created_at)
+        .bind(&created_at)
+        .execute(&self.writer)
+        .await
+        .map_err(AppError::internal)?;
+        if inserted.rows_affected() == 0 {
+            return Ok(CreateOutcome::AlreadyExists);
+        }
+        Ok(CreateOutcome::Created {
+            revision: 1,
+            updated_at: new_diagram.created_at,
+        })
+    }
+
+    async fn find(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+    ) -> Result<Option<StoredDiagram>, AppError> {
+        let row = sqlx::query_as::<_, (String, i64, String, String)>(
+            "SELECT id, revision, document, updated_at FROM diagrams \
+             WHERE id = ? AND owner_user_id = ?",
+        )
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .fetch_optional(&self.readers)
+        .await
+        .map_err(AppError::internal)?;
+        let Some((id, revision, document, updated_at)) = row else {
+            return Ok(None);
+        };
+        Ok(Some(StoredDiagram {
+            id,
+            revision,
+            document,
+            updated_at: read_time(&updated_at)?,
+        }))
+    }
+
+    async fn save(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+        base_revision: i64,
+        change: DiagramChange,
+    ) -> Result<SaveOutcome, AppError> {
+        let list_fields = &change.list_fields;
+        // One conditional statement: of two saves from the same base revision only the first
+        // finds it (decision D5).
+        let saved_revision = sqlx::query_scalar::<_, i64>(
+            "UPDATE diagrams SET document = ?, name = ?, description = ?, dialect = ?, \
+             table_count = ?, revision = revision + 1, updated_at = ? \
+             WHERE id = ? AND owner_user_id = ? AND revision = ? RETURNING revision",
+        )
+        .bind(&change.document)
+        .bind(&list_fields.name)
+        .bind(&list_fields.description)
+        .bind(&list_fields.dialect)
+        .bind(list_fields.table_count)
+        .bind(stored_time(change.updated_at)?)
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .bind(base_revision)
+        .fetch_optional(&self.writer)
+        .await
+        .map_err(AppError::internal)?;
+        if let Some(revision) = saved_revision {
+            return Ok(SaveOutcome::Saved {
+                revision,
+                updated_at: change.updated_at,
+            });
+        }
+        // No row changed: the diagram is missing, or another save moved its revision on.
+        let stored_revision = sqlx::query_scalar::<_, i64>(
+            "SELECT revision FROM diagrams WHERE id = ? AND owner_user_id = ?",
+        )
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .fetch_optional(&self.readers)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(match stored_revision {
+            Some(stored_revision) => SaveOutcome::RevisionConflict { stored_revision },
+            None => SaveOutcome::NotFound,
+        })
+    }
+
+    async fn delete(&self, owner_user_id: &str, diagram_id: &str) -> Result<bool, AppError> {
+        let deleted = sqlx::query("DELETE FROM diagrams WHERE id = ? AND owner_user_id = ?")
+            .bind(diagram_id)
+            .bind(owner_user_id)
+            .execute(&self.writer)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(deleted.rows_affected() > 0)
+    }
+
+    async fn list(&self, owner_user_id: &str) -> Result<Vec<DiagramListEntry>, AppError> {
+        let rows = sqlx::query_as::<_, (String, i64, String, String, String, i64, String, String)>(
+            "SELECT id, revision, name, description, dialect, table_count, created_at, updated_at \
+             FROM diagrams WHERE owner_user_id = ? ORDER BY updated_at DESC",
+        )
+        .bind(owner_user_id)
+        .fetch_all(&self.readers)
+        .await
+        .map_err(AppError::internal)?;
+        let mut entries = rows
+            .into_iter()
+            .map(
+                |(
+                    id,
+                    revision,
+                    name,
+                    description,
+                    dialect,
+                    table_count,
+                    created_at,
+                    updated_at,
+                )| {
+                    Ok(DiagramListEntry {
+                        id,
+                        revision,
+                        list_fields: DiagramListFields {
+                            name,
+                            description,
+                            dialect,
+                            table_count,
+                        },
+                        created_at: read_time(&created_at)?,
+                        updated_at: read_time(&updated_at)?,
+                    })
+                },
+            )
+            .collect::<Result<Vec<_>, AppError>>()?;
+        sort_newest_first(&mut entries);
+        Ok(entries)
     }
 }

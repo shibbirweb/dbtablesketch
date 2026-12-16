@@ -24,6 +24,10 @@ use dbtablesketch_server::features::auth::repository::{
     NewSession, SessionRepository, SetupState, StoredSession,
 };
 use dbtablesketch_server::features::auth::sign_in_limit::SignInLimiter;
+use dbtablesketch_server::features::diagrams::repository::{
+    CreateOutcome, DiagramChange, DiagramListEntry, DiagramRepository, NewDiagram, SaveOutcome,
+    StoredDiagram,
+};
 use dbtablesketch_server::features::health::HealthCheck;
 use dbtablesketch_server::state::AppState;
 use rust_embed::RustEmbed;
@@ -203,6 +207,46 @@ impl UserRepository for FakeUserRepository {
     }
 }
 
+/// A diagram store that keeps nothing, for the router tests over fakes: creating answers
+/// `Created` and every diagram is missing.
+pub struct NoDiagramRepository;
+
+#[async_trait]
+impl DiagramRepository for NoDiagramRepository {
+    async fn create(&self, new_diagram: NewDiagram) -> Result<CreateOutcome, AppError> {
+        Ok(CreateOutcome::Created {
+            revision: 1,
+            updated_at: new_diagram.created_at,
+        })
+    }
+
+    async fn find(
+        &self,
+        _owner_user_id: &str,
+        _diagram_id: &str,
+    ) -> Result<Option<StoredDiagram>, AppError> {
+        Ok(None)
+    }
+
+    async fn save(
+        &self,
+        _owner_user_id: &str,
+        _diagram_id: &str,
+        _base_revision: i64,
+        _change: DiagramChange,
+    ) -> Result<SaveOutcome, AppError> {
+        Ok(SaveOutcome::NotFound)
+    }
+
+    async fn delete(&self, _owner_user_id: &str, _diagram_id: &str) -> Result<bool, AppError> {
+        Ok(false)
+    }
+
+    async fn list(&self, _owner_user_id: &str) -> Result<Vec<DiagramListEntry>, AppError> {
+        Ok(Vec::new())
+    }
+}
+
 /// The user every fixture session belongs to.
 pub fn fixture_user() -> User {
     User {
@@ -296,6 +340,7 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         password_hasher: Arc::new(CountingPasswordHasher::default()),
         clock: Arc::new(FixedClock::default()),
         sessions: Arc::new(SignedInSessionRepository),
+        diagrams: Arc::new(NoDiagramRepository),
         public_url: None,
         setup_token: None,
         sign_in_limiter: Arc::new(SignInLimiter::default()),
