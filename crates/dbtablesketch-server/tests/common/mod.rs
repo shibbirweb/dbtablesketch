@@ -457,11 +457,15 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
 }
 
 /// A folder under Cargo's temporary folder for tests that does not exist yet, unique to the test
-/// and the run.
+/// and the process. A `target/` restored from CI's cache can still hold the folder of an earlier
+/// run whose test process had the same id, so that leftover is removed first.
 pub fn fresh_data_folder(test_name: &str) -> PathBuf {
-    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-        .join(format!("{test_name}-{}", std::process::id()))
-        .join("data");
+    let test_folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("{test_name}-{}", std::process::id()));
+    if test_folder.exists() {
+        std::fs::remove_dir_all(&test_folder).expect("an earlier run's test folder can be removed");
+    }
+    let folder = test_folder.join("data");
     assert!(!folder.exists(), "{} already exists", folder.display());
     folder
 }

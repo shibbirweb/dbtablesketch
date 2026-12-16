@@ -110,17 +110,17 @@ const statusValues = ["Not started", "In progress", "Accepted", "Dropped"];
  * plan), and as failed only when its suite ran and the test did not pass. The app's end-to-end
  * tests, its performance tests and its tests against the real server are all Playwright but run
  * in different jobs on different changes, so they are separate suites; so are the website's
- * end-to-end tests, which run in their own workflow.
+ * end-to-end tests and the smoke spec against the Docker image, which run in their own workflows.
  */
 export type TestSuite =
-  "bun" | "vitest" | "playwright" | "performance" | "server" | "website" | "rust";
+  "bun" | "vitest" | "playwright" | "performance" | "server" | "docker" | "website" | "rust";
 
 export type NamedTest = { id: string; name: string; file: string; suite: TestSuite };
 
 /**
  * The suite of a test file, from its path: Rust files are Rust; `.spec.ts` files are Playwright
- * (the website's, the app's performance tests, the app's tests against the real server or the
- * app's end-to-end tests); other TypeScript
+ * (the website's, the app's performance tests, the app's tests against the real server, the
+ * smoke spec against the Docker image or the app's end-to-end tests); other TypeScript
  * tests under `scripts/` and `website/` run with Bun, and those in the apps and packages with
  * Vitest.
  */
@@ -134,6 +134,9 @@ export function testFileSuite(file: string): TestSuite {
     }
     if (file.includes("/tests/performance/")) {
       return "performance";
+    }
+    if (file.includes("/tests/docker/")) {
+      return "docker";
     }
     return file.includes("/tests/server/") ? "server" : "playwright";
   }
@@ -197,8 +200,9 @@ function decodeXml(text: string): string {
 /**
  * The suite of a test case, from the report's file name or format: `rust-junit.xml` is the
  * cargo-nextest report (.config/nextest.toml), whose bare integration test names have no `::`;
- * `website-junit.xml` is the website's Playwright report (website/playwright.config.ts), whose
- * class names are spec files like the app's; Bun alone writes a `file` attribute on
+ * `website-junit.xml` is the website's Playwright report (website/playwright.config.ts) and
+ * `docker-smoke-junit.xml` the smoke spec's against the Docker image
+ * (apps/web/playwright.docker.config.ts), whose class names are spec files like the app's; Bun alone writes a `file` attribute on
  * each test case; Playwright's class name is the spec file (`canvas-speed.spec.ts`), from the
  * performance suite when the report is `performance-junit.xml` (playwright.performance.config.ts)
  * and from the server suite when it is `server-e2e-junit.xml` (playwright.server.config.ts);
@@ -212,6 +216,9 @@ function resultSuite(attributes: string, name: string, reportFile: string): Test
   }
   if (/(^|\/)website-junit\.xml$/.test(reportFile)) {
     return "website";
+  }
+  if (/(^|\/)docker-smoke-junit\.xml$/.test(reportFile)) {
+    return "docker";
   }
   if (/\bfile="/.test(attributes)) {
     return "bun";

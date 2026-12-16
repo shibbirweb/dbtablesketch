@@ -18,6 +18,7 @@
     "typecheck": "bunx --bun svelte-kit sync && bunx --bun svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test:e2e": "bun ../../scripts/run-exclusive.ts bunx playwright test",
     "test:server-e2e": "bun ../../scripts/run-exclusive.ts bunx playwright test -c playwright.server.config.ts",
+    "test:docker-smoke": "bun ../../scripts/run-exclusive.ts bunx playwright test -c playwright.docker.config.ts",
     "test:performance": "bun ../../scripts/run-exclusive.ts bunx playwright test -c playwright.performance.config.ts",
     "test": "bunx --bun svelte-kit sync && bunx --bun vitest run"
   },

@@ -49,7 +49,14 @@ export const databaseTestFiles = [
 ];
 
 /** The server's test files whose tests use only fakes, settings or pure functions. */
-export const otherTestFiles = ["app", "health", "router", "settings", "test_database"];
+export const otherTestFiles = [
+  "app",
+  "health",
+  "healthcheck",
+  "router",
+  "settings",
+  "test_database",
+];
 
 /** A server test in a report: `<file>::<test>` for `tests/<file>.rs`, `lib::<path>` for unit tests. */
 export type ServerTestResult = { name: string; passed: boolean };

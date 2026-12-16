@@ -124,43 +124,72 @@ describe("ci.yml", () => {
       js: false,
       website: false,
       canvas: false,
+      docker: false,
+      dockerRelease: false,
     });
     expect(areasFor(["crates/dbtablesketch-core/src/lib.rs"])).toEqual({
       rust: true,
       js: true,
       website: true,
       canvas: true,
+      docker: true,
+      dockerRelease: false,
     });
     expect(areasFor(["crates/dbtablesketch-core-harness/src/main.rs"])).toEqual({
       rust: true,
       js: false,
       website: false,
       canvas: false,
+      docker: false,
+      dockerRelease: false,
     });
     expect(areasFor(["scripts/ci/gate.ts"])).toEqual({
       rust: false,
       js: true,
       website: false,
       canvas: false,
+      docker: false,
+      dockerRelease: false,
     });
     expect(areasFor([".github/dependabot.yml"])).toEqual({
       rust: false,
       js: true,
       website: false,
       canvas: false,
+      docker: false,
+      dockerRelease: false,
     });
     expect(areasFor(["Cargo.lock", "bun.lock"])).toEqual({
       rust: true,
       js: true,
       website: true,
       canvas: true,
+      docker: true,
+      dockerRelease: false,
     });
     expect(areasFor([".github/workflows/ci.yml"])).toEqual({
       rust: true,
       js: true,
       website: true,
       canvas: true,
+      docker: true,
+      dockerRelease: false,
     });
+    for (const file of [
+      ".github/workflows/docker.yml",
+      ".github/workflows/beta-publish.yml",
+      ".github/workflows/stable-publish.yml",
+      "Dockerfile",
+      ".dockerignore",
+      "scripts/release/docker-tags.ts",
+      "scripts/ci/docker-image-checks.ts",
+    ]) {
+      expect(areasFor([file]).dockerRelease, file).toBe(true);
+    }
+    expect(areasFor(["crates/dbtablesketch-server/src/main.rs"]).dockerRelease).toBe(false);
+    for (const file of ["scripts/ci/docker-image-size.ts", "performance-budgets.json"]) {
+      expect(areasFor([file]).docker, file).toBe(true);
+    }
   });
 
   test("CR-03.13 the generated protocol types, their check and the cargo config run the Rust job", () => {
@@ -269,7 +298,7 @@ describe("ci.yml", () => {
         )
         .map(([jobName, job]) => ({ job: `${file} ${jobName}`, runner: job["runs-on"] })),
     );
-    expect(chromiumJobs.length).toBe(5);
+    expect(chromiumJobs.length).toBe(6);
     for (const chromiumJob of chromiumJobs) {
       expect(chromiumJob.runner, chromiumJob.job).toBe("ubuntu-24.04");
     }

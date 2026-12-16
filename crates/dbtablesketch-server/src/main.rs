@@ -3,6 +3,9 @@
 //! (SV-01.10), warns while anyone can set the server up (SV-03.6) and serves the app and the API until SIGTERM or Ctrl+C, then finishes the requests
 //! in flight and exits 0 (SV-01.9). `dbtablesketch reset-password` resets a user's password
 //! instead (SV-04.15): it opens the same database, never listens, and exits 1 when the reset fails.
+//! `dbtablesketch healthcheck` asks the running server's health endpoint instead (SV-02.5): it
+//! never opens the database, prints nothing on success and exits 1 on any failure, a bad setting
+//! included, since Docker keeps exit code 2 for itself.
 
 use std::collections::HashMap;
 use std::io::{BufRead, IsTerminal};
@@ -17,6 +20,7 @@ use dbtablesketch_server::config::{
 };
 use dbtablesketch_server::features::accounts::reset_password::PasswordResetService;
 use dbtablesketch_server::features::auth::setup_service::SetupToken;
+use dbtablesketch_server::healthcheck::{HEALTHCHECK_TIMEOUT, check_health, healthcheck_address};
 use dbtablesketch_server::infrastructure::db::{AppDatabase, DatabaseLocation, open_app_database};
 use dbtablesketch_server::logging::log_subscriber;
 use dbtablesketch_server::state::AppState;
@@ -25,6 +29,9 @@ use tokio::net::TcpListener;
 
 /// The message of the startup line, which tests look for.
 const STARTUP_MESSAGE: &str = "listening";
+
+/// The subcommand that checks a running server's health (SV-02.5).
+const HEALTHCHECK_SUBCOMMAND: &str = "healthcheck";
 
 /// The startup warning while no user exists and no setup token is set (SV-03.6).
 const NO_SETUP_TOKEN_WARNING: &str =
@@ -36,22 +43,37 @@ async fn main() -> ExitCode {
     let environment: HashMap<String, String> = std::env::vars_os()
         .filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)))
         .collect();
-    let startup = match load_startup(std::env::args_os(), &environment) {
+    let arguments: Vec<_> = std::env::args_os().collect();
+    // A health check exits 1 on any failure, since Docker keeps exit code 2 for itself. The
+    // command is not known until the arguments parse, so a failed parse looks for its name.
+    let is_healthcheck = arguments
+        .iter()
+        .skip(1)
+        .any(|argument| argument == HEALTHCHECK_SUBCOMMAND);
+    let startup = match load_startup(arguments, &environment) {
         Ok(startup) => startup,
         // clap prints its own errors, `--help` and `--version`, and exits (2 on a usage error).
+        Err(SettingsError::Usage(error)) if is_healthcheck && error.use_stderr() => {
+            let _ = error.print();
+            return ExitCode::FAILURE;
+        }
         Err(SettingsError::Usage(error)) => error.exit(),
         Err(error) => {
             eprintln!("dbtablesketch: {error}");
+            if is_healthcheck {
+                return ExitCode::FAILURE;
+            }
             return ExitCode::from(SETTINGS_ERROR_EXIT_CODE);
         }
     };
     let settings = startup.settings;
-    // The server logs to stdout; `reset-password` keeps stdout for its result.
+    // The server logs to stdout; `reset-password` keeps stdout for its result and `healthcheck`
+    // keeps it empty.
     let subscriber = match startup.command {
         ServerCommand::Serve => {
             log_subscriber(settings.log_format, settings.log_level, std::io::stdout)
         }
-        ServerCommand::ResetPassword(_) => {
+        ServerCommand::ResetPassword(_) | ServerCommand::Healthcheck => {
             log_subscriber(settings.log_format, settings.log_level, std::io::stderr)
         }
     };
@@ -62,6 +84,7 @@ async fn main() -> ExitCode {
     let outcome = match &startup.command {
         ServerCommand::Serve => run(&settings).await,
         ServerCommand::ResetPassword(arguments) => reset_password(&settings, arguments).await,
+        ServerCommand::Healthcheck => healthcheck(&settings).await,
     };
     match outcome {
         Ok(()) => ExitCode::SUCCESS,
@@ -132,6 +155,15 @@ async fn open_database(settings: &Settings) -> Result<AppDatabase, String> {
     open_app_database(settings)
         .await
         .map_err(|error| error.to_string())
+}
+
+/// `healthcheck` (SV-02.5): asks the health endpoint at the settings' address. An error is the
+/// one line the binary prints before it exits with code 1.
+async fn healthcheck(settings: &Settings) -> Result<(), String> {
+    let address = healthcheck_address(settings);
+    check_health(address, HEALTHCHECK_TIMEOUT)
+        .await
+        .map_err(|problem| format!("the server at {address} {problem}"))
 }
 
 /// `reset-password` (SV-04.15): finds the user first, so an unknown email stops before any

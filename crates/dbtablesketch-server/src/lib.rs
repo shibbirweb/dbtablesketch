@@ -22,6 +22,7 @@ pub mod assets;
 pub mod config;
 pub mod error;
 pub mod features;
+pub mod healthcheck;
 pub mod infrastructure;
 pub mod logging;
 pub mod routes;

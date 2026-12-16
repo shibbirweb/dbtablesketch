@@ -12,7 +12,14 @@ type Step = {
   name?: string;
   env?: Record<string, string>;
 };
-type Job = { permissions?: Record<string, string>; steps?: Step[] };
+type Job = {
+  permissions?: Record<string, string>;
+  needs?: string | string[];
+  outputs?: Record<string, string>;
+  uses?: string;
+  with?: Record<string, unknown>;
+  steps?: Step[];
+};
 type Workflow = {
   on: Record<string, unknown>;
   permissions?: Record<string, string>;
@@ -66,7 +73,7 @@ describe("release workflows", () => {
     for (const name of workflowNames) {
       const usesLines = readWorkflowText(name)
         .split("\n")
-        .filter((line) => line.includes("uses:"));
+        .filter((line) => line.includes("uses:") && !line.includes("uses: ./.github/workflows/"));
       expect(usesLines.length).toBeGreaterThan(0);
       for (const line of usesLines) {
         expect(line).toMatch(/uses: [\w.-]+\/[\w.-]+@[0-9a-f]{40} # v\d/);
@@ -87,6 +94,7 @@ describe("release workflows", () => {
       },
       "beta-publish": {
         publish: { contents: "write", "security-events": "read" },
+        docker: { contents: "read", packages: "write" },
         passed: { contents: "read" },
       },
       "stable-promote": {
@@ -95,6 +103,7 @@ describe("release workflows", () => {
       },
       "stable-publish": {
         publish: { contents: "write", "security-events": "read" },
+        docker: { contents: "read", packages: "write" },
         passed: { contents: "read" },
       },
     };
@@ -251,6 +260,31 @@ describe("release workflows", () => {
       group: "release-prepare",
       "cancel-in-progress": false,
     });
+  });
+
+  test("SV-02.2 SV-02.7 the publish workflows call docker.yml, which pushes the images only for a published release", () => {
+    for (const [name, channel] of [
+      ["beta-publish", "beta"],
+      ["stable-publish", "stable"],
+    ] as const) {
+      const workflow = readWorkflow(name);
+      const docker = workflow.jobs.docker;
+      expect(docker?.uses, name).toBe("./.github/workflows/docker.yml");
+      expect(docker?.needs, name).toEqual(["publish"]);
+      expect(docker?.with, name).toEqual({
+        version: "${{ needs.publish.outputs.docker_version }}",
+        channel,
+        revision: "${{ github.event.workflow_run.head_sha || github.sha }}",
+        dry_run: "${{ needs.publish.outputs.is_published != 'true' }}",
+      });
+      expect(workflow.jobs.publish?.outputs, name).toEqual({
+        docker_version:
+          "${{ steps.decision.outputs.should_act == 'true' && steps.decision.outputs.version || '' }}",
+        is_published:
+          "${{ steps.trigger.outputs.is_publish == 'true' && steps.decision.outputs.should_act == 'true' }}",
+      });
+      expect(workflow.jobs.passed?.needs, name).toEqual(["publish", "docker"]);
+    }
   });
 
   test("every workflow ends with a passed gate", () => {
