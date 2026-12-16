@@ -717,7 +717,10 @@ export class DiagramStorageController {
     const problem = storageProblemOf(error);
     this.storageProblem = problem;
     this.#storageProblemMessage =
-      this.#isServerStorage && problem === "failed" && error instanceof Error && error.message
+      this.#isServerStorage &&
+      (problem === "failed" || problem === "exists") &&
+      error instanceof Error &&
+      error.message
         ? error.message
         : null;
     if (!this.#isServerStorage) {

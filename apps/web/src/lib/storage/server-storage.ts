@@ -118,7 +118,8 @@ export class ServerStorage implements StorageAdapter {
   /**
    * Sends one same-origin request and returns its JSON body (undefined for 204). No answer is the
    * `offline` problem; 404 `not_found`; 409 `revision_conflict` is `conflict` with the server's
-   * revision; any other failure is `failed` with the server's message.
+   * revision; 409 `diagram_exists` is `exists` (DM-07.4); any other failure is `failed` with the
+   * server's message.
    */
   async #request<Answer>(
     method: "GET" | "POST" | "PUT" | "DELETE",
@@ -171,6 +172,9 @@ export class ServerStorage implements StorageAdapter {
     if (code === "revision_conflict") {
       const storedRevision = typeof revision === "number" ? revision : null;
       return new StorageError("conflict", message, { storedRevision });
+    }
+    if (code === "diagram_exists") {
+      return new StorageError("exists", message);
     }
     return new StorageError("failed", message);
   }

@@ -76,6 +76,13 @@ export const messages = {
       open_file: "Open a file (.dbts.json)",
     },
     notCreated: "The diagram was not created.",
+    chooseFile: "Choose a file",
+    noFileChosen: "No file chosen",
+    fileDetails: "The name and database come from the file. Rename the diagram in the editor.",
+    sqlFileIsImport: (fileName: string) =>
+      `${fileName} is an SQL file. Choose Import SQL to start from it.`,
+    sqlFileWaits: (fileName: string) =>
+      `${fileName} waits in the Import dialog once the diagram is created.`,
   },
   driverLink: {
     unknownDriver: (driver: string) =>
@@ -98,6 +105,7 @@ export const messages = {
     not_found:
       "This diagram is not saved in this browser any more. It may have been deleted in another tab.",
     conflict: "This diagram was changed in another tab or browser.",
+    exists: "A diagram with this id is already saved on the server.",
     offline:
       "Could not reach the server, so the diagram is not saved. Your changes are kept in this tab; try again when the connection is back.",
     failed: "Browser storage did not work this time. Try again, or use Save as.",

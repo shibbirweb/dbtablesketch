@@ -27,6 +27,7 @@
   import {
     createNewDiagram,
     createServerDiagram,
+    createServerDiagramFromFile,
   } from "#lib/features/diagrams/create-new-diagram.ts";
   import DeleteDiagramDialog from "#lib/features/diagrams/delete-diagram-dialog.svelte";
   import { provideDiagramListState } from "#lib/features/diagrams/diagram-list-state.svelte.ts";
@@ -38,6 +39,7 @@
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
   import LaunchpadDialog, {
+    type DiagramStart,
     type LaunchpadChoice,
   } from "#lib/features/diagrams/launchpad-dialog.svelte";
   import {
@@ -52,6 +54,7 @@
   import NewDiagramDialog from "#lib/features/diagrams/new-diagram-dialog.svelte";
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
+  import { usePendingImportHandOff } from "#lib/features/diagrams/pending-imports.ts";
   import PreferencesDialog from "#lib/features/diagrams/preferences-dialog.svelte";
   import RenameDiagramDialog from "#lib/features/diagrams/rename-diagram-dialog.svelte";
   import { describeStorageProblem } from "#lib/features/diagrams/save-places.ts";
@@ -73,12 +76,18 @@
 
   const storage = useAppStorage();
   const handOff = useOpenedFileHandOff();
+  const pendingImports = usePendingImportHandOff();
   const diagramList = provideDiagramListState(storage.diagrams, storage.fileLinks);
 
   let now = $state(new Date());
   let diagramToRename = $state<DiagramSummary | null>(null);
   let diagramToDelete = $state<DiagramSummary | null>(null);
   let isNewDiagramOpen = $state(false);
+  /** The launchpad's start and file when a file was dropped on the page (DM-07.5). */
+  let launchpadStart = $state<{ start: DiagramStart; file: OpenedFile | null }>({
+    start: "empty",
+    file: null,
+  });
 
   /** Where new diagrams are saved (PG-11.4, D6 of the saving plan), remembered in this browser. */
   const savingPreferences = new SavingPreferences();
@@ -116,7 +125,7 @@
     address.searchParams.delete(newDiagramSearchParameter);
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address, already resolved
     replaceState(address, page.state);
-    isNewDiagramOpen = true;
+    openLaunchpad();
   }
 
   async function startDiagramFromDriverLink(driverLink: DriverLink) {
@@ -273,29 +282,57 @@
   }
 
   /**
-   * Server mode's Create (DM-07.2, DM-07.6): Empty creates the diagram on the server, then opens
-   * the editor; a failure answers its reason, which the launchpad shows with the values kept.
-   * Import SQL and Open a file come with part 6 of the server-saving plan and do nothing yet.
+   * Server mode's Create (DM-07.2 to DM-07.4, DM-07.6): Empty and Import SQL create the empty
+   * diagram on the server, Import SQL leaving the Import dialog (with a dropped file) for the
+   * editor; Open a file creates the file's document as it is. Then the editor opens. A failure
+   * answers its reason, which the launchpad shows with the values kept.
    */
   async function createOnServer(choice: LaunchpadChoice): Promise<string | null> {
-    if (choice.start !== "empty") {
-      return null;
-    }
     let diagramId: string;
     try {
-      diagramId = await createServerDiagram({
-        diagramName: choice.diagramName,
-        dialect: choice.dialect,
-        startSession,
-        storage: storage.diagrams,
-        now: currentTimeIso,
-      });
+      diagramId =
+        choice.start === "open_file" && choice.file
+          ? await createServerDiagramFromFile({
+              file: choice.file,
+              storage: storage.diagrams,
+              now: currentTimeIso,
+            })
+          : await createServerDiagram({
+              diagramName: choice.diagramName,
+              dialect: choice.dialect,
+              startSession,
+              storage: storage.diagrams,
+              now: currentTimeIso,
+            });
     } catch (error) {
       return (error as Error).message;
+    }
+    if (choice.start === "import_sql") {
+      pendingImports.put(diagramId, { file: choice.file });
     }
     isNewDiagramOpen = false;
     await goto(resolve("/d/[id]", { id: diagramId }));
     return null;
+  }
+
+  /** Opens the launchpad with Empty, as the New diagram button and `?new` do. */
+  function openLaunchpad() {
+    launchpadStart = { start: "empty", file: null };
+    isNewDiagramOpen = true;
+  }
+
+  /**
+   * Server mode's drop (DM-07.5): an SQL file opens the launchpad with Import SQL and the file,
+   * which then waits in the editor's Import dialog; any other file with Open a file and the file,
+   * which the launchpad checks.
+   */
+  function openLaunchpadWithFile(file: OpenedFile | null) {
+    if (!file) {
+      return;
+    }
+    const isSqlFile = file.name.toLowerCase().endsWith(".sql");
+    launchpadStart = { start: isSqlFile ? "import_sql" : "open_file", file };
+    isNewDiagramOpen = true;
   }
 
   /** Opens a chosen or dropped file; a file dropped with Shift held opens in a new tab (PG-09.10). */
@@ -403,7 +440,7 @@
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <Button onclick={() => (isNewDiagramOpen = true)}>
+          <Button onclick={openLaunchpad}>
             <PlusIcon aria-hidden="true" />{messages.newDiagram}
           </Button>
           <Button variant="outline" onclick={chooseFileToOpen}>
@@ -488,7 +525,7 @@
   </footer>
 </div>
 
-<FileDropTarget onFile={openFile} />
+<FileDropTarget onFile={isServerMode ? openLaunchpadWithFile : openFile} />
 
 {#if isServerMode}
   <!-- The launchpad (DM-07): the server is the only place, so it asks how to start instead. -->
@@ -496,6 +533,8 @@
     isOpen={isNewDiagramOpen}
     onClose={() => (isNewDiagramOpen = false)}
     onCreate={createOnServer}
+    initialStart={launchpadStart.start}
+    initialFile={launchpadStart.file}
   />
 {:else}
   <NewDiagramDialog

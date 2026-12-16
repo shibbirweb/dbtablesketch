@@ -40,9 +40,11 @@ export interface StorageAdapter {
  * - `conflict`: server mode, the diagram was saved elsewhere since this tab opened or last saved
  *   it (409 `revision_conflict`); the error holds the server's revision
  * - `offline`: server mode, the request got no answer (the network or the server is down)
+ * - `exists`: server mode, a new diagram's id is already on the server (409 `diagram_exists`)
  * - `failed`: anything else
  */
-export type StorageProblem = "full" | "blocked" | "not_found" | "conflict" | "offline" | "failed";
+export type StorageProblem =
+  "full" | "blocked" | "not_found" | "conflict" | "offline" | "exists" | "failed";
 
 export class StorageError extends Error {
   readonly problem: StorageProblem;

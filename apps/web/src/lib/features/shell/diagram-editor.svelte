@@ -91,6 +91,10 @@
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import OpenWithUnsavedChangesDialog from "#lib/features/diagrams/open-with-unsaved-changes-dialog.svelte";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
+  import {
+    usePendingImportHandOff,
+    type PendingImport,
+  } from "#lib/features/diagrams/pending-imports.ts";
   import { currentTimeIso, describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
   import { createEditorExportSource } from "#lib/features/import-export/editor-export-source.ts";
   import { createEditorImportSource } from "#lib/features/import-export/editor-import-source.ts";
@@ -135,6 +139,7 @@
 
   const storage = useAppStorage();
   const handOff = useOpenedFileHandOff();
+  const pendingImports = usePendingImportHandOff();
   // A crashed core worker restarts with the diagram reopened (CR-02.4).
   const crashRecovery = new CoreCrashRecovery(startCoreWorker);
   // One live region says every change, undo and redo (TH-04.3).
@@ -661,14 +666,19 @@
   onMount(() => {
     const clock = setInterval(() => (now = new Date()), 30_000);
     const opening = openedFile();
+    // Server mode's Import SQL start (DM-07.3): taken now, so it opens once, never after a reload.
+    const pendingImport = pendingImports.take(diagramId);
     void session
       .start(appVersion)
       .then(() => opening)
       .then((file) => (file ? controller.openFile(file) : controller.openSaved(diagramId)))
-      .then(() => {
+      .then(async () => {
         if (controller.status === "ready") {
           rememberLastDiagram(diagramId);
-          return tabLock.start();
+          await tabLock.start();
+          if (pendingImport) {
+            openPendingImport(pendingImport);
+          }
         }
       });
     return () => clearInterval(clock);
@@ -964,6 +974,20 @@
     }
     layout.openImport();
     void importFlow.readFileBytes(file.name, file.bytes);
+  }
+
+  /**
+   * Opens the Import dialog the launchpad asked for (DM-07.3), with the dropped SQL file read into
+   * it (DM-07.5), once the diagram is open and editable here.
+   */
+  function openPendingImport(pendingImport: PendingImport) {
+    if (!isEditable()) {
+      return;
+    }
+    layout.openImport();
+    if (pendingImport.file) {
+      void importFlow.readFileBytes(pendingImport.file.name, pendingImport.file.bytes);
+    }
   }
 
   /** Brings a table into view and selects it (the Issues panel's "Show on canvas"). */

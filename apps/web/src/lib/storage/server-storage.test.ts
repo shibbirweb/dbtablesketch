@@ -141,6 +141,20 @@ describe("ServerStorage", () => {
     expect(requests[2]?.path).toBe(`/api/diagrams/${blogId}?base_revision=3`);
   });
 
+  test("DM-07.4 a 409 diagram_exists is the exists problem", async () => {
+    const { requests, storage } = fakeFetch([
+      errorResponse(409, "diagram_exists", "A diagram with this id already exists."),
+    ]);
+
+    const error = await rejection(storage.save(blogId, bytesOf(blogFileText)));
+
+    expect(error.problem).toBe("exists");
+    expect(error.message).toBe("A diagram with this id already exists.");
+    expect(requests.map((request) => request.method)).toEqual(["POST"]);
+    // Nothing was created, so the next save is a `POST` again.
+    expect(storage.revisionOf(blogId)).toBeNull();
+  });
+
   test("SV-06.9 a fetch that throws is the offline problem and keeps the remembered revision", async () => {
     const { storage } = fakeFetch([diagramResponse(2), new TypeError("Failed to fetch")]);
 
