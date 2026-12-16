@@ -13,6 +13,8 @@ export const messages = {
   // Diagram list (/)
   yourDiagrams: "Your diagrams",
   diagramsStoredLocally: "Diagrams are kept in this browser. Nothing is uploaded.",
+  /** Server mode's words for the list (D2 of the server-saving plan). */
+  diagramsStoredOnServer: "Diagrams are saved on this server.",
   newDiagram: "New diagram",
   openFile: "Open file",
   dropFileHint: "or drop a .dbts.json diagram file anywhere on the page",
@@ -25,6 +27,9 @@ export const messages = {
   loadingDiagrams: "Loading your diagrams...",
   noDiagramsYet: "No diagrams in this browser yet",
   noDiagramsHint: "Diagrams you save appear here. They stay in this browser until you delete them.",
+  noDiagramsOnServerYet: "No diagrams on this server yet",
+  noDiagramsOnServerHint:
+    "Diagrams you save appear here. They stay on this server until you delete them.",
   designPreviews: "Design previews",
   designPreviewsHint:
     "Demos of the full editor as it is being designed, with sample data. They show features that are not built yet, so use them to look around. For what the editor can do today, create your own diagram. Changes to a demo are not saved.",
@@ -85,6 +90,11 @@ export const messages = {
       "Could not reach the server, so the diagram is not saved. Your changes are kept in this tab; try again when the connection is back.",
     failed: "Browser storage did not work this time. Try again, or use Save as.",
   },
+  /** Server mode's words for the storage problems that would name the browser (DM-03). */
+  serverStorageProblems: {
+    not_found: "This diagram is not on this server any more. It may have been deleted.",
+    failed: "The server did not save the diagram this time. Try again.",
+  },
   linkedFileProblems: {
     permission_denied:
       "The browser was not allowed to change the file. Save again and allow it, or use Save as.",
@@ -102,6 +112,8 @@ export const messages = {
   },
   saving: {
     savedInBrowser: "Saved in this browser",
+    /** Server mode (DM-03.1): the server is the only save place, so the toast names none. */
+    saved: "Saved",
     savedToFile: (fileName: string) => `Saved to ${fileName}`,
     downloaded: (fileName: string) => `Downloaded ${fileName}`,
     downloadedWithoutBrowserCopy: (fileName: string) =>
@@ -154,6 +166,8 @@ export const messages = {
     notFoundTitle: "This diagram is not in this browser",
     notFoundText:
       "It may have been deleted, saved in another browser, or opened from a file and never saved here. Open the file again to keep working on it.",
+    notFoundOnServerTitle: "This diagram is not on this server",
+    notFoundOnServerText: "It may have been deleted, or the link may be wrong.",
     failedTitle: "The diagram could not be opened",
     backToList: "Back to your diagrams",
   },
@@ -202,6 +216,7 @@ export const messages = {
   makeCopy: {
     copyName: (diagramName: string) => `Copy of ${diagramName}`,
     made: "Copy made and saved in this browser",
+    madeOnServer: "Copy made and saved",
     notMade: "The copy was not made",
     sampleNotCopied: "The sample diagram cannot be copied. Open your own diagram file.",
   },
@@ -209,6 +224,8 @@ export const messages = {
     title: "Save changes before leaving?",
     description: (diagramName: string) =>
       `Your changes to "${diagramName}" are not saved in this browser or in a file.`,
+    descriptionOnServer: (diagramName: string) =>
+      `Your changes to "${diagramName}" are not saved on this server.`,
     cancel: "Cancel",
     dontSave: "Don't save",
     save: "Save",
@@ -217,6 +234,9 @@ export const messages = {
     title: "Open from this browser",
     description: "Diagrams saved in this browser, the most recently saved first.",
     empty: "No diagrams are saved in this browser yet.",
+    titleOnServer: "Open from this server",
+    descriptionOnServer: "Diagrams saved on this server, the most recently saved first.",
+    emptyOnServer: "No diagrams are saved on this server yet.",
     isOpenNow: "(open)",
     cancel: "Cancel",
   },
@@ -326,6 +346,8 @@ export const messages = {
     open: "Open",
     openFromDevice: "This device...",
     openFromBrowser: "Browser...",
+    /** File > Open's diagram list in server mode (PG-09.10, D2 of the server-saving plan). */
+    openFromServer: "This server...",
     linkedFile: (fileName: string) => `Linked to ${fileName}`,
     unlinkFile: "Unlink file",
     autosave: "Autosave",

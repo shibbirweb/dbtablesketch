@@ -8,6 +8,7 @@ import type { Operation, RelationshipStyle } from "@dbtablesketch/core-protocol"
 import { getContext, setContext } from "svelte";
 
 import {
+  describeStorageProblem,
   diagramFileName,
   linkedFilePath,
   type LinkedFile,
@@ -231,10 +232,14 @@ export class DiagramStorageController {
 
   /**
    * Where Save writes now (PG-11.2): the linked file (and the browser), the browser and a
-   * download (D4), or the browser alone; in server mode the server instead of the browser
-   * (SV-06.9). Null for a diagram never saved: Save then opens Save as.
+   * download (D4), or the browser alone. Null for a diagram never saved: Save then opens Save as.
+   * In server mode always the server (DM-03.1, D2 of the server-saving plan): a diagram the server
+   * does not have yet is created there by its first save, so Save never asks where.
    */
   get savePlace(): SaveStatusPlace | null {
+    if (this.#isServerStorage) {
+      return "server";
+    }
     if (this.link) {
       return "device";
     }
@@ -276,12 +281,23 @@ export class DiagramStorageController {
     if (this.storageProblem === null) {
       return null;
     }
-    return this.#storageProblemMessage ?? messages.storageProblems[this.storageProblem];
+    return (
+      this.#storageProblemMessage ??
+      describeStorageProblem(this.storageProblem, this.#isServerStorage)
+    );
   }
 
   /** Whether there are changes that are neither in browser storage nor in a file. */
   get hasUnsavedChanges(): boolean {
     return this.#session.isDirty || this.#hasUnwrittenChanges;
+  }
+
+  /**
+   * Server mode (DM-03.1): whether Save has nothing to send, so it sends no request. A diagram the
+   * server never saved always has something to send.
+   */
+  get #hasNothingToSaveOnServer(): boolean {
+    return this.#isServerStorage && !this.hasUnsavedChanges && this.savedAt !== null;
   }
 
   /** Opens a diagram saved in this browser, and finds unsaved changes from an earlier visit. */
@@ -308,7 +324,8 @@ export class DiagramStorageController {
     await this.#open(async () => {
       await this.#openBytes(file.bytes, isSqlFile ? file.name.slice(0, -".sql".length) : undefined);
       const documentId = this.#session.documentId ?? "";
-      if (!isSqlFile && file.handle && isDiagramFileName(file.name)) {
+      // In server mode the diagram's only save place is the server (D2), so a file is never linked.
+      if (!this.#isServerStorage && !isSqlFile && file.handle && isDiagramFileName(file.name)) {
         await this.#keepLink({
           diagramId: documentId,
           fileHandle: file.handle,
@@ -462,7 +479,8 @@ export class DiagramStorageController {
    * and the recovery draft stays (PG-09.9). A linked file changed on disk stops the save before
    * anything is written and asks first (PG-09.7), unless `isOverwriteAllowed` says the user chose
    * Overwrite. While a revision conflict waits for its answer (SV-06.10), Save writes nothing and
-   * shows the question again.
+   * shows the question again. In server mode (DM-03.1) Save always writes to the server, and sends
+   * nothing when there are no unsaved changes.
    */
   async save(options: { isOverwriteAllowed?: boolean } = {}): Promise<SaveResult> {
     if (this.#session.isReadOnly) {
@@ -474,6 +492,9 @@ export class DiagramStorageController {
     if (this.conflictQuestion !== null) {
       this.isConflictDialogOpen = true;
       return { ok: false, reason: "storage", problem: "conflict" };
+    }
+    if (this.#hasNothingToSaveOnServer) {
+      return { ok: true, fileProblem: null };
     }
     return this.#write(options);
   }

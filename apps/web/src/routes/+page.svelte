@@ -48,6 +48,7 @@
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import PreferencesDialog from "#lib/features/diagrams/preferences-dialog.svelte";
   import RenameDiagramDialog from "#lib/features/diagrams/rename-diagram-dialog.svelte";
+  import { describeStorageProblem } from "#lib/features/diagrams/save-places.ts";
   import ReplaceFileDialog from "#lib/features/diagrams/replace-file-dialog.svelte";
   import SampleDiagramCard from "#lib/features/diagrams/sample-diagram-card.svelte";
   import { sampleDiagrams } from "#lib/features/diagrams/sample-diagrams.ts";
@@ -75,7 +76,9 @@
 
   /** Where new diagrams are saved (PG-11.4, D6 of the saving plan), remembered in this browser. */
   const savingPreferences = new SavingPreferences();
-  let isFirstVisitOpen = $state(savingPreferences.shouldAskOnFirstVisit);
+  // Server mode never asks where new diagrams are saved: the server is the only place (D2 of the
+  // server-saving plan).
+  let isFirstVisitOpen = $state(!isServerMode && savingPreferences.shouldAskOnFirstVisit);
   let isPreferencesOpen = $state(false);
 
   // PG-08.9: entering the app at the list reopens the diagram open last; the logo and File > Close
@@ -306,9 +309,12 @@
         href={sourceCodeUrl}
         rel="external noopener">{messages.sourceCode}</a
       >
-      <Button variant="ghost" size="sm" onclick={() => (isPreferencesOpen = true)}>
-        <SettingsIcon aria-hidden="true" />{messages.preferences.open}
-      </Button>
+      {#if !isServerMode}
+        <!-- Preferences holds static mode's save places and autosave only (D5 of the server-saving plan). -->
+        <Button variant="ghost" size="sm" onclick={() => (isPreferencesOpen = true)}>
+          <SettingsIcon aria-hidden="true" />{messages.preferences.open}
+        </Button>
+      {/if}
       {#if isServerMode}
         <!-- The server build's account and instance settings (SV-05.1). -->
         <Button variant="ghost" size="sm" href={resolve("/settings")}>
@@ -338,7 +344,9 @@
       <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 class="text-3xl font-semibold tracking-tight">{messages.yourDiagrams}</h1>
-          <p class="mt-2 text-muted-foreground">{messages.diagramsStoredLocally}</p>
+          <p class="mt-2 text-muted-foreground">
+            {isServerMode ? messages.diagramsStoredOnServer : messages.diagramsStoredLocally}
+          </p>
         </div>
         <div class="flex flex-wrap gap-2">
           <Button onclick={() => (isNewDiagramOpen = true)}>
@@ -352,7 +360,7 @@
       <p class="mt-3 font-mono text-xs text-muted-foreground sm:text-right">
         {messages.dropFileHint}
       </p>
-      {#if storage.persistence.isRefused}
+      {#if !isServerMode && storage.persistence.isRefused}
         <p class="mt-2 text-sm text-muted-foreground" role="note" data-storage-note>
           {messages.storageNote}
         </p>
@@ -372,14 +380,18 @@
             <div>
               <p class="font-medium">{messages.listProblemTitle}</p>
               <p class="mt-1 text-sm text-muted-foreground">
-                {messages.storageProblems[diagramList.problem ?? "failed"]}
+                {describeStorageProblem(diagramList.problem ?? "failed", isServerMode)}
               </p>
             </div>
           </div>
         {:else if diagramList.diagrams.length === 0}
           <div class="rounded-lg border border-dashed bg-card/60 p-6 text-center">
-            <p class="font-medium">{messages.noDiagramsYet}</p>
-            <p class="mt-1 text-sm text-muted-foreground">{messages.noDiagramsHint}</p>
+            <p class="font-medium">
+              {isServerMode ? messages.noDiagramsOnServerYet : messages.noDiagramsYet}
+            </p>
+            <p class="mt-1 text-sm text-muted-foreground">
+              {isServerMode ? messages.noDiagramsOnServerHint : messages.noDiagramsHint}
+            </p>
           </div>
         {:else}
           <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={messages.yourDiagrams}>
@@ -442,20 +454,22 @@
   onReplace={() => void replaceWithNewDiagram()}
   onCancel={() => (replaceQuestion = null)}
 />
-<FirstVisitDialog
-  isOpen={isFirstVisitOpen}
-  canWriteFiles={storage.files.canChooseFolders}
-  onAnswer={(answer) => {
-    savingPreferences.answerFirstVisit(answer);
-    isFirstVisitOpen = false;
-  }}
-/>
-<PreferencesDialog
-  isOpen={isPreferencesOpen}
-  onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
-  preferences={savingPreferences}
-  canWriteFiles={storage.files.canChooseFolders}
-/>
+{#if !isServerMode}
+  <FirstVisitDialog
+    isOpen={isFirstVisitOpen}
+    canWriteFiles={storage.files.canChooseFolders}
+    onAnswer={(answer) => {
+      savingPreferences.answerFirstVisit(answer);
+      isFirstVisitOpen = false;
+    }}
+  />
+  <PreferencesDialog
+    isOpen={isPreferencesOpen}
+    onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
+    preferences={savingPreferences}
+    canWriteFiles={storage.files.canChooseFolders}
+  />
+{/if}
 <DeleteDiagramDialog
   diagram={diagramToDelete}
   onClose={() => (diagramToDelete = null)}

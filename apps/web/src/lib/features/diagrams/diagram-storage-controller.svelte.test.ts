@@ -24,6 +24,8 @@ import { StoragePersistence } from "#lib/storage/storage-persistence.svelte.ts";
 
 import { DiagramStorageController } from "./diagram-storage-controller.svelte.ts";
 import { makeDiagramCopy } from "./make-diagram-copy.ts";
+import { describeSaveStatus } from "./save-places.ts";
+import { describeSavedTime } from "./saved-time.ts";
 
 const blogId = (JSON.parse(blogFileText) as { id: string }).id;
 
@@ -1104,6 +1106,80 @@ describe("DiagramStorageController", () => {
     expect(server.stored.revision).toBe(3);
   });
 
+  test("DM-03.1 in server mode Save of a diagram the server does not have creates it there, never asking where", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({ server });
+    const { controller } = await thisBrowser.openPage();
+    const newDiagramId = "01a2291d-7571-713d-9fe5-000000000001";
+    await controller.openFile(
+      openedFile("blog.dbts.json", blogFileText.replace(blogId, newDiagramId)),
+    );
+    expect(controller.status).toBe("ready");
+    // Never saved on the server, yet Save's place is the server: no Save as.
+    expect(controller.savePlace).toBe("server");
+    expect(controller.saveStatus.kind).toBe("unsaved");
+
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect([...server.created.keys()]).toEqual([newDiagramId]);
+    expect(server.saves).toEqual([]);
+    expect(controller.saveStatus.kind).toBe("saved");
+  });
+
+  test("DM-03.1 in server mode Save sends no request without unsaved changes, then one PUT after an edit", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    // Autosave is off: only Save can send anything.
+    const thisBrowser = browser({ isAutosaveOn: () => false, server });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+    const savedStatus = controller.saveStatus;
+    expect(savedStatus.kind).toBe("saved");
+
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(server.saves).toEqual([]);
+    expect(server.created.size).toBe(0);
+    expect(controller.saveStatus).toEqual(savedStatus);
+
+    await controller.rename("Company blog");
+    controller.noteChange();
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(server.saves.map((save) => save.baseRevision)).toEqual([1]);
+    expect(server.stored.text).toContain('"name": "Company blog"');
+
+    // Saved again with nothing changed: still the one request.
+    await controller.save();
+    expect(server.saves).toHaveLength(1);
+  });
+
+  test("DM-03.2 in server mode the save status reads unsaved changes, saving..., then saved with the time", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({ server });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+    const now = new Date("2026-12-16T10:00:00Z");
+    expect(describeSaveStatus(controller.saveStatus, now)).toBe(
+      messages.savedAgo(describeSavedTime("2026-12-16T10:00:00Z", now)),
+    );
+
+    await controller.rename("Company blog");
+    controller.noteChange();
+    expect(describeSaveStatus(controller.saveStatus, now)).toBe(messages.saveStatus.unsaved);
+
+    thisBrowser.clock.time = "2026-12-16T10:05:00.000Z";
+    const saving = controller.save();
+    expect(describeSaveStatus(controller.saveStatus, now)).toBe(messages.saveStatus.saving);
+    await saving;
+    expect(controller.saveStatus).toEqual({
+      kind: "saved",
+      place: "server",
+      fileName: null,
+      savedAt: "2026-12-16T10:05:00.000Z",
+    });
+    const later = new Date("2026-12-16T10:05:00Z");
+    expect(describeSaveStatus(controller.saveStatus, later)).toBe(
+      messages.savedAgo(describeSavedTime("2026-12-16T10:05:00Z", later)),
+    );
+  });
+
   test("SV-06.9 in server mode hiding the tab with unsaved changes saves at once", async () => {
     const server = fakeDiagramServer(blogFileText);
     // The quiet wait is a minute, so only the hidden tab's save can send the request.
@@ -1274,9 +1350,10 @@ describe("DiagramStorageController", () => {
 
     // Back online, the next try saves without another edit, and the status reads saved again.
     server.failure.kind = null;
-    await vi.waitFor(() => expect(controller.hasUnsavedChanges).toBe(false));
+    // The status reads saved once the save has finished, a moment after the changes are written.
+    await vi.waitFor(() => expect(controller.saveStatus.kind).toBe("saved"));
+    expect(controller.hasUnsavedChanges).toBe(false);
     expect(controller.storageProblem).toBeNull();
-    expect(controller.saveStatus.kind).toBe("saved");
     expect(server.saves.map((save) => save.baseRevision)).toEqual([1]);
     expect(server.stored.text).toContain('"name": "Company blog"');
 

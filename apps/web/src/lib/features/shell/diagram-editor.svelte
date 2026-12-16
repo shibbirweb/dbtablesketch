@@ -192,7 +192,8 @@
     if (passedLimits.length > 0 && takeSessionWarning()) {
       showMemoryWarning(
         () => layout.setColumnDisplay("names"),
-        () => layout.openSaveAs(),
+        // Server mode has no Save as (D2 of the server-saving plan): Export writes the file.
+        () => (isServerMode ? layout.openExport() : layout.openSaveAs()),
       );
     }
   });
@@ -313,7 +314,8 @@
    * asks (PG-11.4), remembered in this browser.
    */
   const savingPreferences = new SavingPreferences();
-  let isFirstVisitOpen = $state(savingPreferences.shouldAskOnFirstVisit);
+  // Server mode never asks where new diagrams are saved: the server is the only place (D2).
+  let isFirstVisitOpen = $state(!isServerMode && savingPreferences.shouldAskOnFirstVisit);
   let isPreferencesOpen = $state(false);
   let isShortcutsSheetOpen = $state(false);
   let isAboutDialogOpen = $state(false);
@@ -347,6 +349,7 @@
       return goto(resolve("/d/[id]", { id: copyId }));
     },
     now: currentTimeIso,
+    isServerMode,
   });
   /** File > Import (IM-01): read and applied by the editor's own core session. */
   const importFlow = new ImportFlow(createEditorImportSource(session));
@@ -400,6 +403,7 @@
     selection,
     viewport,
     isEditable,
+    isServerMode,
   });
   commands.register(...editorCommandList);
 
@@ -1022,14 +1026,18 @@
       <p class="text-muted-foreground" role="status">{messages.editorStates.loading}</p>
     {:else}
       <h1 class="text-xl font-semibold" data-testid="editor-problem">
-        {controller.status === "not_found"
-          ? messages.editorStates.notFoundTitle
-          : messages.editorStates.failedTitle}
+        {controller.status !== "not_found"
+          ? messages.editorStates.failedTitle
+          : isServerMode
+            ? messages.editorStates.notFoundOnServerTitle
+            : messages.editorStates.notFoundTitle}
       </h1>
       <p class="max-w-md text-sm text-muted-foreground">
-        {controller.status === "not_found"
-          ? messages.editorStates.notFoundText
-          : controller.loadProblem}
+        {controller.status !== "not_found"
+          ? controller.loadProblem
+          : isServerMode
+            ? messages.editorStates.notFoundOnServerText
+            : messages.editorStates.notFoundText}
       </p>
       {#if controller.recoveryDraft}
         <p class="max-w-md text-sm" data-testid="recovery-offer">
@@ -1237,39 +1245,42 @@
       onOpenFileVersion={() => void diagramCommands.openFileVersion()}
       onCancel={() => diagramCommands.cancelFileChanged()}
     />
-    <SaveAsDialog
-      isOpen={layout.isSaveAsDialogOpen}
-      onOpenChange={(isOpen) => {
-        if (!isOpen) {
-          layout.closeSaveAs();
-        }
-      }}
-      {diagramName}
-      places={savePlacesFor(storage.files.canChooseFolders)}
-      lastPlace={savingPreferences.lastSavePlace}
-      onSave={(choice) => void diagramCommands.saveAs(choice)}
-    />
-    <ReplaceFileDialog
-      isOpen={controller.replaceQuestion !== null}
-      fileName={controller.replaceQuestion?.fileName ?? ""}
-      folderName={controller.replaceQuestion?.folderName ?? ""}
-      onReplace={() => void diagramCommands.replaceFile()}
-      onCancel={() => diagramCommands.cancelReplace()}
-    />
-    <FirstVisitDialog
-      isOpen={isFirstVisitOpen}
-      canWriteFiles={storage.files.canChooseFolders}
-      onAnswer={(answer) => {
-        savingPreferences.answerFirstVisit(answer);
-        isFirstVisitOpen = false;
-      }}
-    />
-    <PreferencesDialog
-      isOpen={isPreferencesOpen}
-      onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
-      preferences={savingPreferences}
-      canWriteFiles={storage.files.canChooseFolders}
-    />
+    <!-- Static mode's save places (D2 of the server-saving plan): the server build has none. -->
+    {#if !isServerMode}
+      <SaveAsDialog
+        isOpen={layout.isSaveAsDialogOpen}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            layout.closeSaveAs();
+          }
+        }}
+        {diagramName}
+        places={savePlacesFor(storage.files.canChooseFolders)}
+        lastPlace={savingPreferences.lastSavePlace}
+        onSave={(choice) => void diagramCommands.saveAs(choice)}
+      />
+      <ReplaceFileDialog
+        isOpen={controller.replaceQuestion !== null}
+        fileName={controller.replaceQuestion?.fileName ?? ""}
+        folderName={controller.replaceQuestion?.folderName ?? ""}
+        onReplace={() => void diagramCommands.replaceFile()}
+        onCancel={() => diagramCommands.cancelReplace()}
+      />
+      <FirstVisitDialog
+        isOpen={isFirstVisitOpen}
+        canWriteFiles={storage.files.canChooseFolders}
+        onAnswer={(answer) => {
+          savingPreferences.answerFirstVisit(answer);
+          isFirstVisitOpen = false;
+        }}
+      />
+      <PreferencesDialog
+        isOpen={isPreferencesOpen}
+        onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
+        preferences={savingPreferences}
+        canWriteFiles={storage.files.canChooseFolders}
+      />
+    {/if}
     <SavedDiagramsDialog
       isOpen={isSavedDiagramsDialogOpen}
       onOpenChange={(isOpen) => (isSavedDiagramsDialogOpen = isOpen)}
@@ -1277,6 +1288,7 @@
       {now}
       currentDiagramId={diagramId}
       onOpen={openSavedDiagram}
+      isOnServer={isServerMode}
     />
     <MakeCopyDialog
       isOpen={isMakeCopyOpen}
@@ -1305,6 +1317,7 @@
       onStay={() => (pendingLeaveUrl = null)}
       onLeave={leave}
       onSaveAndLeave={saveAndLeave}
+      isOnServer={isServerMode}
     />
 
     <p class="sr-only" aria-live="polite">{announcer.message}</p>

@@ -69,7 +69,27 @@ type Dependencies = {
   selection: SelectionState;
   viewport: ViewportState;
   isEditable: () => boolean;
+  /**
+   * Server mode (D2 of the server-saving plan): the server is the only save place, so the
+   * commands that choose or name another place are not registered, and File > Open's diagram list
+   * says This server. False when not given.
+   */
+  isServerMode?: boolean;
 };
+
+/**
+ * Commands static mode has and server mode does not register (D2 and D5 of the server-saving
+ * plan): Save as and its shortcut, the File menu's autosave switch (server mode's is in Diagram
+ * settings), the linked-file items, and Preferences, which holds only static mode's save places,
+ * first-visit question and autosave.
+ */
+export const staticModeOnlyCommandIds: ReadonlySet<CommandId> = new Set<CommandId>([
+  "file.linkedFile",
+  "file.saveAs",
+  "file.autosave",
+  "file.unlinkFile",
+  "file.preferences",
+]);
 
 /**
  * What zoom to selection frames (SE-08.2): the selected tables, or a selected line's two tables.
@@ -125,6 +145,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     viewport,
     isEditable,
   } = dependencies;
+  const isServerMode = dependencies.isServerMode ?? false;
   const labels = messages.menus;
   const selectedTableIds = () =>
     selection.selectedIds.filter((id) => index.get(id)?.kind === "table");
@@ -168,7 +189,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     },
     {
       id: "file.openFromBrowser",
-      label: labels.openFromBrowser,
+      label: isServerMode ? labels.openFromServer : labels.openFromBrowser,
       run: openFromBrowser,
     },
     {
@@ -661,5 +682,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: toggleFullscreen,
     });
   }
-  return commands;
+  return isServerMode
+    ? commands.filter((command) => !staticModeOnlyCommandIds.has(command.id))
+    : commands;
 }
