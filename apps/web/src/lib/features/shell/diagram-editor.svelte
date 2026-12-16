@@ -741,11 +741,30 @@
   // Leaving with unsaved changes (PG-08.4): the browser asks when the tab closes or reloads;
   // moving to another page of the app, such as the list through File > Close or the logo
   // (PG-08.7), opens our own dialog. Leaving destroys this component, which closes the session.
+  // In server mode with autosave on (DM-03.6) leaving inside the app saves first and asks nothing,
+  // unless that save fails; with autosave off it asks as static mode does.
   let pendingLeaveUrl = $state<URL | null>(null);
   let isLeaveConfirmed = false;
+  /** Server mode: the save before leaving runs; another way back waits for it. */
+  let isSavingBeforeLeaving = false;
 
   beforeNavigate((navigation) => {
-    if (!controller.hasUnsavedChanges || isLeaveConfirmed) {
+    if (isLeaveConfirmed) {
+      return;
+    }
+    const isInAppNavigation = !navigation.willUnload && navigation.to !== null;
+    if (
+      isInAppNavigation &&
+      controller.savesBeforeLeaving &&
+      (controller.hasUnsavedChanges || controller.isSaving)
+    ) {
+      navigation.cancel();
+      if (navigation.to) {
+        void saveThenLeave(navigation.to.url);
+      }
+      return;
+    }
+    if (!controller.hasUnsavedChanges) {
       return;
     }
     navigation.cancel();
@@ -753,6 +772,28 @@
       pendingLeaveUrl = navigation.to.url;
     }
   });
+
+  /**
+   * Server mode with autosave on (DM-03.6): saves, then leaves to `url`. A failed save or a
+   * conflict question waiting opens the leave dialog instead (Save, Don't save or Cancel).
+   */
+  async function saveThenLeave(url: URL) {
+    if (isSavingBeforeLeaving) {
+      return;
+    }
+    isSavingBeforeLeaving = true;
+    try {
+      if (await controller.saveBeforeLeaving()) {
+        isLeaveConfirmed = true;
+        // eslint-disable-next-line svelte/no-navigation-without-resolve -- SvelteKit's own navigation target, already resolved
+        await goto(url);
+      } else {
+        pendingLeaveUrl = url;
+      }
+    } finally {
+      isSavingBeforeLeaving = false;
+    }
+  }
 
   /** Reload or Save as a copy in the revision conflict question (SV-06.10), one at a time. */
   let isAnsweringConflict = $state(false);

@@ -265,6 +265,19 @@ function fakeDiagramServer(documentText: string) {
     stored.text = text;
     stored.revision += 1;
   }
+  /** The answer the next `PUT` waits for before it is sent (a slow save, DM-03.7). */
+  let heldAnswer: Promise<void> | null = null;
+  /**
+   * Holds the answer to the next `PUT`: the save is recorded and stored at once, as the server does
+   * on receiving it, and answered only once the returned `release` is called.
+   */
+  function holdNextSave(): () => void {
+    let release!: () => void;
+    heldAnswer = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return release;
+  }
   const fetchFunction = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const address = new URL(String(input), "http://server.test");
     const method = init?.method ?? "GET";
@@ -310,11 +323,17 @@ function fakeDiagramServer(documentText: string) {
       }
       stored.text = text;
       stored.revision += 1;
-      return json(200, { revision: stored.revision, updated_at: stored.updatedAt });
+      const answer = json(200, { revision: stored.revision, updated_at: stored.updatedAt });
+      const waitingAnswer = heldAnswer;
+      heldAnswer = null;
+      if (waitingAnswer) {
+        await waitingAnswer;
+      }
+      return answer;
     }
     return json(500, { error: { code: "internal", message: "Not in this fake." } });
   }) as typeof fetch;
-  return { stored, saves, created, failure, saveElsewhere, fetchFunction };
+  return { stored, saves, created, failure, saveElsewhere, holdNextSave, fetchFunction };
 }
 
 function openedFile(
@@ -1230,6 +1249,123 @@ describe("DiagramStorageController", () => {
       controller.stopAutosave();
       vi.useRealTimers();
     }
+  });
+
+  test("DM-03.7 a Save and an autosave never overlap: edits made during a save go in the next save with the revision the first answered", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({ server });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+    expect(controller.canAutosave).toBe(true);
+
+    await controller.rename("Company blog");
+    const release = server.holdNextSave();
+    const saving = controller.save();
+    await vi.waitFor(() => expect(server.saves).toHaveLength(1));
+
+    // An edit while the save runs, then the autosave (the tab is hidden): it waits for the Save.
+    await controller.rename("Team blog");
+    const autosaving = controller.saveWhenHidden();
+    await waitLongerThanAutosave();
+    expect(server.saves).toHaveLength(1);
+
+    release();
+    expect(await saving).toEqual({ ok: true, fileProblem: null });
+    await autosaving;
+    expect(server.saves.map((save) => save.baseRevision)).toEqual([1, 2]);
+    expect(server.stored.revision).toBe(3);
+    expect(server.stored.text).toContain('"name": "Team blog"');
+    expect(controller.conflictQuestion).toBeNull();
+    expect(controller.storageProblem).toBeNull();
+    expect(controller.hasUnsavedChanges).toBe(false);
+  });
+
+  test("DM-03.7 a burst of edits during a slow save gives one more save, not a 409", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({ server });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+
+    const release = server.holdNextSave();
+    await controller.rename("Blog 0");
+    controller.noteChange();
+    await vi.waitFor(() => expect(server.saves).toHaveLength(1));
+
+    // A burst while the first autosave waits for its answer; Save is pressed in the middle.
+    let pressedSave: Promise<unknown> = Promise.resolve();
+    for (let edit = 1; edit <= 6; edit += 1) {
+      await controller.rename(`Blog ${edit}`);
+      controller.noteChange();
+      if (edit === 3) {
+        pressedSave = controller.save();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    expect(server.saves).toHaveLength(1);
+
+    release();
+    await pressedSave;
+    await vi.waitFor(() => expect(controller.hasUnsavedChanges).toBe(false));
+    await controller.waitForSaves();
+    await waitLongerThanAutosave();
+    expect(server.saves.map((save) => save.baseRevision)).toEqual([1, 2]);
+    expect(server.stored.text).toContain('"name": "Blog 6"');
+    expect(controller.conflictQuestion).toBeNull();
+    expect(controller.storageProblem).toBeNull();
+  });
+
+  test("DM-03.6 saveBeforeLeaving saves unsaved changes when autosave is on and waits for a running save", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({ server });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+    expect(controller.savesBeforeLeaving).toBe(true);
+
+    await controller.rename("Company blog");
+    const release = server.holdNextSave();
+    const saving = controller.save();
+    await vi.waitFor(() => expect(server.saves).toHaveLength(1));
+    await controller.rename("Team blog");
+    controller.noteChange();
+    const leaving = controller.saveBeforeLeaving();
+    await waitLongerThanAutosave();
+    expect(server.saves).toHaveLength(1);
+
+    release();
+    await saving;
+    expect(await leaving).toBe(true);
+    expect(server.saves.map((save) => save.baseRevision)).toEqual([1, 2]);
+    expect(server.stored.text).toContain('"name": "Team blog"');
+    expect(controller.hasUnsavedChanges).toBe(false);
+
+    // Nothing unsaved: leaving sends nothing.
+    expect(await controller.saveBeforeLeaving()).toBe(true);
+    expect(server.saves).toHaveLength(2);
+
+    // A save that fails leaves the changes unsaved, so the editor asks instead of leaving.
+    await controller.rename("Shop blog");
+    server.failure.kind = "server_error";
+    expect(await controller.saveBeforeLeaving()).toBe(false);
+    expect(controller.hasUnsavedChanges).toBe(true);
+    controller.stopAutosave();
+  });
+
+  test("DM-03.6 savesBeforeLeaving is false with autosave off and in static mode", async () => {
+    const server = fakeDiagramServer(blogWithAutosaveOffText);
+    const serverBrowser = browser({ server });
+    const onServer = await serverBrowser.openPage();
+    await onServer.controller.openSaved(blogId);
+    expect(onServer.controller.canAutosave).toBe(false);
+    expect(onServer.controller.savesBeforeLeaving).toBe(false);
+
+    // Static mode with its autosave switch on still asks before leaving (PG-08.7).
+    const staticBrowser = browser({ isAutosaveOn: () => true });
+    const { controller } = await staticBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    expect(await saveInBrowser(controller)).toEqual(savedWithoutProblems);
+    expect(controller.canAutosave).toBe(true);
+    expect(controller.savesBeforeLeaving).toBe(false);
+    controller.stopAutosave();
   });
 
   test("DM-03.4 a new diagram has autosave on at 20 seconds, stored in its settings", async () => {

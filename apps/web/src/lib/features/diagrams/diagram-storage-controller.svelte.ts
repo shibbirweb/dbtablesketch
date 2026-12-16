@@ -195,6 +195,10 @@ export class DiagramStorageController {
   #storageProblemMessage = $state<string | null>(null);
   /** Whether the diagram had unsaved changes when the core crashed (the restart clears isDirty). */
   #wasDirtyAtCrash = false;
+  /** Server mode (DM-03.7): settles once the last save started has answered; saves wait for it. */
+  #saveQueue: Promise<void> = Promise.resolve();
+  /** Server mode: the saves started and not yet answered or skipped, this one included. */
+  #unfinishedServerSaveCount = 0;
   /** The Save as > This device choice waiting for the Replace answer (D9). */
   #choiceToReplace: { folder: FileSystemDirectoryHandle; fileName: string } | null = null;
 
@@ -554,11 +558,81 @@ export class DiagramStorageController {
   }
 
   /**
+   * Server mode (DM-03.7): one save at a time. Save, autosave and saving before leaving wait for
+   * the save that runs, so the next one sends the revision the server answered and never gets a
+   * 409 from this tab. Static mode writes at once, as before.
+   */
+  async #write(options: {
+    isOverwriteAllowed?: boolean;
+    isAutosave?: boolean;
+  }): Promise<SaveResult> {
+    if (!this.#isServerStorage) {
+      return this.#writeNow(options);
+    }
+    // The status reads "Saving..." from the click, also while this save waits its turn (DM-03.2).
+    this.#unfinishedServerSaveCount += 1;
+    this.isSaving = true;
+    const previousSave = this.#saveQueue;
+    let releaseQueue!: () => void;
+    this.#saveQueue = new Promise<void>((resolve) => {
+      releaseQueue = resolve;
+    });
+    try {
+      await previousSave;
+      // Checked again after waiting, as save() checks before: the save before may have sent
+      // every change, or answered with a conflict.
+      if (this.conflictQuestion !== null) {
+        return { ok: false, reason: "storage", problem: "conflict" };
+      }
+      if (this.#hasNothingToSaveOnServer) {
+        return { ok: true, fileProblem: null };
+      }
+      if (options.isAutosave && !this.canAutosave) {
+        return { ok: true, fileProblem: null };
+      }
+      return await this.#writeNow(options);
+    } finally {
+      this.#unfinishedServerSaveCount -= 1;
+      if (this.#unfinishedServerSaveCount === 0) {
+        this.isSaving = false;
+      }
+      releaseQueue();
+    }
+  }
+
+  /** Server mode: resolves once every save started so far has answered (DM-03.6, DM-03.7). */
+  waitForSaves(): Promise<void> {
+    return this.#saveQueue;
+  }
+
+  /**
+   * Server mode with autosave on (DM-03.6): leaving the editor inside the app saves first. Leaving
+   * does not ask when this is true and the editor is not saving.
+   */
+  get savesBeforeLeaving(): boolean {
+    return this.#isServerStorage && this.canAutosave;
+  }
+
+  /**
+   * Server mode with autosave on (DM-03.6): saves what is unsaved before the editor is left, after
+   * the save that runs. True when nothing unsaved is left, false when the save failed or a
+   * conflict question waits, so the editor asks Save, Don't save or Cancel.
+   */
+  async saveBeforeLeaving(): Promise<boolean> {
+    this.#autosaveTimer.cancel();
+    await this.waitForSaves();
+    if (this.hasUnsavedChanges) {
+      await this.#write({ isAutosave: true });
+    }
+    return !this.hasUnsavedChanges;
+  }
+
+  /**
    * Writes the diagram to its save place; Save, Save as and autosave share it. An autosave never
    * asks for permission (PG-17.3), never asks about a file changed on disk and never downloads
    * (D4): the file it cannot write then waits for Save, while browser storage is still written.
    */
-  async #write(options: {
+  async #writeNow(options: {
     isOverwriteAllowed?: boolean;
     isAutosave?: boolean;
   }): Promise<SaveResult> {
@@ -628,7 +702,8 @@ export class DiagramStorageController {
       }
       return { ok: true, fileProblem };
     } finally {
-      this.isSaving = false;
+      // Server mode: a save waiting its turn keeps the status at "Saving..." (DM-03.7).
+      this.isSaving = this.#unfinishedServerSaveCount > 1;
     }
   }
 
