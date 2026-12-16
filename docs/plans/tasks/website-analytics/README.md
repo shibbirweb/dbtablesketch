@@ -58,7 +58,7 @@ None: the output is the test change. Handoff carries what the adviser needs.
 ## Status
 
 - [x] Plan drafted 2026-12-16.
-- [ ] Part 1 Allow the analytics beacon
+- [x] Part 1 Allow the analytics beacon
 
 ## Decisions
 
@@ -68,8 +68,7 @@ None: the output is the test change. Handoff carries what the adviser needs.
 
 ## Handoff
 
-- Done: the plan (criterion reworded and unticked, 416 / 537).
-- Left: part 1.
+- Done: part 1. `website/tests/e2e/landing-page.spec.ts` has `isHostAnalyticsUrl` (exact origin and path start for `static.cloudflareinsights.com/beacon.min.js` and `cloudflareinsights.com/cdn-cgi/rum`), both lists filter with it, the test title follows the reworded WS-02.2, the cookies check is unchanged.
+- Left: the adviser checks the head commit's check runs, closes #738, merges, then checks `website live` on `develop` and ticks WS-02.2 once it passes.
 - Decisions: D1 to D3.
-- Files: `docs/plans/acceptance/08-distribution-website.md`, `docs/plans/acceptance/README.md`, `docs/plans/07-site.md`, this plan.
-- Open questions: none.
+- Open questions: the `cloudflareinsights.com/cdn-cgi/rum` report address is unverified (Cloudflare's get-started page did not name it); if `website live` shows another beacon address, add it by exact host and path. `bun run check` fails in `apps/web` typecheck only because the wasm modules are not built in this worktree (unrelated); the website package passes.
