@@ -81,7 +81,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Part 4 Thumbnails (SV-06.13, SV-06.14) (2026-12-16)
 - [x] Part 5 Server storage adapter (SV-06.9) (2026-12-16)
 - [x] Part 6 Conflicts and failed saves (SV-06.10, SV-06.11) (2026-12-16)
-- [ ] Part 7 Round trip and ready (SV-06.8)
+- [x] Part 7 Round trip and ready (SV-06.8) (2026-12-16)
 
 ## Decisions
 
@@ -112,9 +112,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: part 6. Controller (`diagram-storage-controller.svelte.ts`): `conflictQuestion`, `isConflictDialogOpen`, `closeConflictDialog()`, `reloadStoredVersion()`, `dropChangesKeptInCopy()`, `storageProblemReason`, the `not_saved` save status, `#keepStorageProblem` and `#clearStorageProblem` (D19 to D21); `canAutosave` false while the conflict waits. `AutosaveTimer.retryLater()`. `save-places.ts`: the `not_saved` kind, "not saved". New `revision-conflict-dialog.svelte` (props only); `create-diagram-commands.ts`: `reloadStoredVersion`, `saveConflictAsCopy`, `closeConflictQuestion` (also in `diagram-commands.ts`), no toast for a conflict, the server's reason in Save's toast; `openDiagram` takes `{ isLeavingChanges }`. Editor: renders the dialog (`answerConflict` runs one answer at a time), passes `saveProblem` to the top bar. `en.ts`: `saveStatus.notSaved`, `revisionConflict.*`. Tests: 5 controller tests (SV-06.10, SV-06.11, fake server with `POST`, `saveElsewhere` and `failure`), 1 static-mode test, 1 timer test (SV-06.11, fake clock, 20 s), 1 `save-places` test; Playwright `apps/web/tests/server/diagrams-conflicts.spec.ts` (5 tests: Reload, Save as a copy, no answer, 500 with the 20 s retry, closing the tab after a failed save) and the shared `diagram-steps.ts`.
-- Checks: `bun run check`; the web package's Vitest (880 passed). No Rust changed. CI on the part's head commit: see the commit's check runs.
-- Left: part 7 (the Playwright half of SV-06.8, the CHANGELOG line, the pull request ready). It can reuse `diagram-steps.ts` (`openOnlineShopFromServer`, `renameDiagram`, `storedDiagram`, `pageInAnotherBrowser`). Save as in server mode still offers This device, Browser and Download (part 5's note); the static diagram list is still the one the server build shows (DM-01 later).
-- Decisions: D19 to D22.
-- Files: `apps/web/src/lib/features/diagrams/{diagram-storage-controller.svelte.ts, diagram-storage-controller.svelte.test.ts, autosave-timer.ts, autosave-timer.test.ts, save-places.ts, save-places.test.ts, create-diagram-commands.ts, diagram-commands.ts, revision-conflict-dialog.svelte}`, `apps/web/src/lib/features/shell/{diagram-editor.svelte, editor-top-bar.svelte}`, `apps/web/src/lib/i18n/en.ts`, `apps/web/tests/server/{diagram-steps.ts, diagrams-saving.spec.ts, diagrams-conflicts.spec.ts}`.
+- Done: part 7. New `apps/web/tests/server/diagrams-round-trip.spec.ts` (1 test, SV-06.8): on its own server it drags users by its header (inside its group), renames `orders.note` to `order_note` in the Tables list and adds `audit_log` with T, saves with Ctrl/Cmd+S, waits for "saved", checks the stored document (the added table, the renamed column by its id, users' layout moved from 40, 70), reloads and finds all three on the canvas (users at the same node position as before the reload) with the revision unchanged. `diagram-steps.ts` gained `storedDocument` (the whole document through the API; `storedDiagram` now reads through it). `CHANGELOG.md`: the SV-06 line under Added. The pull request description is written and #747 is marked ready.
+- Checks: `bun run check`; no Vitest or Rust changed. CI on the head commit: see the commit's check runs.
+- Left: nothing in this plan. For the adviser: the merge, ticking SV-06.1 to SV-06.14 and SV-07.6, the fold and the archive. Later tasks: Save as in server mode still offers This device, Browser and Download; the dashboard is DM-01; the editor's thumbnail upload is DM-01.6.
+- Decisions: none new.
+- Files: `apps/web/tests/server/{diagrams-round-trip.spec.ts, diagram-steps.ts}`, `CHANGELOG.md`, this README.
 - Open questions: none.

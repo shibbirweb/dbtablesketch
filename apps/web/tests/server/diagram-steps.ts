@@ -68,13 +68,28 @@ export async function renameDiagram(page: Page, diagramName: string): Promise<vo
   await expect(page.getByTestId("editor-title")).toHaveText(diagramName);
 }
 
+/** The parts of a stored document the server diagram tests read. */
+export type StoredDocument = {
+  name: string;
+  schema: { tables: { id: string; name: string; columns: { id: string; name: string }[] }[] };
+  layout: { tables: Record<string, { x: number; y: number }> };
+};
+
+/** The diagram the server holds now, with its whole document, through the API. */
+export async function storedDocument(
+  page: Page,
+  diagramId = onlineShopId,
+): Promise<{ revision: number; document: StoredDocument }> {
+  const answer = await page.request.get(`/api/diagrams/${diagramId}`);
+  expect(answer.status()).toBe(200);
+  return (await answer.json()) as { revision: number; document: StoredDocument };
+}
+
 /** The diagram the server holds now, through the API. */
 export async function storedDiagram(
   page: Page,
   diagramId = onlineShopId,
 ): Promise<{ revision: number; name: string }> {
-  const answer = await page.request.get(`/api/diagrams/${diagramId}`);
-  expect(answer.status()).toBe(200);
-  const body = (await answer.json()) as { revision: number; document: { name: string } };
-  return { revision: body.revision, name: body.document.name };
+  const { revision, document } = await storedDocument(page, diagramId);
+  return { revision, name: document.name };
 }
