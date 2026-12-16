@@ -1294,6 +1294,35 @@ export const messages = {
       return `You can try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
     },
   },
+  /** The server build's settings pages (/settings/..., SV-05.1, AC-01.5). */
+  settingsPages: {
+    open: "Settings",
+    title: "Settings",
+    backToDiagrams: "Back to diagrams",
+    navigationLabel: "Settings sections",
+    account: "Account",
+    instance: "Instance",
+    accountDescription: "The account you are signed in with on this server.",
+    instanceDescription: "Settings for everyone on this server. Only its admin sees them.",
+    nameLabel: "Name",
+    emailLabel: "Email",
+    signUpOpenLabel: "Public sign-up",
+    signUpOpenHint:
+      "Anyone who can reach this server can create an account. While it is off, the sign-in page has no link to sign-up.",
+    updateCheckLabel: "Update check",
+    updateCheckModes: { off: "Off", manual: "Manual", daily: "Daily" },
+    updateCheckHints: {
+      off: "The server never asks for new releases.",
+      manual: "The server asks for new releases only when the admin checks.",
+      daily: "The server asks for new releases once a day.",
+    },
+    save: "Save",
+    saving: "Saving...",
+    saved: "Settings saved.",
+    loading: "Loading...",
+    loadFailed: "Could not load the settings.",
+    tryAgain: "Try again",
+  },
   /** What ServerStorage says when the server gives no API answer (server mode, SV-06). */
   serverStorage: {
     unreachable: "Could not reach the server. Check your connection and try again.",

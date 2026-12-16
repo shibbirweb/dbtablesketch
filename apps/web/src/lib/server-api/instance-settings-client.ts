@@ -1,0 +1,71 @@
+// The admin's instance settings (SV-05.1 to SV-05.5) for the server build's /settings/instance:
+// `GET` and `PUT /api/instance/settings`. The wire keys are the server's (`sign_up_open`,
+// `update_check`; decision D2 of the instance-settings-and-accounts plan); the page works with
+// the names below. A member gets 403 `forbidden` and a refused value 422 `invalid_fields` with
+// the error under the setting's wire key (decision D6), both as `AuthRequestError`.
+import { ServerApiRequester, type AuthClientMessages } from "#lib/server-api/server-api-request.ts";
+
+/** How the server looks for new releases (SV-08.1); `off` on a new instance. */
+export const updateCheckModes = ["off", "manual", "daily"] as const;
+
+export type UpdateCheckMode = (typeof updateCheckModes)[number];
+
+/** The instance settings the page shows and saves. */
+export type InstanceSettings = {
+  /** Whether anyone may create an account at /sign-up (SV-05.5, SV-05.6). */
+  isSignUpOpen: boolean;
+  updateCheck: UpdateCheckMode;
+};
+
+/** Each setting's key in the API, which is also the key of its field error (decision D6). */
+export const instanceSettingWireKeys = {
+  isSignUpOpen: "sign_up_open",
+  updateCheck: "update_check",
+} as const satisfies Record<keyof InstanceSettings, string>;
+
+/** The instance settings endpoints, on a `fetch` that tests can replace. */
+export class InstanceSettingsClient {
+  readonly #requester: ServerApiRequester;
+
+  constructor(messages: AuthClientMessages, fetchFunction?: typeof fetch) {
+    this.#requester = new ServerApiRequester(messages, fetchFunction);
+  }
+
+  /** `GET /api/instance/settings`: every setting with its value (the admin only). */
+  async readSettings(): Promise<InstanceSettings> {
+    const answer = await this.#requester.send<Record<string, unknown>>(
+      "GET",
+      "/api/instance/settings",
+    );
+    return instanceSettingsOf(answer);
+  }
+
+  /**
+   * `PUT /api/instance/settings` with only the changed settings; answers every setting as the
+   * server saved it.
+   */
+  async saveSettings(changes: Partial<InstanceSettings>): Promise<InstanceSettings> {
+    const body: Record<string, unknown> = {};
+    for (const [settingName, wireKey] of Object.entries(instanceSettingWireKeys)) {
+      const value = changes[settingName as keyof InstanceSettings];
+      if (value !== undefined) {
+        body[wireKey] = value;
+      }
+    }
+    const answer = await this.#requester.send<Record<string, unknown>>(
+      "PUT",
+      "/api/instance/settings",
+      body,
+    );
+    return instanceSettingsOf(answer);
+  }
+}
+
+/** The settings from the server's answer; a missing or unknown value reads as its default. */
+function instanceSettingsOf(answer: Record<string, unknown>): InstanceSettings {
+  const updateCheck = answer[instanceSettingWireKeys.updateCheck];
+  return {
+    isSignUpOpen: answer[instanceSettingWireKeys.isSignUpOpen] === true,
+    updateCheck: updateCheckModes.find((mode) => mode === updateCheck) ?? "off",
+  };
+}

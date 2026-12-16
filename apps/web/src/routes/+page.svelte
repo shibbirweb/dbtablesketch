@@ -9,6 +9,7 @@
   import PlusIcon from "@lucide/svelte/icons/plus";
   import SettingsIcon from "@lucide/svelte/icons/settings";
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
+  import UserCogIcon from "@lucide/svelte/icons/user-cog";
   import type { Dialect } from "@dbtablesketch/core-protocol";
   import { onMount } from "svelte";
 
@@ -20,7 +21,7 @@
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
-  import { appChannel, appVersion, sourceCodeUrl } from "#lib/app-info.ts";
+  import { appChannel, appVersion, isServerMode, sourceCodeUrl } from "#lib/app-info.ts";
   import AppLogo from "#lib/components/app-logo.svelte";
   import { startCoreWorker } from "#lib/core";
   import { createNewDiagram } from "#lib/features/diagrams/create-new-diagram.ts";
@@ -308,6 +309,12 @@
       <Button variant="ghost" size="sm" onclick={() => (isPreferencesOpen = true)}>
         <SettingsIcon aria-hidden="true" />{messages.preferences.open}
       </Button>
+      {#if isServerMode}
+        <!-- The server build's account and instance settings (SV-05.1). -->
+        <Button variant="ghost" size="sm" href={resolve("/settings")}>
+          <UserCogIcon aria-hidden="true" />{messages.settingsPages.open}
+        </Button>
+      {/if}
       <ThemeToggle label={messages.toggleTheme} />
     </div>
   </header>
