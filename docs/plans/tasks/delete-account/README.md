@@ -78,6 +78,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - D2 (2026-12-17, adviser): AC-02.3's failure comes from a trigger the test adds to its own database that refuses `DELETE` on `users` (SQLite `RAISE(ABORT, ...)`, PostgreSQL a trigger function raising an exception), so the code has no test-only seam.
 - D3 (2026-12-17, adviser): the dialog's diagram count comes from the existing `GET /api/diagrams` list (one request when the dialog opens; the list is not paged, DM-01.8), so the account API gains no count field.
 
+- D4 (2026-12-17, adviser): `DELETE /api/account` checks in this order: the admin (409 `last_admin`, nothing counted), the confirmation (422 `confirmation_mismatch`, nothing counted), then the password as `change_password` checks it (`too_many_sign_ins`, `wrong_password` counted, AC-01.7). Reason: only a real password guess should count toward the sign-in limit, and the admin learns at once that the action is not open to them.
+- D5 (2026-12-17, adviser): the confirmation matches the user's email after trimming spaces and without regard to case, as emails are compared everywhere else (AC-01.5); the dialog compares the same way.
+
 ## Handoff
 
 - Done: part 1. `UserRepository::delete_account(user_id) -> Result<bool, AppError>` in `src/features/accounts/repository.rs`, in both adapters (`infrastructure/db/sqlite.rs` on the writer, `postgres.rs` on the pool): one transaction deleting the user's sessions, then their diagrams, then the user (D1); `false`, with nothing deleted, when no user has the id. `FakeUserRepository` in `tests/common/mod.rs` removes the user from its list. Tests in `tests/account_deletion.rs` (in `databaseTestFiles`): AC-02.4 everything of the user goes and the other user's rows stay, AC-02.3 the D2 trigger fails the deletion and every count is unchanged, AC-02.4 an unknown id answers `false`. Passing locally on SQLite; CI runs PostgreSQL.
