@@ -116,7 +116,8 @@ const dockerPatterns = [
   /^Dockerfile$/,
   /^\.dockerignore$/,
   /^scripts\/build-wasm\.ts$/,
-  /^scripts\/ci\/(install-wasm-bindgen|wasm-bindgen-version|docker-image-checks)\.ts$/,
+  /^scripts\/ci\/(install-wasm-bindgen|wasm-bindgen-version|docker-image-checks|docker-image-size)\.ts$/,
+  /^performance-budgets\.json$/,
 ];
 
 // What docker.yml's release jobs build from and run (SV-02.7): the workflow that holds them, the

@@ -140,11 +140,11 @@ jobs:
           cache-from: type=gha,scope=docker-image-amd64
           cache-to: type=gha,mode=max,scope=docker-image-amd64
       - if: needs.changes.outputs.docker == 'true'
-        name: Report the image's size
+        name: Check the image's size against its budget
         run: |
           unpacked_bytes=$(docker image inspect --format '{{.Size}}' dbtablesketch:check)
-          compressed_bytes=$(docker save dbtablesketch:check | gzip | wc -c)
-          echo "Unpacked: $unpacked_bytes bytes; gzip compressed: $compressed_bytes bytes"
+          echo "Unpacked: $unpacked_bytes bytes"
+          bun scripts/ci/docker-image-size.ts dbtablesketch:check
       - if: needs.changes.outputs.docker == 'true'
         name: Check the image's user, volume, port, health check and labels
         run: bun scripts/ci/docker-image-checks.ts dbtablesketch:check --version "$VERSION" --revision "$REVISION"

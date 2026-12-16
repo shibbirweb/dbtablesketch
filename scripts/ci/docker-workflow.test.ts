@@ -157,6 +157,21 @@ describe("docker.yml", () => {
     expect(runs).toContain("bun scripts/ci/docker-image-checks.ts dbtablesketch:check --run");
   });
 
+  test("SV-02.9 the docker image job checks the image's size", () => {
+    const steps = stepsOf("image");
+    const sizeCheck = steps.find((step) =>
+      (step.run ?? "").includes("bun scripts/ci/docker-image-size.ts dbtablesketch:check"),
+    );
+    expect(sizeCheck).toBeDefined();
+    expect(sizeCheck?.name).toBe("Check the image's size against its budget");
+    expect(sizeCheck?.if).toBe("needs.changes.outputs.docker == 'true'");
+    const buildIndex = steps.findIndex((step) =>
+      step.uses?.startsWith("docker/build-push-action@"),
+    );
+    expect(buildIndex).toBeGreaterThanOrEqual(0);
+    expect(steps.indexOf(sizeCheck as Step)).toBeGreaterThan(buildIndex);
+  });
+
   test("the image job is a no-op when the image's sources did not change", () => {
     const steps = stepsOf("image");
     const noOps = steps.filter((step) => step.if === "needs.changes.outputs.docker != 'true'");

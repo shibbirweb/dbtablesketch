@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- DBTableSketch runs as a Docker image for amd64 and arm64: one container with every feature, port 8080 and one volume at `/data` for the database, running as a non-root user with a built-in health check. Each release publishes it as `ghcr.io/shibbirweb/dbtablesketch`, tagged with its version.
 - On a self-hosted server, the admin has an Instance settings page with Public sign-up, which is off on a new server. While it is on, anyone who can reach the server can create an account at `/sign-up`, linked from the sign-in page; while it is off, the sign-up page says sign-up is closed and the sign-in page has no link to it. One account per email address.
 - On a self-hosted server, every user has an Account settings page (Settings, on the start page) to change their name, their email (with their current password) and their password, which keeps them signed in in this browser and signs out every other one. Sign out ends this browser's session, and Sign out everywhere, after a confirmation, ends every session of the account.
 - A self-hosted server takes diagrams up to 64 MiB by default, which `DBTABLESKETCH_MAX_DIAGRAM_BYTES` changes. A larger diagram is not saved: the editor says why and keeps your changes.

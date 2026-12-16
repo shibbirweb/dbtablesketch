@@ -187,6 +187,9 @@ describe("ci.yml", () => {
       expect(areasFor([file]).dockerRelease, file).toBe(true);
     }
     expect(areasFor(["crates/dbtablesketch-server/src/main.rs"]).dockerRelease).toBe(false);
+    for (const file of ["scripts/ci/docker-image-size.ts", "performance-budgets.json"]) {
+      expect(areasFor([file]).docker, file).toBe(true);
+    }
   });
 
   test("CR-03.13 the generated protocol types, their check and the cargo config run the Rust job", () => {
