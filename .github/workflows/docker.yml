@@ -97,7 +97,7 @@ jobs:
 
   # Builds the image, checks its configuration, then runs it: healthy within 30 seconds, as its
   # non-root user, and keeping the admin, the session and a diagram across a new container on
-  # the same volume.
+  # the same volume; then starts it with only a port and a volume and runs the smoke spec.
   image:
     name: docker image
     needs: changes
@@ -154,6 +154,49 @@ jobs:
       - if: needs.changes.outputs.docker == 'true'
         name: Run the image, restart it on the same volume and check what it kept
         run: bun scripts/ci/docker-image-checks.ts dbtablesketch:check --run
+      # SV-02.6: the image started as a user would, with only a port and a volume, and a
+      # Playwright smoke spec against it (apps/web/tests/docker/).
+      - if: needs.changes.outputs.docker == 'true'
+        name: Start the image for the smoke spec
+        run: |
+          docker run -d --name dbtablesketch-smoke -p 8080:8080 -v dbtablesketch-smoke:/data dbtablesketch:check
+          for attempt in $(seq 1 30); do
+            health=$(docker inspect --format '{{.State.Health.Status}}' dbtablesketch-smoke)
+            if [ "$health" = "healthy" ]; then
+              echo "Healthy after about $attempt seconds."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "The image was not healthy within 30 seconds (last status: $health)."
+          docker logs dbtablesketch-smoke
+          exit 1
+      - if: needs.changes.outputs.docker == 'true'
+        run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.docker == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - if: needs.changes.outputs.docker == 'true'
+        name: Install Chromium for Playwright
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+      - if: needs.changes.outputs.docker == 'true'
+        name: Playwright smoke spec against the image
+        working-directory: apps/web
+        run: bun run test:docker-smoke
+      - if: failure() && needs.changes.outputs.docker == 'true'
+        name: Print the smoke container's logs
+        run: docker logs dbtablesketch-smoke
+      - if: failure() && needs.changes.outputs.docker == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results-docker-smoke
+          path: apps/web/test-results/
+          retention-days: 1
+      - if: always() && needs.changes.outputs.docker == 'true'
+        name: Remove the smoke container
+        run: docker rm -f dbtablesketch-smoke || true
 
   # SV-02.7: one job per architecture, each on a runner of that architecture. Each builds the
   # release image, checks it (labels, user, volume, health, `--version` printing the version) and

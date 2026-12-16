@@ -172,6 +172,33 @@ describe("docker.yml", () => {
     expect(steps.indexOf(sizeCheck as Step)).toBeGreaterThan(buildIndex);
   });
 
+  test("SV-02.6 the docker image job runs the smoke spec against the image started with only a port and a volume", () => {
+    const steps = stepsOf("image");
+    const startStep = steps.find((step) => (step.run ?? "").includes("docker run -d"));
+    expect(startStep?.name).toBe("Start the image for the smoke spec");
+    expect(startStep?.if).toBe("needs.changes.outputs.docker == 'true'");
+    const runLine =
+      (startStep?.run ?? "").split("\n").find((line) => line.includes("docker run -d")) ?? "";
+    expect(runLine).toContain(" -p 8080:8080 ");
+    expect(runLine.match(/ -v [\w.-]+:\/data /g)).toHaveLength(1);
+    expect(runLine).not.toMatch(/ (-e|--env|--env-file)[ =]/);
+    expect(runLine.trim()).toEndWith(" dbtablesketch:check");
+    // It waits until the image reports healthy before the spec visits it.
+    expect(startStep?.run).toContain("{{.State.Health.Status}}");
+
+    const smokeStep = steps.find((step) => step.run === "bun run test:docker-smoke");
+    expect(smokeStep?.name).toBe("Playwright smoke spec against the image");
+    expect(smokeStep?.if).toBe("needs.changes.outputs.docker == 'true'");
+    expect(steps.indexOf(smokeStep as Step)).toBeGreaterThan(steps.indexOf(startStep as Step));
+    const runCheckIndex = steps.findIndex(
+      (step) => step.run === "bun scripts/ci/docker-image-checks.ts dbtablesketch:check --run",
+    );
+    expect(steps.indexOf(startStep as Step)).toBeGreaterThan(runCheckIndex);
+
+    const removeStep = steps.find((step) => step.name === "Remove the smoke container");
+    expect(removeStep?.if).toBe("always() && needs.changes.outputs.docker == 'true'");
+  });
+
   test("the image job is a no-op when the image's sources did not change", () => {
     const steps = stepsOf("image");
     const noOps = steps.filter((step) => step.if === "needs.changes.outputs.docker != 'true'");

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   checkAcceptance,
+  criterionPassed,
   type Feature,
   junitResults,
   parseAcceptanceFile,
@@ -164,6 +165,7 @@ describe("reading", () => {
         "apps/web/tests/e2e/columns-enums.spec.ts",
         "apps/web/tests/performance/canvas-speed.spec.ts",
         "apps/web/tests/server/server-build.spec.ts",
+        "apps/web/tests/docker/docker-smoke.spec.ts",
         "website/tests/e2e/site.spec.ts",
         "crates/dbtablesketch-core/src/lib.rs",
       ].map(testFileSuite),
@@ -176,6 +178,7 @@ describe("reading", () => {
       "playwright",
       "performance",
       "server",
+      "docker",
       "website",
       "rust",
     ]);
@@ -250,6 +253,37 @@ describe("reading", () => {
     expect(
       junitResults(xml, "apps/web/test-results/e2e-junit.xml").map((result) => result.suite),
     ).toEqual(["playwright"]);
+  });
+
+  test("DR-06.1 a Docker smoke report is read as the docker suite", () => {
+    const xml =
+      '<testsuite name="docker-smoke.spec.ts"><testcase name="SV-02.6 the image works" classname="docker-smoke.spec.ts" time="9.1" /></testsuite>';
+    expect(
+      junitResults(xml, "apps/web/test-results/docker-smoke-junit.xml").map(
+        (result) => result.suite,
+      ),
+    ).toEqual(["docker"]);
+    expect(
+      junitResults(xml, "apps/web/test-results/server-e2e-junit.xml").map((result) => result.suite),
+    ).toEqual(["server"]);
+  });
+
+  test("DR-06.1 a Docker smoke test counts as not run without its report, and passes with it", () => {
+    const dockerTests = typescriptTests(
+      "apps/web/tests/docker/docker-smoke.spec.ts",
+      '  test("SV-02.6 the image works", async ({ page }) => {});',
+    );
+    expect(dockerTests.map((test) => test.suite)).toEqual(["docker"]);
+    const otherReport = junitResults(
+      '<testcase name="a" classname="src/a.test.ts" />',
+      "test-reports/web.xml",
+    );
+    expect(criterionPassed(dockerTests, otherReport)).toBe(null);
+    const dockerReport = junitResults(
+      '<testcase name="SV-02.6 the image works" classname="docker-smoke.spec.ts" />',
+      "apps/web/test-results/docker-smoke-junit.xml",
+    );
+    expect(criterionPassed(dockerTests, dockerReport)).toBe(true);
   });
 
   test("DR-06.1 a Playwright test in a report counts as passed", () => {
