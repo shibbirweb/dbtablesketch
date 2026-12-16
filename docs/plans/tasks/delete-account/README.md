@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/delete-account` (runs beside other independent feature worktrees, owner 2026-12-16) | 2026-12-17 |
 | Branch | `feat/delete-account` from `origin/develop` at `f9fe5080`; each part pulls it first | 2026-12-17 |
 | Commits | `<type>:[#231] summary` | 2026-12-17 |
-| Pull request | #PR (draft; part 3 marks it ready) | 2026-12-17 |
+| Pull request | #785 (draft; part 3 marks it ready) | 2026-12-17 |
 | CI | every part | 2026-12-17 |
 | Issues | #231 (AC-02); part sub-issues #782 to #784 (label `part`) | 2026-12-17 |
 | Criteria | AC-02.1 to AC-02.5 (tests name them; the adviser ticks them at the fold) | 2026-12-17 |
