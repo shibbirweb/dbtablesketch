@@ -168,19 +168,21 @@ test.describe("axe on every screen", () => {
     });
   }
 
-  // The preview has no Diagram settings dialog and links columns inline in the Tables list.
-  test("TH-04.4 the Diagram settings dialog", async ({ page }) => {
-    await openSample(page, "real");
-    await inBothThemes(page, () =>
-      checkDialog(
-        page,
-        "Diagram settings",
-        () => openFileMenuItem(page, /^Diagram settings/),
-        "the Diagram settings dialog",
-      ),
-    );
-  });
+  for (const side of sides) {
+    test(`TH-04.4 the Diagram settings dialog (${side})`, async ({ page }) => {
+      await openSample(page, side);
+      await inBothThemes(page, () =>
+        checkDialog(
+          page,
+          "Diagram settings",
+          () => openFileMenuItem(page, /^Diagram settings/),
+          `the Diagram settings dialog, ${side}`,
+        ),
+      );
+    });
+  }
 
+  // The preview links columns inline in the Tables list.
   test("TH-04.4 the Link column dialog", async ({ page }) => {
     await openSample(page, "real");
     await inBothThemes(page, () =>

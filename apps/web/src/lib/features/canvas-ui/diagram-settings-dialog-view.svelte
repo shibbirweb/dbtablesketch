@@ -1,0 +1,319 @@
+<script lang="ts">
+  // Diagram settings (DM-05, 11-ui-architecture.md, Dialogs and flows), on both canvases: the
+  // diagram's name, description, line notation (RL-10.1), default table color (TB-04.3), default
+  // column type (CO-18.2), table comments collapsed and, in server mode only, autosave with its
+  // interval (DM-05.6). It renders props only: it keeps its own form from `values` each time it
+  // opens and hands every field to `onApply`, which the canvas writes as one undo step.
+  import type { RelationshipStyle } from "@dbtablesketch/core-protocol";
+  import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
+  import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
+
+  import { tableColors, type TableColorName } from "#lib/features/canvas/table-colors.ts";
+  import { messages } from "#lib/i18n/en.ts";
+
+  import {
+    areSettingsValuesEqual,
+    columnTypeText,
+    columnTypeTextParts,
+    type DiagramSettingsColumnType,
+    type DiagramSettingsValues,
+  } from "./diagram-settings.ts";
+
+  type Props = {
+    isOpen: boolean;
+    onOpenChange: (isOpen: boolean) => void;
+    /** The values as the diagram holds them now. */
+    values: DiagramSettingsValues;
+    /** The dialect's types for the Default column type picker. */
+    columnTypes: DiagramSettingsColumnType[];
+    /** Server mode: autosave is a setting of the diagram, shown here (DM-05.6). */
+    isOnServer: boolean;
+    onApply: (values: DiagramSettingsValues) => void;
+    isApplying?: boolean;
+    /** Why the last Apply failed, shown above the buttons. */
+    problem?: string | null;
+  };
+
+  let {
+    isOpen,
+    onOpenChange,
+    values,
+    columnTypes,
+    isOnServer,
+    onApply,
+    isApplying = false,
+    problem = null,
+  }: Props = $props();
+
+  const labels = messages.diagramSettings;
+  const notations: RelationshipStyle[] = ["labels", "crows_foot"];
+  /** The autosave intervals offered, in seconds (DM-05.6); 20 is a new diagram's. */
+  const autosaveIntervals = [20, 60, 300];
+
+  // The form starts from the diagram's values each time the dialog opens; typing changes it.
+  let diagramName = $derived(isOpen ? values.name : "");
+  let diagramDescription = $derived(isOpen ? values.description : "");
+  let relationshipStyle = $derived<RelationshipStyle>(isOpen ? values.relationshipStyle : "labels");
+  let defaultTableColor = $derived<"auto" | TableColorName>(
+    isOpen ? values.defaultTableColor : "auto",
+  );
+  let columnTypeName = $derived(
+    isOpen ? columnTypeTextParts(values.defaultColumnType).typeName : "",
+  );
+  let columnTypeParams = $derived(
+    isOpen ? columnTypeTextParts(values.defaultColumnType).params : "",
+  );
+  let areCommentsCollapsed = $derived(isOpen && values.areCommentsCollapsed);
+  let isAutosaveOn = $derived(isOpen && values.autosaveSeconds !== null);
+  let autosaveInterval = $derived(isOpen ? (values.autosaveSeconds ?? 20) : 20);
+
+  /** The dialect's types, with the diagram's own type first when the list does not have it. */
+  const offeredColumnTypes = $derived.by(() => {
+    const storedTypeName = columnTypeTextParts(values.defaultColumnType).typeName;
+    const isListed = columnTypes.some((columnType) => columnType.name === storedTypeName);
+    return isListed || storedTypeName === ""
+      ? columnTypes
+      : [{ name: storedTypeName }, ...columnTypes];
+  });
+  const chosenColumnType = $derived(
+    offeredColumnTypes.find((columnType) => columnType.name === columnTypeName),
+  );
+  /** The params field shows for a type that takes params, or one that has them already. */
+  const isParamsFieldShown = $derived(
+    chosenColumnType?.defaultParams !== undefined || columnTypeParams.trim() !== "",
+  );
+
+  /** What Apply hands over: every field, autosave kept as it is outside server mode. */
+  const chosenValues = $derived<DiagramSettingsValues>({
+    name: diagramName.trim(),
+    description: diagramDescription,
+    relationshipStyle,
+    defaultTableColor,
+    defaultColumnType: columnTypeText(columnTypeName, columnTypeParams),
+    areCommentsCollapsed,
+    autosaveSeconds: isOnServer ? (isAutosaveOn ? autosaveInterval : null) : values.autosaveSeconds,
+  });
+  const canApply = $derived(
+    chosenValues.name !== "" && !areSettingsValuesEqual(chosenValues, values) && !isApplying,
+  );
+
+  function chooseColumnType(typeName: string) {
+    columnTypeName = typeName;
+    const columnType = offeredColumnTypes.find((candidate) => candidate.name === typeName);
+    columnTypeParams = columnType?.defaultParams ?? "";
+  }
+
+  function apply(event: SubmitEvent) {
+    event.preventDefault();
+    if (!canApply) {
+      return;
+    }
+    onApply(chosenValues);
+  }
+
+  const fieldClass =
+    "w-full rounded-md border bg-background px-3 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none";
+</script>
+
+<Dialog.Root open={isOpen} {onOpenChange}>
+  <Dialog.Content class="max-h-[90vh] overflow-y-auto">
+    <form class="grid gap-4" onsubmit={apply}>
+      <Dialog.Header>
+        <Dialog.Title>{labels.title}</Dialog.Title>
+        <Dialog.Description class="text-sm text-muted-foreground">
+          {labels.settingsIntro}
+        </Dialog.Description>
+      </Dialog.Header>
+
+      <div class="grid gap-1.5">
+        <label for="diagram-settings-name" class="text-sm font-medium">{labels.nameLabel}</label>
+        <!-- svelte-ignore a11y_autofocus -->
+        <input
+          id="diagram-settings-name"
+          type="text"
+          bind:value={diagramName}
+          autofocus
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="200"
+          aria-describedby="diagram-settings-name-hint"
+          class="h-9 {fieldClass}"
+        />
+        <p id="diagram-settings-name-hint" class="text-xs text-muted-foreground">
+          {labels.nameHint}
+        </p>
+      </div>
+
+      <label class="grid gap-1.5">
+        <span class="text-sm font-medium">{labels.descriptionLabel}</span>
+        <textarea
+          bind:value={diagramDescription}
+          rows="3"
+          class="max-h-28 min-h-14 resize-y py-2 {fieldClass}"></textarea>
+      </label>
+
+      <fieldset class="grid gap-1.5">
+        <legend class="mb-1.5 text-sm font-medium">
+          {messages.relationshipEditing.lineNotation}
+        </legend>
+        <p class="-mt-1 mb-1 text-xs text-muted-foreground">
+          {messages.relationshipEditing.lineNotationHint}
+        </p>
+        <div class="flex gap-4">
+          {#each notations as notation (notation)}
+            <label class="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="relationship-style"
+                value={notation}
+                bind:group={relationshipStyle}
+                class="accent-(--blueprint)"
+              />
+              {messages.relationshipEditing.notations[notation]}
+            </label>
+          {/each}
+        </div>
+      </fieldset>
+
+      <fieldset class="grid gap-1.5">
+        <legend class="mb-1.5 text-sm font-medium">{labels.defaultTableColor}</legend>
+        <p class="-mt-1 mb-1 text-xs text-muted-foreground">{labels.defaultTableColorHint}</p>
+        <div class="flex flex-wrap gap-1.5">
+          <label
+            class="relative flex h-7 cursor-pointer items-center justify-center rounded-md border px-2 text-xs has-checked:border-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/40"
+          >
+            <input
+              type="radio"
+              name="default-table-color"
+              value="auto"
+              bind:group={defaultTableColor}
+              class="sr-only"
+            />
+            {labels.autoTableColor}
+          </label>
+          {#each tableColors as color (color.name)}
+            <label
+              class="relative flex size-7 cursor-pointer items-center justify-center rounded-md border has-checked:border-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/40"
+            >
+              <input
+                type="radio"
+                name="default-table-color"
+                value={color.name}
+                bind:group={defaultTableColor}
+                class="sr-only"
+              />
+              <span class="sr-only">{messages.tableColors[color.name]}</span>
+              <span
+                aria-hidden="true"
+                class="size-4 rounded-[3px]"
+                style="background: var(--table-{color.name});"
+              ></span>
+            </label>
+          {/each}
+        </div>
+      </fieldset>
+
+      <div class="grid gap-1.5">
+        <label for="diagram-settings-column-type" class="text-sm font-medium">
+          {labels.defaultColumnType}
+        </label>
+        <p id="diagram-settings-column-type-hint" class="-mt-1 mb-1 text-xs text-muted-foreground">
+          {labels.defaultColumnTypeHint}
+        </p>
+        <div class="flex gap-2">
+          <select
+            id="diagram-settings-column-type"
+            aria-describedby="diagram-settings-column-type-hint"
+            value={columnTypeName}
+            onchange={(event) => chooseColumnType(event.currentTarget.value)}
+            class="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            {#each offeredColumnTypes as columnType (columnType.name)}
+              <option value={columnType.name}>{columnType.name}</option>
+            {/each}
+          </select>
+          {#if isParamsFieldShown}
+            <input
+              type="text"
+              bind:value={columnTypeParams}
+              autocomplete="off"
+              spellcheck="false"
+              placeholder={labels.defaultColumnTypeParams}
+              aria-label={labels.defaultColumnTypeParamsLabel}
+              class="h-9 w-28 font-mono {fieldClass}"
+            />
+          {/if}
+        </div>
+      </div>
+
+      <div class="grid gap-1.5">
+        <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            role="switch"
+            bind:checked={areCommentsCollapsed}
+            aria-describedby="diagram-settings-comments-hint"
+            class="size-4 shrink-0 accent-(--blueprint)"
+          />
+          {labels.commentsCollapsed}
+        </label>
+        <p id="diagram-settings-comments-hint" class="-mt-1 pl-6 text-xs text-muted-foreground">
+          {labels.commentsCollapsedHint}
+        </p>
+      </div>
+
+      {#if isOnServer}
+        <div class="grid gap-1.5">
+          <label class="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              bind:checked={isAutosaveOn}
+              aria-describedby="autosave-hint"
+              class="size-4 shrink-0 accent-(--blueprint)"
+            />
+            {labels.autosave}
+          </label>
+          <p id="autosave-hint" class="-mt-1 mb-1 pl-6 text-xs text-muted-foreground">
+            {labels.autosaveHint}
+          </p>
+          {#if isAutosaveOn}
+            <div
+              class="grid gap-1.5 pl-6"
+              role="radiogroup"
+              aria-label={labels.autosaveIntervalLabel}
+            >
+              <span class="text-xs text-muted-foreground">{labels.autosaveIntervalLabel}</span>
+              <div class="flex gap-4">
+                {#each autosaveIntervals as interval (interval)}
+                  <label class="flex items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="autosave-interval"
+                      value={interval}
+                      bind:group={autosaveInterval}
+                      class="accent-(--blueprint)"
+                    />
+                    {labels.autosaveIntervals[interval]}
+                  </label>
+                {/each}
+              </div>
+            </div>
+          {/if}
+        </div>
+      {/if}
+
+      {#if problem}
+        <p role="alert" class="text-sm text-destructive">{problem}</p>
+      {/if}
+
+      <Dialog.Footer>
+        <Dialog.Close>
+          {#snippet child({ props })}
+            <Button variant="outline" {...props}>{labels.cancel}</Button>
+          {/snippet}
+        </Dialog.Close>
+        <Button type="submit" disabled={!canApply}>{labels.apply}</Button>
+      </Dialog.Footer>
+    </form>
+  </Dialog.Content>
+</Dialog.Root>

@@ -68,7 +68,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-17.
-- [ ] Part 1 Preview dialog (DM-05.1), then the owner's review
+- [x] Part 1 Preview dialog (DM-05.1), then the owner's review (2026-12-17; the review is still open, D1)
 - [ ] Part 2 Real dialog (DM-05.1, DM-05.2)
 - [ ] Part 3 Default color and type (DM-05.3, DM-05.4)
 - [ ] Part 4 Comments, URL and ready (DM-05.5, DM-05.7)
@@ -79,8 +79,18 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: the plan.
-- Left: parts 1 to 4; part 1 next.
-- Decisions: D1.
-- Files: this folder.
+- Done: part 1. The shared view `canvas-ui/diagram-settings-dialog-view.svelte` (props only: `isOpen`, `onOpenChange`, `values`, `columnTypes`, `isOnServer`, `onApply`, `isApplying`, `problem`) with its types and helpers in `canvas-ui/diagram-settings.ts` (`DiagramSettingsValues`, `DiagramSettingsColumnType`, `columnTypeTextParts`, `columnTypeText`, `areSettingsValuesEqual`; Vitest `diagram-settings.test.ts`). The preview: `PreviewDiagram.settings` (name, description, relationshipStyle, defaultTableColor, defaultColumnType, areCommentsCollapsed; in the undo snapshot) and `applySettings` (one undo step, label `messages.diagramSettings.settingsChanged`); `providePreviewDiagram(diagramId, diagramName)`; wrapper `design-preview/diagram-settings-dialog.svelte` opened by File > Diagram settings and Ctrl/Cmd+, through `openDiagramSettings` in `preview-editor.svelte` (the preview no longer shows the sample notice). The preview's title, top bar and dialogs read `diagram.settings.name`, and its lines draw `diagram.settings.relationshipStyle` (crow's foot by default, as before). New labels in `messages.diagramSettings` (`settingsIntro`, `nameHint`, `descriptionLabel`, `defaultTableColor*`, `autoTableColor`, `defaultColumnType*`, `commentsCollapsed*`, `settingsChanged`); the old `description` label stays for the real dialog until part 2. E2e `tests/e2e/diagram-settings.spec.ts` (DM-05.1 preview test); `axe-every-screen.spec.ts` TH-04.4 Diagram settings now runs on both canvases.
+- Owner review (D1), what to look at: in this worktree run `cd apps/web && bun run dev` (Vite prints the port, 5173 unless taken; if the page complains about missing WASM modules, run `bun run build:wasm` first), open `/d/online-shop`, then File > Diagram settings (or Ctrl/Cmd+,). Fields, in order:
+  - Name: the diagram's name; Apply renames the title at once. Hint "Used for file names."
+  - Description: free text, a three line box that grows to about four.
+  - Line notation: Labels or Crow's foot radios, as before; Apply redraws the preview's lines.
+  - Default table color: an Auto pill and the 12 table color swatches (names for screen readers); nothing else uses it yet (part 3).
+  - Default column type: a select of the dialect's types, with a Params box beside it for types that take params (`varchar` fills `255`, `decimal` `10,2`); used from part 3.
+  - Table comments collapsed: a switch with a one line hint; takes effect in part 4.
+  - Autosave: not shown in the preview (server mode only).
+  - Apply is disabled until something changes; one Ctrl/Cmd+Z after Apply restores every field.
+- Left: the owner's review, then parts 2 to 4. Part 2 replaces the body of `diagrams/diagram-settings-dialog.svelte` with the shared view (values from the controller, `columnTypes` from the core's catalog mapped to `{ name, defaultParams }`) and can then drop `messages.diagramSettings.description`.
+- Decisions: D1. Not in the Code section, kept small: the preview's lines now follow the line notation setting, and the TH-04.4 axe test covers the preview's dialog too.
+- Files: the files above, this README.
+- Local checks: `bun run check` passes format and lint; typecheck reports only the two missing generated WASM modules (`wasm-modules/import/import.js`, `wasm-modules/core/core.js`, not built in this worktree). Vitest: `diagram-settings.test.ts` and `preview-diagram.svelte.test.ts` pass; the tests that start a core worker fail locally for the same missing WASM build. CI: see the Status line of the push below.
 - Open questions: none.

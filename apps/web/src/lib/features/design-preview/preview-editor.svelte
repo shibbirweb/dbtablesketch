@@ -81,6 +81,7 @@
   import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
   import { createPreviewExportSource } from "./preview-export-source.ts";
   import { createPreviewImportSource } from "./preview-import-source.ts";
+  import DiagramSettingsDialog from "./diagram-settings-dialog.svelte";
   import ResetPositionsDialog from "./reset-positions-dialog.svelte";
   import CommandPalette from "./command-palette.svelte";
   import AboutDialog from "#lib/features/canvas-ui/about-dialog.svelte";
@@ -114,14 +115,18 @@
     // svelte-ignore state_referenced_locally
     diagramId,
     isReadOnly: () => false,
-    openSettings: () => {},
+    openSettings: () => openDiagramSettings(),
     openDiagram: (copyId) => goto(resolve("/d/[id]", { id: copyId })),
     now: currentTimeIso,
   });
 
   const editor = provideEditorPreviewState();
   // svelte-ignore state_referenced_locally
-  const diagram = providePreviewDiagram(diagramId);
+  const diagram = providePreviewDiagram(diagramId, diagramName);
+  /** File > Diagram settings (DM-05.1): the preview's own dialog, never the sample's notice. */
+  function openDiagramSettings() {
+    editor.isDiagramSettingsDialogOpen = true;
+  }
   /** File > Import (IM-01): read with a real core, on the preview's current diagram. */
   /** File > Export (EX-01): the preview writes JSON itself. */
   const exportSource = createPreviewExportSource(diagram);
@@ -404,7 +409,7 @@
       id: "file.settings",
       label: labels.diagramSettings,
       shortcut: "Mod+,",
-      run: () => diagramCommands.openSettings(),
+      run: () => openDiagramSettings(),
     },
     {
       id: "file.preferences",
@@ -655,7 +660,7 @@
     }
     if (hasModifier && !event.shiftKey && !event.altKey && event.key === ",") {
       event.preventDefault();
-      diagramCommands.openSettings();
+      openDiagramSettings();
       return;
     }
     if (hasModifier && event.shiftKey && event.code === "Backslash") {
@@ -864,7 +869,7 @@
 </script>
 
 <svelte:head>
-  <title>{diagramName} | {messages.appName}</title>
+  <title>{diagram.settings.name} | {messages.appName}</title>
 </svelte:head>
 
 <svelte:window onkeydown={handleShortcut} />
@@ -874,7 +879,7 @@
 <div class="flex h-dvh flex-col overflow-hidden">
   {#if !editor.isPresenting}
     <EditorTopBar
-      {diagramName}
+      diagramName={diagram.settings.name}
       {savedState}
       linkedFile={saving.linkedFile}
       onSaveStatusClick={() => void saveFromPreview()}
@@ -936,7 +941,7 @@
 
   <ExportDialog
     source={exportSource}
-    {diagramName}
+    diagramName={diagram.settings.name}
     tableTotal={diagram.tables.length}
     groups={exportGroups}
     selectedTableIds={editor.selectedTableIds}
@@ -962,7 +967,7 @@
   <SaveAsDialog
     isOpen={saving.isSaveAsOpen}
     onOpenChange={(isOpen) => (saving.isSaveAsOpen = isOpen)}
-    {diagramName}
+    diagramName={diagram.settings.name}
     places={saving.places}
     lastPlace={saving.lastPlace}
     onSave={(choice) => void saveAsFromPreview(choice)}
@@ -977,7 +982,7 @@
   />
   <OpenWithUnsavedChangesDialog
     isOpen={pendingOpen !== null}
-    {diagramName}
+    diagramName={diagram.settings.name}
     canSave={saving.place !== null}
     onCancel={() => (pendingOpen = null)}
     onOpenInNewWindow={openInNewWindow}
@@ -1012,12 +1017,13 @@
   <MakeCopyDialog
     isOpen={isMakeCopyOpen}
     onOpenChange={(isOpen) => (isMakeCopyOpen = isOpen)}
-    {diagramName}
+    diagramName={diagram.settings.name}
     diagrams={copyTargets}
     currentDiagramId={diagramId}
     onMakeCopy={makeCopyFromPreview}
   />
   <ResetPositionsDialog />
+  <DiagramSettingsDialog />
   <ShortcutsDialog />
   <AboutDialog
     isOpen={editor.isAboutDialogOpen}
