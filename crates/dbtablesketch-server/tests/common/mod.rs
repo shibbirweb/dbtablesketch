@@ -32,7 +32,11 @@ use dbtablesketch_server::features::diagrams::repository::{
 use dbtablesketch_server::features::diagrams::routes::DEFAULT_MAX_DIAGRAM_BYTES;
 use dbtablesketch_server::features::health::HealthCheck;
 use dbtablesketch_server::features::instance::repository::InstanceSettingsRepository;
+use dbtablesketch_server::features::update_check::build::{
+    BuildChannel, InstallMethod, RunningBuild,
+};
 use dbtablesketch_server::features::update_check::offer::PublishedRelease;
+use dbtablesketch_server::features::update_check::service::UpdateCheckState;
 use dbtablesketch_server::features::update_check::source::{ReleaseSource, ReleaseSourceProblem};
 use dbtablesketch_server::state::AppState;
 use rust_embed::RustEmbed;
@@ -174,6 +178,14 @@ pub fn published_release(version_tag: &str) -> PublishedRelease {
         published_at: fixed_now(),
         notes: format!("Notes for {version_tag}."),
         url: format!("https://github.com/shibbirweb/dbtablesketch/releases/tag/{version_tag}"),
+    }
+}
+
+/// A stable release build of `version` (`0.2.0`).
+pub fn stable_build(version: &str) -> RunningBuild {
+    RunningBuild {
+        version: Some(version.parse().expect("a release version")),
+        channel: BuildChannel::Stable,
     }
 }
 
@@ -517,6 +529,12 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         sign_in_limiter: Arc::new(SignInLimiter::default()),
         trust_proxy: false,
         max_diagram_bytes: DEFAULT_MAX_DIAGRAM_BYTES,
+        release_source: Arc::new(RecordingReleaseSource::answering(Ok(vec![
+            published_release("v0.2.1"),
+        ]))),
+        running_build: stable_build("0.2.0"),
+        install_method: InstallMethod::Binary,
+        update_check: Arc::new(UpdateCheckState::default()),
     }
 }
 

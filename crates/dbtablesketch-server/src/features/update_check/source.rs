@@ -44,10 +44,7 @@ pub trait ReleaseSource: Send + Sync {
 /// The `User-Agent` the server sends: `dbtablesketch/<version>` (SV-08.3), with the crate's version
 /// as written when the running version does not parse as a release version.
 pub fn user_agent(build: &RunningBuild) -> String {
-    match build.version {
-        Some(version) => format!("dbtablesketch/{version}"),
-        None => format!("dbtablesketch/{}", env!("CARGO_PKG_VERSION")),
-    }
+    format!("dbtablesketch/{}", build.version_text())
 }
 
 #[cfg(test)]

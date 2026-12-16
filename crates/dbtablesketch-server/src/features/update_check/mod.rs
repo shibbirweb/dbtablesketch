@@ -3,5 +3,9 @@
 //! `update_check` mode setting itself stays in `features/instance/`.
 
 pub mod build;
+pub mod dto;
+pub mod handlers;
 pub mod offer;
+pub mod routes;
+pub mod service;
 pub mod source;

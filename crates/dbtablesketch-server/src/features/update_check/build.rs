@@ -46,12 +46,54 @@ pub struct RunningBuild {
     pub channel: BuildChannel,
 }
 
+impl RunningBuild {
+    /// The running version as the page shows it: the release version, or the crate's version as
+    /// written when it does not parse as one.
+    pub fn version_text(&self) -> String {
+        match self.version {
+            Some(version) => version.to_string(),
+            None => env!("CARGO_PKG_VERSION").to_owned(),
+        }
+    }
+}
+
 /// The build this binary is: `CARGO_PKG_VERSION` and `DBTABLESKETCH_CHANNEL` as they were when it
 /// was compiled.
 pub fn running_build() -> RunningBuild {
     RunningBuild {
         version: env!("CARGO_PKG_VERSION").parse().ok(),
         channel: BuildChannel::from_build_value(option_env!("DBTABLESKETCH_CHANNEL")),
+    }
+}
+
+/// The environment variable the Docker image sets to `docker` (SV-08.6), read once at start.
+pub const INSTALL_METHOD_VARIABLE: &str = "DBTABLESKETCH_INSTALL_METHOD";
+
+/// How the server was installed, which picks the upgrade command the page shows (SV-08.6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InstallMethod {
+    /// The Docker image: upgraded with `docker pull`.
+    Docker,
+    /// A binary from the release page, or a build from source.
+    Binary,
+}
+
+impl InstallMethod {
+    /// The install method `DBTABLESKETCH_INSTALL_METHOD` names: `docker`, or `Binary` for any
+    /// other value and when it is not set.
+    pub fn from_environment_value(install_method_value: Option<&str>) -> Self {
+        match install_method_value {
+            Some("docker") => Self::Docker,
+            _ => Self::Binary,
+        }
+    }
+
+    /// The install method's name in the API.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Docker => "docker",
+            Self::Binary => "binary",
+        }
     }
 }
 
@@ -88,6 +130,23 @@ mod tests {
         assert_eq!(
             build.version,
             env!("CARGO_PKG_VERSION").parse::<ReleaseVersion>().ok()
+        );
+    }
+
+    // AC: SV-08.6
+    #[test]
+    fn only_docker_names_the_docker_install() {
+        assert_eq!(
+            InstallMethod::from_environment_value(Some("docker")),
+            InstallMethod::Docker
+        );
+        assert_eq!(
+            InstallMethod::from_environment_value(Some("binary")),
+            InstallMethod::Binary
+        );
+        assert_eq!(
+            InstallMethod::from_environment_value(None),
+            InstallMethod::Binary
         );
     }
 }

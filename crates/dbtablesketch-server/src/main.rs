@@ -20,6 +20,7 @@ use dbtablesketch_server::config::{
 };
 use dbtablesketch_server::features::accounts::reset_password::PasswordResetService;
 use dbtablesketch_server::features::auth::setup_service::SetupToken;
+use dbtablesketch_server::features::update_check::build::{INSTALL_METHOD_VARIABLE, InstallMethod};
 use dbtablesketch_server::healthcheck::{HEALTHCHECK_TIMEOUT, check_health, healthcheck_address};
 use dbtablesketch_server::infrastructure::db::{AppDatabase, DatabaseLocation, open_app_database};
 use dbtablesketch_server::logging::log_subscriber;
@@ -82,7 +83,7 @@ async fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let outcome = match &startup.command {
-        ServerCommand::Serve => run(&settings).await,
+        ServerCommand::Serve => run(&settings, &environment).await,
         ServerCommand::ResetPassword(arguments) => reset_password(&settings, arguments).await,
         ServerCommand::Healthcheck => healthcheck(&settings).await,
     };
@@ -95,9 +96,10 @@ async fn main() -> ExitCode {
     }
 }
 
-/// Opens the database, listens and serves until the shutdown signal. An error is the message the
-/// binary prints before it exits with code 1.
-async fn run(settings: &Settings) -> Result<(), String> {
+/// Opens the database, listens and serves until the shutdown signal, with the install method from
+/// the environment (SV-08.6). An error is the message the binary prints before it exits with code
+/// 1.
+async fn run(settings: &Settings, environment: &HashMap<String, String>) -> Result<(), String> {
     let database = open_database(settings).await?;
     let setup_token = settings
         .setup_token
@@ -107,7 +109,10 @@ async fn run(settings: &Settings) -> Result<(), String> {
         .with_public_url(settings.public_url.clone())
         .with_setup_token(setup_token)
         .with_trust_proxy(settings.trust_proxy)
-        .with_max_diagram_bytes(settings.max_diagram_bytes);
+        .with_max_diagram_bytes(settings.max_diagram_bytes)
+        .with_install_method(InstallMethod::from_environment_value(
+            environment.get(INSTALL_METHOD_VARIABLE).map(String::as_str),
+        ));
     let requested_address = SocketAddr::new(settings.host, settings.port);
     let listener = TcpListener::bind(requested_address)
         .await
