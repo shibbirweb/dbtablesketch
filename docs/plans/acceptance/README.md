@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 175 features, 484 / 537 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 175 features, 493 / 537 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before they start.
 
@@ -269,7 +269,7 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [DR-02](08-distribution-website.md#dr-02-ci-with-gate-jobs) | CI with gate jobs | Phase 0 | 6 | In progress |
 | [DR-03](08-distribution-website.md#dr-03-version-script-and-changelog) | Version script and changelog | Phase 0 | 4 | In progress |
 | [DR-04](08-distribution-website.md#dr-04-release-workflows) | Release workflows | Phase 1 | 4 | In progress |
-| [DR-05](08-distribution-website.md#dr-05-release-build) | Release build | Phase 1b | 9 | Not started |
+| [DR-05](08-distribution-website.md#dr-05-release-build) | Release build | Phase 1b | 9 | In progress |
 | [DR-06](08-distribution-website.md#dr-06-acceptance-check) | Acceptance check | Phase 0 | 2 | In progress |
 | [DR-07](08-distribution-website.md#dr-07-roadmap-sync) | Roadmap sync | Phase 0 | 4 | In progress |
 | [WS-01](08-distribution-website.md#ws-01-website-skeleton-and-pages-deploy) | Website skeleton and Pages deploy | Phase 0 | 3 | In progress |
