@@ -34,6 +34,7 @@ column.update changes a column's fields; undo restores the diagram and redo appl
 concurrent requests are answered with their own ids
 deleting an enum that columns still use fails with conflict and changes nothing
 diagram.summary gives the name, dialect, read-only state and object counts, and follows renames
+diagram.update refuses a name that is empty after trimming spaces with invalid_op and changes nothing
 diagram.update renames the diagram; undo restores the diagram and redo applies it again
 enum.add adds an enum with its values; undo restores the diagram and redo applies it again
 enum.delete deletes an unused enum; undo restores the diagram and redo applies it again
