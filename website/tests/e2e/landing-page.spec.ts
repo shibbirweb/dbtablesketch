@@ -32,6 +32,19 @@ function isSiteUrl(resourceUrl: string): boolean {
   return resourceUrl.startsWith("data:") || new URL(resourceUrl).origin === siteOrigin;
 }
 
+/**
+ * The host's analytics on the live site (WS-02.2, owner 2026-12-16): Cloudflare injects its Web
+ * Analytics beacon, which reports without cookies. Only its script and report addresses pass.
+ */
+function isHostAnalyticsUrl(resourceUrl: string): boolean {
+  const url = new URL(resourceUrl);
+  return (
+    (url.origin === "https://static.cloudflareinsights.com" &&
+      url.pathname.startsWith("/beacon.min.js")) ||
+    (url.origin === "https://cloudflareinsights.com" && url.pathname.startsWith("/cdn-cgi/rum"))
+  );
+}
+
 test.describe("Landing page", () => {
   test("WS-02.1 the landing page shows its sections in the order of 07-site.md", async ({
     page,
@@ -85,7 +98,7 @@ test.describe("Landing page", () => {
     await expect.poll(runningAnimationCount).toBeGreaterThan(0);
   });
 
-  test("WS-02.2 the landing page loads nothing from other sites and sets no cookies", async ({
+  test("WS-02.2 the landing page loads nothing from other sites but the host's analytics and sets no cookies", async ({
     page,
     context,
   }) => {
@@ -99,7 +112,11 @@ test.describe("Landing page", () => {
     await page.waitForLoadState("networkidle");
 
     expect(requestedUrls.length).toBeGreaterThan(0);
-    expect(requestedUrls.filter((requestedUrl) => !isSiteUrl(requestedUrl))).toEqual([]);
+    expect(
+      requestedUrls.filter(
+        (requestedUrl) => !isSiteUrl(requestedUrl) && !isHostAnalyticsUrl(requestedUrl),
+      ),
+    ).toEqual([]);
     expect(await context.cookies()).toEqual([]);
 
     const resourceUrls = await page
@@ -112,7 +129,11 @@ test.describe("Landing page", () => {
         ),
       );
     expect(resourceUrls.length).toBeGreaterThan(0);
-    expect(resourceUrls.filter((resourceUrl) => !isSiteUrl(resourceUrl))).toEqual([]);
+    expect(
+      resourceUrls.filter(
+        (resourceUrl) => !isSiteUrl(resourceUrl) && !isHostAnalyticsUrl(resourceUrl),
+      ),
+    ).toEqual([]);
   });
 
   test("WS-02.3 each number matches the list it links to", async ({ page }) => {
