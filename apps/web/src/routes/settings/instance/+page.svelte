@@ -1,10 +1,10 @@
 <script lang="ts">
   // The instance section (/settings/instance, SV-05.1): the admin's settings for everyone on this
-  // server, Public sign-up (SV-05.5) and the update check mode (SV-08.1, which builds the check
-  // itself; this page only stores the mode). Save sends only the changed settings and shows the
-  // values the server saved, or its error under each refused setting (decision D6 of the
-  // instance-settings-and-accounts plan). Anyone but the admin is sent to /settings/account
-  // before anything shows.
+  // server, for now Public sign-up (SV-05.5); SV-08 adds the update check here once the check
+  // runs (decision D10 of the instance-settings-and-accounts plan; the API already stores its
+  // mode). Save sends only the changed settings and shows the values the server saved, or its
+  // error under the refused setting (decision D6). Anyone but the admin is sent to
+  // /settings/account before anything shows.
   import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
   import { onMount } from "svelte";
 
@@ -19,9 +19,7 @@
   import {
     InstanceSettingsClient,
     instanceSettingWireKeys,
-    updateCheckModes,
     type InstanceSettings,
-    type UpdateCheckMode,
   } from "#lib/server-api/instance-settings-client.ts";
   import { AuthRequestError, type FieldError } from "#lib/server-api/server-api-request.ts";
 
@@ -35,10 +33,9 @@
   let savedSettings = $state<InstanceSettings | null>(null);
 
   let isSignUpOpen = $state(false);
-  let updateCheck = $state<UpdateCheckMode>("off");
   let isSaving = $state(false);
   let isSavedNoticeShown = $state(false);
-  /** The server's errors by the setting's API key (`sign_up_open`, `update_check`). */
+  /** The server's errors by the setting's API key (`sign_up_open`). */
   let fieldErrors = $state<Record<string, FieldError>>({});
   let formProblem = $state<string | null>(null);
 
@@ -51,16 +48,10 @@
     if (isSignUpOpen !== savedSettings.isSignUpOpen) {
       changedSettings.isSignUpOpen = isSignUpOpen;
     }
-    if (updateCheck !== savedSettings.updateCheck) {
-      changedSettings.updateCheck = updateCheck;
-    }
     return changedSettings;
   });
   const hasChanges = $derived(Object.keys(changes).length > 0);
   const signUpErrorMessage = $derived(fieldErrors[instanceSettingWireKeys.isSignUpOpen]?.message);
-  const updateCheckErrorMessage = $derived(
-    fieldErrors[instanceSettingWireKeys.updateCheck]?.message,
-  );
 
   onMount(() => {
     if (!session.isAdmin) {
@@ -86,7 +77,6 @@
   function showSettings(settings: InstanceSettings) {
     savedSettings = settings;
     isSignUpOpen = settings.isSignUpOpen;
-    updateCheck = settings.updateCheck;
   }
 
   /** The server refused the admin's role (it changed since the page loaded): opens Account. */
@@ -129,7 +119,7 @@
       fieldErrors = error.fields;
       // An error under no field on this page, such as an unknown setting, still shows.
       const otherErrors = Object.entries(error.fields)
-        .filter(([key]) => !Object.values<string>(instanceSettingWireKeys).includes(key))
+        .filter(([key]) => key !== instanceSettingWireKeys.isSignUpOpen)
         .map(([, fieldError]) => fieldError.message);
       formProblem = otherErrors.length > 0 ? otherErrors.join(" ") : null;
     } else {
@@ -190,41 +180,6 @@
             </p>
           {/if}
         </div>
-
-        <fieldset
-          class="grid gap-1.5"
-          disabled={isSaving}
-          aria-describedby={updateCheckErrorMessage ? "update-check-error" : undefined}
-        >
-          <legend class="mb-1.5 text-sm font-medium">{labels.updateCheckLabel}</legend>
-          <div class="grid gap-1.5 sm:grid-cols-3">
-            {#each updateCheckModes as mode (mode)}
-              <label
-                class="flex cursor-pointer flex-col rounded-md border bg-background px-2.5 py-1.5 text-sm has-checked:border-blueprint has-checked:bg-blueprint/10 has-checked:text-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 hover:bg-accent"
-              >
-                <input
-                  type="radio"
-                  class="sr-only"
-                  name="update-check"
-                  value={mode}
-                  bind:group={updateCheck}
-                  onchange={changed}
-                />
-                <span>{labels.updateCheckModes[mode]}</span>
-                <span class="text-xs text-muted-foreground">{labels.updateCheckHints[mode]}</span>
-              </label>
-            {/each}
-          </div>
-          {#if updateCheckErrorMessage}
-            <p
-              id="update-check-error"
-              class="text-sm text-destructive"
-              data-field-error={instanceSettingWireKeys.updateCheck}
-            >
-              {updateCheckErrorMessage}
-            </p>
-          {/if}
-        </fieldset>
 
         <div class="flex items-center gap-3">
           <Button type="submit" disabled={isSaving || !hasChanges} aria-busy={isSaving}>

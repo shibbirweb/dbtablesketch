@@ -37,6 +37,14 @@ async function openInstanceSettings(page: Page) {
   await expect(page.getByRole("switch", { name: "Public sign-up" })).toBeVisible();
 }
 
+function profileSection(page: Page) {
+  return page.getByRole("region", { name: "Profile" });
+}
+
+function accountEmailInput(page: Page) {
+  return profileSection(page).getByLabel("Email");
+}
+
 function settingsNavigation(page: Page) {
   return page.getByRole("navigation", { name: "Settings sections" });
 }
@@ -48,7 +56,7 @@ async function expectNoAxeViolations(page: Page, where: string): Promise<void> {
   );
 }
 
-test("SV-05.1 the admin sees Instance, saves both settings and sees them after a reload", async ({
+test("SV-05.1 the admin sees Instance, saves public sign-up and sees it after a reload", async ({
   page,
   request,
   server,
@@ -58,15 +66,15 @@ test("SV-05.1 the admin sees Instance, saves both settings and sees them after a
 
   await page.goto("/settings");
   await expect(page).toHaveURL(`${server.origin}/settings/account`);
-  await expect(page.getByTestId("account-email")).toHaveText(admin.email);
+  await expect(accountEmailInput(page)).toHaveValue(admin.email);
   await settingsNavigation(page).getByRole("link", { name: "Instance" }).click();
   await expect(page).toHaveURL(`${server.origin}/settings/instance`);
 
   const signUpSwitch = page.getByRole("switch", { name: "Public sign-up" });
   await expect(signUpSwitch).not.toBeChecked();
-  await expect(page.getByRole("radio", { name: /^Off/ })).toBeChecked();
+  // The update check is not on the page until SV-08 builds it (decision D10).
+  await expect(page.getByRole("radio")).toHaveCount(0);
   await signUpSwitch.check();
-  await page.getByText("Daily", { exact: true }).click();
   const saveAnswer = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/instance/settings") && response.request().method() === "PUT",
@@ -77,9 +85,8 @@ test("SV-05.1 the admin sees Instance, saves both settings and sees them after a
 
   await page.reload();
   await expect(page.getByRole("switch", { name: "Public sign-up" })).toBeChecked();
-  await expect(page.getByRole("radio", { name: /^Daily/ })).toBeChecked();
   const savedSettings = await request.get("/api/instance/settings");
-  expect(await savedSettings.json()).toEqual({ sign_up_open: true, update_check: "daily" });
+  expect(await savedSettings.json()).toEqual({ sign_up_open: true, update_check: "off" });
 });
 
 test("SV-05.1 a member sees no Instance link and is sent from /settings/instance to /settings/account", async ({
@@ -92,8 +99,8 @@ test("SV-05.1 a member sees no Instance link and is sent from /settings/instance
   await signUpMemberInPage(page);
 
   await page.goto("/settings/account");
-  await expect(page.getByTestId("account-name")).toHaveText(member.name);
-  await expect(page.getByTestId("account-email")).toHaveText(member.email);
+  await expect(profileSection(page).getByLabel("Name")).toHaveValue(member.name);
+  await expect(accountEmailInput(page)).toHaveValue(member.email);
   await expect(settingsNavigation(page).getByRole("link", { name: "Account" })).toBeVisible();
   await expect(settingsNavigation(page).getByRole("link", { name: "Instance" })).toHaveCount(0);
 
@@ -139,7 +146,7 @@ test("SV-05.1 the account and instance settings pages pass axe", async ({ page, 
   await signInPage(page, admin);
 
   await page.goto("/settings/account");
-  await expect(page.getByTestId("account-email")).toHaveText(admin.email);
+  await expect(accountEmailInput(page)).toHaveValue(admin.email);
   await expectNoAxeViolations(page, "/settings/account");
 
   await openInstanceSettings(page);

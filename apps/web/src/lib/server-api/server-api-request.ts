@@ -67,6 +67,31 @@ export class ServerApiRequester {
     path: string,
     body?: Record<string, unknown>,
   ): Promise<Answer> {
+    const { response, answerBody } = await this.#request(method, path, body);
+    if (answerBody === undefined) {
+      throw this.#unexpectedAnswer(response.status);
+    }
+    return answerBody as Answer;
+  }
+
+  /**
+   * Sends one request whose success has no body, such as a 204 (`POST /api/auth/sign-out`);
+   * throws `AuthRequestError` on a failure.
+   */
+  async sendWithoutAnswer(
+    method: ApiMethod,
+    path: string,
+    body?: Record<string, unknown>,
+  ): Promise<void> {
+    await this.#request(method, path, body);
+  }
+
+  /** The successful answer and its JSON body (undefined when it has none). */
+  async #request(
+    method: ApiMethod,
+    path: string,
+    body: Record<string, unknown> | undefined,
+  ): Promise<{ response: Response; answerBody: unknown }> {
     let response: Response;
     try {
       response = await this.#fetchFunction(path, {
@@ -86,13 +111,10 @@ export class ServerApiRequester {
       });
     }
     const answerBody = await readJson(response);
-    if (response.ok) {
-      if (answerBody === undefined) {
-        throw this.#unexpectedAnswer(response.status);
-      }
-      return answerBody as Answer;
+    if (!response.ok) {
+      throw this.#errorOf(response, answerBody);
     }
-    throw this.#errorOf(response, answerBody);
+    return { response, answerBody };
   }
 
   #errorOf(response: Response, answerBody: unknown): AuthRequestError {
