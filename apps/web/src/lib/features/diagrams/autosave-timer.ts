@@ -37,6 +37,24 @@ export class AutosaveTimer {
     }
   }
 
+  /**
+   * Saves at once, without waiting for the quiet time (the tab is being hidden, SV-06.9). A save
+   * that is running finishes first, and this one runs right after it.
+   */
+  saveNow(): Promise<void> {
+    return this.#fire();
+  }
+
+  /**
+   * Tries again after the longest wait, also when nothing changes (a failed server save,
+   * SV-06.11). A wait that already runs is kept, and a change still saves after the quiet time.
+   */
+  retryLater(): void {
+    if (this.#longestWaitTimer === null) {
+      this.#longestWaitTimer = setTimeout(() => void this.#fire(), this.#longestWaitMilliseconds);
+    }
+  }
+
   /** Stops a waiting save, for example when autosave is turned off. A running save finishes. */
   cancel(): void {
     this.#clearTimers();

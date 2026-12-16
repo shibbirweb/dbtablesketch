@@ -16,7 +16,7 @@
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
-  import { appVersion } from "#lib/app-info.ts";
+  import { appVersion, isServerMode } from "#lib/app-info.ts";
   import { applyEdit } from "#lib/commands/apply-edit.ts";
   import {
     ClipboardActions,
@@ -64,6 +64,7 @@
   } from "#lib/features/diagrams/diagram-storage-controller.svelte.ts";
   import { DiagramTabLock } from "#lib/features/diagrams/diagram-tab-lock.svelte.ts";
   import FileChangedDialog from "#lib/features/diagrams/file-changed-dialog.svelte";
+  import RevisionConflictDialog from "#lib/features/diagrams/revision-conflict-dialog.svelte";
   import {
     receiveTransferredFile,
     transferSearchParameter,
@@ -148,6 +149,7 @@
       recoveryDrafts: storage.recoveryDrafts,
       persistence: storage.persistence,
       isAutosaveOn: () => savingPreferences.isAutosaveOn,
+      isServerStorage: isServerMode,
     }),
   );
   crashRecovery.attach({
@@ -337,7 +339,13 @@
     openMakeCopy: () => void openMakeCopy(),
     closeSaveAs: () => layout.closeSaveAs(),
     rememberSavePlace: (choice) => savingPreferences.update({ lastSavePlace: choice.place }),
-    openDiagram: (copyId) => goto(resolve("/d/[id]", { id: copyId })),
+    openDiagram: (copyId, openOptions) => {
+      // SV-06.10's Save as a copy: the copy holds this tab's changes, so leaving asks nothing.
+      if (openOptions?.isLeavingChanges) {
+        isLeaveConfirmed = true;
+      }
+      return goto(resolve("/d/[id]", { id: copyId }));
+    },
     now: currentTimeIso,
   });
   /** File > Import (IM-01): read and applied by the editor's own core session. */
@@ -693,9 +701,11 @@
     }
   });
 
+  /** A hidden tab may be closed or frozen: write the draft, and save to the server (SV-06.9). */
   function flushDraftWhenHidden() {
     if (document.visibilityState === "hidden") {
       void controller.flushDraft();
+      void controller.saveWhenHidden();
     }
   }
 
@@ -731,6 +741,21 @@
       pendingLeaveUrl = navigation.to.url;
     }
   });
+
+  /** Reload or Save as a copy in the revision conflict question (SV-06.10), one at a time. */
+  let isAnsweringConflict = $state(false);
+
+  async function answerConflict(answer: () => Promise<void>) {
+    if (isAnsweringConflict) {
+      return;
+    }
+    isAnsweringConflict = true;
+    try {
+      await answer();
+    } finally {
+      isAnsweringConflict = false;
+    }
+  }
 
   async function leave() {
     const url = pendingLeaveUrl;
@@ -1035,6 +1060,9 @@
         saveStatusHint={controller.isWaitingForFilePermission
           ? messages.saveStatus.clickToAllowFile
           : undefined}
+        saveProblem={controller.saveStatus.kind === "not_saved"
+          ? controller.saveStatus.reason
+          : undefined}
         onSaveStatusClick={() => void diagramCommands.save()}
       >
         {#snippet afterViewSwitch()}
@@ -1194,6 +1222,13 @@
         locateTable(tableId);
         canvas.callbacks.editColumn(tableId, columnId);
       }}
+    />
+    <RevisionConflictDialog
+      isOpen={controller.isConflictDialogOpen}
+      isBusy={isAnsweringConflict}
+      onReload={() => void answerConflict(diagramCommands.reloadStoredVersion)}
+      onSaveAsCopy={() => void answerConflict(diagramCommands.saveConflictAsCopy)}
+      onClose={() => diagramCommands.closeConflictQuestion()}
     />
     <FileChangedDialog
       isOpen={controller.fileChangedQuestion !== null}

@@ -52,8 +52,11 @@ type CommandOptions = {
   openMakeCopy?: () => void;
   /** Called with the place once Save as saved, so the dialog selects it next time (PG-11.2). */
   rememberSavePlace?: (choice: SaveAsChoice) => void;
-  /** Opens another saved diagram's editor page. */
-  openDiagram: (diagramId: string) => Promise<void>;
+  /**
+   * Opens another saved diagram's editor page. `isLeavingChanges` opens it without asking about
+   * this diagram's unsaved changes, which the other diagram already holds (SV-06.10).
+   */
+  openDiagram: (diagramId: string, openOptions?: { isLeavingChanges?: boolean }) => Promise<void>;
   /** The current time as ISO 8601. */
   now: () => string;
 };
@@ -132,11 +135,16 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
 
   /**
    * The toast for a Save, by the place it wrote (as the design preview's), and none for a changed
-   * file, whose question the editor shows (PG-09.7), or a diagram never saved, which opens Save as.
+   * file, whose question the editor shows (PG-09.7), a revision conflict, whose question the editor
+   * shows too (SV-06.10), or a diagram never saved, which opens Save as. A failed server save says
+   * the server's reason (SV-06.11).
    */
   function reportSaveResult(controller: DiagramStorageController, result: SaveResult): void {
     const linkedFile = controller.linkedFile;
     if (!result.ok && result.reason === "file_changed") {
+      return;
+    }
+    if (!result.ok && result.reason === "storage" && result.problem === "conflict") {
       return;
     }
     if (!result.ok && result.reason === "never_saved") {
@@ -166,11 +174,49 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
       });
     } else {
       toast.error(messages.saving.notSaved, {
-        description: messages.storageProblems[result.problem],
+        description: controller.storageProblemReason ?? messages.storageProblems[result.problem],
         duration: storageProblemToastMilliseconds,
         action: saveAsInstead,
       });
     }
+  }
+
+  /** Reload in the revision conflict question (SV-06.10): the saved version replaces this tab's. */
+  async function reloadStoredVersion(): Promise<void> {
+    if (!controller) {
+      return;
+    }
+    await controller.reloadStoredVersion();
+    if (controller.status === "ready") {
+      toast(messages.revisionConflict.reloaded);
+    }
+  }
+
+  /**
+   * Save as a copy in the revision conflict question (SV-06.10): this tab's version becomes a new
+   * diagram with new ids, saved and opened; the diagram the other tab saved is not written. A copy
+   * that could not be saved leaves the question waiting.
+   */
+  async function saveConflictAsCopy(): Promise<void> {
+    if (!controller || !session) {
+      return;
+    }
+    let copyId: string;
+    try {
+      copyId = await makeDiagramCopy({
+        source: session,
+        startSession: options.startSession,
+        storage: options.diagrams,
+        copyName: messages.makeCopy.copyName,
+        now: options.now,
+      });
+    } catch (error) {
+      toast.error(messages.makeCopy.notMade, { description: (error as Error).message });
+      return;
+    }
+    await controller.dropChangesKeptInCopy();
+    await options.openDiagram(copyId, { isLeavingChanges: true });
+    toast.success(messages.revisionConflict.copySaved);
   }
 
   async function overwriteChangedFile(): Promise<void> {
@@ -314,6 +360,9 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
     overwriteChangedFile,
     openFileVersion,
     cancelFileChanged: () => controller?.cancelFileChanged(),
+    reloadStoredVersion,
+    saveConflictAsCopy,
+    closeConflictQuestion: () => controller?.closeConflictDialog(),
     unlinkFile,
     isLinked: () => (controller?.link ?? null) !== null,
     linkedFilePath: () => (controller?.linkedFile ? linkedFilePath(controller.linkedFile) : null),

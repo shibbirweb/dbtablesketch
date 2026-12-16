@@ -11,11 +11,16 @@ use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use time::OffsetDateTime;
 
 use super::{
-    DatabaseError, PostgresUrl, migration_error, read_time, redacted_database_address, stored_time,
+    DatabaseError, DiagramListRow, PostgresUrl, migration_error, read_time,
+    redacted_database_address, sort_newest_first, stored_time,
 };
 use crate::error::AppError;
 use crate::features::accounts::repository::{NewUser, User, UserRepository, UserWithPasswordHash};
 use crate::features::auth::repository::{NewSession, SessionRepository, SetupState, StoredSession};
+use crate::features::diagrams::repository::{
+    CreateOutcome, DiagramChange, DiagramListEntry, DiagramListFields, DiagramRepository,
+    NewDiagram, SaveOutcome, StoredDiagram, ThumbnailOutcome,
+};
 use crate::features::health::HealthCheck;
 
 /// The PostgreSQL migrations from `migrations/postgres/`, built into the binary: the same versions
@@ -293,5 +298,233 @@ impl SessionRepository for PostgresDatabase {
             .await
             .map_err(AppError::internal)?;
         Ok(())
+    }
+}
+
+#[async_trait]
+impl DiagramRepository for PostgresDatabase {
+    async fn create(&self, new_diagram: NewDiagram) -> Result<CreateOutcome, AppError> {
+        let created_at = stored_time(new_diagram.created_at)?;
+        let list_fields = &new_diagram.list_fields;
+        // An id any user's diagram has already changes no row (decision D2).
+        let inserted = sqlx::query(
+            "INSERT INTO diagrams (id, owner_user_id, revision, document, name, description, \
+             dialect, table_count, created_at, updated_at) \
+             VALUES ($1, $2, 1, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (id) DO NOTHING",
+        )
+        .bind(&new_diagram.id)
+        .bind(&new_diagram.owner_user_id)
+        .bind(&new_diagram.document)
+        .bind(&list_fields.name)
+        .bind(&list_fields.description)
+        .bind(&list_fields.dialect)
+        .bind(list_fields.table_count)
+        .bind(&created_at)
+        .bind(&created_at)
+        .execute(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        if inserted.rows_affected() == 0 {
+            return Ok(CreateOutcome::AlreadyExists);
+        }
+        Ok(CreateOutcome::Created {
+            revision: 1,
+            updated_at: new_diagram.created_at,
+        })
+    }
+
+    async fn find(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+    ) -> Result<Option<StoredDiagram>, AppError> {
+        let row = sqlx::query_as::<_, (String, i64, String, String)>(
+            "SELECT id, revision, document, updated_at FROM diagrams \
+             WHERE id = $1 AND owner_user_id = $2",
+        )
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        let Some((id, revision, document, updated_at)) = row else {
+            return Ok(None);
+        };
+        Ok(Some(StoredDiagram {
+            id,
+            revision,
+            document,
+            updated_at: read_time(&updated_at)?,
+        }))
+    }
+
+    async fn save(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+        base_revision: i64,
+        change: DiagramChange,
+    ) -> Result<SaveOutcome, AppError> {
+        let list_fields = &change.list_fields;
+        // One conditional statement: of two saves from the same base revision only the first
+        // finds it (decision D5).
+        let saved_revision = sqlx::query_scalar::<_, i64>(
+            "UPDATE diagrams SET document = $1, name = $2, description = $3, dialect = $4, \
+             table_count = $5, revision = revision + 1, updated_at = $6 \
+             WHERE id = $7 AND owner_user_id = $8 AND revision = $9 RETURNING revision",
+        )
+        .bind(&change.document)
+        .bind(&list_fields.name)
+        .bind(&list_fields.description)
+        .bind(&list_fields.dialect)
+        .bind(list_fields.table_count)
+        .bind(stored_time(change.updated_at)?)
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .bind(base_revision)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        if let Some(revision) = saved_revision {
+            return Ok(SaveOutcome::Saved {
+                revision,
+                updated_at: change.updated_at,
+            });
+        }
+        // No row changed: the diagram is missing, or another save moved its revision on.
+        let stored_revision = sqlx::query_scalar::<_, i64>(
+            "SELECT revision FROM diagrams WHERE id = $1 AND owner_user_id = $2",
+        )
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(match stored_revision {
+            Some(stored_revision) => SaveOutcome::RevisionConflict { stored_revision },
+            None => SaveOutcome::NotFound,
+        })
+    }
+
+    async fn delete(&self, owner_user_id: &str, diagram_id: &str) -> Result<bool, AppError> {
+        let deleted = sqlx::query("DELETE FROM diagrams WHERE id = $1 AND owner_user_id = $2")
+            .bind(diagram_id)
+            .bind(owner_user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(deleted.rows_affected() > 0)
+    }
+
+    async fn list(&self, owner_user_id: &str) -> Result<Vec<DiagramListEntry>, AppError> {
+        let rows = sqlx::query_as::<_, DiagramListRow>(
+            "SELECT id, revision, name, description, dialect, table_count, created_at, updated_at, \
+             (SELECT diagram_thumbnails.revision FROM diagram_thumbnails \
+              WHERE diagram_thumbnails.diagram_id = diagrams.id), \
+             EXISTS (SELECT 1 FROM diagram_favorites \
+                     WHERE diagram_favorites.diagram_id = diagrams.id \
+                     AND diagram_favorites.user_id = $1) \
+             FROM diagrams WHERE owner_user_id = $1 ORDER BY updated_at DESC",
+        )
+        .bind(owner_user_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        let mut entries = rows
+            .into_iter()
+            .map(
+                |(
+                    id,
+                    revision,
+                    name,
+                    description,
+                    dialect,
+                    table_count,
+                    created_at,
+                    updated_at,
+                    thumbnail_revision,
+                    is_favorite,
+                )| {
+                    Ok(DiagramListEntry {
+                        id,
+                        revision,
+                        list_fields: DiagramListFields {
+                            name,
+                            description,
+                            dialect,
+                            table_count,
+                        },
+                        created_at: read_time(&created_at)?,
+                        updated_at: read_time(&updated_at)?,
+                        thumbnail_revision,
+                        is_favorite,
+                    })
+                },
+            )
+            .collect::<Result<Vec<_>, AppError>>()?;
+        sort_newest_first(&mut entries);
+        Ok(entries)
+    }
+
+    async fn save_thumbnail(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+        revision: i64,
+        image: Vec<u8>,
+        updated_at: OffsetDateTime,
+    ) -> Result<ThumbnailOutcome, AppError> {
+        // One statement: the owner check, and a stored thumbnail replaced only by one of its own
+        // revision or a newer one, so a slow upload never replaces a newer thumbnail (SV-06.13).
+        let stored = sqlx::query(
+            "INSERT INTO diagram_thumbnails (diagram_id, revision, image, updated_at) \
+             SELECT id, $1, $2, $3 FROM diagrams WHERE id = $4 AND owner_user_id = $5 \
+             ON CONFLICT (diagram_id) DO UPDATE SET revision = excluded.revision, \
+             image = excluded.image, updated_at = excluded.updated_at \
+             WHERE diagram_thumbnails.revision <= excluded.revision",
+        )
+        .bind(revision)
+        .bind(image)
+        .bind(stored_time(updated_at)?)
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .execute(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        if stored.rows_affected() > 0 {
+            return Ok(ThumbnailOutcome::Saved);
+        }
+        // No row changed: the diagram is missing, or a newer thumbnail is stored.
+        let stored_revision = sqlx::query_scalar::<_, i64>(
+            "SELECT diagram_thumbnails.revision FROM diagram_thumbnails \
+             JOIN diagrams ON diagrams.id = diagram_thumbnails.diagram_id \
+             WHERE diagrams.id = $1 AND diagrams.owner_user_id = $2",
+        )
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(match stored_revision {
+            Some(stored_revision) => ThumbnailOutcome::Outdated { stored_revision },
+            None => ThumbnailOutcome::NotFound,
+        })
+    }
+
+    async fn find_thumbnail(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+    ) -> Result<Option<Vec<u8>>, AppError> {
+        sqlx::query_scalar::<_, Vec<u8>>(
+            "SELECT diagram_thumbnails.image FROM diagram_thumbnails \
+             JOIN diagrams ON diagrams.id = diagram_thumbnails.diagram_id \
+             WHERE diagrams.id = $1 AND diagrams.owner_user_id = $2",
+        )
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(AppError::internal)
     }
 }

@@ -84,4 +84,29 @@ describe("AutosaveTimer", () => {
     await vi.advanceTimersByTimeAsync(30_000);
     expect(save).not.toHaveBeenCalled();
   });
+
+  test("SV-06.11 a failed save is tried again after 20 seconds without new changes", async () => {
+    const save = vi.fn(async () => undefined);
+    const timer = new AutosaveTimer({ save });
+    timer.retryLater();
+    await vi.advanceTimersByTimeAsync(19_900);
+    expect(save).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(save).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(save).toHaveBeenCalledTimes(1);
+
+    // A change still saves after the quiet second, and takes the waiting try with it.
+    timer.retryLater();
+    timer.noteChange();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(save).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(save).toHaveBeenCalledTimes(2);
+
+    timer.retryLater();
+    timer.cancel();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
 });

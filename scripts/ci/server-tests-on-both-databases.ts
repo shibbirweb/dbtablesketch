@@ -31,6 +31,10 @@ export const testDatabaseSource = join(
 export const databaseTestFiles = [
   "binary",
   "database_choice",
+  "diagram_api",
+  "diagram_list",
+  "diagram_repository",
+  "diagram_thumbnails",
   "first_run",
   "guards",
   "migrations",

@@ -1,7 +1,7 @@
 // The storage the app uses (saved diagrams, recovery drafts and files), provided once by the root layout through Svelte context
-// (10-architecture.md, Frontend patterns: no global singletons). Static mode is the only mode
-// so far: saved diagrams and recovery drafts both live in IndexedDB, over one connection.
-// Server mode (Phase 1b) provides ServerStorage here instead.
+// (10-architecture.md, Frontend patterns: no global singletons). Static mode keeps saved diagrams
+// and recovery drafts in IndexedDB, over one connection; server mode keeps saved diagrams on the
+// server (ServerStorage, SV-06.9) and the rest in IndexedDB as in static mode.
 import { getContext, setContext } from "svelte";
 
 import { sharedDatabaseConnection } from "./browser-database.ts";
@@ -9,6 +9,7 @@ import { BrowserStorage } from "./browser-storage.ts";
 import { FileLinks } from "./file-links.ts";
 import { FileStorage } from "./file-storage.ts";
 import { RecoveryDrafts } from "./recovery-drafts.ts";
+import { ServerStorage } from "./server-storage.ts";
 import type { StorageAdapter } from "./storage-adapter.ts";
 import { StoragePersistence } from "./storage-persistence.svelte.ts";
 
@@ -35,6 +36,14 @@ export function createBrowserAppStorage(): AppStorage {
     files: new FileStorage(),
     persistence: new StoragePersistence(),
   };
+}
+
+/**
+ * Storage for server mode: saved diagrams on the server; recovery drafts, file links and files in
+ * this browser as in static mode, so crash recovery and Save as to a file keep working.
+ */
+export function createServerAppStorage(): AppStorage {
+  return { ...createBrowserAppStorage(), diagrams: new ServerStorage() };
 }
 
 export function provideAppStorage(storage: AppStorage): AppStorage {

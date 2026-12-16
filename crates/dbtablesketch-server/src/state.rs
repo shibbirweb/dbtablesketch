@@ -10,6 +10,7 @@ use crate::features::auth::password::PasswordHasher;
 use crate::features::auth::repository::{SessionRepository, SetupState};
 use crate::features::auth::setup_service::SetupToken;
 use crate::features::auth::sign_in_limit::SignInLimiter;
+use crate::features::diagrams::repository::DiagramRepository;
 use crate::features::health::HealthCheck;
 use crate::infrastructure::argon2_hasher::Argon2PasswordHasher;
 use crate::infrastructure::db::AppDatabase;
@@ -33,6 +34,8 @@ pub struct AppState {
     pub clock: Arc<dyn Clock>,
     /// Where sign-in sessions are stored.
     pub sessions: Arc<dyn SessionRepository>,
+    /// Where diagrams are stored (SV-06).
+    pub diagrams: Arc<dyn DiagramRepository>,
     /// The address people open the server at (`DBTABLESKETCH_PUBLIC_URL`), when it is set.
     pub public_url: Option<String>,
     /// The secret setup asks for (`DBTABLESKETCH_SETUP_TOKEN`), when it is set (SV-03.6).
@@ -57,6 +60,7 @@ impl AppState {
             password_hasher: Arc::new(Argon2PasswordHasher::default()),
             clock: Arc::new(SystemClock),
             sessions: database.sessions,
+            diagrams: database.diagrams,
             public_url: None,
             setup_token: None,
             sign_in_limiter: Arc::new(SignInLimiter::default()),
