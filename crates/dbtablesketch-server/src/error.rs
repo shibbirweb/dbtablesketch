@@ -89,6 +89,13 @@ pub enum AppError {
     /// An unsafe API request from another site: 403, code `cross_origin`.
     #[error("cross-origin request")]
     CrossOrigin,
+    /// Sign-up while the instance admin has it off: 403, code `sign_up_closed` (SV-05.6).
+    #[error("sign-up closed")]
+    SignUpClosed,
+    /// Sign-up with the email of an existing account, compared without case: 409, code
+    /// `email_taken` (AC-01.3).
+    #[error("email taken")]
+    EmailTaken,
     /// Setup without the server's setup token, or with a wrong one: 403, code
     /// `setup_token_invalid`.
     #[error("setup token invalid")]
@@ -159,6 +166,8 @@ impl AppError {
             Self::Unauthenticated => "unauthenticated",
             Self::Forbidden => "forbidden",
             Self::CrossOrigin => "cross_origin",
+            Self::SignUpClosed => "sign_up_closed",
+            Self::EmailTaken => "email_taken",
             Self::SetupTokenInvalid => "setup_token_invalid",
             Self::SetupRequired => "setup_required",
             Self::AlreadySetUp => "already_set_up",
@@ -183,8 +192,11 @@ impl AppError {
                 StatusCode::UNPROCESSABLE_ENTITY
             }
             Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
-            Self::Forbidden | Self::CrossOrigin | Self::SetupTokenInvalid => StatusCode::FORBIDDEN,
+            Self::Forbidden | Self::CrossOrigin | Self::SignUpClosed | Self::SetupTokenInvalid => {
+                StatusCode::FORBIDDEN
+            }
             Self::SetupRequired
+            | Self::EmailTaken
             | Self::AlreadySetUp
             | Self::DiagramExists
             | Self::RevisionConflict { .. }
@@ -206,6 +218,10 @@ impl AppError {
             Self::Unauthenticated => "Sign in to continue.",
             Self::Forbidden => "Only the instance admin can do this.",
             Self::CrossOrigin => "This request came from another site.",
+            Self::SignUpClosed => {
+                "Sign-up is closed on this instance. Ask its admin for an account."
+            }
+            Self::EmailTaken => "An account with this email already exists.",
             Self::SetupTokenInvalid => "The setup token is missing or wrong.",
             Self::SetupRequired => "Set up this server first.",
             Self::AlreadySetUp => "This server is already set up.",

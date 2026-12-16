@@ -154,7 +154,7 @@ impl SetupService {
 }
 
 /// A UUID v7 whose time part is the clock's time, so ids sort by creation.
-fn user_id_at(created_at: time::OffsetDateTime) -> String {
+pub(crate) fn user_id_at(created_at: time::OffsetDateTime) -> String {
     let seconds = u64::try_from(created_at.unix_timestamp()).unwrap_or(0);
     let timestamp = Timestamp::from_unix(NoContext, seconds, created_at.nanosecond());
     Uuid::new_v7(timestamp).to_string()

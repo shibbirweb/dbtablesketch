@@ -4,7 +4,7 @@ use axum::Json;
 use axum::extract::State;
 use axum::extract::rejection::JsonRejection;
 
-use super::dto::{InstanceSettingsBody, InstanceSettingsChanges};
+use super::dto::{InstanceSettingsBody, InstanceSettingsChanges, PublicInstanceBody};
 use super::service::{InstanceSettingsService, require_admin};
 use crate::error::AppError;
 use crate::features::auth::current_user::CurrentUser;
@@ -35,4 +35,15 @@ pub async fn save_instance_settings(
         .save(&current_user.user, changes)
         .await?;
     Ok(Json(settings))
+}
+
+/// `GET /api/instance/public` (SV-05.7): 200 with what the signed-out pages need, with or without
+/// a session and before setup too.
+pub async fn read_public_instance(
+    State(instance_settings_service): State<InstanceSettingsService>,
+) -> Result<Json<PublicInstanceBody>, AppError> {
+    let settings = instance_settings_service.read().await?;
+    Ok(Json(PublicInstanceBody {
+        sign_up_open: settings.sign_up_open,
+    }))
 }

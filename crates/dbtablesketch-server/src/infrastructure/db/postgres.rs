@@ -181,6 +181,35 @@ impl UserRepository for PostgresDatabase {
         }))
     }
 
+    async fn create_member(&self, new_user: NewUser) -> Result<Option<User>, AppError> {
+        let created_at = stored_time(new_user.created_at)?;
+        // `ON CONFLICT DO NOTHING` with no target covers the unique index on `lower(email)`, so an
+        // email that differs only in case is skipped in the same statement as the insert (AC-01.3).
+        let inserted = sqlx::query(
+            "INSERT INTO users (id, name, email, password_hash, role, created_at, updated_at) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING",
+        )
+        .bind(&new_user.id)
+        .bind(&new_user.name)
+        .bind(&new_user.email)
+        .bind(&new_user.password_hash)
+        .bind(&new_user.role)
+        .bind(&created_at)
+        .bind(&created_at)
+        .execute(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        if inserted.rows_affected() == 0 {
+            return Ok(None);
+        }
+        Ok(Some(User {
+            id: new_user.id,
+            name: new_user.name,
+            email: new_user.email,
+            role: new_user.role,
+        }))
+    }
+
     async fn find_by_email(&self, email: &str) -> Result<Option<UserWithPasswordHash>, AppError> {
         // The unique index `users_email_lower` is on `lower(email)`.
         let row = sqlx::query_as::<_, (String, String, String, String, String)>(

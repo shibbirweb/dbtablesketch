@@ -10,9 +10,10 @@ use axum::response::{IntoResponse, Response};
 use super::client_address::ClientAddress;
 use super::cookie::{SessionCookies, session_token_from_headers};
 use super::current_user::CurrentUser;
-use super::dto::{SetupRequest, SetupStatusBody, SignInRequest, UserBody};
+use super::dto::{SetupRequest, SetupStatusBody, SignInRequest, SignUpRequest, UserBody};
 use super::session_service::{SessionService, SignInInput, StartedSession};
 use super::setup_service::{SetupInput, SetupService};
+use super::sign_up_service::{SignUpInput, SignUpService};
 use crate::error::AppError;
 
 /// `GET /api/setup` (SV-03.6): whether setup asks for the token, while no user exists; 409
@@ -41,6 +42,36 @@ pub async fn setup(
             name: request.name,
             email: request.email,
             password: request.password,
+        })
+        .await?;
+    let started_session = session_service.start_session(user).await?;
+    Ok(signed_in_answer(
+        StatusCode::CREATED,
+        started_session,
+        session_cookies,
+    ))
+}
+
+/// `POST /api/auth/sign-up` (SV-05.6, AC-01.2, AC-01.3): 201 with the new member, signed in
+/// (SV-04.4's cookie); 403 `sign_up_closed` and 429 `too_many_sign_ins` before the body is read,
+/// then 400 `invalid_json`, 422 `invalid_fields` and 409 `email_taken`.
+pub async fn sign_up(
+    State(sign_up_service): State<SignUpService>,
+    State(session_service): State<SessionService>,
+    State(session_cookies): State<SessionCookies>,
+    ClientAddress(client_address): ClientAddress,
+    request: Result<Json<SignUpRequest>, JsonRejection>,
+) -> Result<Response, AppError> {
+    sign_up_service
+        .ensure_sign_up_allowed(client_address)
+        .await?;
+    let Json(request) = request.map_err(|_| AppError::InvalidJson)?;
+    let user = sign_up_service
+        .sign_up(SignUpInput {
+            name: request.name,
+            email: request.email,
+            password: request.password,
+            client_address,
         })
         .await?;
     let started_session = session_service.start_session(user).await?;

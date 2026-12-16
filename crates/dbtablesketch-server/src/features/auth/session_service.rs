@@ -226,7 +226,7 @@ impl SessionService {
 }
 
 /// Whole seconds from `now` to `later`, rounded up and at least 1, for `Retry-After`.
-fn seconds_until(now: OffsetDateTime, later: OffsetDateTime) -> u64 {
+pub(crate) fn seconds_until(now: OffsetDateTime, later: OffsetDateTime) -> u64 {
     let wait = later - now;
     let whole_seconds = wait.whole_seconds() + i64::from(wait.subsec_nanoseconds() > 0);
     u64::try_from(whole_seconds).unwrap_or(0).max(1)

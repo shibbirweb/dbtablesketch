@@ -179,6 +179,24 @@ impl UserRepository for FakeUserRepository {
         Ok(Some(user))
     }
 
+    async fn create_member(&self, new_user: NewUser) -> Result<Option<User>, AppError> {
+        let mut users = self.users.lock().expect("the users lock is not poisoned");
+        if users
+            .iter()
+            .any(|(user, _)| user.email.eq_ignore_ascii_case(&new_user.email))
+        {
+            return Ok(None);
+        }
+        let user = User {
+            id: new_user.id,
+            name: new_user.name,
+            email: new_user.email,
+            role: new_user.role,
+        };
+        users.push((user.clone(), new_user.password_hash));
+        Ok(Some(user))
+    }
+
     async fn find_by_email(&self, email: &str) -> Result<Option<UserWithPasswordHash>, AppError> {
         let users = self.users.lock().expect("the users lock is not poisoned");
         Ok(users
