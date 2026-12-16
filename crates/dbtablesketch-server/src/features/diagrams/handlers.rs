@@ -175,11 +175,11 @@ fn thumbnail_rejection_error(rejection: BytesRejection) -> AppError {
     }
 }
 
-/// A body over the routes' limit answers 413 `body_too_large`; one that could not be read is not
-/// a document.
+/// A document over `DBTABLESKETCH_MAX_DIAGRAM_BYTES` answers 413 `diagram_too_large` (SV-05.8);
+/// one that could not be read is not a document.
 fn body_rejection_error(rejection: BytesRejection) -> AppError {
     if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE {
-        AppError::BodyTooLarge
+        AppError::DiagramTooLarge
     } else {
         AppError::InvalidDocument
     }

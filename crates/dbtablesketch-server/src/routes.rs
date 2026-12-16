@@ -58,7 +58,7 @@ pub fn api_routes(state: &AppState) -> Router<AppState> {
         .merge(health_routes())
         .merge(auth_routes())
         .merge(account_routes())
-        .merge(diagram_routes())
+        .merge(diagram_routes(state.max_diagram_bytes))
         .merge(instance_routes());
     #[cfg(debug_assertions)]
     let routes = routes.route(SLOW_TEST_PATH, get(slow_test_answer));

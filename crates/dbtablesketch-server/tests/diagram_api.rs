@@ -14,7 +14,7 @@ use axum::response::Response;
 use dbtablesketch_server::build_router;
 use dbtablesketch_server::features::auth::clock::Clock;
 use dbtablesketch_server::features::auth::password::PasswordHasher;
-use dbtablesketch_server::features::diagrams::routes::DIAGRAM_BODY_LIMIT_BYTES;
+use dbtablesketch_server::features::diagrams::routes::DEFAULT_MAX_DIAGRAM_BYTES;
 use dbtablesketch_server::state::AppState;
 use http_body_util::BodyExt;
 use serde::Deserialize;
@@ -54,6 +54,8 @@ struct TestServer {
     password_hasher: Arc<CountingPasswordHasher>,
     admin_token: String,
     member_token: String,
+    /// The diagram size bound the router is built with (`DBTABLESKETCH_MAX_DIAGRAM_BYTES`).
+    max_diagram_bytes: usize,
 }
 
 impl TestServer {
@@ -64,6 +66,7 @@ impl TestServer {
             password_hasher: Arc::new(CountingPasswordHasher::default()),
             admin_token: String::new(),
             member_token: String::new(),
+            max_diagram_bytes: DEFAULT_MAX_DIAGRAM_BYTES,
         };
         server.admin_token = server.set_up_admin().await;
         server.member_token = server.add_signed_in_member().await;
@@ -76,6 +79,7 @@ impl TestServer {
             password_hasher: self.password_hasher.clone(),
             ..self.database.state()
         }
+        .with_max_diagram_bytes(self.max_diagram_bytes)
     }
 
     async fn send(
@@ -654,20 +658,78 @@ async fn a_save_without_a_whole_number_base_revision_names_the_field() {
     assert_eq!(server.read_answer(ONLINE_SHOP_ID).await.revision, 1);
 }
 
+// AC: SV-05.8
 #[tokio::test]
-async fn a_body_above_the_limit_answers_body_too_large() {
-    let server = TestServer::start("too-large").await;
-    let oversized_body = vec![b' '; DIAGRAM_BODY_LIMIT_BYTES + 1];
+async fn sv_05_8_a_document_over_the_bound_answers_diagram_too_large() {
+    let mut server = TestServer::start("too-large").await;
+    server.max_diagram_bytes = ONLINE_SHOP_DOCUMENT.len();
+    let one_byte_over = format!("{ONLINE_SHOP_DOCUMENT} ");
 
+    let response = server.create(&one_byte_over, &server.admin_token).await;
+    assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+    let error = body_json(response).await["error"].clone();
+    assert_eq!(error["code"], "diagram_too_large");
+    assert_eq!(
+        error["message"],
+        "This diagram is larger than this server takes."
+    );
+    assert_eq!(server.diagram_count().await, 0);
+
+    let response = server
+        .create(ONLINE_SHOP_DOCUMENT, &server.admin_token)
+        .await;
+    assert_eq!(
+        response.status(),
+        StatusCode::CREATED,
+        "a document at the bound is taken"
+    );
+
+    let response = server
+        .save(ONLINE_SHOP_ID, 1, &one_byte_over, &server.admin_token)
+        .await;
+    assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+    assert_eq!(
+        body_json(response).await["error"]["code"],
+        "diagram_too_large"
+    );
+    assert_eq!(server.read_answer(ONLINE_SHOP_ID).await.revision, 1);
+    assert_eq!(
+        server.stored_document(ONLINE_SHOP_ID).await,
+        ONLINE_SHOP_DOCUMENT
+    );
+
+    let response = server
+        .save(ONLINE_SHOP_ID, 1, ONLINE_SHOP_DOCUMENT, &server.admin_token)
+        .await;
+    assert_eq!(
+        response.status(),
+        StatusCode::OK,
+        "a save at the bound is taken"
+    );
+}
+
+// AC: SV-05.8
+#[tokio::test]
+async fn sv_05_8_the_bound_is_64_mib_unless_set() {
+    let server = TestServer::start("default-bound").await;
+    assert_eq!(DEFAULT_MAX_DIAGRAM_BYTES, 64 * 1024 * 1024);
+    assert_eq!(
+        server.database.state().max_diagram_bytes,
+        DEFAULT_MAX_DIAGRAM_BYTES
+    );
+    let one_byte_over = vec![b' '; DEFAULT_MAX_DIAGRAM_BYTES + 1];
     let response = server
         .send(
             Method::POST,
             "/api/diagrams",
-            Some(oversized_body),
+            Some(one_byte_over),
             Some(&server.admin_token),
         )
         .await;
     assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
-    assert_eq!(body_json(response).await["error"]["code"], "body_too_large");
+    assert_eq!(
+        body_json(response).await["error"]["code"],
+        "diagram_too_large"
+    );
     assert_eq!(server.diagram_count().await, 0);
 }

@@ -111,6 +111,7 @@ fn sv_01_5_with_nothing_set_every_setting_takes_its_default() {
             data_dir: PathBuf::from("data"),
             database_url: None,
             database_connect_seconds: 30,
+            max_diagram_bytes: 64 * 1024 * 1024,
             log_format: LogFormat::Text,
             log_level: LogLevel::Info,
         }
@@ -378,5 +379,69 @@ fn sv_01_7_config_example_toml_with_every_key_set_loads_the_defaults() {
             database_url: Some(SecretSetting::new("sqlite://data/dbtablesketch.sqlite3")),
             ..defaults
         }
+    );
+}
+
+// AC: SV-05.8
+#[test]
+fn sv_05_8_the_diagram_size_bound_comes_from_each_place_and_must_be_a_whole_number() {
+    let defaults = load_settings(arguments(&[]), &environment(&[])).expect("the settings load");
+    assert_eq!(defaults.max_diagram_bytes, 64 * 1024 * 1024);
+
+    let from_flag = load_settings(
+        arguments(&["--max-diagram-bytes", "2048"]),
+        &environment(&[]),
+    )
+    .expect("the settings load");
+    assert_eq!(from_flag.max_diagram_bytes, 2048);
+
+    let from_environment = load_settings(
+        arguments(&[]),
+        &environment(&[("DBTABLESKETCH_MAX_DIAGRAM_BYTES", "4096")]),
+    )
+    .expect("the settings load");
+    assert_eq!(from_environment.max_diagram_bytes, 4096);
+
+    let file = write_settings_file("max-diagram-bytes.toml", "max_diagram_bytes = 8192\n");
+    let from_file = load_settings(
+        arguments(&["--config", path_text(&file)]),
+        &environment(&[]),
+    )
+    .expect("the settings load");
+    assert_eq!(from_file.max_diagram_bytes, 8192);
+
+    for bad_value in ["0", "-1", "64MiB", "1.5"] {
+        let result = load_settings(
+            arguments(&[]),
+            &environment(&[("DBTABLESKETCH_MAX_DIAGRAM_BYTES", bad_value)]),
+        );
+        let Err(SettingsError::Invalid {
+            setting, reason, ..
+        }) = result
+        else {
+            panic!("{bad_value} is refused");
+        };
+        assert_eq!(setting, "DBTABLESKETCH_MAX_DIAGRAM_BYTES");
+        assert_eq!(reason, "a whole number of bytes (1 or more)");
+    }
+}
+
+// AC: SV-05.8
+#[test]
+fn sv_05_8_a_bad_diagram_size_bound_stops_the_binary() {
+    let output = Command::new(env!("CARGO_BIN_EXE_dbtablesketch"))
+        .args(["--max-diagram-bytes", "0"])
+        .output()
+        .expect("the binary runs");
+    assert_eq!(
+        output.status.code(),
+        Some(i32::from(SETTINGS_ERROR_EXIT_CODE))
+    );
+    let error_output = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        error_output.contains(
+            "dbtablesketch: --max-diagram-bytes: 0 is not a whole number of bytes (1 or more)"
+        ),
+        "stderr: {error_output}"
     );
 }

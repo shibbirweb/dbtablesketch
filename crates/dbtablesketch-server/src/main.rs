@@ -83,7 +83,8 @@ async fn run(settings: &Settings) -> Result<(), String> {
     let state = AppState::with_embedded_app(database.clone())
         .with_public_url(settings.public_url.clone())
         .with_setup_token(setup_token)
-        .with_trust_proxy(settings.trust_proxy);
+        .with_trust_proxy(settings.trust_proxy)
+        .with_max_diagram_bytes(settings.max_diagram_bytes);
     let requested_address = SocketAddr::new(settings.host, settings.port);
     let listener = TcpListener::bind(requested_address)
         .await

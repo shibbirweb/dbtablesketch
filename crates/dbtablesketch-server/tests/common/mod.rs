@@ -28,6 +28,7 @@ use dbtablesketch_server::features::diagrams::repository::{
     CreateOutcome, DiagramChange, DiagramListEntry, DiagramRepository, NewDiagram, SaveOutcome,
     StoredDiagram, ThumbnailOutcome,
 };
+use dbtablesketch_server::features::diagrams::routes::DEFAULT_MAX_DIAGRAM_BYTES;
 use dbtablesketch_server::features::health::HealthCheck;
 use dbtablesketch_server::features::instance::repository::InstanceSettingsRepository;
 use dbtablesketch_server::state::AppState;
@@ -451,6 +452,7 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         setup_token: None,
         sign_in_limiter: Arc::new(SignInLimiter::default()),
         trust_proxy: false,
+        max_diagram_bytes: DEFAULT_MAX_DIAGRAM_BYTES,
     }
 }
 

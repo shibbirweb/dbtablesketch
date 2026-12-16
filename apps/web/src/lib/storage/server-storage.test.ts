@@ -165,6 +165,23 @@ describe("ServerStorage", () => {
     expect(error.message).toBe("Something went wrong.");
   });
 
+  test("SV-05.8 a 413 diagram_too_large is the failed problem with the server's message and keeps the revision", async () => {
+    const { requests, storage } = fakeFetch([
+      diagramResponse(2),
+      errorResponse(413, "diagram_too_large", "This diagram is larger than this server takes."),
+      savedResponse(200, 3),
+    ]);
+
+    const bytes = await storage.load(blogId);
+    const error = await rejection(storage.save(blogId, bytes));
+
+    expect(error.problem).toBe("failed");
+    expect(error.message).toBe("This diagram is larger than this server takes.");
+    expect(storage.revisionOf(blogId)).toBe(2);
+    await storage.save(blogId, bytes);
+    expect(requests[2]?.path).toBe(`/api/diagrams/${blogId}?base_revision=2`);
+  });
+
   test("an answer that is not the API's, such as a proxy's page, is the failed problem", async () => {
     const { storage } = fakeFetch([new Response("<html>Bad gateway</html>", { status: 502 })]);
 
