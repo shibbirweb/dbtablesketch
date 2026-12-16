@@ -1,18 +1,17 @@
 <script lang="ts">
   // Help > About DBTableSketch (PG-10.3): the version, the channel, the license and links to the
-  // source code and the docs. Shared by the preview and the real editor. The source link is the
-  // shared one, so in server mode it follows the server's link (SV-09.2, SV-09.3).
+  // source code and the docs. Shared by the preview and the real editor. The static build links its
+  // own source; server mode the shared link, which follows the server's (SV-09.2, SV-09.3).
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
 
-  import { appChannel, appVersion, docsUrl } from "#lib/app-info.ts";
-  import { useSourceLink } from "#lib/features/source-code/source-link.svelte.ts";
+  import { appChannel, appVersion, docsUrl, isServerMode, sourceCodeUrl } from "#lib/app-info.ts";
+  import { sourceLink } from "#lib/features/source-code/source-link.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   let { isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void } =
     $props();
 
   const labels = messages.aboutDialog;
-  const sourceLink = useSourceLink();
 </script>
 
 <Dialog.Root open={isOpen} {onOpenChange}>
@@ -35,7 +34,7 @@
     <div class="flex flex-wrap gap-4 text-sm">
       <a
         class="underline underline-offset-4 hover:text-foreground"
-        href={sourceLink.url}
+        href={isServerMode ? sourceLink.url : sourceCodeUrl}
         target="_blank"
         rel="noopener noreferrer">{labels.sourceCode}</a
       >

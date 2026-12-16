@@ -7,11 +7,9 @@
 
   import { messages } from "#lib/i18n/en.ts";
 
-  import { useSourceLink } from "./source-link.svelte.ts";
+  import { sourceLink } from "./source-link.svelte.ts";
 
   let { class: className = "", children }: { class?: string; children?: Snippet } = $props();
-
-  const sourceLink = useSourceLink();
 </script>
 
 <footer

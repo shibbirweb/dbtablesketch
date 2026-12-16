@@ -1,9 +1,13 @@
 // The shared source link (SV-09.2, SV-09.3): the build's link, then the server's, asked once.
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import type { PublicInstance } from "#lib/server-api/auth-client.ts";
 
 import { SourceLink } from "./source-link.svelte.ts";
+
+// app-info.ts reads the build's globals, which Vitest does not define; the module's own instance
+// needs only these two.
+vi.mock("#lib/app-info.ts", () => ({ isServerMode: false, sourceCodeUrl: "" }));
 
 const buildSourceUrl = `https://github.com/shibbirweb/dbtablesketch/tree/${"a".repeat(40)}`;
 
