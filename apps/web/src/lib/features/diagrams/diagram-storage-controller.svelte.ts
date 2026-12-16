@@ -79,6 +79,9 @@ export type SaveAsOutcome =
 /** What Save as was given: the place and the typed file name (PG-11.1). */
 export type SaveAsChoice = { place: SavePlace; fileName: string };
 
+/** What a `settings.update` operation changes. */
+type SettingsChanges = Extract<Operation, { op: "settings.update" }>["set"];
+
 type ControllerOptions = {
   session: CoreSession;
   storage: StorageAdapter;
@@ -92,12 +95,23 @@ type ControllerOptions = {
   now?: () => string;
   /** Asked to keep the app's storage after the first browser save of the page (PG-08.8). */
   persistence?: StoragePersistence;
-  /** Whether autosave is on (PG-17.2); off when not given, so tests opt in. */
+  /**
+   * Whether autosave is on in static mode (PG-17.2); off when not given, so tests opt in. Server
+   * mode reads the diagram's `autosave_seconds` instead (DM-03.4) and ignores this.
+   */
   isAutosaveOn?: () => boolean;
   /** How long after the last change autosave runs (PG-17.1). */
   autosaveQuietMilliseconds?: number;
-  /** The longest a change waits for autosave while changes keep coming (PG-17.1). */
+  /**
+   * The longest a change waits for autosave while changes keep coming in static mode (PG-17.1).
+   * Server mode waits the diagram's `autosave_seconds` (DM-03.3).
+   */
   autosaveLongestWaitMilliseconds?: number;
+  /**
+   * How long one second of `autosave_seconds` lasts in server mode: 1000, unless a test shortens
+   * the waits.
+   */
+  autosaveSecondMilliseconds?: number;
   /**
    * Whether `storage` is the server's (server mode, SV-06.9): a saved diagram's place is then
    * `server`, and hiding the tab with unsaved changes autosaves at once.
@@ -117,6 +131,9 @@ export class DiagramStorageController {
   readonly #isAutosaveOn: () => boolean;
   readonly #autosaveTimer: AutosaveTimer;
   readonly #isServerStorage: boolean;
+  readonly #autosaveSecondMilliseconds: number;
+  /** The `autosave_seconds` the timer was last set to follow (server mode, DM-05.6). */
+  #followedAutosaveSeconds: number | null | undefined = undefined;
 
   status = $state<DiagramLoadStatus>("loading");
   /** Why the diagram could not be opened, when status is `failed`. */
@@ -189,8 +206,12 @@ export class DiagramStorageController {
     this.#recoveryDrafts = options.recoveryDrafts;
     this.#now = options.now ?? currentTimeIso;
     this.#persistence = options.persistence ?? null;
-    this.#isAutosaveOn = options.isAutosaveOn ?? (() => false);
     this.#isServerStorage = options.isServerStorage ?? false;
+    // Server mode: autosave is a setting of the diagram, the same in every browser (DM-03.4).
+    this.#isAutosaveOn = this.#isServerStorage
+      ? () => this.#session.autosaveSeconds !== null
+      : (options.isAutosaveOn ?? (() => false));
+    this.#autosaveSecondMilliseconds = options.autosaveSecondMilliseconds ?? 1000;
     this.#autosaveTimer = new AutosaveTimer({
       save: () => this.#autosave(),
       quietMilliseconds: options.autosaveQuietMilliseconds,
@@ -352,7 +373,40 @@ export class DiagramStorageController {
       this.#draftWriter.diagramId = this.#session.documentId;
       this.#draftWriter.schedule();
     }
+    this.followAutosaveSetting();
     if (this.canAutosave) {
+      this.#autosaveTimer.noteChange();
+    }
+  }
+
+  /** The diagram's autosave interval in seconds (DM-05.6); null when autosave is off. */
+  get autosaveSeconds(): number | null {
+    return this.#session.autosaveSeconds;
+  }
+
+  /**
+   * Server mode (DM-03.3, DM-05.6): sets the autosave timer to the diagram's `autosave_seconds`
+   * once it changed (Diagram settings, undo, another diagram opened), so the change takes effect
+   * at once: off drops a waiting autosave, a new interval restarts the longest wait, and turning
+   * it on with unsaved changes starts the timing. Static mode keeps its File menu switch.
+   */
+  followAutosaveSetting(): void {
+    if (!this.#isServerStorage) {
+      return;
+    }
+    const autosaveSeconds = this.#session.autosaveSeconds;
+    if (autosaveSeconds === this.#followedAutosaveSeconds) {
+      return;
+    }
+    this.#followedAutosaveSeconds = autosaveSeconds;
+    if (autosaveSeconds === null) {
+      this.#autosaveTimer.cancel();
+      return;
+    }
+    this.#autosaveTimer.setLongestWaitMilliseconds(
+      autosaveSeconds * this.#autosaveSecondMilliseconds,
+    );
+    if (this.canAutosave && this.hasUnsavedChanges) {
       this.#autosaveTimer.noteChange();
     }
   }
@@ -600,6 +654,7 @@ export class DiagramStorageController {
       this.isConflictDialogOpen = true;
       this.#autosaveTimer.cancel();
     } else if (this.canAutosave) {
+      this.followAutosaveSetting();
       this.#autosaveTimer.retryLater();
     }
     return problem;
@@ -813,20 +868,33 @@ export class DiagramStorageController {
   }
 
   /**
-   * Applies the Diagram settings dialog: the name and the line notation, as one undo step. Does
-   * nothing when neither changed.
+   * Applies the Diagram settings dialog as one undo step: the name, the line notation and, in
+   * server mode, autosave (`autosave_seconds`, null when off; DM-05.6). Does nothing when none
+   * changed. Autosave follows the new setting at once.
    */
-  async updateSettings(diagramName: string, relationshipStyle: RelationshipStyle): Promise<void> {
+  async updateSettings(
+    diagramName: string,
+    relationshipStyle: RelationshipStyle,
+    autosaveSeconds: number | null = this.autosaveSeconds,
+  ): Promise<void> {
     const trimmedName = diagramName.trim();
     const operations: Operation[] = [];
     if (trimmedName !== "" && trimmedName !== this.diagramName) {
       operations.push({ op: "diagram.update", set: { name: trimmedName } });
     }
+    const settingsChanges: SettingsChanges = {};
     if (relationshipStyle !== this.relationshipStyle) {
-      operations.push({ op: "settings.update", set: { relationship_style: relationshipStyle } });
+      settingsChanges.relationship_style = relationshipStyle;
+    }
+    if (this.#isServerStorage && autosaveSeconds !== this.autosaveSeconds) {
+      settingsChanges.autosave_seconds = autosaveSeconds;
+    }
+    if (Object.keys(settingsChanges).length > 0) {
+      operations.push({ op: "settings.update", set: settingsChanges });
     }
     if (operations.length > 0) {
       await this.#session.apply(messages.diagramSettings.settingsLabel, operations);
+      this.followAutosaveSetting();
     }
   }
 

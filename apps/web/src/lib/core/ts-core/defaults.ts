@@ -44,7 +44,8 @@ export function defaultSettings(dialect: Dialect): Settings {
     default_table_color: "auto",
     default_column_type: defaultColumnType(dialect),
     comments_collapsed: false,
-    autosave_seconds: null,
+    // Autosave on, at least every 20 seconds while editing goes on (DM-03.4).
+    autosave_seconds: 20,
     // Crow's foot, as the design preview draws every line (owner, 2026-12-02).
     relationship_style: "crows_foot",
   };

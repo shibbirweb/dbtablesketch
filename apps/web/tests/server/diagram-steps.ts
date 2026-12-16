@@ -8,10 +8,14 @@ import { answeredStorageState } from "../e2e/first-visit-answered";
 import { admin, setUpThroughApi } from "./account-steps";
 import { expect } from "./server-fixture";
 
+/**
+ * The design preview's online shop with autosave on at 20 seconds, as a new diagram has it
+ * (DM-03.4): the preview's file keeps `autosave_seconds: null`, which is autosave off.
+ */
 export const onlineShopText = readFileSync(
   new URL("../design-parity/fixtures/online-shop.dbts.json", import.meta.url),
   "utf8",
-);
+).replace('"autosave_seconds": null', '"autosave_seconds": 20');
 export const onlineShopId = (JSON.parse(onlineShopText) as { id: string }).id;
 
 /** Sets the server up, signs the page in and stores the online shop at revision 1. */

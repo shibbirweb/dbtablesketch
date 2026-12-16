@@ -148,6 +148,7 @@
       fileLinks: storage.fileLinks,
       recoveryDrafts: storage.recoveryDrafts,
       persistence: storage.persistence,
+      // Static mode's File menu switch; server mode reads the diagram's setting (DM-03.4).
       isAutosaveOn: () => savingPreferences.isAutosaveOn,
       isServerStorage: isServerMode,
     }),
@@ -700,9 +701,16 @@
 
   // Turning Autosave off drops a waiting autosave; the changes wait for Save (PG-17.2).
   $effect(() => {
-    if (!savingPreferences.isAutosaveOn) {
+    if (!isServerMode && !savingPreferences.isAutosaveOn) {
       untrack(() => controller.stopAutosave());
     }
+  });
+
+  // Server mode: autosave follows the diagram's setting at once, from Diagram settings or undo
+  // (DM-05.6). Reading it here makes every change run this again.
+  $effect(() => {
+    void session.autosaveSeconds;
+    untrack(() => controller.followAutosaveSetting());
   });
 
   /** A hidden tab may be closed or frozen: write the draft, and save to the server (SV-06.9). */
@@ -1180,6 +1188,7 @@
 
     <DiagramSettingsDialog
       {controller}
+      isOnServer={isServerMode}
       isOpen={isSettingsOpen}
       onClose={() => (isSettingsOpen = false)}
     />

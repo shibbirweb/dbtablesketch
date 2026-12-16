@@ -230,7 +230,7 @@ pub struct StatsResult {
 }
 
 /// `diagram.summary`'s answer: what a diagram list shows without reading the whole document.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct DiagramSummaryResult {
@@ -242,6 +242,9 @@ pub struct DiagramSummaryResult {
     pub dialect: Dialect,
     /// The diagram's line notation (RL-10), so the canvas draws the ends the same for all.
     pub relationship_style: RelationshipStyle,
+    /// The most an autosave waits in server mode while editing goes on, in seconds; `null` is
+    /// autosave off (DM-03.4), so the editor follows a change at once (DM-05.6).
+    pub autosave_seconds: Option<f64>,
     /// Whether the diagram is read only (a file from a newer format_version).
     pub read_only: bool,
     /// The number of tables.

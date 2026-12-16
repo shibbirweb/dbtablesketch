@@ -28,6 +28,11 @@ import { describeSaveStatus } from "./save-places.ts";
 import { describeSavedTime } from "./saved-time.ts";
 
 const blogId = (JSON.parse(blogFileText) as { id: string }).id;
+/** The blog diagram with autosave off (`autosave_seconds: null`, DM-03.4): only Save saves. */
+const blogWithAutosaveOffText = blogFileText.replace(
+  '"autosave_seconds": 20',
+  '"autosave_seconds": null',
+);
 
 function bytesOf(text: string): ArrayBuffer {
   return new TextEncoder().encode(text).buffer as ArrayBuffer;
@@ -185,12 +190,17 @@ function browser(
     canWriteFiles?: boolean;
     storageBlocked?: boolean;
     persistence?: StoragePersistence;
-    /** Autosave (PG-17), off unless a test turns it on. */
+    /** Static mode's autosave (PG-17), off unless a test turns it on; server mode ignores it. */
     isAutosaveOn?: () => boolean;
     /** Server mode (SV-06.9): saved diagrams on this fake server instead of IndexedDB. */
     server?: ReturnType<typeof fakeDiagramServer>;
     /** How long after the last change autosave runs; 5 milliseconds unless a test sets it. */
     autosaveQuietMilliseconds?: number;
+    /**
+     * Server mode: how long one of the diagram's `autosave_seconds` lasts; 10 milliseconds (so 20
+     * seconds wait 200) unless a test sets it.
+     */
+    autosaveSecondMilliseconds?: number;
   } = {},
 ) {
   const databaseFactory = new IDBFactory();
@@ -226,6 +236,7 @@ function browser(
         // Short waits so the tests do not sleep for a second (the timing has its own tests).
         autosaveQuietMilliseconds: options.autosaveQuietMilliseconds ?? 5,
         autosaveLongestWaitMilliseconds: Math.max(200, options.autosaveQuietMilliseconds ?? 0),
+        autosaveSecondMilliseconds: options.autosaveSecondMilliseconds ?? 10,
         isServerStorage: server !== undefined,
       });
       return { session, storage, controller };
@@ -1075,7 +1086,7 @@ describe("DiagramStorageController", () => {
 
   test("SV-06.9 in server mode autosave saves with the opened revision, only with unsaved changes", async () => {
     const server = fakeDiagramServer(blogFileText);
-    const thisBrowser = browser({ isAutosaveOn: () => true, server });
+    const thisBrowser = browser({ server });
     const { controller } = await thisBrowser.openPage();
     await controller.openSaved(blogId);
     expect(controller.status).toBe("ready");
@@ -1126,9 +1137,9 @@ describe("DiagramStorageController", () => {
   });
 
   test("DM-03.1 in server mode Save sends no request without unsaved changes, then one PUT after an edit", async () => {
-    const server = fakeDiagramServer(blogFileText);
-    // Autosave is off: only Save can send anything.
-    const thisBrowser = browser({ isAutosaveOn: () => false, server });
+    // Autosave is off in the diagram: only Save can send anything.
+    const server = fakeDiagramServer(blogWithAutosaveOffText);
+    const thisBrowser = browser({ server });
     const { controller } = await thisBrowser.openPage();
     await controller.openSaved(blogId);
     const savedStatus = controller.saveStatus;
@@ -1151,7 +1162,8 @@ describe("DiagramStorageController", () => {
   });
 
   test("DM-03.2 in server mode the save status reads unsaved changes, saving..., then saved with the time", async () => {
-    const server = fakeDiagramServer(blogFileText);
+    // Autosave off, so only this Save runs.
+    const server = fakeDiagramServer(blogWithAutosaveOffText);
     const thisBrowser = browser({ server });
     const { controller } = await thisBrowser.openPage();
     await controller.openSaved(blogId);
@@ -1180,14 +1192,164 @@ describe("DiagramStorageController", () => {
     );
   });
 
+  test("DM-03.3 in server mode autosave saves a second after a burst of edits, and at least every 20 seconds while editing goes on", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    // Real lengths: a second's quiet wait and the diagram's 20 seconds, on a fake clock.
+    const thisBrowser = browser({
+      server,
+      autosaveQuietMilliseconds: 1000,
+      autosaveSecondMilliseconds: 1000,
+    });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+    expect(controller.autosaveSeconds).toBe(20);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      // A burst: five edits 200 milliseconds apart, then editing stops.
+      for (let edit = 1; edit <= 5; edit += 1) {
+        await controller.rename(`Blog ${edit}`);
+        controller.noteChange();
+        await vi.advanceTimersByTimeAsync(200);
+      }
+      await vi.advanceTimersByTimeAsync(700);
+      expect(server.saves).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(100);
+      await vi.waitFor(() => expect(server.saves).toHaveLength(1));
+      await vi.waitFor(() => expect(controller.hasUnsavedChanges).toBe(false));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(server.saves).toHaveLength(1);
+
+      // 60 seconds of steady editing, an edit every half second, never leave a quiet second.
+      for (let elapsed = 0; elapsed < 60_000; elapsed += 500) {
+        await controller.rename(`Blog at ${elapsed}`);
+        controller.noteChange();
+        await vi.advanceTimersByTimeAsync(500);
+      }
+      await vi.waitFor(() => expect(server.saves.length).toBeGreaterThanOrEqual(1 + 3));
+    } finally {
+      controller.stopAutosave();
+      vi.useRealTimers();
+    }
+  });
+
+  test("DM-03.4 a new diagram has autosave on at 20 seconds, stored in its settings", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({ server });
+    const { session, controller } = await thisBrowser.openPage();
+    await session.create("Shop", "postgresql");
+    expect(session.autosaveSeconds).toBe(20);
+    expect(controller.autosaveSeconds).toBe(20);
+    const document = JSON.parse(textOf(await session.serialize({ markSaved: false }))) as {
+      settings: { autosave_seconds: number | null };
+    };
+    expect(document.settings.autosave_seconds).toBe(20);
+  });
+
+  test("DM-03.4 with autosave off only Save saves, and the status says unsaved changes until then", async () => {
+    const server = fakeDiagramServer(blogWithAutosaveOffText);
+    const thisBrowser = browser({
+      server,
+      autosaveQuietMilliseconds: 1000,
+      autosaveSecondMilliseconds: 1000,
+    });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+    expect(controller.autosaveSeconds).toBeNull();
+    expect(controller.canAutosave).toBe(false);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      for (let elapsed = 0; elapsed < 30_000; elapsed += 500) {
+        await controller.rename(`Blog at ${elapsed}`);
+        controller.noteChange();
+        await vi.advanceTimersByTimeAsync(500);
+      }
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(server.saves).toEqual([]);
+      expect(controller.saveStatus.kind).toBe("unsaved");
+      expect(describeSaveStatus(controller.saveStatus, new Date())).toBe(
+        messages.saveStatus.unsaved,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(server.saves).toHaveLength(1);
+    expect(server.stored.text).toContain('"autosave_seconds": null');
+    expect(controller.saveStatus.kind).toBe("saved");
+  });
+
+  test("DM-05.6 Diagram settings changes the autosave interval and turns it off, taking effect at once", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({
+      server,
+      autosaveQuietMilliseconds: 1000,
+      autosaveSecondMilliseconds: 1000,
+    });
+    const { session, controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+    expect(controller.autosaveSeconds).toBe(20);
+    /** Edits every half second for the given time, never leaving a quiet second. */
+    async function editSteadily(milliseconds: number): Promise<void> {
+      for (let elapsed = 0; elapsed < milliseconds; elapsed += 500) {
+        await controller.rename(`Blog at ${elapsed}`);
+        controller.noteChange();
+        await vi.advanceTimersByTimeAsync(500);
+      }
+    }
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      // 20 to 1 minute: steady editing saves once a minute, not every 20 seconds.
+      await controller.updateSettings(controller.diagramName, controller.relationshipStyle, 60);
+      expect(controller.autosaveSeconds).toBe(60);
+      controller.noteChange();
+      await editSteadily(59_000);
+      expect(server.saves).toHaveLength(0);
+      await editSteadily(1000);
+      await vi.waitFor(() => expect(server.saves).toHaveLength(1));
+      expect(server.stored.text).toContain('"autosave_seconds": 60');
+
+      // Off: a waiting autosave is dropped, and nothing saves by itself any more.
+      await editSteadily(10_000);
+      await controller.updateSettings(controller.diagramName, controller.relationshipStyle, null);
+      expect(controller.autosaveSeconds).toBeNull();
+      controller.noteChange();
+      await editSteadily(10_000);
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(server.saves).toHaveLength(1);
+      expect(controller.saveStatus.kind).toBe("unsaved");
+
+      // On again at 20 seconds with unsaved changes: the save follows at once.
+      await controller.updateSettings(controller.diagramName, controller.relationshipStyle, 20);
+      await vi.advanceTimersByTimeAsync(1000);
+      await vi.waitFor(() => expect(server.saves).toHaveLength(2));
+    } finally {
+      controller.stopAutosave();
+      vi.useRealTimers();
+    }
+
+    // One Apply is one undo step: name, line notation and autosave come back together.
+    await controller.updateSettings("Team blog", "crows_foot", 300);
+    expect(controller.autosaveSeconds).toBe(300);
+    await session.undo();
+    expect(controller.diagramName).not.toBe("Team blog");
+    expect(controller.relationshipStyle).toBe("labels");
+    expect(session.autosaveSeconds).toBe(20);
+  });
+
+  test("DM-05.6 static mode keeps autosave out of Diagram settings", async () => {
+    const thisBrowser = browser();
+    const { controller, session } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await controller.updateSettings(controller.diagramName, controller.relationshipStyle, null);
+    expect(session.autosaveSeconds).toBe(20);
+    expect(session.history.canUndo).toBe(false);
+  });
+
   test("SV-06.9 in server mode hiding the tab with unsaved changes saves at once", async () => {
     const server = fakeDiagramServer(blogFileText);
     // The quiet wait is a minute, so only the hidden tab's save can send the request.
-    const thisBrowser = browser({
-      isAutosaveOn: () => true,
-      server,
-      autosaveQuietMilliseconds: 60_000,
-    });
+    const thisBrowser = browser({ server, autosaveQuietMilliseconds: 60_000 });
     const { controller } = await thisBrowser.openPage();
     await controller.openSaved(blogId);
 
@@ -1204,8 +1366,8 @@ describe("DiagramStorageController", () => {
   });
 
   test("SV-06.9 in server mode a hidden tab does not save while autosave is off", async () => {
-    const server = fakeDiagramServer(blogFileText);
-    const thisBrowser = browser({ isAutosaveOn: () => false, server });
+    const server = fakeDiagramServer(blogWithAutosaveOffText);
+    const thisBrowser = browser({ server });
     const { controller } = await thisBrowser.openPage();
     await controller.openSaved(blogId);
 
@@ -1218,7 +1380,7 @@ describe("DiagramStorageController", () => {
 
   test("SV-06.10 a revision conflict asks Reload or Save as a copy and pauses autosave", async () => {
     const server = fakeDiagramServer(blogFileText);
-    const thisBrowser = browser({ isAutosaveOn: () => true, server });
+    const thisBrowser = browser({ server });
     const { controller } = await thisBrowser.openPage();
     await controller.openSaved(blogId);
     server.saveElsewhere(blogFileText.replace('"name": "Blog"', '"name": "Other tab blog"'));
@@ -1255,7 +1417,7 @@ describe("DiagramStorageController", () => {
 
   test("SV-06.10 Reload opens the stored revision and drops this tab's changes", async () => {
     const server = fakeDiagramServer(blogFileText);
-    const thisBrowser = browser({ isAutosaveOn: () => true, server });
+    const thisBrowser = browser({ server });
     const { controller, session, storage } = await thisBrowser.openPage();
     await controller.openSaved(blogId);
     server.saveElsewhere(blogFileText.replace('"name": "Blog"', '"name": "Other tab blog"'));
@@ -1285,7 +1447,7 @@ describe("DiagramStorageController", () => {
 
   test("SV-06.10 Save as a copy creates a new diagram and leaves the stored one unchanged", async () => {
     const server = fakeDiagramServer(blogFileText);
-    const thisBrowser = browser({ isAutosaveOn: () => true, server });
+    const thisBrowser = browser({ server });
     const { controller, session, storage } = await thisBrowser.openPage();
     await controller.openSaved(blogId);
     const otherTabText = blogFileText.replace('"name": "Blog"', '"name": "Other tab blog"');
@@ -1322,7 +1484,7 @@ describe("DiagramStorageController", () => {
   test("SV-06.11 a failed save says not saved with the reason, keeps the changes and tries again", async () => {
     const server = fakeDiagramServer(blogFileText);
     // The longest wait is 200 milliseconds here (browser()); the app's 20 seconds has a timer test.
-    const thisBrowser = browser({ isAutosaveOn: () => true, server });
+    const thisBrowser = browser({ server });
     const { controller } = await thisBrowser.openPage();
     await controller.openSaved(blogId);
 
@@ -1364,8 +1526,8 @@ describe("DiagramStorageController", () => {
   });
 
   test("SV-06.11 Save after a failed save tries again and clears not saved", async () => {
-    const server = fakeDiagramServer(blogFileText);
-    const thisBrowser = browser({ isAutosaveOn: () => false, server });
+    const server = fakeDiagramServer(blogWithAutosaveOffText);
+    const thisBrowser = browser({ server });
     const { controller } = await thisBrowser.openPage();
     await controller.openSaved(blogId);
 

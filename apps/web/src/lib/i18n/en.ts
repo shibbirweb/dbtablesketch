@@ -212,6 +212,15 @@ export const messages = {
     sampleNotEditable:
       "The sample diagram's settings cannot be changed. Open your own diagram file.",
     renameFailed: "The diagram was not renamed",
+    autosave: "Autosave",
+    autosaveHint:
+      "Saves to the server about a second after you stop editing. The setting is saved with the diagram.",
+    autosaveIntervalLabel: "Save at least every",
+    autosaveIntervals: {
+      20: "20 seconds",
+      60: "1 minute",
+      300: "5 minutes",
+    } as Record<number, string>,
   },
   makeCopy: {
     copyName: (diagramName: string) => `Copy of ${diagramName}`,

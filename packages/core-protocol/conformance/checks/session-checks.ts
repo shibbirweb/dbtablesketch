@@ -73,6 +73,11 @@ export const sessionChecks: ConformanceCheck[] = [
         }),
         `default_column_type is ${JSON.stringify(document.settings.default_column_type)}`,
       );
+      // DM-03.4: autosave is on for a new diagram, at least every 20 seconds.
+      expect(
+        document.settings.autosave_seconds === 20,
+        `autosave_seconds is ${String(document.settings.autosave_seconds)}`,
+      );
       expect(
         document.schema.tables.length === 0 && document.schema.relationships.length === 0,
         "a new diagram is not empty",
@@ -202,6 +207,7 @@ export const sessionChecks: ConformanceCheck[] = [
           name: "Blog",
           dialect: "postgresql",
           relationship_style: "labels",
+          autosave_seconds: null,
           read_only: false,
           tables: 2,
           columns: 4,

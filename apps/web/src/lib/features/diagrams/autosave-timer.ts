@@ -1,5 +1,6 @@
 // Autosave timing (PG-17.1): a save about a second after editing stops, and at least every 20
-// seconds while editing goes on. One save runs at a time; changes during it start the timing again.
+// seconds while editing goes on (in server mode the diagram's `autosave_seconds`, DM-03.3). One
+// save runs at a time; changes during it start the timing again.
 
 type AutosaveTimerOptions = {
   /** Writes the diagram; the timer never runs two at once. */
@@ -13,7 +14,7 @@ type AutosaveTimerOptions = {
 export class AutosaveTimer {
   readonly #save: () => Promise<void>;
   readonly #quietMilliseconds: number;
-  readonly #longestWaitMilliseconds: number;
+  #longestWaitMilliseconds: number;
   #quietTimer: ReturnType<typeof setTimeout> | null = null;
   #longestWaitTimer: ReturnType<typeof setTimeout> | null = null;
   #isSaving = false;
@@ -34,6 +35,21 @@ export class AutosaveTimer {
     this.#quietTimer = setTimeout(() => void this.#fire(), this.#quietMilliseconds);
     if (this.#longestWaitTimer === null) {
       this.#longestWaitTimer = setTimeout(() => void this.#fire(), this.#longestWaitMilliseconds);
+    }
+  }
+
+  /**
+   * Changes the longest wait (DM-05.6: the diagram's autosave interval changed). A longest wait
+   * that runs starts again from now with the new length; the quiet wait is kept.
+   */
+  setLongestWaitMilliseconds(longestWaitMilliseconds: number): void {
+    if (longestWaitMilliseconds === this.#longestWaitMilliseconds) {
+      return;
+    }
+    this.#longestWaitMilliseconds = longestWaitMilliseconds;
+    if (this.#longestWaitTimer !== null) {
+      clearTimeout(this.#longestWaitTimer);
+      this.#longestWaitTimer = setTimeout(() => void this.#fire(), longestWaitMilliseconds);
     }
   }
 
