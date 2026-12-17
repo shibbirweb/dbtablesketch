@@ -195,7 +195,14 @@ export const sessionChecks: ConformanceCheck[] = [
   },
   {
     name: "diagram.summary gives the name, dialect, read-only state and object counts, and follows renames",
-    requires: ["open", "open:dbtablesketch", "diagram.summary", "apply", "op:diagram.update"],
+    requires: [
+      "open",
+      "open:dbtablesketch",
+      "diagram.summary",
+      "apply",
+      "op:diagram.update",
+      "op:settings.update",
+    ],
     covers: { requests: ["diagram.summary"], errors: ["no_document"] },
     async run(session) {
       await session.refuse("diagram.summary", {}, "no_document");
@@ -208,6 +215,7 @@ export const sessionChecks: ConformanceCheck[] = [
           dialect: "postgresql",
           relationship_style: "labels",
           autosave_seconds: null,
+          comments_collapsed: false,
           read_only: false,
           tables: 2,
           columns: 4,
@@ -224,6 +232,17 @@ export const sessionChecks: ConformanceCheck[] = [
       });
       const renamed = await session.call("diagram.summary", {});
       expect(renamed.name === "Journal", `the name after a rename is ${renamed.name}`);
+      // DM-05.5: the summary follows Table comments collapsed, so the editor opens with it.
+      await session.call("apply", {
+        label: "Diagram settings",
+        merge_key: null,
+        ops: [{ op: "settings.update", set: { comments_collapsed: true } }],
+      });
+      const collapsed = await session.call("diagram.summary", {});
+      expect(
+        collapsed.comments_collapsed,
+        `comments_collapsed after the update is ${String(collapsed.comments_collapsed)}`,
+      );
       await session.call("open", { bytes: encodeDocument(blogDiagramFromNewerVersion()) });
       expect(
         (await session.call("diagram.summary", {})).read_only,

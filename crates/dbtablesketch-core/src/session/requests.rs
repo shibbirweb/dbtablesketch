@@ -230,6 +230,7 @@ fn diagram_summary_request(
         "dialect": diagram.dialect,
         "relationship_style": diagram.settings.relationship_style,
         "autosave_seconds": diagram.settings.autosave_seconds,
+        "comments_collapsed": diagram.settings.comments_collapsed,
         "read_only": open.is_read_only,
         "tables": schema.tables.len(),
         "columns": column_count(diagram),

@@ -1,6 +1,7 @@
 // Diagram settings (DM-05): the design preview's dialog, and the real editor rendering the same
 // view in static mode, where Apply writes every field as one undo step that a Save keeps, and the
-// default table color and column type shape new tables and columns.
+// default table color and column type shape new tables and columns, and Table comments collapsed
+// hides comments for everyone who opens the diagram.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { openSample, sides } from "./canvas-behavior-pages";
@@ -8,6 +9,7 @@ import { tableNode } from "./canvas-diagrams";
 import {
   addColumnTo,
   addTableWithShortcut,
+  applyCommentsCollapsed,
   applySettings,
   applyWithEnter,
   chooseDefaultColumnType,
@@ -17,10 +19,14 @@ import {
   lastColumnType,
   openBlogIn,
   openDiagramSettings,
+  openSavedCommentedShop,
   pressHistoryKey,
   readShownSettings,
+  rememberedCommentsShown,
   savedTableColors,
+  showCommentsButton,
   tableColorNames,
+  usersComment,
   type ShownSettings,
 } from "./diagram-settings-steps";
 import { fileMenuButton, openSavedShopEditor, saveStatus } from "./saving-editor-pages";
@@ -290,3 +296,56 @@ for (const side of sides) {
     await expectInvalidParamsRefused(await openDiagramSettings(page));
   });
 }
+
+test("DM-05.5 comments collapsed hides comments at once and on every opening, whatever the remembered choice", async ({
+  page,
+}) => {
+  await openSavedCommentedShop(page, { areCommentsCollapsed: false });
+  // Autosave off (PG-17.2), so the diagram is saved only by Save.
+  await fileMenuButton(page).click();
+  await page.getByRole("menuitemcheckbox", { name: "Autosave" }).click();
+  await page.keyboard.press("Escape");
+
+  // The person shows comments: their remembered choice is on.
+  await showCommentsButton(page).click();
+  await expect(usersComment(page)).toBeVisible();
+  await expect(showCommentsButton(page)).toHaveAttribute("aria-pressed", "true");
+  expect(await rememberedCommentsShown(page)).toBe(true);
+
+  // Collapsed on: comments hide at once, and the remembered choice stays on.
+  await applyCommentsCollapsed(await openDiagramSettings(page), true);
+  await expect(usersComment(page)).toHaveCount(0);
+  await expect(showCommentsButton(page)).toHaveAttribute("aria-pressed", "false");
+  expect(await rememberedCommentsShown(page)).toBe(true);
+
+  // Saved and opened again: still hidden, although the remembered choice is on.
+  await saveStatus(page).click();
+  await expect(saveStatus(page)).toHaveText("saved now · in this browser");
+  await page.reload();
+  await expect(page.getByTestId("editor-title")).toHaveText("Online shop");
+  await expect(page.locator("[data-table-node]").first()).toBeVisible();
+  await expect(usersComment(page)).toHaveCount(0);
+  await expect(showCommentsButton(page)).toHaveAttribute("aria-pressed", "false");
+  expect(await rememberedCommentsShown(page)).toBe(true);
+});
+
+test("DM-05.5 collapsed off keeps the remembered choice", async ({ page }) => {
+  // The person's remembered choice is to show comments.
+  await page.addInitScript(() =>
+    localStorage.setItem("dbtablesketch.editor-layout", JSON.stringify({ areCommentsShown: true })),
+  );
+  await openSavedCommentedShop(page, { areCommentsCollapsed: true });
+  await expect(usersComment(page)).toHaveCount(0);
+  await expect(showCommentsButton(page)).toHaveAttribute("aria-pressed", "false");
+
+  // Collapsed off: the remembered choice is back at once.
+  await applyCommentsCollapsed(await openDiagramSettings(page), false);
+  await expect(usersComment(page)).toBeVisible();
+  await expect(showCommentsButton(page)).toHaveAttribute("aria-pressed", "true");
+
+  // Undo and redo follow at once too.
+  await pressHistoryKey(page, "ControlOrMeta+z");
+  await expect(usersComment(page)).toHaveCount(0);
+  await pressHistoryKey(page, "ControlOrMeta+Shift+z");
+  await expect(usersComment(page)).toBeVisible();
+});

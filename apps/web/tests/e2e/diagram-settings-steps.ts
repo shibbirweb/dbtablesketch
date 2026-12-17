@@ -3,7 +3,15 @@
 // every field the same way.
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { basePath } from "../../playwright.config";
+import {
+  browserDatabaseName,
+  browserDatabaseVersion,
+  storeNames,
+} from "../../src/lib/storage/browser-database.ts";
+import { card } from "./canvas-behavior-pages";
 import { openDiagramFile, tableNode } from "./canvas-diagrams";
+import { readFixture } from "./design-parity-pages";
 import { blogFileText, downloadWithSaveAs } from "./diagram-files";
 
 export const tableColorNames = [
@@ -252,4 +260,115 @@ export async function expectInvalidParamsRefused(dialog: Locator): Promise<void>
   await expect(dialog.locator("[data-type-problem]")).toHaveCount(0);
   await expect(params).not.toHaveAttribute("aria-invalid", "true");
   await expect(apply).toBeEnabled();
+}
+
+/** The id the online shop sample is saved under in the comments tests (DM-05.5). */
+export const savedCommentedShopId = "saved-commented-shop";
+
+/**
+ * Saves the online shop sample (its tables have comments) in the browser, with Table comments
+ * collapsed as given, and opens it in the real editor at 100% near the canvas's top left, so the
+ * `users` table and its comment are in view.
+ */
+export async function openSavedCommentedShop(
+  page: Page,
+  { areCommentsCollapsed }: { areCommentsCollapsed: boolean },
+): Promise<void> {
+  const { diagram, text } = readFixture("online-shop");
+  const document = JSON.parse(text) as { settings: Record<string, unknown> };
+  const documentText = `${JSON.stringify(
+    {
+      ...document,
+      id: savedCommentedShopId,
+      settings: { ...document.settings, comments_collapsed: areCommentsCollapsed },
+    },
+    null,
+    2,
+  )}\n`;
+  const positions = Object.values(diagram.layout.tables);
+  const view = {
+    x: 48 - Math.min(...positions.map((position) => position.x)),
+    y: 72 - Math.min(...positions.map((position) => position.y)),
+    zoom: 1,
+  };
+  await page.addInitScript(
+    ({ key, savedView }) => localStorage.setItem(key, JSON.stringify(savedView)),
+    { key: `dbtablesketch.viewport.${savedCommentedShopId}`, savedView: view },
+  );
+  await page.goto(`${basePath}/`);
+  // The list has opened the browser database once it shows what is saved.
+  await expect(
+    page
+      .getByText("No diagrams in this browser yet")
+      .or(page.getByRole("list", { name: "Your diagrams" })),
+  ).toBeVisible();
+  await page.evaluate(
+    async ({ databaseName, databaseVersion, names, summary, documentText }) => {
+      const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(databaseName, databaseVersion);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const transaction = database.transaction(
+        [names.diagramSummaries, names.diagramDocuments],
+        "readwrite",
+      );
+      transaction.objectStore(names.diagramSummaries).put(summary);
+      transaction
+        .objectStore(names.diagramDocuments)
+        .put(new TextEncoder().encode(documentText).buffer, summary.id);
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+      database.close();
+    },
+    {
+      databaseName: browserDatabaseName,
+      databaseVersion: browserDatabaseVersion,
+      names: storeNames,
+      summary: {
+        id: savedCommentedShopId,
+        name: "Online shop",
+        dialect: diagram.dialect,
+        tableCount: diagram.schema.tables.length,
+        savedAt: new Date(Date.now() - 2 * 60_000).toISOString(),
+      },
+      documentText,
+    },
+  );
+  await page.goto(`${basePath}/d/${savedCommentedShopId}`);
+  await expect(page.getByTestId("editor-title")).toHaveText("Online shop");
+  await expect(card(page, "users")).toBeVisible();
+}
+
+/** The canvas's Show comments button (CO-12.3). */
+export function showCommentsButton(page: Page): Locator {
+  return page.getByRole("button", { name: /^Show comments/ });
+}
+
+/** The `users` table's comment on the canvas, shown only while comments show (CO-12.3). */
+export function usersComment(page: Page): Locator {
+  return card(page, "users").locator("[data-table-comment]");
+}
+
+/** Whether the person's remembered Show comments choice (the editor layout) is on. */
+export async function rememberedCommentsShown(page: Page): Promise<boolean | undefined> {
+  return page.evaluate(() => {
+    const layout = JSON.parse(localStorage.getItem("dbtablesketch.editor-layout") ?? "{}") as {
+      areCommentsShown?: boolean;
+    };
+    return layout.areCommentsShown;
+  });
+}
+
+/** Turns Table comments collapsed on or off in the open dialog and applies it with Enter. */
+export async function applyCommentsCollapsed(
+  dialog: Locator,
+  areCommentsCollapsed: boolean,
+): Promise<void> {
+  await dialog
+    .getByRole("switch", { name: "Table comments collapsed" })
+    .setChecked(areCommentsCollapsed);
+  await applyWithEnter(dialog);
 }

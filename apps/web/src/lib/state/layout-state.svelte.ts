@@ -78,6 +78,11 @@ export class LayoutState {
   isLinkDetailsShown = $state(false);
   /** Whether table and column comments show on the canvas under their header and rows (CO-12.3). */
   areCommentsShown = $state(false);
+  /**
+   * The person's own Show comments choice, the one remembered in this browser. A diagram with
+   * Table comments collapsed hides comments without changing it (DM-05.5).
+   */
+  #rememberedCommentsShown = false;
   /** Whether every column in the Tables list shows its comment field (CO-12). */
   areCommentFieldsShown = $state(false);
   /** Whether the relationship popup shows every option or only the kind (RL-03). */
@@ -135,7 +140,8 @@ export class LayoutState {
     this.isRightPanelOpen = isScreenAtLeast(1024) && (rememberedLayout.isRightPanelOpen ?? true);
     this.isMinimapOpen = rememberedLayout.isMinimapOpen ?? isScreenAtLeast(768);
     this.isLinkDetailsShown = rememberedLayout.isLinkDetailsShown ?? false;
-    this.areCommentsShown = rememberedLayout.areCommentsShown ?? false;
+    this.#rememberedCommentsShown = rememberedLayout.areCommentsShown ?? false;
+    this.areCommentsShown = this.#rememberedCommentsShown;
     this.areCommentFieldsShown = rememberedLayout.areCommentFieldsShown ?? false;
     this.isRelationshipPopupExpanded = rememberedLayout.isRelationshipPopupExpanded ?? false;
     this.isNoteToolbarShown = rememberedLayout.isNoteToolbarShown ?? false;
@@ -204,8 +210,7 @@ export class LayoutState {
   }
 
   toggleComments() {
-    this.areCommentsShown = !this.areCommentsShown;
-    this.rememberLayout();
+    this.setCommentsShown(!this.areCommentsShown);
   }
 
   toggleLinkDetails() {
@@ -250,10 +255,22 @@ export class LayoutState {
     this.rememberLayout();
   }
 
-  /** Shows or hides every comment on the canvas (CO-12.3); remembered per user. */
+  /**
+   * Shows or hides every comment on the canvas (CO-12.3); remembered per user. A person's own
+   * toggle is their remembered choice, even on a diagram with comments collapsed.
+   */
   setCommentsShown(isShown: boolean) {
     this.areCommentsShown = isShown;
+    this.#rememberedCommentsShown = isShown;
     this.rememberLayout();
+  }
+
+  /**
+   * Shows comments as the open diagram says (DM-05.5): hidden when it has Table comments
+   * collapsed, otherwise the remembered choice. Not remembered.
+   */
+  showCommentsAsDiagramSays(areCommentsCollapsed: boolean) {
+    this.areCommentsShown = areCommentsCollapsed ? false : this.#rememberedCommentsShown;
   }
 
   setGridStyle(gridStyle: GridStyle) {
@@ -306,7 +323,7 @@ export class LayoutState {
       isRightPanelOpen: this.isRightPanelOpen,
       isMinimapOpen: this.isMinimapOpen,
       isLinkDetailsShown: this.isLinkDetailsShown,
-      areCommentsShown: this.areCommentsShown,
+      areCommentsShown: this.#rememberedCommentsShown,
       areCommentFieldsShown: this.areCommentFieldsShown,
       isRelationshipPopupExpanded: this.isRelationshipPopupExpanded,
       isNoteToolbarShown: this.isNoteToolbarShown,

@@ -1,14 +1,22 @@
 // Diagram settings on the server build (DM-05): the same dialog as the static build plus autosave
-// (DM-05.6); Apply is one undo step, and a save keeps every field through a reload.
+// (DM-05.6); Apply is one undo step, a save keeps every field through a reload, and a rename keeps
+// the diagram's URL (DM-05.7).
 import {
   applySettings,
+  applyWithEnter,
   openDiagramSettings,
   pressHistoryKey,
   readShownSettings,
   type ShownSettings,
 } from "../e2e/diagram-settings-steps";
 
-import { isOnlineShopSave, openOnlineShopFromServer, storedDocument } from "./diagram-steps";
+import {
+  isOnlineShopSave,
+  onlineShopId,
+  openOnlineShopFromServer,
+  pageInAnotherBrowser,
+  storedDocument,
+} from "./diagram-steps";
 import { expect, test } from "./server-fixture";
 
 /** The online shop as the server holds it, as the dialog shows it. */
@@ -76,4 +84,33 @@ test("DM-05.2 Apply on the server is one undo step and holds after a save and a 
   await page.reload();
   await expect(title).toHaveText("Shop orders");
   expect(await readShownSettings(await openDiagramSettings(page))).toEqual(changedSettings);
+});
+
+test("DM-05.7 a rename keeps the diagram's URL, so a link copied before still opens it", async ({
+  page,
+  browser,
+  server,
+}) => {
+  await openOnlineShopFromServer(page);
+  const keptUrl = page.url();
+  expect(new URL(keptUrl).pathname).toBe(`/d/${onlineShopId}`);
+
+  // Rename in Diagram settings, then save.
+  const dialog = await openDiagramSettings(page);
+  await dialog.getByRole("textbox", { name: "Name" }).fill("Corner market");
+  await applyWithEnter(dialog);
+  await expect(page.getByTestId("editor-title")).toHaveText("Corner market");
+  const saveAnswer = page.waitForResponse(isOnlineShopSave);
+  await page.keyboard.press("ControlOrMeta+s");
+  expect((await saveAnswer).status()).toBe(200);
+  await expect(page.getByTestId("saved-state")).toHaveText(/^saved now/);
+  expect((await storedDocument(page)).document.name).toBe("Corner market");
+
+  // The URL is the same, and the link copied before the rename opens the renamed diagram.
+  expect(page.url()).toBe(keptUrl);
+  const otherPage = await pageInAnotherBrowser(browser, server.origin);
+  await otherPage.goto(keptUrl);
+  await expect(otherPage.getByTestId("editor-title")).toHaveText("Corner market");
+  expect(otherPage.url()).toBe(keptUrl);
+  await otherPage.context().close();
 });
