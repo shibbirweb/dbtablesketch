@@ -77,3 +77,5 @@ are welcome in its Discussions.
 ## Back to the introduction
 
 Read the [introduction](./index.md) for what DBTableSketch is and how it runs.
+
+<InstallWithAi />

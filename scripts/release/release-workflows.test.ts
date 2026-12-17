@@ -104,6 +104,7 @@ describe("release workflows", () => {
           packages: "write",
           "id-token": "write",
           attestations: "write",
+          actions: "write",
         },
         passed: { contents: "read" },
       },
@@ -118,6 +119,7 @@ describe("release workflows", () => {
           packages: "write",
           "id-token": "write",
           attestations: "write",
+          actions: "write",
         },
         passed: { contents: "read" },
       },
@@ -133,6 +135,7 @@ describe("release workflows", () => {
         },
         publish: { contents: "write", "id-token": "write", attestations: "write" },
         verify: { contents: "read", attestations: "read" },
+        site: { actions: "write" },
         passed: { contents: "read" },
       },
     };
@@ -311,6 +314,7 @@ describe("release workflows", () => {
         packages: "write",
         "id-token": "write",
         attestations: "write",
+        actions: "write",
       });
       expect(workflow.jobs.docker, name).toBeUndefined();
       expect(workflow.jobs.publish?.outputs, name).toEqual({
@@ -627,6 +631,44 @@ describe("the release build", () => {
       "docker",
       "publish",
       "verify",
+      "site",
     ]);
+  });
+
+  test("WS-07.6 a published release starts website.yml on develop once its assets are verified", () => {
+    const site = releaseWorkflow.jobs.site;
+    expect(site?.needs).toEqual(["changes", "verify"]);
+    expect(site?.["runs-on"]).toBe("ubuntu-latest");
+    expect(site?.permissions).toEqual({ actions: "write" });
+    const rebuild = stepNamed(
+      releaseWorkflow,
+      "site",
+      "Rebuild the site so /download/ shows this release",
+    );
+    expect(rebuild.run).toBe(
+      'gh workflow run website.yml --ref develop --repo "$GITHUB_REPOSITORY"',
+    );
+    expect(rebuild.env?.GH_TOKEN).toBe("${{ github.token }}");
+    // A dry run published nothing, so it never starts a deploy.
+    expect(rebuild.if).toBe("needs.changes.outputs.is_dry_run != 'true'");
+    const otherSteps = stepsOf(releaseWorkflow, "site").filter((step) => step !== rebuild);
+    for (const step of otherSteps) {
+      expect(step.if).toBe("needs.changes.outputs.is_dry_run == 'true'");
+      expect(step.run ?? "").not.toContain("gh ");
+    }
+    expect(releaseWorkflow.jobs.passed?.needs).toContain("site");
+    // website.yml takes a run by hand and deploys a run on develop that is not a pull request.
+    const websiteWorkflowPath = join(
+      import.meta.dir,
+      "..",
+      "..",
+      ".github",
+      "workflows",
+      "website.yml",
+    );
+    const websiteWorkflow = Bun.YAML.parse(readFileSync(websiteWorkflowPath, "utf8")) as Workflow;
+    expect(Object.keys(websiteWorkflow.on)).toContain("workflow_dispatch");
+    const deploy = websiteWorkflow.jobs.changes?.steps?.find((step) => step.id === "deploy");
+    expect(deploy?.run).toContain('[ "$GIT_REF" = "refs/heads/develop" ]');
   });
 });

@@ -1,4 +1,4 @@
-import { MousePointer2Icon } from "lucide-react";
+import { MousePointer2Icon, ServerIcon } from "lucide-react";
 
 import { repositoryUrl } from "@/lib/community-links";
 import {
@@ -7,15 +7,17 @@ import {
   namesInSentence,
   sqlImportDatabases,
 } from "@/lib/landing/product-facts";
-import { appUrl } from "@/lib/layout.shared";
+import type { ShownRelease } from "@/lib/download/shown-release";
+import { appUrl, downloadPageUrl } from "@/lib/layout.shared";
 
 import { ErDiagramIllustration } from "./er-diagram-illustration";
 
 /**
  * The landing page's first screen: what DBTableSketch does today, beside a schema on its grid.
- * Open the app is its only button; Self-host comes with the Docker image in Phase 1b (D7).
+ * Open the app is its only button until a release has a Docker image; with the shown release
+ * (WS-07.2, which always has one) a Self-host button beside it opens `/download/` (WS-07.9).
  */
-export function HeroSection() {
+export function HeroSection({ shownRelease }: { shownRelease: ShownRelease | null }) {
   return (
     <section id="hero" className="relative overflow-hidden border-b">
       <div
@@ -42,13 +44,24 @@ export function HeroSection() {
             diagrams are saved in this browser or in files on your device, and it all runs in your
             browser.
           </p>
-          <a
-            href={appUrl}
-            className="inline-flex items-center gap-2 rounded-md bg-blueprint px-5 py-2.5 text-sm font-medium text-fd-background shadow-sm transition-opacity hover:opacity-90"
-          >
-            <MousePointer2Icon aria-hidden="true" className="size-4" />
-            Open the app
-          </a>
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href={appUrl}
+              className="inline-flex items-center gap-2 rounded-md bg-blueprint px-5 py-2.5 text-sm font-medium text-fd-background shadow-sm transition-opacity hover:opacity-90"
+            >
+              <MousePointer2Icon aria-hidden="true" className="size-4" />
+              Open the app
+            </a>
+            {shownRelease !== null && (
+              <a
+                href={downloadPageUrl}
+                className="inline-flex items-center gap-2 rounded-md border bg-fd-card px-5 py-2.5 text-sm font-medium text-fd-foreground shadow-sm transition-colors hover:bg-fd-accent"
+              >
+                <ServerIcon aria-hidden="true" className="size-4" />
+                Self-host
+              </a>
+            )}
+          </div>
           <p className="font-mono text-xs text-fd-muted-foreground">
             runs in your browser · AGPL-3.0
           </p>

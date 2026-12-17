@@ -8,6 +8,7 @@ import { parseChangelog } from "../../lib/changelog/parse-changelog";
 import { docsPageOrder, sidebarLinkOrder } from "../../lib/docs/docs-page-order";
 import { basePath } from "../../playwright.config";
 import { createDiagramInApp, expectAppAtDeepLinkDiagram, expectPathname } from "./app-deep-links";
+import { crawlSite, expectEveryDocsPageVisited, siteStartPaths } from "./site-crawl";
 
 const repositoryFolder = join(import.meta.dirname, "..", "..", "..");
 const wikiFolder = join(repositoryFolder, "docs", "wiki");
@@ -210,51 +211,7 @@ test.describe("Pages site", () => {
     page,
     request,
   }) => {
-    const visited = new Set<string>();
-    const queue = [
-      `${basePath}/`,
-      ...docsPageOrder(wikiFolder).map((docsPath) => `${basePath}${docsPath}`),
-      `${basePath}/changelog/`,
-      `${basePath}/llms.txt`,
-      `${basePath}/llms-full.txt`,
-    ];
-    while (queue.length > 0) {
-      const path = queue.shift() ?? "";
-      if (visited.has(path)) {
-        continue;
-      }
-      visited.add(path);
-      const response = await request.get(path);
-      expect(response.status(), `${path} answered ${response.status()}`).toBe(200);
-      if (path.startsWith(`${basePath}/app/`)) {
-        continue;
-      }
-      if (path.endsWith(".txt")) {
-        const markdownLinks = [...(await response.text()).matchAll(/\]\((\/[^)\s]+)\)/g)];
-        for (const markdownLink of markdownLinks) {
-          // The targets are absolute paths; drop any # part.
-          const linkedPath = (markdownLink[1] ?? "").split("#")[0] ?? "";
-          if (linkedPath.startsWith(`${basePath}/`)) {
-            queue.push(linkedPath);
-          }
-        }
-        continue;
-      }
-      await page.goto(path);
-      await expect(
-        page.getByRole("heading", { level: 1 }).first(),
-        `${path} has no h1`,
-      ).toBeVisible();
-      const hrefs = await page
-        .locator("a[href]")
-        .evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
-      for (const href of hrefs) {
-        const url = new URL(href);
-        if (url.origin === new URL(page.url()).origin && url.pathname.startsWith(`${basePath}/`)) {
-          queue.push(url.pathname);
-        }
-      }
-    }
+    const visited = await crawlSite(page, request, { startPaths: siteStartPaths(), hasApp: true });
     expect([...visited]).toEqual(
       expect.arrayContaining([
         `${basePath}/`,
@@ -266,8 +223,12 @@ test.describe("Pages site", () => {
         `${basePath}/llms-full.txt`,
       ]),
     );
-    for (const docsPath of docsPageOrder(wikiFolder)) {
-      expect(visited.has(`${basePath}${docsPath}`), `${docsPath} was not visited`).toBe(true);
+    expectEveryDocsPageVisited(visited);
+    // WS-07.8: once a release is shown, the landing page's Self-host link brings /download/ in.
+    await page.goto(`${basePath}/`);
+    const selfHostLinks = page.locator("section#hero").getByRole("link", { name: "Self-host" });
+    if ((await selfHostLinks.count()) > 0) {
+      expect(visited.has(`${basePath}/download/`), "/download/ was not visited").toBe(true);
     }
   });
 

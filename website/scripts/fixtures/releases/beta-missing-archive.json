@@ -1,0 +1,53 @@
+{
+  "releases": [
+    {
+      "tag_name": "v0.1.0-beta.1",
+      "draft": false,
+      "prerelease": true,
+      "published_at": "2026-12-20T10:00:00Z",
+      "html_url": "https://github.com/shibbirweb/dbtablesketch/releases/tag/v0.1.0-beta.1",
+      "assets": [
+        {
+          "name": "dbtablesketch-0.1.0-beta.1-x86_64-unknown-linux-musl.tar.gz",
+          "size": 9437184,
+          "browser_download_url": "https://github.com/shibbirweb/dbtablesketch/releases/download/v0.1.0-beta.1/dbtablesketch-0.1.0-beta.1-x86_64-unknown-linux-musl.tar.gz",
+          "digest": "sha256:648b6c7911f4b783457d3130cecde88ac339ac996d684d14469d40436e473bfa"
+        },
+        {
+          "name": "dbtablesketch-0.1.0-beta.1-aarch64-unknown-linux-musl.tar.gz",
+          "size": 8912896,
+          "browser_download_url": "https://github.com/shibbirweb/dbtablesketch/releases/download/v0.1.0-beta.1/dbtablesketch-0.1.0-beta.1-aarch64-unknown-linux-musl.tar.gz",
+          "digest": "sha256:27f31066cd7bbfe694fbf7695a69a1b65b7964533506c6b2a55be770fd0c3b8c"
+        },
+        {
+          "name": "dbtablesketch-0.1.0-beta.1-x86_64-apple-darwin.tar.gz",
+          "size": 10223616,
+          "browser_download_url": "https://github.com/shibbirweb/dbtablesketch/releases/download/v0.1.0-beta.1/dbtablesketch-0.1.0-beta.1-x86_64-apple-darwin.tar.gz",
+          "digest": "sha256:6375e4aae1104fff951ac5be06e2dfeed86d59c9368ab403e180806e496279ce"
+        },
+        {
+          "name": "dbtablesketch-0.1.0-beta.1-aarch64-apple-darwin.tar.gz",
+          "size": 9699328,
+          "browser_download_url": "https://github.com/shibbirweb/dbtablesketch/releases/download/v0.1.0-beta.1/dbtablesketch-0.1.0-beta.1-aarch64-apple-darwin.tar.gz",
+          "digest": "sha256:bacafb0982172691f5ba0559994c86dbe3ba287b94578311490362b8a3b921e3"
+        },
+        {
+          "name": "release-manifest.json",
+          "size": 1636,
+          "browser_download_url": "https://github.com/shibbirweb/dbtablesketch/releases/download/v0.1.0-beta.1/release-manifest.json",
+          "digest": "sha256:f057f399953a6b57dfc5468f39f321705013956dce254fc9447a178e56d9a702"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size": 702,
+          "browser_download_url": "https://github.com/shibbirweb/dbtablesketch/releases/download/v0.1.0-beta.1/SHA256SUMS",
+          "digest": "sha256:390ae842dba0c7c6a17691765d0aee54f956e35dbc671db1046464d126a2c7d1"
+        }
+      ]
+    }
+  ],
+  "assetTexts": {
+    "https://github.com/shibbirweb/dbtablesketch/releases/download/v0.1.0-beta.1/release-manifest.json": "{\n  \"version\": \"0.1.0-beta.1\",\n  \"channel\": \"beta\",\n  \"release_date\": \"2026-12-20\",\n  \"docker_image\": \"ghcr.io/shibbirweb/dbtablesketch:beta\",\n  \"archives\": [\n    {\n      \"target\": \"x86_64-unknown-linux-musl\",\n      \"os\": \"linux\",\n      \"architecture\": \"x86_64\",\n      \"file_name\": \"dbtablesketch-0.1.0-beta.1-x86_64-unknown-linux-musl.tar.gz\",\n      \"size\": 9437184,\n      \"sha256\": \"648b6c7911f4b783457d3130cecde88ac339ac996d684d14469d40436e473bfa\"\n    },\n    {\n      \"target\": \"aarch64-unknown-linux-musl\",\n      \"os\": \"linux\",\n      \"architecture\": \"aarch64\",\n      \"file_name\": \"dbtablesketch-0.1.0-beta.1-aarch64-unknown-linux-musl.tar.gz\",\n      \"size\": 8912896,\n      \"sha256\": \"27f31066cd7bbfe694fbf7695a69a1b65b7964533506c6b2a55be770fd0c3b8c\"\n    },\n    {\n      \"target\": \"x86_64-apple-darwin\",\n      \"os\": \"macos\",\n      \"architecture\": \"x86_64\",\n      \"file_name\": \"dbtablesketch-0.1.0-beta.1-x86_64-apple-darwin.tar.gz\",\n      \"size\": 10223616,\n      \"sha256\": \"6375e4aae1104fff951ac5be06e2dfeed86d59c9368ab403e180806e496279ce\"\n    },\n    {\n      \"target\": \"aarch64-apple-darwin\",\n      \"os\": \"macos\",\n      \"architecture\": \"aarch64\",\n      \"file_name\": \"dbtablesketch-0.1.0-beta.1-aarch64-apple-darwin.tar.gz\",\n      \"size\": 9699328,\n      \"sha256\": \"bacafb0982172691f5ba0559994c86dbe3ba287b94578311490362b8a3b921e3\"\n    },\n    {\n      \"target\": \"x86_64-pc-windows-msvc\",\n      \"os\": \"windows\",\n      \"architecture\": \"x86_64\",\n      \"file_name\": \"dbtablesketch-0.1.0-beta.1-x86_64-pc-windows-msvc.zip\",\n      \"size\": 11010048,\n      \"sha256\": \"8fd502da6fe2f986230aa1d86de163c72a21db2f37992f6d7cc26e5c652c4524\"\n    }\n  ]\n}\n",
+    "https://github.com/shibbirweb/dbtablesketch/releases/download/v0.1.0-beta.1/SHA256SUMS": "bacafb0982172691f5ba0559994c86dbe3ba287b94578311490362b8a3b921e3  dbtablesketch-0.1.0-beta.1-aarch64-apple-darwin.tar.gz\n27f31066cd7bbfe694fbf7695a69a1b65b7964533506c6b2a55be770fd0c3b8c  dbtablesketch-0.1.0-beta.1-aarch64-unknown-linux-musl.tar.gz\n6375e4aae1104fff951ac5be06e2dfeed86d59c9368ab403e180806e496279ce  dbtablesketch-0.1.0-beta.1-x86_64-apple-darwin.tar.gz\n8fd502da6fe2f986230aa1d86de163c72a21db2f37992f6d7cc26e5c652c4524  dbtablesketch-0.1.0-beta.1-x86_64-pc-windows-msvc.zip\n648b6c7911f4b783457d3130cecde88ac339ac996d684d14469d40436e473bfa  dbtablesketch-0.1.0-beta.1-x86_64-unknown-linux-musl.tar.gz\nf057f399953a6b57dfc5468f39f321705013956dce254fc9447a178e56d9a702  release-manifest.json\n"
+  }
+}

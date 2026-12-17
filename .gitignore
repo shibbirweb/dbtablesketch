@@ -10,8 +10,10 @@ build/
 website/content/
 website/.next/
 website/out/
+website/out-*/
 website/.source/
 website/next-env.d.ts
+website/lib/download/shown-release.generated.json
 coverage/
 playwright-report/
 test-results/

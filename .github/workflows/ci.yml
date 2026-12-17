@@ -193,6 +193,10 @@ jobs:
       - if: needs.changes.outputs.js == 'true'
         name: Prettier, ESLint and TypeScript
         run: bun run check
+        env:
+          # The website's type check reads the shown release (WS-07.1); with the token the
+          # Releases API never answers with the unauthenticated rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
       - if: needs.changes.outputs.js == 'true'
         name: Script tests
         run: bun run test

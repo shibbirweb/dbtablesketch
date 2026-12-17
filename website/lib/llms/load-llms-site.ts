@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import { basePath } from "@/lib/base-path";
 import { docsPageOrder } from "@/lib/docs/docs-page-order";
+import { installWithAiPrompt } from "@/lib/download/install-with-ai";
+import { loadShownRelease } from "@/lib/download/load-shown-release";
 import { source } from "@/lib/source";
 
 import type { LlmsSite } from "./llms-text";
@@ -33,5 +35,14 @@ export function loadLlmsSite(): LlmsSite {
       markdown: readFileSync(join(contentFolder, docsPage.path), "utf8"),
     };
   });
-  return { basePath, pages };
+  const shownRelease = loadShownRelease();
+  return {
+    basePath,
+    pages,
+    installWithAiPrompt: shownRelease === null ? null : installWithAiPrompt(shownRelease),
+    shownRelease:
+      shownRelease === null
+        ? null
+        : { version: shownRelease.version, channel: shownRelease.channel },
+  };
 }
