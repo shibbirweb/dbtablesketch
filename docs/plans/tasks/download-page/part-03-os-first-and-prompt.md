@@ -35,7 +35,7 @@ Files: `website/lib/download/download-commands.ts` (or a new `visitor-os.ts`) an
    - Unit: `install-with-ai.test.ts` (every command in the prompt comes from `download-commands.ts` for the fixture release; no em-dash).
 
 ## Steps
-## Steps
+
 
 1. `git pull` on `feat/download-page`; `bun install` if `bun.lock` changed.
 2. Follow the Code section; in `website/`: `bun test ./scripts ./lib`, `bun run typecheck`; at the root `bun run check`. Never run Playwright locally.
