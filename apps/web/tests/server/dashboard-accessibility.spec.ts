@@ -127,7 +127,7 @@ test("DM-11.5 Tab reaches each card's link, star and menu button in order with f
   const secondCard = cardsInOrder(page).nth(1);
 
   // The sort control is the last control before the grid.
-  await page.getByRole("button", { name: "Sort diagrams" }).focus();
+  await page.getByRole("button", { name: /^Sort: / }).focus();
 
   await page.keyboard.press("Tab");
   await expectFocusedWithRing(firstCard.getByRole("link"));
@@ -221,7 +221,7 @@ test("DM-11.5 axe finds no violations on the dashboard's menus and dialogs", asy
   await expect(cardsInOrder(page)).toHaveCount(2);
   const card = cardOf(page, ordersId);
   await inBothThemes(page, async () => {
-    await page.getByRole("button", { name: "Sort diagrams" }).click();
+    await page.getByRole("button", { name: /^Sort: / }).click();
     await expectNoAxeViolations(page, "the sort menu", { isMenuOpen: true });
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);

@@ -86,54 +86,58 @@
   onkeydown={openMenuByKey}
 >
   <!-- The focus ring is an outline drawn inside the link, so the card's rounded clip never hides
-       it and the thumbnail never covers it. -->
+       it and the thumbnail never covers it. Screen readers read the link's one sentence, which
+       starts with the visible name; the card's own texts are hidden from them, so they never read
+       the dialect and table count twice. -->
   <a
     href={resolve("/d/[id]", { id: diagram.id })}
     class="flex flex-1 flex-col rounded-lg focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid"
-    aria-label={linkName}
     data-diagram-link
   >
-    <DiagramThumbnail
-      diagramId={diagram.id}
-      thumbnailRevision={diagram.thumbnailRevision}
-      dialect={diagram.dialect}
-      tableCount={diagram.tableCount}
-    />
-    <div class="flex min-w-0 flex-1 flex-col gap-1 p-4">
-      <CutText
-        tag="h3"
-        text={diagram.name}
-        class="truncate font-medium group-hover:text-blueprint"
-        data-diagram-name
+    <span class="sr-only">{linkName}</span>
+    <div class="flex flex-1 flex-col" aria-hidden="true">
+      <DiagramThumbnail
+        diagramId={diagram.id}
+        thumbnailRevision={diagram.thumbnailRevision}
+        dialect={diagram.dialect}
+        tableCount={diagram.tableCount}
       />
-      {#if diagram.description !== ""}
+      <div class="flex min-w-0 flex-1 flex-col gap-1 p-4">
         <CutText
-          text={diagram.description}
-          class="line-clamp-2 text-sm break-words text-muted-foreground"
-          data-diagram-description
+          tag="h3"
+          text={diagram.name}
+          class="truncate font-medium group-hover:text-blueprint"
+          data-diagram-name
         />
-      {/if}
-      <p class="mt-1 font-mono text-xs text-muted-foreground">
-        <span data-diagram-dialect>{messages.dialectNames[diagram.dialect]}</span> ·
-        <span data-diagram-table-count>{messages.dashboard.tableCount(diagram.tableCount)}</span>
-      </p>
-      <p class="font-mono text-xs text-muted-foreground">
-        <time
-          datetime={diagram.editedAt}
-          title={describeExactTime(diagram.editedAt)}
-          data-diagram-edited
-        >
-          {messages.dashboard.edited(describeDashboardTime(diagram.editedAt, now))}
-        </time>
-        ·
-        <time
-          datetime={diagram.createdAt}
-          title={describeExactTime(diagram.createdAt)}
-          data-diagram-created
-        >
-          {messages.dashboard.created(describeDashboardTime(diagram.createdAt, now))}
-        </time>
-      </p>
+        {#if diagram.description !== ""}
+          <CutText
+            text={diagram.description}
+            class="line-clamp-2 text-sm break-words text-muted-foreground"
+            data-diagram-description
+          />
+        {/if}
+        <p class="mt-1 font-mono text-xs text-muted-foreground">
+          <span data-diagram-dialect>{messages.dialectNames[diagram.dialect]}</span> ·
+          <span data-diagram-table-count>{messages.dashboard.tableCount(diagram.tableCount)}</span>
+        </p>
+        <p class="font-mono text-xs text-muted-foreground">
+          <time
+            datetime={diagram.editedAt}
+            title={describeExactTime(diagram.editedAt)}
+            data-diagram-edited
+          >
+            {messages.dashboard.edited(describeDashboardTime(diagram.editedAt, now))}
+          </time>
+          ·
+          <time
+            datetime={diagram.createdAt}
+            title={describeExactTime(diagram.createdAt)}
+            data-diagram-created
+          >
+            {messages.dashboard.created(describeDashboardTime(diagram.createdAt, now))}
+          </time>
+        </p>
+      </div>
     </div>
   </a>
   <!-- The card's buttons sit over the thumbnail's top right corner as siblings of the link, so

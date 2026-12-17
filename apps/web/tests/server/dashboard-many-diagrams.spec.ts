@@ -60,9 +60,9 @@ test("DM-01.8 with 500 diagrams one list request, fewer than 60 cards in the pag
   }
 
   // Name order puts "Diagram 500" last; scrolling to the end shows it.
-  await page.getByRole("button", { name: "Sort diagrams" }).click();
+  await page.getByRole("button", { name: /^Sort: / }).click();
   await page.getByRole("menuitemradio", { name: "Name" }).click();
-  await expect(page.getByRole("button", { name: "Sort diagrams" })).toHaveText("Sort: Name");
+  await expect(page.getByRole("button", { name: /^Sort: / })).toHaveText("Sort: Name");
   const lastCard = cardOf(page, diagramIds[499]!);
   await expect(async () => {
     await page.evaluate(() =>

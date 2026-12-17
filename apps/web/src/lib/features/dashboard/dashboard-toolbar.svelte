@@ -65,7 +65,8 @@
     {/each}
   </div>
   <DropdownMenu.Root>
-    <DropdownMenu.Trigger aria-label={messages.dashboard.sortDiagrams}>
+    <!-- The button is named by its visible text, "Sort: Last edited", so speech input can say it. -->
+    <DropdownMenu.Trigger>
       {#snippet child({ props })}
         <Button {...props} variant="outline" size="sm">
           <ArrowDownUpIcon aria-hidden="true" />
@@ -73,7 +74,7 @@
         </Button>
       {/snippet}
     </DropdownMenu.Trigger>
-    <DropdownMenu.Content class="w-40" align="end">
+    <DropdownMenu.Content class="w-40" align="end" aria-label={messages.dashboard.sortDiagrams}>
       <DropdownMenu.RadioGroup
         value={dashboard.sort}
         onValueChange={(value) => {

@@ -14,7 +14,7 @@ import {
 } from "./dashboard-pages";
 import { expect, test } from "./server-fixture";
 
-const sortTrigger = (page: Page) => page.getByRole("button", { name: "Sort diagrams" });
+const sortTrigger = (page: Page) => page.getByRole("button", { name: /^Sort: / });
 
 const viewButtons = (page: Page) => page.getByRole("group", { name: "Show" });
 
