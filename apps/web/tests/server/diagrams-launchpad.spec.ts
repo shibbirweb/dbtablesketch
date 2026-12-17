@@ -45,7 +45,9 @@ async function openTheStartPage(page: Page): Promise<void> {
 
 /** New diagram on the start page: the launchpad. */
 async function openTheLaunchpad(page: Page) {
-  await page.getByRole("button", { name: "New diagram" }).click();
+  // The page's own New diagram comes first; a user with no diagrams also has the first-use
+  // state's (DM-01.4).
+  await page.getByRole("button", { name: "New diagram" }).first().click();
   const launchpad = page.getByRole("dialog", { name: "New diagram" });
   await expect(launchpad).toBeVisible();
   return launchpad;
