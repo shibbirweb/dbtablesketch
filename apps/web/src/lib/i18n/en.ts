@@ -1477,5 +1477,16 @@ export const messages = {
     /** Delete's question under "Delete <name>?" (DM-01.5). */
     deleteDescription: "This cannot be undone.",
     deleteFailed: "Could not delete the diagram",
+    /** The card's Edit dialog (DM-08.1 to DM-08.3). */
+    editDialog: {
+      title: "Edit diagram",
+      description: "The name and description are saved on the server.",
+      nameLabel: "Name",
+      descriptionLabel: "Description",
+      nameRequired: "A diagram needs a name.",
+      conflict: "This diagram was changed elsewhere. Reload the dashboard and try again.",
+      save: "Save",
+      cancel: "Cancel",
+    },
   },
 };

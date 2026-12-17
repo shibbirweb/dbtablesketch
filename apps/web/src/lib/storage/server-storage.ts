@@ -17,6 +17,7 @@ type DiagramListItem = {
   dialect: DiagramSummary["dialect"];
   table_count: number;
   updated_at: string;
+  revision?: unknown;
   description?: unknown;
   created_at?: unknown;
   thumbnail_revision?: unknown;
@@ -38,6 +39,11 @@ export type DashboardDiagram = {
   thumbnailRevision: number | null;
   /** Whether the signed-in user starred it (DM-10.1). */
   isFavorite: boolean;
+  /**
+   * The stored revision when the list was read; Edit refuses to save over a newer one (DM-08.2).
+   * 0 when the server sent none, which no stored diagram has, so such a diagram is never edited.
+   */
+  revision: number;
 };
 
 /** `GET /api/diagrams/{id}`: the document as JSON inside the envelope (D9). */
@@ -264,6 +270,7 @@ function dashboardDiagramOf(item: DiagramListItem): DashboardDiagram {
         ? thumbnail_revision
         : null,
     isFavorite: item.is_favorite === true,
+    revision: typeof item.revision === "number" ? item.revision : 0,
   };
 }
 

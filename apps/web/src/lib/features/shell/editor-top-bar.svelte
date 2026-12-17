@@ -15,6 +15,7 @@
   import * as Tooltip from "@dbtablesketch/ui/components/ui/tooltip/index.js";
 
   import AppLogo from "#lib/components/app-logo.svelte";
+  import CutText from "#lib/components/cut-text.svelte";
   import LinkedFileBadge from "#lib/features/diagrams/linked-file-badge.svelte";
   import type { LinkedFile } from "#lib/features/diagrams/save-places.ts";
   import { messages } from "#lib/i18n/en.ts";
@@ -87,7 +88,17 @@
   <span aria-hidden="true" class="mx-1 hidden h-5 w-px bg-border md:block"></span>
 
   <div class="flex min-w-0 items-baseline gap-2">
-    <h1 class="truncate text-sm font-semibold" data-testid="editor-title">{diagramName}</h1>
+    <!-- A long name is cut with the full name in a tooltip (DM-08.4), kept in the header. -->
+    <Tooltip.Provider>
+      <CutText
+        tag="h1"
+        text={diagramName}
+        side="bottom"
+        isPortalled={false}
+        class="truncate text-sm font-semibold"
+        data-testid="editor-title"
+      />
+    </Tooltip.Provider>
     {#if linkedFile}
       <div class="hidden max-w-64 min-w-0 self-center md:flex">
         <LinkedFileBadge {linkedFile} />

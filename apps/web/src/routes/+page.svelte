@@ -88,10 +88,9 @@
   const pendingImports = usePendingImportHandOff();
   const diagramList = provideDiagramListState(storage.diagrams, storage.fileLinks);
   // Server mode's storage is always ServerStorage (createServerAppStorage).
-  const dashboard =
-    isServerMode && storage.diagrams instanceof ServerStorage
-      ? provideDashboardState(storage.diagrams)
-      : null;
+  const serverStorage =
+    isServerMode && storage.diagrams instanceof ServerStorage ? storage.diagrams : null;
+  const dashboard = serverStorage ? provideDashboardState(serverStorage) : null;
 
   let now = $state(new Date());
   let diagramToRename = $state<DiagramSummary | null>(null);
@@ -492,8 +491,13 @@
 
       <section class="mt-8" aria-labelledby="saved-diagrams-heading">
         <h2 id="saved-diagrams-heading" class="sr-only">{messages.yourDiagrams}</h2>
-        {#if dashboard}
-          <DashboardPage onNewDiagram={openLaunchpad} onImport={openLaunchpadForImport} />
+        {#if dashboard && serverStorage}
+          <DashboardPage
+            storage={serverStorage}
+            {startSession}
+            onNewDiagram={openLaunchpad}
+            onImport={openLaunchpadForImport}
+          />
         {:else if diagramList.status === "loading"}
           <p class="text-sm text-muted-foreground" role="status">{messages.loadingDiagrams}</p>
         {:else if diagramList.status === "failed"}

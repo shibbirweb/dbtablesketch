@@ -305,6 +305,7 @@ describe("ServerStorage", () => {
         createdAt: "2026-12-15T09:00:00Z",
         thumbnailRevision: 2,
         isFavorite: true,
+        revision: 3,
       },
     ]);
     expect(requests).toHaveLength(1);
@@ -338,6 +339,7 @@ describe("ServerStorage", () => {
         createdAt: "2026-12-16T10:00:00Z",
         thumbnailRevision: null,
         isFavorite: false,
+        revision: 0,
       },
     ]);
   });

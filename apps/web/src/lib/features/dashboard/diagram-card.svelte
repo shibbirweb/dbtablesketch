@@ -4,9 +4,12 @@
   // tooltip. The whole card is one link into the editor, so a click and Enter open it and
   // Ctrl/Cmd+click and a middle click open a new tab, as any link does (DM-01.3). The look is the
   // static list's card (PG-08.2). Its menu (DM-11.3) opens from its button or, at the pointer,
-  // from a right-click anywhere on the card.
+  // from a right-click anywhere on the card. A long name is one line cut with an ellipsis and a
+  // description at most two lines, each with its full text in a tooltip (DM-08.4, DM-08.5); an
+  // empty description leaves no element and no space.
   import { resolve } from "$app/paths";
 
+  import CutText from "#lib/components/cut-text.svelte";
   import { messages } from "#lib/i18n/en.ts";
   import type { DashboardDiagram } from "#lib/storage/server-storage.ts";
 
@@ -53,13 +56,18 @@
       tableCount={diagram.tableCount}
     />
     <div class="flex min-w-0 flex-1 flex-col gap-1 p-4">
-      <h3 class="truncate font-medium group-hover:text-blueprint" data-diagram-name>
-        {diagram.name}
-      </h3>
+      <CutText
+        tag="h3"
+        text={diagram.name}
+        class="truncate font-medium group-hover:text-blueprint"
+        data-diagram-name
+      />
       {#if diagram.description !== ""}
-        <p class="truncate text-sm text-muted-foreground" data-diagram-description>
-          {diagram.description}
-        </p>
+        <CutText
+          text={diagram.description}
+          class="line-clamp-2 text-sm break-words text-muted-foreground"
+          data-diagram-description
+        />
       {/if}
       <p class="mt-1 font-mono text-xs text-muted-foreground">
         <span data-diagram-dialect>{messages.dialectNames[diagram.dialect]}</span> ·
