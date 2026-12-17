@@ -5,6 +5,7 @@
 import type { Page, Request } from "@playwright/test";
 
 import {
+  isOnlineShopAddress,
   onlineShopId,
   openOnlineShopFromServer,
   renameDiagram,
@@ -16,7 +17,7 @@ import { expect, test } from "./server-fixture";
 const longerThanAutosaveMilliseconds = 2500;
 
 function isDiagramSave(request: Request): boolean {
-  return request.method() === "PUT" && request.url().includes(`/api/diagrams/${onlineShopId}`);
+  return request.method() === "PUT" && isOnlineShopAddress(new URL(request.url()));
 }
 
 /** Every save the page sends to the server, from now on. */
