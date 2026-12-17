@@ -17,9 +17,9 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 496 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, 2026-12-17) |
+| **Feature acceptance** | 0 / 175 features accepted, 518 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, 2026-12-17) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
+| **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 180 Todo, 153 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
 **Next up:**
 
@@ -165,11 +165,16 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     merged (#795 for #271: every source link names the exact source of
     the running build, `DBTABLESKETCH_SOURCE_URL` for a modified one, a
     footer on the dashboard, `/login` and `/setup`; SV-09 has every
-    criterion ticked). Next, in dependency
+    criterion ticked). The server dashboard merged (#813 for #103, #108,
+    #105 and #106, one task: cards with thumbnails, sort, favorites, the
+    card menu with Edit, Make a copy and Delete, a virtualized grid and
+    the editor's thumbnail upload; DM-01, DM-10 and DM-11 have every
+    criterion ticked, DM-08 all but DM-08.3, whose Diagram settings half
+    is DM-05's part 2, D2). Next, in dependency
     order (adviser, 2026-12-16; independent tasks in parallel
     worktrees, owner 2026-12-16 and 2026-12-17): DM-05 under way (part 1
-    waits for the owner's review of the preview's dialog), then the remaining DM features (DM-01, DM-08,
-    DM-10, DM-11, after SV-09 since both change `/`) and WS-07 (DR-05's manifest is there; the page needs a release that
+    waits for the owner's review of the preview's dialog; part 2 also
+    does DM-08.3's Diagram settings half) and WS-07 (DR-05's manifest is there; the page needs a release that
     has one);
     once a release has published an image, the landing page's Self-host
     and WS-05.2. The writer
@@ -202,9 +207,19 @@ in [HISTORY.md](HISTORY.md).
   (`worktrees/diagram-settings`, `feat/diagram-settings`, draft #801,
   part issues #797 to #800): part 1 put the dialog in the design
   preview (a shared `canvas-ui` view); the owner reviews it before part
-  2 (D1). The dashboard (DM-01, DM-08, DM-10, DM-11, one task) starts
-  now that SV-09 is on `develop`; its plan is in the adviser's scratch
-  folder.
+  2 (D1). Part 2 also keeps Apply disabled for a blank name (DM-08.3's
+  Diagram settings half, D2); its fold ticks DM-08.3.
+- The server dashboard merged and folded (#813 for #103, #108, #105 and
+  #106, part issues #803 to #812, all on Opus; plan in
+  `archive/server-dashboard/`, choices in its D1 to D3): the favorite
+  routes, `DashboardState` (sort per browser, `?view=favorites`), cards
+  with thumbnail or placeholder, star, menu (Open, Open in a new tab,
+  Edit, Make a copy also into another diagram, Delete) and a short
+  screen reader name, the first-use state, a virtualized grid (every
+  card drawn up to 24), and the editor's WebP thumbnail after server
+  saves (at most once a minute and once on leaving). The Edit and Make
+  a copy dialogs load on demand: the static first load is 209280 of
+  its 210000 byte budget.
 - SV-09 merged and folded (#795 for #271, part issues #792 to #794,
   all on Opus; plan in `archive/source-code-link/`, choices in its D1
   and D2): the source link rule in both languages (a tag link only when
@@ -214,9 +229,7 @@ in [HISTORY.md](HISTORY.md).
   `DBTABLESKETCH_RELEASE_TAG`), `DBTABLESKETCH_SOURCE_URL`, `source_url`
   in the public answer, the footer. Part 3 first slowed PF-01.5 and
   PF-03.1 on every run; keeping the static build's link a plain
-  constant fixed it, no budget raised. The dashboard (DM-01, DM-08,
-  DM-10, DM-11, one task) is planned in the adviser's scratch folder
-  and starts once SV-09 is on `develop`.
+  constant fixed it, no budget raised.
 - AC-02 merged and folded (#785 for #231, part issues #782 to #784,
   all on Opus; plan in `archive/delete-account/`, choices in its D1 to
   D5): `UserRepository::delete_account` (sessions, diagrams, then the
@@ -305,26 +318,6 @@ in [HISTORY.md](HISTORY.md).
   saved" with the reason and a 20 s retry. Left for later tasks: the
   dashboard (DM-01), the editor's thumbnail upload (DM-01.6). The WS-02.2 fix folded the same day (#739, #748): the
   owner keeps Cloudflare Web Analytics on.
-- SV-07 merged and folded (#735
-  for #269, part issues #731 to #734, all on Opus; plan in
-  `archive/server-postgres/`, choices in its D1 to D6). The server keeps
-  its data in SQLite in the data folder, or in PostgreSQL when
-  `DBTABLESKETCH_DATABASE_URL` is a `postgres://` URL (connect wait
-  `DBTABLESKETCH_DATABASE_CONNECT_SECONDS`, the startup line with the
-  password as `***`); `migrations/sqlite/` and `migrations/postgres/`
-  with the same versions, each in a transaction, a newer database
-  refused; `PostgresDatabase` implements every port (the first user under
-  a table lock, D4) behind `AppDatabase`. Server tests open their
-  database through `test_database` (`tests/common/test_database.rs`),
-  so one list runs on both; tests outside it are listed in
-  `SQLITE_ONLY_TESTS` or `TESTS_WITHOUT_A_DATABASE`. New required check
-  `server tests (PostgreSQL 15)`: the server tests again against a
-  `postgres:15` service; `acceptance` runs
-  `scripts/ci/server-tests-on-both-databases.ts`, which fails when a test
-  is missing, failed or skipped on one database or a database test never
-  opened PostgreSQL. SV-07.6 (50 saves at once on SQLite) is SV-06's
-  (D2). Flakes on the branch, re-run once: RL-09.2, PF-01.5 and the
-  1 MiB import at 1,180 ms.
 - For the owner (not blocking; details in HISTORY.md and the archived
   plans): the first beta (DR-04.2, Next up 1); the 1 MiB import budget
   (PF-03.1, CR-04.9) on the slower runner kind (keep re-running or widen
@@ -505,3 +498,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   on Opus): SV-09.1 to SV-09.3 ticked, 496 / 537; the plan archived.
   DM-05 (#801) waits for the owner's review of part 1; the dashboard
   starts next.
+- 2026-12-17: The server dashboard merged (#813 for #103, #108, #105
+  and #106, ten parts on Opus): DM-01.1 to DM-01.8, DM-08 but DM-08.3,
+  DM-10.1 to DM-10.4 and DM-11.1 to DM-11.6 ticked, 518 / 537; the plan
+  archived; the SV-07 bullet moved to HISTORY.md. DM-05 (#801) still
+  waits for the owner's review of part 1.

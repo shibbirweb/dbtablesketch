@@ -11,6 +11,26 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
 
 ## Finished work
 
+- SV-07 merged and folded (#735
+  for #269, part issues #731 to #734, all on Opus; plan in
+  `archive/server-postgres/`, choices in its D1 to D6). The server keeps
+  its data in SQLite in the data folder, or in PostgreSQL when
+  `DBTABLESKETCH_DATABASE_URL` is a `postgres://` URL (connect wait
+  `DBTABLESKETCH_DATABASE_CONNECT_SECONDS`, the startup line with the
+  password as `***`); `migrations/sqlite/` and `migrations/postgres/`
+  with the same versions, each in a transaction, a newer database
+  refused; `PostgresDatabase` implements every port (the first user under
+  a table lock, D4) behind `AppDatabase`. Server tests open their
+  database through `test_database` (`tests/common/test_database.rs`),
+  so one list runs on both; tests outside it are listed in
+  `SQLITE_ONLY_TESTS` or `TESTS_WITHOUT_A_DATABASE`. New required check
+  `server tests (PostgreSQL 15)`: the server tests again against a
+  `postgres:15` service; `acceptance` runs
+  `scripts/ci/server-tests-on-both-databases.ts`, which fails when a test
+  is missing, failed or skipped on one database or a database test never
+  opened PostgreSQL. SV-07.6 (50 saves at once on SQLite) is SV-06's
+  (D2). Flakes on the branch, re-run once: RL-09.2, PF-01.5 and the
+  1 MiB import at 1,180 ms.
 - SV-03 and SV-04 merged and folded
   as one task (#729, part issues #722 to #728 under #266, all on Opus;
   plan in `archive/server-accounts/`, choices in its D1 to D20). The
