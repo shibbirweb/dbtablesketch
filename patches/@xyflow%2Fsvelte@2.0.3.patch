@@ -184,7 +184,7 @@ index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..2ade6fe204476021588ceaab21966d70
          nodesDraggable = $derived(signals.props.nodesDraggable ?? true);
          nodesConnectable = $derived(signals.props.nodesConnectable ?? true);
 diff --git a/dist/store/visibleElements.js b/dist/store/visibleElements.js
-index 0a70c5190699111bd3fc73be0b3ae5e5402d735b..277d206f63a863d0acebcd08129e898d790f5393 100644
+index 0a70c5190699111bd3fc73be0b3ae5e5402d735b..3978df179187d10e5bcae0f668e9648408078351 100644
 --- a/dist/store/visibleElements.js
 +++ b/dist/store/visibleElements.js
 @@ -1,4 +1,26 @@
@@ -215,10 +215,11 @@ index 0a70c5190699111bd3fc73be0b3ae5e5402d735b..277d206f63a863d0acebcd08129e898d
  export function getVisibleNodes(nodeLookup, transform, width, height) {
      const visibleNodes = new Map();
      getNodesInside(nodeLookup, { x: 0, y: 0, width: width, height: height }, transform, true).forEach((node) => {
-@@ -17,13 +39,17 @@ export function getLayoutedEdges(options) {
+@@ -16,18 +38,22 @@ export function getLayoutedEdges(options) {
+             continue;
          }
          if (onlyRenderVisible) {
-             const { visibleNodes, transform, width, height } = options;
+-            const { visibleNodes, transform, width, height } = options;
 -            if (isEdgeVisible({
 -                sourceNode,
 -                targetNode,
@@ -226,6 +227,11 @@ index 0a70c5190699111bd3fc73be0b3ae5e5402d735b..277d206f63a863d0acebcd08129e898d
 -                height: height,
 -                transform: transform
 -            })) {
+-                visibleNodes.set(sourceNode.id, sourceNode);
+-                visibleNodes.set(targetNode.id, targetNode);
+-            }
+-            else {
++            const { transform, width, height } = options;
 +            const visibleSpan = edge.data?.visibleSpan;
 +            const isVisible = visibleSpan
 +                ? isSpanVisible({ sourceNode, targetNode, visibleSpan, width, height, transform })
@@ -236,7 +242,11 @@ index 0a70c5190699111bd3fc73be0b3ae5e5402d735b..277d206f63a863d0acebcd08129e898d
 +                    height: height,
 +                    transform: transform
 +                });
-+            if (isVisible) {
-                 visibleNodes.set(sourceNode.id, sourceNode);
-                 visibleNodes.set(targetNode.id, targetNode);
++            // DBTableSketch patch (CV-03.1, CV-03.3): the two nodes of a visible edge are not
++            // added to the visible nodes. Every node brings its own handles (`node.handles`), so
++            // an edge is placed without its nodes in the page, and a line crossing the view does
++            // not mount two cards far outside it: only the nodes meeting the view are mounted.
++            if (!isVisible) {
+                 continue;
              }
+         }
