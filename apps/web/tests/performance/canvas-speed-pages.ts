@@ -8,9 +8,16 @@ import { expect, type Page } from "@playwright/test";
 
 import { canvasViewport, generateDiagram, openDiagramFile } from "../e2e/canvas-diagrams";
 
+/** The long-task and dropped-frame budgets one scenario at one zoom is held to. */
+export type PanBudget = {
+  longestTaskMilliseconds: number;
+  droppedFrameShare: number;
+};
+
 export type CanvasBudgets = {
   longestTaskMilliseconds: number;
   droppedFrameShareByTableCount: Record<string, number>;
+  budgetsByTableCountAndZoom: Record<string, Record<string, PanBudget>>;
   panZooms: number[];
   attemptsPerScenario: number;
 };

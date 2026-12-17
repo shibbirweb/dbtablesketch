@@ -3,7 +3,9 @@
 // links) is opened at 100%, 35% and 15% zoom and panned with the pan tool in four strokes, like
 // a person dragging the view; a recorder in the page counts the frames and the main-thread
 // tasks. No task may take over 50 ms, and the share of dropped frames stays under the budget for
-// the table count. Each scenario may be measured once more when it misses (SPIKE-01, D11).
+// the table count, except where budgetsByTableCountAndZoom sets a zoom's own budgets (the
+// 2,000-table pans at 15% and 35%, set from the worst CI measurements, owner 2026-12-17 and
+// 2026-12-18, #694). Each scenario may be measured once more when it misses (SPIKE-01, D11).
 // The numbers of every attempt are attached to the test and printed. CANVAS_CPU_SLOWDOWN=4
 // slows the page's CPU (Chrome's throttling) to stand in for a CI runner on a fast laptop.
 // The minimap is shown in every scenario, with every table on it, so its frame follows the pan
@@ -23,6 +25,7 @@ import {
   tracedZoom,
   traceVariants,
   type FrameReport,
+  type PanBudget,
   type PanScenario,
   type TraceVariant,
 } from "./canvas-speed-pages";
@@ -66,6 +69,21 @@ async function saveTrace(
   });
 }
 
+/**
+ * The budgets a pan of this many tables at this zoom is held to: the zoom's own budgets when the
+ * budgets file sets them (#694), else the long-task budget and the table count's dropped share.
+ */
+function budgetFor(tableCount: number, zoom: number): PanBudget {
+  const zoomBudget = budgets.budgetsByTableCountAndZoom[String(tableCount)]?.[String(zoom)];
+  if (zoomBudget) {
+    return zoomBudget;
+  }
+  return {
+    longestTaskMilliseconds: budgets.longestTaskMilliseconds,
+    droppedFrameShare: budgets.droppedFrameShareByTableCount[String(tableCount)]!,
+  };
+}
+
 /** Measures every zoom in the budgets file, each scenario once more when it misses. */
 async function checkBudgets(
   browser: Browser,
@@ -73,9 +91,9 @@ async function checkBudgets(
   tableCount: number,
   scenario: PanScenario,
 ): Promise<void> {
-  const droppedBudget = budgets.droppedFrameShareByTableCount[String(tableCount)]!;
   const failures: string[] = [];
   for (const zoom of budgets.panZooms) {
+    const budget = budgetFor(tableCount, zoom);
     const attempts: FrameReport[] = [];
     let isWithin = false;
     for (let attempt = 0; attempt < budgets.attemptsPerScenario && !isWithin; attempt++) {
@@ -88,8 +106,8 @@ async function checkBudgets(
       expect(report.firstStrokeMoved ?? 0).toBeGreaterThan(500);
       expect(report.drawnTables ?? 0).toBeGreaterThan(10);
       isWithin =
-        report.longestTaskMilliseconds <= budgets.longestTaskMilliseconds &&
-        report.droppedFrameShare <= droppedBudget;
+        report.longestTaskMilliseconds <= budget.longestTaskMilliseconds &&
+        report.droppedFrameShare <= budget.droppedFrameShare;
     }
     const summary = attempts.map(describeFrameReport).join("; ");
     const line = `${tableCount} tables at ${Math.round(zoom * 100)}%: ${summary}`;
@@ -99,7 +117,9 @@ async function checkBudgets(
       contentType: "application/json",
     });
     if (!isWithin) {
-      failures.push(line);
+      failures.push(
+        `${line}; budgets: no task over ${budget.longestTaskMilliseconds} ms, at most ${Math.round(budget.droppedFrameShare * 100)}% dropped frames`,
+      );
     }
     if (isSavingTraces && tableCount === tracedTableCount && zoom === tracedZoom) {
       for (const variant of traceVariants) {
@@ -107,10 +127,7 @@ async function checkBudgets(
       }
     }
   }
-  expect(
-    failures,
-    `budgets: no task over ${budgets.longestTaskMilliseconds} ms, at most ${droppedBudget * 100}% dropped frames`,
-  ).toEqual([]);
+  expect(failures, "every zoom within its budgets").toEqual([]);
 }
 
 const panZoomList = budgets.panZooms.map((zoom) => `${Math.round(zoom * 100)}%`).join(", ");
