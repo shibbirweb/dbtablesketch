@@ -41,7 +41,9 @@ async function signInTheAdmin(page: Page): Promise<void> {
 
 /** New diagram, the name, Empty and Create (DM-07.2); returns the id the server gave it. */
 async function createEmptyDiagram(page: Page): Promise<string> {
-  await page.getByRole("button", { name: "New diagram" }).click();
+  // The page's own New diagram comes first; a user with no diagrams also has the first-use
+  // state's (DM-01.4).
+  await page.getByRole("button", { name: "New diagram" }).first().click();
   const launchpad = page.getByRole("dialog", { name: "New diagram" });
   await expect(launchpad).toBeVisible();
   await launchpad.getByRole("textbox", { name: "Name" }).fill(diagramName);

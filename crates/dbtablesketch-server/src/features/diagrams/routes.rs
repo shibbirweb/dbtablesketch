@@ -5,8 +5,8 @@ use axum::extract::DefaultBodyLimit;
 use axum::routing::{get, put};
 
 use super::handlers::{
-    create_diagram, delete_diagram, list_diagrams, read_diagram, read_thumbnail, save_diagram,
-    upload_thumbnail,
+    add_favorite, create_diagram, delete_diagram, list_diagrams, read_diagram, read_thumbnail,
+    remove_favorite, save_diagram, upload_thumbnail,
 };
 use crate::state::AppState;
 
@@ -25,13 +25,18 @@ pub const THUMBNAIL_BODY_LIMIT_BYTES: usize = 256 * 1024;
 /// `max_diagram_bytes` (SV-05.8), and `PUT`
 /// and `GET /diagrams/{diagram_id}/thumbnail` (SV-06.13, SV-06.14), whose upload has a smaller
 /// limit of its own: set on the method, it sits closer to the handler than the router's, so it
-/// is the one that counts.
+/// is the one that counts. `PUT` and `DELETE /diagrams/{diagram_id}/favorite` (DM-10.1) mark and
+/// unmark the diagram as one of the user's favorites, without a body.
 pub fn diagram_routes(max_diagram_bytes: usize) -> Router<AppState> {
     Router::new()
         .route("/diagrams", get(list_diagrams).post(create_diagram))
         .route(
             "/diagrams/{diagram_id}",
             get(read_diagram).put(save_diagram).delete(delete_diagram),
+        )
+        .route(
+            "/diagrams/{diagram_id}/favorite",
+            put(add_favorite).delete(remove_favorite),
         )
         .route(
             "/diagrams/{diagram_id}/thumbnail",

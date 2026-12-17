@@ -1,7 +1,7 @@
-//! The rules of stored diagrams (SV-06.1 to SV-06.7, SV-06.12 to SV-06.14): each document is read
-//! with the core before it is stored, a diagram belongs to the user who created it, a save moves
-//! the revision on only from the revision stored now, and a thumbnail never goes back to an older
-//! revision.
+//! The rules of stored diagrams (SV-06.1 to SV-06.7, SV-06.12 to SV-06.14, DM-10.1): each document
+//! is read with the core before it is stored, a diagram belongs to the user who created it, a save
+//! moves the revision on only from the revision stored now, a thumbnail never goes back to an older
+//! revision, and a favorite is the owner's own.
 
 use std::borrow::Cow;
 use std::sync::Arc;
@@ -67,7 +67,8 @@ struct CheckedDocument {
     list_fields: DiagramListFields,
 }
 
-/// Creates, reads, saves, deletes and lists the signed-in user's diagrams, with the ports it needs.
+/// Creates, reads, saves, deletes, lists and stars the signed-in user's diagrams, with the ports it
+/// needs.
 #[derive(Clone)]
 pub struct DiagramService {
     diagrams: Arc<dyn DiagramRepository>,
@@ -219,6 +220,25 @@ impl DiagramService {
             .find_thumbnail(&owner.id, diagram_id)
             .await?
             .ok_or_else(diagram_not_found)
+    }
+
+    /// Marks or unmarks the owner's diagram as a favorite (DM-10.1); sending the same twice
+    /// changes nothing more, and another user's diagram answers as a missing one.
+    pub async fn set_favorite(
+        &self,
+        owner: &User,
+        diagram_id: &str,
+        is_favorite: bool,
+    ) -> Result<(), AppError> {
+        if self
+            .diagrams
+            .set_favorite(&owner.id, diagram_id, is_favorite, self.clock.now())
+            .await?
+        {
+            Ok(())
+        } else {
+            Err(diagram_not_found())
+        }
     }
 
     /// Deletes the owner's diagram (SV-06.5); another user's diagram answers as a missing one.

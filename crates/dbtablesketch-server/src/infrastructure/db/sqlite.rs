@@ -607,6 +607,51 @@ impl DiagramRepository for SqliteDatabase {
         Ok(entries)
     }
 
+    async fn set_favorite(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+        is_favorite: bool,
+        now: OffsetDateTime,
+    ) -> Result<bool, AppError> {
+        // The owner check and the change in one transaction, so a diagram deleted in between
+        // never gets a favorite row; the primary key keeps a second mark from adding one.
+        let mut transaction = self.writer.begin().await.map_err(AppError::internal)?;
+        let is_owned = sqlx::query_scalar::<_, i64>(
+            "SELECT 1 FROM diagrams WHERE id = ? AND owner_user_id = ?",
+        )
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .fetch_optional(&mut *transaction)
+        .await
+        .map_err(AppError::internal)?
+        .is_some();
+        if !is_owned {
+            return Ok(false);
+        }
+        if is_favorite {
+            sqlx::query(
+                "INSERT INTO diagram_favorites (diagram_id, user_id, created_at) \
+                 VALUES (?, ?, ?) ON CONFLICT (diagram_id, user_id) DO NOTHING",
+            )
+            .bind(diagram_id)
+            .bind(owner_user_id)
+            .bind(stored_time(now)?)
+            .execute(&mut *transaction)
+            .await
+            .map_err(AppError::internal)?;
+        } else {
+            sqlx::query("DELETE FROM diagram_favorites WHERE diagram_id = ? AND user_id = ?")
+                .bind(diagram_id)
+                .bind(owner_user_id)
+                .execute(&mut *transaction)
+                .await
+                .map_err(AppError::internal)?;
+        }
+        transaction.commit().await.map_err(AppError::internal)?;
+        Ok(true)
+    }
+
     async fn save_thumbnail(
         &self,
         owner_user_id: &str,

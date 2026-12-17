@@ -1,5 +1,11 @@
 // Every user-facing string, in one place from the start (11-ui-architecture.md, Strings and
 // localization), so adding languages later (TH-02) does not mean rewriting components.
+
+/** A dashboard card's table count: "Empty diagram", "1 table" or "7 tables" (DM-01.7). */
+function describeDashboardTableCount(count: number): string {
+  return count === 0 ? "Empty diagram" : `${count} ${count === 1 ? "table" : "tables"}`;
+}
+
 export const messages = {
   appName: "DBTableSketch",
   tagline: "Design database diagrams by drawing or by writing DBML.",
@@ -27,9 +33,6 @@ export const messages = {
   loadingDiagrams: "Loading your diagrams...",
   noDiagramsYet: "No diagrams in this browser yet",
   noDiagramsHint: "Diagrams you save appear here. They stay in this browser until you delete them.",
-  noDiagramsOnServerYet: "No diagrams on this server yet",
-  noDiagramsOnServerHint:
-    "Diagrams you save appear here. They stay on this server until you delete them.",
   designPreviews: "Design previews",
   designPreviewsHint:
     "Demos of the full editor as it is being designed, with sample data. They show features that are not built yet, so use them to look around. For what the editor can do today, create your own diagram. Changes to a demo are not saved.",
@@ -1434,5 +1437,77 @@ export const messages = {
   serverStorage: {
     unreachable: "Could not reach the server. Check your connection and try again.",
     unexpectedAnswer: "The server gave an unexpected answer. Try again in a moment.",
+  },
+  /** The server dashboard (DM-01, DM-11). */
+  dashboard: {
+    /** A card's edited or created time under a minute ago (DM-11.2). */
+    justNow: "just now",
+    /** The label of the list of cards, for screen readers (DM-01.1). */
+    yourDiagrams: "Your diagrams",
+    loading: "Loading your diagrams...",
+    loadFailedTitle: "Your diagrams cannot be shown",
+    tryAgain: "Try again",
+    /** The first-use state (DM-01.4). */
+    noDiagramsYet: "No diagrams yet",
+    firstUseHint: "Start from an empty canvas, or import the SQL of a database you already have.",
+    newDiagram: "New diagram",
+    import: "Import",
+    /** A card's table count (DM-01.7, DM-11.1). */
+    tableCount: describeDashboardTableCount,
+    edited: (when: string) => `Edited ${when}`,
+    /**
+     * A card's link as screen readers name it (DM-11.5): one short sentence, such as
+     * "orders, MySQL, 7 tables, edited 5 minutes ago"; `editedText` is the card's edited time.
+     */
+    cardLinkName: ({
+      name,
+      dialect,
+      tableCount,
+      editedText,
+    }: {
+      name: string;
+      dialect: string;
+      tableCount: number;
+      editedText: string;
+    }) =>
+      `${name}, ${dialect}, ${describeDashboardTableCount(tableCount).toLowerCase()}, edited ${editedText}`,
+    created: (when: string) => `Created ${when}`,
+    /** All diagrams or Favorites (DM-10.3), named for screen readers. */
+    show: "Show",
+    allDiagrams: "All diagrams",
+    favorites: "Favorites",
+    /** The sort menu (DM-01.2). */
+    sortDiagrams: "Sort diagrams",
+    sortBy: (choice: string) => `Sort: ${choice}`,
+    sortEdited: "Last edited",
+    sortCreated: "Created",
+    sortName: "Name",
+    /** The Favorites view with no starred diagram (DM-10.3). */
+    noFavorites: "Star a diagram to find it here.",
+    /** A card's star (DM-10.2). */
+    addToFavorites: "Add to favorites",
+    removeFromFavorites: "Remove from favorites",
+    favoriteFailed: "Could not change the favorite",
+    /** A card's menu (DM-11.3), from its button or a right-click. */
+    diagramActions: "Diagram actions",
+    open: "Open",
+    openInNewTab: "Open in a new tab",
+    edit: "Edit",
+    makeCopy: "Make a copy",
+    delete: "Delete",
+    /** Delete's question under "Delete <name>?" (DM-01.5). */
+    deleteDescription: "This cannot be undone.",
+    deleteFailed: "Could not delete the diagram",
+    /** The card's Edit dialog (DM-08.1 to DM-08.3). */
+    editDialog: {
+      title: "Edit diagram",
+      description: "The name and description are saved on the server.",
+      nameLabel: "Name",
+      descriptionLabel: "Description",
+      nameRequired: "A diagram needs a name.",
+      conflict: "This diagram was changed elsewhere. Reload the dashboard and try again.",
+      save: "Save",
+      cancel: "Cancel",
+    },
   },
 };

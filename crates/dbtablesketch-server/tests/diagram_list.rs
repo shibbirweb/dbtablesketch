@@ -225,8 +225,8 @@ impl TestServer {
             .await
     }
 
-    /// Marks a diagram as a favorite of a user straight in the table, since nothing writes it
-    /// until DM-10.
+    /// Marks a diagram as a favorite of a user straight in the table, since the favorite route
+    /// (DM-10.1) refuses a row for another user's diagram, which these tests need.
     async fn add_favorite(&self, diagram_id: &str, user_id: &str) {
         let changed = self
             .database

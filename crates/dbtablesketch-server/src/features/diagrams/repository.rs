@@ -161,6 +161,17 @@ pub trait DiagramRepository: Send + Sync {
     /// owner marked it as a favorite and its thumbnail's revision.
     async fn list(&self, owner_user_id: &str) -> Result<Vec<DiagramListEntry>, AppError>;
 
+    /// Marks or unmarks the diagram as one of the owner's favorites (DM-10.1): `false` when the
+    /// owner has no diagram with this id. Marking twice or unmarking an unmarked one changes
+    /// nothing.
+    async fn set_favorite(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+        is_favorite: bool,
+        now: OffsetDateTime,
+    ) -> Result<bool, AppError>;
+
     /// Stores the image as the thumbnail of `revision` unless a newer one is stored (one
     /// statement), so of two uploads the newer revision's stays (SV-06.13).
     async fn save_thumbnail(

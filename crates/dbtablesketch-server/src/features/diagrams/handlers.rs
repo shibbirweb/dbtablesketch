@@ -115,6 +115,32 @@ pub async fn delete_diagram(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// `PUT /api/diagrams/{diagram_id}/favorite` (DM-10.1): 204, also when it is a favorite already;
+/// 404 `not_found`.
+pub async fn add_favorite(
+    State(diagram_service): State<DiagramService>,
+    current_user: CurrentUser,
+    Path(diagram_id): Path<String>,
+) -> Result<StatusCode, AppError> {
+    diagram_service
+        .set_favorite(&current_user.user, &diagram_id, true)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// `DELETE /api/diagrams/{diagram_id}/favorite` (DM-10.1): 204, also when it is not a favorite;
+/// 404 `not_found`.
+pub async fn remove_favorite(
+    State(diagram_service): State<DiagramService>,
+    current_user: CurrentUser,
+    Path(diagram_id): Path<String>,
+) -> Result<StatusCode, AppError> {
+    diagram_service
+        .set_favorite(&current_user.user, &diagram_id, false)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 /// `PUT /api/diagrams/{diagram_id}/thumbnail?revision=<n>` (SV-06.13): 204; 404 `not_found`, 415
 /// `unsupported_media_type`, 413 `body_too_large`, 422 `invalid_fields`, 409
 /// `thumbnail_outdated` with the stored thumbnail's `revision`.

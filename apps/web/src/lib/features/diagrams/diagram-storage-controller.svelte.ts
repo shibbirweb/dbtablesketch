@@ -117,6 +117,12 @@ type ControllerOptions = {
    * `server`, and hiding the tab with unsaved changes autosaves at once.
    */
   isServerStorage?: boolean;
+  /**
+   * Server mode (DM-01.6): called after each successful server write (Save, autosave, saving
+   * before leaving), once the save has answered, so the save request always goes before any
+   * thumbnail work. What it does never changes the save's result or status.
+   */
+  afterServerSave?: (diagramId: string) => void;
 };
 
 export class DiagramStorageController {
@@ -132,6 +138,7 @@ export class DiagramStorageController {
   readonly #autosaveTimer: AutosaveTimer;
   readonly #isServerStorage: boolean;
   readonly #autosaveSecondMilliseconds: number;
+  readonly #afterServerSave: ((diagramId: string) => void) | null;
   /** The `autosave_seconds` the timer was last set to follow (server mode, DM-05.6). */
   #followedAutosaveSeconds: number | null | undefined = undefined;
 
@@ -211,6 +218,7 @@ export class DiagramStorageController {
     this.#now = options.now ?? currentTimeIso;
     this.#persistence = options.persistence ?? null;
     this.#isServerStorage = options.isServerStorage ?? false;
+    this.#afterServerSave = options.afterServerSave ?? null;
     // Server mode: autosave is a setting of the diagram, the same in every browser (DM-03.4).
     this.#isAutosaveOn = this.#isServerStorage
       ? () => this.#session.autosaveSeconds !== null
@@ -683,6 +691,9 @@ export class DiagramStorageController {
       }
       this.#clearStorageProblem();
       this.savedAt = summary.savedAt;
+      if (this.#isServerStorage) {
+        this.#tellServerSaved(summary.id);
+      }
       // PG-08.8: the first browser save of the page asks the browser to keep the app's storage.
       void this.#persistence?.askOnce();
       let fileProblem: LinkedFileProblem | null = null;
@@ -704,6 +715,15 @@ export class DiagramStorageController {
     } finally {
       // Server mode: a save waiting its turn keeps the status at "Saving..." (DM-03.7).
       this.isSaving = this.#unfinishedServerSaveCount > 1;
+    }
+  }
+
+  /** Runs `afterServerSave`; anything it throws is dropped, so the save stays saved (DM-01.6). */
+  #tellServerSaved(diagramId: string): void {
+    try {
+      this.#afterServerSave?.(diagramId);
+    } catch {
+      // The thumbnail is extra: a failure never reaches the save status.
     }
   }
 
