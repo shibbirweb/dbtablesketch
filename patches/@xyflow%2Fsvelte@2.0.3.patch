@@ -183,3 +183,60 @@ index 09ef666d3522feebdf8d54ab3dfd6f4aee8ef576..2ade6fe204476021588ceaab21966d70
          });
          nodesDraggable = $derived(signals.props.nodesDraggable ?? true);
          nodesConnectable = $derived(signals.props.nodesConnectable ?? true);
+diff --git a/dist/store/visibleElements.js b/dist/store/visibleElements.js
+index 0a70c5190699111bd3fc73be0b3ae5e5402d735b..277d206f63a863d0acebcd08129e898d790f5393 100644
+--- a/dist/store/visibleElements.js
++++ b/dist/store/visibleElements.js
+@@ -1,4 +1,26 @@
+-import { ConnectionMode, getEdgePosition, getElevatedEdgeZIndex, getNodesInside, isEdgeVisible } from '@xyflow/system';
++import { boxToRect, ConnectionMode, getBoundsOfBoxes, getEdgePosition, getElevatedEdgeZIndex, getNodesInside, getOverlappingArea, isEdgeVisible, nodeToBox } from '@xyflow/system';
++// DBTableSketch patch (CV-03.3): a line that runs outside the box of its two nodes (a bent or
++// hand-shaped relationship line) gives that reach as `data.visibleSpan`: a margin around the two
++// nodes' box, and the x of each vertical run and the y of each horizontal run it is drawn
++// through. The edge counts as visible when that larger box meets the view, so it stays drawn
++// when both its nodes are out of view. The nodes' box is read live, so the span follows a drag.
++function isSpanVisible({ sourceNode, targetNode, visibleSpan, width, height, transform }) {
++    const nodesBox = getBoundsOfBoxes(nodeToBox(sourceNode), nodeToBox(targetNode));
++    const { margin, xs, ys } = visibleSpan;
++    const spanBox = {
++        x: Math.min(nodesBox.x, ...xs) - margin,
++        y: Math.min(nodesBox.y, ...ys) - margin,
++        x2: Math.max(nodesBox.x2, ...xs) + margin,
++        y2: Math.max(nodesBox.y2, ...ys) + margin
++    };
++    const viewRect = {
++        x: -transform[0] / transform[2],
++        y: -transform[1] / transform[2],
++        width: width / transform[2],
++        height: height / transform[2]
++    };
++    return getOverlappingArea(viewRect, boxToRect(spanBox)) > 0;
++}
+ export function getVisibleNodes(nodeLookup, transform, width, height) {
+     const visibleNodes = new Map();
+     getNodesInside(nodeLookup, { x: 0, y: 0, width: width, height: height }, transform, true).forEach((node) => {
+@@ -17,13 +39,17 @@ export function getLayoutedEdges(options) {
+         }
+         if (onlyRenderVisible) {
+             const { visibleNodes, transform, width, height } = options;
+-            if (isEdgeVisible({
+-                sourceNode,
+-                targetNode,
+-                width: width,
+-                height: height,
+-                transform: transform
+-            })) {
++            const visibleSpan = edge.data?.visibleSpan;
++            const isVisible = visibleSpan
++                ? isSpanVisible({ sourceNode, targetNode, visibleSpan, width, height, transform })
++                : isEdgeVisible({
++                    sourceNode,
++                    targetNode,
++                    width: width,
++                    height: height,
++                    transform: transform
++                });
++            if (isVisible) {
+                 visibleNodes.set(sourceNode.id, sourceNode);
+                 visibleNodes.set(targetNode.id, targetNode);
+             }

@@ -12,6 +12,7 @@ import type {
   NoteRender,
   Rect,
   Relationship,
+  RelationshipLayout,
   RelationshipRender,
   RenderData,
   Table,
@@ -242,10 +243,35 @@ function intersects(box: { x: number; y: number; w: number; h: number }, rect: R
 }
 
 /**
+ * How far a line may run outside the box around its two tables, its bend and its stored runs:
+ * the straight run out of a table and a self-reference's reach, rounded up, as the canvas's
+ * `routeReach` (`flow-elements.ts`).
+ */
+const routeReach = 64;
+
+/**
+ * A box every point of a relationship's line lies in: the box around its two tables and its
+ * stored runs (RL-12), grown by the route's reach and by the bend's offset (RL-09.2), as the
+ * canvas bounds its plain lines.
+ */
+function relationshipSpan(from: Rect, to: Rect, layout: RelationshipLayout | undefined): Rect {
+  const bendX = Math.abs(layout?.bend?.dx ?? 0);
+  const bendY = Math.abs(layout?.bend?.dy ?? 0);
+  const runXs = layout?.route?.vertical_xs ?? [];
+  const runYs = layout?.route?.horizontal_ys ?? [];
+  const left = Math.min(from.x, to.x, ...runXs) - routeReach - bendX;
+  const right = Math.max(from.x + from.w, to.x + to.w, ...runXs) + routeReach + bendX;
+  const top = Math.min(from.y, to.y, ...runYs) - routeReach - bendY;
+  const bottom = Math.max(from.y + from.h, to.y + to.h, ...runYs) + routeReach + bendY;
+  return { x: left, y: top, w: right - left, h: bottom - top };
+}
+
+/**
  * Render data for a set of tables, groups and notes, plus every relationship touching those
  * tables. With `withStubs`, a relationship's far table outside the set comes along as compact
- * render data marked `stub` (the canvas needs both ends to draw a line); without it, only
- * relationships between tables in the set are included (image export).
+ * render data marked `stub` (the canvas needs both ends to draw a line), and a relationship in
+ * the set (its line crosses the view, CV-03.3) comes along with both its tables as stubs;
+ * without it, only relationships between tables in the set are included (image export).
  */
 export function renderObjects(
   context: RenderContext,
@@ -281,7 +307,10 @@ export function renderObjects(
   for (const relationship of document.schema.relationships) {
     const hasFrom = objectIds.has(relationship.from.table_id);
     const hasTo = objectIds.has(relationship.to.table_id);
-    if (!(withStubs ? hasFrom || hasTo : hasFrom && hasTo)) {
+    const isIncluded = withStubs
+      ? hasFrom || hasTo || objectIds.has(relationship.id)
+      : hasFrom && hasTo;
+    if (!isIncluded) {
       continue;
     }
     for (const farTableId of [relationship.from.table_id, relationship.to.table_id]) {
@@ -299,7 +328,11 @@ export function renderObjects(
   return render;
 }
 
-/** Tables, groups and notes whose box meets the rectangle, and the groups of those members. */
+/**
+ * Tables, groups and notes whose box meets the rectangle, the groups of those members, and the
+ * relationships with neither table among them whose line crosses the rectangle (CV-03.3). The
+ * work grows with the number of objects and relationships, once per call.
+ */
 export function objectsInRect(
   document: Diagram,
   rect: Rect,
@@ -311,13 +344,36 @@ export function objectsInRect(
     ...document.schema.notes.map((note) => ({ id: note.id, group: note.group_id })),
     ...document.schema.groups.map((group) => ({ id: group.id, group: null })),
   ];
+  const tableBoxes = new Map<Id, Rect>();
   for (const object of objects) {
     const entry = indexEntryFor(document, object.id, view);
-    if (entry && intersects(entry, rect)) {
+    if (!entry) {
+      continue;
+    }
+    if (intersects(entry, rect)) {
       inside.add(object.id);
       if (object.group) {
         inside.add(object.group);
       }
+    }
+    if (entry.kind === "table" && !tableBoxes.has(object.id)) {
+      tableBoxes.set(object.id, { x: entry.x, y: entry.y, w: entry.w, h: entry.h });
+    }
+  }
+  for (const relationship of document.schema.relationships) {
+    const fromTableId = relationship.from.table_id;
+    const toTableId = relationship.to.table_id;
+    if (inside.has(fromTableId) || inside.has(toTableId)) {
+      continue;
+    }
+    const fromBox = tableBoxes.get(fromTableId);
+    const toBox = tableBoxes.get(toTableId);
+    if (!fromBox || !toBox) {
+      continue;
+    }
+    const layout = document.layout.relationships[relationship.id];
+    if (intersects(relationshipSpan(fromBox, toBox, layout), rect)) {
+      inside.add(relationship.id);
     }
   }
   return inside;

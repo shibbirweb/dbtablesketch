@@ -115,3 +115,4 @@ validate finds relationship type mismatches, targets that are not unique and dup
 validate reports errors and warnings with object ids, and every change that alters them pushes issues
 viewport.set refuses an unknown detail or a bad rectangle with invalid_request
 viewport.set renders the rectangle at the asked detail, with relationships and stubs for far ends
+viewport.set sends a line crossing the rectangle with both its tables outside it, the two tables as stubs (CV-03.3)

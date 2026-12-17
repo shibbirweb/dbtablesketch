@@ -98,7 +98,16 @@ export type RelationshipEdgeData = {
   obstacles: Box[];
   /** The line's label by its middle (RL-10.3), or null when lines are not labelled. */
   label: string | null;
+  /**
+   * How far a bent or hand-shaped line runs outside its two tables' box, for Svelte Flow's
+   * culling (patched, CV-03.3): the edge is drawn while that larger box meets the view, even
+   * with both tables out of it. Left out for a line on the automatic route.
+   */
+  visibleSpan?: VisibleSpan;
 };
+
+/** A margin around a line's two tables' box, and the x and y of its stored runs (RL-12). */
+export type VisibleSpan = { margin: number; xs: number[]; ys: number[] };
 
 /**
  * A line drawn as one path on the plain lines layer (PF-01.4): below 25% from 500 lines built a
@@ -508,6 +517,25 @@ function routeBoxOf(context: BuildContext, tableId: Id): Box {
  */
 const routeReach = 64;
 
+/**
+ * The reach of a bent or hand-shaped line beyond its two tables (`plainLineBounds` without the
+ * tables' boxes, which Svelte Flow reads live), or undefined for a line on the automatic route.
+ */
+export function visibleSpanOf(relationship: RelationshipRender): VisibleSpan | undefined {
+  if (!relationship.bend && !relationship.route) {
+    return undefined;
+  }
+  const bendReach = Math.max(
+    Math.abs(relationship.bend?.dx ?? 0),
+    Math.abs(relationship.bend?.dy ?? 0),
+  );
+  return {
+    margin: routeReach + bendReach,
+    xs: relationship.route?.vertical_xs ?? [],
+    ys: relationship.route?.horizontal_ys ?? [],
+  };
+}
+
 /** A box every point of the line's route lies in, from its tables, bend and stored runs. */
 function plainLineBounds(relationship: RelationshipRender, from: Box, to: Box): Box {
   const bendX = Math.abs(relationship.bend?.dx ?? 0);
@@ -666,6 +694,7 @@ function relationshipEdgeFor(
             toHeight,
             obstacles,
             label,
+            visibleSpan: visibleSpanOf(relationship),
           },
           selectable: false,
           focusable: false,

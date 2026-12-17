@@ -68,7 +68,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-18.
-- [ ] Part 1 Lines crossing the view (CV-03.3)
+- [x] Part 1 Lines crossing the view (CV-03.3), 2026-12-18
 - [ ] Part 2 Optimized view switch, then the owner's look (CV-25.1)
 - [ ] Part 3 Real canvas follows (CV-25.2, CV-25.3)
 - [ ] Part 4 Default speed and ready (CV-25.4)
@@ -81,8 +81,11 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: the plan, the part issues #828 to #831, the branch and the worktree; CV-03.3 reworded and unticked, CV-25 added (issue #827), PF-01.2 and PF-01.4 to PF-01.6 reworded.
-- Left: part 1.
-- Decisions: D1 to D3 (with the plan).
-- Files: this plan folder, `docs/plans/acceptance/01-canvas-editor.md`, `07-platform.md`, `README.md`, `docs/plans/02-feature-inventory.md`, `03-feature-scope.md`, `scripts/roadmap/roadmap-issue-numbers.json`.
+- Done: part 1. Cause: the core's viewport scope (`objects_in_rect` in `crates/dbtablesketch-core/src/rendering/render_scope.rs`, `objectsInRect` in `apps/web/src/lib/core/ts-core/render-data.ts`) took only relationships touching a table in the rectangle, so a line with both tables outside was never sent. Fix: it now also takes every relationship whose span (the box around both tables and its stored runs, grown by a 64 px route reach and the bend's larger offset, the same box as the canvas's `plainLineBounds`) meets the rectangle; `render_objects`/`renderObjects` with stubs then send that line with both tables as stubs. The `changed` path uses the same set, so an edit to such a line reaches the view. Second cause, for bent and hand-shaped lines only: Svelte Flow culls an edge by its two nodes' box; the `@xyflow/svelte` patch now reads an edge's `data.visibleSpan` (margin, run xs and ys; `visibleSpanOf` in `flow-elements.ts`, set only for a line with a bend or route) and keeps it while that larger box meets the view. Straight lines needed no canvas change; `onlyRenderVisibleElements` stays on.
+- Tests: Rust `viewport_set_sends_a_line_crossing_the_rectangle_with_both_tables_as_stubs` (`// AC: CV-03.3`, `viewing/tests.rs`); conformance check "viewport.set sends a line crossing the rectangle ..." in `viewing-checks.ts`, added to `passing-checks.txt`; Vitest `CV-03.3` in `flow-elements.test.ts`; e2e `apps/web/tests/e2e/canvas-lines-in-view.spec.ts` (selected at 100%, not selected at 100%, 35% and 15%, a hand-shaped line's far run; each pans along the line). Real canvas only: the design preview draws every line at all times. The tests were not pushed alone first to see them fail.
+- Local checks: `cargo fmt --check`, clippy, `cargo test -p dbtablesketch-core` and the native conformance run pass, `cargo clean` ran; canvas and ts-core Vitest pass; `bun run check` passes except the two missing `wasm-modules` imports, and 18 Vitest files fail locally for the same reason (no `wasm-bindgen` on this laptop to build the WASM core); CI builds it.
+- CI: every check on this part's head commit is read before the session ends; the end report line gives the result, and a failure this part caused is fixed in a later commit on the branch.
+- Left: parts 2 to 4. Part 3 builds on this: the stubs of a crossing line are compact nodes Svelte Flow mounts with the edge, at every level.
+- Decisions: none new.
+- Files: `crates/dbtablesketch-core/src/rendering/render_scope.rs`, `src/session/mod.rs` (doc), `src/viewing/tests.rs`, `crates/dbtablesketch-core-harness/passing-checks.txt`, `apps/web/src/lib/core/ts-core/render-data.ts`, `packages/core-protocol/conformance/checks/viewing-checks.ts`, `patches/@xyflow%2Fsvelte@2.0.3.patch` (`dist/store/visibleElements.js`), `apps/web/src/lib/features/canvas/flow-elements.ts` and its test, `apps/web/tests/e2e/canvas-lines-in-view.spec.ts`, this README.
 - Open questions: none.
