@@ -13,6 +13,7 @@
 
   import {
     areSettingsValuesEqual,
+    columnTypeParamsProblem,
     columnTypeText,
     columnTypeTextParts,
     type DiagramSettingsColumnType,
@@ -98,8 +99,15 @@
    * (closing empties the form).
    */
   const isNameBlank = $derived(isOpen && chosenValues.name === "");
+  /** Params the chosen type does not allow (DM-05.4, D4): Apply stays disabled and the field says why. */
+  const typeParamsProblem = $derived(
+    isOpen ? columnTypeParamsProblem(chosenColumnType, columnTypeParams) : null,
+  );
   const canApply = $derived(
-    chosenValues.name !== "" && !areSettingsValuesEqual(chosenValues, values) && !isApplying,
+    chosenValues.name !== "" &&
+      typeParamsProblem === null &&
+      !areSettingsValuesEqual(chosenValues, values) &&
+      !isApplying,
   );
 
   function chooseColumnType(typeName: string) {
@@ -253,10 +261,19 @@
               spellcheck="false"
               placeholder={labels.defaultColumnTypeParams}
               aria-label={labels.defaultColumnTypeParamsLabel}
+              aria-invalid={typeParamsProblem !== null}
+              aria-describedby={typeParamsProblem !== null
+                ? "diagram-settings-type-problem"
+                : undefined}
               class="h-9 w-28 font-mono {fieldClass}"
             />
           {/if}
         </div>
+        {#if typeParamsProblem}
+          <p id="diagram-settings-type-problem" class="text-sm text-destructive" data-type-problem>
+            {typeParamsProblem}
+          </p>
+        {/if}
       </div>
 
       <div class="grid gap-1.5">

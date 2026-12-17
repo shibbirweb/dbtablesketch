@@ -3,6 +3,9 @@
 // every field the same way.
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { openDiagramFile, tableNode } from "./canvas-diagrams";
+import { blogFileText, downloadWithSaveAs } from "./diagram-files";
+
 export const tableColorNames = [
   "Blue",
   "Sky",
@@ -153,5 +156,100 @@ export async function expectBlankNameRefused(dialog: Locator): Promise<void> {
   await name.fill("Named again");
   await expect(dialog.getByText("A diagram needs a name.", { exact: true })).toHaveCount(0);
   await expect(name).not.toHaveAttribute("aria-invalid", "true");
+  await expect(apply).toBeEnabled();
+}
+
+/** Opens the blog (users: id, email; posts: id, user_id) in the real editor, in a dialect. */
+export async function openBlogIn(page: Page, dialect: "postgresql" | "mysql"): Promise<void> {
+  const blog = JSON.parse(blogFileText) as { id: string; dialect: string };
+  blog.dialect = dialect;
+  await openDiagramFile(page, { id: blog.id, text: JSON.stringify(blog) }, "blog");
+}
+
+/** Picks a Default table color by its name (`Auto` or one of the 12); the swatch is its label. */
+export async function chooseDefaultTableColor(
+  page: Page,
+  dialog: Locator,
+  colorName: string,
+): Promise<void> {
+  const tableColor = dialog.getByRole("group", { name: "Default table color" });
+  await tableColor
+    .locator("label", { has: page.getByRole("radio", { name: colorName, exact: true }) })
+    .click();
+  await expect(tableColor.getByRole("radio", { name: colorName, exact: true })).toBeChecked();
+}
+
+/** Picks a Default column type and types its params. */
+export async function chooseDefaultColumnType(
+  dialog: Locator,
+  typeName: string,
+  params: string,
+): Promise<void> {
+  await dialog.getByRole("combobox", { name: "Default column type" }).selectOption(typeName);
+  await dialog.getByRole("textbox", { name: "Default column type params" }).fill(params);
+}
+
+/**
+ * Applies the open dialog with Enter in its name field, so the pointer stays off the toasts at
+ * the bottom of the page.
+ */
+export async function applyWithEnter(dialog: Locator): Promise<void> {
+  await expect(dialog.getByRole("button", { name: "Apply" })).toBeEnabled();
+  await dialog.getByRole("textbox", { name: "Name" }).press("Enter");
+  await expect(dialog).toBeHidden();
+}
+
+/** Adds a table with T from outside any field (TB-01.1) and leaves its name as it is. */
+export async function addTableWithShortcut(page: Page): Promise<void> {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("t");
+  const nameField = page.getByRole("textbox", { name: "Name", exact: true });
+  await expect(nameField).toBeFocused();
+  await page.keyboard.press("Escape");
+}
+
+/** Adds a column to a table from the Tables list, opened by a click on the table's header. */
+export async function addColumnTo(page: Page, tableName: string): Promise<void> {
+  await tableNode(page, tableName).locator(".table-header").click();
+  const columnList = page.getByRole("list", { name: `Columns of ${tableName}` });
+  await expect(columnList).toBeVisible();
+  const columnCount = await tableNode(page, tableName).locator("[data-column-row]").count();
+  await columnList.locator("..").getByRole("button", { name: "Add column" }).click();
+  await expect(tableNode(page, tableName).locator("[data-column-row]")).toHaveCount(
+    columnCount + 1,
+  );
+}
+
+/** The type a table's last column shows on the canvas. */
+export function lastColumnType(page: Page, tableName: string): Locator {
+  return tableNode(page, tableName).locator("[data-column-row]").last().getByTestId("column-type");
+}
+
+/** The colors the saved diagram (File > Save as, Download) stores for the named tables. */
+export async function savedTableColors(
+  page: Page,
+  tableNames: string[],
+): Promise<(string | null | undefined)[]> {
+  const saved = JSON.parse(await downloadWithSaveAs(page)) as {
+    schema: { tables: { name: string; color: string | null }[] };
+  };
+  return tableNames.map(
+    (tableName) => saved.schema.tables.find((table) => table.name === tableName)?.color,
+  );
+}
+
+/** DM-05.4: params the type does not allow keep Apply disabled and the field says why. */
+export async function expectInvalidParamsRefused(dialog: Locator): Promise<void> {
+  const params = dialog.getByRole("textbox", { name: "Default column type params" });
+  const apply = dialog.getByRole("button", { name: "Apply" });
+  const message = "The length must be a whole number of 1 or more.";
+  await chooseDefaultColumnType(dialog, "varchar", "0");
+  await expect(dialog.locator("[data-type-problem]")).toHaveText(message);
+  await expect(params).toHaveAttribute("aria-invalid", "true");
+  await expect(params).toHaveAccessibleDescription(message);
+  await expect(apply).toBeDisabled();
+  await params.fill("100");
+  await expect(dialog.locator("[data-type-problem]")).toHaveCount(0);
+  await expect(params).not.toHaveAttribute("aria-invalid", "true");
   await expect(apply).toBeEnabled();
 }

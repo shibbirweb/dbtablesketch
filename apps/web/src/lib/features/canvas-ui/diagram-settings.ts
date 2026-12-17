@@ -4,6 +4,7 @@
 import type { RelationshipStyle } from "@dbtablesketch/core-protocol";
 
 import type { TableColorName } from "#lib/features/canvas/table-colors.ts";
+import { messages } from "#lib/i18n/en.ts";
 
 export type DiagramSettingsValues = {
   name: string;
@@ -18,8 +19,16 @@ export type DiagramSettingsValues = {
   autosaveSeconds: number | null;
 };
 
-/** A type the Default column type picker offers; `defaultParams` when the type takes params. */
-export type DiagramSettingsColumnType = { name: string; defaultParams?: string };
+/**
+ * A type the Default column type picker offers; `defaultParams` when the type takes params,
+ * `paramNames` the catalog's param names in order and `takesValues` for enum and set types.
+ */
+export type DiagramSettingsColumnType = {
+  name: string;
+  defaultParams?: string;
+  paramNames?: string[];
+  takesValues?: boolean;
+};
 
 export type ColumnTypeTextParts = { typeName: string; params: string };
 
@@ -33,6 +42,61 @@ export function columnTypeTextParts(typeText: string): ColumnTypeTextParts {
 export function columnTypeText(typeName: string, params: string): string {
   const trimmedParams = params.trim();
   return trimmedParams === "" ? typeName.trim() : `${typeName.trim()}(${trimmedParams})`;
+}
+
+/**
+ * The type's param names: the catalog's when given, else read from its default params (the design
+ * preview's list): one gives `length`, two give `precision` and `scale`.
+ */
+export function paramNamesOf(columnType: DiagramSettingsColumnType): string[] {
+  if (columnType.paramNames) {
+    return columnType.paramNames;
+  }
+  const defaultParams = (columnType.defaultParams ?? "").trim();
+  if (defaultParams === "") {
+    return [];
+  }
+  return defaultParams.split(",").length === 1 ? ["length"] : ["precision", "scale"];
+}
+
+const wholeNumberPattern = /^\d+$/;
+
+/**
+ * Why the params do not fit the type (DM-05.4, decision D4), or null when they do: no more params
+ * than the type has; a length or precision is a whole number of 1 or more; a scale is a whole
+ * number from 0 up to the precision. A custom type and an enum or set type are not checked.
+ */
+export function columnTypeParamsProblem(
+  columnType: DiagramSettingsColumnType | undefined,
+  paramsText: string,
+): string | null {
+  if (columnType === undefined || columnType.takesValues || paramsText.trim() === "") {
+    return null;
+  }
+  const labels = messages.diagramSettings;
+  const params = paramsText.split(",").map((param) => param.trim());
+  const paramNames = paramNamesOf(columnType);
+  if (params.length > paramNames.length) {
+    return paramNames.length === 0
+      ? labels.typeTakesNoParams(columnType.name)
+      : labels.typeTakesAtMostParams(columnType.name, paramNames.length);
+  }
+  for (const [index, param] of params.entries()) {
+    const paramName = paramNames[index];
+    const isWholeNumber = wholeNumberPattern.test(param);
+    if (paramName === "scale") {
+      const precision = Number(params[0]);
+      if (!isWholeNumber || Number(param) > precision) {
+        return labels.scaleMustFitPrecision;
+      }
+    } else if (!isWholeNumber || Number(param) === 0) {
+      if (paramName === "precision") {
+        return labels.precisionMustBeWholeNumber;
+      }
+      return labels.lengthMustBeWholeNumber;
+    }
+  }
+  return null;
 }
 
 /** Whether two sets of values are the same, so Apply has nothing to change. */

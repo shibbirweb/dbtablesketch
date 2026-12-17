@@ -107,12 +107,23 @@ export function settingsOperationsOf(changes: DiagramSettingsChanges): Operation
   return operations;
 }
 
-/** The dialect's types for the Default column type picker, with default params without parentheses. */
+/**
+ * The dialect's types for the Default column type picker: default params without parentheses, the
+ * param names when the type has params (DM-05.4) and `takesValues` for enum and set types.
+ */
 export function settingsColumnTypesOf(catalog: TypeCatalog | null): DiagramSettingsColumnType[] {
   return (catalog?.types ?? []).map((catalogType) => {
+    const columnType: DiagramSettingsColumnType = { name: catalogType.name };
     const defaultParams = defaultParamText(catalogType).replace(/^\((.*)\)$/s, "$1");
-    return defaultParams === ""
-      ? { name: catalogType.name }
-      : { name: catalogType.name, defaultParams };
+    if (defaultParams !== "") {
+      columnType.defaultParams = defaultParams;
+    }
+    if (catalogType.params.length > 0) {
+      columnType.paramNames = catalogType.params.map((param) => param.name);
+    }
+    if (catalogType.supports.includes("values")) {
+      columnType.takesValues = true;
+    }
+    return columnType;
   });
 }

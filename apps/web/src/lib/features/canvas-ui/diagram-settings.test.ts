@@ -2,8 +2,10 @@ import { describe, expect, test } from "vitest";
 
 import {
   areSettingsValuesEqual,
+  columnTypeParamsProblem,
   columnTypeText,
   columnTypeTextParts,
+  type DiagramSettingsColumnType,
   type DiagramSettingsValues,
 } from "./diagram-settings.ts";
 
@@ -45,6 +47,61 @@ describe("DM-05.1 the Diagram settings form", () => {
     ).toBe(false);
     expect(areSettingsValuesEqual(shopSettings, { ...shopSettings, autosaveSeconds: 60 })).toBe(
       false,
+    );
+  });
+});
+
+describe("DM-05.4 the Default column type params check", () => {
+  const varchar: DiagramSettingsColumnType = {
+    name: "varchar",
+    defaultParams: "255",
+    paramNames: ["length"],
+  };
+  const decimal: DiagramSettingsColumnType = {
+    name: "decimal",
+    defaultParams: "10,2",
+    paramNames: ["precision", "scale"],
+  };
+  const lengthMessage = "The length must be a whole number of 1 or more.";
+  const precisionMessage = "The precision must be a whole number of 1 or more.";
+  const scaleMessage = "The scale must be a whole number from 0 up to the precision.";
+
+  test("DM-05.4 a length must be a whole number of 1 or more", () => {
+    expect(columnTypeParamsProblem(varchar, "0")).toBe(lengthMessage);
+    expect(columnTypeParamsProblem(varchar, "abc")).toBe(lengthMessage);
+    expect(columnTypeParamsProblem(varchar, "100")).toBeNull();
+    expect(columnTypeParamsProblem(varchar, " ")).toBeNull();
+  });
+
+  test("DM-05.4 a precision must be a whole number of 1 or more", () => {
+    expect(columnTypeParamsProblem(decimal, "10, 2")).toBeNull();
+    expect(columnTypeParamsProblem(decimal, "0, 0")).toBe(precisionMessage);
+  });
+
+  test("DM-05.4 a scale must be a whole number from 0 up to the precision", () => {
+    expect(columnTypeParamsProblem(decimal, "10, 12")).toBe(scaleMessage);
+    expect(columnTypeParamsProblem(decimal, "10, -1")).toBe(scaleMessage);
+    expect(columnTypeParamsProblem(decimal, "10, 0")).toBeNull();
+    expect(columnTypeParamsProblem(decimal, "10, 10")).toBeNull();
+  });
+
+  test("DM-05.4 no more params than the type has", () => {
+    expect(columnTypeParamsProblem(decimal, "10, 2, 3")).toBe("decimal takes at most 2 params.");
+    expect(columnTypeParamsProblem(varchar, "10, 2")).toBe("varchar takes at most 1 param.");
+    expect(columnTypeParamsProblem({ name: "bigint" }, "5")).toBe("bigint takes no params.");
+  });
+
+  test("DM-05.4 a custom type and an enum or set type are not checked", () => {
+    expect(columnTypeParamsProblem(undefined, "0")).toBeNull();
+    expect(columnTypeParamsProblem({ name: "enum", takesValues: true }, "'a', 'b'")).toBeNull();
+  });
+
+  test("DM-05.4 a preview type with only default params gets precision and scale", () => {
+    const previewDecimal: DiagramSettingsColumnType = { name: "decimal", defaultParams: "10,2" };
+    expect(columnTypeParamsProblem(previewDecimal, "10, 2")).toBeNull();
+    expect(columnTypeParamsProblem(previewDecimal, "10, 12")).toBe(scaleMessage);
+    expect(columnTypeParamsProblem({ name: "varchar", defaultParams: "255" }, "0")).toBe(
+      lengthMessage,
     );
   });
 });

@@ -255,6 +255,12 @@ export const messages = {
     defaultColumnTypeHint: "New columns and a new table's id column take this type.",
     defaultColumnTypeParams: "Params",
     defaultColumnTypeParamsLabel: "Default column type params",
+    typeTakesNoParams: (typeName: string) => `${typeName} takes no params.`,
+    typeTakesAtMostParams: (typeName: string, count: number) =>
+      `${typeName} takes at most ${count} ${count === 1 ? "param" : "params"}.`,
+    lengthMustBeWholeNumber: "The length must be a whole number of 1 or more.",
+    precisionMustBeWholeNumber: "The precision must be a whole number of 1 or more.",
+    scaleMustFitPrecision: "The scale must be a whole number from 0 up to the precision.",
     commentsCollapsed: "Table comments collapsed",
     commentsCollapsedHint: "The diagram opens with comments hidden, for everyone who opens it.",
     settingsChanged: "Diagram settings changed",

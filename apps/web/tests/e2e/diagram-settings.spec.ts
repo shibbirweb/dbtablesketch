@@ -1,14 +1,25 @@
 // Diagram settings (DM-05): the design preview's dialog, and the real editor rendering the same
-// view in static mode, where Apply writes every field as one undo step that a Save keeps.
-import { expect, test } from "@playwright/test";
+// view in static mode, where Apply writes every field as one undo step that a Save keeps, and the
+// default table color and column type shape new tables and columns.
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { openSample, sides } from "./canvas-behavior-pages";
+import { tableNode } from "./canvas-diagrams";
 import {
+  addColumnTo,
+  addTableWithShortcut,
   applySettings,
+  applyWithEnter,
+  chooseDefaultColumnType,
+  chooseDefaultTableColor,
   expectBlankNameRefused,
+  expectInvalidParamsRefused,
+  lastColumnType,
+  openBlogIn,
   openDiagramSettings,
   pressHistoryKey,
   readShownSettings,
+  savedTableColors,
   tableColorNames,
   type ShownSettings,
 } from "./diagram-settings-steps";
@@ -191,5 +202,91 @@ for (const side of sides) {
   test(`DM-08.3 a blank name keeps Apply disabled with a message (${side})`, async ({ page }) => {
     await openSample(page, side);
     await expectBlankNameRefused(await openDiagramSettings(page));
+  });
+}
+
+/** The 13 Default table color choices: Auto and the 12 colors of TB-04.1. */
+async function expectTableColorChoices(dialog: Locator) {
+  const tableColor = dialog.getByRole("group", { name: "Default table color" });
+  await expect(tableColor.getByRole("radio")).toHaveCount(13);
+  for (const colorName of ["Auto", ...tableColorNames]) {
+    await expect(tableColor.getByRole("radio", { name: colorName, exact: true })).toHaveCount(1);
+  }
+}
+
+const headerColor = (page: Page, tableName: string) =>
+  tableNode(page, tableName).locator(".table-header");
+
+test("DM-05.3 Default table color offers Auto and the 12 colors; the next new table takes the chosen one", async ({
+  page,
+}) => {
+  await openBlogIn(page, "postgresql");
+  const dialog = await openDiagramSettings(page);
+  await expectTableColorChoices(dialog);
+  await chooseDefaultTableColor(page, dialog, "Green");
+  await applyWithEnter(dialog);
+
+  // Green for every new table while it is the default.
+  await addTableWithShortcut(page);
+  await addTableWithShortcut(page);
+  await expect(headerColor(page, "table_1")).toHaveCSS("border-top-color", "rgb(22, 163, 74)");
+  await expect(headerColor(page, "table_2")).toHaveCSS("border-top-color", "rgb(22, 163, 74)");
+
+  // Auto again: the next colors in turn after the last table's (TB-04.3), never grey.
+  const autoDialog = await openDiagramSettings(page);
+  await chooseDefaultTableColor(page, autoDialog, "Auto");
+  await applyWithEnter(autoDialog);
+  await addTableWithShortcut(page);
+  await addTableWithShortcut(page);
+  await expect(headerColor(page, "table_3")).toHaveCSS("border-top-color", "rgb(101, 163, 13)");
+  await expect(headerColor(page, "table_4")).toHaveCSS("border-top-color", "rgb(217, 119, 6)");
+
+  expect(await savedTableColors(page, ["table_1", "table_2", "table_3", "table_4"])).toEqual([
+    "#16a34a",
+    "#16a34a",
+    "#65a30d",
+    "#d97706",
+  ]);
+});
+
+test("DM-05.3 the preview's dialog offers the same 13 color choices", async ({ page }) => {
+  await openSample(page, "preview");
+  await expectTableColorChoices(await openDiagramSettings(page));
+});
+
+test("DM-05.4 Default column type offers the dialect's types; a new column and a new table's id use it", async ({
+  page,
+}) => {
+  await openBlogIn(page, "mysql");
+  const dialog = await openDiagramSettings(page);
+  const columnType = dialog.getByRole("combobox", { name: "Default column type" });
+  for (const typeName of ["bigint", "varchar", "decimal"]) {
+    await expect(columnType.locator(`option[value="${typeName}"]`)).toHaveCount(1);
+  }
+  await chooseDefaultColumnType(dialog, "varchar", "100");
+  await applyWithEnter(dialog);
+
+  await addColumnTo(page, "users");
+  await expect(lastColumnType(page, "users")).toHaveText("varchar(100)");
+  await addTableWithShortcut(page);
+  const idRow = tableNode(page, "table_1").locator("[data-column-row]");
+  await expect(idRow).toHaveCount(1);
+  await expect(idRow.first()).toContainText("id");
+  await expect(idRow.first().getByTestId("column-type")).toHaveText("varchar(100)");
+
+  // Precision and scale, shown as the canvas writes a type.
+  const decimalDialog = await openDiagramSettings(page);
+  await chooseDefaultColumnType(decimalDialog, "decimal", "10, 2");
+  await applyWithEnter(decimalDialog);
+  await addColumnTo(page, "users");
+  await expect(lastColumnType(page, "users")).toHaveText("decimal(10, 2)");
+});
+
+for (const side of sides) {
+  test(`DM-05.4 params the type does not allow keep Apply disabled with a message (${side})`, async ({
+    page,
+  }) => {
+    await openSample(page, side);
+    await expectInvalidParamsRefused(await openDiagramSettings(page));
   });
 }

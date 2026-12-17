@@ -13,17 +13,23 @@ import {
 } from "./diagram-settings-values.ts";
 
 /** A few MySQL types as the core's catalog lists them (`catalog.get`). */
-function catalogType(name: string, family: CatalogType["family"], defaults: number[]): CatalogType {
+function catalogType(
+  name: string,
+  family: CatalogType["family"],
+  defaults: number[],
+  supports: CatalogType["supports"] = [],
+): CatalogType {
+  const paramNames = defaults.length === 1 ? ["length"] : ["precision", "scale"];
   return {
     name,
     aliases: [],
     params: defaults.map((value, index) => ({
-      name: `param ${index + 1}`,
+      name: paramNames[index] ?? "scale",
       required: false,
       default: value,
     })),
     family,
-    supports: [],
+    supports,
     description: name,
   };
 }
@@ -34,6 +40,7 @@ const mysqlCatalog: TypeCatalog = {
     catalogType("bigint", "integer", []),
     catalogType("varchar", "string", [255]),
     catalogType("decimal", "decimal", [10, 2]),
+    catalogType("enum", "enum", [], ["values"]),
   ],
   functions: [],
 };
@@ -187,14 +194,24 @@ describe("settingsColumnTypesOf", () => {
     expect(columnTypes.find((columnType) => columnType.name === "varchar")).toEqual({
       name: "varchar",
       defaultParams: "255",
+      paramNames: ["length"],
     });
     expect(columnTypes.find((columnType) => columnType.name === "decimal")).toEqual({
       name: "decimal",
       defaultParams: "10,2",
+      paramNames: ["precision", "scale"],
     });
     expect(columnTypes.find((columnType) => columnType.name === "bigint")).toEqual({
       name: "bigint",
     });
     expect(settingsColumnTypesOf(null)).toEqual([]);
+  });
+
+  test("DM-05.4 marks enum and set types as taking values, so their params are not checked", () => {
+    const columnTypes = settingsColumnTypesOf(mysqlCatalog);
+    expect(columnTypes.find((columnType) => columnType.name === "enum")).toEqual({
+      name: "enum",
+      takesValues: true,
+    });
   });
 });
