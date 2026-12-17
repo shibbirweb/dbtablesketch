@@ -1,18 +1,25 @@
-<script lang="ts">
-  // Confirms deleting a saved diagram from the list (PG-08.2). Open while `diagram` is set.
+<script lang="ts" generics="Diagram extends { name: string }">
+  // Confirms deleting a diagram, from the static list (PG-08.2) or the server dashboard (DM-01.5).
+  // Open while `diagram` is set. The description defaults to the static list's text.
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
 
   import { messages } from "#lib/i18n/en.ts";
-  import type { DiagramSummary } from "#lib/storage/storage-adapter.ts";
 
   type Props = {
-    diagram: DiagramSummary | null;
+    diagram: Diagram | null;
+    /** What deleting means here; the static list's "removed from this browser" by default. */
+    description?: string;
     onClose: () => void;
-    onDelete: (diagram: DiagramSummary) => Promise<void>;
+    onDelete: (diagram: Diagram) => Promise<void>;
   };
 
-  let { diagram, onClose, onDelete }: Props = $props();
+  let {
+    diagram,
+    description = messages.deleteDialog.description,
+    onClose,
+    onDelete,
+  }: Props = $props();
   const labels = messages.deleteDialog;
 
   let isDeleting = $state(false);
@@ -42,7 +49,7 @@
     <Dialog.Header>
       <Dialog.Title>{labels.title(diagram?.name ?? "")}</Dialog.Title>
       <Dialog.Description class="text-sm text-muted-foreground">
-        {labels.description}
+        {description}
       </Dialog.Description>
     </Dialog.Header>
     <Dialog.Footer>

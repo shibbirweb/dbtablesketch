@@ -3,27 +3,44 @@
   // description, dialect, table count and edited and created times, with the exact time as a
   // tooltip. The whole card is one link into the editor, so a click and Enter open it and
   // Ctrl/Cmd+click and a middle click open a new tab, as any link does (DM-01.3). The look is the
-  // static list's card (PG-08.2).
+  // static list's card (PG-08.2). Its menu (DM-11.3) opens from its button or, at the pointer,
+  // from a right-click anywhere on the card.
   import { resolve } from "$app/paths";
 
   import { messages } from "#lib/i18n/en.ts";
   import type { DashboardDiagram } from "#lib/storage/server-storage.ts";
 
   import { describeDashboardTime, describeExactTime } from "./dashboard-time.ts";
+  import DiagramCardMenu, { type MenuAnchor } from "./diagram-card-menu.svelte";
   import DiagramThumbnail from "./diagram-thumbnail.svelte";
   import FavoriteStar from "./favorite-star.svelte";
 
   type Props = {
     diagram: DashboardDiagram;
     now: Date;
+    onDelete: (diagram: DashboardDiagram) => void;
+    onEdit?: (diagram: DashboardDiagram) => void;
+    onMakeCopy?: (diagram: DashboardDiagram) => void;
   };
 
-  let { diagram, now }: Props = $props();
+  let { diagram, now, onDelete, onEdit, onMakeCopy }: Props = $props();
+
+  let isMenuOpen = $state(false);
+  let menuAnchor = $state<MenuAnchor | null>(null);
+
+  // The right-click opens the card's own menu at the pointer in place of the browser's menu.
+  function openMenuAtPointer(event: MouseEvent) {
+    event.preventDefault();
+    const pointer = DOMRect.fromRect({ x: event.clientX, y: event.clientY, width: 0, height: 0 });
+    menuAnchor = { getBoundingClientRect: () => pointer };
+    isMenuOpen = true;
+  }
 </script>
 
 <article
   class="group relative flex h-full flex-col overflow-hidden rounded-lg border bg-card shadow-sm transition focus-within:border-blueprint/60 hover:border-blueprint/60 hover:shadow-md"
   data-dashboard-diagram={diagram.id}
+  oncontextmenu={openMenuAtPointer}
 >
   <a
     href={resolve("/d/[id]", { id: diagram.id })}
@@ -68,8 +85,16 @@
     </div>
   </a>
   <!-- The card's buttons sit over the thumbnail's top right corner as siblings of the link, so
-       pressing one never opens the diagram. The menu button (part 5) goes beside the star. -->
+       pressing one never opens the diagram. -->
   <div class="absolute top-2 right-2 flex items-center gap-1" data-diagram-card-actions>
     <FavoriteStar {diagram} />
+    <DiagramCardMenu
+      {diagram}
+      {onDelete}
+      {onEdit}
+      {onMakeCopy}
+      bind:open={isMenuOpen}
+      bind:anchor={menuAnchor}
+    />
   </div>
 </article>

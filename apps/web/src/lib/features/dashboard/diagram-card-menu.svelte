@@ -1,0 +1,86 @@
+<script lang="ts" module>
+  /** A point on the screen the menu can open at, as bits-ui measures an anchor. */
+  export type MenuAnchor = { getBoundingClientRect: () => DOMRect };
+</script>
+
+<script lang="ts">
+  // A card's menu (DM-11.3): Open, Open in a new tab, Edit, Make a copy and Delete, in that order.
+  // The card opens the same menu at the pointer on a right-click by setting `anchor` and `open`;
+  // with no anchor it opens below its own button. Edit and Make a copy stay disabled until the
+  // card is given their handlers.
+  import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+
+  import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
+
+  import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
+  import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
+
+  import { messages } from "#lib/i18n/en.ts";
+  import type { DashboardDiagram } from "#lib/storage/server-storage.ts";
+
+  type Props = {
+    diagram: DashboardDiagram;
+    onDelete: (diagram: DashboardDiagram) => void;
+    onEdit?: (diagram: DashboardDiagram) => void;
+    onMakeCopy?: (diagram: DashboardDiagram) => void;
+    open?: boolean;
+    /** Where the menu opens; null opens it at its button. */
+    anchor?: MenuAnchor | null;
+  };
+
+  let {
+    diagram,
+    onDelete,
+    onEdit,
+    onMakeCopy,
+    open = $bindable(false),
+    anchor = $bindable(null),
+  }: Props = $props();
+
+  const diagramPath = $derived(resolve("/d/[id]", { id: diagram.id }));
+</script>
+
+<!-- The anchor goes back to the button once the menu has finished closing, so it never jumps
+     while it fades out. -->
+<DropdownMenu.Root
+  bind:open
+  onOpenChangeComplete={(isOpen) => {
+    if (!isOpen) {
+      anchor = null;
+    }
+  }}
+>
+  <DropdownMenu.Trigger>
+    {#snippet child({ props })}
+      <Button
+        {...props}
+        variant="ghost"
+        size="icon-sm"
+        class="bg-card/80 text-muted-foreground opacity-0 backdrop-blur-sm group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-card focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
+        aria-label={messages.dashboard.diagramActions}
+        data-diagram-menu-button
+      >
+        <EllipsisIcon aria-hidden="true" class="size-4" />
+      </Button>
+    {/snippet}
+  </DropdownMenu.Trigger>
+  <DropdownMenu.Content align="end" class="w-44" customAnchor={anchor} data-diagram-menu>
+    <DropdownMenu.Item onSelect={() => void goto(resolve("/d/[id]", { id: diagram.id }))}>
+      {messages.dashboard.open}
+    </DropdownMenu.Item>
+    <DropdownMenu.Item onSelect={() => window.open(diagramPath, "_blank", "noopener")}>
+      {messages.dashboard.openInNewTab}
+    </DropdownMenu.Item>
+    <DropdownMenu.Item disabled={!onEdit} onSelect={() => onEdit?.(diagram)}>
+      {messages.dashboard.edit}
+    </DropdownMenu.Item>
+    <DropdownMenu.Item disabled={!onMakeCopy} onSelect={() => onMakeCopy?.(diagram)}>
+      {messages.dashboard.makeCopy}
+    </DropdownMenu.Item>
+    <DropdownMenu.Separator />
+    <DropdownMenu.Item variant="destructive" onSelect={() => onDelete(diagram)}>
+      {messages.dashboard.delete}
+    </DropdownMenu.Item>
+  </DropdownMenu.Content>
+</DropdownMenu.Root>

@@ -1467,5 +1467,15 @@ export const messages = {
     addToFavorites: "Add to favorites",
     removeFromFavorites: "Remove from favorites",
     favoriteFailed: "Could not change the favorite",
+    /** A card's menu (DM-11.3), from its button or a right-click. */
+    diagramActions: "Diagram actions",
+    open: "Open",
+    openInNewTab: "Open in a new tab",
+    edit: "Edit",
+    makeCopy: "Make a copy",
+    delete: "Delete",
+    /** Delete's question under "Delete <name>?" (DM-01.5). */
+    deleteDescription: "This cannot be undone.",
+    deleteFailed: "Could not delete the diagram",
   },
 };
