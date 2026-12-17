@@ -23,8 +23,7 @@
   import { useDashboardState } from "./dashboard-state.svelte.ts";
   import DashboardToolbar from "./dashboard-toolbar.svelte";
   import DiagramCard from "./diagram-card.svelte";
-  import EditDiagramDialog from "./edit-diagram-dialog.svelte";
-  import { editDiagramDetails, type DiagramDetailsStorage } from "./edit-diagram-details.ts";
+  import type { DiagramDetailsStorage } from "./edit-diagram-details.ts";
 
   type Props = {
     onNewDiagram: () => void;
@@ -41,12 +40,23 @@
   let now = $state(new Date());
   let diagramToDelete = $state<DashboardDiagram | null>(null);
   let diagramToEdit = $state<DashboardDiagram | null>(null);
+  // Edit's dialog and save load the first time Edit is chosen, so they stay out of the start
+  // page's first load (PF-03.1).
+  let EditDiagramDialog = $state<typeof import("./edit-diagram-dialog.svelte").default | null>(
+    null,
+  );
+
+  async function startEdit(diagram: DashboardDiagram) {
+    EditDiagramDialog ??= (await import("./edit-diagram-dialog.svelte")).default;
+    diagramToEdit = diagram;
+  }
 
   /** Saves Edit's name and description; throws the storage's error for the dialog to show. */
   async function saveDiagramDetails(diagramName: string, description: string) {
     if (!diagramToEdit) {
       return;
     }
+    const { editDiagramDetails } = await import("./edit-diagram-details.ts");
     const updated = await editDiagramDetails({
       storage,
       startSession,
@@ -123,7 +133,7 @@
                 {diagram}
                 {now}
                 onDelete={(chosen) => (diagramToDelete = chosen)}
-                onEdit={(chosen) => (diagramToEdit = chosen)}
+                onEdit={(chosen) => void startEdit(chosen)}
               />
             </li>
           {/each}
@@ -140,8 +150,10 @@
   onDelete={deleteDiagram}
 />
 
-<EditDiagramDialog
-  diagram={diagramToEdit}
-  onClose={() => (diagramToEdit = null)}
-  onSave={saveDiagramDetails}
-/>
+{#if EditDiagramDialog}
+  <EditDiagramDialog
+    diagram={diagramToEdit}
+    onClose={() => (diagramToEdit = null)}
+    onSave={saveDiagramDetails}
+  />
+{/if}
