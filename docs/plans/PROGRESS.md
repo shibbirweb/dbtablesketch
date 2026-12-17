@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 518 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, 2026-12-17) |
+| **Feature acceptance** | 0 / 175 features accepted, 525 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, 2026-12-17) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 180 Todo, 153 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -170,12 +170,14 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     card menu with Edit, Make a copy and Delete, a virtualized grid and
     the editor's thumbnail upload; DM-01, DM-10 and DM-11 have every
     criterion ticked, DM-08 all but DM-08.3, whose Diagram settings half
-    is DM-05's part 2, D2). Next, in dependency
-    order (adviser, 2026-12-16; independent tasks in parallel
-    worktrees, owner 2026-12-16 and 2026-12-17): DM-05 under way (part 1
-    waits for the owner's review of the preview's dialog; part 2 also
-    does DM-08.3's Diagram settings half) and WS-07 (DR-05's manifest is there; the page needs a release that
-    has one);
+    is DM-05's part 2, D2). The Diagram settings dialog merged (#801
+    for #112: one shared dialog on the design preview and the real
+    editor, Apply as one undo step, the default table color and column
+    type with a params check, comments collapsed for everyone, a rename
+    keeping `/d/<id>`; DM-05 and DM-08 have every criterion ticked).
+    Next, in dependency order (adviser, 2026-12-16; independent tasks in
+    parallel worktrees, owner 2026-12-16 and 2026-12-17): WS-07 (DR-05's
+    manifest is there; the page needs a release that has one);
     once a release has published an image, the landing page's Self-host
     and WS-05.2. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
@@ -203,12 +205,21 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-17): DM-05 the Diagram settings dialog
-  (`worktrees/diagram-settings`, `feat/diagram-settings`, draft #801,
-  part issues #797 to #800): part 1 put the dialog in the design
-  preview (a shared `canvas-ui` view); the owner reviews it before part
-  2 (D1). Part 2 also keeps Apply disabled for a blank name (DM-08.3's
-  Diagram settings half, D2); its fold ticks DM-08.3.
+- The Diagram settings dialog merged and folded (#801 for #112, part
+  issues #797 to #800, all on Opus; plan in `archive/diagram-settings/`,
+  choices in its D1 to D5): one `canvas-ui` view on both canvases (the
+  owner's go-ahead on the preview's dialog, D1), values read with
+  serialize and `readDiagramFile` and applied as one undo step, Apply
+  disabled for a blank name (DM-08.3, D2) or params a type does not
+  allow (D4), `comments_collapsed` in `diagram.summary` hiding comments
+  without changing the remembered Show comments choice, a rename
+  keeping `/d/<id>`. The preview's own canvas does not follow the
+  defaults or the comments switch (D3, D5: the owner's call). PF-01.5
+  at 2,000 tables and PF-03.1 missed on most first runs, also on the
+  commit before the task: slow runners, passing on re-runs.
+- Next: WS-07 needs a published release with a manifest (the owner's
+  first beta, DR-04.2); then the landing page's Self-host and WS-05.2
+  once an image is published.
 - The server dashboard merged and folded (#813 for #103, #108, #105 and
   #106, part issues #803 to #812, all on Opus; plan in
   `archive/server-dashboard/`, choices in its D1 to D3): the favorite
@@ -503,3 +514,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   DM-10.1 to DM-10.4 and DM-11.1 to DM-11.6 ticked, 518 / 537; the plan
   archived; the SV-07 bullet moved to HISTORY.md. DM-05 (#801) still
   waits for the owner's review of part 1.
+- 2026-12-17: The Diagram settings dialog merged (#801 for #112, four
+  parts on Opus): DM-05.1 to DM-05.5, DM-05.7 and DM-08.3 ticked,
+  525 / 537; DM-05 and DM-08 have every criterion ticked; the plan
+  archived. WS-07 waits for the owner's first beta.
