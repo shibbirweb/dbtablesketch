@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { BinariesSection } from "@/components/download/binaries-section";
 import { DockerSection } from "@/components/download/docker-section";
+import { InstallWithAi } from "@/components/download/install-with-ai";
 import { loadShownRelease } from "@/lib/download/load-shown-release";
 
 export const metadata: Metadata = {
@@ -10,7 +11,10 @@ export const metadata: Metadata = {
   description: "Run DBTableSketch on your own machine: the Docker image or a single binary.",
 };
 
-/** The Download page (WS-07): the shown release's Docker command, then its binaries. */
+/**
+ * The Download page (WS-07): the shown release's Docker command, then its binaries, then the
+ * Install with AI prompt (WS-07.7).
+ */
 export default function DownloadPage() {
   const release = loadShownRelease();
   // Without a release the build step `scripts/remove-download-page.ts` deletes what this
@@ -42,6 +46,7 @@ export default function DownloadPage() {
       </header>
       <DockerSection release={release} />
       <BinariesSection release={release} />
+      <InstallWithAi release={release} />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { expect, test } from "@playwright/test";
+import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import type { ReleasesFixture } from "../../scripts/fetch-shown-release";
 import { basePath } from "../../playwright.config";
@@ -27,6 +27,70 @@ const archiveAssets = betaRelease.assets.filter((asset) => asset.name.startsWith
 const sha256SumsAsset = betaRelease.assets.find((asset) => asset.name === "SHA256SUMS")!;
 const dockerCommand =
   "docker run -d -p 8080:8080 -v dbtablesketch-data:/data ghcr.io/shibbirweb/dbtablesketch:beta";
+
+const userAgents = {
+  macos:
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  windows:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  linux:
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  unknown: "UnknownBrowser/1.0",
+};
+
+/** The manifest's order (scripts/fixtures/releases/beta-with-manifest.json), which the build keeps. */
+const manifestOrder = ["linux: x86_64 aarch64", "macos: x86_64 aarch64", "windows: x86_64"];
+
+/**
+ * The browser's `navigator.userAgentData`: none, as in Safari and Firefox (so the test runner's own
+ * computer never shows through), or one that reports the given CPU architecture.
+ */
+function userAgentDataScript(architecture: "x86" | "arm" | null): string {
+  const value =
+    architecture === null
+      ? "undefined"
+      : `{ platform: "macOS", mobile: false, brands: [], getHighEntropyValues: async () => ({ architecture: "${architecture}" }) }`;
+  return `Object.defineProperty(Navigator.prototype, "userAgentData", { configurable: true, get: () => ${value} });`;
+}
+
+async function openDownloadPageAs(
+  browser: Browser,
+  {
+    userAgent,
+    architecture = null,
+    isJavaScriptEnabled = true,
+  }: { userAgent: string; architecture?: "x86" | "arm" | null; isJavaScriptEnabled?: boolean },
+): Promise<Page> {
+  const context = await browser.newContext({ userAgent, javaScriptEnabled: isJavaScriptEnabled });
+  await context.addInitScript(userAgentDataScript(architecture));
+  const page = await context.newPage();
+  await page.goto(`${basePath}/download/`);
+  return page;
+}
+
+/** The OS groups in page order, each with its archives' architectures. */
+async function binariesOrder(page: Page): Promise<string[]> {
+  return page.locator("[data-testid=binaries] section[data-os]").evaluateAll((groups) =>
+    groups.map((group) => {
+      const architectures = [...group.querySelectorAll("[data-architecture]")].map((archive) =>
+        archive.getAttribute("data-architecture"),
+      );
+      return `${group.getAttribute("data-os")}: ${architectures.join(" ")}`;
+    }),
+  );
+}
+
+/** Whether the Docker block comes before the binaries in the page. */
+async function isDockerAboveBinaries(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const docker = document.querySelector('[data-testid="docker-command"]');
+    const binaries = document.querySelector('[data-testid="binaries"]');
+    if (docker === null || binaries === null) {
+      return false;
+    }
+    return Boolean(docker.compareDocumentPosition(binaries) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+}
 
 test.describe("Download page", () => {
   test(
@@ -62,15 +126,7 @@ test.describe("Download page", () => {
       );
 
       // The Docker block comes before the binaries in the page's order.
-      const isDockerFirst = await page.evaluate(() => {
-        const docker = document.querySelector('[data-testid="docker-command"]');
-        const binaries = document.querySelector('[data-testid="binaries"]');
-        if (docker === null || binaries === null) {
-          return false;
-        }
-        return Boolean(docker.compareDocumentPosition(binaries) & Node.DOCUMENT_POSITION_FOLLOWING);
-      });
-      expect(isDockerFirst).toBe(true);
+      expect(await isDockerAboveBinaries(page)).toBe(true);
 
       await dockerBlock.getByRole("button", { name: "Copy the Docker command" }).click();
       await expect(dockerBlock.getByRole("button", { name: "Copy the Docker command" })).toHaveText(
@@ -124,6 +180,92 @@ test.describe("Download page", () => {
       await expect(binaries).toContainText("Get-FileHash");
       await expect(binaries).toContainText("./dbtablesketch");
       await expect(binaries).toContainText(".\\dbtablesketch.exe");
+    },
+  );
+
+  test(
+    "WS-07.5 the visitor's OS group comes first: macOS with aarch64 first, Windows, Linux",
+    { tag: "@with-release" },
+    async ({ browser }) => {
+      const expectedOrders = [
+        {
+          userAgent: userAgents.macos,
+          os: "macos",
+          order: ["macos: aarch64 x86_64", "linux: x86_64 aarch64", "windows: x86_64"],
+        },
+        {
+          userAgent: userAgents.windows,
+          os: "windows",
+          order: ["windows: x86_64", "linux: x86_64 aarch64", "macos: x86_64 aarch64"],
+        },
+        { userAgent: userAgents.linux, os: "linux", order: manifestOrder },
+      ];
+      for (const expected of expectedOrders) {
+        const page = await openDownloadPageAs(browser, { userAgent: expected.userAgent });
+        await expect(page.getByTestId("os-groups")).toHaveAttribute(
+          "data-ordered-for",
+          expected.os,
+        );
+        expect(await binariesOrder(page)).toEqual(expected.order);
+        await expect(page.locator("[data-testid=binaries] section[data-os] h3").first()).toHaveText(
+          expected.os === "macos" ? "macOS" : expected.os === "windows" ? "Windows" : "Linux",
+        );
+        expect(await isDockerAboveBinaries(page)).toBe(true);
+        await page.context().close();
+      }
+    },
+  );
+
+  test(
+    "WS-07.5 on macOS x86_64 comes first when the browser reports an x86 CPU, aarch64 when arm",
+    { tag: "@with-release" },
+    async ({ browser }) => {
+      const intelPage = await openDownloadPageAs(browser, {
+        userAgent: userAgents.macos,
+        architecture: "x86",
+      });
+      await expect(intelPage.getByTestId("os-groups")).toHaveAttribute("data-ordered-for", "macos");
+      expect(await binariesOrder(intelPage)).toEqual([
+        "macos: x86_64 aarch64",
+        "linux: x86_64 aarch64",
+        "windows: x86_64",
+      ]);
+      expect(await isDockerAboveBinaries(intelPage)).toBe(true);
+      await intelPage.context().close();
+
+      const armPage = await openDownloadPageAs(browser, {
+        userAgent: userAgents.macos,
+        architecture: "arm",
+      });
+      await expect(armPage.getByTestId("os-groups")).toHaveAttribute("data-ordered-for", "macos");
+      expect((await binariesOrder(armPage))[0]).toBe("macos: aarch64 x86_64");
+      await armPage.context().close();
+    },
+  );
+
+  test(
+    "WS-07.5 an unknown user agent and a page without JavaScript keep the manifest's order",
+    { tag: "@with-release" },
+    async ({ browser }) => {
+      const unknownPage = await openDownloadPageAs(browser, { userAgent: userAgents.unknown });
+      await expect(unknownPage.getByTestId("os-groups")).toHaveAttribute(
+        "data-ordered-for",
+        "unknown",
+      );
+      expect(await binariesOrder(unknownPage)).toEqual(manifestOrder);
+      expect(await isDockerAboveBinaries(unknownPage)).toBe(true);
+      await unknownPage.context().close();
+
+      // Without JavaScript a macOS visitor gets the build's order, Docker still above.
+      const staticPage = await openDownloadPageAs(browser, {
+        userAgent: userAgents.macos,
+        isJavaScriptEnabled: false,
+      });
+      await expect(staticPage.getByTestId("binary-archive")).toHaveCount(archiveAssets.length);
+      expect(await staticPage.getByTestId("os-groups").getAttribute("data-ordered-for")).toBeNull();
+      expect(await binariesOrder(staticPage)).toEqual(manifestOrder);
+      expect(await isDockerAboveBinaries(staticPage)).toBe(true);
+      await staticPage.context().close();
     },
   );
 

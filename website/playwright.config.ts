@@ -21,7 +21,7 @@ export const siteOrigin = siteUrl.origin;
 // port and tested by its own project (scripts/build-fixture-sites.ts). A test tagged
 // `@with-release` or `@without-release` runs only on that build; an untagged one runs on both.
 // The live site has no fixture builds, so with SITE_URL these projects are left out.
-const fixtureSpecs = /download-page\.spec\.ts$/;
+const fixtureSpecs = /(download-page|install-with-ai)\.spec\.ts$/;
 const fixtureSites = [
   {
     name: "with-release",

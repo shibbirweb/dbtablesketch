@@ -2,12 +2,16 @@ import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import type { AnchorHTMLAttributes, ComponentType } from "react";
 
+import { InstallWithAi } from "@/components/download/install-with-ai";
 import { repositoryUrl } from "@/lib/community-links";
 import { basePath } from "@/lib/layout.shared";
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
+    // `<InstallWithAi />` in docs/wiki (D3 of the download-page plan): renders nothing until a
+    // release is shown.
+    InstallWithAi: () => <InstallWithAi />,
     ...components,
   } satisfies MDXComponents;
 }

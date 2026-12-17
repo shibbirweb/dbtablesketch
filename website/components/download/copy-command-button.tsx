@@ -3,12 +3,15 @@
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
 
-/** Puts exactly `command` on the clipboard and says Copied for a moment (WS-07.3). */
-export function CopyCommandButton({ command, label }: { command: string; label: string }) {
+/**
+ * Puts exactly `text` on the clipboard and says Copied for a moment: the Docker command (WS-07.3)
+ * or the Install with AI prompt (WS-05.2).
+ */
+export function CopyCommandButton({ text, label }: { text: string; label: string }) {
   const [isCopied, setIsCopied] = useState(false);
 
   async function copyCommand() {
-    await navigator.clipboard.writeText(command);
+    await navigator.clipboard.writeText(text);
     setIsCopied(true);
     window.setTimeout(() => setIsCopied(false), 2000);
   }

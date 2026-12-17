@@ -16,6 +16,8 @@ export type LlmsSite = {
   /** The base path the site is served under, `""` at the root. */
   basePath: string;
   pages: LlmsDocsPage[];
+  /** The Install with AI prompt (WS-05.2) for the shown release, null without one. */
+  installWithAiPrompt: string | null;
 };
 
 /** What DBTableSketch is, in the words of the README: no promise of unbuilt features. */
@@ -28,6 +30,25 @@ export const developmentNotice =
 /** Removes a leading `---` front matter block. */
 export function withoutFrontMatter(markdown: string): string {
   return markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, "");
+}
+
+/**
+ * The Markdown with each `<InstallWithAi />` line replaced by the prompt under its heading, as the
+ * docs page shows it, or removed without a shown release (D3 of the download-page plan).
+ */
+export function withComponentTexts(markdown: string, installWithAiPrompt: string | null): string {
+  if (installWithAiPrompt === null) {
+    // The tag's line and the blank lines before it.
+    return markdown.replace(/\n*^[ \t]*<InstallWithAi\s*\/>[ \t]*$/gm, "");
+  }
+  const installWithAiText = [
+    "## Install with AI",
+    "",
+    "```text",
+    installWithAiPrompt.trimEnd(),
+    "```",
+  ].join("\n");
+  return markdown.replace(/^[ \t]*<InstallWithAi\s*\/>[ \t]*$/gm, () => installWithAiText);
 }
 
 /** `/llms.txt` in the llmstxt.org format: title, summary, notes, then link lists. */
@@ -65,7 +86,7 @@ export function buildLlmsFullText(site: LlmsSite): string {
       "",
       `> ${page.description}`,
       "",
-      withoutFrontMatter(page.markdown).trim(),
+      withComponentTexts(withoutFrontMatter(page.markdown), site.installWithAiPrompt).trim(),
       "",
     ].join("\n"),
   );

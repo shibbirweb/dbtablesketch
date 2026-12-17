@@ -19,7 +19,7 @@ export function DockerSection({ release }: { release: ShownRelease }) {
         <pre className="min-w-0 flex-1 overflow-x-auto font-mono text-sm text-fd-foreground">
           <code data-testid="docker-command-text">{command}</code>
         </pre>
-        <CopyCommandButton command={command} label="Copy the Docker command" />
+        <CopyCommandButton text={command} label="Copy the Docker command" />
       </div>
       <p>
         Then open <code className="font-mono text-blueprint">{serverAddress}</code>, where setup
