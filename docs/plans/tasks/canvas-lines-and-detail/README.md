@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/canvas-lines-and-detail` (the only feature worktree) | 2026-12-18 |
 | Branch | `feat/canvas-lines-and-detail` from `origin/develop` at `9cf38856`; each part pulls it first | 2026-12-18 |
 | Commits | `<type>:[#827] summary` (`#3` for part 1's CV-03.3 commits) | 2026-12-18 |
-| Pull request | opened by the adviser as a draft with the plan; part 4 marks it ready | 2026-12-18 |
+| Pull request | #832 (draft; part 4 marks it ready) | 2026-12-18 |
 | CI | every part | 2026-12-18 |
 | Issues | #3 (CV-03), #827 (CV-25), #256 (PF-01); part sub-issues #828 to #831 (label `part`) | 2026-12-18 |
 | Criteria | CV-03.3, CV-25.1 to CV-25.4 (tests name them; the adviser ticks them at the fold); PF-01.2, PF-01.4 to PF-01.6 reworded, still ticked | 2026-12-18 |
