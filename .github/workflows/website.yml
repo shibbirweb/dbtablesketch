@@ -106,6 +106,8 @@ jobs:
         run: bun run test:e2e
         env:
           PUBLIC_APP_CHANNEL: ${{ needs.changes.outputs.is_deploy == 'true' && 'beta' || 'dev' }}
+          # The build reads the shown release from the Releases API (WS-07.1).
+          GITHUB_TOKEN: ${{ github.token }}
       # D4 of the acceptance-test-results plan: the website's own e2e results, checked here since
       # artifacts stay in their workflow run; ci.yml's acceptance job checks the docs.
       - if: always() && needs.changes.outputs.website == 'true'

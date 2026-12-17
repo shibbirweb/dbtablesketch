@@ -70,7 +70,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-17.
-- [ ] Part 1 Shown release (WS-07.1, WS-07.2)
+- [x] Part 1 Shown release (WS-07.1, WS-07.2), 2026-12-17
 - [ ] Part 2 Download page (WS-07.3, WS-07.4)
 - [ ] Part 3 OS first and the prompt (WS-07.5, WS-07.7, WS-05.2)
 - [ ] Part 4 Landing Self-host (WS-07.9)
@@ -84,8 +84,11 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: the plan (README and five part files), the part issues #816 to #820, the branch and the worktree.
-- Left: part 1 builds the shown release step.
-- Decisions: D1 to D3 (the adviser, with the plan).
-- Files: this plan folder.
+- Done: part 1. `website/lib/download/shown-release.ts` (pure): types `GitHubRelease`, `GitHubReleaseAsset`, `ShownArchive` (`ArchiveRecord & { downloadUrl }`) and `ShownRelease` (`version`, `channel`, `releaseDate`, `notesUrl`, `dockerImage`, `dockerTag`, `archives` in the manifest's order, `sha256SumsUrl`); `pickShownRelease` (WS-07.2, newest by `compareVersions` from `scripts/version.ts`; a tag that fails `releaseTagProblem` is skipped) and `shownReleaseFrom` (WS-07.1, calls `releaseAssetProblems` with every asset, the manifest and `SHA256SUMS` included, as it expects; an asset's hash is its `digest` when given, else the `SHA256SUMS` line). `website/scripts/fetch-shown-release.ts` writes `website/lib/download/shown-release.generated.json` (git-ignored; `null` is written first) and exports `runFetchShownRelease`, `readShownRelease`, `fixtureReleaseSource`, `gitHubReleaseSource`, `shownReleaseFilePath`, `ReleasesFixture`. `build`, `dev` and `typecheck` run it after `sync-docs.ts`. 18 new unit tests pass (`bun test ./scripts ./lib` in `website/`, 44 in all); the live step writes `null`.
+- Fixtures (`website/scripts/fixtures/releases/`, consistent hashes, digests on every asset): `beta-with-manifest.json` (`v0.1.0-beta.1`, date 2026-12-20, five archives; D2's `with-release`), `no-releases.json` (D2's `without-release`), `stable-with-newer-beta.json` (a draft `v0.3.0`, `v0.2.0-beta.2` without a manifest, `v0.2.0-beta.1`, the shown `v0.1.0`), `beta-missing-archive.json` (the Windows archive missing; exits 1). Give `SITE_RELEASES_FIXTURE` as an absolute path or one relative to `website/`.
+- Also: `ci.yml` (the check step, whose type check runs the step) and `website.yml` (the build step) pass `GITHUB_TOKEN: ${{ github.token }}`, so the Releases API never answers with the unauthenticated rate limit on a shared runner. No CI job added or renamed.
+- Left: part 2 builds `/download/` from the generated file.
+- Decisions: none new.
+- Files: `website/lib/download/shown-release.ts`, `shown-release.test.ts`, `website/scripts/fetch-shown-release.ts`, `fetch-shown-release.test.ts`, `website/scripts/fixtures/releases/`, `website/package.json`, `.gitignore`, `.github/workflows/ci.yml`, `.github/workflows/website.yml`.
+- Local checks: `bun run check` passes for every workspace but `apps/web`, whose type check needs the WASM modules this worktree has not built (CI downloads them); the same cause fails four app build tests in `bun test ./scripts`.
 - Open questions: none.

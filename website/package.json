@@ -7,10 +7,10 @@
   "description": "The DBTableSketch website: landing page, user docs from docs/wiki and the changelog (Next.js static export with Fumadocs, as in SendMock)",
   "scripts": {
     "sync-docs": "bun scripts/sync-docs.ts",
-    "dev": "bun scripts/sync-docs.ts && bun --bun next dev --port 5190",
-    "build": "bun scripts/sync-docs.ts && bun --bun next build",
+    "dev": "bun scripts/sync-docs.ts && bun scripts/fetch-shown-release.ts && bun --bun next dev --port 5190",
+    "build": "bun scripts/sync-docs.ts && bun scripts/fetch-shown-release.ts && bun --bun next build",
     "preview": "bun scripts/serve-pages-site.ts out 4174 /dbtablesketch",
-    "typecheck": "bun scripts/sync-docs.ts && bun --bun next typegen && bun --bun tsc --noEmit",
+    "typecheck": "bun scripts/sync-docs.ts && bun scripts/fetch-shown-release.ts && bun --bun next typegen && bun --bun tsc --noEmit",
     "test": "bun test ./scripts ./lib",
     "test:e2e": "bun ../scripts/run-exclusive.ts bunx playwright test"
   },
