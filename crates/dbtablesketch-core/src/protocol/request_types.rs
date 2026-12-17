@@ -245,6 +245,8 @@ pub struct DiagramSummaryResult {
     /// The most an autosave waits in server mode while editing goes on, in seconds; `null` is
     /// autosave off (DM-03.4), so the editor follows a change at once (DM-05.6).
     pub autosave_seconds: Option<f64>,
+    /// Whether the diagram opens with comments hidden for everyone (DM-05.5).
+    pub comments_collapsed: bool,
     /// Whether the diagram is read only (a file from a newer format_version).
     pub read_only: bool,
     /// The number of tables.

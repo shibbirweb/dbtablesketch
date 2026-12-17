@@ -2087,7 +2087,7 @@
                   Boolean(line.relationship.fromOptional),
                   Boolean(line.relationship.toOptional),
                 )}
-                notation="crows_foot"
+                notation={diagram.settings.relationshipStyle}
                 isSelected={line.isSelected}
                 isHighlighted={line.isHighlighted}
                 isDimmed={dimmedTableIds.has(line.relationship.fromTableId) ||

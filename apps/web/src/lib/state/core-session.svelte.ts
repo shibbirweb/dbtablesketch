@@ -75,6 +75,11 @@ export class CoreSession {
    * no open diagram.
    */
   autosaveSeconds = $state<number | null>(null);
+  /**
+   * The diagram's `comments_collapsed` (DM-05.5), kept in step like the name, so the editor
+   * opens it with comments hidden and follows Diagram settings and undo at once.
+   */
+  areCommentsCollapsed = $state(false);
   /** Counts documents opened in this session (open, new, restore), so views reload their data. */
   openCount = $state(0);
   readonly #changeListeners = new Set<(change: EventPayload<"changed">) => void>();
@@ -482,6 +487,7 @@ export class CoreSession {
       this.dialect = summary.dialect;
       this.relationshipStyle = summary.relationship_style;
       this.autosaveSeconds = summary.autosave_seconds;
+      this.areCommentsCollapsed = summary.comments_collapsed;
     } catch {
       // Closed or replaced meanwhile: the next open or change refreshes it.
     }

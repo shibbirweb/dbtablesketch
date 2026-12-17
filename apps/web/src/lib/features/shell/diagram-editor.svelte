@@ -644,6 +644,8 @@
       dialectActions.switchReport = null;
       void namedEnums.load();
       selection.clear();
+      // A diagram with Table comments collapsed opens with comments hidden (DM-05.5).
+      layout.showCommentsAsDiagramSays(session.areCommentsCollapsed);
       // The core sizes tables with comments shown or not (CO-12.3) before the index loads.
       void session
         .setCommentsShown(layout.areCommentsShown)
@@ -656,10 +658,40 @@
   /** Shows or hides comments on the canvas (CO-12.3): the core resizes tables, then they redraw. */
   async function setCommentsShown(isShown: boolean): Promise<void> {
     layout.setCommentsShown(isShown);
-    await session.setCommentsShown(isShown).catch(() => {});
+    await redrawWithComments();
+  }
+
+  /** The core resizes tables for the layout's Show comments, then the index and canvas redraw. */
+  async function redrawWithComments(): Promise<void> {
+    await session.setCommentsShown(layout.areCommentsShown).catch(() => {});
     await index.load(session);
     renderCache.requestRefresh();
   }
+
+  // Table comments collapsed changed by Diagram settings, undo or redo applies at once (DM-05.5).
+  // The open effect handles each opening, so the first value after an opening is only noted.
+  let lastSeenOpenCount = 0;
+  let lastSeenCommentsCollapsed = false;
+  $effect(() => {
+    const areCommentsCollapsed = session.areCommentsCollapsed;
+    const openCount = session.openCount;
+    if (openCount === 0) {
+      return;
+    }
+    if (openCount !== lastSeenOpenCount) {
+      lastSeenOpenCount = openCount;
+      lastSeenCommentsCollapsed = areCommentsCollapsed;
+      return;
+    }
+    if (areCommentsCollapsed === lastSeenCommentsCollapsed) {
+      return;
+    }
+    lastSeenCommentsCollapsed = areCommentsCollapsed;
+    untrack(() => {
+      layout.showCommentsAsDiagramSays(areCommentsCollapsed);
+      void redrawWithComments();
+    });
+  });
 
   $effect(() => {
     canvas.isEditable = isEditable();

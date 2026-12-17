@@ -28,6 +28,10 @@ relationship_style: RelationshipStyle,
  */
 autosave_seconds: number | null, 
 /**
+ * Whether the diagram opens with comments hidden for everyone (DM-05.5).
+ */
+comments_collapsed: boolean, 
+/**
  * Whether the diagram is read only (a file from a newer format_version).
  */
 read_only: boolean, 

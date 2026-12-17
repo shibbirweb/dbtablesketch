@@ -4,6 +4,7 @@
 // context; the canvas, the Tables panel, the Inspector and the menus all read it.
 import { getContext, setContext } from "svelte";
 
+import type { DiagramSettingsValues } from "#lib/features/canvas-ui/diagram-settings.ts";
 import { noteMinimumSize } from "#lib/features/canvas-ui/note-styles.ts";
 import { messages } from "#lib/i18n/en.ts";
 import {
@@ -54,7 +55,11 @@ type DiagramSnapshot = {
   notes: SampleNote[];
   enums: SampleEnum[];
   dialect: PreviewDialect;
+  settings: PreviewDiagramSettings;
 };
+
+/** The diagram's own settings (DM-05): the Diagram settings dialog's values without autosave. */
+export type PreviewDiagramSettings = Omit<DiagramSettingsValues, "autosaveSeconds">;
 
 export type ColumnEnd = { tableId: string; columnId: string };
 
@@ -91,6 +96,15 @@ export class PreviewDiagram {
   /** PostgreSQL named enum types (feature 4); MySQL keeps values on each column instead. */
   enums = $state<SampleEnum[]>([]);
   dialect = $state<PreviewDialect>("postgresql");
+  /** Name, description, line notation and defaults, changed in Diagram settings (DM-05.1). */
+  settings = $state<PreviewDiagramSettings>({
+    name: "",
+    description: "",
+    relationshipStyle: "crows_foot",
+    defaultTableColor: "auto",
+    defaultColumnType: "bigint",
+    areCommentsCollapsed: false,
+  });
   /**
    * The last dialect switch's columns without an exact match (DB-14.2), listed in Issues while
    * the diagram stays in that dialect. Not part of the history: undo changes the dialect back.
@@ -101,14 +115,20 @@ export class PreviewDiagram {
   /** Raised by every recorded step, undo and redo, so the preview's save status can say unsaved. */
   changeCount = $state(0);
 
-  /** Opens a sample diagram (feature 13): the online shop or the blog. */
-  constructor(sample: SampleDiagramData) {
+  /** Opens a sample diagram (feature 13): the online shop or the blog, under its name. */
+  constructor(sample: SampleDiagramData, diagramName = "") {
     this.tables = sample.tables;
     this.relationships = sample.relationships;
     this.groups = sample.groups;
     this.notes = sample.notes;
     this.enums = sample.enums;
     this.dialect = sample.dialect;
+    // The same defaults as the sample's file (`preview-document.ts`).
+    this.settings = {
+      ...this.settings,
+      name: diagramName,
+      defaultColumnType: sample.dialect === "mysql" ? "int" : "bigint",
+    };
   }
   /** The last change, for the screen reader live region (TH-04.3). */
   announcement = $state("");
@@ -232,6 +252,7 @@ export class PreviewDiagram {
       notes: $state.snapshot(this.notes),
       enums: $state.snapshot(this.enums),
       dialect: this.dialect,
+      settings: $state.snapshot(this.settings),
     };
   }
 
@@ -242,6 +263,16 @@ export class PreviewDiagram {
     this.notes = snapshot.notes;
     this.enums = snapshot.enums;
     this.dialect = snapshot.dialect;
+    this.settings = snapshot.settings;
+  }
+
+  // Diagram settings
+
+  /** Diagram settings' Apply (DM-05.1): every field at once, one undo step. */
+  applySettings(settings: PreviewDiagramSettings) {
+    this.change(messages.diagramSettings.settingsChanged, () => {
+      this.settings = { ...settings };
+    });
   }
 
   // Tables
@@ -1479,8 +1510,8 @@ export class PreviewDiagram {
 }
 
 /** The preview's diagram for a sample's id; an unknown id opens the online shop. */
-export function providePreviewDiagram(diagramId: string): PreviewDiagram {
-  return setContext(contextKey, new PreviewDiagram(previewSampleFor(diagramId)));
+export function providePreviewDiagram(diagramId: string, diagramName: string): PreviewDiagram {
+  return setContext(contextKey, new PreviewDiagram(previewSampleFor(diagramId), diagramName));
 }
 
 export function usePreviewDiagram(): PreviewDiagram {

@@ -1,16 +1,17 @@
 <script lang="ts">
-  // Diagram settings (11-ui-architecture.md, Dialogs and flows): the diagram's name, its line
-  // notation (RL-10.1, labels or crow's foot, a diagram setting so everyone sees the same ends)
-  // and, in server mode, autosave with its interval (DM-05.6), changed through the core as one
-  // undo step. Defaults join later.
-  import type { RelationshipStyle } from "@dbtablesketch/core-protocol";
-  import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
-  import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
+  // File > Diagram settings in the real editor (DM-05): the design preview's dialog view on the
+  // open diagram. Each time it opens it reads the name, description and settings from the
+  // document; Apply writes the changed fields through the core as one undo step (DM-05.2), and in
+  // server mode autosave is shown too (DM-05.6).
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
+  import type { DiagramSettingsValues } from "#lib/features/canvas-ui/diagram-settings.ts";
+  import DiagramSettingsDialogView from "#lib/features/canvas-ui/diagram-settings-dialog-view.svelte";
   import { messages } from "#lib/i18n/en.ts";
+  import { useTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
 
   import type { DiagramStorageController } from "./diagram-storage-controller.svelte.ts";
+  import { settingsColumnTypesOf } from "./diagram-settings-values.ts";
 
   type Props = {
     controller: DiagramStorageController;
@@ -22,145 +23,73 @@
 
   let { controller, isOpen, onClose, isOnServer = false }: Props = $props();
   const labels = messages.diagramSettings;
-  /** The autosave intervals offered, in seconds (DM-05.6); 20 is a new diagram's. */
-  const autosaveIntervals = [20, 60, 300];
+  const typeCatalog = useTypeCatalog();
 
-  // Starts from the current name each time the dialog opens; typing changes it.
-  let diagramName = $derived(isOpen ? controller.diagramName : "");
-  let relationshipStyle = $derived<RelationshipStyle>(
-    isOpen ? controller.relationshipStyle : "labels",
-  );
-  let isAutosaveOn = $derived(isOpen && controller.autosaveSeconds !== null);
-  let autosaveInterval = $derived(isOpen ? (controller.autosaveSeconds ?? 20) : 20);
-  /** What Apply stores as `autosave_seconds`: the interval, or null when autosave is off. */
-  const chosenAutosaveSeconds = $derived(
-    isOnServer ? (isAutosaveOn ? autosaveInterval : null) : controller.autosaveSeconds,
-  );
+  /** The values as the document holds them, read when the dialog opens; null until then. */
+  let values = $state<DiagramSettingsValues | null>(null);
+  /** Whether `values` were read for this opening; the dialog shows only then. */
+  let hasReadValues = $state(false);
   let isApplying = $state(false);
-  const notations: RelationshipStyle[] = ["labels", "crows_foot"];
-  const canApply = $derived(
-    diagramName.trim() !== "" &&
-      (diagramName.trim() !== controller.diagramName ||
-        relationshipStyle !== controller.relationshipStyle ||
-        chosenAutosaveSeconds !== controller.autosaveSeconds) &&
-      !isApplying,
-  );
+  let problem = $state<string | null>(null);
+  /** Counts the openings, so a slow read from an earlier opening is dropped. */
+  let openingCount = 0;
 
-  async function apply(event: SubmitEvent) {
-    event.preventDefault();
-    if (!canApply) {
+  const columnTypes = $derived(settingsColumnTypesOf(typeCatalog?.catalog ?? null));
+
+  $effect(() => {
+    // Closed: the last values stay, so the dialog closes as it was.
+    hasReadValues = false;
+    if (!isOpen) {
+      return;
+    }
+    problem = null;
+    const opening = ++openingCount;
+    controller
+      .readSettingsValues()
+      .then((readValues) => {
+        if (opening === openingCount) {
+          values = readValues;
+          hasReadValues = true;
+        }
+      })
+      .catch((error: unknown) => {
+        if (opening === openingCount) {
+          toast.error(labels.settingsNotRead, { description: (error as Error).message });
+          onClose();
+        }
+      });
+  });
+
+  async function apply(chosenValues: DiagramSettingsValues) {
+    if (!values) {
       return;
     }
     isApplying = true;
+    problem = null;
     try {
-      await controller.updateSettings(diagramName, relationshipStyle, chosenAutosaveSeconds);
+      await controller.applySettings(values, chosenValues);
       onClose();
     } catch (error) {
-      toast.error(labels.settingsFailed, { description: (error as Error).message });
+      problem = (error as Error).message;
     } finally {
       isApplying = false;
     }
   }
 </script>
 
-<Dialog.Root
-  open={isOpen}
-  onOpenChange={(open) => {
-    if (!open) {
-      onClose();
-    }
-  }}
->
-  <Dialog.Content>
-    <form class="grid gap-4" onsubmit={apply}>
-      <Dialog.Header>
-        <Dialog.Title>{labels.title}</Dialog.Title>
-        <Dialog.Description class="text-sm text-muted-foreground">
-          {labels.description}
-        </Dialog.Description>
-      </Dialog.Header>
-      <label class="grid gap-1.5">
-        <span class="text-sm font-medium">{labels.nameLabel}</span>
-        <!-- svelte-ignore a11y_autofocus -->
-        <input
-          type="text"
-          bind:value={diagramName}
-          autofocus
-          autocomplete="off"
-          spellcheck="false"
-          maxlength="200"
-          class="h-9 w-full rounded-md border bg-background px-3 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
-        />
-      </label>
-      <fieldset class="grid gap-1.5">
-        <legend class="mb-1.5 text-sm font-medium">
-          {messages.relationshipEditing.lineNotation}
-        </legend>
-        <p class="-mt-1 mb-1 text-xs text-muted-foreground">
-          {messages.relationshipEditing.lineNotationHint}
-        </p>
-        <div class="flex gap-4">
-          {#each notations as notation (notation)}
-            <label class="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="relationship-style"
-                value={notation}
-                bind:group={relationshipStyle}
-                class="accent-(--blueprint)"
-              />
-              {messages.relationshipEditing.notations[notation]}
-            </label>
-          {/each}
-        </div>
-      </fieldset>
-      {#if isOnServer}
-        <div class="grid gap-1.5">
-          <label class="flex items-center gap-2 text-sm font-medium">
-            <input
-              type="checkbox"
-              bind:checked={isAutosaveOn}
-              aria-describedby="autosave-hint"
-              class="size-4 shrink-0 accent-(--blueprint)"
-            />
-            {labels.autosave}
-          </label>
-          <p id="autosave-hint" class="-mt-1 mb-1 pl-6 text-xs text-muted-foreground">
-            {labels.autosaveHint}
-          </p>
-          {#if isAutosaveOn}
-            <div
-              class="grid gap-1.5 pl-6"
-              role="radiogroup"
-              aria-label={labels.autosaveIntervalLabel}
-            >
-              <span class="text-xs text-muted-foreground">{labels.autosaveIntervalLabel}</span>
-              <div class="flex gap-4">
-                {#each autosaveIntervals as interval (interval)}
-                  <label class="flex items-center gap-2 text-sm">
-                    <input
-                      type="radio"
-                      name="autosave-interval"
-                      value={interval}
-                      bind:group={autosaveInterval}
-                      class="accent-(--blueprint)"
-                    />
-                    {labels.autosaveIntervals[interval]}
-                  </label>
-                {/each}
-              </div>
-            </div>
-          {/if}
-        </div>
-      {/if}
-      <Dialog.Footer>
-        <Dialog.Close>
-          {#snippet child({ props })}
-            <Button variant="outline" {...props}>{labels.cancel}</Button>
-          {/snippet}
-        </Dialog.Close>
-        <Button type="submit" disabled={!canApply}>{labels.apply}</Button>
-      </Dialog.Footer>
-    </form>
-  </Dialog.Content>
-</Dialog.Root>
+{#if values}
+  <DiagramSettingsDialogView
+    isOpen={isOpen && hasReadValues}
+    onOpenChange={(isOpenNow) => {
+      if (!isOpenNow) {
+        onClose();
+      }
+    }}
+    {values}
+    {columnTypes}
+    {isOnServer}
+    onApply={apply}
+    {isApplying}
+    {problem}
+  />
+{/if}

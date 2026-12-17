@@ -55,3 +55,41 @@ describe("layout state memory panel", () => {
     expect(new LayoutState().isMemoryPanelShown).toBe(false);
   });
 });
+
+describe("layout state comments collapsed", () => {
+  const storedValues = new Map<string, string>();
+
+  beforeEach(() => {
+    storedValues.clear();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storedValues.get(key) ?? null,
+      setItem: (key: string, value: string) => storedValues.set(key, value),
+      removeItem: (key: string) => storedValues.delete(key),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("DM-05.5 a collapsed diagram hides comments without changing the remembered choice", () => {
+    const layout = new LayoutState();
+    layout.setCommentsShown(true);
+
+    layout.showCommentsAsDiagramSays(true);
+    expect(layout.areCommentsShown).toBe(false);
+
+    // Another layout change writes the layout again: the remembered choice stays on.
+    layout.toggleMinimap();
+    expect(new LayoutState().areCommentsShown).toBe(true);
+  });
+
+  test("DM-05.5 off brings back the remembered choice", () => {
+    const layout = new LayoutState();
+    layout.setCommentsShown(true);
+    layout.showCommentsAsDiagramSays(true);
+
+    layout.showCommentsAsDiagramSays(false);
+    expect(layout.areCommentsShown).toBe(true);
+  });
+});
