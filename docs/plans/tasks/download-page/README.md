@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/download-page` (the only feature worktree) | 2026-12-17 |
 | Branch | `feat/download-page` from `origin/develop` at `39df577f`; each part pulls it first | 2026-12-17 |
 | Commits | `<type>:[#285] summary` | 2026-12-17 |
-| Pull request | opened by the adviser as a draft with the plan; the last part marks it ready | 2026-12-17 |
+| Pull request | #821 (draft; part 5 marks it ready) | 2026-12-17 |
 | CI | every part | 2026-12-17 |
 | Issues | #285 (WS-07), #283 (WS-05, for WS-05.2); part sub-issues #816 to #820 (label `part`) | 2026-12-17 |
 | Criteria | WS-07.1 to WS-07.9, WS-05.2 (tests name them; the adviser ticks them at the fold) | 2026-12-17 |
