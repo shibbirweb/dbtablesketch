@@ -104,6 +104,12 @@ export type RelationshipEdgeData = {
    * with both tables out of it. Left out for a line on the automatic route.
    */
   visibleSpan?: VisibleSpan;
+  /**
+   * Whether both tables are stubs: the line crosses the view with both tables outside the
+   * core's rectangle (CV-03.3). Svelte Flow then draws it without mounting the two far cards
+   * (patched, CV-03.1).
+   */
+  isBetweenStubs: boolean;
 };
 
 /** A margin around a line's two tables' box, and the x and y of its stored runs (RL-12). */
@@ -647,8 +653,12 @@ function relationshipEdgeFor(
     relationship.bend || (isSelected && relationship.route) ? context.tableBoxes : [];
   const { isPickable, showsEnds, style } = context;
   const label = relationshipLabel(relationship, context);
+  const isBetweenStubs =
+    context.tableById.get(relationship.from.table_id)?.stub === true &&
+    context.tableById.get(relationship.to.table_id)?.stub === true;
   const edgeKey = [
     label,
+    isBetweenStubs,
     sourceHandle,
     targetHandle,
     isPickable,
@@ -695,6 +705,7 @@ function relationshipEdgeFor(
             obstacles,
             label,
             visibleSpan: visibleSpanOf(relationship),
+            isBetweenStubs,
           },
           selectable: false,
           focusable: false,

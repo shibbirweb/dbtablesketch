@@ -769,4 +769,13 @@ describe("visibleSpan", () => {
       }),
     ).toEqual({ margin: 64, xs: [19900, 340], ys: [3000] });
   });
+
+  test("CV-03.3 a line between two stubs is marked so Svelte Flow does not mount the far cards; a line with a table in view is not", () => {
+    const usersStub = table("users", 0, { columns: [], stub: true });
+    const postsStub = table("posts", 20000, { columns: [], stub: true });
+    const betweenStubs = buildFlowElements([usersStub, postsStub, line], options()).edges[0]!;
+    expect(betweenStubs.data!.isBetweenStubs).toBe(true);
+    const oneInView = buildFlowElements([table("users", 0), postsStub, line], options()).edges[0]!;
+    expect(oneInView.data!.isBetweenStubs).toBe(false);
+  });
 });
