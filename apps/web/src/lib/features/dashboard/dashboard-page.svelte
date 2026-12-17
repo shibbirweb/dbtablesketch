@@ -5,6 +5,8 @@
   // provides the state (provideDashboardState) and sets the view from the URL. A card's Delete asks
   // first and takes the card off only once the server has deleted the diagram (DM-01.5). Its Edit
   // saves the name and description and puts the changed card in place without a reload (DM-08.1).
+  // Its Make a copy makes "Copy of <name>" on the server and shows its card, or adds the diagram
+  // into another of the user's diagrams; the page stays (DM-11.4, DM-11.6).
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
   import { onMount } from "svelte";
 
@@ -13,12 +15,15 @@
   import * as Tooltip from "@dbtablesketch/ui/components/ui/tooltip/index.js";
 
   import DeleteDiagramDialog from "#lib/features/diagrams/delete-diagram-dialog.svelte";
+  import type { MakeCopyChoice } from "#lib/features/diagrams/make-copy-dialog.svelte";
+  import type { SavedDiagramChoice } from "#lib/features/diagrams/saved-diagrams-dialog.svelte";
   import { describeStorageProblem } from "#lib/features/diagrams/save-places.ts";
   import { messages } from "#lib/i18n/en.ts";
   import type { CoreSession } from "#lib/state/core-session.svelte.ts";
   import type { DashboardDiagram } from "#lib/storage/server-storage.ts";
-  import { storageProblemOf } from "#lib/storage/storage-adapter.ts";
+  import { StorageError, storageProblemOf } from "#lib/storage/storage-adapter.ts";
 
+  import type { DashboardCopyStorage } from "./copy-dashboard-diagram.ts";
   import DashboardFirstUse from "./dashboard-first-use.svelte";
   import { useDashboardState } from "./dashboard-state.svelte.ts";
   import DashboardToolbar from "./dashboard-toolbar.svelte";
@@ -28,9 +33,9 @@
   type Props = {
     onNewDiagram: () => void;
     onImport: () => void;
-    /** The server's storage, which Edit loads the diagram from and saves it to. */
-    storage: DiagramDetailsStorage;
-    /** Starts a core session on a new core worker, for Edit's change. */
+    /** The server's storage, which Edit and Make a copy load diagrams from and save them to. */
+    storage: DiagramDetailsStorage & DashboardCopyStorage;
+    /** Starts a core session on a new core worker, for Edit's change and Make a copy. */
     startSession: () => Promise<CoreSession>;
   };
 
@@ -45,6 +50,64 @@
   let EditDiagramDialog = $state<typeof import("./edit-diagram-dialog.svelte").default | null>(
     null,
   );
+
+  // Make a copy's dialog and copy functions load the first time Make a copy is chosen, as Edit's do.
+  let MakeCopyDialog = $state<
+    typeof import("#lib/features/diagrams/make-copy-dialog.svelte").default | null
+  >(null);
+  let diagramToCopy = $state<DashboardDiagram | null>(null);
+  let isMakeCopyOpen = $state(false);
+  // Every diagram of the user can take the copy, not only the ones the view shows.
+  const copyTargets: SavedDiagramChoice[] = $derived(
+    dashboard.diagrams.map((diagram) => ({
+      id: diagram.id,
+      name: diagram.name,
+      dialect: diagram.dialect,
+      tableCount: diagram.tableCount,
+      savedAt: diagram.editedAt,
+      linkedFileName: null,
+    })),
+  );
+
+  async function startMakeCopy(diagram: DashboardDiagram) {
+    MakeCopyDialog ??= (await import("#lib/features/diagrams/make-copy-dialog.svelte")).default;
+    diagramToCopy = diagram;
+    isMakeCopyOpen = true;
+  }
+
+  /** Makes the copy or adds into the chosen diagram; the cards change only once the server saved. */
+  async function makeCopy(diagram: DashboardDiagram, choice: MakeCopyChoice) {
+    try {
+      const { copyIntoDashboardDiagram, makeDashboardCopy } =
+        await import("./copy-dashboard-diagram.ts");
+      if (choice.target === "new") {
+        dashboard.add(await makeDashboardCopy({ storage, startSession, diagram }));
+        toast.success(messages.makeCopy.madeOnServer);
+        return;
+      }
+      const target = dashboard.diagrams.find((current) => current.id === choice.diagramId);
+      if (!target) {
+        throw new StorageError("not_found", "The chosen diagram is no longer listed.");
+      }
+      dashboard.replace(
+        await copyIntoDashboardDiagram({
+          storage,
+          startSession,
+          diagram,
+          target,
+          onConflict: choice.onConflict,
+        }),
+      );
+      toast.success(messages.makeCopyDialog.addedTo(target.name));
+    } catch (error) {
+      toast.error(messages.makeCopy.notMade, {
+        description:
+          error instanceof StorageError
+            ? describeStorageProblem(error.problem, true)
+            : (error as Error).message,
+      });
+    }
+  }
 
   async function startEdit(diagram: DashboardDiagram) {
     EditDiagramDialog ??= (await import("./edit-diagram-dialog.svelte")).default;
@@ -134,6 +197,7 @@
                 {now}
                 onDelete={(chosen) => (diagramToDelete = chosen)}
                 onEdit={(chosen) => void startEdit(chosen)}
+                onMakeCopy={(chosen) => void startMakeCopy(chosen)}
               />
             </li>
           {/each}
@@ -155,5 +219,20 @@
     diagram={diagramToEdit}
     onClose={() => (diagramToEdit = null)}
     onSave={saveDiagramDetails}
+  />
+{/if}
+
+{#if MakeCopyDialog && diagramToCopy}
+  {@const copySource = diagramToCopy}
+  <MakeCopyDialog
+    isOpen={isMakeCopyOpen}
+    onOpenChange={(isOpen) => (isMakeCopyOpen = isOpen)}
+    diagramName={copySource.name}
+    diagrams={copyTargets}
+    currentDiagramId={copySource.id}
+    onMakeCopy={(choice) => {
+      isMakeCopyOpen = false;
+      void makeCopy(copySource, choice);
+    }}
   />
 {/if}
