@@ -1,7 +1,8 @@
 <script lang="ts">
   // A dashboard card's picture (DM-01.7): the diagram's thumbnail when the list gives a revision,
   // loaded with that revision in the address (SV-06.14), else a placeholder with the dialect and
-  // the table count. An image that fails to load shows the placeholder too.
+  // the table count. An image that fails to load shows the placeholder too. It loads at once: the
+  // grid draws only the cards in view and the next row (DM-01.8), so the grid decides what loads.
   import type { Dialect } from "@dbtablesketch/core-protocol";
 
   import { messages } from "#lib/i18n/en.ts";
@@ -30,7 +31,7 @@
     <img
       src={address}
       alt=""
-      loading="lazy"
+      loading="eager"
       decoding="async"
       class="size-full object-contain"
       onerror={() => (failedAddress = address)}

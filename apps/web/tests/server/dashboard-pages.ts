@@ -95,6 +95,42 @@ export async function storeDiagram(
   return id;
 }
 
+/**
+ * Stores `count` diagrams named "Diagram 001" up to the count (zero padded, so Name order is plain
+ * order), about ten at a time, each with a thumbnail when asked. Returns their ids in that order.
+ */
+export async function seedDiagrams(
+  request: APIRequestContext,
+  count: number,
+  { withThumbnails }: { withThumbnails: boolean },
+): Promise<string[]> {
+  const diagramIds: string[] = [];
+  const batchSize = 10;
+  for (let batchStart = 0; batchStart < count; batchStart += batchSize) {
+    const batchNumbers = Array.from(
+      { length: Math.min(batchSize, count - batchStart) },
+      (_, offset) => batchStart + offset + 1,
+    );
+    const batchIds = await Promise.all(
+      batchNumbers.map(async (diagramNumber) => {
+        const diagramId = await storeDiagram(request, {
+          name: `Diagram ${String(diagramNumber).padStart(3, "0")}`,
+        });
+        if (withThumbnails) {
+          const uploaded = await request.put(`/api/diagrams/${diagramId}/thumbnail?revision=1`, {
+            data: tinyWebpImage,
+            headers: { "Content-Type": "image/webp" },
+          });
+          expect(uploaded.status()).toBe(204);
+        }
+        return diagramId;
+      }),
+    );
+    diagramIds.push(...batchIds);
+  }
+  return diagramIds;
+}
+
 /** Counts the page's `GET /api/diagrams` list requests from now on. */
 export function countListRequests(page: Page): () => number {
   let listRequests = 0;
