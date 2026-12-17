@@ -40,5 +40,9 @@ export function loadLlmsSite(): LlmsSite {
     basePath,
     pages,
     installWithAiPrompt: shownRelease === null ? null : installWithAiPrompt(shownRelease),
+    shownRelease:
+      shownRelease === null
+        ? null
+        : { version: shownRelease.version, channel: shownRelease.channel },
   };
 }

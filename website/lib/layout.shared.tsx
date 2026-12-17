@@ -11,6 +11,9 @@ export { basePath };
 /** The app, a separate build at <base>/app/ (scripts/build-pages-site.ts). */
 export const appUrl = `${basePath}/app/`;
 
+/** The Download page (WS-07), built only when a release has a manifest (D4 of the download-page plan). */
+export const downloadPageUrl = `${basePath}/download/`;
+
 /**
  * Navigation shared by the landing page and the docs, as in SendMock. Every item is a link item,
  * so Fumadocs renders it inside a list item.

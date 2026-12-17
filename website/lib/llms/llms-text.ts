@@ -18,14 +18,30 @@ export type LlmsSite = {
   pages: LlmsDocsPage[];
   /** The Install with AI prompt (WS-05.2) for the shown release, null without one. */
   installWithAiPrompt: string | null;
+  /** The release `/download/` shows (WS-07.2), null without one. */
+  shownRelease: LlmsRelease | null;
+};
+
+/** The shown release, as the notice names it. */
+export type LlmsRelease = {
+  version: string;
+  channel: "beta" | "stable";
 };
 
 /** What DBTableSketch is, in the words of the README: no promise of unbuilt features. */
 export const projectSummary =
   "A self-hostable, open source database diagram (ER diagram) tool: design a schema by drawing tables on a canvas or by writing DBML, and keep both in sync.";
 
-export const developmentNotice =
-  "DBTableSketch is under development. There is no release yet; the app on this site is a design preview that runs in the browser. These docs describe only what works today and mark anything planned.";
+/**
+ * Where the project stands: without a shown release there is no release yet; with one, it names
+ * the newest release and the Download page (WS-07.9), so the notice never says what is no longer true.
+ */
+export function developmentNotice(site: Pick<LlmsSite, "basePath" | "shownRelease">): string {
+  if (site.shownRelease === null) {
+    return "DBTableSketch is under development. There is no release yet; the app on this site is a design preview that runs in the browser. These docs describe only what works today and mark anything planned.";
+  }
+  return `DBTableSketch is under development. The newest release is DBTableSketch ${site.shownRelease.version} (${site.shownRelease.channel}): run it with Docker or download it from ${site.basePath}/download/. The app on this site runs in the browser. These docs describe only what works today and mark anything planned.`;
+}
 
 /** Removes a leading `---` front matter block. */
 export function withoutFrontMatter(markdown: string): string {
@@ -59,7 +75,7 @@ export function buildLlmsText(site: LlmsSite): string {
     "",
     `> ${projectSummary}`,
     "",
-    developmentNotice,
+    developmentNotice(site),
     "",
     `- App (runs in the browser): ${site.basePath}/app/`,
     "- Source code (AGPL-3.0): https://github.com/shibbirweb/dbtablesketch",
@@ -95,7 +111,7 @@ export function buildLlmsFullText(site: LlmsSite): string {
     "",
     `> ${projectSummary}`,
     "",
-    developmentNotice,
+    developmentNotice(site),
     "",
     ...pageSections,
   ].join("\n");

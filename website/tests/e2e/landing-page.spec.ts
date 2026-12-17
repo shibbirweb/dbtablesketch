@@ -1,6 +1,6 @@
 // The landing page for the first beta (WS-02, docs/plans/07-site.md): every section says only
 // what the static mode editor does today. Each test opens its own page.
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import {
   exportFormats,
@@ -43,6 +43,14 @@ function isHostAnalyticsUrl(resourceUrl: string): boolean {
       url.pathname.startsWith("/beacon.min.js")) ||
     (url.origin === "https://cloudflareinsights.com" && url.pathname.startsWith("/cdn-cgi/rum"))
   );
+}
+
+/**
+ * Whether this build shows a release (WS-07.2): the main build reads the real releases, so it has
+ * the hero's Self-host link once a release has a Docker image, and these tests hold either way.
+ */
+async function hasShownRelease(page: Page): Promise<boolean> {
+  return (await page.locator("section#hero").getByRole("link", { name: "Self-host" }).count()) > 0;
 }
 
 test.describe("Landing page", () => {
@@ -169,10 +177,18 @@ test.describe("Landing page", () => {
     const openTheApp = hero.getByRole("link", { name: "Open the app" });
     await expect(openTheApp).toHaveAttribute("href", /\/app\/$/);
 
-    // Self-host is the Docker image (Phase 1b), and the page does not mention the GitHub Pages
-    // copy (owner, 2026-12-12, D7).
+    // Self-host is the Docker image (owner, 2026-12-12, D7): this build reads the real releases, so
+    // the hero has the button only once a release has one (WS-07.9, landing-self-host.spec.ts on
+    // the fixture builds). The page never mentions the GitHub Pages copy.
     const bodyText = await page.locator("body").innerText();
-    expect(bodyText).not.toContain("Self-host");
+    if (await hasShownRelease(page)) {
+      await expect(hero.getByRole("link", { name: "Self-host" })).toHaveAttribute(
+        "href",
+        `${basePath}/download/`,
+      );
+    } else {
+      expect(bodyText).not.toContain("Self-host");
+    }
     expect(bodyText).not.toContain("GitHub Pages");
     const pageText = bodyText.toLowerCase();
     expect(pageText).not.toContain("planned");
@@ -251,14 +267,23 @@ test.describe("Landing page", () => {
     const quickStart = page.locator("section#quick-start");
     await expect(quickStart.getByRole("heading", { level: 2 })).toBeVisible();
 
-    // One Browser panel: the Docker tab comes with the Docker image in Phase 1b (D7).
+    // One Browser panel until a release has a Docker image (D7); with one, a tab list whose first
+    // tab is Browser (WS-07.9, landing-self-host.spec.ts on the fixture builds).
     const tabs = quickStart.locator("[data-quick-start-tab]");
-    await expect(tabs).toHaveCount(1);
-    await expect(tabs).toHaveText("browser");
-    await expect(quickStart.getByRole("tablist")).toHaveCount(0);
-    expect(await quickStart.innerText()).not.toContain("Docker");
+    if (await hasShownRelease(page)) {
+      await expect(tabs).toHaveText(["browser", "docker", "binaries"]);
+      await expect(quickStart.getByRole("tab", { name: "browser" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+    } else {
+      await expect(tabs).toHaveCount(1);
+      await expect(tabs).toHaveText("browser");
+      await expect(quickStart.getByRole("tablist")).toHaveCount(0);
+      expect(await quickStart.innerText()).not.toContain("Docker");
+    }
 
-    await expect(quickStart.locator("ol > li")).toHaveCount(3);
+    await expect(quickStart.locator('[data-quick-start-steps="browser"] > li')).toHaveCount(3);
     const openTheApp = quickStart.getByRole("link", { name: "Open the app" });
     await expect(openTheApp).toHaveAttribute("href", /\/app\/$/);
   });

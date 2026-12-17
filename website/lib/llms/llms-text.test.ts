@@ -27,6 +27,7 @@ const site: LlmsSite = {
     },
   ],
   installWithAiPrompt: null,
+  shownRelease: null,
 };
 
 const prompt = "Install DBTableSketch 0.1.0-beta.1 on this computer.\n\n  $ docker run image\n";
@@ -35,7 +36,7 @@ describe("llms.txt", () => {
   test("WS-05.1 llms.txt says what DBTableSketch is and links every docs page with its description", () => {
     const llmsText = buildLlmsText(site);
     expect(llmsText.startsWith("# DBTableSketch\n\n> A self-hostable, open source")).toBe(true);
-    expect(llmsText).toContain(developmentNotice);
+    expect(llmsText).toContain(developmentNotice(site));
     expect(llmsText).toContain(
       "## Docs\n\n- [Introduction](/dbtablesketch/docs/): What DBTableSketch is.\n- [Getting started](/dbtablesketch/docs/getting-started/): Open the app.\n",
     );
@@ -72,5 +73,29 @@ describe("llms.txt", () => {
     expect(fullText).not.toContain("Install with AI");
     expect(fullText).toContain("## Open the app\n\nClick it.\n");
     expect(withComponentTexts("A\n\n<InstallWithAi />\n\nB\n", null)).toBe("A\n\nB\n");
+  });
+
+  test("WS-07.9 without a shown release the notice says there is no release yet", () => {
+    const notice = developmentNotice(site);
+    expect(notice).toContain("There is no release yet");
+    expect(notice).not.toContain("/download/");
+    expect(buildLlmsText(site)).toContain(notice);
+    expect(buildLlmsFullText(site)).toContain(notice);
+  });
+
+  test("WS-07.9 with a shown release the notice names it and the Download page", () => {
+    const siteWithRelease: LlmsSite = {
+      ...site,
+      shownRelease: { version: "0.1.0-beta.1", channel: "beta" },
+    };
+    const notice = developmentNotice(siteWithRelease);
+    expect(notice).toContain("DBTableSketch 0.1.0-beta.1 (beta)");
+    expect(notice).toContain("/dbtablesketch/download/");
+    expect(notice).not.toContain("There is no release yet");
+    expect(buildLlmsText(siteWithRelease)).toContain(notice);
+    expect(buildLlmsFullText(siteWithRelease)).toContain(notice);
+    expect(
+      developmentNotice({ basePath: "", shownRelease: { version: "1.0.0", channel: "stable" } }),
+    ).toContain("DBTableSketch 1.0.0 (stable): run it with Docker or download it from /download/.");
   });
 });
