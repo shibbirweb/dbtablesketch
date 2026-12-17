@@ -68,14 +68,14 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-17.
-- [x] Part 1 Preview dialog (DM-05.1), then the owner's review (2026-12-17; the review is still open, D1)
+- [x] Part 1 Preview dialog (DM-05.1), then the owner's review (2026-12-17; the owner said "continue the feature" the same day, taken as approval, D1)
 - [ ] Part 2 Real dialog (DM-05.1, DM-05.2)
 - [ ] Part 3 Default color and type (DM-05.3, DM-05.4)
 - [ ] Part 4 Comments, URL and ready (DM-05.5, DM-05.7)
 
 ## Decisions
 
-- D1 (2026-12-17, adviser): part 1 ends at a gate: the adviser asks the owner to look at the preview's dialog (the branch's dev server, `/d/online-shop`, File > Diagram settings) and starts part 2 only after the owner approves or their changes are made in part 1's session. Reason: DM-05.1 says the new fields are added to the preview first and shown to the owner, and nobody changes the preview without the owner.
+- D1 (2026-12-17, adviser): part 1 ends at a gate: the adviser asks the owner to look at the preview's dialog (the branch's dev server, `/d/online-shop`, File > Diagram settings) and starts part 2 only after the owner approves or their changes are made in part 1's session. Reason: DM-05.1 says the new fields are added to the preview first and shown to the owner, and nobody changes the preview without the owner. Closed 2026-12-17: asked to review, the owner said "continue the feature"; changes the owner asks for later go into a later part.
 - D2 (2026-12-17, adviser): the Diagram settings half of DM-08.3 belongs to this task: Apply stays disabled while the name is empty after trimming spaces and the name field says "A diagram needs a name." (part 2, in the shared view so the preview and the real editor match). The server-dashboard task (#813) does the Edit dialog half and the core refusing a blank name; DM-08.3 is ticked by whichever fold lands second.
 
 ## Handoff
@@ -90,7 +90,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
   - Table comments collapsed: a switch with a one line hint; takes effect in part 4.
   - Autosave: not shown in the preview (server mode only).
   - Apply is disabled until something changes; one Ctrl/Cmd+Z after Apply restores every field.
-- Left: the owner's review, then parts 2 to 4. Part 2 replaces the body of `diagrams/diagram-settings-dialog.svelte` with the shared view (values from the controller, `columnTypes` from the core's catalog mapped to `{ name, defaultParams }`) and can then drop `messages.diagramSettings.description`.
+- Left: parts 2 to 4 (the owner's review closed, D1). Part 2 replaces the body of `diagrams/diagram-settings-dialog.svelte` with the shared view (values from the controller, `columnTypes` from the core's catalog mapped to `{ name, defaultParams }`) and can then drop `messages.diagramSettings.description`.
 - Decisions: D1. Not in the Code section, kept small: the preview's lines now follow the line notation setting, and the TH-04.4 axe test covers the preview's dialog too.
 - Files: the files above, this README.
 - Local checks: `bun run check` passes format and lint; typecheck reports only the two missing generated WASM modules (`wasm-modules/import/import.js`, `wasm-modules/core/core.js`, not built in this worktree). Vitest: `diagram-settings.test.ts` and `preview-diagram.svelte.test.ts` pass; the tests that start a core worker fail locally for the same missing WASM build. CI on `034f85f5`: the new DM-05.1 test failed because the color swatch covers its hidden radio (the test now clicks the swatch's label, as `tables.spec.ts` does), and `performance` failed on PF-01.5 (a known flake; this part does not touch the real canvas it measures). On `1e7f2aeb` all 54 check runs passed (every e2e shard, performance, CodeQL).
