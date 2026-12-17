@@ -61,7 +61,6 @@
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import { usePendingImportHandOff } from "#lib/features/diagrams/pending-imports.ts";
-  import PreferencesDialog from "#lib/features/diagrams/preferences-dialog.svelte";
   import RenameDiagramDialog from "#lib/features/diagrams/rename-diagram-dialog.svelte";
   import { describeStorageProblem } from "#lib/features/diagrams/save-places.ts";
   import ReplaceFileDialog from "#lib/features/diagrams/replace-file-dialog.svelte";
@@ -111,6 +110,18 @@
   // server-saving plan).
   let isFirstVisitOpen = $state(!isServerMode && savingPreferences.shouldAskOnFirstVisit);
   let isPreferencesOpen = $state(false);
+  /**
+   * The Preferences dialog loads when it is first opened, so the start page's first load stays
+   * within its budget (PF-03.2).
+   */
+  let preferencesDialogLoading = $state<Promise<
+    typeof import("#lib/features/diagrams/preferences-dialog.svelte")
+  > | null>(null);
+
+  function openPreferences() {
+    preferencesDialogLoading ??= import("#lib/features/diagrams/preferences-dialog.svelte");
+    isPreferencesOpen = true;
+  }
 
   // PG-08.9: entering the app at the list reopens the diagram open last; the logo and File > Close
   // reach the list by client navigation, which is never "enter".
@@ -437,7 +448,7 @@
       >
       {#if !isServerMode}
         <!-- The server build's Preferences holds only View, opened from the editor's File menu (D2). -->
-        <Button variant="ghost" size="sm" onclick={() => (isPreferencesOpen = true)}>
+        <Button variant="ghost" size="sm" onclick={openPreferences}>
           <SettingsIcon aria-hidden="true" />{messages.preferences.open}
         </Button>
       {/if}
@@ -610,13 +621,17 @@
       isFirstVisitOpen = false;
     }}
   />
-  <PreferencesDialog
-    isOpen={isPreferencesOpen}
-    onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
-    preferences={savingPreferences}
-    canWriteFiles={storage.files.canChooseFolders}
-    {viewPreferences}
-  />
+  {#if preferencesDialogLoading}
+    {#await preferencesDialogLoading then { default: PreferencesDialog }}
+      <PreferencesDialog
+        isOpen={isPreferencesOpen}
+        onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
+        preferences={savingPreferences}
+        canWriteFiles={storage.files.canChooseFolders}
+        {viewPreferences}
+      />
+    {/await}
+  {/if}
 {/if}
 <DeleteDiagramDialog
   diagram={diagramToDelete}
