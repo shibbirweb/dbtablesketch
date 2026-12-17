@@ -113,14 +113,20 @@ test("SV-05.5 a new instance shows sign-up off and the admin turns it on", async
   const signUpSwitch = page.getByRole("switch", { name: "Public sign-up" });
   await expect(signUpSwitch).not.toBeChecked();
   const publicBefore = await request.get("/api/instance/public");
-  expect(await publicBefore.json()).toEqual({ sign_up_open: false });
+  expect(await publicBefore.json()).toEqual({
+    sign_up_open: false,
+    source_url: expect.any(String),
+  });
 
   await signUpSwitch.check();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("settings-saved")).toHaveText("Settings saved.");
 
   const publicAfter = await request.get("/api/instance/public");
-  expect(await publicAfter.json()).toEqual({ sign_up_open: true });
+  expect(await publicAfter.json()).toEqual({
+    sign_up_open: true,
+    source_url: expect.any(String),
+  });
 });
 
 test("SV-05.1 the account and instance settings pages pass axe", async ({ page, request }) => {

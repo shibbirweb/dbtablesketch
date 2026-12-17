@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 175 features, 479 / 537 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 175 features, 518 / 537 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before they start.
 
@@ -217,21 +217,21 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [NV-07](01-canvas-editor.md#nv-07-search) | Search | Phase 1 | 2 | In progress |
 | [NV-09](01-canvas-editor.md#nv-09-shortcut-scopes) | Shortcut scopes | Phase 1 | 2 | In progress |
 | [NV-11](01-canvas-editor.md#nv-11-keyboard-shortcuts-sheet) | Keyboard shortcuts sheet | Phase 1 | 1 | In progress |
-| [DM-01](02-diagrams-and-storage.md#dm-01-dashboard-listing-diagrams) | Dashboard listing diagrams | Phase 1b | 8 | Not started |
+| [DM-01](02-diagrams-and-storage.md#dm-01-dashboard-listing-diagrams) | Dashboard listing diagrams | Phase 1b | 8 | In progress |
 | [DM-03](02-diagrams-and-storage.md#dm-03-save-button-and-autosave) | Save button and autosave | Phase 1b | 7 | In progress |
 | [DM-04](02-diagrams-and-storage.md#dm-04-make-a-copy) | Make a copy | Phase 1 | 2 | In progress |
 | [DM-05](02-diagrams-and-storage.md#dm-05-diagram-settings-dialog) | Diagram settings dialog | Phase 1b | 7 | In progress |
 | [DM-07](02-diagrams-and-storage.md#dm-07-launchpad) | Launchpad | Phase 1b | 6 | In progress |
-| [DM-08](02-diagrams-and-storage.md#dm-08-diagram-name-and-description) | Diagram name and description | Phase 1b | 5 | Not started |
-| [DM-10](02-diagrams-and-storage.md#dm-10-favorite-diagrams) | Favorite diagrams | Phase 1b | 4 | Not started |
-| [DM-11](02-diagrams-and-storage.md#dm-11-diagram-cards) | Diagram cards | Phase 1b | 6 | Not started |
+| [DM-08](02-diagrams-and-storage.md#dm-08-diagram-name-and-description) | Diagram name and description | Phase 1b | 5 | In progress |
+| [DM-10](02-diagrams-and-storage.md#dm-10-favorite-diagrams) | Favorite diagrams | Phase 1b | 4 | In progress |
+| [DM-11](02-diagrams-and-storage.md#dm-11-diagram-cards) | Diagram cards | Phase 1b | 6 | In progress |
 | [PG-08](02-diagrams-and-storage.md#pg-08-save-to-browser-storage) | Save to browser storage | Phase 1 | 9 | In progress |
 | [PG-09](02-diagrams-and-storage.md#pg-09-open-upload-and-save-to-file) | Open, upload and save to file | Phase 1 | 10 | In progress |
 | [PG-10](02-diagrams-and-storage.md#pg-10-static-mode-on-github-pages) | Static mode on GitHub Pages | Phase 1 | 3 | In progress |
 | [PG-11](02-diagrams-and-storage.md#pg-11-save-as-dialog) | Save as dialog | Phase 1 | 4 | In progress |
 | [PG-17](02-diagrams-and-storage.md#pg-17-autosave-for-browser-and-linked-files) | Autosave for browser and linked files | Phase 1 | 4 | In progress |
 | [AC-01](02-diagrams-and-storage.md#ac-01-sign-up-log-in-profile-manage-account) | Sign up, log in, profile, manage account | Phase 1b | 8 | In progress |
-| [AC-02](02-diagrams-and-storage.md#ac-02-delete-account) | Delete account | Phase 1b | 5 | Not started |
+| [AC-02](02-diagrams-and-storage.md#ac-02-delete-account) | Delete account | Phase 1b | 5 | In progress |
 | [IM-01](03-import-export.md#im-01-import-entry-and-sources) | Import entry and sources | Phase 1 | 2 | In progress |
 | [IM-02](03-import-export.md#im-02-format-detection) | Format detection | Phase 1 | 1 | In progress |
 | [IM-03](03-import-export.md#im-03-name-clashes-and-undo) | Name clashes and undo | Phase 1 | 3 | In progress |
@@ -264,12 +264,12 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [SV-06](07-platform.md#sv-06-server-storage-with-autosave) | Server storage with autosave | Phase 1b | 14 | In progress |
 | [SV-07](07-platform.md#sv-07-sqlite-by-default-postgresql-optional) | SQLite by default, PostgreSQL optional | Phase 1b | 8 | In progress |
 | [SV-08](07-platform.md#sv-08-update-check) | Update check | Phase 1b | 8 | In progress |
-| [SV-09](07-platform.md#sv-09-source-code-link) | Source code link | Phase 1b | 3 | Not started |
+| [SV-09](07-platform.md#sv-09-source-code-link) | Source code link | Phase 1b | 3 | In progress |
 | [DR-01](08-distribution-website.md#dr-01-repository-setup) | Repository setup | Phase 0 | 4 | In progress |
 | [DR-02](08-distribution-website.md#dr-02-ci-with-gate-jobs) | CI with gate jobs | Phase 0 | 6 | In progress |
 | [DR-03](08-distribution-website.md#dr-03-version-script-and-changelog) | Version script and changelog | Phase 0 | 4 | In progress |
 | [DR-04](08-distribution-website.md#dr-04-release-workflows) | Release workflows | Phase 1 | 4 | In progress |
-| [DR-05](08-distribution-website.md#dr-05-release-build) | Release build | Phase 1b | 9 | Not started |
+| [DR-05](08-distribution-website.md#dr-05-release-build) | Release build | Phase 1b | 9 | In progress |
 | [DR-06](08-distribution-website.md#dr-06-acceptance-check) | Acceptance check | Phase 0 | 2 | In progress |
 | [DR-07](08-distribution-website.md#dr-07-roadmap-sync) | Roadmap sync | Phase 0 | 4 | In progress |
 | [WS-01](08-distribution-website.md#ws-01-website-skeleton-and-pages-deploy) | Website skeleton and Pages deploy | Phase 0 | 3 | In progress |

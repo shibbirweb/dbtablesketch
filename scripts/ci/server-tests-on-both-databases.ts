@@ -35,6 +35,7 @@ export const databaseTestFiles = [
   "binary",
   "database_choice",
   "diagram_api",
+  "diagram_favorites",
   "diagram_list",
   "diagram_repository",
   "diagram_thumbnails",
@@ -59,6 +60,7 @@ export const otherTestFiles = [
   "healthcheck",
   "router",
   "settings",
+  "source_url",
   "test_database",
   "update_check_source",
 ];

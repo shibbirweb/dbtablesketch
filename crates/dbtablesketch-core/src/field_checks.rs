@@ -21,7 +21,7 @@ pub const SETTINGS_FIELD_CHECKS: [(&str, FieldCheck); 5] = [
 
 /// The fields `diagram.update` can set (`diagramFieldChecks`).
 pub const DIAGRAM_FIELD_CHECKS: [(&str, FieldCheck); 2] = [
-    ("name", Value::is_string),
+    ("name", is_non_blank_text),
     ("description", Value::is_string),
 ];
 
@@ -186,6 +186,16 @@ pub fn check_fields<'value>(
 /// A string with at least one character.
 pub fn is_non_empty_text(value: &Value) -> bool {
     value.as_str().is_some_and(|text| !text.is_empty())
+}
+
+/// A string that is not empty after trimming spaces (DM-08.3: a diagram needs a name). Trims the
+/// same characters as JavaScript's `String.prototype.trim`, which also counts the byte order mark.
+pub fn is_non_blank_text(value: &Value) -> bool {
+    value.as_str().is_some_and(|text| {
+        !text
+            .trim_matches(|character: char| character.is_whitespace() || character == '\u{feff}')
+            .is_empty()
+    })
 }
 
 /// A finite number.

@@ -275,11 +275,12 @@ async fn sv_05_6_sign_up_while_closed_answers_403_before_reading_the_body() {
 
 // AC: SV-05.7
 #[tokio::test]
-async fn sv_05_7_the_public_answer_needs_no_session_and_holds_only_sign_up_open() {
+async fn sv_05_7_the_public_answer_needs_no_session_and_holds_only_what_signed_out_pages_need() {
     let server = TestServer::before_setup("public").await;
+    let source_url = server.state().running_build.source_code_link();
     assert_eq!(
         server.public_answer(None).await,
-        json!({ "sign_up_open": false }),
+        json!({ "sign_up_open": false, "source_url": source_url }),
         "before setup"
     );
 
@@ -287,19 +288,19 @@ async fn sv_05_7_the_public_answer_needs_no_session_and_holds_only_sign_up_open(
     server.admin_token = server.set_up_admin().await;
     assert_eq!(
         server.public_answer(None).await,
-        json!({ "sign_up_open": false }),
+        json!({ "sign_up_open": false, "source_url": source_url }),
         "a new instance"
     );
 
     server.set_sign_up_open(true).await;
     assert_eq!(
         server.public_answer(None).await,
-        json!({ "sign_up_open": true }),
+        json!({ "sign_up_open": true, "source_url": source_url }),
         "signed out, sign-up open"
     );
     assert_eq!(
         server.public_answer(Some(&server.admin_token)).await,
-        json!({ "sign_up_open": true }),
+        json!({ "sign_up_open": true, "source_url": source_url }),
         "signed in, the same answer"
     );
 }

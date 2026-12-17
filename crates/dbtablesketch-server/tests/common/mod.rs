@@ -186,6 +186,8 @@ pub fn stable_build(version: &str) -> RunningBuild {
     RunningBuild {
         version: Some(version.parse().expect("a release version")),
         channel: BuildChannel::Stable,
+        commit: None,
+        release_tag: None,
     }
 }
 
@@ -370,7 +372,7 @@ impl InstanceSettingsRepository for NoStoredInstanceSettings {
 }
 
 /// A diagram store that keeps nothing, for the router tests over fakes: creating answers
-/// `Created` and every diagram and thumbnail is missing.
+/// `Created` and every diagram, thumbnail and favorite is missing.
 pub struct NoDiagramRepository;
 
 #[async_trait]
@@ -406,6 +408,16 @@ impl DiagramRepository for NoDiagramRepository {
 
     async fn list(&self, _owner_user_id: &str) -> Result<Vec<DiagramListEntry>, AppError> {
         Ok(Vec::new())
+    }
+
+    async fn set_favorite(
+        &self,
+        _owner_user_id: &str,
+        _diagram_id: &str,
+        _is_favorite: bool,
+        _now: OffsetDateTime,
+    ) -> Result<bool, AppError> {
+        Ok(false)
     }
 
     async fn save_thumbnail(
@@ -532,6 +544,7 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         diagrams: Arc::new(NoDiagramRepository),
         instance_settings: Arc::new(NoStoredInstanceSettings),
         public_url: None,
+        source_url: None,
         setup_token: None,
         sign_in_limiter: Arc::new(SignInLimiter::default()),
         trust_proxy: false,

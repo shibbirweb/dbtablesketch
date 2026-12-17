@@ -17,6 +17,33 @@ type DiagramListItem = {
   dialect: DiagramSummary["dialect"];
   table_count: number;
   updated_at: string;
+  revision?: unknown;
+  description?: unknown;
+  created_at?: unknown;
+  thumbnail_revision?: unknown;
+  is_favorite?: unknown;
+};
+
+/** One diagram on the server dashboard (DM-01.1, DM-11.1): the list's fields for its card. */
+export type DashboardDiagram = {
+  id: string;
+  name: string;
+  description: string;
+  dialect: DiagramSummary["dialect"];
+  tableCount: number;
+  /** When the diagram was last saved, as an ISO 8601 date and time. */
+  editedAt: string;
+  /** When the diagram was first saved on the server, as an ISO 8601 date and time. */
+  createdAt: string;
+  /** The revision of its thumbnail (SV-06.13), or null when it has none. */
+  thumbnailRevision: number | null;
+  /** Whether the signed-in user starred it (DM-10.1). */
+  isFavorite: boolean;
+  /**
+   * The stored revision when the list was read; Edit refuses to save over a newer one (DM-08.2).
+   * 0 when the server sent none, which no stored diagram has, so such a diagram is never edited.
+   */
+  revision: number;
 };
 
 /** `GET /api/diagrams/{id}`: the document as JSON inside the envelope (D9). */
@@ -63,6 +90,32 @@ export class ServerStorage implements StorageAdapter {
     }
     // The server lists the newest first (decision D6).
     return items.map((item) => summaryOf(item as DiagramListItem));
+  }
+
+  /** The signed-in user's diagrams with every field the dashboard's cards show, in one request. */
+  async listDashboard(): Promise<DashboardDiagram[]> {
+    const items = await this.#request<unknown>("GET", diagramsPath);
+    if (!Array.isArray(items)) {
+      throw this.#unexpectedAnswer();
+    }
+    return items.map((item) => dashboardDiagramOf(item as DiagramListItem));
+  }
+
+  /** Stars or unstars a diagram for the signed-in user (DM-10.1); both are idempotent. */
+  async setFavorite(diagramId: string, isFavorite: boolean): Promise<void> {
+    await this.#request<unknown>(isFavorite ? "PUT" : "DELETE", favoritePath(diagramId));
+  }
+
+  /**
+   * Stores a WebP as the thumbnail of a saved revision (SV-06.13, DM-01.6). A newer thumbnail
+   * already stored (409 `thumbnail_outdated`) is kept and resolves quietly; any other failure is a
+   * `StorageError`.
+   */
+  async uploadThumbnail(diagramId: string, revision: number, image: Blob): Promise<void> {
+    await this.#request<unknown>("PUT", thumbnailAddress(diagramId, revision), image, {
+      contentType: "image/webp",
+      harmlessErrorCode: "thumbnail_outdated",
+    });
   }
 
   async load(diagramId: string): Promise<ArrayBuffer> {
@@ -132,12 +185,14 @@ export class ServerStorage implements StorageAdapter {
    * Sends one same-origin request and returns its JSON body (undefined for 204). No answer is the
    * `offline` problem; 404 `not_found`; 409 `revision_conflict` is `conflict` with the server's
    * revision; 409 `diagram_exists` is `exists` (DM-07.4); any other failure is `failed` with the
-   * server's message.
+   * server's message. A body is JSON unless `contentType` says otherwise; a failure with the
+   * `harmlessErrorCode` resolves to undefined.
    */
   async #request<Answer>(
     method: "GET" | "POST" | "PUT" | "DELETE",
     path: string,
-    documentBytes?: ArrayBuffer,
+    body?: ArrayBuffer | Blob,
+    options: { contentType?: string; harmlessErrorCode?: string } = {},
   ): Promise<Answer> {
     let response: Response;
     try {
@@ -145,10 +200,13 @@ export class ServerStorage implements StorageAdapter {
         method,
         credentials: "same-origin",
         headers:
-          documentBytes === undefined
+          body === undefined
             ? { Accept: "application/json" }
-            : { Accept: "application/json", "Content-Type": "application/json" },
-        body: documentBytes,
+            : {
+                Accept: "application/json",
+                "Content-Type": options.contentType ?? "application/json",
+              },
+        body,
       });
     } catch (error) {
       throw new StorageError("offline", this.#messages.unreachable, { cause: error });
@@ -162,6 +220,12 @@ export class ServerStorage implements StorageAdapter {
         throw this.#unexpectedAnswer();
       }
       return answerBody as Answer;
+    }
+    if (
+      options.harmlessErrorCode !== undefined &&
+      errorCodeOf(answerBody) === options.harmlessErrorCode
+    ) {
+      return undefined as Answer;
     }
     throw this.#errorOf(response, answerBody);
   }
@@ -201,6 +265,38 @@ function diagramPath(diagramId: string): string {
   return `${diagramsPath}/${encodeURIComponent(diagramId)}`;
 }
 
+function favoritePath(diagramId: string): string {
+  return `${diagramPath(diagramId)}/favorite`;
+}
+
+/**
+ * Where a dashboard card loads a diagram's thumbnail (SV-06.14), with its revision in the address,
+ * so a newer thumbnail is a new address and the browser never shows an older one (DM-01.7).
+ */
+export function thumbnailAddress(diagramId: string, thumbnailRevision: number): string {
+  return `${diagramPath(diagramId)}/thumbnail?revision=${thumbnailRevision}`;
+}
+
+/** The dashboard's fields; a field that is missing or of the wrong type reads as empty. */
+function dashboardDiagramOf(item: DiagramListItem): DashboardDiagram {
+  const { thumbnail_revision } = item;
+  return {
+    id: item.id,
+    name: item.name,
+    description: typeof item.description === "string" ? item.description : "",
+    dialect: item.dialect,
+    tableCount: item.table_count,
+    editedAt: item.updated_at,
+    createdAt: typeof item.created_at === "string" ? item.created_at : item.updated_at,
+    thumbnailRevision:
+      typeof thumbnail_revision === "number" && Number.isInteger(thumbnail_revision)
+        ? thumbnail_revision
+        : null,
+    isFavorite: item.is_favorite === true,
+    revision: typeof item.revision === "number" ? item.revision : 0,
+  };
+}
+
 function summaryOf(item: DiagramListItem): DiagramSummary {
   return {
     id: item.id,
@@ -209,6 +305,16 @@ function summaryOf(item: DiagramListItem): DiagramSummary {
     tableCount: item.table_count,
     savedAt: item.updated_at,
   };
+}
+
+/** The `code` of an API error answer, or null when the body is not one. */
+function errorCodeOf(answerBody: unknown): string | null {
+  const error = (answerBody as { error?: unknown } | undefined)?.error;
+  if (typeof error !== "object" || error === null) {
+    return null;
+  }
+  const { code } = error as { code?: unknown };
+  return typeof code === "string" ? code : null;
 }
 
 function isSavedAnswer(answer: unknown): answer is SavedAnswer {

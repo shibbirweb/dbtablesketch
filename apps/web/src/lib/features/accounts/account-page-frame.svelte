@@ -1,9 +1,11 @@
 <script lang="ts">
   // The frame of the setup, sign-in and sign-up pages: the app's mark and name, then one narrow card with
-  // the page's heading, description and form, readable at 320 px wide.
+  // the page's heading, description and form, readable at 320 px wide, and a footer with the source
+  // link, so a visitor who has not signed in can reach the server's source (SV-09.2).
   import type { Snippet } from "svelte";
 
   import AppLogo from "#lib/components/app-logo.svelte";
+  import SourceCodeFooter from "#lib/features/source-code/source-code-footer.svelte";
   import { messages } from "#lib/i18n/en.ts";
 
   type Props = {
@@ -32,4 +34,5 @@
       {@render children()}
     </div>
   </main>
+  <SourceCodeFooter class="mt-6" />
 </div>

@@ -17,9 +17,9 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 479 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, 2026-12-17) |
+| **Feature acceptance** | 0 / 175 features accepted, 518 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, 2026-12-17) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 184 Todo, 149 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
+| **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 180 Todo, 153 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
 **Next up:**
 
@@ -151,12 +151,31 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     check merged (#781 for #270: `off`, `manual` or `daily` on
     `/settings/instance`, the admin only, GitHub's Releases API at most
     once a day, the offer with its notes as text and the upgrade
-    command; SV-08 has every criterion ticked). Next, in dependency
+    command; SV-08 has every criterion ticked). Delete account merged
+    (#785 for #231: a member deletes their account and diagrams from
+    `/settings/account` after typing their email and password, in one
+    transaction; the admin cannot; AC-02 has every criterion ticked). The release build merged (#790 for
+    #276: every published release carries the server for Linux x86_64
+    and ARM, macOS Apple silicon and Intel, and Windows, each built and
+    smoke-tested on its own runner, with `SHA256SUMS`,
+    `release-manifest.json` and build provenance attestations; Publish
+    beta and Publish stable call `release.yml`, which pushes the image
+    only after every build passed; DR-05 has every criterion ticked; the
+    first assets come with the first release). The source code link
+    merged (#795 for #271: every source link names the exact source of
+    the running build, `DBTABLESKETCH_SOURCE_URL` for a modified one, a
+    footer on the dashboard, `/login` and `/setup`; SV-09 has every
+    criterion ticked). The server dashboard merged (#813 for #103, #108,
+    #105 and #106, one task: cards with thumbnails, sort, favorites, the
+    card menu with Edit, Make a copy and Delete, a virtualized grid and
+    the editor's thumbnail upload; DM-01, DM-10 and DM-11 have every
+    criterion ticked, DM-08 all but DM-08.3, whose Diagram settings half
+    is DM-05's part 2, D2). Next, in dependency
     order (adviser, 2026-12-16; independent tasks in parallel
-    worktrees, owner 2026-12-16 and 2026-12-17): AC-02 and DR-05 under
-    way, SV-09 next, then the remaining DM features (DM-01, DM-08,
-    DM-10, DM-11, after SV-09 since both change `/`) and WS-07 (after
-    DR-05);
+    worktrees, owner 2026-12-16 and 2026-12-17): DM-05 under way (part 1
+    waits for the owner's review of the preview's dialog; part 2 also
+    does DM-08.3's Diagram settings half) and WS-07 (DR-05's manifest is there; the page needs a release that
+    has one);
     once a release has published an image, the landing page's Self-host
     and WS-05.2. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
@@ -184,13 +203,53 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- In flight (2026-12-17), in parallel worktrees: AC-02 delete account
-  (`worktrees/delete-account`, `feat/delete-account`, draft #785, part
-  issues #782 to #784; part 1 checked, part 2 running) and DR-05 the
-  release build (`worktrees/release-build`, `feat/release-build`, draft
-  #790, part issues #786 to #789; part 1 running). SV-09 next: its plan
-  is drafted in the adviser's scratch folder and gets its branch now
-  that #781 is on `develop`.
+- In flight (2026-12-17): DM-05 the Diagram settings dialog
+  (`worktrees/diagram-settings`, `feat/diagram-settings`, draft #801,
+  part issues #797 to #800): part 1 put the dialog in the design
+  preview (a shared `canvas-ui` view); the owner reviews it before part
+  2 (D1). Part 2 also keeps Apply disabled for a blank name (DM-08.3's
+  Diagram settings half, D2); its fold ticks DM-08.3.
+- The server dashboard merged and folded (#813 for #103, #108, #105 and
+  #106, part issues #803 to #812, all on Opus; plan in
+  `archive/server-dashboard/`, choices in its D1 to D3): the favorite
+  routes, `DashboardState` (sort per browser, `?view=favorites`), cards
+  with thumbnail or placeholder, star, menu (Open, Open in a new tab,
+  Edit, Make a copy also into another diagram, Delete) and a short
+  screen reader name, the first-use state, a virtualized grid (every
+  card drawn up to 24), and the editor's WebP thumbnail after server
+  saves (at most once a minute and once on leaving). The Edit and Make
+  a copy dialogs load on demand: the static first load is 209280 of
+  its 210000 byte budget.
+- SV-09 merged and folded (#795 for #271, part issues #792 to #794,
+  all on Opus; plan in `archive/source-code-link/`, choices in its D1
+  and D2): the source link rule in both languages (a tag link only when
+  the build's commit carries `v<version>`, since Pages builds every
+  `develop` push on `beta`), the build values (`PUBLIC_APP_COMMIT`,
+  `PUBLIC_APP_RELEASE_TAG`, `DBTABLESKETCH_COMMIT`,
+  `DBTABLESKETCH_RELEASE_TAG`), `DBTABLESKETCH_SOURCE_URL`, `source_url`
+  in the public answer, the footer. Part 3 first slowed PF-01.5 and
+  PF-03.1 on every run; keeping the static build's link a plain
+  constant fixed it, no budget raised.
+- AC-02 merged and folded (#785 for #231, part issues #782 to #784,
+  all on Opus; plan in `archive/delete-account/`, choices in its D1 to
+  D5): `UserRepository::delete_account` (sessions, diagrams, then the
+  user, one transaction; a test trigger proves all or nothing),
+  `DELETE /api/account` (the admin refused with 409 `last_admin`, then
+  the typed email, 422 `confirmation_mismatch`, then the password,
+  `wrong_password` counted as a failed sign-in), and the Delete account
+  dialog with the diagram count on `/settings/account`.
+- DR-05 merged and folded (#790 for #276, part issues #786 to #789,
+  all on Opus; plan in `archive/release-build/`, choices in its D1 to
+  D14): `scripts/release/release-assets.ts` (targets, names, packing
+  with the system `tar`, `SHA256SUMS`, the manifest and its schema,
+  the tag check, the plan), `smoke-test-binary.ts`, `release.yml`
+  (`release changes`, `release app`, `release build (<target>)` x5 on
+  native runners, `release publish`, `release verify`, `release docker
+  image / ...` calling `docker.yml`, `release passed`; every one now a
+  required check, D6 superseded; no-ops on `ubuntu-latest` when the
+  release files did not change, D7). Nothing is attached until the
+  first release; a run by hand for a tag rebuilds and replaces its
+  assets (D12 to D14, CodeQL's cache poisoning alerts fixed).
 - SV-08 merged and folded (#781 for #270, part issues #776 to #780,
   all on Opus; plan in `archive/update-check/`, choices in its D1 to
   D9): the server's channel from `DBTABLESKETCH_CHANNEL` at build time
@@ -259,26 +318,6 @@ in [HISTORY.md](HISTORY.md).
   saved" with the reason and a 20 s retry. Left for later tasks: the
   dashboard (DM-01), the editor's thumbnail upload (DM-01.6). The WS-02.2 fix folded the same day (#739, #748): the
   owner keeps Cloudflare Web Analytics on.
-- SV-07 merged and folded (#735
-  for #269, part issues #731 to #734, all on Opus; plan in
-  `archive/server-postgres/`, choices in its D1 to D6). The server keeps
-  its data in SQLite in the data folder, or in PostgreSQL when
-  `DBTABLESKETCH_DATABASE_URL` is a `postgres://` URL (connect wait
-  `DBTABLESKETCH_DATABASE_CONNECT_SECONDS`, the startup line with the
-  password as `***`); `migrations/sqlite/` and `migrations/postgres/`
-  with the same versions, each in a transaction, a newer database
-  refused; `PostgresDatabase` implements every port (the first user under
-  a table lock, D4) behind `AppDatabase`. Server tests open their
-  database through `test_database` (`tests/common/test_database.rs`),
-  so one list runs on both; tests outside it are listed in
-  `SQLITE_ONLY_TESTS` or `TESTS_WITHOUT_A_DATABASE`. New required check
-  `server tests (PostgreSQL 15)`: the server tests again against a
-  `postgres:15` service; `acceptance` runs
-  `scripts/ci/server-tests-on-both-databases.ts`, which fails when a test
-  is missing, failed or skipped on one database or a database test never
-  opened PostgreSQL. SV-07.6 (50 saves at once on SQLite) is SV-06's
-  (D2). Flakes on the branch, re-run once: RL-09.2, PF-01.5 and the
-  1 MiB import at 1,180 ms.
 - For the owner (not blocking; details in HISTORY.md and the archived
   plans): the first beta (DR-04.2, Next up 1); the 1 MiB import budget
   (PF-03.1, CR-04.9) on the slower runner kind (keep re-running or widen
@@ -445,3 +484,22 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   Opus): SV-08.1 to SV-08.8 ticked, 479 / 537; the plan archived. On
   the owner's ask, independent tasks run in parallel worktrees: AC-02
   (#785) and DR-05 (#790) started; SV-09 next.
+- 2026-12-17: Delete account merged (#785 for #231, three parts on
+  Opus): AC-02.1 to AC-02.5 ticked, 484 / 537; the plan archived. SV-09
+  (#795) waits on `performance` re-runs; DR-05 (#790) runs part 4. A
+  Docker Hub outage failed image pulls on every branch for about an
+  hour (re-run once it answered).
+- 2026-12-17: The release build merged (#790 for #276, four parts on
+  Opus): DR-05.1 to DR-05.9 ticked, 493 / 537; every new `release` job
+  required; the plan archived (folded with AC-02 in one pull request).
+  SV-09's part 3 is back in a session for a performance regression it
+  caused.
+- 2026-12-17: The source code link merged (#795 for #271, three parts
+  on Opus): SV-09.1 to SV-09.3 ticked, 496 / 537; the plan archived.
+  DM-05 (#801) waits for the owner's review of part 1; the dashboard
+  starts next.
+- 2026-12-17: The server dashboard merged (#813 for #103, #108, #105
+  and #106, ten parts on Opus): DM-01.1 to DM-01.8, DM-08 but DM-08.3,
+  DM-10.1 to DM-10.4 and DM-11.1 to DM-11.6 ticked, 518 / 537; the plan
+  archived; the SV-07 bullet moved to HISTORY.md. DM-05 (#801) still
+  waits for the owner's review of part 1.

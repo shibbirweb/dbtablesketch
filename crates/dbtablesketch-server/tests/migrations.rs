@@ -28,6 +28,7 @@ fn settings_for(data_dir: PathBuf) -> Settings {
         host: IpAddr::V4(Ipv4Addr::LOCALHOST),
         port: 8080,
         public_url: None,
+        source_url: None,
         setup_token: None,
         trust_proxy: false,
         data_dir,

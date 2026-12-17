@@ -201,6 +201,8 @@ function browser(
      * seconds wait 200) unless a test sets it.
      */
     autosaveSecondMilliseconds?: number;
+    /** Server mode: called after each successful server save (DM-01.6). */
+    afterServerSave?: (diagramId: string) => void;
   } = {},
 ) {
   const databaseFactory = new IDBFactory();
@@ -238,6 +240,7 @@ function browser(
         autosaveLongestWaitMilliseconds: Math.max(200, options.autosaveQuietMilliseconds ?? 0),
         autosaveSecondMilliseconds: options.autosaveSecondMilliseconds ?? 10,
         isServerStorage: server !== undefined,
+        afterServerSave: options.afterServerSave,
       });
       return { session, storage, controller };
     },
@@ -1249,6 +1252,45 @@ describe("DiagramStorageController", () => {
       controller.stopAutosave();
       vi.useRealTimers();
     }
+  });
+
+  test("DM-01.6 afterServerSave runs once the save has answered, with the revision it answered", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const revisionsAfterSave: Array<number | null> = [];
+    let storage: ServerStorage | null = null;
+    const thisBrowser = browser({
+      server,
+      afterServerSave: (diagramId) =>
+        revisionsAfterSave.push(storage?.revisionOf(diagramId) ?? null),
+    });
+    const page = await thisBrowser.openPage();
+    storage = page.storage as ServerStorage;
+    await page.controller.openSaved(blogId);
+    expect(revisionsAfterSave).toEqual([]);
+
+    await page.controller.rename("Company blog");
+    expect(await page.controller.save()).toEqual({ ok: true, fileProblem: null });
+
+    expect(server.saves).toHaveLength(1);
+    expect(revisionsAfterSave).toEqual([2]);
+  });
+
+  test("DM-01.6 an afterServerSave that throws leaves the save saved", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({
+      server,
+      afterServerSave: () => {
+        throw new Error("thumbnail failed");
+      },
+    });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+
+    await controller.rename("Company blog");
+
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect(controller.storageProblem).toBeNull();
+    expect(controller.hasUnsavedChanges).toBe(false);
   });
 
   test("DM-03.7 a Save and an autosave never overlap: edits made during a save go in the next save with the revision the first answered", async () => {

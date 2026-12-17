@@ -196,6 +196,8 @@ mod tests {
         RunningBuild {
             version: Some(version(version_text)),
             channel,
+            commit: None,
+            release_tag: None,
         }
     }
 
@@ -380,6 +382,8 @@ mod tests {
         let unversioned_build = RunningBuild {
             version: None,
             channel: BuildChannel::Stable,
+            commit: None,
+            release_tag: None,
         };
         assert!(!should_ask_github(&unversioned_build));
         assert_eq!(

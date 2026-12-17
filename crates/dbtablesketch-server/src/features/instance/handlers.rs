@@ -8,6 +8,7 @@ use super::dto::{InstanceSettingsBody, InstanceSettingsChanges, PublicInstanceBo
 use super::service::{InstanceSettingsService, require_admin};
 use crate::error::AppError;
 use crate::features::auth::current_user::CurrentUser;
+use crate::state::AppState;
 
 /// `GET /api/instance/settings` (SV-05.2, SV-05.5): 200 with every instance setting; 403
 /// `forbidden` for a user who is not the instance admin.
@@ -37,13 +38,15 @@ pub async fn save_instance_settings(
     Ok(Json(settings))
 }
 
-/// `GET /api/instance/public` (SV-05.7): 200 with what the signed-out pages need, with or without
-/// a session and before setup too.
+/// `GET /api/instance/public` (SV-05.7, SV-09.3): 200 with what the signed-out pages need
+/// (whether sign-up is open and the source link), with or without a session and before setup too.
 pub async fn read_public_instance(
     State(instance_settings_service): State<InstanceSettingsService>,
+    State(app_state): State<AppState>,
 ) -> Result<Json<PublicInstanceBody>, AppError> {
     let settings = instance_settings_service.read().await?;
     Ok(Json(PublicInstanceBody {
         sign_up_open: settings.sign_up_open,
+        source_url: app_state.source_link(),
     }))
 }

@@ -88,6 +88,16 @@ pub const PUBLIC_URL_SETTING: SettingDefinition = SettingDefinition {
     default: SettingDefault::Described("not set, so the session cookie has no Secure"),
 };
 
+/// Where a modified build's source code is (SV-09.3): every source link in server mode points
+/// there instead of at this build's own source.
+pub const SOURCE_URL_SETTING: SettingDefinition = SettingDefinition {
+    key: "source_url",
+    variable: "DBTABLESKETCH_SOURCE_URL",
+    default: SettingDefault::Described(
+        "not set, so the source link points at this build's own source",
+    ),
+};
+
 /// The secret first-run setup asks for (SV-03.6). Without it anyone who can reach the server
 /// before setup can create its admin, which the server warns about at startup.
 pub const SETUP_TOKEN_SETTING: SettingDefinition = SettingDefinition {
@@ -150,10 +160,11 @@ pub const LOG_LEVEL_SETTING: SettingDefinition = SettingDefinition {
 };
 
 /// Every setting the file can hold, in the order `--help` lists them.
-pub const SETTING_DEFINITIONS: [SettingDefinition; 11] = [
+pub const SETTING_DEFINITIONS: [SettingDefinition; 12] = [
     HOST_SETTING,
     PORT_SETTING,
     PUBLIC_URL_SETTING,
+    SOURCE_URL_SETTING,
     SETUP_TOKEN_SETTING,
     TRUST_PROXY_SETTING,
     DATA_DIR_SETTING,
@@ -173,6 +184,9 @@ pub struct Settings {
     pub port: u16,
     /// The address people open the server at (`http://` or `https://`, no trailing `/`), when set.
     pub public_url: Option<String>,
+    /// Where a modified build's source code is (`http://` or `https://`, no trailing `/`), when
+    /// set (SV-09.3).
+    pub source_url: Option<String>,
     /// The secret first-run setup asks for, when set (SV-03.6).
     pub setup_token: Option<SecretSetting>,
     /// Whether the client address comes from `X-Forwarded-For` (SV-04.12).
@@ -338,6 +352,9 @@ struct CommandLine {
     /// The address people open the server at (http:// or https://); https:// makes the session cookie Secure.
     #[arg(long, global = true, value_name = "URL")]
     public_url: Option<String>,
+    /// Where a modified build's source code is (http:// or https://); every source link points there.
+    #[arg(long, global = true, value_name = "URL")]
+    source_url: Option<String>,
     /// A secret first-run setup asks for, so only people who know it can create the admin.
     #[arg(long, global = true, value_name = "TOKEN")]
     setup_token: Option<String>,
@@ -393,6 +410,7 @@ struct SettingsFile {
     host: Option<String>,
     port: Option<i64>,
     public_url: Option<String>,
+    source_url: Option<String>,
     setup_token: Option<String>,
     trust_proxy: Option<bool>,
     data_dir: Option<String>,
@@ -539,7 +557,11 @@ fn merge_settings(
         port: parse_port(sources.pick_required(PORT_SETTING, command_line.port))?,
         public_url: sources
             .pick(PUBLIC_URL_SETTING, command_line.public_url)
-            .map(parse_public_url)
+            .map(parse_web_address)
+            .transpose()?,
+        source_url: sources
+            .pick(SOURCE_URL_SETTING, command_line.source_url)
+            .map(parse_web_address)
             .transpose()?,
         setup_token: sources
             .pick(SETUP_TOKEN_SETTING, command_line.setup_token)
@@ -653,6 +675,7 @@ fn read_settings_file(path: PathBuf) -> Result<FileValues, SettingsError> {
         (HOST_SETTING.key, file.host),
         (PORT_SETTING.key, file.port.map(|port| port.to_string())),
         (PUBLIC_URL_SETTING.key, file.public_url),
+        (SOURCE_URL_SETTING.key, file.source_url),
         (SETUP_TOKEN_SETTING.key, file.setup_token),
         (
             TRUST_PROXY_SETTING.key,
@@ -694,7 +717,9 @@ fn parse_port(value: SettingValue<'_>) -> Result<u16, SettingsError> {
     }
 }
 
-fn parse_public_url(value: SettingValue<'_>) -> Result<String, SettingsError> {
+/// A web address setting (`public_url`, `source_url`): `http://` or `https://` with a host, kept
+/// without a trailing `/`.
+fn parse_web_address(value: SettingValue<'_>) -> Result<String, SettingsError> {
     let address = value
         .text
         .strip_prefix("https://")

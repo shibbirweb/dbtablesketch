@@ -6,6 +6,7 @@ import type {
   ExportFormat as CoreExportFormat,
   Dialect,
   IndexEntry,
+  RenderData,
   Scope,
 } from "@dbtablesketch/core-protocol";
 
@@ -14,8 +15,15 @@ import type {
   ExportScopeChoice,
   ExportSource,
 } from "#lib/features/canvas-ui/export-dialog/export-source.ts";
-import { diagramSvg } from "#lib/features/canvas-ui/image-export/diagram-svg.ts";
-import { readImageColors } from "#lib/features/canvas-ui/image-export/image-colors.ts";
+import {
+  diagramSvg,
+  type DiagramSvg,
+  type DiagramSvgOptions,
+} from "#lib/features/canvas-ui/image-export/diagram-svg.ts";
+import {
+  readImageColors,
+  type ImageColors,
+} from "#lib/features/canvas-ui/image-export/image-colors.ts";
 import { boundsOfEntries, imageSizeOf } from "#lib/features/canvas-ui/image-export/image-size.ts";
 import { canvasTextMeasurer } from "#lib/features/canvas-ui/image-export/svg-text.ts";
 import {
@@ -34,6 +42,38 @@ import type { ExportFormat } from "./export-formats.ts";
 
 /** The canvas's look an Online docs image copies (EX-07.2). */
 export type CanvasLook = { gridStyle: GridStyle; lineLabels: LineLabels };
+
+/** What `drawDiagramSvg` draws: the render data, in a style, on a page, at a scale. */
+export type DiagramDrawing = {
+  render: RenderData[];
+  session: CoreSession;
+  canvasLook: CanvasLook;
+  style: DiagramSvgOptions["style"];
+  background: DiagramSvgOptions["background"];
+  scale: number;
+  /** The theme's colors when the caller read them already; read from the page otherwise. */
+  colors?: ImageColors;
+};
+
+/**
+ * The editor's image of render data (EX-07): the diagram's notation and dialect, the canvas's
+ * grid and line labels, the theme's colors and the canvas's fonts. The image export and the
+ * server dashboard's thumbnail (DM-01.6) both draw through it. Null when nothing is drawn.
+ */
+export function drawDiagramSvg(drawing: DiagramDrawing): DiagramSvg | null {
+  const { render, session, canvasLook } = drawing;
+  return diagramSvg(render, {
+    style: drawing.style,
+    background: drawing.background,
+    scale: drawing.scale,
+    notation: session.relationshipStyle,
+    gridStyle: canvasLook.gridStyle,
+    lineLabels: canvasLook.lineLabels,
+    dialect: session.dialect,
+    colors: drawing.colors ?? readImageColors(),
+    measureText: canvasTextMeasurer(),
+  });
+}
 
 export type EditorExportDependencies = {
   session: CoreSession;
@@ -135,19 +175,16 @@ export function createEditorExportSource(dependencies: EditorExportDependencies)
       throw new Error(labels.imageTooLargeToWrite);
     }
     const render = await session.renderScope(renderScopeFor(scope, index));
-    const look = canvasLook();
     const isPrint = options.imageStyle === "print";
     const colors = readImageColors();
-    const drawn = diagramSvg(render, {
+    const drawn = drawDiagramSvg({
+      render,
+      session,
+      canvasLook: canvasLook(),
       style: isPrint ? "print" : "onlineDocs",
       background: imageBackgroundOf(format, options),
       scale,
-      notation: session.relationshipStyle,
-      gridStyle: look.gridStyle,
-      lineLabels: look.lineLabels,
-      dialect: session.dialect,
       colors,
-      measureText: canvasTextMeasurer(),
     });
     if (!drawn) {
       throw new Error(labels.emptyScope);

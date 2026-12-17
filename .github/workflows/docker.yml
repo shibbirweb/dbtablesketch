@@ -258,6 +258,7 @@ jobs:
             VERSION=${{ needs.changes.outputs.release_version }}
             REVISION=${{ needs.changes.outputs.release_revision }}
             APP_CHANNEL=${{ needs.changes.outputs.release_channel }}
+            RELEASE_TAG=v${{ needs.changes.outputs.release_version }}
           cache-from: type=gha,scope=docker-release-${{ matrix.architecture }}
           cache-to: type=gha,mode=max,scope=docker-release-${{ matrix.architecture }}
       - if: needs.changes.outputs.release == 'true'
@@ -298,6 +299,7 @@ jobs:
             VERSION=${{ needs.changes.outputs.release_version }}
             REVISION=${{ needs.changes.outputs.release_revision }}
             APP_CHANNEL=${{ needs.changes.outputs.release_channel }}
+            RELEASE_TAG=v${{ needs.changes.outputs.release_version }}
           outputs: type=image,name=ghcr.io/shibbirweb/dbtablesketch,push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=docker-release-${{ matrix.architecture }}
       - if: needs.changes.outputs.release == 'true' && needs.changes.outputs.release_dry_run != 'true'

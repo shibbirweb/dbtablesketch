@@ -46,6 +46,9 @@ pub struct AppState {
     pub instance_settings: Arc<dyn InstanceSettingsRepository>,
     /// The address people open the server at (`DBTABLESKETCH_PUBLIC_URL`), when it is set.
     pub public_url: Option<String>,
+    /// Where a modified build's source code is (`DBTABLESKETCH_SOURCE_URL`), when it is set
+    /// (SV-09.3).
+    pub source_url: Option<String>,
     /// The secret setup asks for (`DBTABLESKETCH_SETUP_TOKEN`), when it is set (SV-03.6).
     pub setup_token: Option<SetupToken>,
     /// The failed sign-ins of the last 15 minutes, shared by every request (SV-04.11).
@@ -91,6 +94,7 @@ impl AppState {
             diagrams: database.diagrams,
             instance_settings: database.instance_settings,
             public_url: None,
+            source_url: None,
             setup_token: None,
             sign_in_limiter: Arc::new(SignInLimiter::default()),
             trust_proxy: false,
@@ -105,6 +109,11 @@ impl AppState {
     /// The same state with the public URL setting (`DBTABLESKETCH_PUBLIC_URL`).
     pub fn with_public_url(self, public_url: Option<String>) -> Self {
         Self { public_url, ..self }
+    }
+
+    /// The same state with the source URL setting (`DBTABLESKETCH_SOURCE_URL`, SV-09.3).
+    pub fn with_source_url(self, source_url: Option<String>) -> Self {
+        Self { source_url, ..self }
     }
 
     /// The same state with the setup token setting (`DBTABLESKETCH_SETUP_TOKEN`).
@@ -145,6 +154,15 @@ impl AppState {
         self.public_url
             .as_deref()
             .is_some_and(|public_url| public_url.starts_with("https://"))
+    }
+
+    /// Where every source link in server mode points (SV-09.3, D1): the source URL setting when
+    /// it is set, else the running build's own source (SV-09.1).
+    pub fn source_link(&self) -> String {
+        match &self.source_url {
+            Some(source_url) => source_url.clone(),
+            None => self.running_build.source_code_link(),
+        }
     }
 
     /// The state the binary runs with: the open app database and the app's build embedded in it.

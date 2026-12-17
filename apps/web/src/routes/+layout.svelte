@@ -10,6 +10,7 @@
   import { isServerMode } from "#lib/app-info.ts";
   import { provideOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import { providePendingImportHandOff } from "#lib/features/diagrams/pending-imports.ts";
+  import { sourceLink } from "#lib/features/source-code/source-link.svelte.ts";
   import {
     createBrowserAppStorage,
     createServerAppStorage,
@@ -24,6 +25,12 @@
   providePendingImportHandOff();
   // Loads the code the app fetches on demand once the first page is idle (PG-10.2).
   onMount(prefetchAppCodeWhenIdle);
+  // Server mode asks the server for its source link once (SV-09.3); the static build keeps its own.
+  onMount(() => {
+    if (isServerMode) {
+      void sourceLink.askServer();
+    }
+  });
 </script>
 
 <ModeWatcher />

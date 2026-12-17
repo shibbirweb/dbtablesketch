@@ -194,6 +194,16 @@ export const editingChecks: ConformanceCheck[] = [
     },
   },
   {
+    name: "diagram.update refuses a name that is empty after trimming spaces with invalid_op and changes nothing",
+    requires: [...editing, "stats", "op:diagram.update"],
+    covers: { errors: ["invalid_op"], operations: ["diagram.update"] },
+    async run(session) {
+      await openBlog(session);
+      await refuseAndKeep(session, [{ op: "diagram.update", set: { name: "" } }], "invalid_op");
+      await refuseAndKeep(session, [{ op: "diagram.update", set: { name: "   " } }], "invalid_op");
+    },
+  },
+  {
     name: "deleting an enum that columns still use fails with conflict and changes nothing",
     requires: [...editing, "stats", "op:enum.delete"],
     covers: { errors: ["conflict"] },
