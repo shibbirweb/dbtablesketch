@@ -50,7 +50,7 @@ function userAgentDataScript(architecture: "x86" | "arm" | null): string {
     architecture === null
       ? "undefined"
       : `{ platform: "macOS", mobile: false, brands: [], getHighEntropyValues: async () => ({ architecture: "${architecture}" }) }`;
-  return `Object.defineProperty(Navigator.prototype, "userAgentData", { configurable: true, get: () => ${value} });`;
+  return `Object.defineProperty(Navigator.prototype, "userAgentData", { configurable: true, get: () => (${value}) });`;
 }
 
 async function openDownloadPageAs(
