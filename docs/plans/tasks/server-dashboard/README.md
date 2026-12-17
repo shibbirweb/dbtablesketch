@@ -90,6 +90,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Decisions
 
 - D1 (2026-12-17, adviser): the four features are one task on one branch, since every one of them is a piece of the same card and page (the star, the menu, Edit and the times all sit on DM-11's card), and `develop` must never get a dashboard with half its card. Commits use #103 (DM-01); the fold ticks all four features' criteria.
+- D2 (2026-12-17, adviser): the Diagram settings half of DM-08.3 (Apply disabled with "A diagram needs a name.") is done by the diagram-settings task (#801, its part 2), which rebuilds that dialog; this task does the Edit dialog half and the core half and never touches `diagram-settings-dialog.svelte`. DM-08.3 is ticked by whichever fold lands second.
 
 ## Handoff
 
