@@ -17,6 +17,26 @@ export const basePath = siteUrl.pathname.replace(/\/+$/, "");
 /** The site's origin: "http://127.0.0.1:4174" locally, the Pages host with SITE_URL. */
 export const siteOrigin = siteUrl.origin;
 
+// D2 of the download-page plan: website-only builds from fixture releases, each served on its own
+// port and tested by its own project (scripts/build-fixture-sites.ts). A test tagged
+// `@with-release` or `@without-release` runs only on that build; an untagged one runs on both.
+// The live site has no fixture builds, so with SITE_URL these projects are left out.
+const fixtureSpecs = /download-page\.spec\.ts$/;
+const fixtureSites = [
+  {
+    name: "with-release",
+    folder: "out-with-release",
+    port: port + 1,
+    skippedTag: /@without-release/,
+  },
+  {
+    name: "without-release",
+    folder: "out-without-release",
+    port: port + 2,
+    skippedTag: /@with-release/,
+  },
+];
+
 export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: Boolean(process.env.CI),
@@ -38,7 +58,7 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: /lighthouse\.spec\.ts$/,
+      testIgnore: [/lighthouse\.spec\.ts$/, fixtureSpecs],
     },
     // WS-10.3 runs alone after every other test, so no other browser shares the CPU (D3).
     {
@@ -46,15 +66,32 @@ export default defineConfig({
       testMatch: /lighthouse\.spec\.ts$/,
       dependencies: ["chromium"],
     },
+    ...(liveSiteUrl
+      ? []
+      : fixtureSites.map((fixtureSite) => ({
+          name: fixtureSite.name,
+          testMatch: fixtureSpecs,
+          grepInvert: fixtureSite.skippedTag,
+          use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${fixtureSite.port}` },
+        }))),
   ],
   webServer: liveSiteUrl
     ? undefined
-    : {
-        command: `bun ../scripts/build-pages-site.ts && bun scripts/serve-pages-site.ts out ${port} ${basePath}`,
-        url: `${siteUrl.origin}${basePath}/`,
-        env: { PAGES_BASE_PATH: basePath },
-        // Never reuse a server already on the port: it may be another worktree's build.
-        reuseExistingServer: false,
-        timeout: 300_000,
-      },
+    : [
+        {
+          // The fixture sites first: every website build writes into the same .next and out.
+          command: `bun scripts/build-fixture-sites.ts && bun ../scripts/build-pages-site.ts && bun scripts/serve-pages-site.ts out ${port} ${basePath}`,
+          url: `${siteUrl.origin}${basePath}/`,
+          env: { PAGES_BASE_PATH: basePath },
+          // Never reuse a server already on the port: it may be another worktree's build.
+          reuseExistingServer: false,
+          timeout: 420_000,
+        },
+        ...fixtureSites.map((fixtureSite) => ({
+          command: `bun scripts/serve-pages-site.ts ${fixtureSite.folder} ${fixtureSite.port} ${basePath}`,
+          url: `http://127.0.0.1:${fixtureSite.port}${basePath}/`,
+          reuseExistingServer: false,
+          timeout: 420_000,
+        })),
+      ],
 });

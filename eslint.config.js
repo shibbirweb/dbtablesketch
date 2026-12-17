@@ -23,6 +23,7 @@ export default tseslint.config(
       "worktrees/",
       "**/.next/",
       "website/out/",
+      "website/out-*/",
       "website/.source/",
       "website/content/",
       "website/next-env.d.ts",

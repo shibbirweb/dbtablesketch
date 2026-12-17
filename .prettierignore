@@ -18,6 +18,7 @@ apps/web/src/lib/core/wasm-modules/
 website/content/
 website/.next/
 website/out/
+website/out-*/
 website/.source/
 website/next-env.d.ts
 
