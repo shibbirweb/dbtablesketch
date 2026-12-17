@@ -81,8 +81,13 @@ export function diagramsInView(
   return [...inView].sort(compareForSort(sort));
 }
 
+/** The parts of an address the view reads: a URL, or SvelteKit's read-only `page.url`. */
+export type DashboardAddress = Pick<URL, "pathname" | "hash"> & {
+  readonly searchParams: Pick<URLSearchParams, "get" | "entries">;
+};
+
 /** Favorites for `?view=favorites`, All diagrams for anything else (DM-10.3). */
-export function viewFromUrl(url: URL): DashboardView {
+export function viewFromUrl(url: DashboardAddress): DashboardView {
   return url.searchParams.get(viewParameter) === "favorites" ? "favorites" : "all";
 }
 
@@ -90,8 +95,10 @@ export function viewFromUrl(url: URL): DashboardView {
  * The same address with the view in it, as a path for the router: `?view=favorites`, or no
  * parameter for All diagrams; other parameters and the hash stay.
  */
-export function urlForView(view: DashboardView, url: URL): string {
-  const otherParameters = [...url.searchParams].filter(([name]) => name !== viewParameter);
+export function urlForView(view: DashboardView, url: DashboardAddress): string {
+  const otherParameters = [...url.searchParams.entries()].filter(
+    ([name]) => name !== viewParameter,
+  );
   const parameters: Array<[string, string]> =
     view === "favorites" ? [...otherParameters, [viewParameter, "favorites"]] : otherParameters;
   const query = parameters

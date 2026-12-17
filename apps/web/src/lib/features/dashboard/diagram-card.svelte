@@ -11,6 +11,7 @@
 
   import { describeDashboardTime, describeExactTime } from "./dashboard-time.ts";
   import DiagramThumbnail from "./diagram-thumbnail.svelte";
+  import FavoriteStar from "./favorite-star.svelte";
 
   type Props = {
     diagram: DashboardDiagram;
@@ -66,6 +67,9 @@
       </p>
     </div>
   </a>
-  <!-- The star (part 4) and the menu button (part 5) go here, over the thumbnail's top right
-       corner, as siblings of the link. -->
+  <!-- The card's buttons sit over the thumbnail's top right corner as siblings of the link, so
+       pressing one never opens the diagram. The menu button (part 5) goes beside the star. -->
+  <div class="absolute top-2 right-2 flex items-center gap-1" data-diagram-card-actions>
+    <FavoriteStar {diagram} />
+  </div>
 </article>

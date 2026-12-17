@@ -31,7 +31,10 @@
     createServerDiagramFromFile,
   } from "#lib/features/diagrams/create-new-diagram.ts";
   import DashboardPage from "#lib/features/dashboard/dashboard-page.svelte";
-  import { provideDashboardState } from "#lib/features/dashboard/dashboard-state.svelte.ts";
+  import {
+    provideDashboardState,
+    viewFromUrl,
+  } from "#lib/features/dashboard/dashboard-state.svelte.ts";
   import DeleteDiagramDialog from "#lib/features/diagrams/delete-diagram-dialog.svelte";
   import { provideDiagramListState } from "#lib/features/diagrams/diagram-list-state.svelte.ts";
   import {
@@ -110,6 +113,10 @@
   // PG-08.9: entering the app at the list reopens the diagram open last; the logo and File > Close
   // reach the list by client navigation, which is never "enter".
   afterNavigate((navigation) => {
+    // DM-10.3: All diagrams or Favorites comes from the URL, so a reload, Back and Forward keep it.
+    if (dashboard) {
+      dashboard.chooseView(viewFromUrl(page.url));
+    }
     const isEntering = navigation.type === "enter";
     if (isEntering) {
       // DB-05.1: a driver link starts a new diagram and wins over reopening the last one.

@@ -1,7 +1,8 @@
 <script lang="ts">
   // The server dashboard's list (DM-01): the signed-in user's diagrams from one list request, as
-  // a grid of cards, the first-use state when there are none (DM-01.4), and the reason with Try
-  // again when the list cannot be read. The page provides the state (provideDashboardState).
+  // a grid of cards under the view and sort row (DM-10.3, DM-01.2), the first-use state when there
+  // are none (DM-01.4), and the reason with Try again when the list cannot be read. The page
+  // provides the state (provideDashboardState) and sets the view from the URL.
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
   import { onMount } from "svelte";
 
@@ -12,6 +13,7 @@
 
   import DashboardFirstUse from "./dashboard-first-use.svelte";
   import { useDashboardState } from "./dashboard-state.svelte.ts";
+  import DashboardToolbar from "./dashboard-toolbar.svelte";
   import DiagramCard from "./diagram-card.svelte";
 
   type Props = {
@@ -54,13 +56,23 @@
 {:else if dashboard.diagrams.length === 0}
   <DashboardFirstUse {onNewDiagram} {onImport} />
 {:else}
-  <ul
-    class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-    aria-label={messages.dashboard.yourDiagrams}
-    data-dashboard-grid
-  >
-    {#each dashboard.shownDiagrams as diagram (diagram.id)}
-      <li><DiagramCard {diagram} {now} /></li>
-    {/each}
-  </ul>
+  <div class="flex flex-col gap-4">
+    <DashboardToolbar />
+    {#if dashboard.view === "favorites" && dashboard.shownDiagrams.length === 0}
+      <!-- Never the first-use state: this user has diagrams, just none starred (DM-10.3). -->
+      <p class="text-sm text-muted-foreground" data-dashboard-no-favorites>
+        {messages.dashboard.noFavorites}
+      </p>
+    {:else}
+      <ul
+        class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        aria-label={messages.dashboard.yourDiagrams}
+        data-dashboard-grid
+      >
+        {#each dashboard.shownDiagrams as diagram (diagram.id)}
+          <li><DiagramCard {diagram} {now} /></li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
 {/if}

@@ -1451,5 +1451,21 @@ export const messages = {
       count === 0 ? "Empty diagram" : `${count} ${count === 1 ? "table" : "tables"}`,
     edited: (when: string) => `Edited ${when}`,
     created: (when: string) => `Created ${when}`,
+    /** All diagrams or Favorites (DM-10.3), named for screen readers. */
+    show: "Show",
+    allDiagrams: "All diagrams",
+    favorites: "Favorites",
+    /** The sort menu (DM-01.2). */
+    sortDiagrams: "Sort diagrams",
+    sortBy: (choice: string) => `Sort: ${choice}`,
+    sortEdited: "Last edited",
+    sortCreated: "Created",
+    sortName: "Name",
+    /** The Favorites view with no starred diagram (DM-10.3). */
+    noFavorites: "Star a diagram to find it here.",
+    /** A card's star (DM-10.2). */
+    addToFavorites: "Add to favorites",
+    removeFromFavorites: "Remove from favorites",
+    favoriteFailed: "Could not change the favorite",
   },
 };

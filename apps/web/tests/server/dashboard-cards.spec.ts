@@ -3,124 +3,19 @@
 // placeholder and its fields, a link into the editor, and "No diagrams yet" for a user with none.
 // Each test starts its own fresh server (server-fixture.ts) and sets up its diagrams through the
 // API.
-import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
-
-import type { APIRequestContext, Page } from "@playwright/test";
-
 import { answeredStorageState } from "../e2e/first-visit-answered";
 import { openSignUpThroughApi, setUpThroughApi, signUpMemberInPage } from "./account-steps";
+import {
+  cardGrid,
+  cardOf,
+  countListRequests,
+  diagramDocument,
+  expectCardNames,
+  goBackThroughTheLogo,
+  storeDiagram,
+  tinyWebpImage,
+} from "./dashboard-pages";
 import { expect, test } from "./server-fixture";
-
-const emptyDocument = JSON.parse(
-  readFileSync(
-    new URL("../../../../packages/file-format/fixtures/valid/empty.dbts.json", import.meta.url),
-    "utf8",
-  ),
-) as Record<string, unknown>;
-
-/** A 1 by 1 pixel lossless WebP image, small enough to build in the test. */
-const tinyWebpImage = Buffer.from("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==", "base64");
-
-type DiagramFields = {
-  name: string;
-  description?: string;
-  dialect?: string;
-  tableCount?: number;
-};
-
-/** A table with one id column, placed in a row by its position. */
-function tableAt(position: number) {
-  return {
-    id: randomUUID(),
-    schema_id: null,
-    name: `table_${position + 1}`,
-    alias: null,
-    comment: "",
-    color: null,
-    group_id: null,
-    columns: [
-      {
-        id: randomUUID(),
-        name: "id",
-        type: { name: "bigint", params: [], array_dims: 0 },
-        nullable: false,
-        primary_key: true,
-        unique: false,
-        auto_increment: true,
-        identity: null,
-        unsigned: false,
-        default: null,
-        checks: [],
-        comment: "",
-      },
-    ],
-    indexes: [],
-    checks: [],
-    records: null,
-  };
-}
-
-/** A diagram document with a new id, the given fields and that many tables. */
-function diagramDocument(fields: DiagramFields): { id: string; text: string } {
-  const tables = Array.from({ length: fields.tableCount ?? 0 }, (_, position) => tableAt(position));
-  const tableLayouts = Object.fromEntries(
-    tables.map((table, position) => [
-      table.id,
-      { x: position * 300, y: 0, width: 240, collapsed: false, locked: false },
-    ]),
-  );
-  const id = randomUUID();
-  const document = {
-    ...emptyDocument,
-    id,
-    name: fields.name,
-    description: fields.description ?? "",
-    dialect: fields.dialect ?? "mysql",
-    schema: { ...(emptyDocument.schema as object), tables },
-    layout: { ...(emptyDocument.layout as object), tables: tableLayouts },
-  };
-  return { id, text: JSON.stringify(document) };
-}
-
-/** Stores a diagram for the user signed in on `request` and returns its id. */
-async function storeDiagram(request: APIRequestContext, fields: DiagramFields): Promise<string> {
-  const { id, text } = diagramDocument(fields);
-  const created = await request.post("/api/diagrams", {
-    data: text,
-    headers: { "Content-Type": "application/json" },
-  });
-  expect(created.status()).toBe(201);
-  return id;
-}
-
-/** Counts the page's `GET /api/diagrams` list requests from now on. */
-function countListRequests(page: Page): () => number {
-  let listRequests = 0;
-  page.on("request", (request) => {
-    if (request.method() === "GET" && new URL(request.url()).pathname === "/api/diagrams") {
-      listRequests += 1;
-    }
-  });
-  return () => listRequests;
-}
-
-const cardGrid = (page: Page) => page.getByRole("list", { name: "Your diagrams" });
-
-const cardOf = (page: Page, diagramId: string) =>
-  page.locator(`[data-dashboard-diagram="${diagramId}"]`);
-
-async function expectCardNames(page: Page, diagramNames: string[]): Promise<void> {
-  await expect(cardGrid(page).locator("[data-diagram-name]")).toHaveText(diagramNames, {
-    useInnerText: true,
-  });
-}
-
-/** Back to the dashboard the way a user goes, through the top bar logo (PG-08.9). */
-async function goBackThroughTheLogo(page: Page): Promise<void> {
-  await page.getByRole("link", { name: "Back to your diagrams" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Your diagrams" })).toBeVisible();
-}
 
 test("DM-01.1 each user sees only their own diagrams from one list request", async ({
   page,
