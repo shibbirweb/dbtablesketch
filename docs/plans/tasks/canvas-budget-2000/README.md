@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/canvas-budget-2000` (the only feature worktree) | 2026-12-17 |
 | Branch | `fix/canvas-budget-2000` from `origin/develop` at `3e44fced`; each part pulls it first | 2026-12-17 |
 | Commits | `<type>:[#694] summary` | 2026-12-17 |
-| Pull request | opened by the adviser as a draft with the plan; part 1 marks it ready | 2026-12-17 |
+| Pull request | #824 (draft; part 1 marks it ready) | 2026-12-17 |
 | CI | every part | 2026-12-17 |
 | Issues | #694; part sub-issue #823 (label `part`) | 2026-12-17 |
 | Criteria | PF-01.4, PF-01.5 (reworded, still ticked; no new criterion) | 2026-12-17 |
