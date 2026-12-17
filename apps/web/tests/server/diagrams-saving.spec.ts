@@ -6,7 +6,6 @@ import type { Page, Request } from "@playwright/test";
 
 import {
   isOnlineShopAddress,
-  onlineShopId,
   openOnlineShopFromServer,
   renameDiagram,
   storedDiagram,
