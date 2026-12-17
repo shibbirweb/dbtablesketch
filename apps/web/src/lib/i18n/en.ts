@@ -1,5 +1,11 @@
 // Every user-facing string, in one place from the start (11-ui-architecture.md, Strings and
 // localization), so adding languages later (TH-02) does not mean rewriting components.
+
+/** A dashboard card's table count: "Empty diagram", "1 table" or "7 tables" (DM-01.7). */
+function describeDashboardTableCount(count: number): string {
+  return count === 0 ? "Empty diagram" : `${count} ${count === 1 ? "table" : "tables"}`;
+}
+
 export const messages = {
   appName: "DBTableSketch",
   tagline: "Design database diagrams by drawing or by writing DBML.",
@@ -1447,9 +1453,24 @@ export const messages = {
     newDiagram: "New diagram",
     import: "Import",
     /** A card's table count (DM-01.7, DM-11.1). */
-    tableCount: (count: number) =>
-      count === 0 ? "Empty diagram" : `${count} ${count === 1 ? "table" : "tables"}`,
+    tableCount: describeDashboardTableCount,
     edited: (when: string) => `Edited ${when}`,
+    /**
+     * A card's link as screen readers name it (DM-11.5): one short sentence, such as
+     * "orders, MySQL, 7 tables, edited 5 minutes ago"; `editedText` is the card's edited time.
+     */
+    cardLinkName: ({
+      name,
+      dialect,
+      tableCount,
+      editedText,
+    }: {
+      name: string;
+      dialect: string;
+      tableCount: number;
+      editedText: string;
+    }) =>
+      `${name}, ${dialect}, ${describeDashboardTableCount(tableCount).toLowerCase()}, edited ${editedText}`,
     created: (when: string) => `Created ${when}`,
     /** All diagrams or Favorites (DM-10.3), named for screen readers. */
     show: "Show",

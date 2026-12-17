@@ -27,6 +27,8 @@
     open?: boolean;
     /** Where the menu opens; null opens it at its button. */
     anchor?: MenuAnchor | null;
+    /** Where focus goes when the menu closes; null gives it back to the menu button. */
+    focusAfterClose?: HTMLElement | null;
   };
 
   let {
@@ -36,18 +38,29 @@
     onMakeCopy,
     open = $bindable(false),
     anchor = $bindable(null),
+    focusAfterClose = $bindable(null),
   }: Props = $props();
+
+  // A menu opened from the card's link or star by Shift+F10 gives focus back to that element.
+  function returnFocus(event: Event) {
+    const focusTarget = focusAfterClose;
+    if (focusTarget && focusTarget.isConnected) {
+      event.preventDefault();
+      focusTarget.focus();
+    }
+  }
 
   const diagramPath = $derived(resolve("/d/[id]", { id: diagram.id }));
 </script>
 
 <!-- The anchor goes back to the button once the menu has finished closing, so it never jumps
-     while it fades out. -->
+     while it fades out; so does the element focus returns to. -->
 <DropdownMenu.Root
   bind:open
   onOpenChangeComplete={(isOpen) => {
     if (!isOpen) {
       anchor = null;
+      focusAfterClose = null;
     }
   }}
 >
@@ -65,7 +78,13 @@
       </Button>
     {/snippet}
   </DropdownMenu.Trigger>
-  <DropdownMenu.Content align="end" class="w-44" customAnchor={anchor} data-diagram-menu>
+  <DropdownMenu.Content
+    align="end"
+    class="w-44"
+    customAnchor={anchor}
+    onCloseAutoFocus={returnFocus}
+    data-diagram-menu
+  >
     <DropdownMenu.Item onSelect={() => void goto(resolve("/d/[id]", { id: diagram.id }))}>
       {messages.dashboard.open}
     </DropdownMenu.Item>

@@ -6,7 +6,8 @@
   // static list's card (PG-08.2). Its menu (DM-11.3) opens from its button or, at the pointer,
   // from a right-click anywhere on the card. A long name is one line cut with an ellipsis and a
   // description at most two lines, each with its full text in a tooltip (DM-08.4, DM-08.5); an
-  // empty description leaves no element and no space.
+  // empty description leaves no element and no space. For screen readers the link is named in one
+  // short sentence, and Shift+F10 or the context menu key opens the menu from the keyboard (DM-11.5).
   import { resolve } from "$app/paths";
 
   import CutText from "#lib/components/cut-text.svelte";
@@ -30,24 +31,67 @@
 
   let isMenuOpen = $state(false);
   let menuAnchor = $state<MenuAnchor | null>(null);
+  let focusAfterMenu = $state<HTMLElement | null>(null);
 
-  // The right-click opens the card's own menu at the pointer in place of the browser's menu.
+  const linkName = $derived(
+    messages.dashboard.cardLinkName({
+      name: diagram.name,
+      dialect: messages.dialectNames[diagram.dialect],
+      tableCount: diagram.tableCount,
+      editedText: describeDashboardTime(diagram.editedAt, now),
+    }),
+  );
+
+  /** Opens the menu at its button from the keyboard; Escape gives focus back to `focused`. */
+  function openMenuFromKeyboard(focused: EventTarget | null) {
+    menuAnchor = null;
+    focusAfterMenu = focused instanceof HTMLElement ? focused : null;
+    isMenuOpen = true;
+  }
+
+  function isMenuKey(event: KeyboardEvent): boolean {
+    return (event.key === "F10" && event.shiftKey) || event.key === "ContextMenu";
+  }
+
+  function openMenuByKey(event: KeyboardEvent) {
+    if (!isMenuKey(event)) {
+      return;
+    }
+    event.preventDefault();
+    openMenuFromKeyboard(event.target);
+  }
+
+  // The right-click opens the card's own menu at the pointer in place of the browser's menu. A
+  // context menu event the keyboard sent (no pointer type) opens it at its button instead.
   function openMenuAtPointer(event: MouseEvent) {
     event.preventDefault();
+    if ("pointerType" in event && event.pointerType === "") {
+      openMenuFromKeyboard(event.target);
+      return;
+    }
+    focusAfterMenu = null;
     const pointer = DOMRect.fromRect({ x: event.clientX, y: event.clientY, width: 0, height: 0 });
     menuAnchor = { getBoundingClientRect: () => pointer };
     isMenuOpen = true;
   }
 </script>
 
+<!-- The keys reach the article from its link, star and menu button, which handle the rest of the
+     keyboard themselves, so the article needs no role of its own. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <article
   class="group relative flex h-full flex-col overflow-hidden rounded-lg border bg-card shadow-sm transition focus-within:border-blueprint/60 hover:border-blueprint/60 hover:shadow-md"
   data-dashboard-diagram={diagram.id}
   oncontextmenu={openMenuAtPointer}
+  onkeydown={openMenuByKey}
 >
+  <!-- The focus ring is an outline drawn inside the link, so the card's rounded clip never hides
+       it and the thumbnail never covers it. -->
   <a
     href={resolve("/d/[id]", { id: diagram.id })}
-    class="flex flex-1 flex-col rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+    class="flex flex-1 flex-col rounded-lg focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid"
+    aria-label={linkName}
+    data-diagram-link
   >
     <DiagramThumbnail
       diagramId={diagram.id}
@@ -103,6 +147,7 @@
       {onMakeCopy}
       bind:open={isMenuOpen}
       bind:anchor={menuAnchor}
+      bind:focusAfterClose={focusAfterMenu}
     />
   </div>
 </article>
