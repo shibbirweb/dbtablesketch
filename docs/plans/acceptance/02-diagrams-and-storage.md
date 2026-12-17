@@ -45,13 +45,13 @@ Phase 1 (static mode).
 
 Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#dialogs-and-flows) (Diagram settings), settings: [06-data-model.md](../06-data-model.md#settings). The Phase 1 dialog (name and line notation) gains the description and the editor defaults in both modes, and autosave in server mode; static mode keeps its autosave switch in the File menu (PG-17.2). The dialect changes from the status bar badge (DB-14), not here.
 
-- [ ] DM-05.1 File > Diagram settings shows the name, description, line notation, default table color, default column type, table comments collapsed and, in server mode only, autosave on or off with its interval; the new fields are added to the design preview first and shown to the owner, and the dialog matches it.
-- [ ] DM-05.2 Apply writes every changed field into the document (`name`, `description`, `settings`) through the core as one undo step, so one Ctrl/Cmd+Z restores them all; the diagram then has unsaved changes, and after it is saved and reloaded the dialog shows the new values (Playwright on the server build and in static mode).
-- [ ] DM-05.3 Default table color offers Auto and the 12 table colors of TB-04.1; after Apply the next new table takes it as TB-04.3 says.
-- [ ] DM-05.4 Default column type offers the dialect's types with their params (`varchar(100)`, `decimal(10, 2)`); after Apply a new column and a new table's `id` column use it (CO-18.2, TB-02.1); params the type does not allow (`varchar(0)`) show a message under the field and keep Apply disabled.
-- [ ] DM-05.5 Table comments collapsed on makes the diagram open with View > Show comments (CO-12.3) off for everyone who opens it, whatever their remembered choice; off (the default) keeps the remembered choice; applying it changes the canvas at once.
+- [x] DM-05.1 File > Diagram settings shows the name, description, line notation, default table color, default column type, table comments collapsed and, in server mode only, autosave on or off with its interval; the new fields are added to the design preview first and shown to the owner, and the dialog matches it. (#801)
+- [x] DM-05.2 Apply writes every changed field into the document (`name`, `description`, `settings`) through the core as one undo step, so one Ctrl/Cmd+Z restores them all; the diagram then has unsaved changes, and after it is saved and reloaded the dialog shows the new values (Playwright on the server build and in static mode). (#801)
+- [x] DM-05.3 Default table color offers Auto and the 12 table colors of TB-04.1; after Apply the next new table takes it as TB-04.3 says. (#801)
+- [x] DM-05.4 Default column type offers the dialect's types with their params (`varchar(100)`, `decimal(10, 2)`); after Apply a new column and a new table's `id` column use it (CO-18.2, TB-02.1); params the type does not allow (`varchar(0)`) show a message under the field and keep Apply disabled. (#801)
+- [x] DM-05.5 Table comments collapsed on makes the diagram open with View > Show comments (CO-12.3) off for everyone who opens it, whatever their remembered choice; off (the default) keeps the remembered choice; applying it changes the canvas at once. (#801)
 - [x] DM-05.6 In server mode, autosave has a switch and an interval of 20 seconds (the default), 1 minute or 5 minutes, stored as `autosave_seconds` (20, 60, 300; `null` when off, DM-03.4); a change takes effect at once without a reload (a test with a fake clock). (#773)
-- [ ] DM-05.7 Renaming never changes the diagram's URL: it stays `/d/<id>`, so a link copied before the rename still opens the diagram afterwards (Playwright on the server build).
+- [x] DM-05.7 Renaming never changes the diagram's URL: it stays `/d/<id>`, so a link copied before the rename still opens the diagram afterwards (Playwright on the server build). (#801)
 
 Later: Generate with AI for the description (Phase 4, with the AI features). Later: view access, public or private (Phase 2, DM-09 and SH-01). Later: choosing the team (Phase 3, DM-06).
 
@@ -74,7 +74,7 @@ Phase 1b. Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-
 
 - [x] DM-08.1 Edit in a diagram card's menu on the dashboard opens a dialog with the name and the description; Save loads the diagram, changes both through the core and saves it with SV-06.3, and the card shows the new name and description without a reload (Playwright on the server build). (#813)
 - [x] DM-08.2 When the diagram changed since the dashboard loaded (SV-06.4's 409), the Edit dialog says "This diagram was changed elsewhere. Reload the dashboard and try again." and saves nothing. (#813)
-- [ ] DM-08.3 A name that is empty after trimming spaces is refused in the Edit dialog and in Diagram settings: Save and Apply stay disabled and the field says "A diagram needs a name."; the core refuses such a name too, so no document is saved with one (a core test).
+- [x] DM-08.3 A name that is empty after trimming spaces is refused in the Edit dialog and in Diagram settings: Save and Apply stay disabled and the field says "A diagram needs a name."; the core refuses such a name too, so no document is saved with one (a core test). (#801)
 - [x] DM-08.4 A name too long for its place is cut with an ellipsis on the diagram card and in the editor's top bar, and the full name shows in a tooltip there (a test with a 120 character name checks the cut and the tooltip text). (#813)
 - [x] DM-08.5 The description shows on the diagram card under the name, at most two lines and then cut with an ellipsis, with the full text in a tooltip; an empty description shows nothing and leaves no empty space. (#813)
 

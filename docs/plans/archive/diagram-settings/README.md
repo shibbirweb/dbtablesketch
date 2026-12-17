@@ -71,7 +71,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Part 1 Preview dialog (DM-05.1), then the owner's review (2026-12-17; the owner said "continue the feature" the same day, taken as approval, D1)
 - [x] Part 2 Real dialog (DM-05.1, DM-05.2, the Diagram settings half of DM-08.3) (2026-12-17)
 - [x] Part 3 Default color and type (DM-05.3, DM-05.4) (2026-12-17)
-- [ ] Part 4 Comments, URL and ready (DM-05.5, DM-05.7): code, tests, CHANGELOG and the ready pull request done; CI red only on timing budgets of known flakes on slow runners (see Handoff), for the adviser to re-run
+- [x] Part 4 Comments, URL and ready (DM-05.5, DM-05.7) (2026-12-17; the adviser re-ran the known flakes: the head 87c373b8 passes all 54 checks, merged as #801)
 
 ## Decisions
 
