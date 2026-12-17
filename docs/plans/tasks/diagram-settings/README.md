@@ -71,7 +71,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Part 1 Preview dialog (DM-05.1), then the owner's review (2026-12-17; the owner said "continue the feature" the same day, taken as approval, D1)
 - [x] Part 2 Real dialog (DM-05.1, DM-05.2, the Diagram settings half of DM-08.3) (2026-12-17)
 - [x] Part 3 Default color and type (DM-05.3, DM-05.4) (2026-12-17)
-- [x] Part 4 Comments, URL and ready (DM-05.5, DM-05.7) (2026-12-17)
+- [ ] Part 4 Comments, URL and ready (DM-05.5, DM-05.7): code, tests, CHANGELOG and the ready pull request done; `performance` red on the README-only head commits (see Handoff), for the adviser
 
 ## Decisions
 
@@ -90,5 +90,5 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Files: the files above, `CHANGELOG.md`, this README.
 - Local checks: Vitest layout state and the TS core (243 passed), core-protocol (9 passed); `bun run check` passes format and lint, typecheck reports only the two missing generated WASM modules; Rust fmt, clippy, tests pass, `cargo clean` ran. `core-session.svelte.test.ts` fails locally on unchanged code too (its real Web Worker stops in this environment), so it is not this part's.
 - CI on `b804dea1`: all 54 check runs passed (every e2e shard, server e2e, performance, CodeQL); the two DM-05.5 tests ran in `e2e (app 2/3)` and DM-05.7 in `server e2e`, all passed.
-- CI on `bc823f33` (this README only): `performance` failed twice (the first run and one re-run), PF-01.5 at 2,000 tables (long tasks over 50 ms) and PF-03.1 (the 1 MB import at about 1,110 ms against 1,000), both times on `westus3` runners; the same code passed on `b804dea1` (`us-west-2`) and on develop's `144da95d` (`centralus`). Known flakes on a slow runner, not this part's code (it changes neither the import nor panning); the commit after it is the head to read.
+- CI, `performance` (PF-01.5 at 2,000 tables: long tasks over 50 ms; PF-03.1: the 1 MB import at about 1,100 ms against 1,000): red on every run of the README-only commits on top of the code, `bc823f33` (twice, `westus3`) and `5ccf56e6` (twice, `westus` then `eastus`); green on the code commit `b804dea1` twice (`us-west-2`, the first run and a re-run at about 10:20). `git diff b804dea1 bc823f33` is this README alone, so the code measured is the same; every other check passes on all three commits. The adviser decides: re-run `performance` on the head until a runner like `us-west-2` takes it, or look for what differs between the runs.
 - Open questions: none.
