@@ -4,7 +4,8 @@
   // file and dropping a file (PG-09.1), New diagram with its dialect (DB-01.1), and in a build with
   // the design preview (vite.config.ts) its note and the sample diagram. The first visit asks where
   // new diagrams are saved and Preferences changes it (PG-11.4); the list notes when the browser
-  // refused to keep its storage (PG-08.8).
+  // refused to keep its storage (PG-08.8). In server mode the list is the signed-in user's
+  // dashboard (DM-01, `features/dashboard/`).
   import FileUpIcon from "@lucide/svelte/icons/file-up";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import SettingsIcon from "@lucide/svelte/icons/settings";
@@ -29,6 +30,8 @@
     createServerDiagram,
     createServerDiagramFromFile,
   } from "#lib/features/diagrams/create-new-diagram.ts";
+  import DashboardPage from "#lib/features/dashboard/dashboard-page.svelte";
+  import { provideDashboardState } from "#lib/features/dashboard/dashboard-state.svelte.ts";
   import DeleteDiagramDialog from "#lib/features/diagrams/delete-diagram-dialog.svelte";
   import { provideDiagramListState } from "#lib/features/diagrams/diagram-list-state.svelte.ts";
   import {
@@ -81,6 +84,11 @@
   const handOff = useOpenedFileHandOff();
   const pendingImports = usePendingImportHandOff();
   const diagramList = provideDiagramListState(storage.diagrams, storage.fileLinks);
+  // Server mode's storage is always ServerStorage (createServerAppStorage).
+  const dashboard =
+    isServerMode && storage.diagrams instanceof ServerStorage
+      ? provideDashboardState(storage.diagrams)
+      : null;
 
   let now = $state(new Date());
   let diagramToRename = $state<DiagramSummary | null>(null);
@@ -170,9 +178,18 @@
     }
   }
 
-  async function reopenLastDiagram() {
+  /** The ids of the diagrams on the list; on the server the dashboard's one request (DM-01.1). */
+  async function listedDiagramIds(): Promise<string[]> {
+    if (dashboard) {
+      await dashboard.loadOnce();
+      return dashboard.diagrams.map((diagram) => diagram.id);
+    }
     await diagramList.load();
-    const diagramId = diagramToReopen(diagramList.diagrams.map((diagram) => diagram.id));
+    return diagramList.diagrams.map((diagram) => diagram.id);
+  }
+
+  async function reopenLastDiagram() {
+    const diagramId = diagramToReopen(await listedDiagramIds());
     if (diagramId) {
       await goto(resolve("/d/[id]", { id: diagramId }), { replaceState: true });
     }
@@ -193,7 +210,10 @@
   }
 
   onMount(() => {
-    void diagramList.load();
+    // The server dashboard reads its own list (dashboard-page.svelte).
+    if (!dashboard) {
+      void diagramList.load();
+    }
     // Keeps "saved 5 minutes ago" current while the page stays open.
     const clock = setInterval(() => (now = new Date()), 30_000);
     return () => clearInterval(clock);
@@ -318,6 +338,12 @@
   /** Opens the launchpad with Empty, as the New diagram button and `?new` do. */
   function openLaunchpad() {
     launchpadStart = { start: "empty", file: null };
+    isNewDiagramOpen = true;
+  }
+
+  /** The first-use state's Import (DM-01.4): the launchpad with Import SQL chosen. */
+  function openLaunchpadForImport() {
+    launchpadStart = { start: "import_sql", file: null };
     isNewDiagramOpen = true;
   }
 
@@ -459,7 +485,9 @@
 
       <section class="mt-8" aria-labelledby="saved-diagrams-heading">
         <h2 id="saved-diagrams-heading" class="sr-only">{messages.yourDiagrams}</h2>
-        {#if diagramList.status === "loading"}
+        {#if dashboard}
+          <DashboardPage onNewDiagram={openLaunchpad} onImport={openLaunchpadForImport} />
+        {:else if diagramList.status === "loading"}
           <p class="text-sm text-muted-foreground" role="status">{messages.loadingDiagrams}</p>
         {:else if diagramList.status === "failed"}
           <div
@@ -471,18 +499,14 @@
             <div>
               <p class="font-medium">{messages.listProblemTitle}</p>
               <p class="mt-1 text-sm text-muted-foreground">
-                {describeStorageProblem(diagramList.problem ?? "failed", isServerMode)}
+                {describeStorageProblem(diagramList.problem ?? "failed", false)}
               </p>
             </div>
           </div>
         {:else if diagramList.diagrams.length === 0}
           <div class="rounded-lg border border-dashed bg-card/60 p-6 text-center">
-            <p class="font-medium">
-              {isServerMode ? messages.noDiagramsOnServerYet : messages.noDiagramsYet}
-            </p>
-            <p class="mt-1 text-sm text-muted-foreground">
-              {isServerMode ? messages.noDiagramsOnServerHint : messages.noDiagramsHint}
-            </p>
+            <p class="font-medium">{messages.noDiagramsYet}</p>
+            <p class="mt-1 text-sm text-muted-foreground">{messages.noDiagramsHint}</p>
           </div>
         {:else}
           <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={messages.yourDiagrams}>

@@ -240,6 +240,14 @@ function favoritePath(diagramId: string): string {
   return `${diagramPath(diagramId)}/favorite`;
 }
 
+/**
+ * Where a dashboard card loads a diagram's thumbnail (SV-06.14), with its revision in the address,
+ * so a newer thumbnail is a new address and the browser never shows an older one (DM-01.7).
+ */
+export function thumbnailAddress(diagramId: string, thumbnailRevision: number): string {
+  return `${diagramPath(diagramId)}/thumbnail?revision=${thumbnailRevision}`;
+}
+
 /** The dashboard's fields; a field that is missing or of the wrong type reads as empty. */
 function dashboardDiagramOf(item: DiagramListItem): DashboardDiagram {
   const { thumbnail_revision } = item;

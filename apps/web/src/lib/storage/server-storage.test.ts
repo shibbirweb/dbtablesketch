@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, test } from "vitest";
 
-import { ServerStorage } from "./server-storage.ts";
+import { ServerStorage, thumbnailAddress } from "./server-storage.ts";
 import { StorageError } from "./storage-adapter.ts";
 
 const blogFileText = readFileSync(
@@ -397,5 +397,11 @@ describe("ServerStorage", () => {
 
     expect(requests[1]).toMatchObject({ method: "DELETE", path: `/api/diagrams/${blogId}` });
     expect(storage.revisionOf(blogId)).toBeNull();
+  });
+});
+
+describe("thumbnailAddress", () => {
+  test("DM-01.7 puts the thumbnail's revision in the address", () => {
+    expect(thumbnailAddress("diagram 1", 3)).toBe("/api/diagrams/diagram%201/thumbnail?revision=3");
   });
 });

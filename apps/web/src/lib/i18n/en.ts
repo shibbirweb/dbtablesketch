@@ -27,9 +27,6 @@ export const messages = {
   loadingDiagrams: "Loading your diagrams...",
   noDiagramsYet: "No diagrams in this browser yet",
   noDiagramsHint: "Diagrams you save appear here. They stay in this browser until you delete them.",
-  noDiagramsOnServerYet: "No diagrams on this server yet",
-  noDiagramsOnServerHint:
-    "Diagrams you save appear here. They stay on this server until you delete them.",
   designPreviews: "Design previews",
   designPreviewsHint:
     "Demos of the full editor as it is being designed, with sample data. They show features that are not built yet, so use them to look around. For what the editor can do today, create your own diagram. Changes to a demo are not saved.",
@@ -1439,5 +1436,20 @@ export const messages = {
   dashboard: {
     /** A card's edited or created time under a minute ago (DM-11.2). */
     justNow: "just now",
+    /** The label of the list of cards, for screen readers (DM-01.1). */
+    yourDiagrams: "Your diagrams",
+    loading: "Loading your diagrams...",
+    loadFailedTitle: "Your diagrams cannot be shown",
+    tryAgain: "Try again",
+    /** The first-use state (DM-01.4). */
+    noDiagramsYet: "No diagrams yet",
+    firstUseHint: "Start from an empty canvas, or import the SQL of a database you already have.",
+    newDiagram: "New diagram",
+    import: "Import",
+    /** A card's table count (DM-01.7, DM-11.1). */
+    tableCount: (count: number) =>
+      count === 0 ? "Empty diagram" : `${count} ${count === 1 ? "table" : "tables"}`,
+    edited: (when: string) => `Edited ${when}`,
+    created: (when: string) => `Created ${when}`,
   },
 };

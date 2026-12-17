@@ -104,6 +104,8 @@ export function urlForView(view: DashboardView, url: URL): string {
 export class DashboardState {
   readonly #client: DashboardClient;
   readonly #sortStorage: SortStorage | null;
+  /** The first read of the list, shared by everyone who waits for it (`loadOnce`). */
+  #firstLoad: Promise<void> | null = null;
   diagrams = $state.raw<DashboardDiagram[]>([]);
   status = $state<DashboardStatus>("loading");
   /** Why the list could not be read, when status is `failed`. */
@@ -130,6 +132,15 @@ export class DashboardState {
       this.status = "failed";
       this.problem = storageProblemOf(error);
     }
+  }
+
+  /**
+   * Reads the list unless a read already started, and resolves once it is in: the dashboard and
+   * the reopening of the last diagram (PG-08.9) share one request (DM-01.1).
+   */
+  loadOnce(): Promise<void> {
+    this.#firstLoad ??= this.load();
+    return this.#firstLoad;
   }
 
   /** Sorts the list and remembers the sort in this browser (DM-01.2). */

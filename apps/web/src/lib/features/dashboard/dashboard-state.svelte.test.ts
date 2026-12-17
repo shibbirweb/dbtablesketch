@@ -96,6 +96,15 @@ describe("DashboardState", () => {
     expect(listRequestCount()).toBe(1);
   });
 
+  test("DM-01.1 loadOnce shares one list request between everyone waiting for it", async () => {
+    const { client, listRequestCount } = fakeClient();
+    const state = new DashboardState(client, memoryStorage());
+    await Promise.all([state.loadOnce(), state.loadOnce()]);
+    await state.loadOnce();
+    expect(state.diagrams).toHaveLength(3);
+    expect(listRequestCount()).toBe(1);
+  });
+
   test("DM-01.2 sorts by Last edited by default, Created newest first and Name A to Z ignoring case", async () => {
     const state = new DashboardState(fakeClient().client, memoryStorage());
     await state.load();
