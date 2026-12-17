@@ -1,5 +1,6 @@
-// Importing a large SQL file never blocks the page (CR-02.2) and takes under a second (PF-03.1;
-// both budgets in performance-budgets.json, PF-03.2). A generated PostgreSQL file of 1 MiB is uploaded to the
+// Importing a large SQL file never blocks the page (CR-02.2) and stays within its time budget
+// (PF-03.1, set from the worst CI measurements, #694; both budgets in performance-budgets.json,
+// PF-03.2). A generated PostgreSQL file of 1 MiB is uploaded to the
 // real editor's import dialog on the online shop, read, and imported. A recorder in the page
 // keeps every main-thread task over 50 ms from choosing the file until the status bar counts the
 // imported tables: reading the file, the core's import.parse, the dialog's counts, import.apply

@@ -62,7 +62,31 @@ Without the one 96 ms pan the 15% task budget would be 100 ms (87 ms plus 10%); 
 - The canvas failures drop from 44 to 1 job attempt with the budgets set; the one left is the 500-table 35% presentation pan (56 ms, run 50034248231), which also failed on PF-03.1.
 - PF-03.1, the 1 MB import over 1000 ms, failed 29 of the 119 first attempts on its own or alongside the canvas, so the `performance` job keeps failing about one first attempt in four until its budget is set too (D3, part 2).
 
+## Import (PF-03.1)
+
+Read by part 2 on 2026-12-18 (D3) from the same job logs, the `CR-04.9 PF-03.1` import test's line (`<bytes> bytes of SQL (673 tables) imported in <ms> ms (counts <ms> ms, apply <ms> ms)`, then the second attempt when the first misses) and the `CR-04.9 CR-02.2` long-task test's line.
+
+- Window: part 1's job attempts plus the 4 measured since (to run 50129321717, 2026-12-17 18:42 UTC, all on this branch): 122 runs, 2026-12-16 09:36 to 2026-12-17 18:42 UTC.
+- 27 of those job attempts are copies: a job that passed is carried into the run's re-run attempt with a new job id and the same log. They are counted once here, so 149 distinct job attempts (part 1's counts above include its 26 copies; its worst numbers, and so its budgets, are the same either way).
+- Every import attempt counts, passing and failing alike: 191 (149 first attempts and the 42 second ones a miss starts). Counts is from choosing the file until the dialog shows the counts, apply from clicking Import until the status bar counts the tables; the total is the two added.
+
+| Time | Attempts | Worst (ms) | 95th percentile | Median |
+|---|---|---|---|---|
+| Total | 191 | 1224 | 1168 | 940 |
+| Counts | 191 | 685 | 655 | 511 |
+| Apply | 191 | 553 | 531 | 428 |
+
+- Worst totals: 1224 ms (run 50034248231, second import attempt), then 1201, 1200, 1187, 1185 and 1183 ms.
+- Over today's 1000 ms: 79 of 191 import attempts; 42 of 149 first import attempts; both attempts missed, failing the job, in 37 job attempts, 29 of them a run's first attempt (of 122).
+- The long-task check (no main-thread task over 50 ms, CR-02.2, CR-04.9, kept by D3): one attempt of 150 had a task over 50 ms (77 ms, run 49963040512), and it passed on its second attempt; it failed no job.
+
+| Budget | Worst measured | Plus 10% | Set |
+|---|---|---|---|
+| `import.milliseconds` (D3) | 1224 ms | 1346.4 ms | 1350 ms |
+
+- With 1350 ms no import attempt in the window would have missed. The median (940 ms) is close to the old 1000 ms budget, which is why it missed about one first attempt in four.
+
 ## Sources
 
-- CI runs of `shibbirweb/dbtablesketch`, workflow CI, runs 49765771765 to 50110034852, the `performance` job of every attempt.
-- The scratch scripts and raw logs: `~/prefetch/dbtablesketch/canvas-budget-2000/` (`scripts/collect-jobs.ts`, `scripts/fetch-and-parse.ts`, `scripts/summarize.ts`, `measurements.json`, `logs/`).
+- CI runs of `shibbirweb/dbtablesketch`, workflow CI, runs 49765771765 to 50110034852 (part 1) and to 50129321717 (part 2), the `performance` job of every attempt.
+- The scratch scripts and raw logs: `~/prefetch/dbtablesketch/canvas-budget-2000/` (`scripts/collect-jobs.ts`, `scripts/fetch-and-parse.ts`, `scripts/summarize.ts`, `scripts/import-times.ts`, `measurements.json`, `import/import-times.json`, `logs/`).

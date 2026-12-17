@@ -98,6 +98,13 @@ describe("performance budgets file", () => {
     expect(budgets.$comment).toContain("#694");
   });
 
+  test("PF-03.1 only the 1 MB import's time budget is wider, set from CI measurements (#694)", () => {
+    expect(budgets.import.milliseconds).toBeGreaterThanOrEqual(1000);
+    expect(budgets.import.longestTaskMilliseconds).toBe(50);
+    expect(budgets.autoLayout.milliseconds).toBe(500);
+    expect(budgets.$comment).toContain("docs/plans/archive/canvas-budget-2000/measurements.md");
+  });
+
   test("PF-03.2 the WASM size budgets live in the same file (CR-04.10)", () => {
     expect(Object.keys(budgets.wasm).sort()).toEqual([
       "coreGzipBytes",
