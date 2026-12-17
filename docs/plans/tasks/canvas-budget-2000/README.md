@@ -62,7 +62,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-17.
-- [ ] Part 1 Measure and set (PF-01.4, PF-01.5)
+- [ ] Part 1 Measure and set (PF-01.4, PF-01.5): blocked 2026-12-18 after step 5 on the owner's answer about 2,000 tables at 35% (Handoff, Open questions); the 15% budgets, the test and `measurements.md` are committed and pushed, the pull request stays a draft.
 
 ## Decisions
 
@@ -70,8 +70,10 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: the plan, the part issue #823, the branch and the worktree; PF-01.4 and PF-01.5 reworded.
-- Left: part 1.
-- Decisions: D1 (the adviser, with the plan).
-- Files: this plan folder, `docs/plans/acceptance/07-platform.md`.
-- Open questions: none.
+- Done: part 1, steps 1 to 5. `measurements.md` holds the numbers from 172 measured `performance` job attempts in 119 CI runs (2026-12-16 09:36 to 2026-12-17 17:09 UTC, each attempt's own log). Worst at 2,000 tables, 15%: a 96 ms task (the PF-01.4 pan; next worst 87 ms) and 22.4% dropped (the lasso). D1 gives 110 ms and 25%, set in `performance-budgets.json` as `canvas.budgetsByTableCountAndZoom["2000"]["0.15"]` with its `$comment` line; `canvas-speed.spec.ts` reads it through `budgetFor(tableCount, zoom)` per zoom and names the missed zoom's budgets in the failure; `test("PF-01.4 only the 2,000-table pans at 15% zoom have their own, wider budgets (#694)")` in `scripts/performance-budgets.test.ts` passes, with `bun run check` and `bun test scripts`. One change outside the Code section: the `PanBudget` type and the new field are in `canvas-speed-pages.ts`, where `CanvasBudgets` lives.
+- Blocked: step 2's stop rule. 2,000 tables at 35%, presentation pan, also misses often: 20 of 172 first attempts (tasks of 51 to 70 ms, dropped within 20%), 9 job failures. With this part's budgets the canvas failures in the window drop from 44 to 9 job attempts, all 9 that scenario.
+- Also found: PF-03.1 (the 1 MB import, outside this plan) failed 37 of the 172 job attempts and 29 of the 119 first attempts, so the `performance` job keeps failing about one first attempt in four whatever the canvas budgets are.
+- Left: the owner's answer below; then, if 35% is widened, the same override for `"0.35"` (D1 gives 80 ms, dropped stays 0.2), the test and `$comment` updated to name it, PF-01.4 and PF-01.5 reworded; then CI green on the head commit (say whether `performance` passed on its first attempt), the pull request description and `gh pr ready`.
+- Decisions: none new.
+- Files: `measurements.md`, `performance-budgets.json`, `scripts/performance-budgets.test.ts`, `apps/web/tests/performance/canvas-speed.spec.ts`, `apps/web/tests/performance/canvas-speed-pages.ts`, this README. Scratch scripts and logs in `~/prefetch/dbtablesketch/canvas-budget-2000/`.
+- Open questions: for the owner. Widen 2,000 tables at 35% too (its own 80 ms task budget by D1's rule, dropped share unchanged), or keep 50 ms there and accept about 9 failed job attempts in 172 from it? And should PF-03.1's import misses get their own issue?
