@@ -106,6 +106,18 @@ export class ServerStorage implements StorageAdapter {
     await this.#request<unknown>(isFavorite ? "PUT" : "DELETE", favoritePath(diagramId));
   }
 
+  /**
+   * Stores a WebP as the thumbnail of a saved revision (SV-06.13, DM-01.6). A newer thumbnail
+   * already stored (409 `thumbnail_outdated`) is kept and resolves quietly; any other failure is a
+   * `StorageError`.
+   */
+  async uploadThumbnail(diagramId: string, revision: number, image: Blob): Promise<void> {
+    await this.#request<unknown>("PUT", thumbnailAddress(diagramId, revision), image, {
+      contentType: "image/webp",
+      harmlessErrorCode: "thumbnail_outdated",
+    });
+  }
+
   async load(diagramId: string): Promise<ArrayBuffer> {
     const answer = await this.#request<DiagramAnswer>("GET", diagramPath(diagramId));
     if (!isSavedAnswer(answer) || answer.document === undefined) {
@@ -173,12 +185,14 @@ export class ServerStorage implements StorageAdapter {
    * Sends one same-origin request and returns its JSON body (undefined for 204). No answer is the
    * `offline` problem; 404 `not_found`; 409 `revision_conflict` is `conflict` with the server's
    * revision; 409 `diagram_exists` is `exists` (DM-07.4); any other failure is `failed` with the
-   * server's message.
+   * server's message. A body is JSON unless `contentType` says otherwise; a failure with the
+   * `harmlessErrorCode` resolves to undefined.
    */
   async #request<Answer>(
     method: "GET" | "POST" | "PUT" | "DELETE",
     path: string,
-    documentBytes?: ArrayBuffer,
+    body?: ArrayBuffer | Blob,
+    options: { contentType?: string; harmlessErrorCode?: string } = {},
   ): Promise<Answer> {
     let response: Response;
     try {
@@ -186,10 +200,13 @@ export class ServerStorage implements StorageAdapter {
         method,
         credentials: "same-origin",
         headers:
-          documentBytes === undefined
+          body === undefined
             ? { Accept: "application/json" }
-            : { Accept: "application/json", "Content-Type": "application/json" },
-        body: documentBytes,
+            : {
+                Accept: "application/json",
+                "Content-Type": options.contentType ?? "application/json",
+              },
+        body,
       });
     } catch (error) {
       throw new StorageError("offline", this.#messages.unreachable, { cause: error });
@@ -203,6 +220,12 @@ export class ServerStorage implements StorageAdapter {
         throw this.#unexpectedAnswer();
       }
       return answerBody as Answer;
+    }
+    if (
+      options.harmlessErrorCode !== undefined &&
+      errorCodeOf(answerBody) === options.harmlessErrorCode
+    ) {
+      return undefined as Answer;
     }
     throw this.#errorOf(response, answerBody);
   }
@@ -282,6 +305,16 @@ function summaryOf(item: DiagramListItem): DiagramSummary {
     tableCount: item.table_count,
     savedAt: item.updated_at,
   };
+}
+
+/** The `code` of an API error answer, or null when the body is not one. */
+function errorCodeOf(answerBody: unknown): string | null {
+  const error = (answerBody as { error?: unknown } | undefined)?.error;
+  if (typeof error !== "object" || error === null) {
+    return null;
+  }
+  const { code } = error as { code?: unknown };
+  return typeof code === "string" ? code : null;
 }
 
 function isSavedAnswer(answer: unknown): answer is SavedAnswer {

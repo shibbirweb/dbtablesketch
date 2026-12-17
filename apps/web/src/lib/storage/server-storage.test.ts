@@ -375,6 +375,45 @@ describe("ServerStorage", () => {
     expect(error.problem).toBe("not_found");
   });
 
+  test("DM-01.6 uploadThumbnail sends the WebP with PUT to the revision's thumbnail address", async () => {
+    const { requests, storage } = fakeFetch([new Response(null, { status: 204 })]);
+    const image = new Blob(["image"], { type: "image/webp" });
+
+    await storage.uploadThumbnail(blogId, 4, image);
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({
+      method: "PUT",
+      path: `/api/diagrams/${blogId}/thumbnail?revision=4`,
+    });
+    expect(requests[0]?.init.body).toBe(image);
+    expect(new Headers(requests[0]?.init.headers).get("Content-Type")).toBe("image/webp");
+  });
+
+  test("DM-01.6 uploadThumbnail resolves quietly when a newer thumbnail is stored", async () => {
+    const { storage } = fakeFetch([
+      errorResponse(409, "thumbnail_outdated", "A newer thumbnail is stored."),
+    ]);
+
+    await expect(
+      storage.uploadThumbnail(blogId, 3, new Blob(["image"], { type: "image/webp" })),
+    ).resolves.toBeUndefined();
+  });
+
+  test("DM-01.6 uploadThumbnail throws a StorageError for any other failure", async () => {
+    const { storage } = fakeFetch([
+      errorResponse(413, "payload_too_large", "The thumbnail is too large."),
+      new Error("network down"),
+    ]);
+    const image = new Blob(["image"], { type: "image/webp" });
+
+    const tooLarge = await rejection(storage.uploadThumbnail(blogId, 3, image));
+    const offline = await rejection(storage.uploadThumbnail(blogId, 3, image));
+
+    expect(tooLarge).toMatchObject({ problem: "failed", message: "The thumbnail is too large." });
+    expect(offline.problem).toBe("offline");
+  });
+
   test("rename loads the document, saves it renamed with the loaded revision", async () => {
     const { requests, storage } = fakeFetch([diagramResponse(6), savedResponse(200, 7)]);
 

@@ -123,7 +123,9 @@
   import { TableSearch, provideTableSearch } from "#lib/state/table-search.svelte.ts";
   import { TypeCatalogState, provideTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
   import { ViewportState, provideViewportState } from "#lib/state/viewport-state.svelte.ts";
+  import type { ThumbnailUploader } from "#lib/features/thumbnails/thumbnail-uploader.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
+  import { ServerStorage } from "#lib/storage/server-storage.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
 
   import { CoreCrashRecovery } from "./core-crash-recovery.ts";
@@ -145,6 +147,9 @@
   // One live region says every change, undo and redo (TH-04.3).
   const announcer = setAnnouncerContext(new Announcer());
   const session = provideCoreSession(new CoreSession(crashRecovery.client(), announcer));
+  // Server mode's storage is always ServerStorage (createServerAppStorage).
+  const serverStorage =
+    isServerMode && storage.diagrams instanceof ServerStorage ? storage.diagrams : null;
   const controller = provideDiagramStorageController(
     new DiagramStorageController({
       session,
@@ -156,6 +161,7 @@
       // Static mode's File menu switch; server mode reads the diagram's setting (DM-03.4).
       isAutosaveOn: () => savingPreferences.isAutosaveOn,
       isServerStorage: isServerMode,
+      afterServerSave: (savedDiagramId) => noteServerSave(savedDiagramId),
     }),
   );
   crashRecovery.attach({
@@ -357,6 +363,65 @@
     now: currentTimeIso,
     isServerMode,
   });
+  // Server mode (DM-01.6): a thumbnail after saves, rendered and uploaded by an uploader loaded
+  // with the first save, so the static build never loads it.
+  let thumbnailUploader: ThumbnailUploader | null = null;
+  let thumbnailUploaderLoading: Promise<ThumbnailUploader> | null = null;
+  let isEditorClosed = false;
+
+  function loadThumbnailUploader(): Promise<ThumbnailUploader> {
+    thumbnailUploaderLoading ??= Promise.all([
+      import("#lib/features/thumbnails/thumbnail-uploader.ts"),
+      import("#lib/features/thumbnails/diagram-thumbnail-image.ts"),
+    ]).then(([{ ThumbnailUploader }, { renderDiagramThumbnail }]) => {
+      const uploader = new ThumbnailUploader({
+        render: () =>
+          renderDiagramThumbnail({
+            session,
+            index,
+            canvasLook: () => ({ gridStyle: layout.gridStyle, lineLabels: layout.lineLabels }),
+          }),
+        upload: async (revision, image) => {
+          await serverStorage?.uploadThumbnail(diagramId, revision, image);
+        },
+      });
+      if (isEditorClosed) {
+        uploader.stop();
+      }
+      thumbnailUploader = uploader;
+      return uploader;
+    });
+    return thumbnailUploaderLoading;
+  }
+
+  /** After each server save: its thumbnail, with the revision the server answered (DM-01.6). */
+  function noteServerSave(savedDiagramId: string) {
+    const revision = serverStorage?.revisionOf(savedDiagramId) ?? null;
+    if (savedDiagramId !== diagramId || revision === null) {
+      return;
+    }
+    void loadThumbnailUploader()
+      .then((uploader) => uploader.saved(revision))
+      .catch(() => undefined);
+  }
+
+  /** Whether a thumbnail waits or renders, so leaving inside the app finishes it first. */
+  function hasThumbnailWork(): boolean {
+    return thumbnailUploaderLoading !== null && (thumbnailUploader?.hasPendingWork ?? true);
+  }
+
+  /** Before leaving: the last save's thumbnail is rendered while the session is still open. */
+  async function finishThumbnail() {
+    if (!thumbnailUploaderLoading) {
+      return;
+    }
+    try {
+      await (await thumbnailUploaderLoading).flush();
+    } catch {
+      // A thumbnail never keeps the editor from closing (DM-01.6).
+    }
+  }
+
   /** File > Import (IM-01): read and applied by the editor's own core session. */
   const importFlow = new ImportFlow(createEditorImportSource(session));
   /** File > Export (EX-01): written by the editor's own core session. */
@@ -692,6 +757,8 @@
   });
 
   onDestroy(() => {
+    isEditorClosed = true;
+    thumbnailUploader?.stop();
     memoryMonitor.stop();
     tableSearch.stop();
     stopListening();
@@ -775,6 +842,11 @@
       return;
     }
     if (!controller.hasUnsavedChanges) {
+      // DM-01.6: the last save's thumbnail is rendered before the session closes.
+      if (isInAppNavigation && navigation.to && hasThumbnailWork()) {
+        navigation.cancel();
+        void finishThumbnailThenLeave(navigation.to.url);
+      }
       return;
     }
     navigation.cancel();
@@ -794,12 +866,29 @@
     isSavingBeforeLeaving = true;
     try {
       if (await controller.saveBeforeLeaving()) {
+        await finishThumbnail();
         isLeaveConfirmed = true;
         // eslint-disable-next-line svelte/no-navigation-without-resolve -- SvelteKit's own navigation target, already resolved
         await goto(url);
       } else {
         pendingLeaveUrl = url;
       }
+    } finally {
+      isSavingBeforeLeaving = false;
+    }
+  }
+
+  /** Nothing unsaved, but a thumbnail waits or renders (DM-01.6): finish it, then leave. */
+  async function finishThumbnailThenLeave(url: URL) {
+    if (isSavingBeforeLeaving) {
+      return;
+    }
+    isSavingBeforeLeaving = true;
+    try {
+      await finishThumbnail();
+      isLeaveConfirmed = true;
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- SvelteKit's own navigation target, already resolved
+      await goto(url);
     } finally {
       isSavingBeforeLeaving = false;
     }
@@ -824,6 +913,8 @@
     const url = pendingLeaveUrl;
     pendingLeaveUrl = null;
     if (url) {
+      // The leave dialog's Save (with autosave off) saved just now: its thumbnail first (DM-01.6).
+      await finishThumbnail();
       isLeaveConfirmed = true;
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- SvelteKit's own navigation target, already resolved
       await goto(url);
