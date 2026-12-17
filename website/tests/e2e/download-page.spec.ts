@@ -3,10 +3,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import type { ReleasesFixture } from "../../scripts/fetch-shown-release";
 import { basePath } from "../../playwright.config";
+import { crawlSite, expectEveryDocsPageVisited, siteStartPaths } from "./site-crawl";
 
 const betaFixture = JSON.parse(
   readFileSync(
@@ -276,6 +278,59 @@ test.describe("Download page", () => {
       const response = await page.goto(`${basePath}/download/`);
       expect(response?.status()).toBe(404);
       await expect(page.getByTestId("download-header")).toHaveCount(0);
+    },
+  );
+
+  test(
+    "WS-07.8 axe finds no violations on /download/ in light and dark",
+    { tag: "@with-release" },
+    async ({ page }) => {
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme });
+        await page.goto(`${basePath}/download/`);
+        await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+        // Everything the page shows is in the scan: the Docker command, every binary and the prompt.
+        await expect(page.getByTestId("docker-command")).toBeVisible();
+        await expect(page.getByTestId("binary-archive")).toHaveCount(archiveAssets.length);
+        await expect(page.getByTestId("install-with-ai-prompt")).toBeVisible();
+        // The same WCAG 2.1 A and AA rules as the site's WS-10.2 tests (site.spec.ts).
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(
+          results.violations,
+          `/download/ ${colorScheme}: ${JSON.stringify(results.violations, null, 2)}`,
+        ).toEqual([]);
+      }
+    },
+  );
+
+  test(
+    "WS-07.8 the WS-10.1 link check covers /download/, reached from the landing page's Self-host link",
+    { tag: "@with-release" },
+    async ({ page, request }) => {
+      // The landing page links /download/ through its Self-host button.
+      await page.goto(`${basePath}/`);
+      const selfHostLink = page.locator("section#hero").getByRole("link", { name: "Self-host" });
+      expect(
+        new URL(await selfHostLink.evaluate((link) => (link as HTMLAnchorElement).href)).pathname,
+      ).toBe(`${basePath}/download/`);
+      // Every page, /download/ queued as well; links to GitHub's assets stay out of the crawl.
+      const visited = await crawlSite(page, request, {
+        startPaths: [...siteStartPaths(), `${basePath}/download/`],
+        hasApp: false,
+      });
+      expect([...visited]).toEqual(
+        expect.arrayContaining([
+          `${basePath}/`,
+          `${basePath}/download/`,
+          `${basePath}/docs/getting-started/`,
+          `${basePath}/changelog/`,
+          `${basePath}/llms.txt`,
+        ]),
+      );
+      expectEveryDocsPageVisited(visited);
+      expect([...visited].some((path) => path.startsWith(`${basePath}/app/`))).toBe(false);
     },
   );
 });

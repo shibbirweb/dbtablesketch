@@ -8,7 +8,9 @@
 # uploads all seven files to the existing release, replacing assets of the same names; `verify`
 # then downloads them back and checks them (DR-05.4 to DR-05.6, DR-05.8). Also once every target
 # has passed, `docker` calls docker.yml for the release's images and their tags (SV-02.2), so the
-# image push waits for every build and smoke test too (DR-05.8).
+# image push waits for every build and smoke test too (DR-05.8). Once `verify` has passed for a
+# release that is not a dry run, `site` starts website.yml on develop, so the website's Download
+# page shows the release (WS-07.6).
 #
 # Publish beta and Publish stable call this workflow for the release they published, and every job
 # builds from the tag's commit (DR-05.7). A run by hand for an existing tag rebuilds that tag from
@@ -410,10 +412,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.changes.outputs.version }}
 
+  # WS-07.6: once `verify` has found the uploaded assets whole, rebuilds the site on develop, so
+  # /download/ shows this release with no new commit (website.yml deploys every run on develop).
+  # A run started by `workflow_dispatch` with the default token starts website.yml, which reads the
+  # releases again. A dry run published nothing, so it starts nothing.
+  site:
+    name: release site
+    needs: [changes, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - if: needs.changes.outputs.is_dry_run == 'true'
+        run: echo "Dry run, nothing was published, the site stays as it is."
+      - if: needs.changes.outputs.is_dry_run != 'true'
+        name: Rebuild the site so /download/ shows this release
+        run: gh workflow run website.yml --ref develop --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   passed:
     name: release passed
     if: always()
-    needs: [changes, app, build, docker, publish, verify]
+    needs: [changes, app, build, docker, publish, verify, site]
     runs-on: ubuntu-latest
     permissions:
       contents: read
