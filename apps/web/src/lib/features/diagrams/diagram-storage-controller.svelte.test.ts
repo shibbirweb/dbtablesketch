@@ -376,6 +376,15 @@ async function saveInBrowser(controller: DiagramStorageController) {
 }
 
 /** Long enough for a waiting autosave to have run, when a test checks that none did. */
+/** Diagram settings with only autosave changed (DM-05.6), as the dialog applies it. */
+async function applyAutosaveSeconds(
+  controller: DiagramStorageController,
+  autosaveSeconds: number | null,
+): Promise<void> {
+  const before = await controller.readSettingsValues();
+  await controller.applySettings(before, { ...before, autosaveSeconds });
+}
+
 async function waitLongerThanAutosave(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 100));
 }
@@ -1478,7 +1487,7 @@ describe("DiagramStorageController", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       // 20 to 1 minute: steady editing saves once a minute, not every 20 seconds.
-      await controller.updateSettings(controller.diagramName, controller.relationshipStyle, 60);
+      await applyAutosaveSeconds(controller, 60);
       expect(controller.autosaveSeconds).toBe(60);
       controller.noteChange();
       await editSteadily(59_000);
@@ -1489,7 +1498,7 @@ describe("DiagramStorageController", () => {
 
       // Off: a waiting autosave is dropped, and nothing saves by itself any more.
       await editSteadily(10_000);
-      await controller.updateSettings(controller.diagramName, controller.relationshipStyle, null);
+      await applyAutosaveSeconds(controller, null);
       expect(controller.autosaveSeconds).toBeNull();
       controller.noteChange();
       await editSteadily(10_000);
@@ -1498,7 +1507,7 @@ describe("DiagramStorageController", () => {
       expect(controller.saveStatus.kind).toBe("unsaved");
 
       // On again at 20 seconds with unsaved changes: the save follows at once.
-      await controller.updateSettings(controller.diagramName, controller.relationshipStyle, 20);
+      await applyAutosaveSeconds(controller, 20);
       await vi.advanceTimersByTimeAsync(1000);
       await vi.waitFor(() => expect(server.saves).toHaveLength(2));
     } finally {
@@ -1507,7 +1516,13 @@ describe("DiagramStorageController", () => {
     }
 
     // One Apply is one undo step: name, line notation and autosave come back together.
-    await controller.updateSettings("Team blog", "crows_foot", 300);
+    const before = await controller.readSettingsValues();
+    await controller.applySettings(before, {
+      ...before,
+      name: "Team blog",
+      relationshipStyle: "crows_foot",
+      autosaveSeconds: 300,
+    });
     expect(controller.autosaveSeconds).toBe(300);
     await session.undo();
     expect(controller.diagramName).not.toBe("Team blog");
@@ -1519,7 +1534,7 @@ describe("DiagramStorageController", () => {
     const thisBrowser = browser();
     const { controller, session } = await thisBrowser.openPage();
     await controller.openFile(openedFile("blog.dbts.json", blogFileText));
-    await controller.updateSettings(controller.diagramName, controller.relationshipStyle, null);
+    await applyAutosaveSeconds(controller, null);
     expect(session.autosaveSeconds).toBe(20);
     expect(session.history.canUndo).toBe(false);
   });

@@ -3,8 +3,8 @@
 // linked file, PG-09.6, or a download while Download is the save place, D4), Save as (This device,
 // Browser or Download, which moves the save place), and recovery drafts shortly after every
 // change (PG-08.3). CoreSession only knows the core; this controller knows storage.
-import { isDiagramFileName } from "@dbtablesketch/file-format";
-import type { Operation, RelationshipStyle } from "@dbtablesketch/core-protocol";
+import { isDiagramFileName, readDiagramFile } from "@dbtablesketch/file-format";
+import type { Dialect, RelationshipStyle, TypeCatalog } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
 
 import {
@@ -17,8 +17,15 @@ import {
   type SaveStatusPlace,
 } from "./save-places.ts";
 import { AutosaveTimer } from "./autosave-timer.ts";
+import {
+  settingsChangesOf,
+  settingsOperationsOf,
+  settingsValuesOf,
+} from "./diagram-settings-values.ts";
 import { currentTimeIso } from "./saved-time.ts";
 
+import type { DiagramSettingsValues } from "#lib/features/canvas-ui/diagram-settings.ts";
+import { parseTypeText, typeText } from "#lib/features/tables-panel/column-type-text.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import {
@@ -78,9 +85,6 @@ export type SaveAsOutcome =
 
 /** What Save as was given: the place and the typed file name (PG-11.1). */
 export type SaveAsChoice = { place: SavePlace; fileName: string };
-
-/** What a `settings.update` operation changes. */
-type SettingsChanges = Extract<Operation, { op: "settings.update" }>["set"];
 
 type ControllerOptions = {
   session: CoreSession;
@@ -966,34 +970,42 @@ export class DiagramStorageController {
   }
 
   /**
-   * Applies the Diagram settings dialog as one undo step: the name, the line notation and, in
-   * server mode, autosave (`autosave_seconds`, null when off; DM-05.6). Does nothing when none
-   * changed. Autosave follows the new setting at once.
+   * The Diagram settings dialog's values (DM-05.1): the name, description and every setting, read
+   * from the document as it is now (unsaved changes too) without marking it saved.
    */
-  async updateSettings(
-    diagramName: string,
-    relationshipStyle: RelationshipStyle,
-    autosaveSeconds: number | null = this.autosaveSeconds,
-  ): Promise<void> {
-    const trimmedName = diagramName.trim();
-    const operations: Operation[] = [];
-    if (trimmedName !== "" && trimmedName !== this.diagramName) {
-      operations.push({ op: "diagram.update", set: { name: trimmedName } });
+  async readSettingsValues(): Promise<DiagramSettingsValues> {
+    const bytes = await this.#session.serialize({ markSaved: false });
+    const read = readDiagramFile(bytes);
+    if (!read.ok) {
+      throw new Error(read.problem.message);
     }
-    const settingsChanges: SettingsChanges = {};
-    if (relationshipStyle !== this.relationshipStyle) {
-      settingsChanges.relationship_style = relationshipStyle;
+    return settingsValuesOf(read.diagram, (columnType) => typeText(columnType));
+  }
+
+  /**
+   * Applies the Diagram settings dialog as one undo step (DM-05.2): only the fields that changed
+   * between the values it opened with and the chosen ones, autosave only on the server (DM-05.6).
+   * Does nothing when none changed. Autosave follows the new setting at once.
+   */
+  async applySettings(before: DiagramSettingsValues, after: DiagramSettingsValues): Promise<void> {
+    const catalog =
+      after.defaultColumnType.trim() === before.defaultColumnType.trim()
+        ? null
+        : await this.#session
+            .typeCatalog(this.#session.dialect as Dialect)
+            .catch((): TypeCatalog | null => null);
+    const changes = settingsChangesOf(
+      before,
+      after,
+      (columnTypeText) => parseTypeText(columnTypeText, catalog),
+      this.#isServerStorage,
+    );
+    const operations = settingsOperationsOf(changes);
+    if (operations.length === 0) {
+      return;
     }
-    if (this.#isServerStorage && autosaveSeconds !== this.autosaveSeconds) {
-      settingsChanges.autosave_seconds = autosaveSeconds;
-    }
-    if (Object.keys(settingsChanges).length > 0) {
-      operations.push({ op: "settings.update", set: settingsChanges });
-    }
-    if (operations.length > 0) {
-      await this.#session.apply(messages.diagramSettings.settingsLabel, operations);
-      this.followAutosaveSetting();
-    }
+    await this.#session.apply(messages.diagramSettings.settingsLabel, operations);
+    this.followAutosaveSetting();
   }
 
   /** Writes the linked file and keeps its new stamp; the problem when it was not written. */

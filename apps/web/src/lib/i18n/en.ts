@@ -226,9 +226,9 @@ export const messages = {
   },
   diagramSettings: {
     title: "Diagram settings",
-    description: "The name is part of the diagram: it is saved with it and used for file names.",
     nameLabel: "Name",
-    settingsFailed: "The settings were not changed",
+    diagramNeedsName: "A diagram needs a name.",
+    settingsNotRead: "The diagram settings could not be read",
     settingsLabel: "Change diagram settings",
     apply: "Apply",
     cancel: "Cancel",

@@ -93,6 +93,11 @@
     areCommentsCollapsed,
     autosaveSeconds: isOnServer ? (isAutosaveOn ? autosaveInterval : null) : values.autosaveSeconds,
   });
+  /**
+   * A diagram needs a name (DM-08.3): Apply stays disabled and the field says so, only while open
+   * (closing empties the form).
+   */
+  const isNameBlank = $derived(isOpen && chosenValues.name === "");
   const canApply = $derived(
     chosenValues.name !== "" && !areSettingsValuesEqual(chosenValues, values) && !isApplying,
   );
@@ -136,9 +141,17 @@
           autocomplete="off"
           spellcheck="false"
           maxlength="200"
-          aria-describedby="diagram-settings-name-hint"
+          aria-invalid={isNameBlank}
+          aria-describedby={isNameBlank
+            ? "diagram-settings-name-problem diagram-settings-name-hint"
+            : "diagram-settings-name-hint"}
           class="h-9 {fieldClass}"
         />
+        {#if isNameBlank}
+          <p id="diagram-settings-name-problem" class="text-sm text-destructive" data-name-problem>
+            {labels.diagramNeedsName}
+          </p>
+        {/if}
         <p id="diagram-settings-name-hint" class="text-xs text-muted-foreground">
           {labels.nameHint}
         </p>
