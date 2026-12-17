@@ -84,6 +84,7 @@
     savePlacesFor,
   } from "#lib/features/diagrams/save-places.ts";
   import { SavingPreferences } from "#lib/features/diagrams/saving-preferences.svelte.ts";
+  import { ViewPreferences } from "#lib/features/diagrams/view-preferences.svelte.ts";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import LeaveWithoutSavingDialog from "#lib/features/diagrams/leave-without-saving-dialog.svelte";
   import MakeCopyDialog from "#lib/features/diagrams/make-copy-dialog.svelte";
@@ -326,6 +327,8 @@
    * asks (PG-11.4), remembered in this browser.
    */
   const savingPreferences = new SavingPreferences();
+  /** Optimized view (CV-25.1), remembered in this browser; Preferences shows it in both modes. */
+  const viewPreferences = new ViewPreferences();
   // Server mode never asks where new diagrams are saved: the server is the only place (D2).
   let isFirstVisitOpen = $state(!isServerMode && savingPreferences.shouldAskOnFirstVisit);
   let isPreferencesOpen = $state(false);
@@ -1471,13 +1474,16 @@
           isFirstVisitOpen = false;
         }}
       />
-      <PreferencesDialog
-        isOpen={isPreferencesOpen}
-        onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
-        preferences={savingPreferences}
-        canWriteFiles={storage.files.canChooseFolders}
-      />
     {/if}
+    <!-- The server build's Preferences shows only the View section (CV-25.1, D2). -->
+    <PreferencesDialog
+      isOpen={isPreferencesOpen}
+      onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
+      preferences={savingPreferences}
+      canWriteFiles={storage.files.canChooseFolders}
+      {viewPreferences}
+      isSavingShown={!isServerMode}
+    />
     <SavedDiagramsDialog
       isOpen={isSavedDiagramsDialogOpen}
       onOpenChange={(isOpen) => (isSavedDiagramsDialogOpen = isOpen)}

@@ -74,6 +74,7 @@
     SavingPreferences,
     type NewDiagramPlace,
   } from "#lib/features/diagrams/saving-preferences.svelte.ts";
+  import { ViewPreferences } from "#lib/features/diagrams/view-preferences.svelte.ts";
   import SourceCodeFooter from "#lib/features/source-code/source-code-footer.svelte";
   import { sourceLink } from "#lib/features/source-code/source-link.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
@@ -104,6 +105,8 @@
 
   /** Where new diagrams are saved (PG-11.4, D6 of the saving plan), remembered in this browser. */
   const savingPreferences = new SavingPreferences();
+  /** Optimized view (CV-25.1), the same switch the editor's Preferences shows. */
+  const viewPreferences = new ViewPreferences();
   // Server mode never asks where new diagrams are saved: the server is the only place (D2 of the
   // server-saving plan).
   let isFirstVisitOpen = $state(!isServerMode && savingPreferences.shouldAskOnFirstVisit);
@@ -433,7 +436,7 @@
         rel="external noopener">{messages.sourceCode}</a
       >
       {#if !isServerMode}
-        <!-- Preferences holds static mode's save places and autosave only (D5 of the server-saving plan). -->
+        <!-- The server build's Preferences holds only View, opened from the editor's File menu (D2). -->
         <Button variant="ghost" size="sm" onclick={() => (isPreferencesOpen = true)}>
           <SettingsIcon aria-hidden="true" />{messages.preferences.open}
         </Button>
@@ -612,6 +615,7 @@
     onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
     preferences={savingPreferences}
     canWriteFiles={storage.files.canChooseFolders}
+    {viewPreferences}
   />
 {/if}
 <DeleteDiagramDialog

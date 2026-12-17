@@ -44,6 +44,7 @@
     SavingPreferences,
     type NewDiagramPlace,
   } from "#lib/features/diagrams/saving-preferences.svelte.ts";
+  import { ViewPreferences } from "#lib/features/diagrams/view-preferences.svelte.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
   import EditorStatusBar from "#lib/features/shell/editor-status-bar.svelte";
   import EditorTopBar from "#lib/features/shell/editor-top-bar.svelte";
@@ -161,6 +162,8 @@
   }
   /** Where new diagrams are saved and autosave, remembered in this browser (PG-11.4, PG-17.2). */
   const preferences = new SavingPreferences();
+  /** Optimized view (CV-25.1), remembered in this browser; the canvas follows it at once. */
+  const viewPreferences = new ViewPreferences();
   // File > Autosave and Preferences change the same answer (D6).
   $effect(() => {
     saving.isAutosaveOn = preferences.isAutosaveOn;
@@ -910,7 +913,7 @@
     {/if}
 
     <main class="flex min-w-0 flex-1">
-      <PreviewCanvas />
+      <PreviewCanvas isOptimizedViewOn={viewPreferences.isOptimizedViewOn} />
     </main>
 
     {#if editor.isRightPanelOpen && !editor.isPresenting}
@@ -999,6 +1002,7 @@
     onOpenChange={(isOpen) => (isPreferencesOpen = isOpen)}
     {preferences}
     canWriteFiles={storage.files.canWriteFiles}
+    {viewPreferences}
   />
   <FileChangedDialog
     isOpen={saving.isFileChangedOpen}
