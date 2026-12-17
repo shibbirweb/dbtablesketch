@@ -63,7 +63,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-17.
-- [ ] Part 1 Measure and set (PF-01.4, PF-01.5): blocked 2026-12-18 after step 5 on the owner's answer about 2,000 tables at 35%; answered the same day (D2): add 35%, then end the part (part 2 marks the pull request ready).
+- [x] Part 1 Measure and set (PF-01.4, PF-01.5), 2026-12-18: 2,000 tables at 15% 110 ms and 25%, at 35% 80 ms (D1, D2); CI green on 3cd5708b, `performance` on its first attempt.
 - [ ] Part 2 Import budget (PF-03.1)
 
 ## Decisions
@@ -75,7 +75,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Handoff
 
 - Done: part 1, steps 1 to 6. `measurements.md` holds the numbers from 172 measured `performance` job attempts in 119 CI runs (2026-12-16 09:36 to 2026-12-17 17:09 UTC, each attempt's own log through the jobs API; `gh run view --job --log` returns the run's latest attempt for every attempt and was not used). Budgets set in `performance-budgets.json`, `canvas.budgetsByTableCountAndZoom["2000"]`: `"0.15"` 110 ms and 0.25 (D1: worst 96 ms and 22.4%), `"0.35"` 80 ms and 0.2 (D2: worst 70 ms), with the `$comment` line. `canvas-speed.spec.ts` reads them through `budgetFor(tableCount, zoom)` per zoom and names the missed zoom's budgets in the failure; `test("PF-01.4 only the 2,000-table pans at 15% and 35% zoom have their own, wider budgets (#694)")` passes, with `bun run check` and `bun test scripts`. One change outside the Code section: the `PanBudget` type and the new field are in `canvas-speed-pages.ts`, where `CanvasBudgets` lives. In the window, these budgets cut the job attempts failing on a canvas budget from 44 to 1 (a 56 ms task at 500 tables, 35%).
-- CI: on 7dd942c9 (15% only) every check passed, `performance` on its first attempt (the 15% presentation pan had a 52 ms task), `e2e (app 3/3)` after one re-run of the known RL-09.2 flake. CI on the 35% commit: waiting.
+- CI: on 3cd5708b (15% and 35%) all 55 check runs passed on the first attempt, CodeQL included; `performance` passed on its first attempt with no task over 50 ms in any 2,000-table scenario at 15% or 35%. On 7dd942c9 (15% only) `performance` also passed first time (a 52 ms task at 15%, within the new budget); `e2e (app 3/3)` needed one re-run of the known RL-09.2 flake. This README-only commit's CI is read by the adviser.
 - Left: part 2 (D3, the import budget; PF-03.1 failed 29 of the 119 first attempts in the window), which writes the pull request description and marks it ready.
 - Decisions: D2 applied as written.
 - Files: `measurements.md`, `performance-budgets.json`, `scripts/performance-budgets.test.ts`, `apps/web/tests/performance/canvas-speed.spec.ts`, `apps/web/tests/performance/canvas-speed-pages.ts`, this README. Scratch scripts and logs, including every job attempt's own log (part 2 can read the import lines from them), in `~/prefetch/dbtablesketch/canvas-budget-2000/` (`logs/<job id>.log`, `measured-jobs.json`, `scripts/`).
