@@ -5,7 +5,7 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-17
+**Last updated:** 2026-12-18
 
 ## Current position
 
@@ -71,8 +71,9 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     1.4.11 (TH-04 D9); picking the Pan tool with about 500 tables mounted
     costs one frame of up to about 43 ms of style and layout on a slow
     runner (archived `steady-pan-speed` F19). PF-03.1's 1 MB import
-    missed once more (1001 and 1125 ms on one slow runner, 2026-12-12,
-    passing on re-run; watch only).
+    and the 2,000-table pans at 15% and 35% now have budgets from the
+    worst CI measurements (#824 for #694, the owner's choice on
+    2026-12-17 and 2026-12-18).
 2. Milestone 0.2.0, Phase 1b (server mode), started 2026-12-12 while
     the owner's 0.1.0 steps wait (owner: "skip this for now, move on
     next"). Spike #306 done (D3 SQL DDL parsing: sqlparser-rs with named
@@ -113,7 +114,8 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     stays In progress until the beta, as every feature does). The
     PF-01.5 margin task merged (#700 for #694: the grid and minimap stop
     repainting on every pan frame; the 2,000-table 15% pans still miss on
-    the slowest runners, #694 stays open with the owner's options). The
+    the slowest runners; #824 then set their budgets from CI measurements,
+    the owner's choice, and closed #694). The
     core as WebAssembly merged (#713 for #253: the app runs the Rust core
     as `core.wasm` in its worker and `import.wasm` in an import worker
     loaded at idle, with crash and time limit recovery; the TypeScript
@@ -209,6 +211,14 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
+- The performance budgets fix merged and folded (#824 for #694, part
+  issues #823 and #825, both on Opus; plan and `measurements.md` in
+  `archive/canvas-budget-2000/`, choices in its D1 to D3): from 172 job
+  attempts over 2026-12-16 and 17, the 2,000-table pans got their own
+  budgets (15%: 110 ms and 25% dropped; 35%: 80 ms), the 1 MB import
+  1350 ms (worst 1224); every other budget unchanged; PF-01.4, PF-01.5
+  and PF-03.1 reworded to read the budgets file. In the window the
+  canvas failures drop from 44 job attempts to 1.
 - The Download page merged and folded (#821 for #285 and #283, part
   issues #816 to #820, all on Opus; plan in `archive/download-page/`,
   choices in its D1 to D6): `website/scripts/fetch-shown-release.ts`
@@ -348,14 +358,13 @@ in [HISTORY.md](HISTORY.md).
   dashboard (DM-01), the editor's thumbnail upload (DM-01.6). The WS-02.2 fix folded the same day (#739, #748): the
   owner keeps Cloudflare Web Analytics on.
 - For the owner (not blocking; details in HISTORY.md and the archived
-  plans): the first beta (DR-04.2, Next up 1); the 1 MiB import budget
-  (PF-03.1, CR-04.9) on the slower runner kind (keep re-running or widen
-  it); #694's options for the 15% pans at 2,000 tables (PF-01.4 and
-  PF-01.5 still miss once in a while: tasks of 51 ms); #513 Dependabot
+  plans): the first beta (DR-04.2, Next up 1); #513 Dependabot
   security updates after 1.0.0; the adviser's choices each archived plan
   records (for example `landing-page` D3 to D9, `canvas-pixel-parity`
-  D7, `low-zoom-drawing` D3). Flakes re-run once: RL-09.2, SE-04.1,
-  PF-01.4, PF-01.5, PF-03.1, an apt 403 while installing Playwright.
+  D7, `low-zoom-drawing` D3). Flakes re-run once: RL-09.2 (failing
+  most runs on 2026-12-17 and 18), SE-04.1, SE-10.1, an apt 403 while
+  installing Playwright, `rust (macos-latest)` cancelled waiting for a
+  runner.
 - Split-plan process (owner, 2026-12-05, #436): tasks follow the owner's
   split-plan-skill (`.claude/skills/split-plan-skill/`): a plan folder per
   task, a Model per part (Sonnet only for mechanical parts), every part a
@@ -540,3 +549,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   parts on Opus): WS-07.1 to WS-07.9 and WS-05.2 ticked, 535 / 537;
   the plan archived; `release site` made a required check. Left: the
   owner's first beta (DR-04.2) and WS-03.4 at 1.0.0.
+- 2026-12-18: The performance budgets fix merged (#824 for #694, two
+  parts on Opus; the owner chose to widen from CI measurements): the
+  2,000-table 15% and 35% pans and the 1 MB import have budgets set from
+  the worst of 172 job attempts; #694 closed; the plan archived. Left:
+  the owner's first beta.
