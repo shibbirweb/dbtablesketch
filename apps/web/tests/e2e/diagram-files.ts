@@ -73,8 +73,11 @@ export async function openFromThisDevice(page: Page) {
 export async function renameDiagram(page: Page, diagramName: string) {
   await chooseFileMenuItem(page, "Diagram settings");
   const dialog = page.getByRole("dialog", { name: "Diagram settings" });
-  await dialog.getByRole("textbox", { name: "Name" }).fill(diagramName);
-  await dialog.getByRole("button", { name: "Apply" }).click();
+  const name = dialog.getByRole("textbox", { name: "Name" });
+  await name.fill(diagramName);
+  // Enter applies without moving the pointer: a click on Apply would leave it over where the
+  // next toast shows (bottom center), and a hovered toast never closes by itself.
+  await name.press("Enter");
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId("editor-title")).toHaveText(diagramName);
 }

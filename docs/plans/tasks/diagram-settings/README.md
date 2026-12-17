@@ -86,4 +86,5 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Decisions: none new (D2 done as written).
 - Files: the files above, `diagram-storage-controller.svelte.ts` and its test, `canvas-ui/diagram-settings-dialog-view.svelte`, `i18n/en.ts`, this README.
 - Local checks: `bun run check` passes format and lint; typecheck reports only the two missing generated WASM modules (not built in this worktree: `wasm-bindgen` is not installed on the laptop). Vitest: `diagram-settings-values.test.ts` and `canvas-ui/diagram-settings.test.ts` pass; the controller test and other tests that start a core worker need the WASM build, so CI runs them.
+- CI on `060b8a4a`: every DM-05 and DM-08.3 test passed; `performance` failed on PF-01.5 and PF-03.1 (known flakes), and CR-02.4's second-crash test kept its first toast open: `renameDiagram` (`tests/e2e/diagram-files.ts`) clicked Apply, and in the taller dialog that leaves the pointer over the bottom-center toast, which pauses it. The helper now applies with Enter.
 - Open questions: none.
