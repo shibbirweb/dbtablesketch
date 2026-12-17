@@ -64,7 +64,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 - [x] Plan drafted 2026-12-17.
 - [x] Part 1 Measure and set (PF-01.4, PF-01.5), 2026-12-18: 2,000 tables at 15% 110 ms and 25%, at 35% 80 ms (D1, D2); CI green on 3cd5708b, `performance` on its first attempt.
-- [x] Part 2 Import budget (PF-03.1), 2026-12-18: worst 1224 ms over 191 import attempts, `import.milliseconds` 1350 (D3); CI on the head commit is in Handoff.
+- [x] Part 2 Import budget (PF-03.1), 2026-12-18: worst 1224 ms over 191 import attempts, `import.milliseconds` 1350 (D3); CI green on a6314758, `performance` on its first attempt (import 1044 ms); pull request ready.
 
 ## Decisions
 
@@ -76,7 +76,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 - Done: part 2, steps 1 to 3 and Code 1 to 4. `measurements.md` has `## Import (PF-03.1)`: 122 runs (2026-12-16 09:36 to 2026-12-17 18:42 UTC, part 1's window plus the 4 job attempts measured since), 149 distinct job attempts, 191 import attempts. Total worst 1224 ms, 95th percentile 1168, median 940; counts 685, 655, 511; apply 553, 531, 428. 79 of 191 attempts over 1000 ms; PF-03.1 failed 37 job attempts, 29 of 122 first attempts. The import's long-task check missed once (77 ms, run 49963040512, passed on its retry), so D3 holds. `import.milliseconds` 1000 to 1350 (1224 plus 10% is 1346.4, up to the next 50 ms), with its `$comment` part. `scripts/performance-budgets.test.ts` has `test("PF-03.1 only the 1 MB import's time budget is wider, set from CI measurements (#694)")` (import at least 1000, its long-task budget 50, `autoLayout.milliseconds` 500, the `$comment` names the measurements file); it passes with the other four, and `bun run check` passes. `import-speed.spec.ts`: only its header comment changed ("takes under a second" now reads the budget); its title already read `budget.milliseconds`.
 - Finding: 27 of the job attempts in the window are copies (a job that passed is carried into the run's re-run attempt with a new job id and the same log). Part 2 counts them once; part 1's counts include 26 of them (its 172 attempts are 146 distinct), but its worst numbers, and so the 15% and 35% budgets, are the same either way. Noted in `measurements.md`; part 1's tables were left as they are.
-- CI: read by this session on the head commit after the push; see the pull request description (written by this part) for the result.
+- CI: on a6314758 all 55 check runs passed on the first attempt, CodeQL included; `performance` passed on its first attempt (the import in 1044 ms, which the old 1000 ms budget would have failed, and no task over 50 ms). Pull request #824 retitled, its description written (the owner's three choices, the four budgets and where they come from, a plain bullet test plan, no closing keyword) and marked ready. This README-only commit's CI is read by the adviser.
 - Left: nothing in the plan; the adviser checks, merges and folds.
 - Decisions: D3 applied as written.
 - Files: `measurements.md`, `performance-budgets.json`, `scripts/performance-budgets.test.ts`, `apps/web/tests/performance/import-speed.spec.ts`, this README. Scratch: `~/prefetch/dbtablesketch/canvas-budget-2000/scripts/import-times.ts`, `import/` (the newer jobs and `import-times.json`).
