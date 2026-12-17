@@ -66,26 +66,34 @@ describe("performance budgets file", () => {
     }
   });
 
-  test("PF-01.4 only the 2,000-table pans at 15% zoom have their own, wider budgets (#694)", () => {
+  test("PF-01.4 only the 2,000-table pans at 15% and 35% zoom have their own, wider budgets (#694)", () => {
     const canvas = budgets.canvas;
     expect(canvas.longestTaskMilliseconds).toBe(50);
     expect(canvas.droppedFrameShareByTableCount).toEqual({ "500": 0.1, "2000": 0.2, "5000": 0.2 });
 
     const zoomBudgets = canvas.budgetsByTableCountAndZoom;
     expect(Object.keys(zoomBudgets)).toEqual(["2000"]);
-    expect(Object.keys(zoomBudgets["2000"])).toEqual(["0.15"]);
+    expect(Object.keys(zoomBudgets["2000"]).sort()).toEqual(["0.15", "0.35"]);
     expect(canvas.panZooms).toContain(0.15);
+    expect(canvas.panZooms).toContain(0.35);
 
-    const wideBudget = zoomBudgets["2000"]["0.15"];
-    expect(Object.keys(wideBudget).sort()).toEqual([
-      "droppedFrameShare",
-      "longestTaskMilliseconds",
-    ]);
-    expect(wideBudget.longestTaskMilliseconds).toBeGreaterThan(canvas.longestTaskMilliseconds);
-    expect(wideBudget.droppedFrameShare).toBeGreaterThan(
+    for (const zoom of ["0.15", "0.35"]) {
+      const wideBudget = zoomBudgets["2000"][zoom];
+      expect(Object.keys(wideBudget).sort(), zoom).toEqual([
+        "droppedFrameShare",
+        "longestTaskMilliseconds",
+      ]);
+      expect(wideBudget.longestTaskMilliseconds, zoom).toBeGreaterThan(
+        canvas.longestTaskMilliseconds,
+      );
+      expect(wideBudget.droppedFrameShare, zoom).toBeGreaterThanOrEqual(
+        canvas.droppedFrameShareByTableCount["2000"],
+      );
+      expect(wideBudget.droppedFrameShare, zoom).toBeLessThan(1);
+    }
+    expect(zoomBudgets["2000"]["0.15"].droppedFrameShare).toBeGreaterThan(
       canvas.droppedFrameShareByTableCount["2000"],
     );
-    expect(wideBudget.droppedFrameShare).toBeLessThan(1);
     expect(budgets.$comment).toContain("budgetsByTableCountAndZoom");
     expect(budgets.$comment).toContain("#694");
   });

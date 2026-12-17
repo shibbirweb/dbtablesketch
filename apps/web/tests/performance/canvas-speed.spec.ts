@@ -4,8 +4,8 @@
 // a person dragging the view; a recorder in the page counts the frames and the main-thread
 // tasks. No task may take over 50 ms, and the share of dropped frames stays under the budget for
 // the table count, except where budgetsByTableCountAndZoom sets a zoom's own budgets (the
-// 2,000-table pans at 15%, set from the worst CI measurements, owner 2026-12-17, #694). Each
-// scenario may be measured once more when it misses (SPIKE-01, D11).
+// 2,000-table pans at 15% and 35%, set from the worst CI measurements, owner 2026-12-17 and
+// 2026-12-18, #694). Each scenario may be measured once more when it misses (SPIKE-01, D11).
 // The numbers of every attempt are attached to the test and printed. CANVAS_CPU_SLOWDOWN=4
 // slows the page's CPU (Chrome's throttling) to stand in for a CI runner on a fast laptop.
 // The minimap is shown in every scenario, with every table on it, so its frame follows the pan

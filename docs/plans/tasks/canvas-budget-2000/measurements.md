@@ -36,29 +36,31 @@ The numbers the 2,000-table budgets at 15% zoom come from (D1), read from CI's `
 | 500 | 35% | presentation | 176 | 56 | 50 | 0 | 8.4 | 6.7 | 0.9 | 4 of 172 | 1 |
 
 - 2,000 tables at 100% and 500 tables at 15% stay within today's budgets (one 58 ms lasso task at 500 tables, passed on its second attempt).
-- **2,000 tables at 35%, presentation, also misses often**: 20 of 172 first attempts had a task of 51 to 70 ms (dropped at most 10.4%, within 20%), and it failed the job 9 times (runs 50106802525, 50034248231, 50025587752, 50022276488, 50000208042 attempt 3, 49911240838 attempt 2, 49905124925, 49889340914 attempt 2, 49874817574). About half the first-attempt miss rate of each 15% scenario. The owner chose 15% only, so its budget stays 50 ms until the owner decides (Open question in the README). By D1's rule it would be 80 ms (70 plus 10%), with the dropped share left at 20%.
+- **2,000 tables at 35%, presentation, also misses often**: 20 of 172 first attempts had a task of 51 to 70 ms (dropped at most 10.4%, within 20%), and it failed the job 9 times (runs 50106802525, 50034248231, 50025587752, 50022276488, 50000208042 attempt 3, 49911240838 attempt 2, 49905124925, 49889340914 attempt 2, 49874817574). About half the first-attempt miss rate of each 15% scenario. The owner chose on 2026-12-18 to give it its own long-task budget by D1's rule too (D2, below).
 
-## Budgets set by D1
+## Budgets set by D1 and D2
 
-Worst plus about 10%, tasks rounded up to the next 5 ms, shares to the next whole percent; one budget for all three 2,000-table scenarios at 15%:
+Worst plus about 10%, tasks rounded up to the next 5 ms, shares to the next whole percent; one budget per zoom for all three 2,000-table scenarios:
 
-| Budget | Worst measured | Plus 10% | Set |
-|---|---|---|---|
-| Longest task | 96 ms | 105.6 ms | 110 ms |
-| Dropped frames | 22.4% | 24.6% | 25% (0.25) |
+| Zoom | Budget | Worst measured | Plus 10% | Set |
+|---|---|---|---|---|
+| 15% (D1) | Longest task | 96 ms | 105.6 ms | 110 ms |
+| 15% (D1) | Dropped frames | 22.4% | 24.6% | 25% (0.25) |
+| 35% (D2) | Longest task | 70 ms | 77 ms | 80 ms |
+| 35% (D2) | Dropped frames | 10.4% | not widened | 20% (0.2, as before; it never missed) |
 
-Without the one 96 ms pan the task budget would be 100 ms (87 ms plus 10%); D1 counts every attempt, so it is 110 ms.
+Without the one 96 ms pan the 15% task budget would be 100 ms (87 ms plus 10%); D1 counts every attempt, so it is 110 ms.
 
 ## What the budgets would have changed in the window
 
 | Budgets | Job attempts failing on a canvas budget | Failing on PF-03.1 (1 MB import) | Failing at all | First attempts failing |
 |---|---|---|---|---|
 | Today's | 44 of 172 | 37 of 172 | 47 of 172 | 35 of 119 |
-| 2,000 at 15% widened (this part) | 9 of 172 | 37 of 172 | 39 of 172 | 29 of 119 |
-| Also 2,000 at 35% at 80 ms | 1 of 172 | 37 of 172 | 37 of 172 | 29 of 119 |
+| 2,000 at 15% widened only | 9 of 172 | 37 of 172 | 39 of 172 | 29 of 119 |
+| 2,000 at 15% and 35% widened (D1, D2, set) | 1 of 172 | 37 of 172 | 37 of 172 | 29 of 119 |
 
-- The canvas failures drop from 44 to 9 job attempts with this part's budgets; the 9 left are the 2,000-table 35% presentation pan (one also at 500 tables, 35%).
-- PF-03.1, the 1 MB import over 1000 ms (outside this plan, the owner's choice on #694), failed 29 of the 119 first attempts on its own or alongside the canvas, so the `performance` job keeps failing about one first attempt in four until PF-03.1 has its own fix.
+- The canvas failures drop from 44 to 1 job attempt with the budgets set; the one left is the 500-table 35% presentation pan (56 ms, run 50034248231), which also failed on PF-03.1.
+- PF-03.1, the 1 MB import over 1000 ms, failed 29 of the 119 first attempts on its own or alongside the canvas, so the `performance` job keeps failing about one first attempt in four until its budget is set too (D3, part 2).
 
 ## Sources
 
