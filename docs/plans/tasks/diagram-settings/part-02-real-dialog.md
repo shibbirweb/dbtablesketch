@@ -2,7 +2,7 @@
 
 ## Goal
 
-The real editor's Diagram settings renders the same view, filled from the document; Apply writes every changed field (`name`, `description`, `settings`) through the core as one undo step, so one Ctrl/Cmd+Z restores them all; the diagram then has unsaved changes, and after a save and a reload the dialog shows the new values, in static mode and on the server build; autosave stays server only (DM-05.1, DM-05.2).
+The real editor's Diagram settings renders the same view, filled from the document; Apply writes every changed field (`name`, `description`, `settings`) through the core as one undo step, so one Ctrl/Cmd+Z restores them all; the diagram then has unsaved changes, and after a save and a reload the dialog shows the new values, in static mode and on the server build; autosave stays server only; Apply stays disabled while the name is empty after trimming spaces, with "A diagram needs a name." under the field (D2) (DM-05.1, DM-05.2, the Diagram settings half of DM-08.3).
 
 ## Read first
 
