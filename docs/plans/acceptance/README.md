@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 175 features, 525 / 537 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 175 features, 535 / 537 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before they start.
 
@@ -277,5 +277,5 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [WS-03](08-distribution-website.md#ws-03-docs-pages-with-search) | Docs pages with search | Phase 1 | 4 | In progress |
 | [WS-05](08-distribution-website.md#ws-05-llmstxt-and-install-with-ai) | llms.txt and Install with AI | Phase 1 | 2 | In progress |
 | [WS-06](08-distribution-website.md#ws-06-changelog-page) | Changelog page | Phase 1 | 1 | In progress |
-| [WS-07](08-distribution-website.md#ws-07-download-page) | Download page | Phase 1b | 9 | Not started |
+| [WS-07](08-distribution-website.md#ws-07-download-page) | Download page | Phase 1b | 9 | In progress |
 | [WS-10](08-distribution-website.md#ws-10-website-tests) | Website tests | Phase 1 | 3 | In progress |

@@ -17,9 +17,9 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 525 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, 2026-12-17) |
+| **Feature acceptance** | 0 / 175 features accepted, 535 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
-| **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 180 Todo, 153 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
+| **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
 **Next up:**
 
@@ -48,18 +48,18 @@ every part, each part is a sub-issue, and the adviser starts each part's
 session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 
 1. Milestone 0.1.0, what is left (owner, 2026-12-11 and 2026-12-12:
-    "continue one by one"). 353 / 355 ticked; the two left are the
-    owner's or later (WS-02.2 reworded for the host's Cloudflare Web
+    "continue one by one"). 354 / 355 ticked; the one left is the
+    owner's (WS-02.2 reworded for the host's Cloudflare Web
     Analytics, which the owner keeps on, and ticked again, #739,
     2026-12-16):
     - DR-04.2, the first beta: the owner's step (optional
       `RELEASE_TOKEN` secret, Prepare release with `dry_run`, then
       `bump: minor`, merge the release pull request); then the
       accept-after-beta fold.
-    - WS-05.2 (the Install with AI prompt) comes with the Docker image in
-      Phase 1b, and with it the landing page's Self-host button and
-      Docker quick start tab (owner, 2026-12-12). WS-03.4 belongs to
-      1.0.0 (the user docs).
+    - WS-05.2 (the Install with AI prompt) merged with WS-07 (#821): it
+      shows, with the landing page's Self-host button and Docker quick
+      start tab, once a release has a Docker image (owner, 2026-12-12).
+      WS-03.4 belongs to 1.0.0 (the user docs).
     Follow-ups for the owner if wanted: Q4 of the archived
     `preview-warnings` (the real core's `optional_mismatch` on the online
     shop's products.category_id, a rule the preview lacks: give the
@@ -175,11 +175,15 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     editor, Apply as one undo step, the default table color and column
     type with a params check, comments collapsed for everyone, a rename
     keeping `/d/<id>`; DM-05 and DM-08 have every criterion ticked).
-    Next, in dependency order (adviser, 2026-12-16; independent tasks in
-    parallel worktrees, owner 2026-12-16 and 2026-12-17): WS-07 (DR-05's
-    manifest is there; the page needs a release that has one);
-    once a release has published an image, the landing page's Self-host
-    and WS-05.2. The writer
+    The Download page merged (#821 for #285 and #283: the site build
+    picks the shown release and checks its manifest, `/download/` with
+    Docker first and the binaries by OS, the visitor's OS first, the
+    Install with AI prompt, the landing page's Self-host button and
+    quick start tabs, a published release rebuilding the site; none of
+    it shows until a release has a manifest; WS-07 and WS-05 have every
+    criterion ticked). Every Phase 1b criterion is ticked; what is left
+    is the owner's first beta (DR-04.2), which also makes the Download
+    page and Self-host appear. The writer
     should refuse a document that breaks the schema as `writeDiagramFile`
     does. Owner points from #307 (adviser's defaults
     meanwhile): the DBML parser lives where code mode runs (D15); brotli
@@ -205,6 +209,19 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
+- The Download page merged and folded (#821 for #285 and #283, part
+  issues #816 to #820, all on Opus; plan in `archive/download-page/`,
+  choices in its D1 to D6): `website/scripts/fetch-shown-release.ts`
+  writes the checked shown release (or null) before the build, with
+  DR-05's `releaseAssetProblems`; `/download/` is removed after the
+  build without a release (D4); fixture builds `with-release` and
+  `without-release` as Playwright projects (D2); the Install with AI
+  prompt from one source on `/download/` and the getting started page
+  through a remark plugin for the `.md` tag (D3, D6); the new required
+  job `release site` runs `gh workflow run website.yml --ref develop`,
+  and both publish workflows grant `actions: write` for it. The adviser
+  first thought WS-07 waited for the beta; its criteria test on fixture
+  releases.
 - The Diagram settings dialog merged and folded (#801 for #112, part
   issues #797 to #800, all on Opus; plan in `archive/diagram-settings/`,
   choices in its D1 to D5): one `canvas-ui` view on both canvases (the
@@ -217,9 +234,10 @@ in [HISTORY.md](HISTORY.md).
   defaults or the comments switch (D3, D5: the owner's call). PF-01.5
   at 2,000 tables and PF-03.1 missed on most first runs, also on the
   commit before the task: slow runners, passing on re-runs.
-- Next: WS-07 needs a published release with a manifest (the owner's
-  first beta, DR-04.2); then the landing page's Self-host and WS-05.2
-  once an image is published.
+- Next: the owner's first beta (DR-04.2), then the accept-after-beta
+  fold. After the release, check that `release site` started
+  `website.yml` and that the live site shows `/download/` and the
+  Self-host button.
 - The server dashboard merged and folded (#813 for #103, #108, #105 and
   #106, part issues #803 to #812, all on Opus; plan in
   `archive/server-dashboard/`, choices in its D1 to D3): the favorite
@@ -518,3 +536,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   parts on Opus): DM-05.1 to DM-05.5, DM-05.7 and DM-08.3 ticked,
   525 / 537; DM-05 and DM-08 have every criterion ticked; the plan
   archived. WS-07 waits for the owner's first beta.
+- 2026-12-17: The Download page merged (#821 for #285 and #283, five
+  parts on Opus): WS-07.1 to WS-07.9 and WS-05.2 ticked, 535 / 537;
+  the plan archived; `release site` made a required check. Left: the
+  owner's first beta (DR-04.2) and WS-03.4 at 1.0.0.
