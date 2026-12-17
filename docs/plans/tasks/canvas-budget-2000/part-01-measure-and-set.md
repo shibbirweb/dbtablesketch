@@ -28,7 +28,7 @@ Files: new `docs/plans/tasks/canvas-budget-2000/measurements.md`, `performance-b
 3. `performance-budgets.json`: keep every existing key; add `"budgetsByTableCountAndZoom": { "2000": { "0.15": { "longestTaskMilliseconds": <D1>, "droppedFrameShare": <D1> } } }` (or a clearer name), and add to `$comment` what it is, that it comes from `docs/plans/archive/canvas-budget-2000/measurements.md` (the path after the fold) and #694, and that only the owner widens it.
 4. `canvas-speed.spec.ts`: one small function, `budgetFor(tableCount, zoom)`, returning `{ longestTaskMilliseconds, droppedFrameShare }` from the override when there is one, else today's values; `checkBudgets` uses it per zoom, and the failure message names the budget of the zoom that missed. Update the header comment's "No task may take over 50 ms" sentence to name the exception.
 5. `scripts/performance-budgets.test.ts`: a test that the override exists only for 2,000 tables at 15%, that its numbers are above the defaults (otherwise it would tighten), and that the defaults are still 50 ms and `{ 500: 0.1, 2000: 0.2, 5000: 0.2 }`; name it `test("PF-01.4 ...")`.
-6. When CI on the head commit passes (every check, CodeQL included; a `performance` pass on the first attempt is the point, so say in Handoff whether it passed first time), write the pull request description (what #694 was, the owner's choice, the numbers and where they come from, a plain bullet test plan, no closing keyword, no AI references) and `gh pr ready`.
+6. D2 (2026-12-18): add the same override for 2,000 tables at 35% (`"0.35"`: 80 ms by D1's rule, `droppedFrameShare` 0.2), update the test (the overrides exist only for 2,000 tables at 15% and 35%) and the `$comment`. When CI on the head commit passes (every check, CodeQL included; say whether `performance` passed on its first attempt), end the part; part 2 writes the pull request description and marks it ready.
 
 ## Steps
 
@@ -38,7 +38,7 @@ Files: new `docs/plans/tasks/canvas-budget-2000/measurements.md`, `performance-b
 
 ## Done when
 
-- When `measurements.md` holds the CI numbers, the 2,000-table 15% budgets follow D1, the budgets test passes, every check on the head commit passes and the pull request is ready.
+- When `measurements.md` holds the CI numbers, the 2,000-table 15% budgets follow D1, the 35% override follows D2, the budgets test passes and every check on the head commit passes.
 
 ## Review before ending
 

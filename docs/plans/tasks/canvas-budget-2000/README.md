@@ -34,10 +34,10 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/canvas-budget-2000` (the only feature worktree) | 2026-12-17 |
 | Branch | `fix/canvas-budget-2000` from `origin/develop` at `3e44fced`; each part pulls it first | 2026-12-17 |
 | Commits | `<type>:[#694] summary` | 2026-12-17 |
-| Pull request | #824 (draft; part 1 marks it ready) | 2026-12-17 |
+| Pull request | #824 (draft; part 2 marks it ready) | 2026-12-17 |
 | CI | every part | 2026-12-17 |
-| Issues | #694; part sub-issue #823 (label `part`) | 2026-12-17 |
-| Criteria | PF-01.4, PF-01.5 (reworded, still ticked; no new criterion) | 2026-12-17 |
+| Issues | #694; part sub-issues #823 and #825 (label `part`) | 2026-12-18 |
+| Criteria | PF-01.4, PF-01.5, PF-03.1 (reworded, still ticked; no new criterion) | 2026-12-18 |
 
 ## Rules for every part
 
@@ -57,16 +57,20 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 | Part | File | Model | Issue | Output |
 |---|---|---|---|---|
-| 1 | `part-01-measure-and-set.md` | opus | #823 | The worst 2,000-table 15% numbers from recent CI runs in `measurements.md`, a per-zoom budget for 2,000 tables at 15% in `performance-budgets.json` read by `canvas-speed.spec.ts`, every other budget unchanged, and the pull request ready (PF-01.4, PF-01.5) |
+| 1 | `part-01-measure-and-set.md` | opus | #823 | The worst 2,000-table 15% and 35% numbers from recent CI runs in `measurements.md`, per-zoom budgets for 2,000 tables at 15% and 35% in `performance-budgets.json` read by `canvas-speed.spec.ts`, every other canvas budget unchanged (PF-01.4, PF-01.5) |
+| 2 | `part-02-import-budget.md` | opus | #825 | The worst 1 MB import times from the same CI runs in `measurements.md`, the `import.milliseconds` budget set by D1's rule (D3), the import test's title and comments following it, and the pull request ready (PF-03.1) |
 
 ## Status
 
 - [x] Plan drafted 2026-12-17.
-- [ ] Part 1 Measure and set (PF-01.4, PF-01.5): blocked 2026-12-18 after step 5 on the owner's answer about 2,000 tables at 35% (Handoff, Open questions); the 15% budgets, the test and `measurements.md` are committed and pushed, the pull request stays a draft.
+- [ ] Part 1 Measure and set (PF-01.4, PF-01.5): blocked 2026-12-18 after step 5 on the owner's answer about 2,000 tables at 35%; answered the same day (D2): add 35%, then end the part (part 2 marks the pull request ready).
+- [ ] Part 2 Import budget (PF-03.1)
 
 ## Decisions
 
 - D1 (2026-12-17, the owner's choice on #694, budget rule by the adviser): the new budgets for 2,000 tables at 15% are the worst longest task and the worst dropped-frame share measured on CI for those scenarios over the last 30 or more `performance` runs that measured them, passing and failing attempts alike, each plus about 10% and rounded up (tasks to the next 5 ms, shares to the next whole percent). They apply to every 2,000-table scenario at 15% (PF-01.4's pan and both PF-01.5 scenarios), so one budget holds per table count and zoom. Reason: the runners' spread is the cause (#694's runs, M5 to M8), and a budget from the worst measured case stops the re-runs while still failing on a real slowdown beyond it.
+- D2 (2026-12-18, the owner's answer to part 1's question): 2,000 tables at 35% gets its own long-task budget by D1's rule too (80 ms from part 1's measurements; its dropped-frame share stays 0.2, since it never missed it). Part 1 adds it beside 15% and does not mark the pull request ready.
+- D3 (2026-12-18, the owner's answer): the 1 MB import's time budget (`import.milliseconds`, PF-03.1) is set by D1's rule from the same CI runs (worst time measured, passing and failing attempts alike, plus about 10%, rounded up to the next 50 ms), in part 2. The import's long-task rule (no main-thread task over 50 ms, CR-02.2, CR-04.9) stays; if the import also misses that often, part 2 stops and asks. PF-03.1 is reworded to read the budget from the budgets file.
 
 ## Handoff
 
