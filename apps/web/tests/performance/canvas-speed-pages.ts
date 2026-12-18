@@ -306,7 +306,7 @@ export const traceVariants: TraceVariant[] = [{ name: "baseline", style: "" }];
  * CV-25.4 (part 5 of the canvas-lines-and-detail plan): the default view's 500-table pan at 15%
  * (Optimized view off, every row drawn) is traced on CI too, once per variant, to find what its
  * long tasks cost. Each variant switches one suspect off with a style. The first runs
- * (findings T1 to T5 in the plan's measurements.md) led to resting dots that are not painted and
+ * (findings T1 to T6 in the plan's measurements.md) led to resting dots that are not painted and
  * inline icons; these measure what the first is worth (the resting dots painted see-through
  * again) and the lines.
  */

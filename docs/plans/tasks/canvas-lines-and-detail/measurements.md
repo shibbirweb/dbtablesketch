@@ -103,6 +103,16 @@ A slower runner (PF-01.4 2,000 tables at 15%: up to 8.3% dropped, against 1.4% i
 - The plain dots are dropped: every full table mounts Svelte Flow's handles as before part 5 (`table-node.svelte` as at `ee700198`), so the real canvas's markup is the one that matched the preview.
 - Kept: a resting dot is `visibility: hidden` (T2 and T4: as cheap as removing it; the 100% comparisons passed with it in F1 and F2) and the inline icons (back from F3). T6 measures it.
 
+### T6. F4 measured (commit `4cd7049f`, performance job 154956923873, parity job 154956923795)
+
+- Budgeted: 100% 0.0%, 35% 0.0%, 15% 23.9% with tasks up to 95 ms (PF-01.4 2,000 tables at 15%: 0.5% to 5.3%, a middling runner). Traced at 15%: baseline 31.1% (longest 126 ms), resting-dots-painted 53.4% (longest 599 ms), lines-removed 27.2%. Not painting the resting dots is the biggest single fix.
+- The Blog at 50% still fails the same way (`posts` 467 pixels; `people` 251, the `users` rows with an attribute badge). F3 and F4 differ in everything but the resting-dots rule, which both have, so that rule is the cause, though the comparison hides those dots on both pages. The comparison's notes say on Linux the preview's see-through dots change how a row with an attribute badge is rasterized, and that each table's layer keeps the raster scale it was first drawn at until a repaint; the 100% comparisons pass with the rule (F1, F2, F4).
+
+### F5. Resting dots unpainted below 50%, plain dots again
+
+- The rule applies below 50% only (`restingDotsUnpaintedBelowZoom` in `canvas-geometry.ts`, the `resting-dots-unpainted` class on the canvas): there many full tables are in view and the dots' cost shows; from 50% up few tables are in view and the dots stay painted see-through, as on the preview, where the 50% and 100% comparisons run.
+- F2's plain dots are back (measured as handles; F2's online shop and dot grid comparisons passed with them), with the inline icons. T7 measures it.
+
 ## Sources
 
 - CI run 50228939146, job 154915096040 (its own log).
@@ -111,3 +121,4 @@ A slower runner (PF-01.4 2,000 tables at 15%: up to 8.3% dropped, against 1.4% i
 - CI performance job 154940144334 and parity jobs on `758da6c7` (part 5, T3).
 - CI performance job 154946488423 and parity job 154946488536 on `3cbe09d0` (part 5, T4).
 - CI performance job 154952156658 and parity job 154952156792 on `674297be` (part 5, T5).
+- CI performance job 154956923873 and parity job 154956923795 on `4cd7049f` (part 5, T6).
