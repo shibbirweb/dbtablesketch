@@ -150,6 +150,8 @@ Legend
   optional bend point (RL-09.2)
 - RL-12 Shape a line by hand: handles on every segment and corner, Tidy line
   and Reset line
+- RL-13 Line colors: a color for each relationship line from the expanded
+  popup, the 12 table colors (owner, 2026-12-18)
 
 ## 7. Table groups
 
