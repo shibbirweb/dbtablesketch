@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 175 features accepted, 535 / 537 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17) |
+| **Feature acceptance** | 0 / 176 features accepted, 539 / 541 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, 2026-12-18) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -74,6 +74,13 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     and the 2,000-table pans at 15% and 35% now have budgets from the
     worst CI measurements (#824 for #694, the owner's choice on
     2026-12-17 and 2026-12-18).
+    Owner's canvas report of 2026-12-18: lines crossing the view and the
+    Optimized view switch merged (#832, CV-03.3, CV-25). Next, the
+    owner's relationship line colors: a color option with the 12 table
+    colors in the expanded relationship popup, the current color by
+    default, the design preview first (the owner approved changing it),
+    a core model field and image export; new criteria RL-13 (RL-11 is
+    reserved).
 2. Milestone 0.2.0, Phase 1b (server mode), started 2026-12-12 while
     the owner's 0.1.0 steps wait (owner: "skip this for now, move on
     next"). Spike #306 done (D3 SQL DDL parsing: sqlparser-rs with named
@@ -211,6 +218,21 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
+- Lines crossing the view and the Optimized view switch merged and
+  folded (#832 for #3 and #827, part issues #828 to #831, #833, #834,
+  all on Opus; plan and `measurements.md` in
+  `archive/canvas-lines-and-detail/`, choices in its D1 to D6): the core
+  and the TypeScript core send lines whose span meets the view with both
+  ends as stubs, and the Svelte Flow patch keeps them drawn (CV-03.3);
+  Preferences' View section with Optimized view, per browser, also in
+  the server build (the owner approved the preview first, D1); tables
+  keep every row by default, the levels of detail and rectangles only
+  with it on (CV-25); PF-01.2 and PF-01.4 to PF-01.6 reworded "with
+  Optimized view on". Full tables got lighter to pan (D5: Svelte Flow's
+  handles only on a hovered or selected table, resting dots unpainted
+  below 50%); the default view's budgets come from 11 CI runs (D6: 100%
+  and 35% at 50 ms and 0.1, 15% at 160 ms and 0.42, the owner chose to
+  budget 15% as it is). Next: relationship line colors (RL-13).
 - The performance budgets fix merged and folded (#824 for #694, part
   issues #823 and #825, both on Opus; plan and `measurements.md` in
   `archive/canvas-budget-2000/`, choices in its D1 to D3): from 172 job
@@ -554,3 +576,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   2,000-table 15% and 35% pans and the 1 MB import have budgets set from
   the worst of 172 job attempts; #694 closed; the plan archived. Left:
   the owner's first beta.
+- 2026-12-18: Lines crossing the view and the Optimized view switch
+  merged (#832 for #3 and #827, six parts on Opus): CV-03.3 and CV-25.1
+  to CV-25.4 ticked, 539 / 541; the default view's budgets from 11 CI
+  runs; the plan archived, the ticked criteria name #832. Next:
+  relationship line colors.
