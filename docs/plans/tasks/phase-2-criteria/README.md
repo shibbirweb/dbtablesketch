@@ -43,7 +43,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/phase-2-criteria` (beside `worktrees/dbml-rs-spike`, which changes no file this task does) | 2026-12-19 |
 | Branch | `docs/phase-2-criteria` from `origin/develop` at `6227e650`; each part pulls it first | 2026-12-19 |
 | Commits | `docs:[#842] summary` | 2026-12-19 |
-| Pull request | PR_NUMBER (draft; part 9 marks it ready) | 2026-12-19 |
+| Pull request | #852 (draft; part 9 marks it ready) | 2026-12-19 |
 | CI | every part | 2026-12-19 |
 | Issues | #842 (PLAN-06, the task, milestone 0.3.0, created by the roadmap sync); part sub-issues #843 to #851 (label `part`) | 2026-12-19 |
 | Criteria | written here, none ticked: every new criterion is `- [ ]` | 2026-12-19 |
