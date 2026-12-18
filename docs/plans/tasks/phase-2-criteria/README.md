@@ -83,7 +83,7 @@ None beyond the acceptance files and the plan docs each part names. Handoff carr
 ## Status
 
 - [x] Plan drafted 2026-12-19.
-- [ ] Part 1 Dialects and constraints
+- [x] Part 1 Dialects and constraints (2026-12-19)
 - [ ] Part 2 Import and the SQL formatter
 - [ ] Part 3 Export formats
 - [ ] Part 4 Docs site
@@ -100,11 +100,20 @@ None beyond the acceptance files and the plan docs each part names. Handoff carr
 - D3 (2026-12-19, adviser): one area per part, code mode last before the checks so spike #308's findings are in. Reason: each part writes about 6 to 12 features' criteria; code mode's parser choice depends on the spike.
 - D4 (2026-12-19, adviser): parts 1 to 8 on Opus, part 9 on Sonnet. Reason: writing testable criteria and making decisions is judgment; part 9 is counting and checks with exact steps.
 - D5 (2026-12-19, adviser): later-phase pieces of a Phase 2 feature get a `Later:` line, not criteria. Reason: criteria for Phase 3 and 4 work would sit unticked through 0.3.0 and block its acceptance; the line keeps them on record.
+- D6 (2026-12-19, part 1): SQL Server as a diagram dialect is a new feature, `DB-15 SQL Server as a diagram dialect`, in the inventory's section 30 and the Phase 2 Databases line of `03-feature-scope.md` (in place of DB-01 there), with Azure SQL as its hosted variant. Reason: DB-01 is a Phase 1 feature and takes no new criterion; DB-12 and DB-13 are later features, so 15 is the next free number. Its issue comes from the adviser's sync at the fold.
+- D7 (2026-12-19, part 1): DB-02 is the listing (dialect choices, `?driver=mariadb`, detection from `mariadb-dump` output); DB-11 is the behavior (its own type catalog with `uuid`, `inet4`, `inet6`, its own SQL writer and import, conversion to MySQL and PostgreSQL). Reason: the core already has `Dialect::Mariadb` reading MySQL's lists, so listing can ship before the differences.
+- D8 (2026-12-19, part 1): no file format change for this part. Reason: format version 6 already has the `sqlite` dialect, `schema.schemas` and `schema_id`, `column.identity` and `checks` on columns and tables; `06-data-model.md` only gains a note on the Phase 2 type catalogs (SQL Server's `max` length is a string param, SQLite affinity).
+- D9 (2026-12-19, part 1): schemas on MySQL, MariaDB and SQLite stay in the file but are hidden, exported without a schema and listed in the Issues panel (DB-09.7). Reason: changing the dialect back restores them, and nothing is lost silently.
+- D10 (2026-12-19, part 1): converting enum columns to SQLite or SQL Server gives a text column with a check `IN (...)` of the values (DB-10.8, DB-15.9). Reason: neither has enum types, and the check keeps the values enforced; CHECK constraints are in the same phase (CO-20).
+- D11 (2026-12-19, part 1): a column rename rewrites the name in the table's check expressions (CO-20.6). Reason: checks are text, and a stale name would export SQL the database refuses.
+- D12 (2026-12-19, part 1): each new dialect's SQL export is proven on the real database in the CI `sql` job (new matrix entries for MariaDB, SQL Server and SQLite). Reason: the Phase 1 dialects are proven the same way (`ci.yml`, job `sql`, `sql-on-databases.test.ts`).
 
 ## Handoff
 
-- Done: the plan, PLAN-06 (#842) in the roadmap config, the part issues, the branch and the worktree.
-- Left: part 1.
-- Decisions: D1 to D5 (with the plan).
-- Files: this plan folder, `scripts/roadmap/config.ts`, `scripts/roadmap/roadmap-issue-numbers.json`.
+- Done: part 1. 45 unticked criteria for 7 Phase 2 features in `docs/plans/acceptance/01-canvas-editor.md`: CO-07 Identity (6), CO-20 CHECK constraints (7), DB-02 MariaDB listed as supported (4), DB-09 Schemas (7), DB-10 SQLite (8), DB-11 MariaDB as its own dialect (4), DB-15 SQL Server as a diagram dialect (9, new ID, one `Later:` line for AP-08). Status rows `Not started` and the counts line (0 / 184 features, 542 / 589 criteria) in `acceptance/README.md`. DB-15 added to the inventory's section 30 and the Phase 2 line of `03-feature-scope.md`; DB-01, DB-02 and DB-11 inventory lines reworded; the type catalog note in `06-data-model.md`.
+- Left: parts 2 to 9.
+- Decisions: D6 to D12 (part 1).
+- Files: `docs/plans/acceptance/01-canvas-editor.md`, `docs/plans/acceptance/README.md`, `docs/plans/02-feature-inventory.md`, `docs/plans/03-feature-scope.md`, `docs/plans/06-data-model.md`, this README.
+- Criteria count so far: 45 (part 1).
+- For later parts: CO-20 points to code mode for DBML `check:` and `checks { }` (part 8 writes those in `04-code-mode.md`). DB-11.2 and DB-15.7 mark the MariaDB 11.8 and SQL Server 2022 images (verify); the building task checks them.
 - Open questions: none.

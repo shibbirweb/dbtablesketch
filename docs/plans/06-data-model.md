@@ -377,7 +377,10 @@ export and autocomplete in code mode.
 The UI reads it with `catalog.get` (`09-core-interface.md`, Tools), which
 also lists the functions a default value may call per dialect, so the UI
 can infer the default's kind (CO-05). Phase 1 has MySQL (also used for
-MariaDB) and PostgreSQL; a column type in neither the catalog (by name or
+MariaDB) and PostgreSQL; Phase 2 adds SQL Server (DB-15, with `max` as a
+length param, stored as the string `"max"`), MariaDB's own list (DB-11)
+and SQLite (DB-10, where a name outside the list takes the affinity
+SQLite's rules give it and is not an unknown type); a column type in neither the catalog (by name or
 alias) nor the named enums raises the `unknown_type` warning (CO-03.3,
 settled 2026-12-01). In PostgreSQL an `enum` column with inline values is
 exported as a `CREATE TYPE <table>_<column> AS ENUM` the column uses

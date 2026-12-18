@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 177 features, 542 / 544 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 184 features, 542 / 589 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before they start.
 
@@ -148,6 +148,7 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [CO-04](01-canvas-editor.md#co-04-attributes-panel) | Attributes panel | Phase 1 | 3 | In progress |
 | [CO-05](01-canvas-editor.md#co-05-default-value-with-inferred-kind) | Default value with inferred kind | Phase 1 | 3 | In progress |
 | [CO-06](01-canvas-editor.md#co-06-auto-increment) | Auto increment | Phase 1 | 2 | In progress |
+| [CO-07](01-canvas-editor.md#co-07-identity) | Identity | Phase 2 | 6 | Not started |
 | [CO-08](01-canvas-editor.md#co-08-unsigned) | Unsigned | Phase 1 | 1 | In progress |
 | [CO-09](01-canvas-editor.md#co-09-enum-values) | Enum values | Phase 1 | 6 | In progress |
 | [CO-10](01-canvas-editor.md#co-10-set-values) | Set values | Phase 1 | 1 | In progress |
@@ -159,15 +160,21 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [CO-17](01-canvas-editor.md#co-17-selected-column-highlight) | Selected column highlight | Phase 1 | 1 | In progress |
 | [CO-18](01-canvas-editor.md#co-18-default-lengths-and-default-column-type) | Default lengths and default column type | Phase 1 | 2 | In progress |
 | [CO-19](01-canvas-editor.md#co-19-clipboard-in-text-fields) | Clipboard in text fields | Phase 1 | 1 | In progress |
+| [CO-20](01-canvas-editor.md#co-20-check-constraints) | CHECK constraints | Phase 2 | 7 | Not started |
 | [CO-21](01-canvas-editor.md#co-21-column-templates) | Column templates | Phase 1 | 1 | In progress |
 | [DB-01](01-canvas-editor.md#db-01-diagram-dialect) | Diagram dialect | Phase 1 | 1 | In progress |
+| [DB-02](01-canvas-editor.md#db-02-mariadb-listed-as-supported) | MariaDB listed as supported | Phase 2 | 4 | Not started |
 | [DB-03](01-canvas-editor.md#db-03-hosted-database-variants) | Hosted database variants | Phase 1 | 1 | In progress |
 | [DB-04](01-canvas-editor.md#db-04-dialect-drives-types-and-parsing) | Dialect drives types and parsing | Phase 1 | 1 | In progress |
 | [DB-05](01-canvas-editor.md#db-05-dialect-from-the-url-or-the-sql) | Dialect from the URL or the SQL | Phase 1 | 2 | In progress |
 | [DB-06](01-canvas-editor.md#db-06-type-catalog) | Type catalog | Phase 1 | 2 | In progress |
 | [DB-07](01-canvas-editor.md#db-07-explicit-types) | Explicit types | Phase 1 | 1 | In progress |
 | [DB-08](01-canvas-editor.md#db-08-dialect-detection-hints) | Dialect detection hints | Phase 1 | 1 | In progress |
+| [DB-09](01-canvas-editor.md#db-09-schemas) | Schemas | Phase 2 | 7 | Not started |
+| [DB-10](01-canvas-editor.md#db-10-sqlite) | SQLite | Phase 2 | 8 | Not started |
+| [DB-11](01-canvas-editor.md#db-11-mariadb-as-its-own-dialect) | MariaDB as its own dialect | Phase 2 | 4 | Not started |
 | [DB-14](01-canvas-editor.md#db-14-change-the-diagrams-dialect) | Change the diagram's dialect | Phase 1 | 2 | In progress |
+| [DB-15](01-canvas-editor.md#db-15-sql-server-as-a-diagram-dialect) | SQL Server as a diagram dialect | Phase 2 | 9 | Not started |
 | [IX-01](01-canvas-editor.md#ix-01-single-column-index-from-the-key-type) | Single-column index from the key type | Phase 1 | 1 | In progress |
 | [IX-02](01-canvas-editor.md#ix-02-composite-index) | Composite index | Phase 1 | 2 | In progress |
 | [IX-03](01-canvas-editor.md#ix-03-index-section) | Index section | Phase 1 | 1 | In progress |

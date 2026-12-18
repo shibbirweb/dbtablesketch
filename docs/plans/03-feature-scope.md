@@ -115,7 +115,7 @@ Goal: the same editor, self-hosted, with accounts and server storage.
 
 ## Phase 2: sharing, history, formats
 
-- Databases: SQL Server (DB-01, CO-07), MariaDB (DB-02, DB-11), SQLite
+- Databases: SQL Server (DB-15, CO-07), MariaDB (DB-02, DB-11), SQLite
   (DB-10), schemas (DB-09), CHECK constraints (CO-20)
 - Sharing: SH-01, SH-02, SH-03 (embeds), SH-04, DM-09 visibility badge
 - Version history: VH-01 to VH-06, VH-08 version compare; NV-04 right

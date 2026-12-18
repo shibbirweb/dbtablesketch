@@ -104,7 +104,9 @@ Legend
 ## 4. Databases and data types
 
 - DB-01 Diagram database ("driver"): MySQL (default), PostgreSQL, SQL Server
-- DB-02 MariaDB listed as supported (uses MySQL driver, verify)
+  (SQL Server is DB-15, MariaDB DB-02 and DB-11, SQLite DB-10)
+- DB-02 MariaDB listed as supported: in the dialect choices, `?driver=mariadb`
+  and detected from `mariadb-dump` output; its own types and SQL are DB-11
 - DB-03 Hosted variants for import: Supabase, Neon, RDS, PlanetScale,
   Azure SQL
 - DB-04 Driver sets available types, attributes and DDL parsing
@@ -571,12 +573,15 @@ Editor and schema
 - CO-20 CHECK constraints, column level and table level
 - DB-09 Schemas / namespaces (PostgreSQL, SQL Server)
 - DB-10 SQLite as a diagram dialect
-- DB-11 MariaDB as its own dialect (types and defaults that differ from
-  MySQL)
+- DB-11 MariaDB as its own dialect: its own type catalog (MySQL's types plus
+  `uuid`, `inet4`, `inet6`) and SQL writer, where MariaDB differs from MySQL
 - DB-12 Oracle dialect (later)
 - DB-13 Views (later)
 - DB-14 Changing a diagram's dialect converts types and reports anything
   that could not convert exactly
+- DB-15 SQL Server as a diagram dialect (type catalog, `?driver=sqlsrv`,
+  import of SQL Server and Azure SQL scripts, SQL export; the Phase 2 piece
+  of DB-01, with identity CO-07)
 - VH-09 Generate a migration from the diff between two versions
 - SH-05 Embeds of private diagrams for signed-in viewers
 - AI-12 AI chat history synced to the server
