@@ -361,9 +361,11 @@ instance settings.
   table with columns, PKs, indexes, comments; foreign keys as ALTER TABLE at
   the end
 - EX-03 Laravel migrations: zip, one class per table, Laravel file naming,
-  Blueprint, foreign key checks disabled and re-enabled
+  Blueprint, tables after the tables they reference (foreign keys in a
+  cycle in a last migration), foreign key checks disabled and re-enabled
 - EX-04 Laravel Blueprint `draft.yaml`
-- EX-05 AdonisJS migrations (Knex, Adonis v4 and v5)
+- EX-05 AdonisJS migrations (Lucid over Knex, AdonisJS 6 and 7; 4 and 5
+  are end of life)
 - EX-06 JSON (full snapshot with groups, notes, colors, layout)
 - EX-07 Image: WebP (default), PNG, JPG; quality "Standard (fast)" or
   "High quality" (WebP and JPG; PNG is lossless); scale Standard (1.25x) or
@@ -375,10 +377,10 @@ instance settings.
 - EX-09 Data dictionary PDF (see DC-05)
 - EX-10 Markdown "for AI" export, downloadable from the export dialog (see
   AI-10)
-- EX-11 Export dialog formats: MySQL, PostgreSQL, SQL Server (plus SQLite
-  and MariaDB with those dialects), Image, SVG, JSON, Markdown for AI,
-  Laravel Migrations, Laravel Blueprint, AdonisJs, DBML (CM-10). Rails,
-  Prisma and others later (Phase 5)
+- EX-11 Export dialog formats: MySQL, MariaDB, PostgreSQL, SQL Server,
+  SQLite (each for a diagram of that dialect), Image, SVG, JSON, Markdown
+  for AI, Laravel Migrations, Laravel Blueprint, AdonisJS, DBML (CM-10),
+  Data dictionary PDF. Rails, Prisma and others later (Phase 5)
 
 
 ## 16. Docs (data dictionary)

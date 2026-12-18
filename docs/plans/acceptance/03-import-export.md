@@ -178,6 +178,70 @@ Phase 1.
 
 - [x] EX-08.1 SVG export is generated in the browser with a transparent or white background, and text kept as text in the canvas's own fonts (owner, 2026-12-06: no embedded font, since the canvas uses the system fonts).
 
+## EX-03 Laravel migrations
+
+Phase 2, static and server mode: the core writes the zip in the browser. Plan: [02-feature-inventory.md](../02-feature-inventory.md#15-export). The files are written for the diagram's dialect and proven on that dialect's database.
+
+- [ ] EX-03.1 Laravel migrations downloads `<diagram>-laravel-migrations.zip` holding one file per table, `database/migrations/<Y_m_d_His>_create_<table>_table.php`, each an anonymous class (`return new class extends Migration`) whose `up()` calls `Schema::create` and whose `down()` calls `Schema::dropIfExists`; the timestamps start at the export time, one second apart, so every table comes after the tables its foreign keys reference (a test with a fixed clock checks the names and their order).
+- [ ] EX-03.2 Each column uses the Blueprint method for its type from one table in the core (for example `id()` for a `bigint` unsigned auto increment primary key named `id`, `timestamps()` for nullable `created_at` and `updated_at`, `foreignId(...)->constrained(...)` for a `bigint` unsigned foreign key to an `id`), with its length, precision, unsigned, nullable, default, auto increment and comment; every type of each dialect's catalog has a case in a unit test, and a type with no Blueprint method is written as a `DB::statement` after the create, with a comment naming the type.
+- [ ] EX-03.3 Composite primary keys, unique constraints and indexes keep their names and column order; foreign keys keep their names and `ON DELETE` and `ON UPDATE` actions (RL-06, RL-07) in their table's file, and foreign keys in a cycle go into a last `<Y_m_d_His>_add_foreign_keys.php` migration whose `down()` drops them; checks (CO-20) and PostgreSQL enum types are written with `DB::statement`; each migration turns foreign key checks off at the start of `up()` and `down()` and on again at the end, as the dialog's note says.
+- [ ] EX-03.4 The online shop fixture in each dialect (MySQL, MariaDB, PostgreSQL, SQL Server, SQLite) and a fixture with a foreign key cycle, a composite primary key and a type without a Blueprint method give their golden zip contents byte for byte.
+- [ ] EX-03.5 In CI the golden files run with `php artisan migrate` in a Laravel 13 app on the database of their dialect (the versions in EX-02.2's config list and the Phase 2 dialects'), and `php artisan migrate:rollback` afterwards leaves no table; the schema the migrations made, dumped and imported again (IM-05), has the fixture's tables, columns, keys, indexes and relationships, apart from Laravel's `migrations` table.
+- [ ] EX-03.6 A selection or a group exports only its tables (EX-01.2); a foreign key to a table outside the scope is left out and named in a comment at the top of its table's file.
+
+## EX-04 Laravel Blueprint
+
+Phase 2, static and server mode: the core writes the file in the browser. Plan: [02-feature-inventory.md](../02-feature-inventory.md#15-export). Blueprint's draft format was checked against its source (`ModelLexer.php`, `meta: table`, `id: false`, `timestamps: false`) on 2026-12-19.
+
+- [ ] EX-04.1 Laravel Blueprint downloads `draft.yaml` with one entry under `models:` per table, named in Laravel's model form (singular, in StudlyCase: `order_items` gives `OrderItem`); a table whose name is not its model name's plural gets `meta: table: <name>`.
+- [ ] EX-04.2 Columns are written as Blueprint column definitions with their type, length, precision and modifiers (`nullable`, `unique`, `unsigned`, `index`, `default:`, `foreign:`); a table without an `id` primary key gets `id: false` and a table without both `created_at` and `updated_at` gets `timestamps: false`, so Blueprint adds no column the diagram lacks.
+- [ ] EX-04.3 Each relationship becomes a `relationships:` entry on both models: `belongsTo` on the foreign key's side, `hasMany` or `hasOne` (one to one) on the other.
+- [ ] EX-04.4 What the draft format cannot express (for example composite primary keys, checks and expression indexes) is listed in comments at the top of the file, one line per object; the online shop fixture in each dialect gives its golden `draft.yaml` byte for byte.
+- [ ] EX-04.5 In CI each golden file runs with `php artisan blueprint:build` (Blueprint 2, pinned in the config list of EX-03.5) and then `php artisan migrate` in the Laravel 13 app of EX-03.5 on its dialect's database, without errors; the tables and columns the migrations made, dumped and imported again, are the fixture's apart from the objects the file's comments list.
+- [ ] EX-04.6 A selection or a group exports only its tables' models (EX-01.2); a relationship to a table outside the scope is left out of both models and its foreign key column stays as a plain column.
+
+## EX-05 AdonisJS migrations
+
+Phase 2, static and server mode: the core writes the zip in the browser. Plan: [02-feature-inventory.md](../02-feature-inventory.md#15-export). AdonisJS 6 and 7 are the maintained majors (5 reached its end of life on 2023-02-20; checked on endoflife.date, 2026-12-19); both use Lucid's `BaseSchema` over Knex.
+
+- [ ] EX-05.1 AdonisJS migrations downloads `<diagram>-adonis-migrations.zip` holding one file per table, `database/migrations/<timestamp>_create_<table>_table.ts` (the timestamp in the form `node ace make:migration` writes, verify), each `export default class extends BaseSchema` (imported from `@adonisjs/lucid/schema`) with `protected tableName`, an `up()` calling `this.schema.createTable` and a `down()` calling `this.schema.dropTable`; tables come after the tables their foreign keys reference, and foreign keys in a cycle go into a last `add_foreign_keys` migration.
+- [ ] EX-05.2 The AdonisJS version option offers AdonisJS 7 (the default) and AdonisJS 6, in place of the design preview's AdonisJS 5 and 4, which the preview changes first with the owner's approval; each version gives the files its `make:migration` stub writes.
+- [ ] EX-05.3 Each column uses the Knex schema builder method for its type from one table in the core (`increments` or `bigIncrements` for auto increment primary keys, `string` with its length, `decimal` with precision and scale, `enu` with `useNative` and `enumName` for PostgreSQL enum types, `specificType` for a type with no method), with `notNullable` or `nullable`, `defaultTo` (expression defaults through `this.raw`), `unsigned`, `comment`, `primary`, `unique`, `index` and `references(...).inTable(...)` with `onDelete` and `onUpdate`; every type of each dialect's catalog has a case in a unit test.
+- [ ] EX-05.4 The online shop fixture in each dialect and the cycle fixture of EX-03.4 give their golden zip contents byte for byte for each version.
+- [ ] EX-05.5 In CI each version's golden files run with `node ace migration:run` in an AdonisJS app of that version (pinned in the config list of EX-03.5, on the Node of `.nvmrc`) on their dialect's database, and `node ace migration:rollback --batch=0` afterwards leaves no table; the schema they made, dumped and imported again, has the fixture's tables, columns, keys, indexes and relationships, apart from the `adonis_schema` and `adonis_schema_versions` tables.
+- [ ] EX-05.6 A selection or a group exports only its tables (EX-01.2); a foreign key to a table outside the scope is left out and named in a comment at the top of its table's file.
+
+## EX-09 Data dictionary PDF
+
+Phase 2, static and server mode: the browser renders the PDF ([04-decisions.md](../04-decisions.md#d3-rust-backend-building-blocks), Image and PDF export). Plan: [02-feature-inventory.md](../02-feature-inventory.md#15-export). The PDF's pages and look are DC-05's; this feature is its place in the export dialog.
+
+- [ ] EX-09.1 Data dictionary (PDF), under the dialog's docs formats, downloads `<diagram>-data-dictionary.pdf` as `application/pdf` (the file starts with `%PDF-`) with the pages DC-05 defines; the format has no options and the dialog says "This format has no options."
+- [ ] EX-09.2 The scope applies (EX-01.2): with a selection or a group, a test extracts the PDF's text and finds every table in the scope and no other table.
+- [ ] EX-09.3 The PDF is written in the browser in both modes: no request leaves the page while it is written (a test checks the hosts the page requests), in server mode as in static mode.
+
+## EX-10 Markdown for AI
+
+Phase 2, static and server mode: the core writes the file in the browser. Plan: [02-feature-inventory.md](../02-feature-inventory.md#15-export). AI-10 (Phase 4) reuses the same writer.
+
+- [ ] EX-10.1 Markdown for AI downloads `<diagram>-for-ai.md` as `text/markdown`: a first heading with the diagram's name and dialect, then the sections Tables, Relationships, Enums, Groups and Notes in that order, each left out when it would be empty.
+- [ ] EX-10.2 Each table has a heading with its name (with its schema when it has one, DB-09) and its comment, a Markdown table of its columns (name, type with its params, nullable, default, key as `PK`, `UK` or `FK -> <table>.<column>`, comment), then its indexes and checks as list lines; pipes and line breaks in names, comments and defaults are escaped, so a Markdown parser reads every row (a test parses the golden files and counts each table's rows).
+- [ ] EX-10.3 Each relationship is one line, such as `orders.user_id -> users.id (many to one, on delete cascade)`, with its name when it has one; each enum lists its values in order, each group its tables, and each sticky note gives its text.
+- [ ] EX-10.4 The order is stable and the layout never shows: tables by schema then name, columns in table order, relationships by their from table and column; moving tables or changing colors gives the same bytes, and the online shop fixture in each dialect gives its golden file byte for byte.
+- [ ] EX-10.5 A selection or a group exports only its tables (EX-01.2), the relationships between them, the enums their columns use and the groups holding one of them (listing only those tables); a foreign key to a table outside the scope keeps its `FK -> <table>.<column>` mark with "(not in this export)".
+
+Later: instructions for the AI, the token estimate, copying with Alt/Option+K and reading the AI's reply back (Phase 4, AI-10).
+
+## EX-11 Export dialog formats
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#15-export). The list is the design preview's (`export-formats.ts`, rendered by the export dialog in `features/canvas-ui/export-dialog/`, which both canvases use); behavior tests run the same steps on both pages.
+
+- [ ] EX-11.1 The dialog lists, with their descriptions: SQL (MySQL, MariaDB, PostgreSQL, SQL Server, SQLite), Image (WebP, PNG, JPG, SVG), Code (DBML, JSON, Laravel migrations, Laravel Blueprint, AdonisJS migrations) and Docs (Markdown for AI, Data dictionary (PDF)); a test reads the list on both pages.
+- [ ] EX-11.2 In the editor every listed format downloads its file with the name the dialog shows and its media type, and no format says "... export is not available yet"; the DBML file is CM-10's.
+- [ ] EX-11.3 A SQL format in a dialect other than the diagram's says "This diagram is <dialect>. Switch its dialect to export <format>." in place of Download; every other format exports a diagram of any dialect.
+- [ ] EX-11.4 Every listed format but the images, SVG and the PDF (which the browser renders) is written by an exporter in the core's registry (`EXPORTERS`), and the core's `hello` lists each as `export:<format>`; a test checks that every such entry in `export-formats.ts` has one.
+
+Later: Prisma, Django, Rails, TypeORM and Drizzle exports (Phase 5, more framework exports in [03-feature-scope.md](../03-feature-scope.md)).
+
 ## EX-12 Schema issue detection
 
 Phase 1.
