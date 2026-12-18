@@ -1,9 +1,18 @@
 // Line colors (RL-13): the relationship popup's expanded options choose a line's color, as one
 // undo step, and a colored line keeps its color when hovered and selected, in both themes. The
-// steps are the same on both pages; the design preview comes first (D1 of the plan), the real
-// canvas joins the same tests once it draws line colors.
+// steps are the same on both pages. The real canvas also saves the color with the diagram and
+// draws it on the plain lines layer.
 import { expect, test, type Page } from "@playwright/test";
 
+import { tableColorPalette } from "@dbtablesketch/core-protocol";
+
+import { readSavedDocumentText } from "./browser-storage";
+import {
+  generateDiagram,
+  openDiagramFile,
+  waitForCanvas,
+  withOptimizedView,
+} from "./canvas-diagrams";
 import {
   drawnLine,
   emptyCanvasPoint,
@@ -11,9 +20,13 @@ import {
   openSample,
   type Side,
 } from "./canvas-behavior-pages";
+import { readFixture } from "./design-parity-pages";
+import { saveInBrowser } from "./diagram-files";
 import { openDiagramSettings } from "./diagram-settings-steps";
 
-const lineColorSides: Side[] = ["preview"];
+const lineColorSides: Side[] = ["preview", "real"];
+
+const tealHex = tableColorPalette.find((color) => color.name === "teal")!.hex;
 
 const relationshipId = "orders.user_id->users.id";
 
@@ -202,4 +215,68 @@ test.describe("relationship line colors", () => {
       expect(await otherLabel.evaluate((label) => getComputedStyle(label).color)).not.toBe(teal);
     });
   }
+});
+
+test.describe("relationship line colors on the real canvas", () => {
+  test("RL-13.1 the line color is saved with the diagram", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await openSample(page, "real");
+    await openLineOptions(page);
+    await lineColorChoice(page).getByTitle("Teal", { exact: true }).click();
+    const teal = await tokenColor(page, "--table-teal");
+    await expect.poll(() => lineStroke(page)).toBe(teal);
+    await leaveLine(page);
+    await saveInBrowser(page);
+
+    // The saved document holds the palette's hex, as tables store theirs.
+    const { diagram } = readFixture("online-shop");
+    const savedText = await readSavedDocumentText(page, diagram.id);
+    const saved = JSON.parse(savedText!) as {
+      schema: { relationships: { id: string; color: string | null }[] };
+    };
+    const savedRelationship = saved.schema.relationships.find(
+      (relationship) => relationship.id === relationshipId,
+    );
+    expect(savedRelationship?.color).toBe(tealHex);
+
+    // Reopened, the line still has its color.
+    await page.reload();
+    await expect(linePath(page)).toBeVisible();
+    await expect.poll(() => lineStroke(page)).toBe(teal);
+  });
+
+  test("RL-13.2 a colored line keeps its color in the plain lines layer", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await withOptimizedView(page);
+    // 2000 tables, below 25%: the lines are plain lines (PF-01.5). The line from table_0002 to
+    // table_0001 is teal, the one from table_0003 a color from elsewhere, the rest have none.
+    const generated = generateDiagram(2000);
+    const document = JSON.parse(generated.text) as {
+      schema: { relationships: { color: string | null }[] };
+    };
+    document.schema.relationships[0]!.color = tealHex;
+    document.schema.relationships[1]!.color = "#ff00aa";
+    const relationshipIds = (document.schema.relationships as unknown as { id: string }[]).map(
+      (relationship) => relationship.id,
+    );
+    await page.addInitScript(
+      ({ key, savedView }) => localStorage.setItem(key, JSON.stringify(savedView)),
+      { key: `dbtablesketch.viewport.${generated.id}`, savedView: { x: 40, y: 80, zoom: 0.2 } },
+    );
+    await openDiagramFile(page, { id: generated.id, text: JSON.stringify(document) });
+    await waitForCanvas(page);
+    await expect(page.getByTestId("diagram-canvas")).toHaveAttribute("data-detail", "compact");
+
+    const plainLineStroke = (relationshipIdOfLine: string) =>
+      page
+        .locator(`[data-testid=plain-lines] path[data-plain-line="${relationshipIdOfLine}"]`)
+        .evaluate((path) => getComputedStyle(path).stroke);
+    const teal = await tokenColor(page, "--table-teal");
+    await expect.poll(() => plainLineStroke(relationshipIds[0]!)).toBe(teal);
+    expect(await plainLineStroke(relationshipIds[1]!)).toBe("rgb(255, 0, 170)");
+    const uncoloredStroke = await plainLineStroke(relationshipIds[2]!);
+    expect(uncoloredStroke).not.toBe(teal);
+    expect(uncoloredStroke).not.toBe("rgb(255, 0, 170)");
+  });
 });

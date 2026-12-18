@@ -18,6 +18,11 @@ export function tableColorName(color: string | null): TableColorName | undefined
   return color ? namesByHex.get(color.toLowerCase()) : undefined;
 }
 
+/** The hex value a diagram stores for a palette color (RL-13.1, as tables store theirs). */
+export function tableColorHex(name: TableColorName): string {
+  return tableColors.find((color) => color.name === name)!.hex;
+}
+
 /** The CSS color to draw a table's stripe with: its theme token, or the stored hex. */
 export function tableColorStyle(color: string | null): string {
   const name = tableColorName(color);

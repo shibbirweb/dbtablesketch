@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, test } from "vitest";
 
-import { tableColors } from "./table-colors.ts";
+import { tableColorHex, tableColorName, tableColors } from "./table-colors.ts";
 
 type Rgb = [number, number, number];
 
@@ -103,6 +103,13 @@ describe("table colors", () => {
           `${color.name} in ${themeName}`,
         ).toBeGreaterThanOrEqual(4.5);
       }
+    }
+  });
+
+  test("RL-13.1 a palette color's name gives the hex a diagram stores, and the hex its name back", () => {
+    for (const color of tableColors) {
+      expect(tableColorHex(color.name)).toBe(color.hex);
+      expect(tableColorName(tableColorHex(color.name))).toBe(color.name);
     }
   });
 });

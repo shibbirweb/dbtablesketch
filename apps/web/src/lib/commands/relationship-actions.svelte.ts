@@ -138,6 +138,19 @@ export class RelationshipActions {
     ]);
   }
 
+  /**
+   * The line's color (RL-13.1): a hex value, as tables store theirs, or null for the default
+   * line color. Nothing changes when the color is the same.
+   */
+  async setColor(relationship: Relationship, color: string | null): Promise<void> {
+    if ((relationship.color?.toLowerCase() ?? null) === (color?.toLowerCase() ?? null)) {
+      return;
+    }
+    await this.#apply(labels.change, [
+      { op: "relationship.update", id: relationship.id, set: { color } },
+    ]);
+  }
+
   /** Moves the foreign key to the other end (RL-03.1, one-to-one). */
   async swapEnds(relationshipId: Id): Promise<void> {
     await this.#apply(labels.swap, [{ op: "relationship.swap", id: relationshipId }]);
