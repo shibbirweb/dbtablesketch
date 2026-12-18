@@ -182,7 +182,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
     to_optional: relationship.toOptional,
     on_delete: relationship.onDelete,
     on_update: relationship.onUpdate,
-    color: null,
+    color: relationship.color ? paletteHex(relationship.color) : null,
     comment: "",
   }));
   const groups: Group[] = sample.groups.map((group) => ({

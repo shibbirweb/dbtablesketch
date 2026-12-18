@@ -2,6 +2,7 @@
   // The relationship popup (RL-03): the shared popup view (`canvas-ui/relationship-popup-view`)
   // with this sample relationship. Opens when a line is selected. The ends keep the order they
   // had when the popup opened, so picking a kind never flips the header.
+  import type { TableColorName as PaletteColorName } from "#lib/features/canvas/table-colors.ts";
   import RelationshipPopupView, {
     type PopupCardinality,
     type PopupEnd,
@@ -104,6 +105,7 @@
   {isFlowingRight}
   onDelete={relationship.onDelete ?? null}
   onUpdate={relationship.onUpdate ?? null}
+  lineColor={relationship.color ?? null}
   isExpanded={editor.isRelationshipPopupExpanded}
   {canTidyLine}
   canResetLine={Boolean(relationship.bend || relationship.route)}
@@ -126,6 +128,8 @@
       relationship.id,
       which === "on_delete" ? { onDelete: action } : { onUpdate: action },
     )}
+  onLineColorChange={(colorName) =>
+    diagram.setRelationshipColor(relationship.id, colorName as PaletteColorName | null)}
   onToggleExpanded={() => editor.toggleRelationshipPopupExpanded()}
   onSwapEnds={() => diagram.swapRelationshipEnds(relationship.id)}
   {onTidyLine}

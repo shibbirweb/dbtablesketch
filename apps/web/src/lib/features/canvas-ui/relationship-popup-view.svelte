@@ -18,7 +18,8 @@
   // The relationship popup (RL-03, RL-04.2, the design preview's popup), shared by the preview and
   // the real canvas: a small bar with the kind (1:1, 1:N, N:1, RL-02), whose Options button shows
   // the two ends with whether each is optional and the flow arrow between them, a sentence saying
-  // what the kind means, on delete and on update (RL-07), Swap ends (one-to-one), Tidy line and
+  // what the kind means, on delete and on update (RL-07), the line color (RL-13.1, when the canvas
+  // passes `onLineColorChange`), Swap ends (one-to-one), Tidy line and
   // Reset line (a shaped line) and Delete. The arrow points the way the selected line's dashes
   // flow; clicking it reverses the flow (RL-04.2). Each canvas places it, holds its data and
   // passes what each control does.
@@ -35,6 +36,8 @@
 
   import { messages } from "#lib/i18n/en.ts";
 
+  import { lineColorChoices } from "./line-colors.ts";
+
   type Props = {
     leftEnd: PopupEnd;
     rightEnd: PopupEnd;
@@ -44,6 +47,8 @@
     isFlowingRight: boolean;
     onDelete: PopupReferentialAction | null;
     onUpdate: PopupReferentialAction | null;
+    /** The line's color as a palette name, or null for Default (RL-13.1). */
+    lineColor?: string | null;
     isExpanded: boolean;
     canTidyLine?: boolean;
     canResetLine: boolean;
@@ -62,6 +67,8 @@
       which: "on_delete" | "on_update",
       action: PopupReferentialAction | null,
     ) => void;
+    /** Given, the expanded details offer the line color choice (RL-13.1). */
+    onLineColorChange?: (colorName: string | null) => void;
     onToggleExpanded: () => void;
     onSwapEnds: () => void;
     onTidyLine?: () => void;
@@ -78,6 +85,7 @@
     isFlowingRight,
     onDelete,
     onUpdate,
+    lineColor = null,
     isExpanded,
     canTidyLine = false,
     canResetLine,
@@ -92,6 +100,7 @@
     onToggleOptional,
     onReverseFlow,
     onActionChange,
+    onLineColorChange,
     onToggleExpanded,
     onSwapEnds,
     onTidyLine,
@@ -154,6 +163,42 @@
       {end.isOptional ? messages.optionalEnd : messages.requiredEnd}
     </button>
   </div>
+{/snippet}
+
+{#snippet lineColorSwatch(colorName: string | null, label: string, swatch: string | null)}
+  <label
+    class="relative flex size-5.5 cursor-pointer items-center justify-center rounded-full border border-transparent has-checked:border-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/40 has-disabled:cursor-default has-disabled:opacity-60"
+    title={label}
+  >
+    <input
+      type="radio"
+      name="relationship-line-color"
+      value={colorName ?? ""}
+      checked={lineColor === colorName}
+      class="sr-only"
+      onchange={() => onLineColorChange?.(colorName)}
+    />
+    <span class="sr-only">{label}</span>
+    {#if swatch === null}
+      <!-- Default: today's muted line color, crossed by a slash. -->
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        class="size-3.5 text-muted-foreground/70"
+        data-line-color-swatch="default"
+      >
+        <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5" />
+        <line x1="3" y1="13" x2="13" y2="3" stroke="currentColor" stroke-width="1.5" />
+      </svg>
+    {:else}
+      <span
+        aria-hidden="true"
+        class="size-3.5 rounded-full"
+        style="background: {swatch};"
+        data-line-color-swatch={colorName}
+      ></span>
+    {/if}
+  </label>
 {/snippet}
 
 <div
@@ -272,6 +317,20 @@
             </label>
           {/each}
         </div>
+
+        {#if onLineColorChange}
+          <fieldset class="space-y-0.5" disabled={!isEditable} data-line-color-choice>
+            <legend class="text-[11px] font-medium text-muted-foreground">
+              {messages.lineColor}
+            </legend>
+            <div class="flex flex-wrap gap-0.5 pt-0.5">
+              {@render lineColorSwatch(null, messages.defaultLineColor, null)}
+              {#each lineColorChoices as colorChoice (colorChoice.name)}
+                {@render lineColorSwatch(colorChoice.name, colorChoice.label, colorChoice.swatch)}
+              {/each}
+            </div>
+          </fieldset>
+        {/if}
       </div>
 
       <div class="flex items-center gap-1 border-t px-1.5 py-1">

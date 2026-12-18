@@ -594,6 +594,14 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 - [x] RL-12.5 A hand-shaped line offers Tidy line in its context menu, and in its popup when it has more than 2 corners (as in the design preview, 2026-12-04), which redraws it with the fewest corners that cross no table, near where it was, as one undo step. (#429)
 - [x] RL-12.6 Reset line (popup, context menu or double-clicking the line) puts a hand-shaped line back on its automatic route. (#429)
 
+## RL-13 Line colors
+
+Phase 1 (owner, 2026-12-18).
+
+- [ ] RL-13.1 The relationship popup's expanded options offer a Line color choice, Default and the 12 table colors, as the design preview; choosing one recolors the line at once as one undo step and is saved with the diagram as `relationship.color` (the palette's hex, as tables store theirs); Default clears it.
+- [ ] RL-13.2 A colored line draws its line, its ends (labels or crow's foot markers) and its label in its color's theme token, in light and dark themes, also when hovered or selected (it keeps the wider stroke and the moving dashes), on both canvases; a line with no color looks as before, and a color from elsewhere (an imported file) is drawn as it is.
+- [ ] RL-13.3 Image export (PNG and SVG, Online docs and Print) draws each line, its ends and its label in its color.
+
 ## Groups
 
 ## GR-01 Create a group

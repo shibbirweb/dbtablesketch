@@ -4,7 +4,8 @@
   // highlighted (CV-09), dashed and flowing when selected (RL-04, the other way when its flow is
   // reversed, RL-04.2), and its ends by the line notation (RL-10): crow's foot or bar marks with a
   // circle on an optional end, or labels (`1`, `0..*`). Each canvas passes its own hit area (the
-  // wide invisible path that takes the pointer) and anything drawn above the line.
+  // wide invisible path that takes the pointer) and anything drawn above the line. A colored line
+  // (RL-13.2) draws in its color in every state; its highlight is the wider stroke and the dashes.
   import type { Snippet } from "svelte";
   import type { SVGAttributes } from "svelte/elements";
 
@@ -30,6 +31,8 @@
     isHighlighted: boolean;
     isDimmed?: boolean;
     isFlowReversed?: boolean;
+    /** A CSS color for the line, its ends and its end labels; unset, the line is muted. */
+    color?: string;
     class?: string;
     attributes?: SVGAttributes<SVGGElement>;
     hitArea?: Snippet;
@@ -47,6 +50,7 @@
     isHighlighted,
     isDimmed = false,
     isFlowReversed = false,
+    color,
     class: extraClass = "",
     attributes = {},
     hitArea,
@@ -62,9 +66,13 @@
 <g
   {...attributes}
   data-dimmed={isDimmed ? "" : undefined}
-  class="{isHighlighted
-    ? 'text-blueprint'
-    : 'text-muted-foreground/70'} transition-opacity {isDimmed ? 'opacity-20' : ''} {extraClass}"
+  style={color ? `color: ${color};` : undefined}
+  data-line-color={color ? "" : undefined}
+  class="{color
+    ? ''
+    : isHighlighted
+      ? 'text-blueprint'
+      : 'text-muted-foreground/70'} transition-opacity {isDimmed ? 'opacity-20' : ''} {extraClass}"
 >
   {@render hitArea?.()}
   <path
@@ -121,3 +129,14 @@
   {/if}
   {@render children?.()}
 </g>
+
+<style>
+  /* The end labels (`1`, `0..*`) take the line's color on both canvases; the board's svg has no
+     fill of its own. */
+  .relationship-label {
+    fill: currentColor;
+    font:
+      600 11px ui-monospace,
+      monospace;
+  }
+</style>

@@ -4,6 +4,7 @@
 // context; the canvas, the Tables panel, the Inspector and the menus all read it.
 import { getContext, setContext } from "svelte";
 
+import type { TableColorName as PaletteColorName } from "#lib/features/canvas/table-colors.ts";
 import type { DiagramSettingsValues } from "#lib/features/canvas-ui/diagram-settings.ts";
 import { noteMinimumSize } from "#lib/features/canvas-ui/note-styles.ts";
 import { messages } from "#lib/i18n/en.ts";
@@ -1462,6 +1463,21 @@ export class PreviewDiagram {
     this.change("Relationship line reset", () => {
       relationship.bend = undefined;
       relationship.route = undefined;
+    });
+  }
+
+  /** Colors a line with a palette color, or puts back the default (null), as one undo step. */
+  setRelationshipColor(relationshipId: string, color: PaletteColorName | null) {
+    const relationship = this.relationships.find((candidate) => candidate.id === relationshipId);
+    if (!relationship || (relationship.color ?? null) === color) {
+      return;
+    }
+    this.change(color ? "Relationship line color changed" : "Relationship line color reset", () => {
+      if (color) {
+        relationship.color = color;
+      } else {
+        delete relationship.color;
+      }
     });
   }
 

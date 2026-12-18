@@ -70,7 +70,8 @@ import SQL and export SQL and images, on GitHub Pages.
   DB-14 dialect change between MySQL and PostgreSQL (owner, 2026-12-02)
 - Indexes: IX-01 to IX-05
 - Relationships: RL-01 to RL-09 (RL-07 on delete / on update), RL-10
-  notation choice, RL-12 lines shaped by hand
+  notation choice, RL-12 lines shaped by hand, RL-13 line colors (owner,
+  2026-12-18)
 - Groups and notes: GR-01 to GR-10, SN-01 to SN-05
 - Selection and history: SE-01 to SE-11
 - Panels: NV-01, NV-02, NV-03 command palette, NV-05, NV-06, NV-07, NV-09,

@@ -5,7 +5,8 @@
   // edges and the tables, in diagram units: the viewport's own transform moves them, so a pan
   // step does no work for them, and Svelte Flow mounts no table for a line it does not hold.
   // Each path is the line `RelationshipLine` draws there: the edge's route (`plainLinePath`),
-  // 1.5 px in the muted color at 70%, dimmed with its tables in focus mode (CV-21). Only the
+  // 1.5 px in the muted color at 70% or in the line's own color (RL-13.2), dimmed with its tables
+  // in focus mode (CV-21). Only the
   // lines near the view are drawn, and that set changes only when the view leaves the area the
   // drawn lines cover.
   import { ViewportPortal } from "@xyflow/svelte";
@@ -14,6 +15,7 @@
   import { useCanvasState } from "./canvas-state.svelte.ts";
   import { plainLinePath, type PlainLine } from "./flow-elements.ts";
   import type { Box } from "./relationship-route.ts";
+  import { tableColorStyle } from "./table-colors.ts";
   import type { ScreenView } from "./table-rectangles.ts";
 
   type Props = {
@@ -117,7 +119,11 @@
         stroke="currentColor"
         stroke-width="1.5"
         class="relationship-line transition-opacity {isDimmed ? 'opacity-20' : ''}"
+        style={plainLine.relationship.color
+          ? `color: ${tableColorStyle(plainLine.relationship.color)};`
+          : undefined}
         data-plain-line={plainLine.id}
+        data-line-color={plainLine.relationship.color ? "" : undefined}
         data-dimmed={isDimmed ? "" : undefined}
       />
     {/each}

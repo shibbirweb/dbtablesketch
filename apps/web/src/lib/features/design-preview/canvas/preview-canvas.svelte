@@ -314,6 +314,11 @@
     );
   }
 
+  /** A colored line's theme token (RL-13.2); a line with no color is muted. */
+  function lineColorOf(relationship: { color?: string }) {
+    return relationship.color ? `var(--table-${relationship.color})` : undefined;
+  }
+
   const groupRegions = $derived(
     diagram.groups.flatMap((group) => {
       const memberTables = displayedTables.filter((table) => table.groupId === group.id);
@@ -2105,6 +2110,7 @@
                 isDimmed={dimmedTableIds.has(line.relationship.fromTableId) ||
                   dimmedTableIds.has(line.relationship.toTableId)}
                 isFlowReversed={Boolean(line.relationship.isFlowReversed)}
+                color={lineColorOf(line.relationship)}
               >
                 {#snippet hitArea()}
                   <path
@@ -2159,6 +2165,7 @@
                 y={line.middle.y}
                 isDimmed={dimmedTableIds.has(line.relationship.fromTableId) ||
                   dimmedTableIds.has(line.relationship.toTableId)}
+                color={lineColorOf(line.relationship)}
               />
             {/each}
           {/if}

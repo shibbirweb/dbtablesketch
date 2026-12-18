@@ -126,3 +126,38 @@ describe("preview column templates", () => {
     expect(new Set(columnIds).size).toBe(columnIds.length);
   });
 });
+
+describe("preview line colors", () => {
+  test("RL-13.1 a line takes a color as one undo step, and Default clears it", () => {
+    const diagram = new PreviewDiagram(previewSampleFor("online-shop"));
+    const relationship = diagram.relationships[0];
+    if (!relationship) {
+      throw new Error("The online shop has relationships");
+    }
+    const relationshipId = relationship.id;
+    const colorOf = () =>
+      diagram.relationships.find((candidate) => candidate.id === relationshipId)?.color;
+    const stepsBefore = diagram.changeCount;
+
+    diagram.setRelationshipColor(relationshipId, "teal");
+    expect(colorOf()).toBe("teal");
+    expect(diagram.changeCount).toBe(stepsBefore + 1);
+
+    diagram.setRelationshipColor(relationshipId, "teal");
+    expect(diagram.changeCount).toBe(stepsBefore + 1);
+
+    diagram.undo();
+    expect(colorOf()).toBeUndefined();
+    diagram.redo();
+    expect(colorOf()).toBe("teal");
+
+    diagram.setRelationshipColor(relationshipId, null);
+    expect(colorOf()).toBeUndefined();
+    expect(
+      Object.hasOwn(
+        diagram.relationships.find((candidate) => candidate.id === relationshipId) ?? {},
+        "color",
+      ),
+    ).toBe(false);
+  });
+});

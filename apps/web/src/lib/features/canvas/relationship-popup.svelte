@@ -5,7 +5,7 @@
   // the kind means, on delete and on update (RL-07), Swap ends (one-to-one), Tidy line (a
   // hand-shaped line with more than 2 corners, RL-12.5), Reset line (a bent or hand-shaped line,
   // RL-09.2, RL-12.6) and Delete, and between the ends the arrow that reverses the line's flow
-  // (RL-04.2). It is the shared popup view (`canvas-ui/relationship-popup-view`) with the core's
+  // (RL-04.2), and the line color (RL-13.1). It is the shared popup view (`canvas-ui/relationship-popup-view`) with the core's
   // data. The choice to show the options is remembered. The ends keep the
   // order they had when the popup opened (the table further left first), so picking a kind
   // never flips them. Every change is one undo step through RelationshipActions. The canvas
@@ -28,7 +28,12 @@
     type Cardinality,
     type LeftEnd,
   } from "./relationship-kinds.ts";
-  import { tableColorStyle } from "./table-colors.ts";
+  import {
+    tableColorHex,
+    tableColorName,
+    tableColorStyle,
+    type TableColorName,
+  } from "./table-colors.ts";
 
   type Props = {
     session: CoreSession;
@@ -176,6 +181,7 @@
     isFlowingRight={(leftEnd === "from") !== isFlowReversed}
     onDelete={relationship.on_delete}
     onUpdate={relationship.on_update}
+    lineColor={tableColorName(relationship.color ?? null) ?? null}
     isExpanded={layout.isRelationshipPopupExpanded}
     {canTidyLine}
     {canResetLine}
@@ -192,6 +198,12 @@
       relationship && void actions.setFlowReversed(relationship.id, !isFlowReversed)}
     onActionChange={(which, action) =>
       relationship && void actions.setAction(relationship, which, action)}
+    onLineColorChange={(colorName) =>
+      relationship &&
+      void actions.setColor(
+        relationship,
+        colorName ? tableColorHex(colorName as TableColorName) : null,
+      )}
     onToggleExpanded={() => layout.toggleRelationshipPopupExpanded()}
     onSwapEnds={() => relationship && void actions.swapEnds(relationship.id)}
     {onTidyLine}

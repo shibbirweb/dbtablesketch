@@ -51,6 +51,7 @@
     type BendOffset,
     type Box,
   } from "../relationship-route.ts";
+  import { tableColorStyle } from "../table-colors.ts";
 
   let {
     id,
@@ -158,6 +159,10 @@
       ? canvas.isDimmed(data.relationship.from.table_id) ||
           canvas.isDimmed(data.relationship.to.table_id)
       : false,
+  );
+  /** A colored line's CSS color (RL-13.2): its theme token, or the stored hex from elsewhere. */
+  const lineColor = $derived(
+    data?.relationship.color ? tableColorStyle(data.relationship.color) : undefined,
   );
   const ends = $derived(
     data
@@ -443,6 +448,7 @@
     {isHighlighted}
     {isDimmed}
     isFlowReversed={data.relationship.flow_reversed}
+    color={lineColor}
     class="relationship-edge {isHighlighted ? 'is-highlighted' : ''} {data.isSelected
       ? 'is-selected'
       : ''}"
@@ -513,6 +519,7 @@
         x={route.middle.x}
         y={route.middle.y}
         {isDimmed}
+        color={lineColor}
       />
     </ViewportPortal>
   {/if}

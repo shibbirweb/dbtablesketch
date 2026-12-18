@@ -1,9 +1,10 @@
 // A relationship line in an exported image (EX-07, EX-08), routed by the canvas's own rules
 // (`canvas/relationship-route.ts`, as `canvas/flow-elements.ts` and the relationship edge feed
 // them) and drawn as `relationship-line.svelte` draws it unselected and not dimmed: the route at
-// 70% of the muted text color, with its ends by the diagram's notation (crow's foot or bar marks
-// with a circle on an optional end, or `1` and `0..*` labels). Its line label, if one is shown,
-// is drawn on its own after the tables.
+// 70% of the muted text color, or a colored line (RL-13.3) in its color's theme value at full
+// strength, with its ends by the diagram's notation (crow's foot or bar marks with a circle on an
+// optional end, or `1` and `0..*` labels). Its line label, if one is shown, is drawn on its own
+// after the tables, its text in the line's color.
 import type { Id, RelationshipRender, TableRender } from "@dbtablesketch/core-protocol";
 
 import { columnRowMiddles } from "../../canvas/canvas-geometry.ts";
@@ -23,7 +24,7 @@ import {
   relationshipEnds,
 } from "../relationship-ends.ts";
 import { tableHeaderHeight } from "../table-geometry.ts";
-import type { ImageColors } from "./image-colors.ts";
+import { imageTableColor, type ImageColors } from "./image-colors.ts";
 import { escapeXml, textWidth, formatNumber, textSvg } from "./svg-text.ts";
 import { tableImageHeight } from "./svg-tables.ts";
 
@@ -54,13 +55,35 @@ function routeEndOf(table: TableRender, columnId: Id): RouteEnd {
   return { box, rowY: box.top + rowMiddle };
 }
 
-/** A line label (RL-10.3) centred on the line's middle, as `line-label.svelte` draws it. */
-function lineLabelSvg(text: string, x: number, y: number, colors: ImageColors): string {
+/**
+ * How a line is drawn: a colored line (RL-13.3) in its color's theme value at full strength, as
+ * `tableColorStyle` gives it on the canvas; a line with no color muted at 70%.
+ */
+function lineInkOf(
+  relationship: RelationshipRender,
+  colors: ImageColors,
+): { color: string; opacity: number } {
+  return relationship.color
+    ? { color: imageTableColor(relationship.color, colors), opacity: 1 }
+    : { color: colors.lineMuted, opacity: lineOpacity };
+}
+
+/**
+ * A line label (RL-10.3) centred on the line's middle, as `line-label.svelte` draws it: muted
+ * text, or the colored line's color (RL-13.3); the box keeps the card and border colors.
+ */
+function lineLabelSvg(
+  text: string,
+  x: number,
+  y: number,
+  colors: ImageColors,
+  textColor: string,
+): string {
   const width = textWidth(text, lineLabelFontSize, "mono") + 10;
   return [
     `<rect x="${formatNumber(x - width / 2)}" y="${formatNumber(y - lineLabelHeight / 2)}" width="${formatNumber(width)}" height="${lineLabelHeight}" rx="4" fill="${colors.card}" stroke="${colors.border}"/>`,
     textSvg(text, x, y, {
-      fill: colors.mutedForeground,
+      fill: textColor,
       size: lineLabelFontSize,
       anchor: "middle",
     }),
@@ -100,7 +123,10 @@ export function relationshipLabelSvg(
   if (!route) {
     return "";
   }
-  return `<g data-relationship-label="${escapeXml(relationship.id)}">${lineLabelSvg(labelText, route.middle.x, route.middle.y, colors)}</g>`;
+  const labelColor = relationship.color
+    ? imageTableColor(relationship.color, colors)
+    : colors.mutedForeground;
+  return `<g data-relationship-label="${escapeXml(relationship.id)}">${lineLabelSvg(labelText, route.middle.x, route.middle.y, colors, labelColor)}</g>`;
 }
 
 export function relationshipSvg(
@@ -122,13 +148,14 @@ export function relationshipSvg(
     { end: route.fromEnd, multiplicity: ends.from },
     { end: route.toEnd, multiplicity: ends.to },
   ];
-  const stroke = `stroke="${colors.lineMuted}" stroke-opacity="${lineOpacity}" stroke-width="${lineWidth}"`;
+  const ink = lineInkOf(relationship, colors);
+  const stroke = `stroke="${ink.color}" stroke-opacity="${ink.opacity}" stroke-width="${lineWidth}"`;
   const parts = [`<path d="${route.path}" fill="none" ${stroke}/>`];
   if (notation === "labels") {
     for (const { end, multiplicity } of lineEnds) {
       const position = labelPosition(end);
       parts.push(
-        `<text class="mono" x="${formatNumber(position.x)}" y="${formatNumber(position.y)}" text-anchor="${position.anchor}" font-size="${endLabelFontSize}" font-weight="600" fill="${colors.lineMuted}" fill-opacity="${lineOpacity}">${endLabel(multiplicity)}</text>`,
+        `<text class="mono" x="${formatNumber(position.x)}" y="${formatNumber(position.y)}" text-anchor="${position.anchor}" font-size="${endLabelFontSize}" font-weight="600" fill="${ink.color}" fill-opacity="${ink.opacity}">${endLabel(multiplicity)}</text>`,
       );
     }
   } else {
