@@ -298,19 +298,20 @@ palette.
 
 ## 13. No-account playground (static mode)
 
-- PG-01 Full editor without sign-up; saves to browser localStorage after
-  every change
+- PG-01 Full editor without sign-up; saves to browser storage after
+  every change (server mode at `/draw`, D22)
 - PG-02 Optional table cap per diagram (instance setting, off by default)
 - PG-03 "Save this diagram" moves it into an account (sign up, or pick a team)
 - PG-04 Open from URL: `#ddl=<url-encoded SQL>` (parsed in the browser by
   the core, in both modes; a URL hash never reaches a server),
-  `#patch=<url-encoded JSON>` (rendered client side, supports groups and
-  notes), `#dbml=`, and `#gh=` (a GitHub repo or file), with `?driver=`
-- PG-05 Shared playground links expire after 30 days unopened; opening
-  extends to a year
+  `#patch=<url-encoded JSON>` (the core's `apply` operations, so groups and
+  notes too, D22), `#dbml=`, and `#gh=` (a GitHub repo or file), with `?driver=`
+- PG-05 Snapshot links expire after 30 days unopened; opening extends to
+  a year (instance setting, off by default)
 - PG-06 Supports paste, upload and GitHub imports without login
-- PG-07 Without an account, share gives a snapshot link (frozen copy); with
-  an account, a live link
+- PG-07 Without an account, share gives a snapshot link (frozen copy: a
+  `#snapshot=` link in static mode, `/snapshot/<id>` stored on a server);
+  with an account, a live link (SH-02)
 
 Self-host note: keep the playground as a "local only" mode; caps are optional
 instance settings.

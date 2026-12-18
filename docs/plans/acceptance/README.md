@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 213 features, 542 / 730 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 220 features, 542 / 761 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before they start.
 
@@ -237,6 +237,13 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [DM-09](02-diagrams-and-storage.md#dm-09-visibility-badge) | Visibility badge | Phase 2 | 4 | Not started |
 | [DM-10](02-diagrams-and-storage.md#dm-10-favorite-diagrams) | Favorite diagrams | Phase 1b | 4 | In progress |
 | [DM-11](02-diagrams-and-storage.md#dm-11-diagram-cards) | Diagram cards | Phase 1b | 6 | In progress |
+| [PG-01](02-diagrams-and-storage.md#pg-01-server-playground-without-an-account) | Server playground without an account | Phase 2 | 5 | Not started |
+| [PG-02](02-diagrams-and-storage.md#pg-02-optional-table-cap-in-the-playground) | Optional table cap in the playground | Phase 2 | 4 | Not started |
+| [PG-03](02-diagrams-and-storage.md#pg-03-save-a-playground-diagram-to-an-account) | Save a playground diagram to an account | Phase 2 | 4 | Not started |
+| [PG-04](02-diagrams-and-storage.md#pg-04-open-a-diagram-from-a-link) | Open a diagram from a link | Phase 2 | 6 | Not started |
+| [PG-05](02-diagrams-and-storage.md#pg-05-optional-expiry-for-snapshot-links) | Optional expiry for snapshot links | Phase 2 | 4 | Not started |
+| [PG-06](02-diagrams-and-storage.md#pg-06-imports-without-an-account) | Imports without an account | Phase 2 | 2 | Not started |
+| [PG-07](02-diagrams-and-storage.md#pg-07-snapshot-links-without-an-account) | Snapshot links without an account | Phase 2 | 6 | Not started |
 | [PG-08](02-diagrams-and-storage.md#pg-08-save-to-browser-storage) | Save to browser storage | Phase 1 | 9 | In progress |
 | [PG-09](02-diagrams-and-storage.md#pg-09-open-upload-and-save-to-file) | Open, upload and save to file | Phase 1 | 10 | In progress |
 | [PG-10](02-diagrams-and-storage.md#pg-10-static-mode-on-github-pages) | Static mode on GitHub Pages | Phase 1 | 3 | In progress |

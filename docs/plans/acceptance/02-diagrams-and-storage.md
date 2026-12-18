@@ -109,6 +109,76 @@ Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.
 
 Later: the Public or Private badge (Phase 2, DM-09 and SH-01). Later: a read-only state when access lapses (Phase 3, TM-03).
 
+## PG-01 Server playground without an account
+
+Phase 2, server mode; static mode is the playground already (PG-08 to PG-11, PG-17, Phase 1). Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode), decision: [D22](../04-decisions.md#d22-playground-and-snapshot-links), routes: [11-ui-architecture.md](../11-ui-architecture.md#routes). The playground is the static build's diagram list and editor served by the server under `/draw`: diagrams live in this browser's storage and are never sent to the server unless the user shares a snapshot (PG-07) or saves to an account (PG-03).
+
+- [ ] PG-01.1 Signed out on the server build, `/draw` opens without a redirect (a new exception to SV-04.14, as `/login`) and shows the browser diagram list of static mode's `/` (PG-08.2) with New, Open and drop a file; `/draw/d/<id>` opens the editor on that browser diagram, and a signed-in user opens both too (Playwright on the server build).
+- [ ] PG-01.2 The editor on `/draw/d/<id>` is the full editor: Playwright runs the static build's steps on it signed out (add a table and a column, draw a relationship, undo, import SQL, export SQL, Save) and gets the same results as on the static build.
+- [ ] PG-01.3 Saving on `/draw` works as in static mode: the first-visit question (PG-11.4), Save and Save as to This device, Browser or Download (PG-11.1), autosave (PG-17) and the recovery draft written after every change (PG-08.3); a test edits, closes the page without saving, reopens `/draw` and is offered the change back.
+- [ ] PG-01.4 The playground sends no diagram to the server: Playwright records every request while it creates, edits, saves and reloads a diagram on `/draw` and finds only the app's static files and `GET /api/playground` (PG-01.5), never `/api/diagrams`, and the signed-in user's server diagrams are not in the `/draw` list.
+- [ ] PG-01.5 The instance setting `playground_open` (on by default, SV-05's page and request) closes the playground when turned off: `/draw` then redirects as every other page (SV-04.14, or to `/` when signed in), `POST /api/snapshots` answers 403 with the code `playground_closed`, and `/login` hides its "Try without an account" link to `/draw`, which it shows while open. `GET /api/playground` needs no session and answers `open` and `table_cap` (PG-02.1) only, so SV-05.7's answer stays as it is (a Rust test for each, Playwright for the link).
+
+## PG-02 Optional table cap in the playground
+
+Phase 2, server mode `/draw` only; a static build and signed-in server diagrams have no cap. Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode), decision: [D22](../04-decisions.md#d22-playground-and-snapshot-links). An optional instance setting, off by default (AGENTS.md: optional limits are admin settings).
+
+- [ ] PG-02.1 The instance setting `playground_table_cap` is null (no cap) on a new instance and takes a whole number from 1 to 10000; any other value answers SV-05.3's 422 with the field error, and `GET /api/playground` answers the saved value (a Rust test).
+- [ ] PG-02.2 With a cap of 3, a playground diagram with 3 tables refuses a fourth from the toolbar, the `T` shortcut, paste, duplicate and import, as one refused step that changes nothing, and says "This instance allows 3 tables per diagram in the playground. Save it to an account to add more." with Save to account (PG-03.1) (Playwright on the server build with the setting on).
+- [ ] PG-02.3 With the cap on, opening a file, a `#ddl=` link (PG-04) or a snapshot copy (PG-07.5) that holds more tables than the cap opens nothing and shows the same message, and `POST /api/snapshots` with more tables than the cap answers 422 with the code `table_cap`, read from the document by the Rust core (a Rust test and Playwright).
+- [ ] PG-02.4 With the setting off, a playground diagram of 500 tables (the large fixture) adds, imports and opens without a message, and a diagram moved to an account (PG-03) is never capped (Playwright on the server build).
+
+## PG-03 Save a playground diagram to an account
+
+Phase 2, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode), decision: [D22](../04-decisions.md#d22-playground-and-snapshot-links), server storage: [SV-06](07-platform.md#sv-06-server-storage-with-autosave). The design preview gets the button and its sign-in step first for the owner's look.
+
+- [ ] PG-03.1 The editor on `/draw/d/<id>` shows Save to account in the top bar and in the File menu; signed out it opens `/login` with `next` set to `/draw/d/<id>?move=1` (SV-04.1, with the link to `/sign-up` while sign-up is open, SV-05.6), and after signing in or signing up the playground opens again and moves the diagram at once (Playwright on the server build, signing in and signing up).
+- [ ] PG-03.2 Moving sends the browser diagram to `POST /api/diagrams` (SV-06.1) under its own id, or under a new id when that answers 409 `diagram_exists`, then removes it from browser storage and opens `/d/<id>` with "Saved to your account"; the server copy is byte for byte the browser document apart from the id (a test compares them).
+- [ ] PG-03.3 A failed move (network error, 5xx, 413 `diagram_too_large`) keeps the browser diagram and its unsaved changes, stays on `/draw/d/<id>` and shows the reason (Playwright with the request failing).
+- [ ] PG-03.4 Unsaved changes are moved too: the document sent is the editor's current one, not the last browser save; a diagram linked to a file (PG-09.5) is moved with its file left on disk and the link dropped (Playwright).
+
+Later: choosing a team to save into (Phase 3, DM-06 and TM-01).
+
+## PG-04 Open a diagram from a link
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode), decision: [D22](../04-decisions.md#d22-playground-and-snapshot-links), routes: [11-ui-architecture.md](../11-ui-architecture.md#routes). The link's data is in the URL hash, which a browser never sends to a server, and is read in the browser by the core. Links work on the static app's address (`/app/#ddl=...` on GitHub Pages) and on a server's `/` and `/draw`.
+
+- [ ] PG-04.1 `#ddl=<url-encoded SQL>` opens a new diagram with the SQL imported and laid out (CV-05.2) in the dialect `?driver=` names (`mysql`, `mariadb`, `pgsql`, `sqlsrv`, `sqlite`, DB-05.1), or the detected one without it (IM-02.1); the import log (IM-04.1) shows its warnings and skipped statements, and an unknown `driver` value falls back to detection with a notice.
+- [ ] PG-04.2 `#dbml=<url-encoded DBML>` opens a new diagram read by DBML import (IM-09), and `#gh=<url-encoded GitHub address>` one read through the GitHub source (IM-16) with its messages (IM-16.5); `?driver=` sets the dialect for both.
+- [ ] PG-04.3 `#patch=<url-encoded JSON>` holds `{ "ops": [...] }`, a list of the core's `apply` operations (Editing, [09-core-interface.md](../09-core-interface.md)) with ids the link chooses, and opens a new diagram with them applied as one step; the core gives every object a new id and keeps the references between operations, and a table without a position is laid out (CV-05.2). One fixture adds tables, columns, a relationship, a group and a sticky note, and a link with a failing operation names its index (`details.op_index`) and opens nothing.
+- [ ] PG-04.4 A link opens a new diagram and never changes one that exists: in static mode and on `/draw` a browser diagram not saved yet (PG-11.4, PG-17.4), and on a server's `/` signed in a draft that is created on the server only by its first Save (SV-06.1); signed out on a server's `/`, the link opens on `/draw` instead (Playwright on both builds).
+- [ ] PG-04.5 After a link opens, the hash is removed from the address bar, so a reload opens no second diagram; text that cannot be read shows its error with line and column, a link with no known key or with two shows "This link could not be opened.", and neither creates a diagram.
+- [ ] PG-04.6 The link's data never reaches the server: Playwright opens a `#ddl=` link holding a marker string on the server build and finds the marker in no request's address or body; text larger than the import limit (IM-06.2) is refused with its message.
+
+Later: the published patch contract, `/schema-patch-contract.json`, and AI prompts that write these links (Phase 4, AL-01 and AL-03).
+
+## PG-05 Optional expiry for snapshot links
+
+Phase 2, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode), decision: [D22](../04-decisions.md#d22-playground-and-snapshot-links). An optional instance setting, off by default; static mode's links hold the diagram and cannot expire. Tests run the server with a clock the test controls.
+
+- [ ] PG-05.1 The instance setting `snapshot_expiry` is off on a new instance; while it is off, a snapshot opens after any time (a Rust test moves the clock on two years).
+- [ ] PG-05.2 While it is on, a snapshot never opened expires 30 days after it was made, and each opening (`GET /api/snapshots/{snapshot_id}`) moves its expiry to a year after that opening: a Rust test opens one at day 29 and finds it open at day 393 and expired at day 395.
+- [ ] PG-05.3 An expired snapshot answers 410 with the code `snapshot_expired`, its document is deleted (a test finds no document left for the id), and `/snapshot/<id>` says "This snapshot link has expired." (Playwright with the clock moved).
+- [ ] PG-05.4 Every snapshot stores its expiry from the day it is made whether the setting is on or not, so turning the setting on expires only snapshots past their date by these rules (a Rust test turns it on after 40 days).
+
+## PG-06 Imports without an account
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode). Paste and upload are Phase 1 (IM-01); GitHub is IM-16.
+
+- [ ] PG-06.1 Signed out on `/draw`, the import dialog's paste, upload and GitHub sources each import into a playground diagram (one fixture each, GitHub answered by fixtures), and no request goes to `/api/` other than `GET /api/playground` (Playwright on the server build).
+- [ ] PG-06.2 On the static build the same three sources import into a browser diagram with the network blocked except for the GitHub fixtures, and the quick tools pages (IM-12) open and create a diagram signed out on both builds (Playwright on both builds).
+
+## PG-07 Snapshot links without an account
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode), decision: [D22](../04-decisions.md#d22-playground-and-snapshot-links). A snapshot link shares a frozen copy: later edits never change it. With an account, the live link is SH-02.3's `/s/<share id>`. The design preview gets the snapshot dialog and the snapshot view first for the owner's look.
+
+- [ ] PG-07.1 In static mode Share in the top bar opens Snapshot link (SH-01.9), which copies `<app url>/#snapshot=<data>`, the `.dbts.json` compressed with `deflate-raw` and written in base64url; opening it in a new page opens a new browser diagram not saved yet whose document equals the shared one apart from its id (a Vitest round trip and Playwright reading the clipboard).
+- [ ] PG-07.2 A link longer than 64000 characters is not offered: the dialog says "This diagram is too large for a link." and offers Save as > Download (PG-11.1) to send the file instead (a test with the large fixture).
+- [ ] PG-07.3 On `/draw`, signed in or not, Share offers Create snapshot link, which sends the document to `POST /api/snapshots` without a session; it answers 201 with a `snapshot_id` of 22 URL-safe characters from 16 random bytes, and the dialog shows and copies `<app url>/snapshot/<snapshot id>`. A body that is not a D7 document answers 422 `invalid_document` (read by the Rust core, as SV-06.7), a larger one SV-05.8's 413, and more than 30 snapshots in an hour from one client address (SV-04.12) answer 429 with `Retry-After` (a Rust test with a fake clock).
+- [ ] PG-07.4 A snapshot never changes: `/api/snapshots/` answers 405 to `PUT`, `PATCH` and `DELETE`, an edit after creating the link leaves `GET /api/snapshots/{snapshot_id}` answering the bytes that were sent, and Create snapshot link again gives a new id (a Rust test and Playwright).
+- [ ] PG-07.5 `/snapshot/<snapshot id>` opens signed out as SH-01.5's read-only view with the date it was taken and Open a copy, which opens the copy on `/draw` as a browser diagram (signed out) or as a draft in the editor (signed in, PG-04.4); an unknown or malformed id answers 404 `not_found`, and the page and `GET /api/snapshots/` send `X-Robots-Tag: noindex` and SH-03.3's framing headers for pages that are not embeds (Playwright and a Rust test).
+- [ ] PG-07.6 In the editor on `/d/<id>` Share is SH-02's menu and has no snapshot link; a static build sends no request to `/api/snapshots` (Playwright on both builds).
+
 ## PG-08 Save to browser storage
 
 Phase 1.

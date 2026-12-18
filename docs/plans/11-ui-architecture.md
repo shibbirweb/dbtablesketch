@@ -80,7 +80,10 @@ website's 404 page. So:
 | `/d/[id]/docs`, `/d/[id]/docs/[table]`, `/d/[id]/docs/[schema]/[table]` | the read-only docs view (DC-01 to DC-07, Phase 2): from the editor in the same tab and core session, showing unsaved changes; opened on its own it reads the diagram in browser storage and takes no tab lock; a column link ends in `#column-<name>` (DC-04, CO-16) | the same; opened on its own it reads the saved document; answers as the editor does, public or private; a public diagram's docs are `/s/<share id>/docs` (DC-06, D21); the embed form is `/embed/<share id>/docs` (SH-03) |
 | `/s/[shareId]`, `/s/[shareId]/docs/...` | none | the shared view of a public diagram: read-only canvas and docs, signed out, checked for saves every 30 seconds (SH-01.5, SH-03.6, DC-06.1, Phase 2) |
 | `/embed/[shareId]`, `/embed/[shareId]/docs/...` | none | the embed: the read-only canvas or docs without the app's chrome, the only pages another site may frame (SH-03, DC-06.3, Phase 2) |
-| `/#ddl=`, `#dbml=`, `#patch=`, `#gh=` | opens a new local diagram from the link (PG-04, Phase 2) | same, as a draft until saved |
+| `/draw`, `/draw/d/[id]` | none: the whole app is the playground | the playground without signing in: the static build's diagram list and editor on browser storage, Save to account (PG-01 to PG-03, D22, Phase 2) |
+| `/#ddl=`, `#dbml=`, `#patch=`, `#gh=` (with `?driver=`) | opens a new local diagram from the link, not saved yet (PG-04, Phase 2) | signed in, a draft until saved; signed out, it opens on `/draw`; `/draw#...` opens in the playground |
+| `/#snapshot=` | opens a new local diagram from a snapshot link (PG-07, Phase 2) | none |
+| `/snapshot/[snapshotId]` | none | a playground snapshot: read-only view of a frozen copy with Open a copy, signed out (PG-07, PG-05, Phase 2) |
 | `/tools`, `/tools/sql-to-diagram`, `/tools/dbml-to-diagram`, `/tools/sql-formatter` | the tools list and the quick tools pages, read and formatted in the browser by the core; Create diagram makes a local diagram (IM-12, TL-01, Phase 2) | same, without signing in; Create diagram makes a draft until saved |
 | `/login`, `/sign-up`, `/setup` | none | sign in; sign up while the instance allows it; first-run admin setup (SV-03, SV-04, AC-01; Phase 1b) |
 | `/settings/...` | app settings (theme, memory panel) | plus account, team and instance settings |
@@ -778,6 +781,7 @@ routes/
 ├── d/[id]/+page.svelte         editor
 ├── d/[id]/docs/                docs view: overview, table pages (Phase 2)
 ├── s/[shareId]/, embed/[shareId]/  shared view and embed of a public diagram (Phase 2)
+├── draw/, snapshot/[snapshotId]/   server playground and snapshot view (Phase 2)
 ├── login/, setup/              server mode
 ├── tools/                      tools list, SQL and DBML to diagram, SQL formatter (Phase 2)
 └── settings/
@@ -799,6 +803,7 @@ lib/
 │   ├── diagrams/               list, dashboard, settings dialog, new diagram
 │   ├── docs/                   docs view, its search and the data dictionary PDF writer (Phase 2)
 │   ├── sharing/                Share menu, Manage access, Embed, Copy as Markdown, shared view (Phase 2)
+│   ├── playground/             snapshot links, links that open a diagram, Save to account (Phase 2)
 │   ├── history/                versions panel (Phase 2)
 │   ├── code-mode/              CodeMirror editor (Phase 2)
 │   ├── command-palette/        (Phase 2)

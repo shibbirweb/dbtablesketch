@@ -735,3 +735,56 @@ mode shares a snapshot link (PG-07). Criteria: SH-01 to SH-04 in
   is saved and uploads it; the server serves it at
   `/api/shared/<share id>/image.png`. PNG, not SVG, because an uploaded
   SVG opened from our origin could run script
+
+## D22. Playground and snapshot links
+
+Decided 2026-12-19 (phase-2-criteria part 6). Criteria: PG-01 to PG-07 in
+`acceptance/02-diagrams-and-storage.md`. Static mode is the playground
+already (Phase 1); Phase 2 adds it to server mode and adds links.
+
+- Server mode serves the static build's diagram list and editor at
+  `/draw` and `/draw/d/<id>` without signing in (a new exception to
+  SV-04.14). Its diagrams live in browser storage and save as static mode
+  saves (PG-11, PG-17); nothing goes to the server unless the user shares
+  a snapshot or saves to an account
+- Instance settings, each with its limit off by default: `playground_open`
+  (on), `playground_table_cap` (none) and `snapshot_expiry` (off). The
+  signed-out pages read `GET /api/playground` (`open`, `table_cap`), a new
+  endpoint, so `GET /api/instance/public` keeps SV-05.7's answer
+- The table cap is checked in the browser on every action that adds
+  tables and on the server when a snapshot is made (`422 table_cap`); the
+  playground never saves to the server, so the browser check is the one
+  that matters there
+- Save to account (PG-03) sends the browser diagram to `POST
+  /api/diagrams` under its own id (a new id on 409), then removes it from
+  browser storage. Choosing a team waits for teams (Phase 3, DM-06)
+- Links (PG-04): `#ddl=`, `#dbml=`, `#gh=` and `#patch=`, with `?driver=`,
+  read in the browser; the hash is removed once read, so a reload opens no
+  second diagram. A link always opens a new diagram: a browser diagram not
+  saved yet in static mode and on `/draw`, a draft on a server's `/` for a
+  signed-in user (created on the server by its first Save), and on `/draw`
+  for a signed-out one
+- `#patch=` holds `{ "ops": [...] }`, the core's own `apply` operations
+  (`09-core-interface.md`), with ids chosen by the link; the core replaces
+  them with new ids and keeps the references, and tables without a
+  position are laid out. No second patch language: the published contract
+  (AL-03, Phase 4) describes this one
+- Snapshot links (PG-07) share a frozen copy. Static mode:
+  `#snapshot=<data>`, the `.dbts.json` compressed with `deflate-raw`
+  (the browser's `CompressionStream`) in base64url, up to 64000
+  characters; a larger diagram is sent as a file (Save as > Download).
+  The limit keeps links inside what browsers and chat apps take (verify
+  each browser's limit when building). Server mode: `POST /api/snapshots`
+  without a session stores the document under a snapshot id (16 random
+  bytes, 22 URL-safe characters, as D21's share id) and the link is
+  `/snapshot/<snapshot id>`, a read-only view with Open a copy. A snapshot
+  never changes; `noindex` and not frameable, as D21's shared pages
+- Anonymous snapshots are guarded by the core reading the document
+  (`422 invalid_document`), SV-05.8's body limit and 30 snapshots an hour
+  per client address (`429`, SV-04.12's address). With `snapshot_expiry`
+  on, a snapshot never opened expires after 30 days and each opening moves
+  its expiry to a year later; an expired one answers 410 and its document
+  is deleted. Expiry dates are stored from the start, so turning the
+  setting on applies to old snapshots too
+- With an account, the live link is SH-02.3's `/s/<share id>`; the editor
+  on `/d/<id>` has no snapshot link

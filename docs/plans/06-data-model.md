@@ -353,6 +353,9 @@ Stored next to the document, not inside it (server mode):
   diagram is made public again or given a new link) and its share image: a
   PNG of the saved diagram, written by the browser, for README and pull
   request links (SH-01, SH-04, D21 in `04-decisions.md`)
+- Playground snapshots (PG-07, D22 in `04-decisions.md`): a frozen copy of a
+  document under a snapshot id (16 random bytes), with when it was made, last
+  opened and its expiry; no owner, never changed after it is stored
 - The list fields the dashboard reads without loading the document (name,
   description, dialect, table count), taken from it at every save, and its
   thumbnail: a small WebP of a saved revision, rendered by the browser
