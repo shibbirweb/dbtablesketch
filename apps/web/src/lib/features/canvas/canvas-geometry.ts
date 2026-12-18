@@ -18,8 +18,12 @@ export const snapStep = 12;
 export const fullDetailZoom = 0.5;
 export const keysDetailZoom = 0.25;
 
-export function detailForZoom(zoom: number): Detail {
-  if (zoom >= fullDetailZoom) {
+/**
+ * The level of detail drawn at this zoom. Only Optimized view uses the levels (CV-25.3); with it
+ * off every table keeps every row at every zoom (CV-25.2).
+ */
+export function detailForZoom(zoom: number, isOptimizedViewOn: boolean): Detail {
+  if (!isOptimizedViewOn || zoom >= fullDetailZoom) {
     return "full";
   }
   return zoom >= keysDetailZoom ? "keys" : "compact";
@@ -33,8 +37,17 @@ export function detailForZoom(zoom: number): Detail {
 export const rectanglesDrawingBelowZoom = 0.15;
 export const rectanglesDrawingFromTablesInView = 500;
 
-export function isRectanglesDrawing(zoom: number, tablesInView: number): boolean {
-  return zoom < rectanglesDrawingBelowZoom && tablesInView >= rectanglesDrawingFromTablesInView;
+/** Whether the tables are drawn as rectangles; only with Optimized view on (CV-25.2, CV-25.3). */
+export function isRectanglesDrawing(
+  zoom: number,
+  tablesInView: number,
+  isOptimizedViewOn: boolean,
+): boolean {
+  return (
+    isOptimizedViewOn &&
+    zoom < rectanglesDrawingBelowZoom &&
+    tablesInView >= rectanglesDrawingFromTablesInView
+  );
 }
 
 /**

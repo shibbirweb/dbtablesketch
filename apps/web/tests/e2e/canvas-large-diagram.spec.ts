@@ -1,11 +1,17 @@
 // Large diagrams on the real canvas (PF-01.1 to PF-01.3): only the tables meeting the view and
 // its margin are in the page, before and after a pan, while the light index puts every table on
-// the minimap; the three levels of detail switch at 50% and 25% with the preview's card forms
-// (full card, Keys only, Table names only); the command palette keeps at most 30 results with
-// 5,000 tables.
+// the minimap; with Optimized view on (CV-25.3) the three levels of detail switch at 50% and 25%
+// with the preview's card forms (full card, Keys only, Table names only); the command palette
+// keeps at most 30 results with 5,000 tables.
 import { expect, test, type Page } from "@playwright/test";
 
-import { canvasViewport, generateDiagram, openDiagramFile, waitForCanvas } from "./canvas-diagrams";
+import {
+  canvasViewport,
+  generateDiagram,
+  openDiagramFile,
+  waitForCanvas,
+  withOptimizedView,
+} from "./canvas-diagrams";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -72,10 +78,11 @@ test("PF-01.1 with 2,000 tables only the tables meeting the view and its margin 
   await expect(page.locator("[data-minimap-table]")).toHaveCount(2000);
 });
 
-test("PF-01.2 the canvas draws full cards from 50%, key columns only from 25% and table names only below", async ({
+test("PF-01.2 with Optimized view on the canvas draws full cards from 50%, key columns only from 25% and table names only below", async ({
   page,
 }) => {
   test.setTimeout(120_000);
+  await withOptimizedView(page);
   // 200 tables, all of them in view at 10%, so no rectangles drawing (PF-01.6).
   const diagram = generateDiagram(200);
   await startAtView(page, diagram.id, { x: 40, y: 80, zoom: 1 });

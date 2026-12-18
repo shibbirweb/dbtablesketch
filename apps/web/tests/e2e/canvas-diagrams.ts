@@ -252,6 +252,17 @@ export function generateDiagram(
   return { id, text: JSON.stringify(diagram) };
 }
 
+/**
+ * Switches Optimized view on (CV-25) before the page's scripts run, as Preferences stores it, for
+ * the tests written for the levels of detail (PF-01.2) and the rectangles (PF-01.6), which only
+ * Optimized view draws.
+ */
+export async function withOptimizedView(page: Page): Promise<void> {
+  await page.addInitScript((key) => {
+    localStorage.setItem(key, JSON.stringify({ isOptimizedViewOn: true }));
+  }, "dbtablesketch.view-preferences");
+}
+
 /** Opens a diagram file from the start page's Open file button. */
 export async function openDiagramFile(page: Page, diagram: GeneratedDiagram, name = "diagram") {
   await withoutFileSystemAccess(page);

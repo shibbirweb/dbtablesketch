@@ -5,7 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
-import { generateDiagram } from "./canvas-diagrams";
+import { generateDiagram, withOptimizedView } from "./canvas-diagrams";
 import { withoutFileSystemAccess } from "./diagram-files";
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -168,19 +168,27 @@ test("CV-03.3 a selected line stays drawn zoomed in on its middle, neither table
   expect(await isAnyTableInView(page)).toBe(false);
 });
 
+// Below 50% Optimized view draws the keys and name-only levels (CV-25.3), so those zooms run
+// with it off (every row) and on (the levels).
 for (const zoom of [1, 0.35, 0.15]) {
-  test(`CV-03.3 a line that is not selected stays drawn at ${Math.round(zoom * 100)}% with neither table in view, and after panning along it`, async ({
-    page,
-  }) => {
-    await openLookingAt(page, farApartTables(), lineMiddle, zoom);
-    await expect.poll(() => isLineCrossingTheView(page)).toBe(true);
-    expect(await isAnyTableInView(page)).toBe(false);
-    await expect(selectedDirection(page)).toHaveCount(0);
+  for (const isOptimizedViewOn of zoom < 0.5 ? [false, true] : [false]) {
+    const viewName = isOptimizedViewOn ? " with Optimized view on" : "";
+    test(`CV-03.3 a line that is not selected stays drawn at ${Math.round(zoom * 100)}%${viewName} with neither table in view, and after panning along it`, async ({
+      page,
+    }) => {
+      if (isOptimizedViewOn) {
+        await withOptimizedView(page);
+      }
+      await openLookingAt(page, farApartTables(), lineMiddle, zoom);
+      await expect.poll(() => isLineCrossingTheView(page)).toBe(true);
+      expect(await isAnyTableInView(page)).toBe(false);
+      await expect(selectedDirection(page)).toHaveCount(0);
 
-    await panAlongTheLine(page);
-    await expect.poll(() => isLineCrossingTheView(page)).toBe(true);
-    expect(await isAnyTableInView(page)).toBe(false);
-  });
+      await panAlongTheLine(page);
+      await expect.poll(() => isLineCrossingTheView(page)).toBe(true);
+      expect(await isAnyTableInView(page)).toBe(false);
+    });
+  }
 }
 
 test("CV-03.3 a line shaped by hand stays drawn where it runs far from both its tables", async ({

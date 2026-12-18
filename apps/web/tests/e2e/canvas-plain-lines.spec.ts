@@ -1,9 +1,16 @@
 // The plain lines layer (PF-01.4, PF-01.5): below 25% with 500 or more lines built, the lines
 // without ends that are not highlighted are paths on one layer, not Svelte Flow edges; a
-// selected table's lines are edges again, drawn highlighted, and go back when it is let go.
+// selected table's lines are edges again, drawn highlighted, and go back when it is let go. Only
+// Optimized view has the name-only level (CV-25.3), so these tests switch it on.
 import { expect, test, type Page } from "@playwright/test";
 
-import { generateDiagram, openDiagramFile, tableNode, waitForCanvas } from "./canvas-diagrams";
+import {
+  generateDiagram,
+  openDiagramFile,
+  tableNode,
+  waitForCanvas,
+  withOptimizedView,
+} from "./canvas-diagrams";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -20,6 +27,7 @@ async function startAtView(
 }
 
 async function openAtNameOnlyLevel(page: Page) {
+  await withOptimizedView(page);
   const diagram = generateDiagram(2000);
   await startAtView(page, diagram.id, { x: 40, y: 80, zoom: 0.2 });
   await openDiagramFile(page, diagram);

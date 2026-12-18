@@ -1,11 +1,17 @@
 // PF-01.6: zoomed out below 15% with 500 or more tables in view, the canvas draws the tables as
 // rectangles on one canvas (no table nodes); zooming in brings the nodes back; a click on a
 // rectangle selects its table and a double-click zooms to it (D3); the design preview's samples
-// never switch.
+// never switch. Only Optimized view draws rectangles (CV-25.3), so every test here switches it on.
 import { expect, test, type Page } from "@playwright/test";
 
 import { openSample, sides } from "./canvas-behavior-pages";
-import { canvasViewport, generateDiagram, openDiagramFile, tableNode } from "./canvas-diagrams";
+import {
+  canvasViewport,
+  generateDiagram,
+  openDiagramFile,
+  tableNode,
+  withOptimizedView,
+} from "./canvas-diagrams";
 
 const sampleIds = ["online-shop", "blog"] as const;
 const rectangles = (page: Page) => page.getByTestId("table-rectangles");
@@ -14,6 +20,10 @@ const tableNodes = (page: Page) => page.locator("[data-table-node]");
 
 // A large view, so that 500 or more tables meet it at 10% (about 36 by 22 px for each table).
 test.use({ viewport: { width: 1600, height: 1000 } });
+
+test.beforeEach(async ({ page }) => {
+  await withOptimizedView(page);
+});
 
 /** Saves the view the diagram opens at. */
 async function saveView(

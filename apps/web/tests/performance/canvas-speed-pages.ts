@@ -6,7 +6,12 @@ import { readFileSync } from "node:fs";
 
 import { expect, type Page } from "@playwright/test";
 
-import { canvasViewport, generateDiagram, openDiagramFile } from "../e2e/canvas-diagrams";
+import {
+  canvasViewport,
+  generateDiagram,
+  openDiagramFile,
+  withOptimizedView,
+} from "../e2e/canvas-diagrams";
 
 /** The long-task and dropped-frame budgets one scenario at one zoom is held to. */
 export type PanBudget = {
@@ -762,6 +767,9 @@ export async function measurePan(
       : { groupSize: 25, noteEvery: 40, handShapedLineEvery: 5, enumEvery: 3, badgeEvery: 4 }),
   });
   await page.addInitScript(installFrameRecorder);
+  // The budgets were set for the levels of detail and the rectangles, which only Optimized view
+  // draws (D3 of the canvas-lines-and-detail plan).
+  await withOptimizedView(page);
   await saveViewAt(page, diagram.id, tableCount, zoom);
   await openDiagramFile(page, diagram);
   // CV-04.2: the minimap is shown, with every table, while the view moves.

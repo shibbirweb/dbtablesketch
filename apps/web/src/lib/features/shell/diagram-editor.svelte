@@ -1335,7 +1335,13 @@
       {/if}
 
       <main class="flex min-w-0 flex-1">
-        <DiagramCanvas {session} {index} {renderCache} {documentVersion} />
+        <DiagramCanvas
+          {session}
+          {index}
+          {renderCache}
+          {documentVersion}
+          isOptimizedViewOn={viewPreferences.isOptimizedViewOn}
+        />
       </main>
 
       {#if layout.isRightPanelOpen && !layout.isPresenting}

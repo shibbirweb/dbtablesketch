@@ -142,9 +142,11 @@
     renderCache: RenderCache;
     /** Changes when another document is opened and its light index has loaded. */
     documentVersion: number;
+    /** Levels of detail and rectangles when zoomed out, from Preferences (CV-25). */
+    isOptimizedViewOn: boolean;
   };
 
-  let { session, index, renderCache, documentVersion }: Props = $props();
+  let { session, index, renderCache, documentVersion, isOptimizedViewOn }: Props = $props();
 
   const nodeTypes = {
     table: TableNodeView,
@@ -194,7 +196,7 @@
   let localBoxesVersion = $state(0);
   let drawGeneration = 0;
 
-  const detail = $derived<Detail>(detailForZoom(flowViewport.zoom));
+  const detail = $derived<Detail>(detailForZoom(flowViewport.zoom, isOptimizedViewOn));
   const areTablesDraggable = $derived(
     canvas.isEditable && canvas.tool === "select" && !isSpaceHeld,
   );
@@ -235,8 +237,9 @@
    * Svelte Flow holds no table nodes. Above the cut-off the tables are not counted at all.
    */
   const isDrawingRectangles = $derived(
-    flowViewport.zoom < rectanglesDrawingBelowZoom &&
-      isRectanglesDrawing(flowViewport.zoom, tablesInViewCount),
+    isOptimizedViewOn &&
+      flowViewport.zoom < rectanglesDrawingBelowZoom &&
+      isRectanglesDrawing(flowViewport.zoom, tablesInViewCount, isOptimizedViewOn),
   );
   /** The lines in the core's last answer, drawn as hairlines between table centres (D3). */
   const rectangleLines = $derived.by(() => {
@@ -305,7 +308,7 @@
    * screen of margin, a new answer is needed only after about a quarter screen of panning.
    */
   function isViewCovered(view: Viewport): boolean {
-    if (!lastRequest || lastRequest.detail !== detailForZoom(view.zoom)) {
+    if (!lastRequest || lastRequest.detail !== detailForZoom(view.zoom, isOptimizedViewOn)) {
       return false;
     }
     const needed = viewRectWithMargin(view, 0.25);
@@ -331,7 +334,7 @@
     lastRequestAt = performance.now();
     const view = flow.getViewport();
     const rect = subscriptionRect(view);
-    const level = detailForZoom(view.zoom);
+    const level = detailForZoom(view.zoom, isOptimizedViewOn);
     lastRequest = { rect, detail: level };
     try {
       const render = await session.setViewport({ rect, zoom: view.zoom, detail: level });
@@ -383,6 +386,17 @@
     untrack(() => {
       viewport.update(view);
       requestViewportThrottled();
+    });
+  });
+
+  // Turning Optimized view on or off asks the core for the new level at once (CV-25.3); the
+  // rectangles follow `isDrawingRectangles` without a request.
+  $effect(() => {
+    void isOptimizedViewOn;
+    untrack(() => {
+      if (isReady) {
+        requestViewportThrottled();
+      }
     });
   });
 

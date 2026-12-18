@@ -7,9 +7,9 @@ import type { ColumnDisplay } from "#lib/state/layout-state.svelte.ts";
 /** From most to least drawn. */
 const columnDisplaysByAmount: ColumnDisplay[] = ["all", "keys", "names"];
 
-/** The column display each level of detail draws: full tables, key columns, names only. */
+/** The column display each level of detail draws with Optimized view on: full, keys, names. */
 function columnDisplayForZoom(zoom: number): ColumnDisplay {
-  const detail = detailForZoom(zoom);
+  const detail = detailForZoom(zoom, true);
   if (detail === "full") {
     return "all";
   }

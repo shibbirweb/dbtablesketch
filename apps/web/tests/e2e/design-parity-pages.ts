@@ -11,6 +11,7 @@ import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 
 import { basePath } from "../../playwright.config";
+import { withOptimizedView } from "./canvas-diagrams";
 import { withoutFileSystemAccess } from "./diagram-files";
 
 export type SampleId = "online-shop" | "blog";
@@ -548,6 +549,11 @@ export async function openRealEditor(
   preview: CanvasSide,
 ): Promise<CanvasSide> {
   const { diagram } = readFixture(sampleId);
+  // The real keys and name-only levels are Optimized view's (CV-25.3); without it every zoom
+  // draws every row.
+  if (level.isKeysLevel || level.isNameOnlyLevel) {
+    await withOptimizedView(page);
+  }
   await withoutFileSystemAccess(page);
   await openFixtureFile(page, sampleId);
   await closeIssuesPanel(page);
