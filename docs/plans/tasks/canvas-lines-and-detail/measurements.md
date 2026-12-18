@@ -113,6 +113,29 @@ A slower runner (PF-01.4 2,000 tables at 15%: up to 8.3% dropped, against 1.4% i
 - The rule applies below 50% only (`restingDotsUnpaintedBelowZoom` in `canvas-geometry.ts`, the `resting-dots-unpainted` class on the canvas): there many full tables are in view and the dots' cost shows; from 50% up few tables are in view and the dots stay painted see-through, as on the preview, where the 50% and 100% comparisons run.
 - F2's plain dots are back (measured as handles; F2's online shop and dot grid comparisons passed with them), with the inline icons. T7 measures it.
 
+### T7. F5 measured (commit `d5713d91`, performance job 154962174229; every other check passed)
+
+- Budgeted: 100% 0.0%, 35% 0.5%, 15% 20.1% dropped with tasks up to 72 ms (PF-01.4 2,000 tables at 15%: 0.5% to 2.2%). Every e2e and parity shard passed, the Blog at 50% too.
+- Traced at 15% (pan about 3.9 s): baseline 27.9% dropped, busy 72% (Paint 608, Layerize 585, script 437, hit test 255, style 195, gc 129 ms), longest task 93 ms; resting-dots-painted 43.9%, longest 467 ms (Layerize 1,191); lines-removed 24.2%, longest 90 ms. The document repaints on 74 frames of the pan (608 ms, about 8 ms each).
+
+### Where part 5 stops (Code step 4, D4)
+
+| Commit | 15% dropped | 15% longest task | 35% | 100% | Runner (PF-01.4 2,000 at 15%) |
+|---|---|---|---|---|---|
+| `6d1ac2f8` (part 4) | 43.5% | 430 ms | 1.8% | 0.0% | |
+| `82398407` (T1, before any fix) | 49.6% | 444 ms | 4.9% | 0.0% | |
+| `ee700198` (T2, before any fix) | 56.7% | 768 ms | 8.5%, 52 ms | 0.0% | |
+| `758da6c7` (F1) | 11.7% | none over 50 ms | 0.0% | 0.0% | 0.0% to 1.4% |
+| `3cbe09d0` (F2) | 29.1% | 117 ms | 0.5% | 0.0% | up to 8.3% |
+| `674297be` (F3) | 38.1% | 213 ms | 2.7% | 0.0% | |
+| `4cd7049f` (F4) | 23.9% | 95 ms | 0.0% | 0.0% | 0.5% to 5.3% |
+| `d5713d91` (F5, kept) | 20.1% | 72 ms | 0.5% | 0.0% | 0.5% to 2.2% |
+
+- 100% and 35% are within PF-01.4's 500-table budgets (50 ms, 10%) on every run since F1. 15% is not: 11.7% to 29% dropped and tasks of 72 to 117 ms on the runs with the kept fixes, varying with the runner.
+- The main costs part 4 measured are gone: the `mousemove` frames that mounted full tables (script about 860 to 310 ms per traced pan) and the layer updates of 430 to 900 ms when they mounted (resting dots and their handles).
+- What is left is spread over every frame, not in a few long tasks: the whole document repaints on each drawn pan frame (about 600 ms of Paint and 600 ms of `Layerize` per pan with 360 full tables), the tables and lines mounting at the view's edge (about 440 ms of script), and hit testing and hover as cards slide under the pointer (about 250 ms; the nodes-ignore-pointer variant took 3.5 points off in T3). Removing the lines takes about 4 points (T3, T7).
+- The next step for 15% would be the per-frame document repaint, which needs the moving content on a compositor layer while it pans; #694's M5 tried a layer hint and removed it (each time the hint came and went the whole layer was rastered again). That is a design choice for the owner (D4).
+
 ## Sources
 
 - CI run 50228939146, job 154915096040 (its own log).
@@ -122,3 +145,5 @@ A slower runner (PF-01.4 2,000 tables at 15%: up to 8.3% dropped, against 1.4% i
 - CI performance job 154946488423 and parity job 154946488536 on `3cbe09d0` (part 5, T4).
 - CI performance job 154952156658 and parity job 154952156792 on `674297be` (part 5, T5).
 - CI performance job 154956923873 and parity job 154956923795 on `4cd7049f` (part 5, T6).
+- CI performance job 154962174229 and every check on `d5713d91` (part 5, T7).
+- Trace reading: the canvas-speed-margin task's `read-trace.ts` and `paint-events.ts` (copied to `~/prefetch/dbtablesketch/canvas-lines-and-detail/trace-scripts/`).
