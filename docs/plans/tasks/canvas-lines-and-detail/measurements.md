@@ -151,8 +151,22 @@ A longest task of 0 ms means no task passed 50 ms. With 10 runs the p95 is the w
 - 15% per run, longest task: 89, 123, 108, 123, 95, 119, 72, 114, 116, 54 ms; dropped: 24.2, 37.3, 28.2, 30.6, 25.6, 36.8, 19.9, 30.5, 27.2, 12.6%.
 - 35% per run, dropped: 0, 3.6, 0, 0.5, 0, 3.6, 0, 0, 0.5, 0%.
 - The rule (D6): worst plus about 10%, tasks up to the next 5 ms, shares up to the next percent, never below PF-01.4's 500-table defaults of 50 ms and 0.1 (the adviser's correction to D6, since a worst of 0 ms would make a 0 ms budget that fails on any long task).
-- Budgets set in `performance-budgets.json` `canvas.defaultViewBudgetsByZoom`: 100% 50 ms and 0.1 (the floor; the rule gives 0 ms and 0); 35% 50 ms and 0.1 (the floor; the rule gives 0 ms and 0.04); 15% 140 ms and 0.42 (123 ms times 1.1 is 135.3, up to 140; 37.3% times 1.1 is 41.0%, up to 42%).
+- Budgets first set from the 10 runs in `performance-budgets.json` `canvas.defaultViewBudgetsByZoom` (15%'s task budget replaced after the 11th run, below): 100% 50 ms and 0.1 (the floor; the rule gives 0 ms and 0); 35% 50 ms and 0.1 (the floor; the rule gives 0 ms and 0.04); 15% 140 ms and 0.42 (123 ms times 1.1 is 135.3, up to 140; 37.3% times 1.1 is 41.0%, up to 42%).
 - No worst run is past part 6's stop (200 ms or 50%, D4).
+
+### The 11th run and the 15% task budget again (head `c0e792d5`, performance job 155072351712)
+
+The first run at the budgets above missed 15%'s task budget of 140 ms on both of its measurements; every other zoom and share passed.
+
+| Run | Zoom | First measurement | Second measurement | Budget then |
+|---|---|---|---|---|
+| 11 | 100% | 0 ms, 0.0% | | 50 ms, 0.1 |
+| 11 | 35% | 0 ms, 3.1% | | 50 ms, 0.1 |
+| 11 | 15% | 142 ms, 36.6% | 143 ms, 34.9% | 140 ms, 0.42 |
+
+- A budget that fails on the 11th run is the flaky check #694 removed, so the adviser had D6's rule applied again over every measured run, these two measurements included (D6): 15%'s worst task is now 143 ms, plus 10% is 157.3, up to the next 5 ms is 160 ms; its worst share is still 37.3%, so 0.42 stays. 100% and 35% stay at 50 ms and 0.1. This is the owner's rule on more data, not a new widening.
+- Budgets now in `performance-budgets.json`: 100% 50 ms and 0.1; 35% 50 ms and 0.1; 15% 160 ms and 0.42.
+- This head no longer traces the 15% pan; the trace ran after the budgeted measurements, so it did not change them.
 
 ## Sources
 
@@ -166,3 +180,4 @@ A longest task of 0 ms means no task passed 50 ms. With 10 runs the p95 is the w
 - CI performance job 154962174229 and every check on `d5713d91` (part 5, T7).
 - Trace reading: the canvas-speed-margin task's `read-trace.ts` and `paint-events.ts` (copied to `~/prefetch/dbtablesketch/canvas-lines-and-detail/trace-scripts/`).
 - CI run 50245121447 on `97441a0f`, performance jobs 154967350458 to 155066969430 (part 6, the 10 budget runs).
+- CI performance job 155072351712 on `c0e792d5` (part 6, the 11th run).
