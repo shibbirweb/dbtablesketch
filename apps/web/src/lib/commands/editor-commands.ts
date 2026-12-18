@@ -80,15 +80,14 @@ type Dependencies = {
 /**
  * Commands static mode has and server mode does not register (D2 and D5 of the server-saving
  * plan): Save as and its shortcut, the File menu's autosave switch (server mode's is in Diagram
- * settings), the linked-file items, and Preferences, which holds only static mode's save places,
- * first-visit question and autosave.
+ * settings) and the linked-file items. Preferences is in both: server mode's shows only its View
+ * section (CV-25.1, D2 of the canvas-lines-and-detail plan).
  */
 export const staticModeOnlyCommandIds: ReadonlySet<CommandId> = new Set<CommandId>([
   "file.linkedFile",
   "file.saveAs",
   "file.autosave",
   "file.unlinkFile",
-  "file.preferences",
 ]);
 
 /**

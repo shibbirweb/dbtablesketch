@@ -9,6 +9,7 @@ import {
   plainLinePath,
   tableAccessibleLabel,
   updateSelection,
+  visibleSpanOf,
   type BuildOptions,
   type RelationshipEdge,
 } from "./flow-elements.ts";
@@ -739,5 +740,42 @@ describe("canvas object names", () => {
     const stub = buildFlowElements([table("users", 0, { stub: true, columns: [] })], options())
       .nodes[0]!;
     expect(stub).toMatchObject({ type: "table-compact", ariaRole: "button" });
+  });
+});
+
+describe("visibleSpan", () => {
+  test("CV-03.3 a bent or hand-shaped line gives Svelte Flow its reach beyond its tables; a line on the automatic route none", () => {
+    const users = table("users", 0, { columns: [], stub: true });
+    const posts = table("posts", 20000, { columns: [], stub: true });
+    const spanOf = (relationship: RelationshipRender) =>
+      buildFlowElements([users, posts, relationship], options()).edges[0]!.data!.visibleSpan;
+    expect(spanOf(line)).toBeUndefined();
+    expect(visibleSpanOf(line)).toBeUndefined();
+    // The route's reach (64) and the bend's larger offset.
+    expect(spanOf({ ...line, bend: { dx: 120, dy: -300 } })).toEqual({
+      margin: 364,
+      xs: [],
+      ys: [],
+    });
+    expect(
+      spanOf({
+        ...line,
+        route: {
+          from_side: "left",
+          to_side: "right",
+          vertical_xs: [19900, 340],
+          horizontal_ys: [3000],
+        },
+      }),
+    ).toEqual({ margin: 64, xs: [19900, 340], ys: [3000] });
+  });
+
+  test("CV-03.3 a line between two stubs is marked so Svelte Flow does not mount the far cards; a line with a table in view is not", () => {
+    const usersStub = table("users", 0, { columns: [], stub: true });
+    const postsStub = table("posts", 20000, { columns: [], stub: true });
+    const betweenStubs = buildFlowElements([usersStub, postsStub, line], options()).edges[0]!;
+    expect(betweenStubs.data!.isBetweenStubs).toBe(true);
+    const oneInView = buildFlowElements([table("users", 0), postsStub, line], options()).edges[0]!;
+    expect(oneInView.data!.isBetweenStubs).toBe(false);
   });
 });

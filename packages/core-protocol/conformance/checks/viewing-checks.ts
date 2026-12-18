@@ -185,6 +185,39 @@ export const viewingChecks: ConformanceCheck[] = [
     },
   },
   {
+    name: "viewport.set sends a line crossing the rectangle with both its tables outside it, the two tables as stubs (CV-03.3)",
+    requires: [...opening, "viewport.set"],
+    covers: { requests: ["viewport.set"] },
+    async run(session) {
+      await open(session);
+      // Between users (0 to 240) and posts (from 360), on the line from posts to users.
+      const between = await session.call("viewport.set", {
+        rect: { x: 280, y: 20, w: 40, h: 20 },
+        zoom: 4,
+        detail: "full",
+      });
+      const kinds = between.render.map((data) => `${data.kind}:${data.id}`).join(",");
+      expect(
+        kinds === "table:t-posts,table:t-users,relationship:r-user-posts",
+        `expected both stubs and the line, got ${kinds}`,
+      );
+      expect(
+        tableIn(between.render, "t-posts")?.stub === true &&
+          tableIn(between.render, "t-users")?.stub === true,
+        "the two tables are not stubs",
+      );
+      const below = await session.call("viewport.set", {
+        rect: { x: 280, y: 400, w: 40, h: 20 },
+        zoom: 4,
+        detail: "full",
+      });
+      expect(
+        below.render.length === 0,
+        `a rectangle away from the line got ${below.render.length}`,
+      );
+    },
+  },
+  {
     name: "relationship render data carries the bend point, columns carry indexed, and diagram.summary the line notation",
     requires: [
       ...opening,

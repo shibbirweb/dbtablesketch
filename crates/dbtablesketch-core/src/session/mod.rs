@@ -204,9 +204,10 @@ impl CoreState {
     }
 
     /// Render data of the touched objects that are on screen (`changed.upserted`): the touched
-    /// tables, groups and notes in the viewport's rectangle, and the on-screen tables of touched
-    /// relationships, since a line is drawn from its tables; with the relationships touching
-    /// them and stubs for their far ends. Empty without a viewport.
+    /// tables, groups and notes in the viewport's rectangle, the touched relationships whose
+    /// line crosses it (CV-03.3), and the on-screen tables of touched relationships, since a
+    /// line is drawn from its tables; with the relationships touching them and stubs for their
+    /// far ends. Empty without a viewport.
     fn visible_render_data(&self, document: &Diagram, touched: &[Id]) -> Vec<RenderData> {
         let Some(viewport) = self.viewport else {
             return Vec::new();

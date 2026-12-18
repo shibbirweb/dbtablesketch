@@ -98,6 +98,7 @@
     gridShiftWithinCell,
     isRectanglesDrawing,
     rectanglesDrawingBelowZoom,
+    restingDotsUnpaintedBelowZoom,
     snapStep,
   } from "./canvas-geometry.ts";
   import { useCanvasState } from "./canvas-state.svelte.ts";
@@ -142,9 +143,11 @@
     renderCache: RenderCache;
     /** Changes when another document is opened and its light index has loaded. */
     documentVersion: number;
+    /** Levels of detail and rectangles when zoomed out, from Preferences (CV-25). */
+    isOptimizedViewOn: boolean;
   };
 
-  let { session, index, renderCache, documentVersion }: Props = $props();
+  let { session, index, renderCache, documentVersion, isOptimizedViewOn }: Props = $props();
 
   const nodeTypes = {
     table: TableNodeView,
@@ -194,7 +197,7 @@
   let localBoxesVersion = $state(0);
   let drawGeneration = 0;
 
-  const detail = $derived<Detail>(detailForZoom(flowViewport.zoom));
+  const detail = $derived<Detail>(detailForZoom(flowViewport.zoom, isOptimizedViewOn));
   const areTablesDraggable = $derived(
     canvas.isEditable && canvas.tool === "select" && !isSpaceHeld,
   );
@@ -235,8 +238,9 @@
    * Svelte Flow holds no table nodes. Above the cut-off the tables are not counted at all.
    */
   const isDrawingRectangles = $derived(
-    flowViewport.zoom < rectanglesDrawingBelowZoom &&
-      isRectanglesDrawing(flowViewport.zoom, tablesInViewCount),
+    isOptimizedViewOn &&
+      flowViewport.zoom < rectanglesDrawingBelowZoom &&
+      isRectanglesDrawing(flowViewport.zoom, tablesInViewCount, isOptimizedViewOn),
   );
   /** The lines in the core's last answer, drawn as hairlines between table centres (D3). */
   const rectangleLines = $derived.by(() => {
@@ -305,7 +309,7 @@
    * screen of margin, a new answer is needed only after about a quarter screen of panning.
    */
   function isViewCovered(view: Viewport): boolean {
-    if (!lastRequest || lastRequest.detail !== detailForZoom(view.zoom)) {
+    if (!lastRequest || lastRequest.detail !== detailForZoom(view.zoom, isOptimizedViewOn)) {
       return false;
     }
     const needed = viewRectWithMargin(view, 0.25);
@@ -331,7 +335,7 @@
     lastRequestAt = performance.now();
     const view = flow.getViewport();
     const rect = subscriptionRect(view);
-    const level = detailForZoom(view.zoom);
+    const level = detailForZoom(view.zoom, isOptimizedViewOn);
     lastRequest = { rect, detail: level };
     try {
       const render = await session.setViewport({ rect, zoom: view.zoom, detail: level });
@@ -383,6 +387,17 @@
     untrack(() => {
       viewport.update(view);
       requestViewportThrottled();
+    });
+  });
+
+  // Turning Optimized view on or off asks the core for the new level at once (CV-25.3); the
+  // rectangles follow `isDrawingRectangles` without a request.
+  $effect(() => {
+    void isOptimizedViewOn;
+    untrack(() => {
+      if (isReady) {
+        requestViewportThrottled();
+      }
     });
   });
 
@@ -2325,6 +2340,8 @@
   bind:this={container}
   class="diagram-canvas relative h-full w-full bg-canvas {cursorClass} {canvas.isConnecting
     ? 'is-connecting'
+    : ''} {flowViewport.zoom < restingDotsUnpaintedBelowZoom
+    ? 'resting-dots-unpainted'
     : ''} {presentationCursor}"
   style="--canvas-zoom: {flowViewport.zoom};"
   data-detail={detail}
@@ -2579,6 +2596,15 @@
   }
   .diagram-canvas :global(.svelte-flow__handle.column-dot:hover) {
     scale: 1.25;
+  }
+  /* Zoomed out (`restingDotsUnpaintedBelowZoom`), a resting dot (see-through until the table is
+     hovered, selected or a line is drawn) is not painted: each see-through dot added paint and
+     layer work on every frame a pan mounts tables (CV-25.4, the plan's measurements.md T2). It
+     keeps its box, so Svelte Flow still measures it where the lines end, and its computed
+     opacity, so it draws and reads the same. */
+  .diagram-canvas.resting-dots-unpainted
+    :global([data-table-node]:not(:hover) .column-dot.opacity-0) {
+    visibility: hidden;
   }
   /* The table handles beside the header only anchor lines; they are never shown (CV-19.1). */
   .diagram-canvas :global(.svelte-flow__handle.table-anchor) {

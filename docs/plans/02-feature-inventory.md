@@ -48,6 +48,7 @@ Legend
 - CV-22 Column display: every column, key columns only or table names only
 - CV-23 Issue badges on tables, opening the Issues panel
 - CV-24 First-run tips on an empty diagram
+- CV-25 Optimized view: a Preferences switch, off by default, that turns on the levels of detail and rectangles when zoomed out (owner, 2026-12-18)
 
 ## 2. Tables
 

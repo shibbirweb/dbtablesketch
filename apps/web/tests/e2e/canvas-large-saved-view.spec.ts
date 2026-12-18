@@ -4,12 +4,19 @@
 // restored, so the diagram opened at the top-left at 100%.
 import { expect, test } from "@playwright/test";
 
-import { canvasViewport, generateDiagram, openDiagramFile } from "./canvas-diagrams";
+import {
+  canvasViewport,
+  generateDiagram,
+  openDiagramFile,
+  withOptimizedView,
+} from "./canvas-diagrams";
 
 test("a 5,000-table diagram opens at its saved view at 12% and keeps it saved", async ({
   page,
 }) => {
   test.setTimeout(120_000);
+  // Found at the low zoom drawing, where the tables are rectangles (Optimized view, CV-25.3).
+  await withOptimizedView(page);
   const tableCount = 5000;
   const diagram = generateDiagram(tableCount, { farLinks: [tableCount - 1, tableCount / 2] });
   const storageKey = `dbtablesketch.viewport.${diagram.id}`;

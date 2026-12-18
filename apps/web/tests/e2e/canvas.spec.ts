@@ -12,6 +12,7 @@ import {
   openDiagramFile,
   tableNode,
   waitForCanvas,
+  withOptimizedView,
 } from "./canvas-diagrams";
 import { basePath } from "../../playwright.config";
 import { exposedLinePoint, openSample } from "./canvas-behavior-pages";
@@ -248,31 +249,40 @@ test.describe("canvas", () => {
     }
   });
 
-  test("CV-03.3 a line from a table in view to a table outside it stays drawn at every level of detail", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await openDiagramFile(page, generateDiagram(60, { farLinks: [24] }));
-    const farLine = page.locator(
-      '.svelte-flow__edge[data-id="00000000-0000-7000-8006-000000000000"]',
-    );
-    for (const zoomPercent of ["100%", "33%", "10%"]) {
-      // Bring the first table to the middle of the view, then zoom out around it.
-      await page.getByRole("button", { name: /^table_0001/ }).click();
-      await page.waitForTimeout(300);
-      await page.keyboard.press("ControlOrMeta+0");
-      await page.waitForTimeout(300);
-      const zoomOutPresses = { "100%": 0, "33%": 5, "10%": 7 }[zoomPercent]!;
-      for (let press = 0; press < zoomOutPresses; press++) {
-        await page.keyboard.press("-");
+  for (const isOptimizedViewOn of [false, true]) {
+    const viewName = isOptimizedViewOn ? "with Optimized view on" : "with Optimized view off";
+    test(`CV-03.3 a line from a table in view to a table outside it stays drawn at every zoom ${viewName}`, async ({
+      page,
+    }) => {
+      if (isOptimizedViewOn) {
+        await withOptimizedView(page);
       }
-      await page.waitForTimeout(500);
-      await expect(page.getByTestId("zoom-level")).toContainText(zoomPercent);
-      await expect(tableNode(page, "table_0025")).toBeHidden();
-      await expect(farLine).toHaveCount(1);
-    }
-    expect(await page.getByTestId("diagram-canvas").getAttribute("data-detail")).toBe("compact");
-  });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await openDiagramFile(page, generateDiagram(60, { farLinks: [24] }));
+      const farLine = page.locator(
+        '.svelte-flow__edge[data-id="00000000-0000-7000-8006-000000000000"]',
+      );
+      for (const zoomPercent of ["100%", "33%", "10%"]) {
+        // Bring the first table to the middle of the view, then zoom out around it.
+        await page.getByRole("button", { name: /^table_0001/ }).click();
+        await page.waitForTimeout(300);
+        await page.keyboard.press("ControlOrMeta+0");
+        await page.waitForTimeout(300);
+        const zoomOutPresses = { "100%": 0, "33%": 5, "10%": 7 }[zoomPercent]!;
+        for (let press = 0; press < zoomOutPresses; press++) {
+          await page.keyboard.press("-");
+        }
+        await page.waitForTimeout(500);
+        await expect(page.getByTestId("zoom-level")).toContainText(zoomPercent);
+        await expect(tableNode(page, "table_0025")).toBeHidden();
+        await expect(farLine).toHaveCount(1);
+      }
+      // Only Optimized view has the name-only level (CV-25.3); without it every zoom is full.
+      expect(await page.getByTestId("diagram-canvas").getAttribute("data-detail")).toBe(
+        isOptimizedViewOn ? "compact" : "full",
+      );
+    });
+  }
 
   test("CV-07.1 hovering a table shows it as the design preview does: a stronger shadow and its dots, no outline", async ({
     page,

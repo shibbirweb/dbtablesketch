@@ -46,9 +46,11 @@
     index: DiagramIndex;
     renderCache: RenderCache;
     documentVersion: number;
+    /** Levels of detail and rectangles when zoomed out, from Preferences (CV-25). */
+    isOptimizedViewOn: boolean;
   };
 
-  let { session, index, renderCache, documentVersion }: Props = $props();
+  let { session, index, renderCache, documentVersion, isOptimizedViewOn }: Props = $props();
 
   const commands = useCommandRegistry();
   const tableActions = useTableActions();
@@ -61,7 +63,9 @@
   // name-only level below 25% does (the header alone, PF-01.2, D3), and every note (a note color
   // from another file is drawn yellow, the default, as on the canvas).
   /** Only flips at the cut-off, so a zoom within one level does not rebuild the boxes. */
-  const isNameOnlyLevel = $derived(viewport.zoom > 0 && detailForZoom(viewport.zoom) === "compact");
+  const isNameOnlyLevel = $derived(
+    viewport.zoom > 0 && detailForZoom(viewport.zoom, isOptimizedViewOn) === "compact",
+  );
   const drawnTableBoxes = $derived(
     new Map(
       index.tables.map((table) => [
@@ -177,7 +181,7 @@
   <p id="canvas-help" class="sr-only">{messages.canvas.help}</p>
   <svelte:boundary>
     <SvelteFlowProvider>
-      <CanvasView {session} {index} {renderCache} {documentVersion} />
+      <CanvasView {session} {index} {renderCache} {documentVersion} {isOptimizedViewOn} />
     </SvelteFlowProvider>
     {#snippet failed(error)}
       <p class="p-6 text-sm text-destructive" role="alert">{(error as Error).message}</p>

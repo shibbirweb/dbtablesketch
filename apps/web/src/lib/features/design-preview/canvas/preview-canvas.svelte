@@ -91,6 +91,7 @@
     tableMinimumWidthFor,
   } from "./table-geometry.ts";
   import RelationshipPopup from "./relationship-popup.svelte";
+  import { shownColumnDisplay } from "./shown-column-display.ts";
   import TableNode from "./table-node.svelte";
   import {
     canvasTabOrder,
@@ -175,6 +176,13 @@
       }
     | { kind: "connect"; source: ColumnEnd; start: Point; end: Point; target: ColumnEnd | null };
 
+  type Props = {
+    /** Optimized view (CV-25.3): tables lose rows when zoomed out, as the real canvas's levels. */
+    isOptimizedViewOn?: boolean;
+  };
+
+  let { isOptimizedViewOn = false }: Props = $props();
+
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
 
@@ -203,15 +211,19 @@
 
   /**
    * The tables as the canvas shows them (feature 28): every column, only key columns (primary
-   * and foreign keys), or names only (each table collapsed to its header). Editing always goes
-   * through the diagram by id; these copies are only for drawing and geometry.
+   * and foreign keys), or names only (each table collapsed to its header). With Optimized view on
+   * the zoom can draw less (CV-25.3); with it off every row stays at every zoom (CV-25.2). Editing
+   * always goes through the diagram by id; these copies are only for drawing and geometry.
    */
+  const columnDisplay = $derived(
+    shownColumnDisplay(editor.columnDisplay, renderZoom, isOptimizedViewOn),
+  );
   const displayedTables = $derived(
     diagram.tables.map((table) => {
-      if (editor.columnDisplay === "names") {
+      if (columnDisplay === "names") {
         return { ...table, isCollapsed: true };
       }
-      if (editor.columnDisplay === "keys") {
+      if (columnDisplay === "keys") {
         return {
           ...table,
           columns: table.columns.filter(

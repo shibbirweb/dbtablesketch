@@ -18,8 +18,22 @@ export const snapStep = 12;
 export const fullDetailZoom = 0.5;
 export const keysDetailZoom = 0.25;
 
-export function detailForZoom(zoom: number): Detail {
-  if (zoom >= fullDetailZoom) {
+/**
+ * Below this zoom a resting connection dot (see-through until its table is hovered, selected or
+ * a line is drawn) is not painted (CV-25.4): with many full tables in view each see-through dot
+ * added paint and layer work to every frame a pan mounts tables. From this zoom up few tables are
+ * in view, and the dots stay painted see-through as on the design preview, whose 50% and 100%
+ * comparisons rasterize the rows' text alike only then (CV-19.4, the canvas-lines-and-detail
+ * plan's measurements.md T4 to T6).
+ */
+export const restingDotsUnpaintedBelowZoom = fullDetailZoom;
+
+/**
+ * The level of detail drawn at this zoom. Only Optimized view uses the levels (CV-25.3); with it
+ * off every table keeps every row at every zoom (CV-25.2).
+ */
+export function detailForZoom(zoom: number, isOptimizedViewOn: boolean): Detail {
+  if (!isOptimizedViewOn || zoom >= fullDetailZoom) {
     return "full";
   }
   return zoom >= keysDetailZoom ? "keys" : "compact";
@@ -33,8 +47,17 @@ export function detailForZoom(zoom: number): Detail {
 export const rectanglesDrawingBelowZoom = 0.15;
 export const rectanglesDrawingFromTablesInView = 500;
 
-export function isRectanglesDrawing(zoom: number, tablesInView: number): boolean {
-  return zoom < rectanglesDrawingBelowZoom && tablesInView >= rectanglesDrawingFromTablesInView;
+/** Whether the tables are drawn as rectangles; only with Optimized view on (CV-25.2, CV-25.3). */
+export function isRectanglesDrawing(
+  zoom: number,
+  tablesInView: number,
+  isOptimizedViewOn: boolean,
+): boolean {
+  return (
+    isOptimizedViewOn &&
+    zoom < rectanglesDrawingBelowZoom &&
+    tablesInView >= rectanglesDrawingFromTablesInView
+  );
 }
 
 /**

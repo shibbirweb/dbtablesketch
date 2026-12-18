@@ -1,6 +1,7 @@
 // Which File menu commands each mode registers (D2 of the server-saving plan): server mode never
-// offers another save place, so Save as, the autosave switch, the linked-file items and
-// Preferences are left out there, and static mode keeps all of them (PG-11.1, PG-17.2, PG-09.8).
+// offers another save place, so Save as, the autosave switch and the linked-file items are left
+// out there, and static mode keeps all of them (PG-11.1, PG-17.2, PG-09.8). Preferences is in both
+// modes; server mode's shows only its View section (CV-25.1).
 import { describe, expect, test, vi } from "vitest";
 
 import { messages } from "#lib/i18n/en.ts";
@@ -55,11 +56,10 @@ const hiddenInServerMode: CommandId[] = [
   "file.autosave",
   "file.linkedFile",
   "file.unlinkFile",
-  "file.preferences",
 ];
 
 describe("editor commands by mode", () => {
-  test("DM-03.1 server mode registers Save but not Save as, the autosave switch, the linked-file items or Preferences", () => {
+  test("DM-03.1 server mode registers Save but not Save as, the autosave switch or the linked-file items", () => {
     const registry = editorCommands(true);
     expect(registry.find("file.save")).toBeDefined();
     for (const commandId of hiddenInServerMode) {
@@ -81,8 +81,14 @@ describe("editor commands by mode", () => {
 
   test("static mode keeps Save as, the autosave switch, the linked-file items and Preferences", () => {
     const registry = editorCommands(false);
-    for (const commandId of hiddenInServerMode) {
+    const staticModeCommandIds: CommandId[] = [...hiddenInServerMode, "file.preferences"];
+    for (const commandId of staticModeCommandIds) {
       expect(registry.find(commandId), commandId).toBeDefined();
     }
+  });
+
+  test("CV-25.1 both modes register Preferences", () => {
+    expect(editorCommands(true).find("file.preferences")).toBeDefined();
+    expect(editorCommands(false).find("file.preferences")).toBeDefined();
   });
 });

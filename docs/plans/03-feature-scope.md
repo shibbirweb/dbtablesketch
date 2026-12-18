@@ -58,10 +58,10 @@ Goal: one person can open or upload a file, design a schema, save it locally,
 import SQL and export SQL and images, on GitHub Pages.
 
 - Canvas: CV-01, CV-02, CV-04 (minimap, moved from Phase 2 by the owner on
-  2026-12-01), CV-05 (as Reset all positions) and CV-07 to CV-24 (snap to
+  2026-12-01), CV-05 (as Reset all positions) and CV-07 to CV-25 (snap to
   grid, fullscreen, batched loading, fit to view, zoom keys, design preview
   parity, presentation mode, focus mode, column display, issue badges,
-  first-run tips). Every feature the design preview has is in Phase 1
+  first-run tips, optimized view). Every feature the design preview has is in Phase 1
   (owner, 2026-12-02)
 - Tables: TB-01 to TB-14 (incl. resizing, collapse and lock)
 - Columns: CO-01 to CO-06, CO-08 to CO-15, CO-17 to CO-19, CO-21 column

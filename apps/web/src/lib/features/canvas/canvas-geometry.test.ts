@@ -17,15 +17,21 @@ import {
 } from "./canvas-geometry.ts";
 
 describe("detailForZoom", () => {
-  test("PF-01.2 the level of detail is full from 50%, keys from 25% and name only below", () => {
+  test("PF-01.2 CV-25.3 with Optimized view on the level is full from 50%, keys from 25% and name only below", () => {
     expect(fullDetailZoom).toBe(0.5);
     expect(keysDetailZoom).toBe(0.25);
-    expect(detailForZoom(1)).toBe("full");
-    expect(detailForZoom(0.5)).toBe("full");
-    expect(detailForZoom(0.49)).toBe("keys");
-    expect(detailForZoom(0.25)).toBe("keys");
-    expect(detailForZoom(0.24)).toBe("compact");
-    expect(detailForZoom(0.1)).toBe("compact");
+    expect(detailForZoom(1, true)).toBe("full");
+    expect(detailForZoom(0.5, true)).toBe("full");
+    expect(detailForZoom(0.49, true)).toBe("keys");
+    expect(detailForZoom(0.25, true)).toBe("keys");
+    expect(detailForZoom(0.24, true)).toBe("compact");
+    expect(detailForZoom(0.1, true)).toBe("compact");
+  });
+
+  test("CV-25.2 with Optimized view off every zoom draws full tables", () => {
+    for (const zoom of [2, 1, 0.5, 0.49, 0.33, 0.25, 0.24, 0.1, 0.02]) {
+      expect(detailForZoom(zoom, false)).toBe("full");
+    }
   });
 });
 
@@ -97,13 +103,18 @@ describe("the rectangles drawing switch", () => {
     );
   });
 
-  test("PF-01.6 tables are drawn as rectangles only below 15% with 500 or more in view", () => {
-    expect(isRectanglesDrawing(0.1, 500)).toBe(true);
-    expect(isRectanglesDrawing(0.149, 5000)).toBe(true);
-    expect(isRectanglesDrawing(0.15, 5000)).toBe(false);
-    expect(isRectanglesDrawing(0.35, 5000)).toBe(false);
-    expect(isRectanglesDrawing(0.1, 499)).toBe(false);
-    expect(isRectanglesDrawing(0.1, 17)).toBe(false);
+  test("PF-01.6 CV-25.3 with Optimized view on tables are rectangles only below 15% with 500 or more in view", () => {
+    expect(isRectanglesDrawing(0.1, 500, true)).toBe(true);
+    expect(isRectanglesDrawing(0.149, 5000, true)).toBe(true);
+    expect(isRectanglesDrawing(0.15, 5000, true)).toBe(false);
+    expect(isRectanglesDrawing(0.35, 5000, true)).toBe(false);
+    expect(isRectanglesDrawing(0.1, 499, true)).toBe(false);
+    expect(isRectanglesDrawing(0.1, 17, true)).toBe(false);
+  });
+
+  test("CV-25.2 with Optimized view off tables are never drawn as rectangles", () => {
+    expect(isRectanglesDrawing(0.1, 500, false)).toBe(false);
+    expect(isRectanglesDrawing(0.02, 5000, false)).toBe(false);
   });
 
   test("PF-01.6 counts the tables that meet the view, partly shown ones too", () => {

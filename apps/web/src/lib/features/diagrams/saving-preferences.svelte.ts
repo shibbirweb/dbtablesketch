@@ -19,7 +19,7 @@ type StoredPreferences = {
   lastSavePlace: SavePlace | null;
 };
 
-type PreferencesStorage = Pick<Storage, "getItem" | "setItem">;
+export type PreferencesStorage = Pick<Storage, "getItem" | "setItem">;
 
 const defaults: StoredPreferences = {
   newDiagramPlace: null,
@@ -64,7 +64,8 @@ function readStoredPreferences(storage: PreferencesStorage | null): StoredPrefer
   };
 }
 
-function browserStorage(): PreferencesStorage | null {
+/** This browser's local storage, or null where it is blocked. */
+export function browserStorage(): PreferencesStorage | null {
   try {
     return globalThis.localStorage ?? null;
   } catch {

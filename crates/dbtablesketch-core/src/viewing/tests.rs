@@ -396,6 +396,49 @@ fn viewport_set_renders_the_rectangle_with_relationships_and_stubs() {
     assert_eq!(rendered(&everything, "t-posts").get("stub"), None);
 }
 
+/// A rectangle between users (0, 0, 240 wide) and posts (600, 0), on their line only.
+fn between_users_and_posts() -> Value {
+    json!({ "x": 350, "y": 20, "w": 100, "h": 20 })
+}
+
+// AC: CV-03.3
+#[test]
+fn viewport_set_sends_a_line_crossing_the_rectangle_with_both_tables_as_stubs() {
+    let mut session = ViewingSession::with_blog();
+    let render = session.result(
+        "viewport.set",
+        json!({ "rect": between_users_and_posts(), "zoom": 2, "detail": "full" }),
+    )["render"]
+        .clone();
+    assert_eq!(ids_of(&render), ["t-posts", "t-users", "r-user-posts"]);
+    assert_eq!(rendered(&render, "t-posts")["stub"], json!(true));
+    assert_eq!(rendered(&render, "t-users")["stub"], json!(true));
+    // Below both tables, out of the line's reach: nothing.
+    let below = json!({ "x": 350, "y": 400, "w": 100, "h": 20 });
+    let empty = session.result(
+        "viewport.set",
+        json!({ "rect": below, "zoom": 2, "detail": "full" }),
+    )["render"]
+        .clone();
+    assert_eq!(empty, json!([]));
+    // A bend 400 down takes the line there: the change reaches the subscribed view at once, and
+    // the next answer for that rectangle has it too.
+    let bent = session.upserted_after(
+        json!([{ "op": "layout.bend", "id": "r-user-posts", "bend": { "dx": 0, "dy": 400 } }]),
+    );
+    assert_eq!(ids_of(&bent), ["t-posts", "t-users", "r-user-posts"]);
+    assert_eq!(
+        rendered(&bent, "r-user-posts")["bend"],
+        json!({ "dx": 0.0, "dy": 400.0 })
+    );
+    let bent_render = session.result(
+        "viewport.set",
+        json!({ "rect": below, "zoom": 2, "detail": "full" }),
+    )["render"]
+        .clone();
+    assert_eq!(ids_of(&bent_render), ["t-posts", "t-users", "r-user-posts"]);
+}
+
 #[test]
 fn changed_upserts_only_touched_objects_on_screen_at_the_subscribed_detail() {
     let mut session = ViewingSession::with_blog();
