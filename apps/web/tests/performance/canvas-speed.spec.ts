@@ -16,15 +16,12 @@
 // These checks run with Optimized view on (CV-25, D3 of the canvas-lines-and-detail plan), since
 // their budgets were set for its levels of detail and rectangles. CV-25.4 pans 500 tables the
 // same way with it off (every row at every zoom) within the default view's own budgets
-// (defaultViewBudgetsByZoom), and prints its lines starting "Optimized view off, "; on CI its
-// 15% pan is traced too (defaultViewTraceVariants), printed but not budgeted.
+// (defaultViewBudgetsByZoom), and prints its lines starting "Optimized view off, ".
 
 import { expect, test, type Browser, type TestInfo } from "@playwright/test";
 
 import {
   budgets,
-  defaultViewTracedZoom,
-  defaultViewTraceVariants,
   describeFrameReport,
   isSavingTraces,
   measurePan,
@@ -197,7 +194,6 @@ test(`CV-25.4 with Optimized view off, panning 500 tables at ${panZoomList} stay
     budgetAt: defaultViewBudgetFor,
     linePrefix: "Optimized view off, ",
     attachmentPrefix: "optimized-view-off-",
-    traceVariantsAt: (zoom) =>
-      isSavingTraces && zoom === defaultViewTracedZoom ? defaultViewTraceVariants : [],
+    traceVariantsAt: () => [],
   });
 });

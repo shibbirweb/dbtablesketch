@@ -302,16 +302,6 @@ export type TraceVariant = { name: string; style: string };
  */
 export const traceVariants: TraceVariant[] = [{ name: "baseline", style: "" }];
 
-/**
- * CV-25.4 (part 5 of the canvas-lines-and-detail plan): the default view's 500-table pan at 15%
- * (Optimized view off, every row drawn) is traced on CI too, once per variant. Part 5's variants
- * (findings T1 to T7 in the plan's measurements.md) led to the handles only on a hovered or
- * selected table, resting dots unpainted below 50% and inline icons; only the baseline is traced
- * now, and a new suspect adds its variant here.
- */
-export const defaultViewTracedZoom = 0.15;
-export const defaultViewTraceVariants: TraceVariant[] = [{ name: "baseline", style: "" }];
-
 type TraceEvent = {
   name: string;
   ph: string;

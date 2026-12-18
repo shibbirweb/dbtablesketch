@@ -136,6 +136,24 @@ A slower runner (PF-01.4 2,000 tables at 15%: up to 8.3% dropped, against 1.4% i
 - What is left is spread over every frame, not in a few long tasks: the whole document repaints on each drawn pan frame (about 600 ms of Paint and 600 ms of `Layerize` per pan with 360 full tables), the tables and lines mounting at the view's edge (about 440 ms of script), and hit testing and hover as cards slide under the pointer (about 250 ms; the nodes-ignore-pointer variant took 3.5 points off in T3). Removing the lines takes about 4 points (T3, T7).
 - The next step for 15% would be the per-frame document repaint, which needs the moving content on a compositor layer while it pans; #694's M5 tried a layer hint and removed it (each time the hint came and went the whole layer was rastered again). That is a design choice for the owner (D4).
 
+## Default view budgets (part 6, D6)
+
+Measured on part 5's head `97441a0f` (no code change since `d5713d91`): CI run 50245121447, its performance job re-run until 10 attempts had their CV-25.4 lines (none was lost or cancelled). Jobs, in attempt order: 154967350458, 155033091512, 155037568805, 155041796152, 155046040628, 155050319552, 155054530090, 155058331411, 155062653779, 155066969430. Each job panned 500 tables once per zoom with Optimized view off; the default view's own trace at 15% was still on in these runs (removed in part 6).
+
+| Zoom | Longest task worst | p95 | median | Dropped worst | p95 | median |
+|---|---|---|---|---|---|---|
+| 100% | 0 ms | 0 ms | 0 ms | 0.0% | 0.0% | 0.0% |
+| 35% | 0 ms | 0 ms | 0 ms | 3.6% | 3.6% | 0.0% |
+| 15% | 123 ms | 123 ms | 108 ms | 37.3% | 37.3% | 27.2% |
+
+A longest task of 0 ms means no task passed 50 ms. With 10 runs the p95 is the worst run.
+
+- 15% per run, longest task: 89, 123, 108, 123, 95, 119, 72, 114, 116, 54 ms; dropped: 24.2, 37.3, 28.2, 30.6, 25.6, 36.8, 19.9, 30.5, 27.2, 12.6%.
+- 35% per run, dropped: 0, 3.6, 0, 0.5, 0, 3.6, 0, 0, 0.5, 0%.
+- The rule (D6): worst plus about 10%, tasks up to the next 5 ms, shares up to the next percent, never below PF-01.4's 500-table defaults of 50 ms and 0.1 (the adviser's correction to D6, since a worst of 0 ms would make a 0 ms budget that fails on any long task).
+- Budgets set in `performance-budgets.json` `canvas.defaultViewBudgetsByZoom`: 100% 50 ms and 0.1 (the floor; the rule gives 0 ms and 0); 35% 50 ms and 0.1 (the floor; the rule gives 0 ms and 0.04); 15% 140 ms and 0.42 (123 ms times 1.1 is 135.3, up to 140; 37.3% times 1.1 is 41.0%, up to 42%).
+- No worst run is past part 6's stop (200 ms or 50%, D4).
+
 ## Sources
 
 - CI run 50228939146, job 154915096040 (its own log).
@@ -147,3 +165,4 @@ A slower runner (PF-01.4 2,000 tables at 15%: up to 8.3% dropped, against 1.4% i
 - CI performance job 154956923873 and parity job 154956923795 on `4cd7049f` (part 5, T6).
 - CI performance job 154962174229 and every check on `d5713d91` (part 5, T7).
 - Trace reading: the canvas-speed-margin task's `read-trace.ts` and `paint-events.ts` (copied to `~/prefetch/dbtablesketch/canvas-lines-and-detail/trace-scripts/`).
+- CI run 50245121447 on `97441a0f`, performance jobs 154967350458 to 155066969430 (part 6, the 10 budget runs).

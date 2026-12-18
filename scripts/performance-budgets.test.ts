@@ -98,6 +98,40 @@ describe("performance budgets file", () => {
     expect(budgets.$comment).toContain("#694");
   });
 
+  test("CV-25.4 the default view (Optimized view off) has its own budgets at 100%, 35% and 15%, set from CI measurements, and the PF-01.4 defaults are unchanged", () => {
+    const canvas = budgets.canvas;
+    expect(canvas.longestTaskMilliseconds).toBe(50);
+    expect(canvas.droppedFrameShareByTableCount["500"]).toBe(0.1);
+
+    const defaultViewBudgets = canvas.defaultViewBudgetsByZoom;
+    expect(Object.keys(defaultViewBudgets).sort()).toEqual(["0.15", "0.35", "1"]);
+    for (const zoom of Object.keys(defaultViewBudgets)) {
+      expect(canvas.panZooms, zoom).toContain(Number(zoom));
+      const zoomBudget = defaultViewBudgets[zoom];
+      expect(Object.keys(zoomBudget).sort(), zoom).toEqual([
+        "droppedFrameShare",
+        "longestTaskMilliseconds",
+      ]);
+      // Measured budgets, not a measuring stage: a task budget the canvas-lines-and-detail plan
+      // would have stopped at (over 200 ms) or a share that lets every frame drop never passes.
+      expect(zoomBudget.longestTaskMilliseconds, zoom).toBeLessThanOrEqual(220);
+      expect(zoomBudget.droppedFrameShare, zoom).toBeLessThanOrEqual(0.55);
+      // Never below PF-01.4's 500-table defaults (D6): a measured longest task of 0 only means
+      // no task passed 50 ms.
+      expect(zoomBudget.longestTaskMilliseconds, zoom).toBeGreaterThanOrEqual(
+        canvas.longestTaskMilliseconds,
+      );
+      expect(zoomBudget.droppedFrameShare, zoom).toBeGreaterThanOrEqual(
+        canvas.droppedFrameShareByTableCount["500"],
+      );
+    }
+    expect(budgets.$comment).toContain("defaultViewBudgetsByZoom (CV-25.4)");
+    expect(budgets.$comment).toContain("never below PF-01.4's 50 ms and 0.1");
+    expect(budgets.$comment).toContain(
+      "docs/plans/archive/canvas-lines-and-detail/measurements.md",
+    );
+  });
+
   test("PF-03.1 only the 1 MB import's time budget is wider, set from CI measurements (#694)", () => {
     expect(budgets.import.milliseconds).toBeGreaterThanOrEqual(1000);
     expect(budgets.import.longestTaskMilliseconds).toBe(50);
