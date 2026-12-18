@@ -34,8 +34,10 @@ for (const theme of themes) {
       theme,
       comparisonLevels[0]!,
     );
-    const relationshipId = "payments.order_id->orders.id";
-    const point = await pointOnLine(preview, relationshipId, 0.3);
+    // Its two ends are its own: where several lines meet at one column, the lines' anti-aliased
+    // edges differ by a few pixels whatever their colors.
+    const relationshipId = "payments.coupon_id->coupons.id";
+    const point = await pointOnLine(preview, relationshipId, 0.5);
     for (const [side, popup] of [
       [preview, previewPopup],
       [real, realPopup],

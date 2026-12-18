@@ -276,6 +276,9 @@ test.describe("relationships on the canvas", () => {
   test("RL-04.2 the popup's arrow points the way the dashes flow and reverses them as one undo step, saved", async ({
     page,
   }) => {
+    // Tall enough that the expanded popup (with its Line color row, RL-13.1) leaves the canvas
+    // controls' Undo button uncovered.
+    await page.setViewportSize({ width: 1600, height: 1000 });
     await openBlog(page);
     await clickLine(page, userPosts);
     await popup(page).getByRole("button", { name: "Options" }).click();

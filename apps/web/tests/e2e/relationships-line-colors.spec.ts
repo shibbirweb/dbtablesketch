@@ -24,6 +24,9 @@ import { readFixture } from "./design-parity-pages";
 import { saveInBrowser } from "./diagram-files";
 import { openDiagramSettings } from "./diagram-settings-steps";
 
+// As the other two-page behavior tests: the real editor's panels leave the line in view.
+test.use({ viewport: { width: 1600, height: 1000 } });
+
 const lineColorSides: Side[] = ["preview", "real"];
 
 const tealHex = tableColorPalette.find((color) => color.name === "teal")!.hex;
@@ -246,7 +249,6 @@ test.describe("relationship line colors on the real canvas", () => {
   });
 
   test("RL-13.2 a colored line keeps its color in the plain lines layer", async ({ page }) => {
-    await page.setViewportSize({ width: 1600, height: 1000 });
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await withOptimizedView(page);
     // 2000 tables, below 25%: the lines are plain lines (PF-01.5). The line from table_0002 to
