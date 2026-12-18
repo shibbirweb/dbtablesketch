@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 177 features, 539 / 544 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 177 features, 542 / 544 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before they start.
 
@@ -184,7 +184,7 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [RL-09](01-canvas-editor.md#rl-09-automatic-routing) | Automatic routing | Phase 1 | 2 | In progress |
 | [RL-10](01-canvas-editor.md#rl-10-line-notation) | Line notation | Phase 1 | 3 | In progress |
 | [RL-12](01-canvas-editor.md#rl-12-shape-a-line-by-hand) | Shape a line by hand | Phase 1 | 6 | In progress |
-| [RL-13](01-canvas-editor.md#rl-13-line-colors) | Line colors | Phase 1 | 3 | Not started |
+| [RL-13](01-canvas-editor.md#rl-13-line-colors) | Line colors | Phase 1 | 3 | In progress |
 | [GR-01](01-canvas-editor.md#gr-01-create-a-group) | Create a group | Phase 1 | 2 | In progress |
 | [GR-02](01-canvas-editor.md#gr-02-add-and-remove-members) | Add and remove members | Phase 1 | 1 | In progress |
 | [GR-03](01-canvas-editor.md#gr-03-move-and-collapse) | Move and collapse | Phase 1 | 2 | In progress |

@@ -598,9 +598,9 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1 (owner, 2026-12-18).
 
-- [ ] RL-13.1 The relationship popup's expanded options offer a Line color choice, Default and the 12 table colors, as the design preview; choosing one recolors the line at once as one undo step and is saved with the diagram as `relationship.color` (the palette's hex, as tables store theirs); Default clears it.
-- [ ] RL-13.2 A colored line draws its line, its ends (labels or crow's foot markers) and its label in its color's theme token, in light and dark themes, also when hovered or selected (it keeps the wider stroke and the moving dashes), on both canvases; a line with no color looks as before, and a color from elsewhere (an imported file) is drawn as it is.
-- [ ] RL-13.3 Image export (PNG and SVG, Online docs and Print) draws each line, its ends and its label in its color.
+- [x] RL-13.1 The relationship popup's expanded options offer a Line color choice, Default and the 12 table colors, as the design preview; choosing one recolors the line at once as one undo step and is saved with the diagram as `relationship.color` (the palette's hex, as tables store theirs); Default clears it. (#840)
+- [x] RL-13.2 A colored line draws its line, its ends (labels or crow's foot markers) and its label in its color's theme token, in light and dark themes, also when hovered or selected (it keeps the wider stroke and the moving dashes), on both canvases; a line with no color looks as before, and a color from elsewhere (an imported file) is drawn as it is. (#840)
+- [x] RL-13.3 Image export (PNG and SVG, Online docs and Print) draws each line, its ends and its label in its color. (#840)
 
 ## Groups
 
