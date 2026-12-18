@@ -37,35 +37,12 @@
   const isDrawnSelected = $derived(selected || canvas.isInLasso(table.id));
   const cardColumns = $derived(table.columns.map(cardColumnOf));
   /**
-   * Connection dots only at the full level, where lines are drawn from them (RL-01). Svelte
-   * Flow's Handle components, which start a line, are mounted only where a line can start: on
-   * the table under the pointer and on a selected one. Every other full table draws the same
-   * dots and header anchors as plain elements (`plainDot`), which Svelte Flow measures as
-   * handles, so a pan that brings many full tables into view mounts each one faster (CV-25.4).
-   * At the keys level there are no dots: lines take their ends from the handles the node is
-   * given (Svelte Flow keeps them when it finds none in the page, patches/@xyflow%2Fsystem,
-   * PF-01.4).
+   * Handle components only at the full level, where lines are drawn from them (RL-01). At the
+   * keys level lines take their ends from the handles the node is given (Svelte Flow keeps them
+   * when it finds none in the page, patches/@xyflow%2Fsystem), so a node mounts faster
+   * while a pan brings many into view (PF-01.4).
    */
-  const hasDots = $derived(type === "table");
-  let isPointerOver = $state(false);
-  /** Set when the pointer leaves while a line is drawn, so the line's own handle stays. */
-  let hasLeftWhileConnecting = false;
-  const hasHandleComponents = $derived(hasDots && (isPointerOver || isDrawnSelected));
-
-  function handlePointerLeave() {
-    if (canvas.isConnecting) {
-      hasLeftWhileConnecting = true;
-      return;
-    }
-    isPointerOver = false;
-  }
-
-  $effect(() => {
-    if (!canvas.isConnecting && hasLeftWhileConnecting) {
-      hasLeftWhileConnecting = false;
-      isPointerOver = false;
-    }
-  });
+  const hasHandleComponents = $derived(type === "table");
   const handlePositions = { left: Position.Left, right: Position.Right } as const;
   /**
    * Svelte Flow draws a handle as a "Handle" button with tabindex -1; inside the table's button
@@ -102,21 +79,6 @@
   />
 {/snippet}
 
-<!-- A connection dot drawn as Svelte Flow's handle draws it, without the component: the same
-     classes, so it looks the same (shown while a line is drawn, hidden at rest), and the same
-     `source` class and handle data, so Svelte Flow measures it as a handle and the lines end
-     where they end on the real handles and on the design preview (CV-19.4). -->
-{#snippet plainDot(column: TableCardColumn, side: ResizeEdge)}
-  <div
-    aria-hidden="true"
-    data-handleid="{column.id}-{side}"
-    data-handlepos={side}
-    class="svelte-flow__handle svelte-flow__handle-{side} source column-dot {canvas.isConnecting
-      ? 'opacity-100'
-      : 'opacity-0 group-hover/table:opacity-100'}"
-  ></div>
-{/snippet}
-
 <TableCard
   accessibleLabel={tableAccessibleLabel(table)}
   table={cardTableOf(table, width ?? table.w)}
@@ -133,14 +95,8 @@
   class="table-node relative [.svelte-flow\_\_node:focus-visible_&]:ring-3 [.svelte-flow\_\_node:focus-visible_&]:ring-ring/50 {table.locked
     ? 'nopan'
     : ''}"
-  connectionDot={hasHandleComponents ? connectionDot : hasDots ? plainDot : undefined}
-  attributes={{
-    ondblclick: () => canvas.callbacks.revealTableInList(table.id),
-    onpointerenter: () => {
-      isPointerOver = true;
-    },
-    onpointerleave: handlePointerLeave,
-  }}
+  connectionDot={hasHandleComponents ? connectionDot : undefined}
+  attributes={{ ondblclick: () => canvas.callbacks.revealTableInList(table.id) }}
   onColumnDoubleClick={(columnId) => {
     canvas.callbacks.editColumn(table.id, columnId);
   }}
@@ -161,16 +117,6 @@
         isConnectable={false}
         style="top: 17px;"
       />
-    {/each}
-  {:else if hasDots}
-    {#each ["left", "right"] as const as side (side)}
-      <div
-        aria-hidden="true"
-        data-handleid="table-{side}"
-        data-handlepos={side}
-        class="svelte-flow__handle svelte-flow__handle-{side} source table-anchor"
-        style="top: 17px;"
-      ></div>
     {/each}
   {/if}
 </TableCard>

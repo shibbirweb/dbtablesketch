@@ -65,7 +65,7 @@ A slower runner than T1 (budgeted attempt at 15%: 56.7% dropped, 14 long tasks, 
 
 - Svelte Flow's `Handle` components only on the table under the pointer or a selected one (`table-node.svelte`, `hasHandleComponents`); every other full table draws the dots as plain elements without the `source` class (`plainDot`), which Svelte Flow never measures, so lines keep the handles the node is given.
 - A resting dot (see-through, table not hovered) is `display: none`, and a row holding one is `position: static` (`canvas-view.svelte`); computed opacity stays 0, so CV-07.1 and CV-19.1 read the same.
-- The key icons and the header's chevron are inline SVG in the shared `table-card.svelte`, with the icon components' own attributes, classes and shapes (restored to the components in F3 to bisect a parity difference).
+- The key icons and the header's chevron are inline SVG in the shared `table-card.svelte`, with the icon components' own attributes, classes and shapes (restored to the components in F3 to bisect a parity difference, inline again in F4).
 - T3 measures it.
 
 ### T3. F1 measured (commit `758da6c7`, run of job 154940144334)
@@ -93,6 +93,16 @@ A slower runner (PF-01.4 2,000 tables at 15%: up to 8.3% dropped, against 1.4% i
 
 - F2 fixed the line ends: the online shop and dot grid comparisons at 50% pass. One comparison still fails, the Blog at 50% (both themes): table `posts` (about 470 pixels, also 487 in F1), where the text of the rows from `flags` down is rasterized half a pixel lower than on the preview, the row backgrounds in place. F3 bisects: the icon components restored, the rest of F1 and F2 kept.
 
+### T5. F3, the icon components restored (commit `674297be`, performance job 154952156658, parity job 154952156792)
+
+- The Blog at 50% fails the same way (`posts`: 467 pixels), so the inline icons are not the cause; the difference comes from the plain dots (or their anchors) on the real canvas, though every resting dot is hidden in the comparison on both pages.
+- A slow runner again: 15% budgeted 38.1% dropped, tasks up to 213 ms; traced baseline 47.4%, resting-dots-removed 46.8%, resting-rows-not-positioned 48.6%, lines-removed 42.0%.
+
+### F4. Svelte Flow's handles on every full table again
+
+- The plain dots are dropped: every full table mounts Svelte Flow's handles as before part 5 (`table-node.svelte` as at `ee700198`), so the real canvas's markup is the one that matched the preview.
+- Kept: a resting dot is `visibility: hidden` (T2 and T4: as cheap as removing it; the 100% comparisons passed with it in F1 and F2) and the inline icons (back from F3). T6 measures it.
+
 ## Sources
 
 - CI run 50228939146, job 154915096040 (its own log).
@@ -100,3 +110,4 @@ A slower runner (PF-01.4 2,000 tables at 15%: up to 8.3% dropped, against 1.4% i
 - CI run 50234864795, job 154933781174 (part 5, T2).
 - CI performance job 154940144334 and parity jobs on `758da6c7` (part 5, T3).
 - CI performance job 154946488423 and parity job 154946488536 on `3cbe09d0` (part 5, T4).
+- CI performance job 154952156658 and parity job 154952156792 on `674297be` (part 5, T5).

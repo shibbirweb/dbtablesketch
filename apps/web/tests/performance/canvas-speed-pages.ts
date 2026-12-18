@@ -306,21 +306,17 @@ export const traceVariants: TraceVariant[] = [{ name: "baseline", style: "" }];
  * CV-25.4 (part 5 of the canvas-lines-and-detail plan): the default view's 500-table pan at 15%
  * (Optimized view off, every row drawn) is traced on CI too, once per variant, to find what its
  * long tasks cost. Each variant switches one suspect off with a style. The first runs
- * (findings T1 to T3 in the plan's measurements.md) led to resting dots that are not painted,
- * Svelte Flow's handles only on a hovered or selected table and inline icons; these measure what
- * is left: the resting dots' boxes (kept so Svelte Flow measures them), the rows' positioning
- * and the lines.
+ * (findings T1 to T5 in the plan's measurements.md) led to resting dots that are not painted and
+ * inline icons; these measure what the first is worth (the resting dots painted see-through
+ * again) and the lines.
  */
 export const defaultViewTracedZoom = 0.15;
 export const defaultViewTraceVariants: TraceVariant[] = [
   { name: "baseline", style: "" },
   {
-    name: "resting-dots-removed",
-    style: "[data-table-node]:not(:hover) .column-dot.opacity-0 { display: none !important; }",
-  },
-  {
-    name: "resting-rows-not-positioned",
-    style: "[data-table-node]:not(:hover) [data-column-row] { position: static !important; }",
+    name: "resting-dots-painted",
+    style:
+      "[data-table-node]:not(:hover) .column-dot.opacity-0 { visibility: visible !important; }",
   },
   { name: "lines-removed", style: ".svelte-flow__edges { display: none !important; }" },
 ];
