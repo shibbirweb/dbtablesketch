@@ -56,8 +56,16 @@ schemas, check constraints).
 | `settings` | object | Editor defaults, see below |
 | `schema` | object | Tables, relationships, enums and more |
 | `layout` | object | Positions and sizes |
-| `dbml_text` | string or null | The code mode text as the user wrote it, comments and formatting included (CM-03.7, D15); null until the first edit in the code editor, then kept in step with `schema` by every change. Not a second source of truth: a text that reads to another schema is written again on open. Compare and the schema checks ignore it. Added in format version 7 by the code mode task |
 | `meta` | object | `created_at`, `updated_at` (ISO 8601), `app_version` |
+
+Planned for format version 7 (code mode, D15, decided 2026-12-19; the
+code mode building task adds it to the schema with its upgrade step and
+then moves this note into the table above, between `layout` and `meta`):
+`dbml_text`, string or null, the code mode text as the user wrote it,
+comments and formatting included (CM-03.7). Null until the first edit in
+the code editor, then kept in step with `schema` by every change. It is
+not a second source of truth: a text that reads to another schema is
+written again on open. Compare and the schema checks ignore it.
 
 ### IDs
 
