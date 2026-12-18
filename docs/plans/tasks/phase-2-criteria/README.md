@@ -118,7 +118,7 @@ None beyond the acceptance files and the plan docs each part names. Handoff carr
 ## Handoff
 
 - Done: part 2. 50 unticked criteria for 10 Phase 2 features. In `docs/plans/acceptance/03-import-export.md`: IM-08 Dump commands in the import help (3), IM-09 DBML import (7), IM-10 Rails schema.rb import (7), IM-11 Our JSON format import (5), IM-12 Quick tools pages (4), IM-13 Imported foreign keys link to existing tables (4), IM-14 Multi-step import dialog (6), IM-16 Import from GitHub (5, new ID, one `Later:` line for PG-15), TL-01 SQL formatter (6, at the end of the file). In `01-canvas-editor.md`: CV-06 Imported tables land as one block (3, one `Later:` line for AI-03 and AI-04). Status rows `Not started` and the counts line (0 / 194 features, 542 / 639 criteria) in `acceptance/README.md`. IM-16 in the inventory's section 30 and the Phase 2 Import line of `03-feature-scope.md` (and its modes table row); IM-01, IM-09, IM-10 and IM-12 inventory lines reworded; `/tools` routes in `11-ui-architecture.md`; the SQL formatting row in D3 of `04-decisions.md`.
-- Left: parts 3 to 9.
+- Left: parts 3 to 9. (Adviser, 2026-12-19: develop merged in for the folded dbml-rs spike, #855; part 8's Known facts now carry its result.)
 - Decisions: D6 to D12 (part 1), D13 to D19 (part 2).
 - Files: `docs/plans/acceptance/03-import-export.md`, `docs/plans/acceptance/01-canvas-editor.md`, `docs/plans/acceptance/README.md`, `docs/plans/02-feature-inventory.md`, `docs/plans/03-feature-scope.md`, `docs/plans/04-decisions.md`, `docs/plans/11-ui-architecture.md`, this README.
 - Criteria count so far: 95 (part 1: 45, part 2: 50); new feature IDs DB-15 and IM-16.
