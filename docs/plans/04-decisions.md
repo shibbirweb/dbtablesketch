@@ -332,7 +332,8 @@ Approach (recommended, open)
   its own instance, so a parser that fails hard (a stack overflow on a
   very long expression, `RangeError`, seen in every WebAssembly build)
   is replaced from the compiled module without touching the document.
-  The DBML parser lives where code mode (D15) runs
+  The DBML parser lives where code mode (D15) runs: `core.wasm`, with the
+  open document (spike #308); `import.wasm` keeps the SQL and Rails parsers
 - The full diagram model lives in WASM memory; the UI receives only what is
   on screen, so the model is not duplicated in JS
 - Viewport culling: only tables in view are rendered (CV-03)
@@ -479,13 +480,32 @@ with a live diagram beside it, alongside canvas editing.
 Built in Phase 2 (confirmed 2026-11-29), after the Phase 1 canvas editor.
 Details in `05-code-mode.md`.
 
-Recommendations (open)
+Recommendations (the parser decided 2026-12-19 by spike #308)
 - The core's diagram model is the single source of truth; code and canvas
   are two views of it, synced both ways through a lossless DBML syntax tree
   that keeps comments and formatting
 - Code editor: CodeMirror 6 with a Lezer grammar for highlighting (light,
-  MIT); not Monaco (heavy)
-- DBML parser in the Rust core; evaluate the `dbml-rs` crate first
+  MIT); not Monaco (heavy). The Lezer grammar is a separate, JavaScript
+  side grammar for colors and folding only
+- DBML parser: our own lossless parser in `dbtablesketch-core`
+  (`crates/dbtablesketch-core/src/dbml/`, next to `write_dbml.rs`), on
+  `logos` (lexer) and `rowan` (lossless tree; `cstree` as the fallback),
+  all MIT OR Apache-2.0, in `core.wasm`; not the `dbml-rs` crate, which
+  is a reference only with `@dbml/core` (decided 2026-12-19, spike #308,
+  `archive/dbml-rs-spike/findings.md`). `dbml-rs` 1.0.1 parsed 40 of 53
+  Phase 2 constructs (no `?` sides, Records, Checks block, index sort
+  order, named sticky notes), keeps no comments or whitespace, stops at
+  the first error with no tree, its checker is quadratic in refs (2.2 s
+  on 2,000 tables in WebAssembly) and panics on a valid file, and it adds
+  75 to 102 KB gzip, over `coreGzipBytes`. `logos` and `rowan` add 13 KB
+  gzip and build the lossless tokens and tree of 2,000 tables in about
+  20 ms in WebAssembly. Layers: a lexer that never fails, a recursive
+  descent parser into a `rowan` tree with error recovery at block
+  boundaries and trivia attached to their node, a typed AST over the
+  tree, the mapping to the model (ids matched by qualified name) with the
+  checks as validation rules, and minimal text edits for canvas changes,
+  new text written by `write_dbml.rs`. A full re-parse on every pause to
+  start with; `rowan` allows re-parsing one block later
 
 ## D16. Landing page and docs site
 

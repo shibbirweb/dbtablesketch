@@ -1,6 +1,6 @@
 # 05 - Code mode (write the schema as DBML)
 
-Status: draft (2026-11-29)
+Status: draft (2026-11-29); parser decided 2026-12-19 (D15)
 
 Users can design by writing DBML in a code editor, with the diagram updating
 live beside it. Canvas editing and code editing work on the same diagram, so
@@ -94,15 +94,14 @@ Phase 5 (advanced)
   and themes are built-in extensions. Wrap it in a small Svelte component.
 - Highlighting: a Lezer grammar for DBML (CodeMirror's parser system), only
   for colors and folding; the real parsing happens in the Rust core.
-- DBML parser: written in Rust in the core crate (`import.wasm` or
-  `core.wasm`, decided by the size spike). The official `@dbml/core` (JS,
-  Apache-2.0) is the reference for behavior and test cases. Existing Rust
-  crate `dbml-rs` (v1.0.1, MIT OR Apache-2.0,
-  https://github.com/apskhem/dbml-rs) is a candidate to evaluate: check its
-  spec coverage (optional `?` refs, Records, checks) and whether it keeps
-  comments and formatting, which the canvas-to-code sync needs. If it does
-  not, write our own lossless parser and use `dbml-rs` and `@dbml/core` as
-  references.
+- DBML parser: our own lossless parser in Rust in the core crate, in
+  `core.wasm` (decided 2026-12-19 by spike #308, D15,
+  `archive/dbml-rs-spike/findings.md`), on `logos` for the lexer and
+  `rowan` for the lossless tree (both MIT OR Apache-2.0). The official
+  `@dbml/core` (JS, Apache-2.0) and the `dbml-rs` crate (MIT OR
+  Apache-2.0) are references for behavior and test cases only: `dbml-rs`
+  misses a quarter of the Phase 2 constructs, keeps no comments, has no
+  error recovery and would not fit the `core.wasm` size budget.
 
 ## Effect on other docs
 

@@ -5,7 +5,7 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-19
 
 ## Current position
 
@@ -197,7 +197,16 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     does. Owner points from #307 (adviser's defaults
     meanwhile): the DBML parser lives where code mode runs (D15); brotli
     through a Cloudflare rule not tried (gzip assumed).
-3. #513 (Dependabot security updates) moved to milestone 1.0.0: the
+3. Milestone 0.3.0, Phase 2 (sharing, history, formats and code mode),
+    started 2026-12-19 while the owner's first beta waits (owner: "ok
+    then skip for now. continue the building"; the optional
+    `RELEASE_TOKEN` skipped too). Its criteria come first: PLAN-06 (#842,
+    `tasks/phase-2-criteria/`, draft #852, nine parts #843 to #851, one
+    area each; part 1 added 45 criteria for SQL Server as DB-15, MariaDB,
+    SQLite, schemas, identity and CHECK constraints). Spike #308 done:
+    code mode gets our own lossless DBML parser on `logos` and `rowan` in
+    `core.wasm`, not the `dbml-rs` crate (D15, `archive/dbml-rs-spike/`).
+4. #513 (Dependabot security updates) moved to milestone 1.0.0: the
     owner turns it on after the 1.0.0 release (owner, 2026-12-11).
     Dependabot pull requests are redone as our own (owner, 2026-12-10;
     CodeQL never analyzes their branches).
@@ -217,6 +226,20 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
+
+- Phase 2 criteria in progress (PLAN-06 #842, worktree
+  `worktrees/phase-2-criteria`, branch `docs/phase-2-criteria`, draft
+  #852, parts #843 to #851; part 1 done and closed, CI green on
+  `4b84889d`). Part 8 (code mode) writes its criteria from the dbml-rs
+  spike's Recommendation.
+- The dbml-rs spike done and folded (#308, part issues #853 and #854,
+  both on Opus; code on `spike/dbml-rs-spike`, never merged; plan and
+  `findings.md` in `archive/dbml-rs-spike/`): `dbml-rs` 1.0.1 parses 40
+  of 53 Phase 2 constructs, keeps no comments, has no error recovery, a
+  quadratic checker and adds 75 to 102 KB gzip over `coreGzipBytes`; D15
+  now says our own lossless parser on `logos` and `rowan` (13 KB gzip,
+  about 20 ms for tokens and tree of 2,000 tables in WebAssembly) in
+  `core.wasm`, D11's parser line too.
 
 - Relationship line colors merged and folded (#840 for #836, part
   issues #837 to #839, all on Opus; plan in
@@ -596,3 +619,9 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   parts on Opus): RL-13.1 to RL-13.3 ticked, 542 / 544; the owner
   approved the preview first; the plan archived. Left: the owner's
   first beta (DR-04.2).
+- 2026-12-19: Phase 2 (milestone 0.3.0) started while the owner's beta
+  waits: PLAN-06 (#842, #852) writes its criteria in nine parts, part 1
+  done (45 criteria, DB-15 SQL Server new). The dbml-rs spike (#308, two
+  parts on Opus) recommends our own lossless DBML parser on `logos` and
+  `rowan` in `core.wasm`; D15 and `05-code-mode.md` updated, the plan
+  archived.
