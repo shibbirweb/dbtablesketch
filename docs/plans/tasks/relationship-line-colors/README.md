@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/relationship-line-colors` (the only feature worktree) | 2026-12-18 |
 | Branch | `feat/relationship-line-colors` from `origin/develop` at `f562dc0e`; each part pulls it first | 2026-12-18 |
 | Commits | `<type>:[#836] summary` | 2026-12-18 |
-| Pull request | #PR_NUMBER (draft; part 3 marks it ready) | 2026-12-18 |
+| Pull request | #840 (draft; part 3 marks it ready) | 2026-12-18 |
 | CI | every part | 2026-12-18 |
 | Issues | #836 (RL-13); part sub-issues #837 to #839 (label `part`) | 2026-12-18 |
 | Criteria | RL-13.1 to RL-13.3 (tests name them; the adviser ticks them at the fold) | 2026-12-18 |
@@ -80,7 +80,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: the plan, the part issues, the branch and the worktree; RL-13 added to the acceptance file, the feature inventory and the feature scope (issue #836).
+- Done: the plan, the part issues #837 to #839, the branch, the worktree and draft pull request #840; RL-13 added to the acceptance file, the feature inventory and the feature scope (issue #836).
 - Left: part 1.
 - Decisions: D1 to D4 (with the plan).
 - Files: this plan folder, `docs/plans/acceptance/01-canvas-editor.md`, `README.md`, `docs/plans/02-feature-inventory.md`, `03-feature-scope.md`, `scripts/roadmap/roadmap-issue-numbers.json`.
