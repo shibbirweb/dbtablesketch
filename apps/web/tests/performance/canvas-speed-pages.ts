@@ -305,20 +305,23 @@ export const traceVariants: TraceVariant[] = [{ name: "baseline", style: "" }];
 /**
  * CV-25.4 (part 5 of the canvas-lines-and-detail plan): the default view's 500-table pan at 15%
  * (Optimized view off, every row drawn) is traced on CI too, once per variant, to find what its
- * long tasks cost. Each variant switches one suspect off with a style. The first two runs
- * (findings T1 and T2 in the plan's measurements.md) led to resting dots left out of the drawing,
+ * long tasks cost. Each variant switches one suspect off with a style. The first runs
+ * (findings T1 to T3 in the plan's measurements.md) led to resting dots that are not painted,
  * Svelte Flow's handles only on a hovered or selected table and inline icons; these measure what
- * is left: hit testing and hover as cards slide under the pointer, each card's layout and style
- * kept to itself (no clipping, so the same pixels), and the lines.
+ * is left: the resting dots' boxes (kept so Svelte Flow measures them), the rows' positioning
+ * and the lines.
  */
 export const defaultViewTracedZoom = 0.15;
 export const defaultViewTraceVariants: TraceVariant[] = [
   { name: "baseline", style: "" },
   {
-    name: "nodes-ignore-pointer",
-    style: ".svelte-flow__node { pointer-events: none !important; }",
+    name: "resting-dots-removed",
+    style: "[data-table-node]:not(:hover) .column-dot.opacity-0 { display: none !important; }",
   },
-  { name: "cards-layout-contained", style: ".svelte-flow__node { contain: layout style; }" },
+  {
+    name: "resting-rows-not-positioned",
+    style: "[data-table-node]:not(:hover) [data-column-row] { position: static !important; }",
+  },
   { name: "lines-removed", style: ".svelte-flow__edges { display: none !important; }" },
 ];
 

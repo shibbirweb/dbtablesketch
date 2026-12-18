@@ -37,14 +37,14 @@
   const isDrawnSelected = $derived(selected || canvas.isInLasso(table.id));
   const cardColumns = $derived(table.columns.map(cardColumnOf));
   /**
-   * Connection dots only at the full level, where lines are drawn from them (RL-01). Lines take
-   * their ends from the handles the node is given (`tableHandles` in flow-elements.ts; Svelte
-   * Flow keeps them when it finds no handle in the page, patches/@xyflow%2Fsystem), so Svelte
+   * Connection dots only at the full level, where lines are drawn from them (RL-01). Svelte
    * Flow's Handle components, which start a line, are mounted only where a line can start: on
    * the table under the pointer and on a selected one. Every other full table draws the same
-   * dots as plain elements (`plainDot`), seen while a line is drawn, so a pan that brings many
-   * full tables into view mounts each one faster (CV-25.4). At the keys level there are no dots
-   * (PF-01.4).
+   * dots and header anchors as plain elements (`plainDot`), which Svelte Flow measures as
+   * handles, so a pan that brings many full tables into view mounts each one faster (CV-25.4).
+   * At the keys level there are no dots: lines take their ends from the handles the node is
+   * given (Svelte Flow keeps them when it finds none in the page, patches/@xyflow%2Fsystem,
+   * PF-01.4).
    */
   const hasDots = $derived(type === "table");
   let isPointerOver = $state(false);
@@ -102,13 +102,16 @@
   />
 {/snippet}
 
-<!-- The look of a connection dot without Svelte Flow's handle (no `source` class, so Svelte
-     Flow never measures it): shown while a line is drawn, hidden at rest like the handles. -->
-<!-- eslint-disable-next-line @typescript-eslint/no-unused-vars -->
-{#snippet plainDot(_column: TableCardColumn, side: ResizeEdge)}
+<!-- A connection dot drawn as Svelte Flow's handle draws it, without the component: the same
+     classes, so it looks the same (shown while a line is drawn, hidden at rest), and the same
+     `source` class and handle data, so Svelte Flow measures it as a handle and the lines end
+     where they end on the real handles and on the design preview (CV-19.4). -->
+{#snippet plainDot(column: TableCardColumn, side: ResizeEdge)}
   <div
     aria-hidden="true"
-    class="svelte-flow__handle svelte-flow__handle-{side} column-dot {canvas.isConnecting
+    data-handleid="{column.id}-{side}"
+    data-handlepos={side}
+    class="svelte-flow__handle svelte-flow__handle-{side} source column-dot {canvas.isConnecting
       ? 'opacity-100'
       : 'opacity-0 group-hover/table:opacity-100'}"
   ></div>
@@ -158,6 +161,16 @@
         isConnectable={false}
         style="top: 17px;"
       />
+    {/each}
+  {:else if hasDots}
+    {#each ["left", "right"] as const as side (side)}
+      <div
+        aria-hidden="true"
+        data-handleid="table-{side}"
+        data-handlepos={side}
+        class="svelte-flow__handle svelte-flow__handle-{side} source table-anchor"
+        style="top: 17px;"
+      ></div>
     {/each}
   {/if}
 </TableCard>

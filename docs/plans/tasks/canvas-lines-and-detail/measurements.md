@@ -68,8 +68,28 @@ A slower runner than T1 (budgeted attempt at 15%: 56.7% dropped, 14 long tasks, 
 - The key icons and the header's chevron are inline SVG in the shared `table-card.svelte`, with the icon components' own attributes, classes and shapes.
 - T3 measures it.
 
+### T3. F1 measured (commit `758da6c7`, run of job 154940144334)
+
+Budgeted attempts: 100% 0.0% dropped, 35% 0.0%, 15% 11.7% (53 fps), no long task at any zoom, longest frame 34 ms at 15%. PF-01.4 to PF-01.6 (Optimized view on): 0.0% to 1.4% dropped, no long task. Traced at 15%:
+
+| Variant | Dropped | Longest task | Busy | Paint | Layerize | Script | Style | Hit test |
+|---|---|---|---|---|---|---|---|---|
+| baseline | 17.0% | 78 ms | 66% | 623 | 527 | 348 | 192 | 174 |
+| nodes-ignore-pointer | 13.5% | 64 ms | 60% | 609 | 353 | 319 | 164 | 187 |
+| cards-layout-contained (`contain: layout style`) | 18.4% | 88 ms | 65% | 604 | 484 | 358 | 213 | 182 |
+| lines-removed | 10.9% | 73 ms | 61% | 598 | 463 | 355 | 111 | 151 |
+
+- Svelte mounting fell from about 860 to 306 ms per pan (the table nodes 458 to 60 ms). What is left is spread out: the whole document repaints on every drawn frame (89 `Paint #document` events, about 7 ms each), the layer update (about 6 ms a frame), mounting at the view's edge, and hover as cards slide under the pointer.
+- F1 failed the 50% parity comparisons (CV-19.4 and CV-02.3, both themes): the line ends at the tables' sides moved by about a pixel, since tables without Svelte Flow's handles took their ends from the handles the node is given, not from the measured dots, whose rounding the design preview shares. 100% passed.
+
+### F2. Plain dots measured as handles
+
+- The plain dots and header anchors carry the `source` class and the handle data (`data-handleid`, `data-handlepos`), so Svelte Flow measures them as it measured the handles and the lines end where they did.
+- A resting dot is `visibility: hidden` instead of `display: none` (T2: as cheap as removing it), so it keeps its box for that measuring; the rows stay positioned. T4 measures it, with variants for the resting dots removed and the rows not positioned.
+
 ## Sources
 
 - CI run 50228939146, job 154915096040 (its own log).
 - CI run 50233720985, job 154930152376 (part 5, T1).
 - CI run 50234864795, job 154933781174 (part 5, T2).
+- CI performance job 154940144334 and parity jobs on `758da6c7` (part 5, T3).

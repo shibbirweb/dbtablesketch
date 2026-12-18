@@ -2594,16 +2594,12 @@
   .diagram-canvas :global(.svelte-flow__handle.column-dot:hover) {
     scale: 1.25;
   }
-  /* A resting dot (see-through until the table is hovered, selected or a line is drawn) is left
-     out of the drawing, and its row is not positioned while it has none to place: each dot's
-     transform and opacity and each positioned row cost the browser's layer update on every frame
-     a pan mounts tables (CV-25.4, the plan's measurements.md T2). It draws the same pixels. */
+  /* A resting dot (see-through until the table is hovered, selected or a line is drawn) is not
+     painted: each see-through dot added paint and layer work on every frame a pan mounts tables
+     (CV-25.4, the plan's measurements.md T2). It keeps its box, so Svelte Flow still measures it
+     where the lines end, and its computed opacity, so it draws and reads the same. */
   .diagram-canvas :global([data-table-node]:not(:hover) .column-dot.opacity-0) {
-    display: none;
-  }
-  .diagram-canvas
-    :global([data-table-node]:not(:hover) [data-column-row]:has(> .column-dot.opacity-0)) {
-    position: static;
+    visibility: hidden;
   }
   /* The table handles beside the header only anchor lines; they are never shown (CV-19.1). */
   .diagram-canvas :global(.svelte-flow__handle.table-anchor) {
