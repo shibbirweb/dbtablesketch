@@ -3,6 +3,7 @@ name = "dbml-rs-spike"
 version = "0.0.0"
 edition = "2021"
 publish = false
+default-run = "dbml-rs-spike"
 license = "AGPL-3.0-only"
 description = "Throwaway spike: checks the dbml-rs crate against the Phase 2 DBML constructs (#308)"
 
