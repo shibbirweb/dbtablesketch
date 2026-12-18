@@ -75,7 +75,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Decisions
 
-- D1 (2026-12-18, the owner): the design preview gets the Optimized view switch (in its Preferences) first; part 2 ends at a gate: the adviser shows the owner the preview and starts part 3 only after the owner approves or their changes are made. The owner approved changing the preview for this when describing the feature ("yes. these are correct"). The preview does not switch levels by zoom today, so with the switch off it stays as it is.
+- D1 (2026-12-18, the owner): the design preview gets the Optimized view switch (in its Preferences) first; part 2 ends at a gate: the adviser shows the owner the preview and starts part 3 only after the owner approves or their changes are made. The owner approved changing the preview for this when describing the feature ("yes. these are correct"). The preview does not switch levels by zoom today, so with the switch off it stays as it is. Closed 2026-12-18: the owner looked at the preview's switch and approved ("approved").
 - D2 (2026-12-18, adviser, the owner agreed): Optimized view lives in Preferences, per browser, not in Diagram settings, since it is about how fast this computer draws. The server build has no Preferences today (saving there needs none); it gets the dialog with only the View section.
 - D3 (2026-12-18, adviser, the owner agreed): the existing speed checks (PF-01.4 to PF-01.6) run with Optimized view on, as their budgets were set for the levels of detail and rectangles; the default view gets its own lighter check (CV-25.4) whose budgets come from its CI measurements by #694's rule (the worst measured plus about 10%).
 
