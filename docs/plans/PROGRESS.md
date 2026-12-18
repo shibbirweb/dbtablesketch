@@ -579,4 +579,5 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-18: Lines crossing the view and the Optimized view switch
   merged (#832 for #3 and #827, six parts on Opus): CV-03.3 and CV-25.1
   to CV-25.4 ticked, 539 / 541; the default view's budgets from 11 CI
-  runs; the plan archived. Next: relationship line colors.
+  runs; the plan archived, the ticked criteria name #832. Next:
+  relationship line colors.

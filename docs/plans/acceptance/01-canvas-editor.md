@@ -37,7 +37,7 @@ Phase 1.
 
 - [x] CV-03.1 With 500 tables loaded, only tables intersecting the view (plus a margin) exist in the DOM. (#364)
 - [x] CV-03.2 Panning brings tables into view without visible pop-in at normal pan speed. (#364)
-- [x] CV-03.3 A relationship whose line crosses the view stays drawn, selected or not, whether one, both or neither of its tables is in view, at every zoom and level of detail (owner, 2026-12-18: a selected line zoomed in vanished once both its tables left the view).
+- [x] CV-03.3 A relationship whose line crosses the view stays drawn, selected or not, whether one, both or neither of its tables is in view, at every zoom and level of detail (owner, 2026-12-18: a selected line zoomed in vanished once both its tables left the view). (#832)
 
 ## CV-04 Minimap
 
@@ -190,10 +190,10 @@ Phase 1 (owner, 2026-12-02, from the design preview).
 
 Phase 1 (owner, 2026-12-18).
 
-- [x] CV-25.1 Preferences has a View section with an Optimized view switch, off by default and remembered in this browser; it shows on the design preview and the real editor, in static and server mode (the server build's Preferences shows only this section).
-- [x] CV-25.2 With Optimized view off, tables keep every row at every zoom: no levels of detail (PF-01.2) and no rectangles (PF-01.6), on both canvases.
-- [x] CV-25.3 With Optimized view on, the canvas uses the levels of detail (PF-01.2) and the rectangles (PF-01.6); switching it changes the canvas at once, without a reload.
-- [x] CV-25.4 With Optimized view off, a scripted pan of 500 tables at 100%, 35% and 15% stays within its own budgets in the budgets file, set from CI measurements as #694's were.
+- [x] CV-25.1 Preferences has a View section with an Optimized view switch, off by default and remembered in this browser; it shows on the design preview and the real editor, in static and server mode (the server build's Preferences shows only this section). (#832)
+- [x] CV-25.2 With Optimized view off, tables keep every row at every zoom: no levels of detail (PF-01.2) and no rectangles (PF-01.6), on both canvases. (#832)
+- [x] CV-25.3 With Optimized view on, the canvas uses the levels of detail (PF-01.2) and the rectangles (PF-01.6); switching it changes the canvas at once, without a reload. (#832)
+- [x] CV-25.4 With Optimized view off, a scripted pan of 500 tables at 100%, 35% and 15% stays within its own budgets in the budgets file, set from CI measurements as #694's were. (#832)
 ## Tables
 
 ## TB-01 Add a table
