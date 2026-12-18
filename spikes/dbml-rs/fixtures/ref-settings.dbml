@@ -1,0 +1,14 @@
+Table merchants {
+  id int [pk]
+}
+
+Table products {
+  id int [pk]
+  merchant_id int
+  owner_id int
+}
+
+Ref: products.merchant_id > merchants.id [delete: cascade, update: no action, color: #79AD51]
+Ref {
+  products.owner_id > merchants.id [delete: set null, update: restrict]
+}

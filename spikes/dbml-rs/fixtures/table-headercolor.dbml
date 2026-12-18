@@ -1,0 +1,7 @@
+Table users [headercolor: #3498DB] {
+  id int [pk]
+}
+
+Table posts [headercolor: #fff] {
+  id int [pk]
+}

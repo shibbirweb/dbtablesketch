@@ -1,0 +1,9 @@
+Enum v2.job_status {
+  created
+  running
+}
+
+Table jobs {
+  id int [pk]
+  status v2.job_status
+}

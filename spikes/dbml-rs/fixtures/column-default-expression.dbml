@@ -1,0 +1,4 @@
+Table defaults {
+  id int [pk]
+  created_at timestamp [default: `now()`]
+}

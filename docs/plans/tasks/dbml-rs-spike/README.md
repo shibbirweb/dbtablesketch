@@ -64,7 +64,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-19.
-- [ ] Part 1 Coverage and the tree
+- [x] Part 1 Coverage and the tree (2026-12-19)
 - [ ] Part 2 Speed, size and the recommendation
 
 ## Decisions
@@ -74,8 +74,8 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: the plan, the part issues, the branch and the worktree.
-- Left: part 1.
-- Decisions: D1, D2.
-- Files: this plan folder.
+- Done: part 1. `spikes/dbml-rs/` (standalone package, `dbml-rs` =1.0.1, still the latest release; `pest` 2.8 as a direct dependency for the error position type). 56 fixtures in `fixtures/` (53 valid, one per construct or variant, plus `every-branch-schema.dbml` among them, and 3 invalid). Of the 53 valid: 40 parse by the grammar, 34 also pass the crate's checker, 13 fail the grammar (Checks block, `?` sides, Records both forms, named sticky notes and their color, index sort order, escapes in strings, negative and exponent numbers, `decimal(12, 2)` with a space, our writer's own output), and the checker rejects 6 valid ones, one with a panic (`varchar [default: 'new']`, `analyzer/mod.rs:344`). Lossless answer: spans yes but partial (identifier and literal spans exact, 351 of 351; no spans for keywords, punctuation or the operator; node span ends sometimes swallow trailing comments); comments no (silent rule); whitespace no (only as gaps in the source); rebuild no (no writer). Renaming by span works with comments kept; delete and insert need a token and trivia layer of our own. Details in `findings.md` (Coverage, Lossless tree, dependency licenses) and `results/coverage.md`, `results/lossless.md`. `cargo clean` ran. CI not checked (none for this branch, Base CI row).
+- Left: part 2 (speed, WASM size, license and upkeep, the recommendation). For the WASM size: `pest` pulls `pest_stack_guard`, then `stacker` and `psm`, which builds C or assembly with `cc`; check that it builds for `wasm32-unknown-unknown` (maybe with `pest` default features off).
+- Decisions: D1, D2. No new ones.
+- Files: `spikes/dbml-rs/` (`Cargo.toml`, `Cargo.lock`, `.gitignore`, `src/main.rs`, `fixtures/`, `results/coverage.md`, `results/lossless.md`, `findings.md`), this README.
 - Open questions: none.

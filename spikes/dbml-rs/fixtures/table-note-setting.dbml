@@ -1,0 +1,3 @@
+Table users [note: 'Stores user data'] {
+  id int [pk]
+}

@@ -1,0 +1,10 @@
+Table very_long_user_table as U {
+  id int [pk]
+}
+
+Table posts {
+  id int [pk]
+  user_id int
+}
+
+Ref: U.id < posts.user_id

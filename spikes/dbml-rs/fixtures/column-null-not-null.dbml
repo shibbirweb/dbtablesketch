@@ -1,0 +1,5 @@
+Table users {
+  id int [pk]
+  email varchar [not null]
+  nickname varchar [null]
+}

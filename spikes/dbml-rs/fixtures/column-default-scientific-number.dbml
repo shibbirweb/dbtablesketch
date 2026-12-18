@@ -1,0 +1,4 @@
+Table defaults {
+  id int [pk]
+  tiny decimal [default: 1.25e-7]
+}

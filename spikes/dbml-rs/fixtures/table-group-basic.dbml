@@ -1,0 +1,12 @@
+Table merchants {
+  id int [pk]
+}
+
+Table countries {
+  id int [pk]
+}
+
+TableGroup e_commerce {
+  merchants
+  countries
+}
