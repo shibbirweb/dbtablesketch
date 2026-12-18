@@ -129,3 +129,14 @@
   {/if}
   {@render children?.()}
 </g>
+
+<style>
+  /* The end labels (`1`, `0..*`) take the line's color on both canvases; the board's svg has no
+     fill of its own. */
+  .relationship-label {
+    fill: currentColor;
+    font:
+      600 11px ui-monospace,
+      monospace;
+  }
+</style>

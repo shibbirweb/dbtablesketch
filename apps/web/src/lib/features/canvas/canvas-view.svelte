@@ -2630,13 +2630,6 @@
   .diagram-canvas :global(.relationship-edge.is-selected .relationship-hit-area) {
     cursor: move;
   }
-  .diagram-canvas :global(.relationship-label) {
-    fill: currentColor;
-    pointer-events: none;
-    font:
-      600 11px ui-monospace,
-      monospace;
-  }
   /* A group's region lets the pointer through to the canvas, as in the design preview: dragging
      over it pans, Shift-dragging draws the lasso (SE-01). Its header joins with the groups slice. */
   .diagram-canvas :global(.svelte-flow__node-group-region) {

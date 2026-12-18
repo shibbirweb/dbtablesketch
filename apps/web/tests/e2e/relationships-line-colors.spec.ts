@@ -11,6 +11,7 @@ import {
   openSample,
   type Side,
 } from "./canvas-behavior-pages";
+import { openDiagramSettings } from "./diagram-settings-steps";
 
 const lineColorSides: Side[] = ["preview"];
 
@@ -56,6 +57,25 @@ async function leaveLine(page: Page) {
   const spot = await emptyCanvasPoint(page);
   await page.mouse.click(spot.x, spot.y);
   await expect(linePath(page)).not.toHaveClass(/relationship-line-selected/);
+}
+
+/** File > Diagram settings > Line notation: Labels, applied. */
+async function useLabelsNotation(page: Page) {
+  const dialog = await openDiagramSettings(page);
+  await dialog
+    .getByRole("group", { name: "Line notation" })
+    .getByRole("radio", { name: /^Labels/ })
+    .check();
+  await dialog.getByRole("button", { name: "Apply" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/** The More canvas options menu labels every line with its kind (RL-10.3). */
+async function labelLinesWithKind(page: Page) {
+  await page.getByRole("button", { name: "More canvas options" }).click();
+  const item = page.getByRole("menuitemradio", { name: "Kind (1:1, N:1)" });
+  await item.click();
+  await expect(item).toBeHidden();
 }
 
 /** Moves the pointer onto the line from a little above, so the line sees it arrive. */
@@ -144,6 +164,42 @@ test.describe("relationship line colors", () => {
         "path.relationship-line",
       );
       expect(await otherLine.evaluate((path) => getComputedStyle(path).stroke)).not.toBe(darkTeal);
+    });
+
+    test(`RL-13.2 a colored line's end labels and its line label take its color, in the Labels notation (${side})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+      await openSample(page, side);
+      await useLabelsNotation(page);
+      await labelLinesWithKind(page);
+      const endLabels = drawnLine(page, relationshipId).locator("text[data-relationship-end]");
+      const lineLabel = page.locator(`[data-line-label="${relationshipId}"]`);
+      const endLabelFills = () =>
+        endLabels.evaluateAll((labels) => labels.map((label) => getComputedStyle(label).fill));
+      await expect(endLabels).toHaveCount(2);
+      await expect(lineLabel).toHaveText("N:1");
+
+      // Uncolored, the end labels are drawn (not left unfilled) in the line's muted color.
+      const mutedStroke = await lineStroke(page);
+      expect(await endLabelFills()).toEqual([mutedStroke, mutedStroke]);
+      expect(
+        await endLabels.evaluateAll((labels) =>
+          labels.map((label) => getComputedStyle(label).fontSize),
+        ),
+      ).toEqual(["11px", "11px"]);
+
+      await openLineOptions(page);
+      await lineColorChoice(page).getByTitle("Teal", { exact: true }).click();
+      await leaveLine(page);
+      const teal = await tokenColor(page, "--table-teal");
+      await expect.poll(() => lineStroke(page)).toBe(teal);
+      expect(await endLabelFills()).toEqual([teal, teal]);
+      expect(await lineLabel.evaluate((label) => getComputedStyle(label).color)).toBe(teal);
+
+      // Another line's label stays muted.
+      const otherLabel = page.locator('[data-line-label="user_profiles.user_id->users.id"]');
+      expect(await otherLabel.evaluate((label) => getComputedStyle(label).color)).not.toBe(teal);
     });
   }
 });

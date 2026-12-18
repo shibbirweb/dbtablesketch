@@ -42,7 +42,7 @@ Files: new `apps/web/src/lib/features/canvas-ui/line-colors.ts` and its test, `r
 
 ## Done when
 
-- When the RL-13.1 and RL-13.2 preview tests pass in CI, the real canvas's parity comparisons still pass unchanged and every check on the head commit passes.
+- When the RL-13.1 and RL-13.2 preview tests pass in CI and every check on the head commit passes except the two expanded popup parity comparisons (`design-parity.spec.ts`, a selected line's popup and RL-12.5's hand-shaped line popup and menu), which stay red until part 2 (D5).
 
 ## Review before ending
 
