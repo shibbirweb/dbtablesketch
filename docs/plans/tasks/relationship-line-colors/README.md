@@ -67,7 +67,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Status
 
 - [x] Plan drafted 2026-12-18.
-- [ ] Part 1 Preview line colors, then the owner's look (RL-13.1, RL-13.2)
+- [x] Part 1 Preview line colors, then the owner's look (RL-13.1, RL-13.2): done 2026-12-18; the gate (D1) is next
 - [ ] Part 2 Real canvas line colors (RL-13.1, RL-13.2)
 - [ ] Part 3 Image export and ready (RL-13.3)
 
@@ -80,8 +80,10 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: the plan, the part issues #837 to #839, the branch, the worktree and draft pull request #840; RL-13 added to the acceptance file, the feature inventory and the feature scope (issue #836).
-- Left: part 1.
-- Decisions: D1 to D4 (with the plan).
-- Files: this plan folder, `docs/plans/acceptance/01-canvas-editor.md`, `README.md`, `docs/plans/02-feature-inventory.md`, `03-feature-scope.md`, `scripts/roadmap/roadmap-issue-numbers.json`.
-- Open questions: none.
+- Done: part 1 (code; CI and the gate below). The shared popup (`canvas-ui/relationship-popup-view.svelte`) takes optional `lineColor` (palette name or null) and `onLineColorChange`; given the callback, its expanded details show a "Line color" fieldset (`data-line-color-choice`) under on delete and on update: radios named `relationship-line-color`, Default first (a muted circle with a slash), then the 12 colors (`lineColorChoices` in the new `canvas-ui/line-colors.ts`, with `PopupLineColor`), each with an sr-only label and a `title`; 13 swatches of 22px fit one row. The shared line (`relationship-line.svelte`) and the line label (`line-label.svelte`) take an optional `color` (a CSS color): set, the `<g>` (and the label) use `style="color: ..."` and `data-line-color` instead of the muted or blueprint class in every state (D3); width, dashes and dimming as before. The ends and the crow's foot circle stroke already follow `currentColor`. The preview: `SampleRelationship.color`, `PreviewDiagram.setRelationshipColor` (one undo step, nothing when unchanged, null deletes the field), passed by `canvas/relationship-popup.svelte` and drawn by `canvas/preview-canvas.svelte` (`lineColorOf`, on the line and its label). The preview's document round trip carries it too (`preview-document.ts` writes the palette hex, `preview-objects.ts` reads a palette hex back). The real canvas passes none of the new props, so it looks as before.
+- Drift from the Code section: the preview's own `TableColorName` (`sample-schema.ts`) has only six colors, so the field and `setRelationshipColor` use the palette's 12-color `TableColorName` from `canvas/table-colors.ts`, imported as `PaletteColorName`. `line-label.svelte` gained the `color` prop the Code section implied ("the same color to the line's label").
+- Tests: Vitest `RL-13.1` in `line-colors.test.ts` (12 choices in the palette's order) and in `preview-diagram.svelte.test.ts` (set, unchanged, undo, redo, Default clears). Playwright `relationships-line-colors.spec.ts`, preview only (`lineColorSides = ["preview"]`; part 2 adds `"real"`): RL-13.1 (13 radios, Teal recolors the line, undo, redo, Default) and RL-13.2 (selected, resting and hovered keep the color with the wider stroke when highlighted, an uncolored selected line is blueprint, dark theme uses the dark token). Locally: the changed files' Vitest passes and `bun run check` passes except the two unbuilt WASM module imports (this worktree has no WASM build); `diagram-svg.test.ts`, `preview-dialect-switch.test.ts` and `preview-import-source.test.ts` need that build too and fail locally for that reason only.
+- Left: the gate (D1), the adviser shows the owner the preview's popup and a colored line; then part 2 (real canvas: pass `lineColor`, `onLineColorChange` and `color` with `tableColorName` and `tableColorStyle`, `relationship.update` with `color` as hex; the plain lines layer; add `"real"` to `lineColorSides`; a parity comparison). Part 2 note: `isLineHighlighted` in `canvas-behavior.spec.ts` reads the `text-blueprint` class, which a colored line does not carry.
+- Decisions: D1 to D4 hold; none added.
+- Files: `apps/web/src/lib/features/canvas-ui/line-colors.ts`, `line-colors.test.ts`, `relationship-popup-view.svelte`, `relationship-line.svelte`, `line-label.svelte`; `design-preview/sample-schema.ts`, `preview-diagram.svelte.ts`, `preview-diagram.svelte.test.ts`, `preview-document.ts`, `preview-objects.ts`, `canvas/relationship-popup.svelte`, `canvas/preview-canvas.svelte`; `apps/web/src/lib/i18n/en.ts`; `apps/web/tests/e2e/relationships-line-colors.spec.ts`.
+- Open questions: the preview's end labels (Labels notation, `.relationship-label` text) have no fill rule on the preview, only on the real canvas (`canvas-view.svelte` ~2633), so they may inherit the board svg's `fill="none"` (verify at the gate); on the real canvas they follow the line's color.

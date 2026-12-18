@@ -220,8 +220,15 @@ function previewRelationship(
     fromColumnId,
     toTableId: relationship.to.table_id,
     toColumnId,
+    ...lineColor(relationship.color),
     ...lineShape(layout.relationships[relationship.id]),
   };
+}
+
+/** A line's color as a palette name; a color outside the palette is left out. */
+function lineColor(hex: string | null): Pick<SampleRelationship, "color"> {
+  const name = paletteColorName(hex);
+  return name ? { color: name } : {};
 }
 
 /** A line's bend, hand-shaped route and reversed flow, as the preview keeps them. */

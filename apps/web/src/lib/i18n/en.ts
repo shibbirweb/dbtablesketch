@@ -633,6 +633,8 @@ export const messages = {
   onDelete: "On delete",
   onUpdate: "On update",
   referentialDefault: "default",
+  lineColor: "Line color",
+  defaultLineColor: "Default",
   referentialActions: {
     cascade: "cascade",
     restrict: "restrict",

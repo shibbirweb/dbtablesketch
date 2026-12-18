@@ -3,6 +3,7 @@
 // this data. Positions are canvas coordinates at 100% zoom. Columns have ids, so renaming one
 // keeps its relationships and indexes.
 // The note colors and text sizes are shared with the real canvas (SN-02, SN-03).
+import type { TableColorName as PaletteColorName } from "#lib/features/canvas/table-colors.ts";
 import type { ManualRoute } from "#lib/features/canvas-ui/manual-route.ts";
 import type { NoteColorName, NoteFontSize } from "#lib/features/canvas-ui/note-styles.ts";
 
@@ -141,6 +142,8 @@ export type SampleRelationship = {
    * they flow the other way. Toggled by the arrow in the relationship popup.
    */
   isFlowReversed?: boolean;
+  /** The line's color, one of the 12 table colors (RL-13.1); unset, the line keeps the default. */
+  color?: PaletteColorName;
 };
 
 /** A right-angle route the user shaped (RL-12); both canvases share its rules. */
