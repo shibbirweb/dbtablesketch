@@ -23,7 +23,8 @@ schemas, check constraints).
    stored from the foreign key side), so two diagrams with the same schema
    produce the same document.
 5. Holds the union of what the editor, DBML and SQL DDL can express, so no
-   import loses data and adding code mode later needs no format change.
+   import loses data and code mode needs no schema change (it adds only
+   the user's own text, `dbml_text`, decided 2026-12-19).
 6. Versioned (`format_version`), with upgrade steps for old files (see File
    format).
 
@@ -55,6 +56,7 @@ schemas, check constraints).
 | `settings` | object | Editor defaults, see below |
 | `schema` | object | Tables, relationships, enums and more |
 | `layout` | object | Positions and sizes |
+| `dbml_text` | string or null | The code mode text as the user wrote it, comments and formatting included (CM-03.7, D15); null until the first edit in the code editor, then kept in step with `schema` by every change. Not a second source of truth: a text that reads to another schema is written again on open. Compare and the schema checks ignore it. Added in format version 7 by the code mode task |
 | `meta` | object | `created_at`, `updated_at` (ISO 8601), `app_version` |
 
 ### IDs

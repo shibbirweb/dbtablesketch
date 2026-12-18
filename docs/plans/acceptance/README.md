@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 229 features, 542 / 794 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 241 features, 542 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before they start.
 
@@ -295,6 +295,18 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [DC-06](03-import-export.md#dc-06-public-and-private-docs) | Public and private docs | Phase 2 | 4 | Not started |
 | [DC-07](03-import-export.md#dc-07-open-the-docs-from-the-editor) | Open the docs from the editor | Phase 2 | 3 | Not started |
 | [TL-01](03-import-export.md#tl-01-sql-formatter) | SQL formatter | Phase 2 | 6 | Not started |
+| [CM-01](04-code-mode.md#cm-01-split-view) | Split view | Phase 2 | 4 | Not started |
+| [CM-02](04-code-mode.md#cm-02-view-switch) | View switch | Phase 2 | 4 | Not started |
+| [CM-03](04-code-mode.md#cm-03-live-sync-from-code) | Live sync from code | Phase 2 | 8 | Not started |
+| [CM-04](04-code-mode.md#cm-04-live-sync-from-canvas) | Live sync from canvas | Phase 2 | 7 | Not started |
+| [CM-05](04-code-mode.md#cm-05-errors) | Errors | Phase 2 | 6 | Not started |
+| [CM-06](04-code-mode.md#cm-06-code-editor-features) | Code editor features | Phase 2 | 4 | Not started |
+| [CM-07](04-code-mode.md#cm-07-jump-between-code-and-canvas) | Jump between code and canvas | Phase 2 | 2 | Not started |
+| [CM-08](04-code-mode.md#cm-08-format-document) | Format document | Phase 2 | 2 | Not started |
+| [CM-09](04-code-mode.md#cm-09-import-fills-the-editor) | Import fills the editor | Phase 2 | 3 | Not started |
+| [CM-10](04-code-mode.md#cm-10-export-the-dbml-as-a-file) | Export the DBML as a file | Phase 2 | 3 | Not started |
+| [CM-11](04-code-mode.md#cm-11-shareable-dbml-link) | Shareable DBML link | Phase 2 | 3 | Not started |
+| [CM-12](04-code-mode.md#cm-12-relationship-names-and-cardinality-labels) | Relationship names and cardinality labels | Phase 2 | 3 | Not started |
 | [SH-01](05-sharing-teams.md#sh-01-visibility) | Visibility | Phase 2 | 9 | Not started |
 | [SH-02](05-sharing-teams.md#sh-02-manage-access-dialog) | Manage access dialog | Phase 2 | 6 | Not started |
 | [SH-03](05-sharing-teams.md#sh-03-embeds) | Embeds | Phase 2 | 7 | Not started |

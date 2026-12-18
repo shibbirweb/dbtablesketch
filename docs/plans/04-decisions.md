@@ -480,7 +480,9 @@ with a live diagram beside it, alongside canvas editing.
 Built in Phase 2 (confirmed 2026-11-29), after the Phase 1 canvas editor.
 Details in `05-code-mode.md`.
 
-Recommendations (the parser decided 2026-12-19 by spike #308)
+Decided (the parser 2026-12-19 by spike #308; the rest 2026-12-19 by
+phase-2-criteria part 8, criteria CM-01 to CM-12 in
+`acceptance/04-code-mode.md`)
 - The core's diagram model is the single source of truth; code and canvas
   are two views of it, synced both ways through a lossless DBML syntax tree
   that keeps comments and formatting
@@ -506,6 +508,28 @@ Recommendations (the parser decided 2026-12-19 by spike #308)
   checks as validation rules, and minimal text edits for canvas changes,
   new text written by `write_dbml.rs`. A full re-parse on every pause to
   start with; `rowan` allows re-parsing one block later
+- The user's DBML text is part of the document: a top-level `dbml_text`
+  (string or null, format version 7, `06-data-model.md`), null until the
+  first edit in the code editor and then kept by every change, so
+  comments and formatting survive a save and reload. The schema stays the
+  source of truth: a `dbml_text` that reads to another schema is written
+  again by the writer on open, with a warning (CM-03.7). Compare (VH-05)
+  and the schema checks ignore it, as they ignore layout
+- Sync timing and safety: the diagram follows the code after a 300 ms
+  pause, one `dbml.edit` and one undo step per pause (CM-03.5). Ids are
+  matched by qualified name, and an object renamed in place keeps its id
+  (CM-03.4). While the code has errors the diagram keeps its last valid
+  state and schema commands on the canvas are disabled (CM-04.7, CM-05.5);
+  only what the model cannot hold is an error, other problems stay in the
+  Issues panel (CM-05.3). A `Project` block's `database_type` is read on
+  open and import only, never applied while typing (CM-03.8)
+- Budgets: the parser in `core.wasm` resets `coreGzipBytes` (and
+  `totalGzipBytes` if needed) once, by CR-04.10's rule, in the pull request
+  that adds it; CodeMirror and the Lezer grammar are a lazily loaded chunk
+  with its own `codeEditor` budget, so the canvas's startup bundle does not
+  grow (CM-01.4); a new `dbmlSync` budget times a full re-parse and
+  mapping of 2,000 generated tables in Chrome, never above the 300 ms
+  pause (CM-03.6)
 
 ## D16. Landing page and docs site
 
