@@ -65,7 +65,7 @@ A slower runner than T1 (budgeted attempt at 15%: 56.7% dropped, 14 long tasks, 
 
 - Svelte Flow's `Handle` components only on the table under the pointer or a selected one (`table-node.svelte`, `hasHandleComponents`); every other full table draws the dots as plain elements without the `source` class (`plainDot`), which Svelte Flow never measures, so lines keep the handles the node is given.
 - A resting dot (see-through, table not hovered) is `display: none`, and a row holding one is `position: static` (`canvas-view.svelte`); computed opacity stays 0, so CV-07.1 and CV-19.1 read the same.
-- The key icons and the header's chevron are inline SVG in the shared `table-card.svelte`, with the icon components' own attributes, classes and shapes.
+- The key icons and the header's chevron are inline SVG in the shared `table-card.svelte`, with the icon components' own attributes, classes and shapes (restored to the components in F3 to bisect a parity difference).
 - T3 measures it.
 
 ### T3. F1 measured (commit `758da6c7`, run of job 154940144334)
@@ -87,9 +87,16 @@ Budgeted attempts: 100% 0.0% dropped, 35% 0.0%, 15% 11.7% (53 fps), no long task
 - The plain dots and header anchors carry the `source` class and the handle data (`data-handleid`, `data-handlepos`), so Svelte Flow measures them as it measured the handles and the lines end where they did.
 - A resting dot is `visibility: hidden` instead of `display: none` (T2: as cheap as removing it), so it keeps its box for that measuring; the rows stay positioned. T4 measures it, with variants for the resting dots removed and the rows not positioned.
 
+### T4. F2 measured (commit `3cbe09d0`, performance job 154946488423)
+
+A slower runner (PF-01.4 2,000 tables at 15%: up to 8.3% dropped, against 1.4% in T3). Budgeted: 100% 0.0%, 35% 0.5%, 15% 29.1% with tasks up to 117 ms. Traced at 15%: baseline 36.5% (busy 77%: Paint 684, Layerize 599, script 530, hit test 330, style 250 ms), resting-dots-removed 36.3%, resting-rows-not-positioned 36.4%, lines-removed 34.7%. So `visibility: hidden` costs the same as removing the resting dots, the rows' positioning no longer matters, and Svelte Flow measuring the plain dots is small (`getBoundingClientRect` 36 ms, `getHandleBounds` 10 ms per pan); every kind of work is 10 to 20% above T3, as the slower runner's other pans are.
+
+- F2 fixed the line ends: the online shop and dot grid comparisons at 50% pass. One comparison still fails, the Blog at 50% (both themes): table `posts` (about 470 pixels, also 487 in F1), where the text of the rows from `flags` down is rasterized half a pixel lower than on the preview, the row backgrounds in place. F3 bisects: the icon components restored, the rest of F1 and F2 kept.
+
 ## Sources
 
 - CI run 50228939146, job 154915096040 (its own log).
 - CI run 50233720985, job 154930152376 (part 5, T1).
 - CI run 50234864795, job 154933781174 (part 5, T2).
 - CI performance job 154940144334 and parity jobs on `758da6c7` (part 5, T3).
+- CI performance job 154946488423 and parity job 154946488536 on `3cbe09d0` (part 5, T4).
