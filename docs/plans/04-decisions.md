@@ -701,3 +701,37 @@ Phase 4b, before 1.0.0
   account
 - Version history for static mode stays with VH (Phase 2)
 
+
+## D21. Sharing links and embeds
+
+Decided 2026-12-19 (phase-2-criteria part 5), server mode only; static
+mode shares a snapshot link (PG-07). Criteria: SH-01 to SH-04 in
+`acceptance/05-sharing-teams.md`.
+
+- A public diagram is read through a share id, never through its diagram
+  id: the shared view is `/s/<share id>` (docs at `/s/<share id>/docs`),
+  the embed `/embed/<share id>` (and `/embed/<share id>/docs`), and the
+  API `GET /api/shared/{share_id}`. `/d/<id>` and `/api/diagrams/` keep
+  their guards exactly (SV-04.14, SV-06.6), so making a diagram public
+  opens nothing else
+- The share id is 16 random bytes as 22 URL-safe characters (not a
+  UUIDv7, whose first half is a timestamp). Making a diagram private drops
+  it; making it public again, or New link, gives a new one, so old links
+  and embeds stop working. A wrong, old or malformed share id answers the
+  same 404
+- Embeds and the shared view pick up saves by asking
+  `GET /api/shared/{share_id}` every 30 seconds while visible and at once
+  when shown again, with `If-None-Match`, answered 304 while unchanged.
+  Live updates without a save come with real-time (RT-01, Phase 3)
+- Framing: `/embed/` pages send `Content-Security-Policy: frame-ancestors *`
+  and no `X-Frame-Options`, so any site can embed them; every other page
+  sends `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`, so the
+  editor, the shared view and sign-in cannot be framed by another site.
+  The embed makes no request that needs a session
+- Shared pages and answers send `X-Robots-Tag: noindex`: anyone with the
+  link can view, but search engines do not list it
+- README and pull request images: the server draws nothing, so the editor
+  writes a PNG of the whole diagram (EX-07's writer) when a public diagram
+  is saved and uploads it; the server serves it at
+  `/api/shared/<share id>/image.png`. PNG, not SVG, because an uploaded
+  SVG opened from our origin could run script

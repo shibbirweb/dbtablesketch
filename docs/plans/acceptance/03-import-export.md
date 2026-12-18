@@ -302,8 +302,8 @@ Phase 2, static and server mode: the browser writes the PDF ([04-decisions.md](.
 
 Phase 2, server mode; static mode has no visibility and no embeds (DC-06.4). Plan: [02-feature-inventory.md](../02-feature-inventory.md#16-docs-data-dictionary), visibility: SH-01, embeds: SH-03. The embed route and its headers are SH-03's; this feature adds the docs form.
 
-- [ ] DC-06.1 A public diagram's docs (SH-01) open signed out at `/d/<id>/docs` and its table pages, read-only; Back to diagram takes a viewer without edit access to the diagram's read-only view.
-- [ ] DC-06.2 A private diagram's docs answer as its editor does: signed out, the docs link goes to sign in and back to the same docs page afterwards; a signed-in user without access gets the 404 page, and the API the docs view reads answers 404, as for another user's private diagram (SV-06).
+- [ ] DC-06.1 A public diagram's docs (SH-01) open signed out at `/s/<share id>/docs` and its table pages (`/s/<share id>/docs/<table path>`), read-only; Back to diagram goes to the shared view (SH-01.5), and Copy link (DC-04.1) there copies the `/s/<share id>/docs/` form of the link.
+- [ ] DC-06.2 `/d/<id>/docs` answers as the editor does, public or private (D21 in `04-decisions.md`): signed out, the docs link goes to sign in and back to the same docs page afterwards; a signed-in user without access gets the 404 page, and the API the docs view reads answers 404, as for another user's private diagram (SV-06).
 - [ ] DC-06.3 For a public diagram, Share > Embed (SH-03) offers Docs beside Canvas, giving an iframe snippet for `/embed/<share id>/docs`: the docs view without the app's top bar, sent with SH-03's embed headers, so a test loads it in an iframe on another origin and opens a table page and the search inside it.
 - [ ] DC-06.4 A private diagram's docs embed answers 404 and the Docs choice in Share > Embed is disabled with "Only public diagrams can be embedded."; in static mode the docs view has no Share and no Embed.
 

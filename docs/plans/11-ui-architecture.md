@@ -77,7 +77,9 @@ website's 404 page. So:
 | --- | --- | --- |
 | `/` | local diagram list (browser storage), New, Open file, drop a file (PG-08, PG-09) | dashboard: favorites, sort, diagram cards with thumbnails (DM-01, DM-10, DM-11; Phase 1b); folders in Phase 3 (DM-02) |
 | `/d/[id]` | editor | editor |
-| `/d/[id]/docs`, `/d/[id]/docs/[table]`, `/d/[id]/docs/[schema]/[table]` | the read-only docs view (DC-01 to DC-07, Phase 2): from the editor in the same tab and core session, showing unsaved changes; opened on its own it reads the diagram in browser storage and takes no tab lock; a column link ends in `#column-<name>` (DC-04, CO-16) | the same; opened on its own it reads the saved document; signed out only for public diagrams, private ones answer as the editor does (DC-06); the embed form is `/embed/<share id>/docs` (SH-03) |
+| `/d/[id]/docs`, `/d/[id]/docs/[table]`, `/d/[id]/docs/[schema]/[table]` | the read-only docs view (DC-01 to DC-07, Phase 2): from the editor in the same tab and core session, showing unsaved changes; opened on its own it reads the diagram in browser storage and takes no tab lock; a column link ends in `#column-<name>` (DC-04, CO-16) | the same; opened on its own it reads the saved document; answers as the editor does, public or private; a public diagram's docs are `/s/<share id>/docs` (DC-06, D21); the embed form is `/embed/<share id>/docs` (SH-03) |
+| `/s/[shareId]`, `/s/[shareId]/docs/...` | none | the shared view of a public diagram: read-only canvas and docs, signed out, checked for saves every 30 seconds (SH-01.5, SH-03.6, DC-06.1, Phase 2) |
+| `/embed/[shareId]`, `/embed/[shareId]/docs/...` | none | the embed: the read-only canvas or docs without the app's chrome, the only pages another site may frame (SH-03, DC-06.3, Phase 2) |
 | `/#ddl=`, `#dbml=`, `#patch=`, `#gh=` | opens a new local diagram from the link (PG-04, Phase 2) | same, as a draft until saved |
 | `/tools`, `/tools/sql-to-diagram`, `/tools/dbml-to-diagram`, `/tools/sql-formatter` | the tools list and the quick tools pages, read and formatted in the browser by the core; Create diagram makes a local diagram (IM-12, TL-01, Phase 2) | same, without signing in; Create diagram makes a draft until saved |
 | `/login`, `/sign-up`, `/setup` | none | sign in; sign up while the instance allows it; first-run admin setup (SV-03, SV-04, AC-01; Phase 1b) |
@@ -110,7 +112,9 @@ discussions, account) is not rendered in static mode.
   first when there are unsaved changes (PG-08.7); menu bar (NV-05), diagram
   name (click to rename), save state
   (`dirty` event), view switch Canvas / Code / Split (Phase 2), Docs (the
-  docs view, DC-07, Phase 2), Share and account (server mode)
+  docs view, DC-07, Phase 2), Share and account (server mode); a public
+  diagram shows a Public badge beside its name (DM-09, Phase 2), and Share
+  opens Manage access, Copy link, Copy as Markdown and Embed (SH-02)
 - Left panel (NV-01, toggle Ctrl/Cmd+Shift+\), resizable, two tabs:
   - Tables: virtualized list of every table with search and locate (NV-02,
     CV-08), built from the light index (which carries names); groups shown
@@ -773,6 +777,7 @@ routes/
 ├── +page.svelte                diagram list or dashboard
 ├── d/[id]/+page.svelte         editor
 ├── d/[id]/docs/                docs view: overview, table pages (Phase 2)
+├── s/[shareId]/, embed/[shareId]/  shared view and embed of a public diagram (Phase 2)
 ├── login/, setup/              server mode
 ├── tools/                      tools list, SQL and DBML to diagram, SQL formatter (Phase 2)
 └── settings/
@@ -793,6 +798,7 @@ lib/
 │   ├── import-export/          import and export dialogs, SVG renderer, clipboard
 │   ├── diagrams/               list, dashboard, settings dialog, new diagram
 │   ├── docs/                   docs view, its search and the data dictionary PDF writer (Phase 2)
+│   ├── sharing/                Share menu, Manage access, Embed, Copy as Markdown, shared view (Phase 2)
 │   ├── history/                versions panel (Phase 2)
 │   ├── code-mode/              CodeMirror editor (Phase 2)
 │   ├── command-palette/        (Phase 2)

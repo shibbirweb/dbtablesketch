@@ -349,6 +349,10 @@ Inside `meta`: `created_at`, `updated_at`, `app_version`.
 
 Stored next to the document, not inside it (server mode):
 - Owner, team, folder, favorites, visibility and permissions
+- For a public diagram, its share id (16 random bytes, replaced when the
+  diagram is made public again or given a new link) and its share image: a
+  PNG of the saved diagram, written by the browser, for README and pull
+  request links (SH-01, SH-04, D21 in `04-decisions.md`)
 - The list fields the dashboard reads without loading the document (name,
   description, dialect, table count), taken from it at every save, and its
   thumbnail: a small WebP of a saved revision, rendered by the browser

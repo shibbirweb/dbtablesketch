@@ -78,6 +78,15 @@ Phase 1b. Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-
 - [x] DM-08.4 A name too long for its place is cut with an ellipsis on the diagram card and in the editor's top bar, and the full name shows in a tooltip there (a test with a 120 character name checks the cut and the tooltip text). (#813)
 - [x] DM-08.5 The description shows on the diagram card under the name, at most two lines and then cut with an ellipsis, with the full text in a tooltip; an empty description shows nothing and leaves no empty space. (#813)
 
+## DM-09 Visibility badge
+
+Phase 2 (server mode); static mode has no visibility (SH-01.9). Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), visibility: [SH-01](05-sharing-teams.md#sh-01-visibility). The design preview gets the badge first for the owner's look.
+
+- [ ] DM-09.1 A public diagram shows a Public badge with a globe icon beside its name in the editor's top bar, and a private one shows none; the badge appears and goes at once when the visibility changes (SH-02.2), without a reload (Playwright on the server build).
+- [ ] DM-09.2 The badge is a button named "Public diagram, manage access" that opens Manage access (SH-02.2) on a click, Enter or Space.
+- [ ] DM-09.3 Each dashboard card shows Public or Private (DM-11's Later line) from a `visibility` field the list (SV-06.12) gains, so the dashboard loads no document for it, and the card's screen reader name (DM-11.5) gains it ("orders, MySQL, 7 tables, public, edited 5 minutes ago"); a Rust test reads the field and Playwright finds both badges.
+- [ ] DM-09.4 In static mode neither the diagram list nor the editor shows a visibility badge (Playwright on the static build).
+
 ## DM-10 Favorite diagrams
 
 Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), stored next to the document: [06-data-model.md](../06-data-model.md#meta-and-things-outside-the-document). Favorites belong to a user, are kept on the server and are shown on the dashboard (DM-01).
