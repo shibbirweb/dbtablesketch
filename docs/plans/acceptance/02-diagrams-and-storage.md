@@ -236,6 +236,71 @@ Phase 1.
 - [x] PG-10.2 Static mode never calls a server other than its own static files, until the user connects a cloud storage provider (PG-12 to PG-15, after the stable release) or installs the app (PG-18). The app prefetches its on-demand code after start, so with the network blocked once the app has loaded, every Phase 1 feature still works. (#496)
 - [x] PG-10.3 Help > About shows the version and channel and links the source code and docs. (#489)
 
+## VH-01 Tag a version
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), decision: [D23](../04-decisions.md#d23-version-history), data model: [06-data-model.md](../06-data-model.md#meta-and-things-outside-the-document). A version is a named copy of a saved document with an optional note, kept until the user deletes it; it is not one of SV-06's revisions, not a snapshot link (PG-07) and not shared through `/snapshot/`. The app has no Save dropdown (the save status is a button, PG-11.3), so tagging lives in File and the History panel. The design preview gets the Tag a version dialog first for the owner's look.
+
+- [ ] VH-01.1 File > Tag a version, the History panel's Tag a version button (VH-02.1) and the command palette's Tag a version open a dialog with Name (required, 1 to 100 characters after trimming) and Note (optional, at most 2000 characters); Tag is disabled while the name is empty, and Cancel or Escape tags nothing (Playwright on both builds).
+- [ ] VH-01.2 Tagging with unsaved changes saves first, as Save does (PG-08.1 in static mode, DM-03.1 in server mode), and a static diagram never saved asks PG-11's Save as first; so a version is always a saved document: a test edits, tags and finds the edit in the version's document.
+- [ ] VH-01.3 In server mode Tag sends `POST /api/diagrams/{diagram_id}/versions` with `name`, `note` and the `revision` just saved; the server copies its own stored document of that revision and answers 201 with `version_id` (UUIDv7), `name`, `note`, `revision`, `created_at` and `author` (the user's display name). A `revision` other than the stored one answers 409 `revision_conflict`, and an empty or too long name or note 422 `invalid_version`; neither stores a version (Rust tests on the router).
+- [ ] VH-01.4 In static mode, and on `/draw` (PG-01), a version is stored in browser storage beside its diagram with the same fields and no author, and is still listed after a reload; deleting the diagram from the list deletes its versions, and Save to file, Save as > Download and snapshot links (PG-07) write the current diagram only, never its versions (Vitest on the browser storage adapter, Playwright on the static build).
+- [ ] VH-01.5 Saving and autosave never change or remove a version: after 20 versions and 50 saves all 20 are listed with documents byte for byte as tagged, and only Delete version (VH-02.3) removes one; in server mode deleting the diagram (SV-06.5) deletes its versions, and `GET` on them then answers 404 (a Rust test and a Vitest test on the browser storage adapter).
+
+Later: versions shared with a team and tagged by its members (Phase 3, TM-01). Later: an automatic version before a proposal is applied (Phase 4, VH-07).
+
+## VH-02 History panel
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), decision: [D23](../04-decisions.md#d23-version-history). The History tab of the right panel (NV-04). The design preview gets the panel first for the owner's look.
+
+- [ ] VH-02.1 The History tab lists the diagram's tagged versions newest first, each with its name, its note below it, the date and time it was tagged in the user's locale and, in server mode, its author; autosave revisions (SV-06) never appear. With no versions it says "No versions yet." and shows Tag a version (Playwright on both builds).
+- [ ] VH-02.2 In server mode the panel reads `GET /api/diagrams/{diagram_id}/versions`, which answers the versions newest first with `version_id`, `name`, `note`, `revision`, `created_at` and `author` and without documents; another user's diagram id answers 404, the same body as an id that does not exist, as SV-06.6 (a Rust test).
+- [ ] VH-02.3 Each version has a menu with Open preview (VH-03), Restore (VH-04), Compare with current (VH-05) and Delete version; Delete version asks to confirm and removes it from the list, from browser storage in static mode and with `DELETE /api/diagrams/{diagram_id}/versions/{version_id}` (204, then 404 on `GET`) in server mode.
+- [ ] VH-02.4 The list works from the keyboard: Tab reaches it, Up and Down move between versions, Enter opens the preview, Shift+F10 or the menu key opens the version's menu, and a screen reader hears each row as "<name>, tagged <date>" (a Vitest component test).
+
+## VH-03 Preview a version
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), routes: [11-ui-architecture.md](../11-ui-architecture.md#routes). The design preview gets the preview's bar first for the owner's look.
+
+- [ ] VH-03.1 Open preview opens `/d/<id>/versions/<version id>` in a new tab: the version's canvas read-only as SH-01.5's shared view (pan, zoom, fit, the minimap and selection), with a bar saying "Version <name>, tagged <date>", Restore and Compare with current; dragging a table, Delete, Ctrl/Cmd+Z, typing and a double-click change nothing (Playwright on both builds).
+- [ ] VH-03.2 The preview takes no tab lock (PG-08.6) and saves nothing: the diagram stays editable in the first tab, and browser storage and the server's revision are the same after the preview is closed (Playwright, two pages).
+- [ ] VH-03.3 In server mode `GET /api/diagrams/{diagram_id}/versions/{version_id}` answers the version's document exactly as tagged (a test tags the online shop fixture, edits and saves the diagram, and compares the bytes); an unknown version id, or another user's diagram, answers 404 `not_found`, and in static mode an unknown version id shows the not found page.
+
+## VH-04 Restore a version
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), decision: [D23](../04-decisions.md#d23-version-history). Restore overwrites the current diagram and keeps every other version and revision.
+
+- [ ] VH-04.1 Restore asks "Restore <name>? The diagram is replaced by this version." with "Tag the current diagram first" checked, Restore and Cancel; with it checked the current diagram is first tagged "Before restoring <name>" (as VH-01.2, saving first), and Cancel changes nothing (Playwright on both builds).
+- [ ] VH-04.2 Restore replaces the open document with the version's (tables, columns, relationships, groups, notes, layout, name and settings) and keeps the diagram's id, as one undo step "Restore version" that Ctrl/Cmd+Z undoes; after it the document serializes equal to the version's apart from `meta.updated_at` (a core session test).
+- [ ] VH-04.3 Restore saves at once: browser storage in static mode (and a linked file, as Save does, PG-09), and in server mode a `PUT` with the current `base_revision` that gives a new revision; earlier revisions and versions stay as they were, and a 409 goes through SV-06.10's choice (Playwright on both builds).
+- [ ] VH-04.4 A version tagged in an older `format_version` is read through the upgrade steps (06-data-model.md, File format) when previewed or restored, and stored versions are never rewritten; a version newer than the app reads opens read-only and Restore is disabled with "This version was tagged by a newer app." (a test with the format version fixtures).
+
+## VH-05 Canvas compare mode
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), core: `diff` in [09-core-interface.md](../09-core-interface.md#tools), decision: [D23](../04-decisions.md#d23-version-history). The design preview gets compare mode first for the owner's look.
+
+- [ ] VH-05.1 The core's `diff` of two documents lists the added, changed and removed tables, columns, indexes, relationships, enums, checks, groups and notes by id: an object with the same id and a new name is a rename, a change, never a removal and an addition; a change of position, size, color or collapsed state alone is layout and not listed. Proven on fixture pairs, each with its expected diff in a JSON file, in the Rust core (CR-03).
+- [ ] VH-05.2 Compare with current (VH-02.3, VH-03.1) opens compare mode: the newer side drawn read-only, added tables and columns in green, changed ones in amber, removed ones drawn at their old position in red with their names struck through, and a bar with a legend and the counts ("3 added, 2 changed, 1 removed"); a pixel comparison on the online shop fixture pair in both themes.
+- [ ] VH-05.3 The bar's Previous and Next step through the changes in the diff's order, locating each object on the canvas as CV-08.1 does, a removed one too.
+- [ ] VH-05.4 Compare mode edits and saves nothing and compares the open document with its unsaved changes; Exit compare or Escape returns to the editor with the document, its undo history and its save state as they were (a Playwright test edits, compares, exits and undoes).
+
+## VH-06 Version history of a public diagram
+
+Phase 2, server mode; static mode has no public diagrams (SH-01.9). Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), sharing: [SH-01](05-sharing-teams.md#sh-01-visibility), decision: [D23](../04-decisions.md#d23-version-history). Read through the share id (D21), never through `/api/diagrams/`.
+
+- [ ] VH-06.1 The shared view `/s/<share id>` has History, which lists the versions' names and the dates they were tagged and nothing else: no author, no note, no Tag a version, Restore or Delete version (Playwright on the server build, signed out).
+- [ ] VH-06.2 `GET /api/shared/{share_id}/versions` answers `version_id`, `name` and `created_at` for each version and never `note`, `author` or `revision`, and `GET /api/shared/{share_id}/versions/{version_id}` answers the version's document; once the diagram is private or has a new link, both answer 404 `not_found` for the old share id, and both send `X-Robots-Tag: noindex` (Rust tests).
+- [ ] VH-06.3 A version opened from the shared view shows at `/s/<share id>/versions/<version id>` read-only as VH-03.1 with Compare with current (VH-05) and without Restore; the embed (SH-03) shows no history (Playwright on the server build, signed out).
+
+## VH-08 Compare two versions side by side
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), decision: [D23](../04-decisions.md#d23-version-history). The list view of compare mode (VH-05), from the same `diff`. The design preview gets it first for the owner's look.
+
+- [ ] VH-08.1 Compare mode's bar switches between Canvas and List; List shows two columns, the base on the left and the other side on the right, with a row for each added, removed or changed table and, inside a changed table, its added, removed, renamed and changed columns, indexes and relationships ("email renamed to email_address", "price: decimal(8,2) to decimal(10,2)"); unchanged tables are hidden until Show unchanged is on (a Vitest component test on a fixture pair).
+- [ ] VH-08.2 Each side is the current diagram or any version, chosen in two selectors at the top of the bar, and Swap exchanges them, which turns the added rows into removed ones and the reverse (a Vitest test).
+- [ ] VH-08.3 The list and the canvas read the same `diff` result, so their counts are the same on every fixture pair (a test over the VH-05.1 fixtures).
+
+Later: generate a migration from the difference between two versions (Phase 5, VH-09).
+
 ## AC-01 Sign up, log in, profile, manage account
 
 Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.md#29-accounts), routes: [11-ui-architecture.md](../11-ui-architecture.md#routes). Signing in, sessions and the password rule are SV-04 (SV-04.1 to SV-04.10); whether sign-up is open is SV-05.5 and SV-05.6. There is no email in Phase 1b, so no email check on sign-up and no password reset by email; the operator resets a password with SV-04.15. Tests run the real router with a test `AppState` unless a criterion names Playwright.

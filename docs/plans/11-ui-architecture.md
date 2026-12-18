@@ -78,7 +78,8 @@ website's 404 page. So:
 | `/` | local diagram list (browser storage), New, Open file, drop a file (PG-08, PG-09) | dashboard: favorites, sort, diagram cards with thumbnails (DM-01, DM-10, DM-11; Phase 1b); folders in Phase 3 (DM-02) |
 | `/d/[id]` | editor | editor |
 | `/d/[id]/docs`, `/d/[id]/docs/[table]`, `/d/[id]/docs/[schema]/[table]` | the read-only docs view (DC-01 to DC-07, Phase 2): from the editor in the same tab and core session, showing unsaved changes; opened on its own it reads the diagram in browser storage and takes no tab lock; a column link ends in `#column-<name>` (DC-04, CO-16) | the same; opened on its own it reads the saved document; answers as the editor does, public or private; a public diagram's docs are `/s/<share id>/docs` (DC-06, D21); the embed form is `/embed/<share id>/docs` (SH-03) |
-| `/s/[shareId]`, `/s/[shareId]/docs/...` | none | the shared view of a public diagram: read-only canvas and docs, signed out, checked for saves every 30 seconds (SH-01.5, SH-03.6, DC-06.1, Phase 2) |
+| `/d/[id]/versions/[versionId]` | a tagged version, read-only, in a new tab, with Restore and Compare with current; reads browser storage and takes no tab lock (VH-03, Phase 2) | the same, from the server (VH-03) |
+| `/s/[shareId]`, `/s/[shareId]/docs/...`, `/s/[shareId]/versions/[versionId]` | none | the shared view of a public diagram: read-only canvas and docs, signed out, checked for saves every 30 seconds (SH-01.5, SH-03.6, DC-06.1, Phase 2); its versions by name and date only (VH-06) |
 | `/embed/[shareId]`, `/embed/[shareId]/docs/...` | none | the embed: the read-only canvas or docs without the app's chrome, the only pages another site may frame (SH-03, DC-06.3, Phase 2) |
 | `/draw`, `/draw/d/[id]` | none: the whole app is the playground | the playground without signing in: the static build's diagram list and editor on browser storage, Save to account (PG-01 to PG-03, D22, Phase 2) |
 | `/#ddl=`, `#dbml=`, `#patch=`, `#gh=` (with `?driver=`) | opens a new local diagram from the link, not saved yet (PG-04, Phase 2) | signed in, a draft until saved; signed out, it opens on `/draw`; `/draw#...` opens in the playground |
@@ -780,6 +781,7 @@ routes/
 ├── +page.svelte                diagram list or dashboard
 ├── d/[id]/+page.svelte         editor
 ├── d/[id]/docs/                docs view: overview, table pages (Phase 2)
+├── d/[id]/versions/[versionId]/  read-only preview of a tagged version (Phase 2)
 ├── s/[shareId]/, embed/[shareId]/  shared view and embed of a public diagram (Phase 2)
 ├── draw/, snapshot/[snapshotId]/   server playground and snapshot view (Phase 2)
 ├── login/, setup/              server mode
@@ -804,7 +806,7 @@ lib/
 │   ├── docs/                   docs view, its search and the data dictionary PDF writer (Phase 2)
 │   ├── sharing/                Share menu, Manage access, Embed, Copy as Markdown, shared view (Phase 2)
 │   ├── playground/             snapshot links, links that open a diagram, Save to account (Phase 2)
-│   ├── history/                versions panel (Phase 2)
+│   ├── history/                History panel, Tag a version, Restore, compare mode (Phase 2)
 │   ├── code-mode/              CodeMirror editor (Phase 2)
 │   ├── command-palette/        (Phase 2)
 │   └── memory-panel/

@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 220 features, 542 / 761 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 229 features, 542 / 794 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before they start.
 
@@ -223,9 +223,11 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [NV-01](01-canvas-editor.md#nv-01-left-panel) | Left panel | Phase 1 | 1 | In progress |
 | [NV-02](01-canvas-editor.md#nv-02-locate-from-the-tables-panel) | Locate from the tables panel | Phase 1 | 4 | In progress |
 | [NV-03](01-canvas-editor.md#nv-03-command-palette) | Command palette | Phase 1 | 1 | In progress |
+| [NV-04](01-canvas-editor.md#nv-04-right-panel) | Right panel | Phase 2 | 3 | Not started |
 | [NV-05](01-canvas-editor.md#nv-05-menu-bar) | Menu bar | Phase 1 | 2 | In progress |
 | [NV-06](01-canvas-editor.md#nv-06-click-tooltips) | Click tooltips | Phase 1 | 1 | In progress |
 | [NV-07](01-canvas-editor.md#nv-07-search) | Search | Phase 1 | 2 | In progress |
+| [NV-08](01-canvas-editor.md#nv-08-switch-between-diagrams) | Switch between diagrams | Phase 2 | 4 | Not started |
 | [NV-09](01-canvas-editor.md#nv-09-shortcut-scopes) | Shortcut scopes | Phase 1 | 2 | In progress |
 | [NV-11](01-canvas-editor.md#nv-11-keyboard-shortcuts-sheet) | Keyboard shortcuts sheet | Phase 1 | 1 | In progress |
 | [DM-01](02-diagrams-and-storage.md#dm-01-dashboard-listing-diagrams) | Dashboard listing diagrams | Phase 1b | 8 | In progress |
@@ -249,6 +251,13 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [PG-10](02-diagrams-and-storage.md#pg-10-static-mode-on-github-pages) | Static mode on GitHub Pages | Phase 1 | 3 | In progress |
 | [PG-11](02-diagrams-and-storage.md#pg-11-save-as-dialog) | Save as dialog | Phase 1 | 4 | In progress |
 | [PG-17](02-diagrams-and-storage.md#pg-17-autosave-for-browser-and-linked-files) | Autosave for browser and linked files | Phase 1 | 4 | In progress |
+| [VH-01](02-diagrams-and-storage.md#vh-01-tag-a-version) | Tag a version | Phase 2 | 5 | Not started |
+| [VH-02](02-diagrams-and-storage.md#vh-02-history-panel) | History panel | Phase 2 | 4 | Not started |
+| [VH-03](02-diagrams-and-storage.md#vh-03-preview-a-version) | Preview a version | Phase 2 | 3 | Not started |
+| [VH-04](02-diagrams-and-storage.md#vh-04-restore-a-version) | Restore a version | Phase 2 | 4 | Not started |
+| [VH-05](02-diagrams-and-storage.md#vh-05-canvas-compare-mode) | Canvas compare mode | Phase 2 | 4 | Not started |
+| [VH-06](02-diagrams-and-storage.md#vh-06-version-history-of-a-public-diagram) | Version history of a public diagram | Phase 2 | 3 | Not started |
+| [VH-08](02-diagrams-and-storage.md#vh-08-compare-two-versions-side-by-side) | Compare two versions side by side | Phase 2 | 3 | Not started |
 | [AC-01](02-diagrams-and-storage.md#ac-01-sign-up-log-in-profile-manage-account) | Sign up, log in, profile, manage account | Phase 1b | 8 | In progress |
 | [AC-02](02-diagrams-and-storage.md#ac-02-delete-account) | Delete account | Phase 1b | 5 | In progress |
 | [IM-01](03-import-export.md#im-01-import-entry-and-sources) | Import entry and sources | Phase 1 | 2 | In progress |

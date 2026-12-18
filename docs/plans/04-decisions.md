@@ -788,3 +788,44 @@ already (Phase 1); Phase 2 adds it to server mode and adds links.
   setting on applies to old snapshots too
 - With an account, the live link is SH-02.3's `/s/<share id>`; the editor
   on `/d/<id>` has no snapshot link
+
+## D23. Version history
+
+Decided 2026-12-19 (phase-2-criteria part 7). Criteria: VH-01 to VH-06 and
+VH-08 in `acceptance/02-diagrams-and-storage.md`, NV-04 and NV-08 in
+`acceptance/01-canvas-editor.md`.
+
+- A version is a named copy of a saved document with an optional note
+  (name 1 to 100 characters, note up to 2000), a UUIDv7 `version_id` and
+  the time it was tagged; server mode adds the revision it was tagged from
+  and its author. It is never pruned and never changed: saving and
+  autosave leave it alone, and only Delete version or deleting the diagram
+  removes it. SV-06's revisions are a separate thing the user never sees
+- Static mode, and the playground on `/draw`, keep versions in browser
+  storage beside the diagram; files, downloads and snapshot links carry
+  the current diagram only. Server mode keeps them on the server:
+  `POST`, `GET` (list, then one document) and `DELETE` under
+  `/api/diagrams/{diagram_id}/versions`. Tagging saves first, then the
+  server copies its own stored document of that revision, so no second
+  document is uploaded
+- Tagging lives in File > Tag a version, the History panel and the
+  command palette: the app has no Save dropdown (the save status is a
+  button, PG-11.3), so the inventory's "Save dropdown" is reworded
+- A version opens read-only at `/d/<id>/versions/<version id>` in a new
+  tab, with no tab lock. Restore replaces the open document as one undo
+  step and saves at once (a new revision in server mode); its dialog
+  offers to tag the current diagram first ("Before restoring <name>"), on
+  by default, so a restore never loses work. Stored versions are read
+  through the format's upgrade steps and never rewritten
+- Compare uses the core's `diff` (`09-core-interface.md`): objects match
+  by id, so a rename is a change; layout alone (position, size, color,
+  collapsed) is not a change. Compare mode draws it on the canvas (VH-05)
+  and as a two-column list (VH-08) from the same result
+- A public diagram's versions are read through the share id (D21):
+  `/api/shared/{share_id}/versions` gives names and dates only, never
+  notes, authors or revisions
+- The right panel holds Issues and History as tabs, one at a time;
+  Discussions, Proposals and AI chat join it in Phases 3 and 4 (NV-04).
+  NV-08 in Phase 2 is switching between diagrams (File > Switch diagram
+  and the command palette); its help docs search waits for the user docs
+  of 1.0.0 (Phase 4b)

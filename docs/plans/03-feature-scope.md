@@ -170,6 +170,8 @@ feature before 1.0 exists.
 - User docs: every feature written in `docs/wiki/` for 1.0.0 (WS-03.4,
   owner 2026-12-03); before it, feature pull requests leave the docs as
   they are
+- Help docs search over those docs in the command palette (NV-08's
+  Later line, D23)
 
 ## Phase 5: beyond the basics
 

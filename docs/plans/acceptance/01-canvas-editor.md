@@ -908,6 +908,16 @@ Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview).
 
 - [x] NV-03.1 Ctrl/Cmd+K opens a command palette with one search over actions (every available menu command and the canvas actions), tables and columns (columns while searching); Up, Down and Enter run the action or go to the table or column (opened in the Tables list and located on the canvas), Escape closes. (#445)
 
+## NV-04 Right panel
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#10-panels-and-navigation), layout: [11-ui-architecture.md](../11-ui-architecture.md). Phase 1 ships the right panel with Issues only (EX-12); Phase 2 adds History (VH-02). The design preview gets the tabs first for the owner's look.
+
+- [ ] NV-04.1 The right panel has two tabs, Issues and History, one shown at a time; the top bar's toggle and View > Right panel (named "Toggle the right panel", in place of "Toggle the issues panel") open it at the last tab used, and its open state and tab are remembered in browser storage as the left panel's are (NV-01.1) (Playwright on both builds, with a reload).
+- [ ] NV-04.2 File > Version history and the command palette's Version history open the panel at History; the status bar's issue count and a table's warning badge (CV-23.1) open it at Issues.
+- [ ] NV-04.3 Below 1024 px wide the panel starts closed and opens over the canvas, as the Issues panel does today, and F6 reaches it among the regions (TH-04.5) on either tab (Playwright at 800 px).
+
+Later: Discussions (Phase 3, DS-01). Later: Proposals (Phase 4, PR-01). Later: AI chat (Phase 4, AI-01).
+
 ## NV-05 Menu bar
 
 Phase 1.
@@ -927,6 +937,17 @@ Phase 1.
 
 - [x] NV-07.1 Ctrl/Cmd+F opens the Tables list and focuses its search over table and column names (a name holding the typed text, ignoring case, as in NV-07.2); choosing a table in the results locates it. (Reworded 2026-12-11 to the design preview, which does not match fuzzily.) (#570)
 - [x] NV-07.2 Typing in the Tables list search also dims the tables on the canvas that do not match by name or column, and highlights the matching columns; clearing it restores them. As in the design preview, a table or column matches when its name holds the typed text, ignoring case (letters only in order do not match). (#426)
+
+## NV-08 Switch between diagrams
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#10-panels-and-navigation), decision: [D23](../04-decisions.md#d23-version-history). The design preview gets the submenu first for the owner's look.
+
+- [ ] NV-08.1 File > Switch diagram lists up to 10 other diagrams, newest edited first, with their name and dialect (browser storage in static mode and on `/draw`, the user's diagrams from SV-06.6 in server mode), and All diagrams, which goes to the diagram list; choosing one opens it in the same tab at `/d/<id>`, and the browser's Back returns to the diagram before (Playwright on both builds).
+- [ ] NV-08.2 The command palette (NV-03) also lists diagrams whose name holds the typed text, ignoring case as NV-07.2, in a Diagrams group, and Enter opens the chosen one as NV-08.1 does.
+- [ ] NV-08.3 Switching with unsaved changes does what leaving the editor does: static mode asks Save, Don't save or Cancel (PG-08.7); server mode saves first with autosave on and asks with it off (DM-03.6); Cancel stays on the diagram.
+- [ ] NV-08.4 Switching to a diagram open in another tab opens it read-only with PG-08.6's banner, as opening it from the list does (Playwright, two pages on the static build).
+
+Later: help docs search in the command palette, over the user docs written for the first stable release (Phase 4b, NV-08).
 
 ## NV-09 Shortcut scopes
 

@@ -360,12 +360,19 @@ Stored next to the document, not inside it (server mode):
   description, dialect, table count), taken from it at every save, and its
   thumbnail: a small WebP of a saved revision, rendered by the browser
   (DM-01, SV-06.12 to SV-06.14)
-- Version history: named snapshots of the whole document (VH-01)
+- Version history (VH-01, D23 in `04-decisions.md`): tagged versions, each a
+  copy of a saved document with `version_id` (UUIDv7), `name` (1 to 100
+  characters), `note` (up to 2000, optional), `created_at`, the `revision`
+  it was tagged from and its author; never pruned or changed, removed only
+  by Delete version or with the diagram. Separate from the save revisions,
+  which the user never sees. A stored version keeps the `format_version` it
+  was tagged in and is read through the upgrade steps
 - Discussions: threads anchored by object id (DS-01), so they survive
   renames, and show "Deleted table" when the id disappears (DS-05)
 - Proposals: a schema patch plus the base version (PR-01)
 
-Static mode keeps local version snapshots in IndexedDB the same way.
+Static mode keeps versions in IndexedDB the same way, beside the diagram
+and without an author; a `.dbts.json` file never holds versions.
 
 ## Type catalog (built into the core, not in the document)
 

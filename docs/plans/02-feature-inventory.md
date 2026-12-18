@@ -396,8 +396,9 @@ instance settings.
 
 ## 17. Version history
 
-- VH-01 Tag a version (Save dropdown > Tag a new version) with name and note
-- VH-02 History panel in the right sidebar, tagged versions only
+- VH-01 Tag a version (File > Tag a version, the History panel or the
+  command palette) with name and note
+- VH-02 History panel in the right panel, tagged versions only
 - VH-03 Preview a version as read-only in a new tab
 - VH-04 Restore overwrites the current diagram
 - VH-05 Canvas diff mode comparing two versions (added, changed, removed)
