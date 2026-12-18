@@ -37,12 +37,35 @@
   const isDrawnSelected = $derived(selected || canvas.isInLasso(table.id));
   const cardColumns = $derived(table.columns.map(cardColumnOf));
   /**
-   * Handle components only at the full level, where lines are drawn from them (RL-01). At the
-   * keys level lines take their ends from the handles the node is given (Svelte Flow keeps them
-   * when it finds none in the page, patches/@xyflow%2Fsystem), so a node mounts faster
-   * while a pan brings many into view (PF-01.4).
+   * Connection dots only at the full level, where lines are drawn from them (RL-01). Lines take
+   * their ends from the handles the node is given (`tableHandles` in flow-elements.ts; Svelte
+   * Flow keeps them when it finds no handle in the page, patches/@xyflow%2Fsystem), so Svelte
+   * Flow's Handle components, which start a line, are mounted only where a line can start: on
+   * the table under the pointer and on a selected one. Every other full table draws the same
+   * dots as plain elements (`plainDot`), seen while a line is drawn, so a pan that brings many
+   * full tables into view mounts each one faster (CV-25.4). At the keys level there are no dots
+   * (PF-01.4).
    */
-  const hasHandleComponents = $derived(type === "table");
+  const hasDots = $derived(type === "table");
+  let isPointerOver = $state(false);
+  /** Set when the pointer leaves while a line is drawn, so the line's own handle stays. */
+  let hasLeftWhileConnecting = false;
+  const hasHandleComponents = $derived(hasDots && (isPointerOver || isDrawnSelected));
+
+  function handlePointerLeave() {
+    if (canvas.isConnecting) {
+      hasLeftWhileConnecting = true;
+      return;
+    }
+    isPointerOver = false;
+  }
+
+  $effect(() => {
+    if (!canvas.isConnecting && hasLeftWhileConnecting) {
+      hasLeftWhileConnecting = false;
+      isPointerOver = false;
+    }
+  });
   const handlePositions = { left: Position.Left, right: Position.Right } as const;
   /**
    * Svelte Flow draws a handle as a "Handle" button with tabindex -1; inside the table's button
@@ -79,6 +102,18 @@
   />
 {/snippet}
 
+<!-- The look of a connection dot without Svelte Flow's handle (no `source` class, so Svelte
+     Flow never measures it): shown while a line is drawn, hidden at rest like the handles. -->
+<!-- eslint-disable-next-line @typescript-eslint/no-unused-vars -->
+{#snippet plainDot(_column: TableCardColumn, side: ResizeEdge)}
+  <div
+    aria-hidden="true"
+    class="svelte-flow__handle svelte-flow__handle-{side} column-dot {canvas.isConnecting
+      ? 'opacity-100'
+      : 'opacity-0 group-hover/table:opacity-100'}"
+  ></div>
+{/snippet}
+
 <TableCard
   accessibleLabel={tableAccessibleLabel(table)}
   table={cardTableOf(table, width ?? table.w)}
@@ -95,8 +130,14 @@
   class="table-node relative [.svelte-flow\_\_node:focus-visible_&]:ring-3 [.svelte-flow\_\_node:focus-visible_&]:ring-ring/50 {table.locked
     ? 'nopan'
     : ''}"
-  connectionDot={hasHandleComponents ? connectionDot : undefined}
-  attributes={{ ondblclick: () => canvas.callbacks.revealTableInList(table.id) }}
+  connectionDot={hasHandleComponents ? connectionDot : hasDots ? plainDot : undefined}
+  attributes={{
+    ondblclick: () => canvas.callbacks.revealTableInList(table.id),
+    onpointerenter: () => {
+      isPointerOver = true;
+    },
+    onpointerleave: handlePointerLeave,
+  }}
   onColumnDoubleClick={(columnId) => {
     canvas.callbacks.editColumn(table.id, columnId);
   }}

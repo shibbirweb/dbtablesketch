@@ -305,22 +305,21 @@ export const traceVariants: TraceVariant[] = [{ name: "baseline", style: "" }];
 /**
  * CV-25.4 (part 5 of the canvas-lines-and-detail plan): the default view's 500-table pan at 15%
  * (Optimized view off, every row drawn) is traced on CI too, once per variant, to find what its
- * long tasks cost. Each variant switches one suspect off with a style. The first run (findings in
- * the plan's measurements.md) showed the rows hold most of the cost; these split it among the
- * connection dots' transforms, their opacity, the dots themselves, the rows' own positioning and
- * the rows' icons.
+ * long tasks cost. Each variant switches one suspect off with a style. The first two runs
+ * (findings T1 and T2 in the plan's measurements.md) led to resting dots left out of the drawing,
+ * Svelte Flow's handles only on a hovered or selected table and inline icons; these measure what
+ * is left: hit testing and hover as cards slide under the pointer, each card's layout and style
+ * kept to itself (no clipping, so the same pixels), and the lines.
  */
 export const defaultViewTracedZoom = 0.15;
 export const defaultViewTraceVariants: TraceVariant[] = [
   { name: "baseline", style: "" },
-  { name: "dots-without-transform", style: ".svelte-flow__handle { transform: none !important; }" },
   {
-    name: "dots-hidden-not-transparent",
-    style: ".svelte-flow__handle { opacity: 1 !important; visibility: hidden !important; }",
+    name: "nodes-ignore-pointer",
+    style: ".svelte-flow__node { pointer-events: none !important; }",
   },
-  { name: "dots-removed", style: ".svelte-flow__handle { display: none !important; }" },
-  { name: "rows-not-positioned", style: "[data-column-row] { position: static !important; }" },
-  { name: "row-icons-removed", style: "[data-column-row] svg { display: none !important; }" },
+  { name: "cards-layout-contained", style: ".svelte-flow__node { contain: layout style; }" },
+  { name: "lines-removed", style: ".svelte-flow__edges { display: none !important; }" },
 ];
 
 type TraceEvent = {

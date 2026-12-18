@@ -7,11 +7,6 @@
   // edges keep the connection dots), and double-clicking them fits the width (TB-11.4). Values
   // come in as plain props; each canvas passes its own connection dots (`connectionDot`) and
   // callbacks, and owns the gestures.
-  import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
-  import FingerprintIcon from "@lucide/svelte/icons/fingerprint";
-  import KeyRoundIcon from "@lucide/svelte/icons/key-round";
-  import LinkIcon from "@lucide/svelte/icons/link";
-  import ListTreeIcon from "@lucide/svelte/icons/list-tree";
   import LockIcon from "@lucide/svelte/icons/lock";
   import MessageSquareIcon from "@lucide/svelte/icons/message-square";
   import type { Snippet } from "svelte";
@@ -327,7 +322,21 @@
           ondblclick={stopPropagation}
           onclick={toggleCollapsed}
         >
-          <ChevronDownIcon class="size-3.5" />
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            class="lucide lucide-chevron-down lucide-icon size-3.5"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
         </span>
       {/if}
     </div>
@@ -342,6 +351,9 @@
         {table.comment}
       </div>
     {/if}
+    <!-- The key icons and the header's chevron are drawn inline, as the icon components draw
+         them (the same attributes, classes and shapes): a canvas mounts every row of every table
+         in view while it pans, and an icon component costs several times its markup (CV-25.4). -->
     {#each columns as column, rowPosition (column.id)}
       {@const isLastRow = rowPosition === columns.length - 1}
       {@const hasCommentLine = showsComments && column.comment !== ""}
@@ -373,13 +385,89 @@
       >
         <span aria-hidden="true" class="flex w-3.5 shrink-0 justify-center">
           {#if column.keyIcon === "primary"}
-            <KeyRoundIcon class="size-3 text-key" data-key-icon="primary" />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              data-key-icon="primary"
+              class="lucide lucide-key-round lucide-icon size-3 text-key"
+            >
+              <path
+                d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"
+              />
+              <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+            </svg>
           {:else if column.keyIcon === "foreign"}
-            <LinkIcon class="size-3 text-blueprint" data-key-icon="foreign" />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              data-key-icon="foreign"
+              class="lucide lucide-link lucide-icon size-3 text-blueprint"
+            >
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
           {:else if column.keyIcon === "unique"}
-            <FingerprintIcon class="size-3 text-muted-foreground" data-key-icon="unique" />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              data-key-icon="unique"
+              class="lucide lucide-fingerprint-pattern lucide-fingerprint lucide-icon size-3 text-muted-foreground"
+            >
+              <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+              <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+              <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+              <path d="M2 12a10 10 0 0 1 18-6" />
+              <path d="M2 16h.01" />
+              <path d="M21.8 16c.2-2 .131-5.354 0-6" />
+              <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
+              <path d="M8.65 22c.21-.66.45-1.32.57-2" />
+              <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+            </svg>
           {:else if column.keyIcon === "index"}
-            <ListTreeIcon class="size-3 text-muted-foreground" data-key-icon="index" />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              data-key-icon="index"
+              class="lucide lucide-list-tree lucide-icon size-3 text-muted-foreground"
+            >
+              <path d="M8 5h13" />
+              <path d="M13 12h8" />
+              <path d="M13 19h8" />
+              <path d="M3 10a2 2 0 0 0 2 2h3" />
+              <path d="M3 5v12a2 2 0 0 0 2 2h3" />
+            </svg>
           {/if}
         </span>
         <span

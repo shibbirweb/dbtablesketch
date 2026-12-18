@@ -43,7 +43,33 @@ Budgeted attempt in the same job: 49.6% dropped, 20 long tasks, longest 444 ms (
 - The long tasks are not script: the browser's layer update (`Layerize`) on the frames that mount tables at the view's edge takes most of them, and its cost follows the column rows. The lines add little.
 - Each full table has 3 rows here, each with two connection dots (Svelte Flow handles, `position: absolute`, `transform: translate(-50%, -50%)`, `opacity: 0` until hover) inside a `position: relative` row, plus two hidden header anchors with the same transform: about 8 transformed handles per table, 2,900 at 360 tables. T2 splits the rows' cost among those.
 
+### T2. The rows part by part (commit `ee700198`, run 50234864795, job 154933781174)
+
+A slower runner than T1 (budgeted attempt at 15%: 56.7% dropped, 14 long tasks, longest 768 ms; 35%: 8.5%, longest 52 ms; 100%: 0.0%). Whole pan per trace (read with the canvas-speed-margin task's `read-trace.ts`), main thread busy share and the biggest kinds of work, in ms over the about 4.1 to 5.1 s pan:
+
+| Variant | Dropped | Longest frame task | Busy | Layerize | Script | Paint | Hit test | Style |
+|---|---|---|---|---|---|---|---|---|
+| baseline | 66.3% | 902 ms | 89% | 1,762 | 910 | 485 | 435 | 306 |
+| dots-without-transform | 57.1% | 593 ms | 88% | 1,156 | 861 | 577 | 412 | 314 |
+| dots-hidden-not-transparent (opacity 1, visibility hidden) | 49.6% | 209 ms | 83% | 673 | 843 | 593 | 273 | 315 |
+| dots-removed (`display: none`) | 46.2% | 203 ms | 82% | 694 | 849 | 592 | 202 | 287 |
+| rows-not-positioned (`position: static`) | 49.4% | 242 ms | 83% | 693 | 845 | 606 | 452 | 318 |
+| row-icons-removed | 50.4% | 346 ms | 85% | 847 | 851 | 507 | 451 | 302 |
+
+(The 287 to 300 ms `V8.InvokeApiInterruptCallbacks` task some variants list as their longest is the profiler starting, outside the pan.)
+
+- The see-through resting dots (`opacity: 0`) and the positioned rows that hold them each take the layer update from about 1,760 to about 690 ms; the dots' transforms about 600 ms. So a resting dot that is left out of the drawing and an unpositioned row remove most of `Layerize`.
+- Script (about 850 ms, all Svelte mounting the tables and lines that enter the view) is the same in every variant. The CPU profile of the baseline: the table nodes 458 ms (their rows 315 ms: Svelte Flow's `Handle` components for the dots 173 ms and the header anchors 48 ms, Lucide icon components 127 ms), the lines 112 ms.
+
+### F1. Resting dots and handles, inline icons (part 5's first fix)
+
+- Svelte Flow's `Handle` components only on the table under the pointer or a selected one (`table-node.svelte`, `hasHandleComponents`); every other full table draws the dots as plain elements without the `source` class (`plainDot`), which Svelte Flow never measures, so lines keep the handles the node is given.
+- A resting dot (see-through, table not hovered) is `display: none`, and a row holding one is `position: static` (`canvas-view.svelte`); computed opacity stays 0, so CV-07.1 and CV-19.1 read the same.
+- The key icons and the header's chevron are inline SVG in the shared `table-card.svelte`, with the icon components' own attributes, classes and shapes.
+- T3 measures it.
+
 ## Sources
 
 - CI run 50228939146, job 154915096040 (its own log).
 - CI run 50233720985, job 154930152376 (part 5, T1).
+- CI run 50234864795, job 154933781174 (part 5, T2).
