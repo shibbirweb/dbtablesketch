@@ -58,6 +58,89 @@ Phase 1.
 
 - [x] IM-07.1 These import correctly (one fixture each): `USING BTREE` indexes, `AUTO_INCREMENT` on indexed columns, duplicate foreign keys (imported once), composite foreign keys, PostgreSQL `CHECK` constraints, multi-element array defaults, quoted identifiers with spaces. (#359)
 
+## IM-08 Dump commands in the import help
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#14-import). The user docs wait for 1.0.0; this feature is the help inside the import dialog.
+
+- [ ] IM-08.1 The import dialog's Source step (IM-14.1) has a "How to get your schema" help that lists one command per source, each with the dialect it is for: `mysqldump --no-data`, `mariadb-dump --no-data`, `SHOW CREATE TABLE`, `pg_dump --schema-only`, SQL Server Management Studio's Generate Scripts (schema only), `sqlite3 <file> .schema`, `php artisan schema:dump`, `prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script`, and Rails `bin/rails db:schema:dump` (`db/schema.rb`, or `db/structure.sql` with `schema_format = :sql`); a test checks each command's text. The design preview gets the help first for the owner's look.
+- [ ] IM-08.2 Each command has a Copy button that puts the exact command on the clipboard and shows Copied (a test reads the clipboard).
+- [ ] IM-08.3 The output of each command not already covered by a fixture imports without errors, one fixture each with its table count checked: `SHOW CREATE TABLE` statements (MySQL), `php artisan schema:dump` for MySQL and for PostgreSQL (its `migrations` rows skipped and listed, IM-06.1), `prisma migrate diff --script` for MySQL and for PostgreSQL, and Rails `structure.sql` (its `schema_migrations` rows skipped and listed). The others have theirs: IM-05.5, DB-02.3, DB-10.6, DB-15.4 and IM-10.1.
+
+## IM-09 DBML import
+
+Phase 2, static and server mode, every dialect. Plan: [02-feature-inventory.md](../02-feature-inventory.md#14-import). DBML is read by code mode's parser in the Rust core ([05-code-mode.md](../05-code-mode.md), D15), so DBML import reads what code mode reads; the criteria name behavior, not the parser.
+
+- [ ] IM-09.1 A DBML fixture imports tables with their columns, types and params, `pk`, `not null`, `unique`, `increment`, defaults with their kind (number, `'string'`, `` `expression` ``, `true`, `false`, `null`), table settings (`headercolor` as the table color) and table and column `Note`s as comments; the import log's counts of tables, columns, relationships and indexes equal the fixture's.
+- [ ] IM-09.2 `Ref`s in the long form, the short form and inline (`ref: > users.id`), named or not, become relationships with their kind (`<`, `>`, `-`, `<>` as many to many), composite column lists and `delete:` and `update:` actions (RL-06, RL-07), one fixture per form.
+- [ ] IM-09.3 `Enum` blocks become enums with their values, and columns typed with an enum use it; names with a schema (`core.users`, `core.status`) go into that schema (DB-09), kept hidden where the dialect has no schemas (DB-09.7).
+- [ ] IM-09.4 `indexes { }` blocks become indexes: single and composite columns, expression parts, `[desc]`, and the settings `pk` (a composite primary key), `unique`, `name` and `type`; `checks { }` and column `check:` become checks (CO-20).
+- [ ] IM-09.5 A `TableGroup` becomes a group with its tables, color and note; a `Note name { '...' }` block becomes a sticky note with its text; `Records` become the table's sample rows; a `Project` block's `database_type` is detected as the dialect (IM-02.1).
+- [ ] IM-09.6 Constructs the diagram does not hold (`TablePartial`, `DiagramView`, `Dependency` and other Phase 5 DBML) are skipped and listed in the log with their line numbers; the rest of the file imports.
+- [ ] IM-09.7 DBML with a syntax error is refused with the message, line and column of the first error, and nothing is imported; a `.dbml` file opens in the import dialog by upload, by File > Open and by drop (PG-09.1).
+
+## IM-10 Rails schema.rb import
+
+Phase 2, static and server mode, MySQL, MariaDB, PostgreSQL and SQLite. Plan: [02-feature-inventory.md](../02-feature-inventory.md#14-import).
+
+- [ ] IM-10.1 A real `db/schema.rb` imports without errors: Mastodon's (AGPL-3.0, its license recorded next to the fixture; 123 `create_table`, 166 `add_foreign_key` and 230 `t.index` lines when checked on 2026-12-19, verify on download), and the log's counts of tables, relationships and indexes equal the counts of those lines in the fixture.
+- [ ] IM-10.2 `create_table` without `id:` adds a `bigint` auto increment primary key `id`; `id: :uuid` makes it a `uuid` primary key, `id: false` adds none, `primary_key: "code"` names it and `primary_key: [...]` makes a composite primary key (a hand-written fixture with each form).
+- [ ] IM-10.3 Column types (`string`, `text`, `integer`, `bigint`, `float`, `decimal`, `boolean`, `date`, `datetime`, `time`, `binary`, `json`, `jsonb`, `uuid`) map to the diagram dialect's types through one table in the importer, with `limit:`, `precision:`, `scale:`, `null: false`, `default:` (and `default: -> { "..." }` as an expression default), `array: true` and `comment:`; a test covers every row of the table for every dialect.
+- [ ] IM-10.4 `t.timestamps` adds `created_at` and `updated_at` (`datetime`, not null); `t.references` and `t.belongs_to` add a `<name>_id` `bigint` column with an index unless `index: false`, and `foreign_key: true` (or `foreign_key: { to_table: ... }`) adds a relationship to the referenced table's primary key, the table name made plural as Rails does for regular nouns.
+- [ ] IM-10.5 `add_foreign_key` becomes a relationship with `column:`, `primary_key:`, `on_delete:` and `on_update:`; `t.index` and `add_index` become indexes with `unique:`, `name:`, `order:` and expression parts; `create_enum` and `t.enum ..., enum_type:` become enums.
+- [ ] IM-10.6 These are skipped and listed in the log with their line numbers: `polymorphic: true` references (their `_id` and `_type` columns import, no relationship is made), index `where:` conditions and `opclass:` (the index imports without them), `enable_extension`, `create_view`, `create_function`, `execute` and any method the importer does not know.
+- [ ] IM-10.7 A file starting with `ActiveRecord::Schema` is detected as Rails (IM-02.1), PostgreSQL when it enables an extension or uses a PostgreSQL-only type, MySQL when a table has MySQL `options:` or `charset:`, otherwise the open diagram's dialect; Ruby it cannot read (a `do` without its `end`) is refused with the line and column.
+
+## IM-11 Our JSON format import
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#14-import). Phase 1 detects the format (IM-02.1) and imports a file into an empty diagram as it was exported (EX-06.1); this feature imports a full snapshot into a diagram that already has objects.
+
+- [ ] IM-11.1 Importing a `.dbts.json` into a diagram with tables adds its tables, enums, groups, sticky notes and relationships with new ids (none equal to an id in the open diagram), every group keeping its members and every relationship its ends; a test checks ids and references after the import.
+- [ ] IM-11.2 Name clashes (IM-03.1) cover groups and enums too: Keep both renames the imported ones as it renames tables and updates the columns that use a renamed enum; Override replaces the existing group or enum.
+- [ ] IM-11.3 The imported objects keep their own layout: every table, group, sticky note and line waypoint moves by one offset, so their positions relative to each other are unchanged, and the block is placed as CV-06 says.
+- [ ] IM-11.4 A file in another dialect has its types converted to the open diagram's dialect as a dialect change does (DB-14), and each type that could not convert exactly is listed in the log; the file's name, dialect and diagram settings are not applied.
+- [ ] IM-11.5 A file of every older format version (one fixture each) imports after its upgrade; a file of a newer version is refused with a message naming both versions, and an invalid file with its first error and its JSON path.
+
+## IM-12 Quick tools pages
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#14-import), routes: [11-ui-architecture.md](../11-ui-architecture.md#routes).
+
+- [ ] IM-12.1 The app has `/tools/sql-to-diagram` and `/tools/dbml-to-diagram` in both builds (`/app/tools/...` on GitHub Pages, and without signing in on a server); loading either address directly shows its page. Each has a text area, a dialect choice (Auto-detect, MySQL, MariaDB, PostgreSQL, SQL Server, SQLite) and a Create diagram button. The design preview gets the pages first for the owner's look.
+- [ ] IM-12.2 While text is entered, the page shows the import log's counts and its warnings and skipped statements with line numbers (IM-04.1), read in the browser by the core; text that cannot be read shows its error with line and column, and Create diagram stays disabled.
+- [ ] IM-12.3 Create diagram makes a new diagram in the chosen or detected dialect with the import applied and laid out (CV-05.2) and opens it in the editor: a local diagram in browser storage in static mode (PG-08), a draft until saved in server mode, as a `#ddl=` link opens one (PG-04).
+- [ ] IM-12.4 The diagram list in static mode and the dashboard in server mode have a Tools link to `/tools`, which lists SQL to diagram, DBML to diagram and the SQL formatter (TL-01) with a line on each; each tools page has its own page title and description.
+
+## IM-13 Imported foreign keys link to existing tables
+
+Phase 2, static and server mode, every import source. Plan: [02-feature-inventory.md](../02-feature-inventory.md#14-import).
+
+- [ ] IM-13.1 A foreign key in the import to a table that is not in the import but is on the canvas (same name, same schema) becomes a relationship to that table's referenced columns, and the log lists it as linked to an existing table; one fixture each for SQL, DBML `Ref` and Rails `add_foreign_key`, imported into a diagram holding `users (id)`.
+- [ ] IM-13.2 When neither the import nor the canvas has the referenced table or column, no relationship is made, the column still imports, and the log lists the foreign key with its line and the missing name.
+- [ ] IM-13.3 When the import also has the referenced table, the foreign key points to the imported one: with Keep both to its renamed copy, with Override to the overriding table (IM-03.1).
+- [ ] IM-13.4 Undoing the import (IM-03.3) removes the links to existing tables with it, and the existing tables are unchanged.
+
+## IM-14 Multi-step import dialog
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#14-import). It grows from the Phase 1 import dialog (`features/canvas-ui/import-dialog/`), which both canvases render; behavior tests run the same steps on both pages. The design preview gets the dialog first for the owner's look.
+
+- [ ] IM-14.1 The import dialog has three steps, Source, Options and Review, with a step indicator naming the current one; Source offers paste, upload and GitHub (IM-16), and Next is disabled while the source is empty.
+- [ ] IM-14.2 Next on Source reads the input; a read error keeps the dialog on Source with the message, line and column (or IM-06.2's size message).
+- [ ] IM-14.3 Options shows the detected format and dialect with their overrides (IM-02.1) and, only when there are name clashes, the clash list and choice (IM-03.1); changing a format or dialect reads the input again.
+- [ ] IM-14.4 Review shows the counts, warnings and skipped statements with their lines (IM-04.1) and the Import button, which applies the import and closes the dialog.
+- [ ] IM-14.5 Back returns to the previous step with every choice kept (text, file, GitHub address, format, dialect, clash choice); changing the input on Source reads it again on Next, and closing the dialog at any step discards the reading.
+- [ ] IM-14.6 A file dropped on the editor (IM-01.2) or opened with File > Open as an import opens the dialog on Options with the file already read; focus moves to the first control of each step.
+
+## IM-16 Import from GitHub
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#30-our-additions) (the GitHub source of IM-01, which is Phase 1). Files are fetched by the browser in both modes; tests answer GitHub's addresses with fixtures, so CI makes no request to GitHub.
+
+- [ ] IM-16.1 The GitHub source takes a repository address (`https://github.com/<owner>/<repository>`, with `/tree/<branch>` optional), a file address (`/blob/<branch>/<path>`) or a `raw.githubusercontent.com` address; anything else shows "Enter a GitHub repository or file address" and fetches nothing.
+- [ ] IM-16.2 For a repository address the dialog looks for `db/schema.rb`, `db/structure.sql`, `database/schema/mysql-schema.sql` and `database/schema/pgsql-schema.sql` on the branch (the default branch, through `HEAD`, when none is named): one found is read, several found are listed to pick one, none found gives a message naming the four paths.
+- [ ] IM-16.3 Files are fetched from `raw.githubusercontent.com` without signing in and without the GitHub API (which allows 60 requests an hour without a token); in server mode the request goes from the browser, never through the app's server (a test checks the hosts the page requests).
+- [ ] IM-16.4 A fetched file is read as an uploaded one: format and dialect detection (IM-02.1) and the size limit (IM-06.2, checked from the response's length before its body is read when GitHub sends one); the Review step names the repository, branch and path.
+- [ ] IM-16.5 A missing repository or file, a refused or rate-limited request, and no network each show their own message, and the dialog stays on Source.
+
+Later: private repositories, through a GitHub connection (Phase 5, PG-15). Opening a `#gh=` link reads through this source (PG-04).
+
 ## EX-01 Export dialog with scope first
 
 Phase 1.
@@ -104,3 +187,14 @@ Phase 1.
 - [x] EX-12.3 The status bar shows the issue count and the export dialog exports a diagram with issues as it is; issues never block editing or saving. (#546)
 - [x] EX-12.4 The core also reports the design preview's three warnings, with its messages: a column named `<name>_id` that is not a primary key and has no relationship, when a table named `<name>`, `<name>s`, `<name>es` or `<name>` with a final `y` as `ies` (the same table for `parent_id`) has a primary key column ("`<table>.<column>` looks like a foreign key but has no relationship"); a foreign key column with no index that starts with it, not a primary key and not unique ("... is a foreign key without an index"); a one-to-one relationship whose `from` column is not a primary key or unique ("... is one-to-one but not unique") (added 2026-12-12, #615). (#630)
 - [x] EX-12.5 The Issues panel offers the design preview's one-click fixes: Add an id primary key (a table without a primary key), Link to `<table>.<column>` (the first warning of EX-12.4), Add an index, and Make it unique; each is one undoable change, and the issue goes away (added 2026-12-12, #615). (#630)
+
+## TL-01 SQL formatter
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#28-tools), formatter: [04-decisions.md](../04-decisions.md#d3-rust-backend-building-blocks) (SQL formatting).
+
+- [ ] TL-01.1 The app has `/tools/sql-formatter` in both builds, without signing in: an input text area, the formatted output beside it and a dialect choice (MySQL, MariaDB, PostgreSQL, SQL Server, SQLite); the core formats in the browser and no request goes to a server (a test checks the hosts the page requests). The design preview gets the page first for the owner's look.
+- [ ] TL-01.2 Options: indent of 2, 4 or 8 spaces or tabs; style (standard, or tabular with keywords in their own column); keyword, data type, function and identifier case, each as written, upper or lower; AND and OR before or after the line break; width (the longest bracketed expression kept on one line); blank lines between statements and spaces around operators; the semicolon at the end of the last line or on a line of its own. Each option and each value has a fixture whose expected output the formatter gives byte for byte, and the options are remembered in the app settings.
+- [ ] TL-01.3 Each dialect has a fixture of its own syntax with the expected output: MySQL backtick names, MariaDB `/*M!` comments, PostgreSQL `$$` strings and `::` casts, SQL Server bracket names and `GO` lines, SQLite `AUTOINCREMENT`.
+- [ ] TL-01.4 Formatting never changes the SQL: for every fixture and every IM-05.5 dump, the output has the same tokens as the input apart from whitespace and the case of keywords, types, functions and unquoted identifiers; comments, quoted names and strings are kept exactly; formatting the output again gives the same text.
+- [ ] TL-01.5 Input that cannot be split into tokens (an unclosed string or comment) shows the error with line and column and no output; input over the size limit (IM-06.2) is refused before formatting.
+- [ ] TL-01.6 Copy puts the output on the clipboard; "Turn this into a diagram" opens SQL to diagram (IM-12.1) with the formatted text and the dialect filled in.

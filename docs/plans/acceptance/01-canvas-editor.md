@@ -55,6 +55,16 @@ Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview; the pre
 - [x] CV-05.2 Confirming lays every table out by relationships: a referenced table left of the tables that point at it, no two tables overlapping, each group's tables together in their region with no other table inside it, notes under the tables they were nearest to without overlapping them, every position on the grid, locked tables (TB-14) left where they are (as in the design preview, the others are laid out as if a locked table had moved, so one may overlap it); every line goes back to its automatic route and the view fits the diagram. (#429)
 - [x] CV-05.3 The whole reset is one undo step, and laying out 200 tables stays within the PF-03.1 auto layout budget. (#429)
 
+## CV-06 Imported tables land as one block
+
+Phase 2, static and server mode, every import source (SQL, DBML, Rails, our JSON, GitHub). Plan: [02-feature-inventory.md](../02-feature-inventory.md#1-canvas). Phase 1 places SQL imports right of the existing tables (IM-05.6); this feature places every import beside the tables it links to (IM-13).
+
+- [ ] CV-06.1 An import whose tables link to tables already on the canvas is placed as one block beside those tables: the block's bounding box sits at the layout gap from the linked tables' bounding box, on the first side of right, below, left and above where it overlaps no existing table, group or sticky note; a test checks the bounding boxes on fixtures linking to one and to three existing tables.
+- [ ] CV-06.2 An import that links to no existing table is placed right of the whole diagram, top aligned with it, and into an empty diagram it is laid out from the origin and the view fits it; no import is ever stacked at the origin of a diagram that has objects.
+- [ ] CV-06.3 Inside the block, tables without positions (SQL, DBML, Rails) are laid out by relationships as Reset all positions does (CV-05.2), and our JSON keeps its own positions (IM-11.3); every position is on the grid, and no imported table overlaps an existing table, group or sticky note (fixtures of 1, 10 and 200 imported tables).
+
+Later: tables from the AI assistant and from its suggestions are placed the same way (Phase 4, AI-03 and AI-04).
+
 ## CV-07 Hover outline
 
 Phase 1.

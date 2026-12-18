@@ -21,7 +21,7 @@ storage, and server mode as a self-hosted Rust binary.
 | Selection, undo, panels, shortcuts (9-11) | yes | yes |
 | Diagram management (12) | local list in browser storage, open/upload file, Save, Save to file | dashboard, folders, server save, autosave |
 | Playground (13) | static mode is the playground | also at `/draw` without login |
-| Import (14) | yes, parsed in WASM; GitHub source from public repos (verify browser CORS) | yes |
+| Import (14) | yes, parsed in WASM; GitHub source (IM-16) from public repos, fetched by the browser from `raw.githubusercontent.com` (CORS checked 2026-12-19) | yes, the same: the browser fetches |
 | Export (15) | yes, in browser | yes |
 | Docs / data dictionary (16) | local view only | shareable, embeddable |
 | Version history (17) | local snapshots in browser storage | full, shared with team |
@@ -120,8 +120,8 @@ Goal: the same editor, self-hosted, with accounts and server storage.
 - Sharing: SH-01, SH-02, SH-03 (embeds), SH-04, DM-09 visibility badge
 - Version history: VH-01 to VH-06, VH-08 version compare; NV-04 right
   panel
-- Import: IM-01 GitHub source, IM-08, IM-09 DBML, IM-10 Rails, IM-11 JSON,
-  IM-12 quick tools pages, IM-13, IM-14
+- Import: IM-16 GitHub source (IM-01's), IM-08, IM-09 DBML, IM-10 Rails,
+  IM-11 JSON, IM-12 quick tools pages, IM-13, IM-14
 - Export: EX-03 Laravel, EX-04 Blueprint, EX-05 Adonis, EX-10 Markdown for
   AI, EX-11 full export list, DBML (CM-10)
 - Canvas: CV-06

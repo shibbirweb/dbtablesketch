@@ -319,7 +319,8 @@ instance settings.
 
 - IM-01 Entry: File > Import. Sources: paste text, upload file, or GitHub
   (repo URL or file URL; looks for `db/schema.rb`, `db/structure.sql`,
-  `database/schema/mysql-schema.sql`, `database/schema/pgsql-schema.sql`)
+  `database/schema/mysql-schema.sql`, `database/schema/pgsql-schema.sql`).
+  The GitHub source is IM-16 (Phase 2)
 - IM-02 Format auto-detected, with manual override
 - IM-03 Name clash: "Keep both" or "Override existing"; imports add, never
   wipe; undo after import
@@ -337,15 +338,18 @@ instance settings.
   SSMS Generate Scripts, `php artisan schema:dump`, Prisma
   `migrate diff --script`, Rails `structure.sql`
 - IM-09 DBML: tables, columns, `Ref`s, enums, indexes, TableGroups as groups,
-  notes as comments, Note blocks as sticky notes. Skipped: many-to-many,
-  composite FKs, expression indexes, header colors. Errors with line numbers
+  notes as comments, Note blocks as sticky notes, with code mode's parser,
+  so it reads what code mode reads (many-to-many, composite FKs, expression
+  indexes, header colors, checks, records). Skipped: Phase 5 DBML
+  (TablePartial, DiagramView and the like). Errors with line numbers
 - IM-10 Rails `schema.rb`: create_table (implicit id, UUID PK, id: false),
   timestamps, references/belongs_to, add_foreign_key, indexes, composite PKs.
-  Skipped: polymorphic relationships, partial and expression indexes, type
-  modifiers
+  Skipped: polymorphic relationships, partial index conditions, operator
+  classes (expression indexes import, as the model holds them)
 - IM-11 Our JSON format (full snapshot, round trip)
 - IM-12 Quick tools pages: SQL to diagram, DBML to diagram (dialect:
-  auto-detect, MySQL, PostgreSQL, SQL Server)
+  auto-detect, MySQL, MariaDB, PostgreSQL, SQL Server, SQLite), app routes
+  under `/tools/` in both modes
 - IM-13 Imported foreign keys also link to tables already on the canvas
 - IM-14 Multi-step import modal (source, options, log)
 
@@ -587,6 +591,9 @@ Editor and schema
 - AI-12 AI chat history synced to the server
 - IM-15 Credential-free import: run one read-only query on your own database
   and paste the result
+- IM-16 Import from GitHub: a repository or file address, the four known
+  schema paths, public repositories fetched by the browser from
+  `raw.githubusercontent.com` in both modes (the GitHub source of IM-01)
 - EX-12 Schema issue detection: errors and warnings listed with the object,
   checked after every change and before export
 - TL-02 VS Code extension (later)

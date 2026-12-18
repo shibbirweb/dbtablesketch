@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 184 features, 542 / 589 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 194 features, 542 / 639 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before they start.
 
@@ -109,6 +109,7 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [CV-03](01-canvas-editor.md#cv-03-viewport-culling) | Viewport culling | Phase 1 | 3 | In progress |
 | [CV-04](01-canvas-editor.md#cv-04-minimap) | Minimap | Phase 1 | 3 | In progress |
 | [CV-05](01-canvas-editor.md#cv-05-auto-layout-and-reset-all-positions) | Auto layout and Reset all positions | Phase 1 | 3 | In progress |
+| [CV-06](01-canvas-editor.md#cv-06-imported-tables-land-as-one-block) | Imported tables land as one block | Phase 2 | 3 | Not started |
 | [CV-07](01-canvas-editor.md#cv-07-hover-outline) | Hover outline | Phase 1 | 1 | In progress |
 | [CV-08](01-canvas-editor.md#cv-08-locate-highlight) | Locate highlight | Phase 1 | 2 | In progress |
 | [CV-09](01-canvas-editor.md#cv-09-highlight-attached-relationships) | Highlight attached relationships | Phase 1 | 1 | In progress |
@@ -248,12 +249,21 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [IM-05](03-import-export.md#im-05-sql-ddl-import) | SQL DDL import | Phase 1 | 6 | In progress |
 | [IM-06](03-import-export.md#im-06-skipped-statements-and-size-limit) | Skipped statements and size limit | Phase 1 | 2 | In progress |
 | [IM-07](03-import-export.md#im-07-importer-edge-cases) | Importer edge cases | Phase 1 | 1 | In progress |
+| [IM-08](03-import-export.md#im-08-dump-commands-in-the-import-help) | Dump commands in the import help | Phase 2 | 3 | Not started |
+| [IM-09](03-import-export.md#im-09-dbml-import) | DBML import | Phase 2 | 7 | Not started |
+| [IM-10](03-import-export.md#im-10-rails-schemarb-import) | Rails schema.rb import | Phase 2 | 7 | Not started |
+| [IM-11](03-import-export.md#im-11-our-json-format-import) | Our JSON format import | Phase 2 | 5 | Not started |
+| [IM-12](03-import-export.md#im-12-quick-tools-pages) | Quick tools pages | Phase 2 | 4 | Not started |
+| [IM-13](03-import-export.md#im-13-imported-foreign-keys-link-to-existing-tables) | Imported foreign keys link to existing tables | Phase 2 | 4 | Not started |
+| [IM-14](03-import-export.md#im-14-multi-step-import-dialog) | Multi-step import dialog | Phase 2 | 6 | Not started |
+| [IM-16](03-import-export.md#im-16-import-from-github) | Import from GitHub | Phase 2 | 5 | Not started |
 | [EX-01](03-import-export.md#ex-01-export-dialog-with-scope-first) | Export dialog with scope first | Phase 1 | 2 | In progress |
 | [EX-02](03-import-export.md#ex-02-sql-ddl-export) | SQL DDL export | Phase 1 | 3 | In progress |
 | [EX-06](03-import-export.md#ex-06-json-export) | JSON export | Phase 1 | 1 | In progress |
 | [EX-07](03-import-export.md#ex-07-image-export) | Image export | Phase 1 | 5 | In progress |
 | [EX-08](03-import-export.md#ex-08-svg-export) | SVG export | Phase 1 | 1 | In progress |
 | [EX-12](03-import-export.md#ex-12-schema-issue-detection) | Schema issue detection | Phase 1 | 5 | In progress |
+| [TL-01](03-import-export.md#tl-01-sql-formatter) | SQL formatter | Phase 2 | 6 | Not started |
 | [CR-01](07-platform.md#cr-01-core-protocol-package) | Core protocol package | Phase 0 | 2 | In progress |
 | [CR-02](07-platform.md#cr-02-temporary-typescript-core) | Temporary TypeScript core | Phase 1 | 4 | In progress |
 | [CR-03](07-platform.md#cr-03-rust-core-crate) | Rust core crate | Phase 1b | 13 | In progress |

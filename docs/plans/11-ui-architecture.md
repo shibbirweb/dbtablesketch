@@ -78,6 +78,7 @@ website's 404 page. So:
 | `/` | local diagram list (browser storage), New, Open file, drop a file (PG-08, PG-09) | dashboard: favorites, sort, diagram cards with thumbnails (DM-01, DM-10, DM-11; Phase 1b); folders in Phase 3 (DM-02) |
 | `/d/[id]` | editor | editor |
 | `/#ddl=`, `#dbml=`, `#patch=`, `#gh=` | opens a new local diagram from the link (PG-04, Phase 2) | same, as a draft until saved |
+| `/tools`, `/tools/sql-to-diagram`, `/tools/dbml-to-diagram`, `/tools/sql-formatter` | the tools list and the quick tools pages, read and formatted in the browser by the core; Create diagram makes a local diagram (IM-12, TL-01, Phase 2) | same, without signing in; Create diagram makes a draft until saved |
 | `/login`, `/sign-up`, `/setup` | none | sign in; sign up while the instance allows it; first-run admin setup (SV-03, SV-04, AC-01; Phase 1b) |
 | `/settings/...` | app settings (theme, memory panel) | plus account, team and instance settings |
 
@@ -771,6 +772,7 @@ routes/
 ├── +page.svelte                diagram list or dashboard
 ├── d/[id]/+page.svelte         editor
 ├── login/, setup/              server mode
+├── tools/                      tools list, SQL and DBML to diagram, SQL formatter (Phase 2)
 └── settings/
 lib/
 ├── core/                       CoreClient, worker bootstrap, WASM loader
