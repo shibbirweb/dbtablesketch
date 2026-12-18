@@ -421,6 +421,13 @@ Phase 1.
 
 - [x] CO-15.1 Changing a column to a type that does not support an attribute (for example auto increment on `varchar`) clears that attribute. (#369)
 
+## CO-16 Copy a link to a column
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#3-columns). The link is the docs view's column link (DC-04); the design preview gets the menu item and the docs view's Show on canvas first for the owner's look.
+
+- [ ] CO-16.1 A column's More actions menu in the Tables list (CO-02) has Copy link to column, which copies the same link DC-04.1 copies for that column and says "Link copied".
+- [ ] CO-16.2 Each column row in the docs view has Show on canvas, which opens the editor with the column selected: its table located (CV-08's highlight) and the row highlighted on the canvas and in the Tables list (CO-17.1).
+
 ## CO-17 Selected column highlight
 
 Phase 1.

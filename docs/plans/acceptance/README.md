@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 200 features, 542 / 669 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 208 features, 542 / 699 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before they start.
 
@@ -158,6 +158,7 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [CO-13](01-canvas-editor.md#co-13-reorder-columns) | Reorder columns | Phase 1 | 3 | In progress |
 | [CO-14](01-canvas-editor.md#co-14-delete-a-column) | Delete a column | Phase 1 | 2 | In progress |
 | [CO-15](01-canvas-editor.md#co-15-type-change-clears-attributes) | Type change clears attributes | Phase 1 | 1 | In progress |
+| [CO-16](01-canvas-editor.md#co-16-copy-a-link-to-a-column) | Copy a link to a column | Phase 2 | 2 | Not started |
 | [CO-17](01-canvas-editor.md#co-17-selected-column-highlight) | Selected column highlight | Phase 1 | 1 | In progress |
 | [CO-18](01-canvas-editor.md#co-18-default-lengths-and-default-column-type) | Default lengths and default column type | Phase 1 | 2 | In progress |
 | [CO-19](01-canvas-editor.md#co-19-clipboard-in-text-fields) | Clipboard in text fields | Phase 1 | 1 | In progress |
@@ -269,6 +270,13 @@ Criteria exist for Phase 0, Phase 1 and Phase 1b; later phases get theirs before
 | [EX-10](03-import-export.md#ex-10-markdown-for-ai) | Markdown for AI | Phase 2 | 5 | Not started |
 | [EX-11](03-import-export.md#ex-11-export-dialog-formats) | Export dialog formats | Phase 2 | 4 | Not started |
 | [EX-12](03-import-export.md#ex-12-schema-issue-detection) | Schema issue detection | Phase 1 | 5 | In progress |
+| [DC-01](03-import-export.md#dc-01-docs-view-per-diagram) | Docs view per diagram | Phase 2 | 6 | Not started |
+| [DC-02](03-import-export.md#dc-02-one-page-per-table) | One page per table | Phase 2 | 5 | Not started |
+| [DC-03](03-import-export.md#dc-03-search-and-follow-foreign-keys) | Search and follow foreign keys | Phase 2 | 3 | Not started |
+| [DC-04](03-import-export.md#dc-04-copy-a-link-to-a-column) | Copy a link to a column | Phase 2 | 2 | Not started |
+| [DC-05](03-import-export.md#dc-05-data-dictionary-pdf) | Data dictionary PDF | Phase 2 | 5 | Not started |
+| [DC-06](03-import-export.md#dc-06-public-and-private-docs) | Public and private docs | Phase 2 | 4 | Not started |
+| [DC-07](03-import-export.md#dc-07-open-the-docs-from-the-editor) | Open the docs from the editor | Phase 2 | 3 | Not started |
 | [TL-01](03-import-export.md#tl-01-sql-formatter) | SQL formatter | Phase 2 | 6 | Not started |
 | [CR-01](07-platform.md#cr-01-core-protocol-package) | Core protocol package | Phase 0 | 2 | In progress |
 | [CR-02](07-platform.md#cr-02-temporary-typescript-core) | Temporary TypeScript core | Phase 1 | 4 | In progress |
