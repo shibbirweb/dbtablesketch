@@ -23,7 +23,8 @@ schemas, check constraints).
    stored from the foreign key side), so two diagrams with the same schema
    produce the same document.
 5. Holds the union of what the editor, DBML and SQL DDL can express, so no
-   import loses data and adding code mode later needs no format change.
+   import loses data and code mode needs no schema change (it adds only
+   the user's own text, `dbml_text`, decided 2026-12-19).
 6. Versioned (`format_version`), with upgrade steps for old files (see File
    format).
 
@@ -56,6 +57,15 @@ schemas, check constraints).
 | `schema` | object | Tables, relationships, enums and more |
 | `layout` | object | Positions and sizes |
 | `meta` | object | `created_at`, `updated_at` (ISO 8601), `app_version` |
+
+Planned for format version 7 (code mode, D15, decided 2026-12-19; the
+code mode building task adds it to the schema with its upgrade step and
+then moves this note into the table above, between `layout` and `meta`):
+`dbml_text`, string or null, the code mode text as the user wrote it,
+comments and formatting included (CM-03.7). Null until the first edit in
+the code editor, then kept in step with `schema` by every change. It is
+not a second source of truth: a text that reads to another schema is
+written again on open. Compare and the schema checks ignore it.
 
 ### IDs
 
@@ -349,16 +359,30 @@ Inside `meta`: `created_at`, `updated_at`, `app_version`.
 
 Stored next to the document, not inside it (server mode):
 - Owner, team, folder, favorites, visibility and permissions
+- For a public diagram, its share id (16 random bytes, replaced when the
+  diagram is made public again or given a new link) and its share image: a
+  PNG of the saved diagram, written by the browser, for README and pull
+  request links (SH-01, SH-04, D21 in `04-decisions.md`)
+- Playground snapshots (PG-07, D22 in `04-decisions.md`): a frozen copy of a
+  document under a snapshot id (16 random bytes), with when it was made, last
+  opened and its expiry; no owner, never changed after it is stored
 - The list fields the dashboard reads without loading the document (name,
   description, dialect, table count), taken from it at every save, and its
   thumbnail: a small WebP of a saved revision, rendered by the browser
   (DM-01, SV-06.12 to SV-06.14)
-- Version history: named snapshots of the whole document (VH-01)
+- Version history (VH-01, D23 in `04-decisions.md`): tagged versions, each a
+  copy of a saved document with `version_id` (UUIDv7), `name` (1 to 100
+  characters), `note` (up to 2000, optional), `created_at`, the `revision`
+  it was tagged from and its author; never pruned or changed, removed only
+  by Delete version or with the diagram. Separate from the save revisions,
+  which the user never sees. A stored version keeps the `format_version` it
+  was tagged in and is read through the upgrade steps
 - Discussions: threads anchored by object id (DS-01), so they survive
   renames, and show "Deleted table" when the id disappears (DS-05)
 - Proposals: a schema patch plus the base version (PR-01)
 
-Static mode keeps local version snapshots in IndexedDB the same way.
+Static mode keeps versions in IndexedDB the same way, beside the diagram
+and without an author; a `.dbts.json` file never holds versions.
 
 ## Type catalog (built into the core, not in the document)
 
@@ -377,7 +401,10 @@ export and autocomplete in code mode.
 The UI reads it with `catalog.get` (`09-core-interface.md`, Tools), which
 also lists the functions a default value may call per dialect, so the UI
 can infer the default's kind (CO-05). Phase 1 has MySQL (also used for
-MariaDB) and PostgreSQL; a column type in neither the catalog (by name or
+MariaDB) and PostgreSQL; Phase 2 adds SQL Server (DB-15, with `max` as a
+length param, stored as the string `"max"`), MariaDB's own list (DB-11)
+and SQLite (DB-10, where a name outside the list takes the affinity
+SQLite's rules give it and is not an unknown type); a column type in neither the catalog (by name or
 alias) nor the named enums raises the `unknown_type` warning (CO-03.3,
 settled 2026-12-01). In PostgreSQL an `enum` column with inline values is
 exported as a `CREATE TYPE <table>_<column> AS ENUM` the column uses

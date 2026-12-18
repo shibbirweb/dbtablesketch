@@ -78,6 +78,15 @@ Phase 1b. Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-
 - [x] DM-08.4 A name too long for its place is cut with an ellipsis on the diagram card and in the editor's top bar, and the full name shows in a tooltip there (a test with a 120 character name checks the cut and the tooltip text). (#813)
 - [x] DM-08.5 The description shows on the diagram card under the name, at most two lines and then cut with an ellipsis, with the full text in a tooltip; an empty description shows nothing and leaves no empty space. (#813)
 
+## DM-09 Visibility badge
+
+Phase 2 (server mode); static mode has no visibility (SH-01.9). Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), visibility: [SH-01](05-sharing-teams.md#sh-01-visibility). The design preview gets the badge first for the owner's look.
+
+- [ ] DM-09.1 A public diagram shows a Public badge with a globe icon beside its name in the editor's top bar, and a private one shows none; the badge appears and goes at once when the visibility changes (SH-02.2), without a reload (Playwright on the server build).
+- [ ] DM-09.2 The badge is a button named "Public diagram, manage access" that opens Manage access (SH-02.2) on a click, Enter or Space.
+- [ ] DM-09.3 Each dashboard card shows Public or Private (DM-11's Later line) from a `visibility` field the list (SV-06.12) gains, so the dashboard loads no document for it, and the card's screen reader name (DM-11.5) gains it ("orders, MySQL, 7 tables, public, edited 5 minutes ago"); a Rust test reads the field and Playwright finds both badges.
+- [ ] DM-09.4 In static mode neither the diagram list nor the editor shows a visibility badge (Playwright on the static build).
+
 ## DM-10 Favorite diagrams
 
 Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), stored next to the document: [06-data-model.md](../06-data-model.md#meta-and-things-outside-the-document). Favorites belong to a user, are kept on the server and are shown on the dashboard (DM-01).
@@ -99,6 +108,76 @@ Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.
 - [x] DM-11.6 On the server build, Make a copy can instead append the content into another of the user's server diagrams, chosen from a list of their diagrams; name clashes follow IM-03 (keep both or override), and the target diagram is saved through SV-06 as one new revision, as DM-04.2 does for local diagrams. (#813)
 
 Later: the Public or Private badge (Phase 2, DM-09 and SH-01). Later: a read-only state when access lapses (Phase 3, TM-03).
+
+## PG-01 Server playground without an account
+
+Phase 2, server mode; static mode is the playground already (PG-08 to PG-11, PG-17, Phase 1). Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode), decision: [D22](../04-decisions.md#d22-playground-and-snapshot-links), routes: [11-ui-architecture.md](../11-ui-architecture.md#routes). The playground is the static build's diagram list and editor served by the server under `/draw`: diagrams live in this browser's storage and are never sent to the server unless the user shares a snapshot (PG-07) or saves to an account (PG-03).
+
+- [ ] PG-01.1 Signed out on the server build, `/draw` opens without a redirect (a new exception to SV-04.14, as `/login`) and shows the browser diagram list of static mode's `/` (PG-08.2) with New, Open and drop a file; `/draw/d/<id>` opens the editor on that browser diagram, and a signed-in user opens both too (Playwright on the server build).
+- [ ] PG-01.2 The editor on `/draw/d/<id>` is the full editor: Playwright runs the static build's steps on it signed out (add a table and a column, draw a relationship, undo, import SQL, export SQL, Save) and gets the same results as on the static build.
+- [ ] PG-01.3 Saving on `/draw` works as in static mode: the first-visit question (PG-11.4), Save and Save as to This device, Browser or Download (PG-11.1), autosave (PG-17) and the recovery draft written after every change (PG-08.3); a test edits, closes the page without saving, reopens `/draw` and is offered the change back.
+- [ ] PG-01.4 The playground sends no diagram to the server: Playwright records every request while it creates, edits, saves and reloads a diagram on `/draw` and finds only the app's static files and `GET /api/playground` (PG-01.5), never `/api/diagrams`, and the signed-in user's server diagrams are not in the `/draw` list.
+- [ ] PG-01.5 The instance setting `playground_open` (on by default, SV-05's page and request) closes the playground when turned off: `/draw` then redirects as every other page (SV-04.14, or to `/` when signed in), `POST /api/snapshots` answers 403 with the code `playground_closed`, and `/login` hides its "Try without an account" link to `/draw`, which it shows while open. `GET /api/playground` needs no session and answers `open` and `table_cap` (PG-02.1) only, so SV-05.7's answer stays as it is (a Rust test for each, Playwright for the link).
+
+## PG-02 Optional table cap in the playground
+
+Phase 2, server mode `/draw` only; a static build and signed-in server diagrams have no cap. Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode), decision: [D22](../04-decisions.md#d22-playground-and-snapshot-links). An optional instance setting, off by default (AGENTS.md: optional limits are admin settings).
+
+- [ ] PG-02.1 The instance setting `playground_table_cap` is null (no cap) on a new instance and takes a whole number from 1 to 10000; any other value answers SV-05.3's 422 with the field error, and `GET /api/playground` answers the saved value (a Rust test).
+- [ ] PG-02.2 With a cap of 3, a playground diagram with 3 tables refuses a fourth from the toolbar, the `T` shortcut, paste, duplicate and import, as one refused step that changes nothing, and says "This instance allows 3 tables per diagram in the playground. Save it to an account to add more." with Save to account (PG-03.1) (Playwright on the server build with the setting on).
+- [ ] PG-02.3 With the cap on, opening a file, a `#ddl=` link (PG-04) or a snapshot copy (PG-07.5) that holds more tables than the cap opens nothing and shows the same message, and `POST /api/snapshots` with more tables than the cap answers 422 with the code `table_cap`, read from the document by the Rust core (a Rust test and Playwright).
+- [ ] PG-02.4 With the setting off, a playground diagram of 500 tables (the large fixture) adds, imports and opens without a message, and a diagram moved to an account (PG-03) is never capped (Playwright on the server build).
+
+## PG-03 Save a playground diagram to an account
+
+Phase 2, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode), decision: [D22](../04-decisions.md#d22-playground-and-snapshot-links), server storage: [SV-06](07-platform.md#sv-06-server-storage-with-autosave). The design preview gets the button and its sign-in step first for the owner's look.
+
+- [ ] PG-03.1 The editor on `/draw/d/<id>` shows Save to account in the top bar and in the File menu; signed out it opens `/login` with `next` set to `/draw/d/<id>?move=1` (SV-04.1, with the link to `/sign-up` while sign-up is open, SV-05.6), and after signing in or signing up the playground opens again and moves the diagram at once (Playwright on the server build, signing in and signing up).
+- [ ] PG-03.2 Moving sends the browser diagram to `POST /api/diagrams` (SV-06.1) under its own id, or under a new id when that answers 409 `diagram_exists`, then removes it from browser storage and opens `/d/<id>` with "Saved to your account"; the server copy is byte for byte the browser document apart from the id (a test compares them).
+- [ ] PG-03.3 A failed move (network error, 5xx, 413 `diagram_too_large`) keeps the browser diagram and its unsaved changes, stays on `/draw/d/<id>` and shows the reason (Playwright with the request failing).
+- [ ] PG-03.4 Unsaved changes are moved too: the document sent is the editor's current one, not the last browser save; a diagram linked to a file (PG-09.5) is moved with its file left on disk and the link dropped (Playwright).
+
+Later: choosing a team to save into (Phase 3, DM-06 and TM-01).
+
+## PG-04 Open a diagram from a link
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode), decision: [D22](../04-decisions.md#d22-playground-and-snapshot-links), routes: [11-ui-architecture.md](../11-ui-architecture.md#routes). The link's data is in the URL hash, which a browser never sends to a server, and is read in the browser by the core. Links work on the static app's address (`/app/#ddl=...` on GitHub Pages) and on a server's `/` and `/draw`.
+
+- [ ] PG-04.1 `#ddl=<url-encoded SQL>` opens a new diagram with the SQL imported and laid out (CV-05.2) in the dialect `?driver=` names (`mysql`, `mariadb`, `pgsql`, `sqlsrv`, `sqlite`, DB-05.1), or the detected one without it (IM-02.1); the import log (IM-04.1) shows its warnings and skipped statements, and an unknown `driver` value falls back to detection with a notice.
+- [ ] PG-04.2 `#dbml=<url-encoded DBML>` opens a new diagram read by DBML import (IM-09), and `#gh=<url-encoded GitHub address>` one read through the GitHub source (IM-16) with its messages (IM-16.5); `?driver=` sets the dialect for both.
+- [ ] PG-04.3 `#patch=<url-encoded JSON>` holds `{ "ops": [...] }`, a list of the core's `apply` operations (Editing, [09-core-interface.md](../09-core-interface.md)) with ids the link chooses, and opens a new diagram with them applied as one step; the core gives every object a new id and keeps the references between operations, and a table without a position is laid out (CV-05.2). One fixture adds tables, columns, a relationship, a group and a sticky note, and a link with a failing operation names its index (`details.op_index`) and opens nothing.
+- [ ] PG-04.4 A link opens a new diagram and never changes one that exists: in static mode and on `/draw` a browser diagram not saved yet (PG-11.4, PG-17.4), and on a server's `/` signed in a draft that is created on the server only by its first Save (SV-06.1); signed out on a server's `/`, the link opens on `/draw` instead (Playwright on both builds).
+- [ ] PG-04.5 After a link opens, the hash is removed from the address bar, so a reload opens no second diagram; text that cannot be read shows its error with line and column, a link with no known key or with two shows "This link could not be opened.", and neither creates a diagram.
+- [ ] PG-04.6 The link's data never reaches the server: Playwright opens a `#ddl=` link holding a marker string on the server build and finds the marker in no request's address or body; text larger than the import limit (IM-06.2) is refused with its message.
+
+Later: the published patch contract, `/schema-patch-contract.json`, and AI prompts that write these links (Phase 4, AL-01 and AL-03).
+
+## PG-05 Optional expiry for snapshot links
+
+Phase 2, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode), decision: [D22](../04-decisions.md#d22-playground-and-snapshot-links). An optional instance setting, off by default; static mode's links hold the diagram and cannot expire. Tests run the server with a clock the test controls.
+
+- [ ] PG-05.1 The instance setting `snapshot_expiry` is off on a new instance; while it is off, a snapshot opens after any time (a Rust test moves the clock on two years).
+- [ ] PG-05.2 While it is on, a snapshot never opened expires 30 days after it was made, and each opening (`GET /api/snapshots/{snapshot_id}`) moves its expiry to a year after that opening: a Rust test opens one at day 29 and finds it open at day 393 and expired at day 395.
+- [ ] PG-05.3 An expired snapshot answers 410 with the code `snapshot_expired`, its document is deleted (a test finds no document left for the id), and `/snapshot/<id>` says "This snapshot link has expired." (Playwright with the clock moved).
+- [ ] PG-05.4 Every snapshot stores its expiry from the day it is made whether the setting is on or not, so turning the setting on expires only snapshots past their date by these rules (a Rust test turns it on after 40 days).
+
+## PG-06 Imports without an account
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode). Paste and upload are Phase 1 (IM-01); GitHub is IM-16.
+
+- [ ] PG-06.1 Signed out on `/draw`, the import dialog's paste, upload and GitHub sources each import into a playground diagram (one fixture each, GitHub answered by fixtures), and no request goes to `/api/` other than `GET /api/playground` (Playwright on the server build).
+- [ ] PG-06.2 On the static build the same three sources import into a browser diagram with the network blocked except for the GitHub fixtures, and the quick tools pages (IM-12) open and create a diagram signed out on both builds (Playwright on both builds).
+
+## PG-07 Snapshot links without an account
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#13-no-account-playground-static-mode), decision: [D22](../04-decisions.md#d22-playground-and-snapshot-links). A snapshot link shares a frozen copy: later edits never change it. With an account, the live link is SH-02.3's `/s/<share id>`. The design preview gets the snapshot dialog and the snapshot view first for the owner's look.
+
+- [ ] PG-07.1 In static mode Share in the top bar opens Snapshot link (SH-01.9), which copies `<app url>/#snapshot=<data>`, the `.dbts.json` compressed with `deflate-raw` and written in base64url; opening it in a new page opens a new browser diagram not saved yet whose document equals the shared one apart from its id (a Vitest round trip and Playwright reading the clipboard).
+- [ ] PG-07.2 A link longer than 64000 characters is not offered: the dialog says "This diagram is too large for a link." and offers Save as > Download (PG-11.1) to send the file instead (a test with the large fixture).
+- [ ] PG-07.3 On `/draw`, signed in or not, Share offers Create snapshot link, which sends the document to `POST /api/snapshots` without a session; it answers 201 with a `snapshot_id` of 22 URL-safe characters from 16 random bytes, and the dialog shows and copies `<app url>/snapshot/<snapshot id>`. A body that is not a D7 document answers 422 `invalid_document` (read by the Rust core, as SV-06.7), a larger one SV-05.8's 413, and more than 30 snapshots in an hour from one client address (SV-04.12) answer 429 with `Retry-After` (a Rust test with a fake clock).
+- [ ] PG-07.4 A snapshot never changes: `/api/snapshots/` answers 405 to `PUT`, `PATCH` and `DELETE`, an edit after creating the link leaves `GET /api/snapshots/{snapshot_id}` answering the bytes that were sent, and Create snapshot link again gives a new id (a Rust test and Playwright).
+- [ ] PG-07.5 `/snapshot/<snapshot id>` opens signed out as SH-01.5's read-only view with the date it was taken and Open a copy, which opens the copy on `/draw` as a browser diagram (signed out) or as a draft in the editor (signed in, PG-04.4); an unknown or malformed id answers 404 `not_found`, and the page and `GET /api/snapshots/` send `X-Robots-Tag: noindex` and SH-03.3's framing headers for pages that are not embeds (Playwright and a Rust test).
+- [ ] PG-07.6 In the editor on `/d/<id>` Share is SH-02's menu and has no snapshot link; a static build sends no request to `/api/snapshots` (Playwright on both builds).
 
 ## PG-08 Save to browser storage
 
@@ -156,6 +235,71 @@ Phase 1.
 - [x] PG-10.1 The static app is deployed under `/dbtablesketch/app/`; deep links such as `/dbtablesketch/app/d/<id>` load the editor. (#496)
 - [x] PG-10.2 Static mode never calls a server other than its own static files, until the user connects a cloud storage provider (PG-12 to PG-15, after the stable release) or installs the app (PG-18). The app prefetches its on-demand code after start, so with the network blocked once the app has loaded, every Phase 1 feature still works. (#496)
 - [x] PG-10.3 Help > About shows the version and channel and links the source code and docs. (#489)
+
+## VH-01 Tag a version
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), decision: [D23](../04-decisions.md#d23-version-history), data model: [06-data-model.md](../06-data-model.md#meta-and-things-outside-the-document). A version is a named copy of a saved document with an optional note, kept until the user deletes it; it is not one of SV-06's revisions, not a snapshot link (PG-07) and not shared through `/snapshot/`. The app has no Save dropdown (the save status is a button, PG-11.3), so tagging lives in File and the History panel. The design preview gets the Tag a version dialog first for the owner's look.
+
+- [ ] VH-01.1 File > Tag a version, the History panel's Tag a version button (VH-02.1) and the command palette's Tag a version open a dialog with Name (required, 1 to 100 characters after trimming) and Note (optional, at most 2000 characters); Tag is disabled while the name is empty, and Cancel or Escape tags nothing (Playwright on both builds).
+- [ ] VH-01.2 Tagging with unsaved changes saves first, as Save does (PG-08.1 in static mode, DM-03.1 in server mode), and a static diagram never saved asks PG-11's Save as first; so a version is always a saved document: a test edits, tags and finds the edit in the version's document.
+- [ ] VH-01.3 In server mode Tag sends `POST /api/diagrams/{diagram_id}/versions` with `name`, `note` and the `revision` just saved; the server copies its own stored document of that revision and answers 201 with `version_id` (UUIDv7), `name`, `note`, `revision`, `created_at` and `author` (the user's display name). A `revision` other than the stored one answers 409 `revision_conflict`, and an empty or too long name or note 422 `invalid_version`; neither stores a version (Rust tests on the router).
+- [ ] VH-01.4 In static mode, and on `/draw` (PG-01), a version is stored in browser storage beside its diagram with the same fields and no author, and is still listed after a reload; deleting the diagram from the list deletes its versions, and Save to file, Save as > Download and snapshot links (PG-07) write the current diagram only, never its versions (Vitest on the browser storage adapter, Playwright on the static build).
+- [ ] VH-01.5 Saving and autosave never change or remove a version: after 20 versions and 50 saves all 20 are listed with documents byte for byte as tagged, and only Delete version (VH-02.3) removes one; in server mode deleting the diagram (SV-06.5) deletes its versions, and `GET` on them then answers 404 (a Rust test and a Vitest test on the browser storage adapter).
+
+Later: versions shared with a team and tagged by its members (Phase 3, TM-01). Later: an automatic version before a proposal is applied (Phase 4, VH-07).
+
+## VH-02 History panel
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), decision: [D23](../04-decisions.md#d23-version-history). The History tab of the right panel (NV-04). The design preview gets the panel first for the owner's look.
+
+- [ ] VH-02.1 The History tab lists the diagram's tagged versions newest first, each with its name, its note below it, the date and time it was tagged in the user's locale and, in server mode, its author; autosave revisions (SV-06) never appear. With no versions it says "No versions yet." and shows Tag a version (Playwright on both builds).
+- [ ] VH-02.2 In server mode the panel reads `GET /api/diagrams/{diagram_id}/versions`, which answers the versions newest first with `version_id`, `name`, `note`, `revision`, `created_at` and `author` and without documents; another user's diagram id answers 404, the same body as an id that does not exist, as SV-06.6 (a Rust test).
+- [ ] VH-02.3 Each version has a menu with Open preview (VH-03), Restore (VH-04), Compare with current (VH-05) and Delete version; Delete version asks to confirm and removes it from the list, from browser storage in static mode and with `DELETE /api/diagrams/{diagram_id}/versions/{version_id}` (204, then 404 on `GET`) in server mode.
+- [ ] VH-02.4 The list works from the keyboard: Tab reaches it, Up and Down move between versions, Enter opens the preview, Shift+F10 or the menu key opens the version's menu, and a screen reader hears each row as "<name>, tagged <date>" (a Vitest component test).
+
+## VH-03 Preview a version
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), routes: [11-ui-architecture.md](../11-ui-architecture.md#routes). The design preview gets the preview's bar first for the owner's look.
+
+- [ ] VH-03.1 Open preview opens `/d/<id>/versions/<version id>` in a new tab: the version's canvas read-only as SH-01.5's shared view (pan, zoom, fit, the minimap and selection), with a bar saying "Version <name>, tagged <date>", Restore and Compare with current; dragging a table, Delete, Ctrl/Cmd+Z, typing and a double-click change nothing (Playwright on both builds).
+- [ ] VH-03.2 The preview takes no tab lock (PG-08.6) and saves nothing: the diagram stays editable in the first tab, and browser storage and the server's revision are the same after the preview is closed (Playwright, two pages).
+- [ ] VH-03.3 In server mode `GET /api/diagrams/{diagram_id}/versions/{version_id}` answers the version's document exactly as tagged (a test tags the online shop fixture, edits and saves the diagram, and compares the bytes); an unknown version id, or another user's diagram, answers 404 `not_found`, and in static mode an unknown version id shows the not found page.
+
+## VH-04 Restore a version
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), decision: [D23](../04-decisions.md#d23-version-history). Restore overwrites the current diagram and keeps every other version and revision.
+
+- [ ] VH-04.1 Restore asks "Restore <name>? The diagram is replaced by this version." with "Tag the current diagram first" checked, Restore and Cancel; with it checked the current diagram is first tagged "Before restoring <name>" (as VH-01.2, saving first), and Cancel changes nothing (Playwright on both builds).
+- [ ] VH-04.2 Restore replaces the open document with the version's (tables, columns, relationships, groups, notes, layout, name and settings) and keeps the diagram's id, as one undo step "Restore version" that Ctrl/Cmd+Z undoes; after it the document serializes equal to the version's apart from `meta.updated_at` (a core session test).
+- [ ] VH-04.3 Restore saves at once: browser storage in static mode (and a linked file, as Save does, PG-09), and in server mode a `PUT` with the current `base_revision` that gives a new revision; earlier revisions and versions stay as they were, and a 409 goes through SV-06.10's choice (Playwright on both builds).
+- [ ] VH-04.4 A version tagged in an older `format_version` is read through the upgrade steps (06-data-model.md, File format) when previewed or restored, and stored versions are never rewritten; a version newer than the app reads opens read-only and Restore is disabled with "This version was tagged by a newer app." (a test with the format version fixtures).
+
+## VH-05 Canvas compare mode
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), core: `diff` in [09-core-interface.md](../09-core-interface.md#tools), decision: [D23](../04-decisions.md#d23-version-history). The design preview gets compare mode first for the owner's look.
+
+- [ ] VH-05.1 The core's `diff` of two documents lists the added, changed and removed tables, columns, indexes, relationships, enums, checks, groups and notes by id: an object with the same id and a new name is a rename, a change, never a removal and an addition; a change of position, size, color or collapsed state alone is layout and not listed. Proven on fixture pairs, each with its expected diff in a JSON file, in the Rust core (CR-03).
+- [ ] VH-05.2 Compare with current (VH-02.3, VH-03.1) opens compare mode: the newer side drawn read-only, added tables and columns in green, changed ones in amber, removed ones drawn at their old position in red with their names struck through, and a bar with a legend and the counts ("3 added, 2 changed, 1 removed"); a pixel comparison on the online shop fixture pair in both themes.
+- [ ] VH-05.3 The bar's Previous and Next step through the changes in the diff's order, locating each object on the canvas as CV-08.1 does, a removed one too.
+- [ ] VH-05.4 Compare mode edits and saves nothing and compares the open document with its unsaved changes; Exit compare or Escape returns to the editor with the document, its undo history and its save state as they were (a Playwright test edits, compares, exits and undoes).
+
+## VH-06 Version history of a public diagram
+
+Phase 2, server mode; static mode has no public diagrams (SH-01.9). Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), sharing: [SH-01](05-sharing-teams.md#sh-01-visibility), decision: [D23](../04-decisions.md#d23-version-history). Read through the share id (D21), never through `/api/diagrams/`.
+
+- [ ] VH-06.1 The shared view `/s/<share id>` has History, which lists the versions' names and the dates they were tagged and nothing else: no author, no note, no Tag a version, Restore or Delete version (Playwright on the server build, signed out).
+- [ ] VH-06.2 `GET /api/shared/{share_id}/versions` answers `version_id`, `name` and `created_at` for each version and never `note`, `author` or `revision`, and `GET /api/shared/{share_id}/versions/{version_id}` answers the version's document; once the diagram is private or has a new link, both answer 404 `not_found` for the old share id, and both send `X-Robots-Tag: noindex` (Rust tests).
+- [ ] VH-06.3 A version opened from the shared view shows at `/s/<share id>/versions/<version id>` read-only as VH-03.1 with Compare with current (VH-05) and without Restore; the embed (SH-03) shows no history (Playwright on the server build, signed out).
+
+## VH-08 Compare two versions side by side
+
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), decision: [D23](../04-decisions.md#d23-version-history). The list view of compare mode (VH-05), from the same `diff`. The design preview gets it first for the owner's look.
+
+- [ ] VH-08.1 Compare mode's bar switches between Canvas and List; List shows two columns, the base on the left and the other side on the right, with a row for each added, removed or changed table and, inside a changed table, its added, removed, renamed and changed columns, indexes and relationships ("email renamed to email_address", "price: decimal(8,2) to decimal(10,2)"); unchanged tables are hidden until Show unchanged is on (a Vitest component test on a fixture pair).
+- [ ] VH-08.2 Each side is the current diagram or any version, chosen in two selectors at the top of the bar, and Swap exchanges them, which turns the added rows into removed ones and the reverse (a Vitest test).
+- [ ] VH-08.3 The list and the canvas read the same `diff` result, so their counts are the same on every fixture pair (a test over the VH-05.1 fixtures).
+
+Later: generate a migration from the difference between two versions (Phase 5, VH-09).
 
 ## AC-01 Sign up, log in, profile, manage account
 

@@ -104,7 +104,9 @@ Legend
 ## 4. Databases and data types
 
 - DB-01 Diagram database ("driver"): MySQL (default), PostgreSQL, SQL Server
-- DB-02 MariaDB listed as supported (uses MySQL driver, verify)
+  (SQL Server is DB-15, MariaDB DB-02 and DB-11, SQLite DB-10)
+- DB-02 MariaDB listed as supported: in the dialect choices, `?driver=mariadb`
+  and detected from `mariadb-dump` output; its own types and SQL are DB-11
 - DB-03 Hosted variants for import: Supabase, Neon, RDS, PlanetScale,
   Azure SQL
 - DB-04 Driver sets available types, attributes and DDL parsing
@@ -296,19 +298,20 @@ palette.
 
 ## 13. No-account playground (static mode)
 
-- PG-01 Full editor without sign-up; saves to browser localStorage after
-  every change
+- PG-01 Full editor without sign-up; saves to browser storage after
+  every change (server mode at `/draw`, D22)
 - PG-02 Optional table cap per diagram (instance setting, off by default)
 - PG-03 "Save this diagram" moves it into an account (sign up, or pick a team)
 - PG-04 Open from URL: `#ddl=<url-encoded SQL>` (parsed in the browser by
   the core, in both modes; a URL hash never reaches a server),
-  `#patch=<url-encoded JSON>` (rendered client side, supports groups and
-  notes), `#dbml=`, and `#gh=` (a GitHub repo or file), with `?driver=`
-- PG-05 Shared playground links expire after 30 days unopened; opening
-  extends to a year
+  `#patch=<url-encoded JSON>` (the core's `apply` operations, so groups and
+  notes too, D22), `#dbml=`, and `#gh=` (a GitHub repo or file), with `?driver=`
+- PG-05 Snapshot links expire after 30 days unopened; opening extends to
+  a year (instance setting, off by default)
 - PG-06 Supports paste, upload and GitHub imports without login
-- PG-07 Without an account, share gives a snapshot link (frozen copy); with
-  an account, a live link
+- PG-07 Without an account, share gives a snapshot link (frozen copy: a
+  `#snapshot=` link in static mode, `/snapshot/<id>` stored on a server);
+  with an account, a live link (SH-02)
 
 Self-host note: keep the playground as a "local only" mode; caps are optional
 instance settings.
@@ -317,7 +320,8 @@ instance settings.
 
 - IM-01 Entry: File > Import. Sources: paste text, upload file, or GitHub
   (repo URL or file URL; looks for `db/schema.rb`, `db/structure.sql`,
-  `database/schema/mysql-schema.sql`, `database/schema/pgsql-schema.sql`)
+  `database/schema/mysql-schema.sql`, `database/schema/pgsql-schema.sql`).
+  The GitHub source is IM-16 (Phase 2)
 - IM-02 Format auto-detected, with manual override
 - IM-03 Name clash: "Keep both" or "Override existing"; imports add, never
   wipe; undo after import
@@ -335,15 +339,18 @@ instance settings.
   SSMS Generate Scripts, `php artisan schema:dump`, Prisma
   `migrate diff --script`, Rails `structure.sql`
 - IM-09 DBML: tables, columns, `Ref`s, enums, indexes, TableGroups as groups,
-  notes as comments, Note blocks as sticky notes. Skipped: many-to-many,
-  composite FKs, expression indexes, header colors. Errors with line numbers
+  notes as comments, Note blocks as sticky notes, with code mode's parser,
+  so it reads what code mode reads (many-to-many, composite FKs, expression
+  indexes, header colors, checks, records). Skipped: Phase 5 DBML
+  (TablePartial, DiagramView and the like). Errors with line numbers
 - IM-10 Rails `schema.rb`: create_table (implicit id, UUID PK, id: false),
   timestamps, references/belongs_to, add_foreign_key, indexes, composite PKs.
-  Skipped: polymorphic relationships, partial and expression indexes, type
-  modifiers
+  Skipped: polymorphic relationships, partial index conditions, operator
+  classes (expression indexes import, as the model holds them)
 - IM-11 Our JSON format (full snapshot, round trip)
 - IM-12 Quick tools pages: SQL to diagram, DBML to diagram (dialect:
-  auto-detect, MySQL, PostgreSQL, SQL Server)
+  auto-detect, MySQL, MariaDB, PostgreSQL, SQL Server, SQLite), app routes
+  under `/tools/` in both modes
 - IM-13 Imported foreign keys also link to tables already on the canvas
 - IM-14 Multi-step import modal (source, options, log)
 
@@ -355,9 +362,11 @@ instance settings.
   table with columns, PKs, indexes, comments; foreign keys as ALTER TABLE at
   the end
 - EX-03 Laravel migrations: zip, one class per table, Laravel file naming,
-  Blueprint, foreign key checks disabled and re-enabled
+  Blueprint, tables after the tables they reference (foreign keys in a
+  cycle in a last migration), foreign key checks disabled and re-enabled
 - EX-04 Laravel Blueprint `draft.yaml`
-- EX-05 AdonisJS migrations (Knex, Adonis v4 and v5)
+- EX-05 AdonisJS migrations (Lucid over Knex, AdonisJS 6 and 7; 4 and 5
+  are end of life)
 - EX-06 JSON (full snapshot with groups, notes, colors, layout)
 - EX-07 Image: WebP (default), PNG, JPG; quality "Standard (fast)" or
   "High quality" (WebP and JPG; PNG is lossless); scale Standard (1.25x) or
@@ -369,10 +378,10 @@ instance settings.
 - EX-09 Data dictionary PDF (see DC-05)
 - EX-10 Markdown "for AI" export, downloadable from the export dialog (see
   AI-10)
-- EX-11 Export dialog formats: MySQL, PostgreSQL, SQL Server (plus SQLite
-  and MariaDB with those dialects), Image, SVG, JSON, Markdown for AI,
-  Laravel Migrations, Laravel Blueprint, AdonisJs, DBML (CM-10). Rails,
-  Prisma and others later (Phase 5)
+- EX-11 Export dialog formats: MySQL, MariaDB, PostgreSQL, SQL Server,
+  SQLite (each for a diagram of that dialect), Image, SVG, JSON, Markdown
+  for AI, Laravel Migrations, Laravel Blueprint, AdonisJS, DBML (CM-10),
+  Data dictionary PDF. Rails, Prisma and others later (Phase 5)
 
 
 ## 16. Docs (data dictionary)
@@ -387,8 +396,9 @@ instance settings.
 
 ## 17. Version history
 
-- VH-01 Tag a version (Save dropdown > Tag a new version) with name and note
-- VH-02 History panel in the right sidebar, tagged versions only
+- VH-01 Tag a version (File > Tag a version, the History panel or the
+  command palette) with name and note
+- VH-02 History panel in the right panel, tagged versions only
 - VH-03 Preview a version as read-only in a new tab
 - VH-04 Restore overwrites the current diagram
 - VH-05 Canvas diff mode comparing two versions (added, changed, removed)
@@ -571,17 +581,23 @@ Editor and schema
 - CO-20 CHECK constraints, column level and table level
 - DB-09 Schemas / namespaces (PostgreSQL, SQL Server)
 - DB-10 SQLite as a diagram dialect
-- DB-11 MariaDB as its own dialect (types and defaults that differ from
-  MySQL)
+- DB-11 MariaDB as its own dialect: its own type catalog (MySQL's types plus
+  `uuid`, `inet4`, `inet6`) and SQL writer, where MariaDB differs from MySQL
 - DB-12 Oracle dialect (later)
 - DB-13 Views (later)
 - DB-14 Changing a diagram's dialect converts types and reports anything
   that could not convert exactly
+- DB-15 SQL Server as a diagram dialect (type catalog, `?driver=sqlsrv`,
+  import of SQL Server and Azure SQL scripts, SQL export; the Phase 2 piece
+  of DB-01, with identity CO-07)
 - VH-09 Generate a migration from the diff between two versions
 - SH-05 Embeds of private diagrams for signed-in viewers
 - AI-12 AI chat history synced to the server
 - IM-15 Credential-free import: run one read-only query on your own database
   and paste the result
+- IM-16 Import from GitHub: a repository or file address, the four known
+  schema paths, public repositories fetched by the browser from
+  `raw.githubusercontent.com` in both modes (the GitHub source of IM-01)
 - EX-12 Schema issue detection: errors and warnings listed with the object,
   checked after every change and before export
 - TL-02 VS Code extension (later)

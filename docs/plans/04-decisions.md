@@ -55,6 +55,7 @@ Candidates confirmed row by row (Status below); versions are pinned exactly when
 | Migrations | SQLx migrations | Same tool, runs at startup |
 | Real-time sync | yrs (Rust port of Yjs) | CRDT compatible with the Yjs client libraries |
 | SQL DDL parsing | sqlparser-rs, pinned exactly, behind our own statement splitter and a reader over its tokens, with token pre-passes for `AS IDENTITY (SEQUENCE NAME ...)` and two PostgreSQL forms 0.64.0 does not parse | Dialects for MySQL, PostgreSQL, SQL Server, SQLite. Spike #306: reads every diagram statement in 13 real MySQL and PostgreSQL dumps except that identity form (fixed by the pre-pass); a 1 MiB dump in 75 ms native |
+| SQL formatting (TL-01) | Our own formatter in the core, over sqlparser's tokenizer (already a dependency, keeps comments as tokens), built into `import.wasm` beside the importers; decided 2026-12-19 (phase-2-criteria part 2) | sqlparser's `Display` drops comments and rewrites the text; the `sqlformat` crate (0.5.1, MIT or Apache-2.0, checked 2026-12-19) has indent, keyword case and widths, but not data type, function and identifier case, AND and OR placement or semicolon placement, which TL-01 lists. Its layout rules may be reused with its license notice |
 | Auth | argon2 password hashing, session cookies, openidconnect crate for SSO | Standard, no external service |
 | Sessions | Our own `sessions` table through SQLx: the cookie holds an opaque random token (32 bytes from the OS), the table only its SHA-256 hash, with the user, created, last used and expiry times | Works the same on SQLite and PostgreSQL behind one repository port, no session crate with its own schema; a leaked database holds no usable token; sign out everywhere is one delete by user |
 | Sign-in rate limit | In memory in the auth service, keyed by client address and by email with client address | Needs the email as a key, which a per-route limiter does not give; no crate until the REST API's limits (AP-10, MC-06, Phase 4) need one |
@@ -479,7 +480,9 @@ with a live diagram beside it, alongside canvas editing.
 Built in Phase 2 (confirmed 2026-11-29), after the Phase 1 canvas editor.
 Details in `05-code-mode.md`.
 
-Recommendations (the parser decided 2026-12-19 by spike #308)
+Decided (the parser 2026-12-19 by spike #308; the rest 2026-12-19 by
+phase-2-criteria part 8, criteria CM-01 to CM-12 in
+`acceptance/04-code-mode.md`)
 - The core's diagram model is the single source of truth; code and canvas
   are two views of it, synced both ways through a lossless DBML syntax tree
   that keeps comments and formatting
@@ -505,6 +508,28 @@ Recommendations (the parser decided 2026-12-19 by spike #308)
   checks as validation rules, and minimal text edits for canvas changes,
   new text written by `write_dbml.rs`. A full re-parse on every pause to
   start with; `rowan` allows re-parsing one block later
+- The user's DBML text is part of the document: a top-level `dbml_text`
+  (string or null, format version 7, `06-data-model.md`), null until the
+  first edit in the code editor and then kept by every change, so
+  comments and formatting survive a save and reload. The schema stays the
+  source of truth: a `dbml_text` that reads to another schema is written
+  again by the writer on open, with a warning (CM-03.7). Compare (VH-05)
+  and the schema checks ignore it, as they ignore layout
+- Sync timing and safety: the diagram follows the code after a 300 ms
+  pause, one `dbml.edit` and one undo step per pause (CM-03.5). Ids are
+  matched by qualified name, and an object renamed in place keeps its id
+  (CM-03.4). While the code has errors the diagram keeps its last valid
+  state and schema commands on the canvas are disabled (CM-04.7, CM-05.5);
+  only what the model cannot hold is an error, other problems stay in the
+  Issues panel (CM-05.3). A `Project` block's `database_type` is read on
+  open and import only, never applied while typing (CM-03.8)
+- Budgets: the parser in `core.wasm` resets `coreGzipBytes` (and
+  `totalGzipBytes` if needed) once, by CR-04.10's rule, in the pull request
+  that adds it; CodeMirror and the Lezer grammar are a lazily loaded chunk
+  with its own `codeEditor` budget, so the canvas's startup bundle does not
+  grow (CM-01.4); a new `dbmlSync` budget times a full re-parse and
+  mapping of 2,000 generated tables in Chrome, never above the 300 ms
+  pause (CM-03.6)
 
 ## D16. Landing page and docs site
 
@@ -700,3 +725,131 @@ Phase 4b, before 1.0.0
   account
 - Version history for static mode stays with VH (Phase 2)
 
+
+## D21. Sharing links and embeds
+
+Decided 2026-12-19 (phase-2-criteria part 5), server mode only; static
+mode shares a snapshot link (PG-07). Criteria: SH-01 to SH-04 in
+`acceptance/05-sharing-teams.md`.
+
+- A public diagram is read through a share id, never through its diagram
+  id: the shared view is `/s/<share id>` (docs at `/s/<share id>/docs`),
+  the embed `/embed/<share id>` (and `/embed/<share id>/docs`), and the
+  API `GET /api/shared/{share_id}`. `/d/<id>` and `/api/diagrams/` keep
+  their guards exactly (SV-04.14, SV-06.6), so making a diagram public
+  opens nothing else
+- The share id is 16 random bytes as 22 URL-safe characters (not a
+  UUIDv7, whose first half is a timestamp). Making a diagram private drops
+  it; making it public again, or New link, gives a new one, so old links
+  and embeds stop working. A wrong, old or malformed share id answers the
+  same 404
+- Embeds and the shared view pick up saves by asking
+  `GET /api/shared/{share_id}` every 30 seconds while visible and at once
+  when shown again, with `If-None-Match`, answered 304 while unchanged.
+  Live updates without a save come with real-time (RT-01, Phase 3)
+- Framing: `/embed/` pages send `Content-Security-Policy: frame-ancestors *`
+  and no `X-Frame-Options`, so any site can embed them; every other page
+  sends `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`, so the
+  editor, the shared view and sign-in cannot be framed by another site.
+  The embed makes no request that needs a session
+- Shared pages and answers send `X-Robots-Tag: noindex`: anyone with the
+  link can view, but search engines do not list it
+- README and pull request images: the server draws nothing, so the editor
+  writes a PNG of the whole diagram (EX-07's writer) when a public diagram
+  is saved and uploads it; the server serves it at
+  `/api/shared/<share id>/image.png`. PNG, not SVG, because an uploaded
+  SVG opened from our origin could run script
+
+## D22. Playground and snapshot links
+
+Decided 2026-12-19 (phase-2-criteria part 6). Criteria: PG-01 to PG-07 in
+`acceptance/02-diagrams-and-storage.md`. Static mode is the playground
+already (Phase 1); Phase 2 adds it to server mode and adds links.
+
+- Server mode serves the static build's diagram list and editor at
+  `/draw` and `/draw/d/<id>` without signing in (a new exception to
+  SV-04.14). Its diagrams live in browser storage and save as static mode
+  saves (PG-11, PG-17); nothing goes to the server unless the user shares
+  a snapshot or saves to an account
+- Instance settings, each with its limit off by default: `playground_open`
+  (on), `playground_table_cap` (none) and `snapshot_expiry` (off). The
+  signed-out pages read `GET /api/playground` (`open`, `table_cap`), a new
+  endpoint, so `GET /api/instance/public` keeps SV-05.7's answer
+- The table cap is checked in the browser on every action that adds
+  tables and on the server when a snapshot is made (`422 table_cap`); the
+  playground never saves to the server, so the browser check is the one
+  that matters there
+- Save to account (PG-03) sends the browser diagram to `POST
+  /api/diagrams` under its own id (a new id on 409), then removes it from
+  browser storage. Choosing a team waits for teams (Phase 3, DM-06)
+- Links (PG-04): `#ddl=`, `#dbml=`, `#gh=` and `#patch=`, with `?driver=`,
+  read in the browser; the hash is removed once read, so a reload opens no
+  second diagram. A link always opens a new diagram: a browser diagram not
+  saved yet in static mode and on `/draw`, a draft on a server's `/` for a
+  signed-in user (created on the server by its first Save), and on `/draw`
+  for a signed-out one
+- `#patch=` holds `{ "ops": [...] }`, the core's own `apply` operations
+  (`09-core-interface.md`), with ids chosen by the link; the core replaces
+  them with new ids and keeps the references, and tables without a
+  position are laid out. No second patch language: the published contract
+  (AL-03, Phase 4) describes this one
+- Snapshot links (PG-07) share a frozen copy. Static mode:
+  `#snapshot=<data>`, the `.dbts.json` compressed with `deflate-raw`
+  (the browser's `CompressionStream`) in base64url, up to 64000
+  characters; a larger diagram is sent as a file (Save as > Download).
+  The limit keeps links inside what browsers and chat apps take (verify
+  each browser's limit when building). Server mode: `POST /api/snapshots`
+  without a session stores the document under a snapshot id (16 random
+  bytes, 22 URL-safe characters, as D21's share id) and the link is
+  `/snapshot/<snapshot id>`, a read-only view with Open a copy. A snapshot
+  never changes; `noindex` and not frameable, as D21's shared pages
+- Anonymous snapshots are guarded by the core reading the document
+  (`422 invalid_document`), SV-05.8's body limit and 30 snapshots an hour
+  per client address (`429`, SV-04.12's address). With `snapshot_expiry`
+  on, a snapshot never opened expires after 30 days and each opening moves
+  its expiry to a year later; an expired one answers 410 and its document
+  is deleted. Expiry dates are stored from the start, so turning the
+  setting on applies to old snapshots too
+- With an account, the live link is SH-02.3's `/s/<share id>`; the editor
+  on `/d/<id>` has no snapshot link
+
+## D23. Version history
+
+Decided 2026-12-19 (phase-2-criteria part 7). Criteria: VH-01 to VH-06 and
+VH-08 in `acceptance/02-diagrams-and-storage.md`, NV-04 and NV-08 in
+`acceptance/01-canvas-editor.md`.
+
+- A version is a named copy of a saved document with an optional note
+  (name 1 to 100 characters, note up to 2000), a UUIDv7 `version_id` and
+  the time it was tagged; server mode adds the revision it was tagged from
+  and its author. It is never pruned and never changed: saving and
+  autosave leave it alone, and only Delete version or deleting the diagram
+  removes it. SV-06's revisions are a separate thing the user never sees
+- Static mode, and the playground on `/draw`, keep versions in browser
+  storage beside the diagram; files, downloads and snapshot links carry
+  the current diagram only. Server mode keeps them on the server:
+  `POST`, `GET` (list, then one document) and `DELETE` under
+  `/api/diagrams/{diagram_id}/versions`. Tagging saves first, then the
+  server copies its own stored document of that revision, so no second
+  document is uploaded
+- Tagging lives in File > Tag a version, the History panel and the
+  command palette: the app has no Save dropdown (the save status is a
+  button, PG-11.3), so the inventory's "Save dropdown" is reworded
+- A version opens read-only at `/d/<id>/versions/<version id>` in a new
+  tab, with no tab lock. Restore replaces the open document as one undo
+  step and saves at once (a new revision in server mode); its dialog
+  offers to tag the current diagram first ("Before restoring <name>"), on
+  by default, so a restore never loses work. Stored versions are read
+  through the format's upgrade steps and never rewritten
+- Compare uses the core's `diff` (`09-core-interface.md`): objects match
+  by id, so a rename is a change; layout alone (position, size, color,
+  collapsed) is not a change. Compare mode draws it on the canvas (VH-05)
+  and as a two-column list (VH-08) from the same result
+- A public diagram's versions are read through the share id (D21):
+  `/api/shared/{share_id}/versions` gives names and dates only, never
+  notes, authors or revisions
+- The right panel holds Issues and History as tabs, one at a time;
+  Discussions, Proposals and AI chat join it in Phases 3 and 4 (NV-04).
+  NV-08 in Phase 2 is switching between diagrams (File > Switch diagram
+  and the command palette); its help docs search waits for the user docs
+  of 1.0.0 (Phase 4b)

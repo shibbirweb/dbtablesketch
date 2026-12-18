@@ -21,7 +21,7 @@ storage, and server mode as a self-hosted Rust binary.
 | Selection, undo, panels, shortcuts (9-11) | yes | yes |
 | Diagram management (12) | local list in browser storage, open/upload file, Save, Save to file | dashboard, folders, server save, autosave |
 | Playground (13) | static mode is the playground | also at `/draw` without login |
-| Import (14) | yes, parsed in WASM; GitHub source from public repos (verify browser CORS) | yes |
+| Import (14) | yes, parsed in WASM; GitHub source (IM-16) from public repos, fetched by the browser from `raw.githubusercontent.com` (CORS checked 2026-12-19) | yes, the same: the browser fetches |
 | Export (15) | yes, in browser | yes |
 | Docs / data dictionary (16) | local view only | shareable, embeddable |
 | Version history (17) | local snapshots in browser storage | full, shared with team |
@@ -115,13 +115,13 @@ Goal: the same editor, self-hosted, with accounts and server storage.
 
 ## Phase 2: sharing, history, formats
 
-- Databases: SQL Server (DB-01, CO-07), MariaDB (DB-02, DB-11), SQLite
+- Databases: SQL Server (DB-15, CO-07), MariaDB (DB-02, DB-11), SQLite
   (DB-10), schemas (DB-09), CHECK constraints (CO-20)
 - Sharing: SH-01, SH-02, SH-03 (embeds), SH-04, DM-09 visibility badge
 - Version history: VH-01 to VH-06, VH-08 version compare; NV-04 right
   panel
-- Import: IM-01 GitHub source, IM-08, IM-09 DBML, IM-10 Rails, IM-11 JSON,
-  IM-12 quick tools pages, IM-13, IM-14
+- Import: IM-16 GitHub source (IM-01's), IM-08, IM-09 DBML, IM-10 Rails,
+  IM-11 JSON, IM-12 quick tools pages, IM-13, IM-14
 - Export: EX-03 Laravel, EX-04 Blueprint, EX-05 Adonis, EX-10 Markdown for
   AI, EX-11 full export list, DBML (CM-10)
 - Canvas: CV-06
@@ -170,6 +170,8 @@ feature before 1.0 exists.
 - User docs: every feature written in `docs/wiki/` for 1.0.0 (WS-03.4,
   owner 2026-12-03); before it, feature pull requests leave the docs as
   they are
+- Help docs search over those docs in the command palette (NV-08's
+  Later line, D23)
 
 ## Phase 5: beyond the basics
 
