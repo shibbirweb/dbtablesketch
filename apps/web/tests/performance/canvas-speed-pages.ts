@@ -23,6 +23,8 @@ export type CanvasBudgets = {
   longestTaskMilliseconds: number;
   droppedFrameShareByTableCount: Record<string, number>;
   budgetsByTableCountAndZoom: Record<string, Record<string, PanBudget>>;
+  /** CV-25.4: the default view's (Optimized view off) budgets for 500 tables, by zoom. */
+  defaultViewBudgetsByZoom: Record<string, PanBudget>;
   panZooms: number[];
   attemptsPerScenario: number;
 };
@@ -748,13 +750,23 @@ async function presentWithDrawings(page: Page, zoom: number): Promise<number> {
   return drawings.count();
 }
 
+/** What a pan measurement may change: a step before measuring, a saved trace, the view switch. */
+export type MeasurePanOptions = {
+  beforeMeasuring?: (page: Page) => Promise<void>;
+  tracePath?: string;
+  /**
+   * Optimized view (CV-25), on by default: the PF-01.4 to PF-01.6 budgets were set for its levels
+   * of detail and rectangles (D3); CV-25.4 measures the default view with it off.
+   */
+  isOptimizedViewOn?: boolean;
+};
+
 export async function measurePan(
   page: Page,
   tableCount: number,
   zoom: number,
   scenario: PanScenario = "pan",
-  beforeMeasuring?: (page: Page) => Promise<void>,
-  tracePath?: string,
+  { beforeMeasuring, tracePath, isOptimizedViewOn = true }: MeasurePanOptions = {},
 ): Promise<FrameReport> {
   // PF-01.5 uses the design preview's features too: every row of 25 tables is a group (its area
   // hugs the row), a sticky note sits beside every 40th table, the line from every 5th table is
@@ -767,9 +779,11 @@ export async function measurePan(
       : { groupSize: 25, noteEvery: 40, handShapedLineEvery: 5, enumEvery: 3, badgeEvery: 4 }),
   });
   await page.addInitScript(installFrameRecorder);
-  // The budgets were set for the levels of detail and the rectangles, which only Optimized view
-  // draws (D3 of the canvas-lines-and-detail plan).
-  await withOptimizedView(page);
+  // The PF-01.4 to PF-01.6 budgets were set for the levels of detail and the rectangles, which
+  // only Optimized view draws (D3 of the canvas-lines-and-detail plan).
+  if (isOptimizedViewOn) {
+    await withOptimizedView(page);
+  }
   await saveViewAt(page, diagram.id, tableCount, zoom);
   await openDiagramFile(page, diagram);
   // CV-04.2: the minimap is shown, with every table, while the view moves.

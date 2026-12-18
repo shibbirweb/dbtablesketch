@@ -13,6 +13,10 @@
 // On CI each 2,000-table scenario at 15% is measured once more with a browser trace saved in
 // performance-results (#694), once per traced variant (traceVariants: the app as it is, and any
 // suspect switched off); those traced measurements are printed but no budget reads them.
+// These checks run with Optimized view on (CV-25, D3 of the canvas-lines-and-detail plan), since
+// their budgets were set for its levels of detail and rectangles. CV-25.4 pans 500 tables the
+// same way with it off (every row at every zoom) within the default view's own budgets
+// (defaultViewBudgetsByZoom), and prints its lines starting "Optimized view off, ".
 
 import { expect, test, type Browser, type TestInfo } from "@playwright/test";
 
@@ -47,18 +51,14 @@ async function saveTrace(
   const name = `${tableCount}-tables-${Math.round(zoom * 100)}-${scenario}-traced${isBaseline ? "" : `-${variant.name}`}`;
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
   const page = await context.newPage();
-  const report = await measurePan(
-    page,
-    tableCount,
-    zoom,
-    scenario,
-    isBaseline
+  const report = await measurePan(page, tableCount, zoom, scenario, {
+    beforeMeasuring: isBaseline
       ? undefined
       : async (variantPage) => {
           await variantPage.addStyleTag({ content: variant.style });
         },
-    testInfo.outputPath(`${name}.trace.json`),
-  );
+    tracePath: testInfo.outputPath(`${name}.trace.json`),
+  });
   await context.close();
   console.log(
     `${tableCount} tables at ${Math.round(zoom * 100)}%, traced ${variant.name} (not budgeted): ${describeFrameReport(report)}`,
@@ -84,22 +84,49 @@ function budgetFor(tableCount: number, zoom: number): PanBudget {
   };
 }
 
+/**
+ * CV-25.4: the budgets a pan of 500 tables at this zoom is held to with Optimized view off (the
+ * default view draws every row at every zoom), set from its own CI measurements.
+ */
+function defaultViewBudgetFor(zoom: number): PanBudget {
+  const zoomBudget = budgets.defaultViewBudgetsByZoom[String(zoom)];
+  expect(zoomBudget, `the default view's budgets at ${zoom}`).toBeDefined();
+  return zoomBudget!;
+}
+
+/** How one check measures: Optimized view on (PF-01.4 to PF-01.6) or off (CV-25.4). */
+type BudgetCheck = {
+  isOptimizedViewOn: boolean;
+  budgetAt: (zoom: number) => PanBudget;
+  /** Starts every printed line and attachment name, so a log reader tells the checks apart. */
+  linePrefix: string;
+  attachmentPrefix: string;
+};
+
 /** Measures every zoom in the budgets file, each scenario once more when it misses. */
 async function checkBudgets(
   browser: Browser,
   testInfo: TestInfo,
   tableCount: number,
   scenario: PanScenario,
+  check: BudgetCheck = {
+    isOptimizedViewOn: true,
+    budgetAt: (zoom) => budgetFor(tableCount, zoom),
+    linePrefix: "",
+    attachmentPrefix: "",
+  },
 ): Promise<void> {
   const failures: string[] = [];
   for (const zoom of budgets.panZooms) {
-    const budget = budgetFor(tableCount, zoom);
+    const budget = check.budgetAt(zoom);
     const attempts: FrameReport[] = [];
     let isWithin = false;
     for (let attempt = 0; attempt < budgets.attemptsPerScenario && !isWithin; attempt++) {
       const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
       const page = await context.newPage();
-      const report = await measurePan(page, tableCount, zoom, scenario);
+      const report = await measurePan(page, tableCount, zoom, scenario, {
+        isOptimizedViewOn: check.isOptimizedViewOn,
+      });
       await context.close();
       attempts.push(report);
       // The measurement is real: the view moved with the pointer and the tables were drawn.
@@ -110,18 +137,26 @@ async function checkBudgets(
         report.droppedFrameShare <= budget.droppedFrameShare;
     }
     const summary = attempts.map(describeFrameReport).join("; ");
-    const line = `${tableCount} tables at ${Math.round(zoom * 100)}%: ${summary}`;
+    const line = `${check.linePrefix}${tableCount} tables at ${Math.round(zoom * 100)}%: ${summary}`;
     console.log(line);
-    await testInfo.attach(`${tableCount}-tables-${Math.round(zoom * 100)}`, {
-      body: JSON.stringify(attempts, null, 2),
-      contentType: "application/json",
-    });
+    await testInfo.attach(
+      `${check.attachmentPrefix}${tableCount}-tables-${Math.round(zoom * 100)}`,
+      {
+        body: JSON.stringify(attempts, null, 2),
+        contentType: "application/json",
+      },
+    );
     if (!isWithin) {
       failures.push(
         `${line}; budgets: no task over ${budget.longestTaskMilliseconds} ms, at most ${Math.round(budget.droppedFrameShare * 100)}% dropped frames`,
       );
     }
-    if (isSavingTraces && tableCount === tracedTableCount && zoom === tracedZoom) {
+    if (
+      check.isOptimizedViewOn &&
+      isSavingTraces &&
+      tableCount === tracedTableCount &&
+      zoom === tracedZoom
+    ) {
       for (const variant of traceVariants) {
         await saveTrace(browser, testInfo, tableCount, zoom, scenario, variant);
       }
@@ -151,3 +186,14 @@ for (const tableCount of [500, 2000]) {
     await checkBudgets(browser, testInfo, tableCount, "presentation");
   });
 }
+
+test(`CV-25.4 with Optimized view off, panning 500 tables at ${panZoomList} stays within the default view's budgets`, async ({
+  browser,
+}, testInfo) => {
+  await checkBudgets(browser, testInfo, 500, "pan", {
+    isOptimizedViewOn: false,
+    budgetAt: defaultViewBudgetFor,
+    linePrefix: "Optimized view off, ",
+    attachmentPrefix: "optimized-view-off-",
+  });
+});
