@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 177 features accepted, 542 / 544 criteria ticked (Phase 0, Phase 1 and Phase 1b criteria written; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18) |
+| **Feature acceptance** | 0 / 241 features accepted, 542 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -200,12 +200,23 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
 3. Milestone 0.3.0, Phase 2 (sharing, history, formats and code mode),
     started 2026-12-19 while the owner's first beta waits (owner: "ok
     then skip for now. continue the building"; the optional
-    `RELEASE_TOKEN` skipped too). Its criteria come first: PLAN-06 (#842,
-    `tasks/phase-2-criteria/`, draft #852, nine parts #843 to #851, one
-    area each; part 1 added 45 criteria for SQL Server as DB-15, MariaDB,
-    SQLite, schemas, identity and CHECK constraints). Spike #308 done:
-    code mode gets our own lossless DBML parser on `logos` and `rowan` in
-    `core.wasm`, not the `dbml-rs` crate (D15, `archive/dbml-rs-spike/`).
+    `RELEASE_TOKEN` skipped too). Its criteria merged (#852 for PLAN-06
+    #842, nine parts, `archive/phase-2-criteria/`): 299 criteria for 64
+    features, two new IDs (DB-15 SQL Server, IM-16 Import from GitHub),
+    new acceptance files `04-code-mode.md` and `05-sharing-teams.md`,
+    decisions D6 to D52 of that plan (share ids, the `/draw` playground,
+    snapshot links, versions, the docs view routes, `dbml_text` in file
+    format 7). Spike #308 done: code mode gets our own lossless DBML
+    parser on `logos` and `rowan` in `core.wasm` (D15,
+    `archive/dbml-rs-spike/`). **Paused here (owner, 2026-12-19: "we
+    will pause after this feature. we will start later")**: start no
+    task until the owner resumes. Waiting for the owner then: the first
+    beta (DR-04.2); the design preview's AdonisJS choice (5 and 4 to 7
+    and 6, EX-05.2); and a look at the new screens the Phase 2 criteria
+    send to the design preview first (the docs view, the Share menu and
+    dialogs, the shared view, Save to account, snapshot links, the
+    History panel, the right panel's tabs, the code editor). Building
+    then goes feature by feature in the plan's order.
 4. #513 (Dependabot security updates) moved to milestone 1.0.0: the
     owner turns it on after the 1.0.0 release (owner, 2026-12-11).
     Dependabot pull requests are redone as our own (owner, 2026-12-10;
@@ -227,11 +238,15 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- Phase 2 criteria in progress (PLAN-06 #842, worktree
-  `worktrees/phase-2-criteria`, branch `docs/phase-2-criteria`, draft
-  #852, parts #843 to #851; part 1 done and closed, CI green on
-  `4b84889d`). Part 8 (code mode) writes its criteria from the dbml-rs
-  spike's Recommendation.
+- Paused after the Phase 2 criteria (owner, 2026-12-19): no task runs
+  and no worktree is open. Resume with the owner's choices in Next up 3.
+- Phase 2 criteria merged and folded (#852 for PLAN-06 #842, part
+  issues #843 to #851, parts 1 to 8 on Opus, part 9 on Sonnet; plan in
+  `archive/phase-2-criteria/`): 299 unticked criteria for 64 features,
+  0 / 241 features and 542 / 843 criteria; the roadmap sync created the
+  issues for DB-15 and IM-16. Part 5's commit hit a GitHub outage
+  (checkout could not reach github.com), re-run green; CodeQL passed
+  again on the next part.
 - The dbml-rs spike done and folded (#308, part issues #853 and #854,
   both on Opus; code on `spike/dbml-rs-spike`, never merged; plan and
   `findings.md` in `archive/dbml-rs-spike/`): `dbml-rs` 1.0.1 parses 40
@@ -625,3 +640,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   parts on Opus) recommends our own lossless DBML parser on `logos` and
   `rowan` in `core.wasm`; D15 and `05-code-mode.md` updated, the plan
   archived.
+- 2026-12-19: The Phase 2 criteria merged (#852 for #842, nine parts):
+  299 criteria for 64 features, 542 / 843; the plan archived. Paused
+  here by the owner; next on resume: the owner's first beta, the
+  AdonisJS preview choice and the new preview screens, then building.
