@@ -16,12 +16,15 @@
 // These checks run with Optimized view on (CV-25, D3 of the canvas-lines-and-detail plan), since
 // their budgets were set for its levels of detail and rectangles. CV-25.4 pans 500 tables the
 // same way with it off (every row at every zoom) within the default view's own budgets
-// (defaultViewBudgetsByZoom), and prints its lines starting "Optimized view off, ".
+// (defaultViewBudgetsByZoom), and prints its lines starting "Optimized view off, "; on CI its
+// 15% pan is traced too (defaultViewTraceVariants), printed but not budgeted.
 
 import { expect, test, type Browser, type TestInfo } from "@playwright/test";
 
 import {
   budgets,
+  defaultViewTracedZoom,
+  defaultViewTraceVariants,
   describeFrameReport,
   isSavingTraces,
   measurePan,
@@ -46,9 +49,10 @@ async function saveTrace(
   zoom: number,
   scenario: PanScenario,
   variant: TraceVariant,
+  check: Pick<BudgetCheck, "isOptimizedViewOn" | "linePrefix" | "attachmentPrefix">,
 ): Promise<void> {
   const isBaseline = variant.style === "";
-  const name = `${tableCount}-tables-${Math.round(zoom * 100)}-${scenario}-traced${isBaseline ? "" : `-${variant.name}`}`;
+  const name = `${check.attachmentPrefix}${tableCount}-tables-${Math.round(zoom * 100)}-${scenario}-traced${isBaseline ? "" : `-${variant.name}`}`;
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
   const page = await context.newPage();
   const report = await measurePan(page, tableCount, zoom, scenario, {
@@ -58,10 +62,11 @@ async function saveTrace(
           await variantPage.addStyleTag({ content: variant.style });
         },
     tracePath: testInfo.outputPath(`${name}.trace.json`),
+    isOptimizedViewOn: check.isOptimizedViewOn,
   });
   await context.close();
   console.log(
-    `${tableCount} tables at ${Math.round(zoom * 100)}%, traced ${variant.name} (not budgeted): ${describeFrameReport(report)}`,
+    `${check.linePrefix}${tableCount} tables at ${Math.round(zoom * 100)}%, traced ${variant.name} (not budgeted): ${describeFrameReport(report)}`,
   );
   await testInfo.attach(name, {
     body: JSON.stringify(report, null, 2),
@@ -101,6 +106,8 @@ type BudgetCheck = {
   /** Starts every printed line and attachment name, so a log reader tells the checks apart. */
   linePrefix: string;
   attachmentPrefix: string;
+  /** The variants traced after the budgeted attempts at this zoom on CI (#694); none to skip. */
+  traceVariantsAt: (zoom: number) => TraceVariant[];
 };
 
 /** Measures every zoom in the budgets file, each scenario once more when it misses. */
@@ -114,6 +121,8 @@ async function checkBudgets(
     budgetAt: (zoom) => budgetFor(tableCount, zoom),
     linePrefix: "",
     attachmentPrefix: "",
+    traceVariantsAt: (zoom) =>
+      isSavingTraces && tableCount === tracedTableCount && zoom === tracedZoom ? traceVariants : [],
   },
 ): Promise<void> {
   const failures: string[] = [];
@@ -151,15 +160,8 @@ async function checkBudgets(
         `${line}; budgets: no task over ${budget.longestTaskMilliseconds} ms, at most ${Math.round(budget.droppedFrameShare * 100)}% dropped frames`,
       );
     }
-    if (
-      check.isOptimizedViewOn &&
-      isSavingTraces &&
-      tableCount === tracedTableCount &&
-      zoom === tracedZoom
-    ) {
-      for (const variant of traceVariants) {
-        await saveTrace(browser, testInfo, tableCount, zoom, scenario, variant);
-      }
+    for (const variant of check.traceVariantsAt(zoom)) {
+      await saveTrace(browser, testInfo, tableCount, zoom, scenario, variant, check);
     }
   }
   expect(failures, "every zoom within its budgets").toEqual([]);
@@ -195,5 +197,7 @@ test(`CV-25.4 with Optimized view off, panning 500 tables at ${panZoomList} stay
     budgetAt: defaultViewBudgetFor,
     linePrefix: "Optimized view off, ",
     attachmentPrefix: "optimized-view-off-",
+    traceVariantsAt: (zoom) =>
+      isSavingTraces && zoom === defaultViewTracedZoom ? defaultViewTraceVariants : [],
   });
 });
