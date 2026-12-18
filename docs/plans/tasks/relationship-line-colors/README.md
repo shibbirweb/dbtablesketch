@@ -69,7 +69,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - [x] Plan drafted 2026-12-18.
 - [x] Part 1 Preview line colors, then the owner's look (RL-13.1, RL-13.2): done 2026-12-18; CI on `561ff93f` green except the two D5 parity comparisons; the gate (D1) is next
 - [x] Part 2 Real canvas line colors (RL-13.1, RL-13.2): done 2026-12-18; CI on `bf119e9f` green (all 55 check runs, after one re-run of PG-11.2)
-- [ ] Part 3 Image export and ready (RL-13.3)
+- [x] Part 3 Image export and ready (RL-13.3): done 2026-12-18; CI on `cee64d62` green (all 55 check runs); #840 marked ready
 
 ## Decisions
 
@@ -81,10 +81,10 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Handoff
 
-- Done: part 3 code. `svg-lines.ts`: `lineInkOf(relationship, colors)` gives a colored line `imageTableColor(relationship.color, colors)` at opacity 1 (the theme's token value in Online docs, `printColors.tableColors` in Print, a color from elsewhere as it is) and a line with no color `colors.lineMuted` at 0.7 as before; `relationshipSvg` uses it for the path, the crow's foot and bar marks, the optional circles' stroke and the Labels notation text. `relationshipLabelSvg` passes the line's color to `lineLabelSvg` for the label text only (as `line-label.svelte`: the box keeps the card fill and border). `CHANGELOG.md` has the RL-13 line under Unreleased, Added.
+- Done: part 3. `svg-lines.ts`: `lineInkOf(relationship, colors)` gives a colored line `imageTableColor(relationship.color, colors)` at opacity 1 (the theme's token value in Online docs, `printColors.tableColors` in Print, a color from elsewhere as it is) and a line with no color `colors.lineMuted` at 0.7 as before; `relationshipSvg` uses it for the path, the crow's foot and bar marks, the optional circles' stroke and the Labels notation text. `relationshipLabelSvg` passes the line's color to `lineLabelSvg` for the label text only (as `line-label.svelte`: the box keeps the card fill and border). `CHANGELOG.md` has the RL-13 line under Unreleased, Added.
 - Tests: new `image-export/svg-lines.test.ts` (Vitest, no WASM, hand-built `TableRender`s and `RelationshipRender`), seven tests named `RL-13.3 ...`: teal in Online docs colors (path, marks and circle; Labels end text), Print's teal, `#ff00aa` as it is, no color muted at 0.7, the label text in the line color with the card and border box, no color a muted label. Locally they pass, and `bun run check` passes except the two unbuilt WASM module imports.
-- CI: pending on this commit.
-- Left: once CI on the head commit passes, the pull request body and `gh pr ready 840`.
+- CI on `cee64d62` (the code commit): all 55 check runs passed on the first attempt, no re-runs. Then #840's body was rewritten (the three parts, RL-13.1 to RL-13.3, D5, the parity note, the Test plan as plain bullets, no Closes line) and the pull request was marked ready (`gh pr ready 840`). This README-only commit, which ticks Status, runs CI again with nothing new to test.
+- Left: nothing in the plan. For the adviser: check the head commit's CI, close #839, merge #840 with `--match-head-commit`, tick RL-13.1 to RL-13.3 at the fold and archive this folder. PG-11.2 (`saving-save-as.spec.ts:77`) may belong in the known flakes (part 2).
 - Decisions: none new.
 - Files: `apps/web/src/lib/features/canvas-ui/image-export/svg-lines.ts`, `svg-lines.test.ts`; `CHANGELOG.md`; this README.
 - Open questions: none.
