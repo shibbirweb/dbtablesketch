@@ -2,19 +2,26 @@
 // IM-05.2): primary keys, unique keys, plain, full-text and spatial indexes, foreign keys and
 // checks, with an optional `CONSTRAINT name` in front.
 import {
+  acceptConflictClause,
   readReferences,
   skipCheckOptions,
   withoutOuterParentheses,
   type ColumnContext,
 } from "./column-definition";
-import type { WrittenIndex, WrittenIndexPart } from "./sql-schema-builder";
+import {
+  findColumn,
+  type SqlSchemaBuilder,
+  type WrittenIndex,
+  type WrittenIndexPart,
+} from "./sql-schema-builder";
 import type { SqlFlavor, Token } from "./sql-statements";
 import { splitAtCommas, type TokenReader } from "./token-reader";
 
 /**
  * Words that start a table-level key, index or check rather than a column, in each dialect. MySQL
  * reserves all of its words; PostgreSQL has no `KEY`, `INDEX`, `FULLTEXT` or `SPATIAL` keys, so
- * there they are plain column names that pg_dump writes unquoted (`fulltext tsvector`).
+ * there they are plain column names that pg_dump writes unquoted (`fulltext tsvector`). SQLite has
+ * only the words every dialect has.
  */
 const tableConstraintWords: Record<SqlFlavor, readonly string[]> = {
   mysql: [
@@ -30,6 +37,7 @@ const tableConstraintWords: Record<SqlFlavor, readonly string[]> = {
     "LIKE",
   ],
   postgresql: ["CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "EXCLUDE", "LIKE"],
+  sqlite: ["CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK"],
 };
 
 /** Whether the next tokens start a table-level key, index or check rather than a column. */
@@ -85,8 +93,16 @@ export function readIndexParts(reader: TokenReader, inside: Token[]): WrittenInd
 }
 
 /** Skips index options after the parts: `COMMENT`, `WITH (...)`, `INCLUDE (...)` and the like. */
-function readIndexOptions(reader: TokenReader, index: WrittenIndex): void {
+function readIndexOptions(
+  reader: TokenReader,
+  index: WrittenIndex,
+  tableName: string,
+  builder: SqlSchemaBuilder,
+): void {
   while (!reader.isAtEnd) {
+    if (acceptConflictClause(reader, builder, tableName)) {
+      continue;
+    }
     if (reader.isWord("USING")) {
       index.method = readMethod(reader) ?? index.method;
     } else if (reader.acceptWords("COMMENT")) {
@@ -98,6 +114,22 @@ function readIndexOptions(reader: TokenReader, index: WrittenIndex): void {
     } else {
       reader.skipOne();
     }
+  }
+}
+
+/** SQLite's `PRIMARY KEY (id AUTOINCREMENT)`: the column counts by itself. */
+function readAutoincrementPart(
+  reader: TokenReader,
+  parts: Token[],
+  { imported }: ColumnContext,
+): void {
+  const isAutoincrement = parts.some(
+    (token) => token.kind === "word" && token.value.toUpperCase() === "AUTOINCREMENT",
+  );
+  const columnName = isAutoincrement ? reader.readerFor(parts).readName() : null;
+  const column = columnName === null ? undefined : findColumn(imported.table, columnName);
+  if (column) {
+    column.auto_increment = true;
   }
 }
 
@@ -146,6 +178,7 @@ export function readTableConstraint(reader: TokenReader, context: ColumnContext)
       });
     }
     skipCheckOptions(reader);
+    acceptConflictClause(reader, builder, imported.table.name);
     return true;
   }
   if (reader.isAnyWord(["EXCLUDE", "LIKE"])) {
@@ -188,7 +221,10 @@ export function readTableConstraint(reader: TokenReader, context: ColumnContext)
     return true;
   }
   index.parts = readIndexParts(reader, parts);
-  readIndexOptions(reader, index);
+  readIndexOptions(reader, index, imported.table.name, builder);
   builder.addIndex(imported, index, line);
+  if (index.kind === "primary" && reader.flavor === "sqlite") {
+    readAutoincrementPart(reader, parts, context);
+  }
   return true;
 }

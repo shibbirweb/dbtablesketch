@@ -95,8 +95,8 @@ test("WS-02.3 the counts are the lengths of the lists they link to", () => {
 });
 
 test("WS-02.3 names read as a sentence", () => {
-  expect(namesInSentence(sqlImportDatabases)).toBe("MySQL, MariaDB or PostgreSQL");
+  expect(namesInSentence(sqlImportDatabases)).toBe("MySQL, MariaDB, PostgreSQL or SQLite");
   expect(namesInSentence(designDatabases)).toBe("MySQL, MariaDB or PostgreSQL");
-  expect(namesInSentence(supportedDatabases, "and")).toBe("MySQL, MariaDB and PostgreSQL");
+  expect(namesInSentence(supportedDatabases, "and")).toBe("MySQL, MariaDB, PostgreSQL and SQLite");
   expect(namesInSentence([supportedDatabases[0]!])).toBe("MySQL");
 });

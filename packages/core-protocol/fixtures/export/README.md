@@ -15,7 +15,7 @@ byte.
 Each `<case>.json` belongs to the diagram
 `packages/file-format/fixtures/valid/<case>.dbts.json`, and each
 `sql-import/<fixture>.json` to the diagram that `open` makes of one of the
-14 SQL import fixtures (`apps/web/src/lib/core/ts-core/import/sql/fixtures/`,
+15 SQL import fixtures (`apps/web/src/lib/core/ts-core/import/sql/fixtures/`,
 named as in `../sql-import/`: `real-dumps/pagila/postgresql.sql` is
 `real-dumps-pagila-postgresql.sql.json`). Each file holds a list of
 entries, `{ "format", "scope", "options", "filename", "mime", "text" }`:

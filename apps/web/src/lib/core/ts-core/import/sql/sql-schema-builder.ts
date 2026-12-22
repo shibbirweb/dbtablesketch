@@ -22,7 +22,7 @@ import { defaultTableWidth } from "../../defaults";
 import { tableHeight } from "../../geometry";
 import { nameKey } from "../../validation/validation-rule";
 import type { ImportWarning, SkippedStatement } from "../importer";
-import type { SqlFlavor } from "./sql-statements";
+import { isDefaultSchema, type SqlFlavor } from "./sql-statements";
 import type { QualifiedName } from "./token-reader";
 
 /** A column type as written: the type, plus the name to look up when it is a named enum. */
@@ -88,9 +88,9 @@ export class SqlSchemaBuilder {
     this.skipped.push({ line, statement });
   }
 
-  /** The schema a name lives in; PostgreSQL's `public` is the diagram's own (null). */
+  /** The schema a name lives in; the flavor's default schema is the diagram's own (null). */
   schemaIdFor(schemaName: string | null): Id | null {
-    if (schemaName === null || (this.flavor === "postgresql" && nameKey(schemaName) === "public")) {
+    if (schemaName === null || isDefaultSchema(this.flavor, schemaName)) {
       return null;
     }
     const key = nameKey(schemaName);
@@ -170,9 +170,7 @@ export class SqlSchemaBuilder {
   /** A view's key; unlike a table's, it never adds its schema to the diagram. */
   private viewKey(name: QualifiedName): string {
     const schemaName =
-      name.schema === null || (this.flavor === "postgresql" && nameKey(name.schema) === "public")
-        ? ""
-        : nameKey(name.schema);
+      name.schema === null || isDefaultSchema(this.flavor, name.schema) ? "" : nameKey(name.schema);
     return `${schemaName}.${nameKey(name.name)}`;
   }
 

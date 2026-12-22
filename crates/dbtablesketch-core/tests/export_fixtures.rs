@@ -145,14 +145,20 @@ fn check_exports(formats: &[&str]) -> usize {
         .sum()
 }
 
-/// The 14 SQL import fixtures' paths, such as `real-dumps/pagila/postgresql.sql`.
+/// The paths of the SQL import fixtures the core exports as SQL, such as
+/// `real-dumps/pagila/postgresql.sql`.
 #[cfg(feature = "import")]
 fn sql_import_fixture_paths() -> Vec<String> {
     let path =
         repository_path("packages/core-protocol/fixtures/sql-statements/statement-lines.json");
     let fixtures: serde_json::Map<String, Value> =
         serde_json::from_slice(&read_bytes(&path)).expect("the statement lines are a JSON object");
-    fixtures.keys().cloned().collect()
+    fixtures
+        .iter()
+        // SQL export does not write SQLite yet; part 4 of the sqlite-dialect plan removes this.
+        .filter(|(_, fixture)| fixture["dialect"] != json!("sqlite"))
+        .map(|(fixture_path, _)| fixture_path.clone())
+        .collect()
 }
 
 // AC: CR-03.8
@@ -181,7 +187,7 @@ fn sql_export_gives_the_typescript_bytes_on_every_file_format_fixture() {
 #[test]
 fn sql_export_gives_the_typescript_bytes_on_every_import_fixture_diagram() {
     let fixture_paths = sql_import_fixture_paths();
-    assert_eq!(fixture_paths.len(), 14, "the 14 SQL fixtures");
+    assert_eq!(fixture_paths.len(), 14, "the SQL fixtures but SQLite's");
     let mut checked = 0;
     for fixture_path in fixture_paths {
         let mut core = core_with_file(&format!(

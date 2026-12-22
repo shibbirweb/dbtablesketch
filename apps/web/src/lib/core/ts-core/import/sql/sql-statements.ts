@@ -1,15 +1,35 @@
-// Splits SQL text into statements of tokens (IM-05), the way MySQL and PostgreSQL clients read a
+// Splits SQL text into statements of tokens (IM-05), the way each database's own client reads a
 // dump: comments, strings, quoted identifiers and PostgreSQL dollar quotes are understood, MySQL
 // versioned comments (`/*!40101 ... */`) count as code, `DELIMITER` lines change the statement
-// end, and psql meta commands (`\connect`) and `COPY ... FROM stdin` data are passed over.
+// end, psql meta commands (`\connect`) and `COPY ... FROM stdin` data are passed over, and a SQLite
+// trigger keeps the `;` inside its body.
 
 /** The SQL flavors the importer reads; MariaDB is read with the MySQL rules. */
-export type SqlFlavor = "mysql" | "postgresql";
+export type SqlFlavor = "mysql" | "postgresql" | "sqlite";
+
+/** The name of the schema that is the diagram's own (null) in each flavor that has one. */
+const defaultSchemaNames: Partial<Record<SqlFlavor, string>> = {
+  postgresql: "public",
+  sqlite: "main",
+};
+
+/** Whether a written schema name is the flavor's default schema, which the diagram leaves out. */
+export function isDefaultSchema(flavor: SqlFlavor, schemaName: string): boolean {
+  return defaultSchemaNames[flavor] === schemaName.toLowerCase();
+}
+
+/** Whether a double-quoted text can be a string: PostgreSQL reads it only as a name. */
+export function readsDoubleQuotedStrings(flavor: SqlFlavor): boolean {
+  return flavor !== "postgresql";
+}
 
 export type TokenKind =
   /** A bare word: a keyword or an unquoted identifier. */
   | "word"
-  /** A quoted identifier (`name`, "name"); in MySQL a double-quoted text may also be a string. */
+  /**
+   * A quoted identifier (`name`, "name", SQLite's [name]); in MySQL and SQLite a double-quoted text
+   * may also be a string.
+   */
   | "quoted"
   /** A string literal; `value` holds the text without quotes and escapes. */
   | "string"
@@ -99,6 +119,32 @@ class StatementScanner {
     }
   }
 
+  /**
+   * Whether a `;` here belongs to the body of a SQLite trigger. As in the `sqlite3` shell, only the
+   * `;` after `; END` ends the trigger, so the `END` of a `CASE` does not.
+   */
+  private isInsideTrigger(): boolean {
+    if (this.flavor !== "sqlite" || !this.isWordAt(0, ["CREATE"])) {
+      return false;
+    }
+    const objectAt = this.isWordAt(1, ["TEMP", "TEMPORARY"]) ? 2 : 1;
+    if (!this.isWordAt(objectAt, ["TRIGGER"])) {
+      return false;
+    }
+    const beforeEnd = this.tokens[this.tokens.length - 2];
+    const endsBody =
+      this.isWordAt(this.tokens.length - 1, ["END"]) &&
+      beforeEnd?.kind === "symbol" &&
+      beforeEnd.value === ";";
+    return !endsBody;
+  }
+
+  /** Whether the statement's token at `index` is one of these keywords. */
+  private isWordAt(index: number, words: readonly string[]): boolean {
+    const token = this.tokens[index];
+    return token?.kind === "word" && words.includes(token.value.toUpperCase());
+  }
+
   /** PostgreSQL `COPY table (...) FROM stdin;` is followed by data lines up to `\.`. */
   private isCopyFromStandardInput(tokens: Token[]): boolean {
     if (tokens[0]?.kind !== "word" || tokens[0].value.toUpperCase() !== "COPY") {
@@ -146,7 +192,7 @@ class StatementScanner {
         return;
       }
     }
-    if (this.text.startsWith(this.delimiter, this.position)) {
+    if (this.text.startsWith(this.delimiter, this.position) && !this.isInsideTrigger()) {
       this.advance(this.delimiter.length);
       this.endStatement();
       return;
@@ -178,6 +224,10 @@ class StatementScanner {
     }
     if (current === "`") {
       this.scanQuoted("`", "`");
+      return;
+    }
+    if (current === "[" && this.flavor === "sqlite") {
+      this.scanQuoted("[", "]");
       return;
     }
     if (current === "$" && this.flavor === "postgresql" && this.scanDollarString()) {
@@ -254,7 +304,8 @@ class StatementScanner {
         continue;
       }
       if (character === close) {
-        if (this.text[cursor + 1] === close) {
+        // A `]` cannot be written inside SQLite's `[name]`, so it is never doubled.
+        if (this.text[cursor + 1] === close && close !== "]") {
           value += close;
           cursor += 2;
           continue;

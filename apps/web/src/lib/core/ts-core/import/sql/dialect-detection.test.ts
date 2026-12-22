@@ -1,5 +1,5 @@
-// The SQL dialect detected from the SQL itself (DB-08.1, DB-02.3 for MariaDB) and the MySQL default when the SQL shows
-// no signs (DB-05.2), through `detectSqlDialect` and through the core's messages.
+// The SQL dialect detected from the SQL itself (DB-08.1, DB-02.3 for MariaDB, DB-10.7 for SQLite)
+// and the MySQL default when the SQL shows no signs (DB-05.2), through `detectSqlDialect` and through the core's messages.
 import type { Dialect } from "@dbtablesketch/core-protocol";
 import { inProcessTransport } from "@dbtablesketch/core-protocol/conformance";
 import { describe, expect, test } from "vitest";
@@ -67,7 +67,7 @@ describe("dialect detection", () => {
       expect(detectSqlDialect(without)).toBeNull();
       expect(detectSqlDialect(withSign)).toBe(dialect);
       const client = startCore();
-      await client.request("new", { name: "Shop", dialect: "sqlite" });
+      await client.request("new", { name: "Shop", dialect: "sqlserver" });
       const parsed = await client.request("import.parse", { bytes: bytesOf(withSign) });
       expect(parsed.dialect).toBe(dialect);
       client.close();
@@ -116,6 +116,68 @@ describe("MariaDB detection", () => {
   });
 });
 
+describe("SQLite detection", () => {
+  const sqliteSigns = [
+    "CREATE TABLE a (id INTEGER PRIMARY KEY AUTOINCREMENT);",
+    "CREATE TABLE a (id TEXT PRIMARY KEY) WITHOUT\n  ROWID;",
+    "CREATE TABLE a (id INTEGER) STRICT;",
+    "CREATE TABLE a (id INTEGER)\nstrict, without rowid;",
+    "CREATE TABLE a (id INTEGER) STRICT",
+    "CREATE TABLE sqlite_sequence(name,seq);",
+    "PRAGMA foreign_keys=OFF;",
+  ];
+
+  test("DB-10.7 each of SQLite's signs alone is detected as SQLite", () => {
+    for (const sql of sqliteSigns) {
+      expect(detectSqlDialect(sql), sql).toBe("sqlite");
+    }
+  });
+
+  test("DB-10.7 signs of other dialects that SQLite reads too do not argue against it", () => {
+    const alsoRead =
+      "CREATE TABLE `b` (`at` DATETIME, `size` INT UNSIGNED, `key` UUID, `body` JSONB);";
+    for (const sql of sqliteSigns) {
+      expect(detectSqlDialect(`${alsoRead}\n${sql}`), sql).toBe("sqlite");
+    }
+  });
+
+  test("DB-10.7 a dump of another database that names a SQLite sign keeps its dialect", () => {
+    const sqliteText = "INSERT INTO notes VALUES ('sqlite_sequence', 'AUTOINCREMENT');";
+    for (const [sql, dialect] of [
+      [`-- MySQL dump 10.13 (mysqldump)\n${sqliteText}`, "mysql"],
+      [`CREATE TABLE notes (id int AUTO_INCREMENT);\n${sqliteText}`, "mysql"],
+      [`CREATE TABLE notes (id int) ENGINE=InnoDB;\n${sqliteText}`, "mysql"],
+      [`/*!40101 SET NAMES utf8 */;\n${sqliteText}`, "mysql"],
+      [`CREATE TABLE \`notes\` (id int) /*M!100616 x */;\n${sqliteText}`, "mariadb"],
+      [`-- PostgreSQL database dump\n${sqliteText}`, "postgresql"],
+      [`CREATE TYPE mood AS ENUM ('ok');\n${sqliteText}`, "postgresql"],
+      [`ALTER TABLE notes OWNER TO shop;\n${sqliteText}`, "postgresql"],
+      [`SELECT 'a'::text;\n${sqliteText}`, "postgresql"],
+      [`SELECT nextval('notes_id');\n${sqliteText}`, "postgresql"],
+    ] as const) {
+      expect(detectSqlDialect(sql), sql).toBe(dialect);
+    }
+  });
+
+  test("DB-10.7 a PostgreSQL function that is STRICT stays PostgreSQL", () => {
+    const sql =
+      "CREATE TABLE a (details jsonb);\nCREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql IMMUTABLE STRICT AS $$ SELECT 1 $$;";
+    expect(detectSqlDialect(sql)).toBe("postgresql");
+  });
+
+  test("near misses of SQLite's signs show no SQLite", () => {
+    for (const sql of [
+      "CREATE TABLE a (autoincremented int);",
+      "CREATE TABLE a (without_rowid int);",
+      "CREATE TABLE a (strict int);",
+      "CREATE TABLE my_sqlite_sequence (id int);",
+      "CREATE TABLE a (pragma);",
+    ]) {
+      expect(detectSqlDialect(sql), sql).toBeNull();
+    }
+  });
+});
+
 describe("the MySQL default", () => {
   const signless = "CREATE TABLE plain (id int PRIMARY KEY, name varchar(50) NOT NULL);";
 
@@ -128,11 +190,19 @@ describe("the MySQL default", () => {
     client.close();
   });
 
-  test("DB-05.2 SQL with no signs imported into a SQLite diagram reads as MySQL", async () => {
+  test("DB-05.2 SQL with no signs imported into a SQL Server diagram reads as MySQL", async () => {
+    const client = startCore();
+    await client.request("new", { name: "Shop", dialect: "sqlserver" });
+    const parsed = await client.request("import.parse", { bytes: bytesOf(signless) });
+    expect([parsed.format, parsed.dialect]).toEqual(["sql", "mysql"]);
+    client.close();
+  });
+
+  test("DB-05.2 SQL with no signs imported into a SQLite diagram reads as SQLite", async () => {
     const client = startCore();
     await client.request("new", { name: "Shop", dialect: "sqlite" });
     const parsed = await client.request("import.parse", { bytes: bytesOf(signless) });
-    expect([parsed.format, parsed.dialect]).toEqual(["sql", "mysql"]);
+    expect([parsed.format, parsed.dialect]).toEqual(["sql", "sqlite"]);
     client.close();
   });
 

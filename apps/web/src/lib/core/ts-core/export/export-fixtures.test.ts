@@ -29,7 +29,7 @@ const exportFixturesFolder = new URL(
 
 const sqlImportFixturesFolder = new URL("../import/sql/fixtures/", import.meta.url);
 
-/** The 14 SQL import fixtures, by path, with the dialect each one opens in. */
+/** The 15 SQL import fixtures, by path, with the dialect each one opens in. */
 const sqlImportFixtures = JSON.parse(
   readFileSync(
     new URL(
@@ -131,6 +131,10 @@ describe("shared export fixtures", () => {
   }
 
   for (const [fixturePath, { dialect }] of Object.entries(sqlImportFixtures)) {
+    if (dialect === "sqlite") {
+      // SQL export does not write SQLite yet; part 4 of the sqlite-dialect plan removes this.
+      continue;
+    }
     test(`the SQL export of the diagram ${fixturePath} opens as matches the export request`, async () => {
       const entries = await exportEntries(new URL(fixturePath, sqlImportFixturesFolder), [
         { format: "sql", scope: "all", options: {} },
