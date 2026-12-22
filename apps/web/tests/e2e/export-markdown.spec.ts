@@ -50,12 +50,12 @@ test.describe("Markdown for AI export", () => {
     page,
   }) => {
     await openSample(page, "real");
-    await clickHeader(page, "products");
-    await clickHeader(page, "reviews", ["Shift"]);
+    await clickHeader(page, "users");
+    await clickHeader(page, "orders", ["Shift"]);
     await openMarkdownExport(page, "Selected tables");
 
     const file = await downloadMarkdown(page);
 
-    expect(tableHeadings(file.text)).toEqual(["products", "reviews"]);
+    expect(tableHeadings(file.text)).toEqual(["orders", "users"]);
   });
 });
