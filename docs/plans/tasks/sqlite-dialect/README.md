@@ -71,7 +71,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-22.
 - [x] Part 1 SQLite's types and affinity (2026-12-22)
-- [ ] Part 2 Conversions to and from SQLite
+- [x] Part 2 Conversions to and from SQLite (2026-12-23)
 - [ ] Part 3 Detection and import
 - [ ] Part 4 The SQL writer, run on SQLite
 - [ ] Part 5 SQLite in the app
@@ -89,16 +89,19 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D9 (2026-12-22, adviser): a script with sample rows or DROP statements starts with `PRAGMA foreign_keys = OFF;` and ends with `PRAGMA foreign_keys = ON;`, both outside the transaction. Reason: with foreign keys on, SQLite checks each row at once, so rows that point to a later table fail, and the pragma does nothing inside a transaction. MySQL's drop lines set the pattern.
 - D10 (2026-12-22, adviser): an index name used twice in the diagram is numbered (`_2`) in SQLite SQL. Reason: SQLite index names are unique in the whole database and may not equal a table's name; one refused line stops the script.
 - D11 (2026-12-22, adviser): the `passed` gate reads from the run's jobs whether a Mac took `rust (macos-latest)`, whatever word `needs` gives. Reason: GitHub calls such a job `abandoned` there, not `cancelled`, so the owner's rule of 2026-12-22 did not work on part 1's commit. Done on this branch, since it unblocks it.
+- D12 (2026-12-23, part 2): from SQLite to MySQL and MariaDB display widths are kept. Reason: `tinyint(1)` stays in a SQLite diagram, and without its width it would come back as a plain `tinyint`, no longer MySQL's boolean.
 
 ## Handoff
 
-- Done: part 1. `catalog.get` for `sqlite` gives 14 types and 11 default functions in both cores; any type name has an affinity, none is an unknown type, and a foreign key matches its target by affinity (D4). Tests for DB-10.2 and DB-10.3 pass in both cores. SQL export, import and `dialect.change` still answer `unsupported` for SQLite.
-- Names to use: `sqliteAffinity(typeName)` (`type-catalog/sqlite-affinity.ts`) and `takesAnyTypeName(dialect)` (`type-catalog/index.ts`); in Rust `sqlite_affinity(type_name)` with `SqliteAffinity::name()`, `takes_any_type_name(dialect)` and `is_known_type_name(dialect, type_name)`, all from `type_catalog`. `isKnownType` is true for every SQLite name, so conversions must ask `findCatalogType` or the affinity instead.
+- Done: parts 1 and 2. `dialect.change` converts MySQL, MariaDB and PostgreSQL to SQLite and back in both cores (DB-10.8), as one undo step, with every type, `unsigned` or auto increment that did not survive in the report. Every catalog name and alias of the three dialects is tested to land on an affinity that suits its family. SQL export and import still answer `unsupported` for SQLite; SQL Server is now the dialect with no conversion.
+- Names to use from part 2: `valuesCheckExpression(columnName, values)` (`dialect-conversion/values-check.ts`; Rust `values_check_expression`, private to `dialect_conversion`) writes `status IN ('draft', 'it''s')`. Its word list, checked in `sqlite3` 3.51.0, holds the words that must be quoted as a column name in an expression; `current_date`, `current_time` and `current_timestamp` are in it since bare they mean the function. Part 4's writer can quote every name, so it needs no list. The facts on `DialectConversion` are `dropsUnsigned`, `countsOnlyIntegerPrimaryKey` and `valuesBecomeChecks`.
+- What a converted diagram holds: an enum is `text` with one more unnamed check in `column.checks` (part 4 must export column checks); a counting column is always the whole primary key and named `integer`; a UUID default is the expression `lower(hex(randomblob(16)))`, which part 4 must write in parentheses.
+- Names to use from part 1: `sqliteAffinity(typeName)` (`type-catalog/sqlite-affinity.ts`) and `takesAnyTypeName(dialect)` (`type-catalog/index.ts`); in Rust `sqlite_affinity(type_name)` with `SqliteAffinity::name()`, `takes_any_type_name(dialect)` and `is_known_type_name(dialect, type_name)`, all from `type_catalog`. `isKnownType` is true for every SQLite name.
 - The catalog: only `integer` supports `auto_increment`; `varchar` has an optional length (255), `numeric` and `decimal` have 10 and 2; the aliases are `bool` and `double precision`. Every description ends with `, <affinity> affinity`. `packages/core-protocol/fixtures/catalog/sqlite-affinity.json` maps type names to affinities, for part 5's app test.
 - Checked in `sqlite3` 3.51.0: all 11 functions work as `DEFAULT (...)`; `randomblob`, `hex` and `lower` need an argument. The app only uses the list to tell an expression from text (`default-values.ts`) and never writes a name from it, so they stay. The shell has a `uuid()` of its own, so a script that runs there does not prove the function exists in SQLite (D8). `CURRENT_TIMESTAMP()` with parentheses is a syntax error.
-- Local setup: the app's type check and the WebAssembly tests need `apps/web/src/lib/core/wasm-modules/`, built after part 1's Rust; rebuild it when Rust changes: `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/dbml-rs-spike/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`.
-- Left: parts 2 to 5. The adviser writes each later Code section just before its part starts.
-- Sizes after part 1, built locally: `core.wasm` 328,389 of 360,000 bytes, `import.wasm` 673,328 of 750,000, together 1,001,717 of 1,100,000; the app's first load was 209,689 of 210,000 on develop. Never raise a budget; report it instead.
-- Decisions: D1 to D11 (D11 is the macOS check, after part 1).
-- Files: `type-catalog/` and `validation/warning-rules.ts` in the TypeScript core, `type_catalog/` and `validation/warning_rules.rs` in the Rust core, `packages/core-protocol/fixtures/catalog/`.
-- Open questions: none.
+- Local setup: the app's type check and the WebAssembly tests need `apps/web/src/lib/core/wasm-modules/`, built after part 2's Rust; rebuild it when Rust changes: `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/dbml-rs-spike/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`.
+- Left: parts 3 to 5. The adviser writes each later Code section just before its part starts.
+- Sizes after part 2, built locally: `core.wasm` 330,299 of 360,000 bytes, `import.wasm` 673,328 of 750,000, together 1,003,627 of 1,100,000; the app's first load was 209,689 of 210,000 on develop. Never raise a budget; report it instead.
+- Decisions: D1 to D12 (D12 is part 2's).
+- Files: `dialect-conversion/` (tests in `change-dialect-sqlite.test.ts`, shared helpers in `dialect-change-session.ts`) and `dialect_conversion/` (tests in `sqlite_tests.rs`); from part 1 `type-catalog/` and `validation/warning-rules.ts` in the TypeScript core, `type_catalog/` and `validation/warning_rules.rs` in the Rust core, `packages/core-protocol/fixtures/catalog/`.
+- Open questions: a MySQL `int` key that counts becomes `integer` and comes back as `bigint` (D7), while a foreign key to it stays `int` in SQLite and comes back as `int`, so after a round trip the two differ and MySQL refuses the foreign key. `bigint` keys are fine. Mapping SQLite's `int` to `bigint` as well would fix it at the cost of widening every `int` column; not done, since D7 names only `integer`.

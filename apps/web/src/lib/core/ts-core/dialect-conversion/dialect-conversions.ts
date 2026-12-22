@@ -27,6 +27,12 @@ export type DialectConversion = {
   defaultFunctions: Record<string, string>;
   /** Whether both dialects write integer display widths (`tinyint(1)`), so they are kept. */
   keepsDisplayWidths?: boolean;
+  /** Whether the other dialect has no unsigned numbers, so a column loses `unsigned`. */
+  dropsUnsigned?: boolean;
+  /** Whether only an `integer` that is its table's whole primary key counts by itself there. */
+  countsOnlyIntegerPrimaryKey?: boolean;
+  /** Whether a column with values becomes `text` with a check of them, and an array `text`. */
+  valuesBecomeChecks?: boolean;
 };
 
 const exact = (from: string, to: string, toParams?: (number | string)[]): TypeMapping => ({
@@ -139,6 +145,103 @@ const mysqlToMariadb = {
   keepsDisplayWidths: true,
 };
 
+// SQLite reads a type name only by its affinity, so a name whose affinity suits its family stays
+// and the rest become the nearest name that does (DB-10.8). One list serves all three dialects,
+// since a name means the same in each; PostgreSQL's own meanings of three names go before it.
+const nearestOfEach = (typeNames: string[], to: string): TypeMapping[] =>
+  typeNames.map((typeName) => nearest(typeName, to, []));
+
+const postgresqlToSqliteOwnTypes = nearestOfEach(["bit", "point", "polygon"], "text");
+
+const toSqliteTypes: TypeMapping[] = [
+  ...nearestOfEach(["enum", "set", "json", "jsonb", "uuid", "interval"], "text"),
+  ...nearestOfEach(["inet", "inet4", "inet6", "cidr", "macaddr", "macaddr8"], "text"),
+  ...nearestOfEach(["xml", "xmltype", "tsvector", "tsquery", "jsonpath"], "text"),
+  ...nearestOfEach(["pg_lsn", "pg_snapshot", "txid_snapshot", "varbit", "bit varying"], "text"),
+  ...nearestOfEach(
+    ["int4range", "int8range", "numrange", "tsrange", "tstzrange", "daterange"],
+    "text",
+  ),
+  ...nearestOfEach(["int4multirange", "int8multirange", "nummultirange"], "text"),
+  ...nearestOfEach(["tsmultirange", "tstzmultirange", "datemultirange"], "text"),
+  ...nearestOfEach(["line", "lseg", "box", "path", "circle"], "text"),
+  ...nearestOfEach(["smallserial", "serial", "bigserial"], "integer"),
+  ...nearestOfEach(["serial2", "serial4", "serial8"], "integer"),
+  ...nearestOfEach(["bit", "year", "sql_tsi_year"], "integer"),
+  ...nearestOfEach(["bytea", "binary", "varbinary", "long varbinary", "char byte"], "blob"),
+  ...nearestOfEach(["vector", "geography", "geometry"], "blob"),
+  ...nearestOfEach(["point", "linestring", "polygon"], "blob"),
+  ...nearestOfEach(["multipoint", "multilinestring", "multipolygon"], "blob"),
+  ...nearestOfEach(["geometrycollection", "geomcollection"], "blob"),
+  ...nearestOfEach(["money"], "numeric"),
+  ...nearestOfEach(["timestamptz", "timestamp with time zone"], "datetime"),
+];
+
+/** The value SQLite's own functions make in place of a UUID: 32 hex digits, no hyphens. */
+const sqliteRandomHex = "lower(hex(randomblob(16)))";
+
+const toSqlite = {
+  defaultFunctions: {
+    "now()": "CURRENT_TIMESTAMP",
+    "current_timestamp()": "CURRENT_TIMESTAMP",
+    localtimestamp: "CURRENT_TIMESTAMP",
+    "localtimestamp()": "CURRENT_TIMESTAMP",
+    // SQLite's function takes no precision.
+    ...Object.fromEntries(
+      [0, 1, 2, 3, 4, 5, 6].flatMap((precision) => [
+        [`now(${precision})`, "CURRENT_TIMESTAMP"],
+        [`current_timestamp(${precision})`, "CURRENT_TIMESTAMP"],
+      ]),
+    ),
+    "curdate()": "CURRENT_DATE",
+    "current_date()": "CURRENT_DATE",
+    "curtime()": "CURRENT_TIME",
+    "current_time()": "CURRENT_TIME",
+    "uuid()": sqliteRandomHex,
+    "gen_random_uuid()": sqliteRandomHex,
+    "uuid_generate_v4()": sqliteRandomHex,
+    "uuid_v4()": sqliteRandomHex,
+  },
+  dropsUnsigned: true,
+  countsOnlyIntegerPrimaryKey: true,
+  valuesBecomeChecks: true,
+};
+
+// SQLite's integers hold 8 bytes.
+const sqliteInteger = exact("integer", "bigint");
+
+const sqliteToMysql = {
+  types: [
+    sqliteInteger,
+    exact("real", "double"),
+    // MySQL refuses a `varchar` without a length and reads a bare `decimal` as whole numbers.
+    { from: "varchar", fromParams: [], to: "varchar", toParams: [255], isExact: false },
+    { from: "numeric", fromParams: [], to: "decimal", toParams: [19, 4], isExact: false },
+    { from: "decimal", fromParams: [], to: "decimal", toParams: [19, 4], isExact: false },
+  ],
+  defaultFunctions: {
+    [sqliteRandomHex]: "uuid()",
+    "datetime('now')": "CURRENT_TIMESTAMP",
+  },
+  // SQLite takes any type name, so a `tinyint(1)` from MySQL is still written that way.
+  keepsDisplayWidths: true,
+};
+
+const sqliteToPostgresql = {
+  types: [
+    sqliteInteger,
+    exact("real", "double precision"),
+    exact("double", "double precision"),
+    exact("float", "double precision"),
+    ...mysqlToPostgresqlTypes,
+  ],
+  defaultFunctions: {
+    [sqliteRandomHex]: "gen_random_uuid()",
+    "datetime('now')": "now()",
+    current_timestamp: "now()",
+  },
+};
+
 /** Every supported pair. */
 export const dialectConversions: DialectConversion[] = [
   { from: "postgresql", to: "mysql", ...postgresqlToMysql },
@@ -147,6 +250,17 @@ export const dialectConversions: DialectConversion[] = [
   { from: "mariadb", to: "postgresql", ...mariadbToPostgresql },
   { from: "mysql", to: "mariadb", ...mysqlToMariadb },
   { from: "mariadb", to: "mysql", ...mariadbToMysql },
+  { from: "mysql", to: "sqlite", types: toSqliteTypes, ...toSqlite },
+  { from: "mariadb", to: "sqlite", types: toSqliteTypes, ...toSqlite },
+  {
+    from: "postgresql",
+    to: "sqlite",
+    types: [...postgresqlToSqliteOwnTypes, ...toSqliteTypes],
+    ...toSqlite,
+  },
+  { from: "sqlite", to: "mysql", ...sqliteToMysql },
+  { from: "sqlite", to: "mariadb", ...sqliteToMysql },
+  { from: "sqlite", to: "postgresql", ...sqliteToPostgresql },
 ];
 
 /** Dialects with named enum types (`CREATE TYPE ... AS ENUM`); the others keep values on columns. */
