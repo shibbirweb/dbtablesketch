@@ -212,7 +212,7 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     2026-12-19 and resumed on 2026-12-22 ("continue with Phase 2").
     Building goes feature by feature in the plan's order, first what
     needs no new screen. MariaDB as its own dialect merged (DB-02,
-    DB-11; #864); then the flaky DM-10.2 test, and SQLite (DB-10). Waiting for the owner: the first
+    DB-11; #864); then SQLite (DB-10). Waiting for the owner: the first
     beta (DR-04.2); the design preview's AdonisJS choice (5 and 4 to 7
     and 6, EX-05.2); and a look at the new screens the Phase 2 criteria
     send to the design preview first (the docs view, the Share menu and
@@ -240,10 +240,13 @@ Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
 - Phase 2 building (owner, 2026-12-22), one worktree and one task at a
-  time (owner). Next: the flaky DM-10.2 test on its own
-  (`apps/web/tests/server/dashboard-sort-view-star.spec.ts:126` reloads
-  before the star's `PUT .../favorite` answers; it should wait for that
-  response), then SQLite (DB-10).
+  time (owner). Next: SQLite (DB-10). The flaky tests DM-10.2 (waits for
+  the star's save before it reloads) and RL-09.2 (undo and redo with the
+  keyboard) are fixed on `fix/flaky-star-and-bend-tests`.
+- For the owner: after a click on Undo in the canvas controls, the undo
+  message covers Redo and stays while the pointer is on it, on both
+  canvases. The message has a Redo button of its own. Moving the message
+  would change the design preview, so it stays until the owner says.
 - MariaDB as its own dialect merged and folded (#864 for #51 and #237,
   part issues #860 to #863, all on Opus; plan in
   `archive/mariadb-dialect/`, choices in its D1 to D15): its own type
@@ -269,8 +272,7 @@ in [HISTORY.md](HISTORY.md).
   plans): the first beta (DR-04.2, Next up 1); #513 Dependabot
   security updates after 1.0.0; the adviser's choices each archived plan
   records (for example `landing-page` D3 to D9, `canvas-pixel-parity`
-  D7, `low-zoom-drawing` D3). Flakes re-run once: RL-09.2 (failing
-  most runs on 2026-12-17 and 18), SE-04.1, SE-10.1, an apt 403 while
+  D7, `low-zoom-drawing` D3). Flakes re-run once: SE-04.1, SE-10.1, an apt 403 while
   installing Playwright, `rust (macos-latest)` cancelled waiting for a
   runner.
 - Split-plan process (owner, 2026-12-05, #436): tasks follow the owner's
@@ -428,3 +430,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   maintenance worktree beside it (owner). Finished bullets and log lines
   up to 2026-12-18 moved to HISTORY.md. DM-10.2's flaky test, then SQLite
   next.
+- 2026-12-22: The flaky tests DM-10.2 and RL-09.2 fixed in the tests
+  only. RL-09.2 failed because the undo message covered the Redo button
+  while the pointer was on it. SQLite next.
