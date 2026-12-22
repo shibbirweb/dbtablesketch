@@ -40,7 +40,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 ## Rules for every part
 
 - Follow `docs/plans/tasks/README.md`, Every part session (local checks, tests, commits, CI, end report line).
-- Commit only to `fix/small-fixes`, push only to it, after every commit. Never merge, never rewrite history. After each push wait for CI on that commit and read its own check runs (`gh api "repos/shibbirweb/dbtablesketch/commits/<sha>/check-runs?per_page=100&filter=latest"`) before writing that CI is green. Known flakes, re-run once (`gh run rerun <run> --failed`, newest commit only): SE-04.1, PG-11.2, an apt 403 while installing Playwright. A cancelled `rust (macos-latest)` that no runner took does not fail `passed`: leave it.
+- Commit only to `fix/small-fixes`, push only to it, after every commit. Never merge, never rewrite history. After each push wait for CI on that commit and read its own check runs (`gh api "repos/shibbirweb/dbtablesketch/commits/<sha>/check-runs?per_page=100&filter=latest"`) before writing that CI is green. Known flakes, re-run once (`gh run rerun <run> --failed`, newest commit only): SE-04.1, PG-11.2 (until part 3), an apt 403 while installing Playwright. A cancelled `rust (macos-latest)` that no runner took does not fail `passed`: leave it.
 - Never close or edit the part issues; the adviser closes each once it has checked the part.
 - Another session works at the same time in `worktrees/laravel-migrations` (`export/` in both cores). Stay out of it. The laptop has 8 GB of memory: one `cargo` command at a time.
 - The design preview is not changed.
@@ -56,7 +56,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 |---|---|---|---|---|
 | 1 | `part-01-partial-unique-indexes.md` | opus | #896 | A unique index with a `WHERE` imports as a plain index, in both cores |
 | 2 | `part-02-id-key-on-sqlite.md` | sonnet | #897 | Add an id primary key adds a counting `integer` on SQLite |
-| 3 | `part-03-end-to-end-jobs.md` | opus | #898 | SE-10.1 no longer waits for a table that is not drawn, more end-to-end shards, the pull request ready |
+| 3 | `part-03-end-to-end-jobs.md` | opus | #898 | SE-10.1 no longer waits for a table that is not drawn, PG-11.2 no longer races the closing dialog, more end-to-end shards, the pull request ready |
 
 ## Status
 
