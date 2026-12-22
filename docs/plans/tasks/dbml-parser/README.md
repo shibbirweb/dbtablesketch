@@ -4,7 +4,7 @@ The parser code mode, DBML import (IM-09) and `#dbml=` links (PG-04.2) will read
 
 Nothing in the app calls the parser yet, so the linker leaves it out of `core.wasm` and no user sees a change. The design is the spike's: `docs/plans/archive/dbml-rs-spike/findings.md`, The parser's shape.
 
-The work is six parts. Run each one in its own new session so the context stays small.
+The work is seven parts. Run each one in its own new session so the context stays small.
 
 ## How to start a part
 
@@ -34,17 +34,17 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/dbml-parser` | 2026-12-23 |
 | Branch | `feat/dbml-parser` from `origin/develop` at `35b75b79`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#291] summary` | 2026-12-23 |
-| Pull request | #880 (draft; part 6 marks it ready) | 2026-12-23 |
+| Pull request | #880 (draft; part 7 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
-| Issues | #291 (CM-03), #293 (CM-05); part sub-issues #874 to #879 under #291 (label `part`) | 2026-12-23 |
+| Issues | #291 (CM-03), #293 (CM-05); part sub-issues #874 to #879 and #886 under #291 (label `part`) | 2026-12-23 |
 | Criteria | CM-03.1 to CM-03.4, CM-05.1 to CM-05.3, part of CM-05.6 (tests name them; the adviser ticks them at the fold) | 2026-12-23 |
 
 ## Rules for every part
 
 - Follow `docs/plans/tasks/README.md`, Every part session (local checks, tests, commits, CI, end report line).
-- Commit only to `feat/dbml-parser`, push only to it, after every commit. Never merge, never rewrite history. After each push wait for CI on that commit and read its own check runs (`gh api "repos/shibbirweb/dbtablesketch/commits/<sha>/check-runs?per_page=100&filter=latest"`) before writing that CI is green. Known flakes, re-run once (`gh run rerun <run> --failed`, newest commit only): SE-04.1, SE-10.1, PG-11.2, an apt 403 while installing Playwright. When `rust (macos-latest)` was cancelled and no runner took it, `passed` fails until #873's fix is on `develop`: that is not this branch's, so leave it and say so. A failure on every run of this branch is this branch's, never a flake: fix it.
+- Commit only to `feat/dbml-parser`, push only to it, after every commit. Never merge, never rewrite history. After each push wait for CI on that commit and read its own check runs (`gh api "repos/shibbirweb/dbtablesketch/commits/<sha>/check-runs?per_page=100&filter=latest"`) before writing that CI is green. Known flakes, re-run once (`gh run rerun <run> --failed`, newest commit only): SE-04.1, SE-10.1, PG-11.2, an apt 403 while installing Playwright. A cancelled `rust (macos-latest)` that no runner took does not fail `passed`: leave it. A failure on every run of this branch is this branch's, never a flake: fix it.
 - Never close or edit the part issues; the adviser closes each once it has checked the part.
-- Another session works at the same time in `worktrees/sqlite-dialect` (the SQL dialects, both cores). Stay out of `type_catalog/`, `dialect_conversion/`, `import/sql/`, `export/sql/` and their TypeScript twins. The laptop has 8 GB of memory: run one `cargo` command at a time, and tests of the `dbml` module first (`cargo test -p dbtablesketch-core dbml`), the whole crate once before the commit.
+- Another session works at the same time in `worktrees/markdown-for-ai` (`export/`, both cores). Stay out of `export/` but for the DBML entries of its shared fixtures. The laptop has 8 GB of memory: run one `cargo` command at a time, and tests of the `dbml` module first (`cargo test -p dbtablesketch-core dbml`), the whole crate once before the commit.
 - New code goes in `crates/dbtablesketch-core/src/dbml/`, small modules, pure logic, no I/O. Unsafe code is forbidden in the workspace, and the parser never panics on any input: no indexing or `unwrap` that a text could reach.
 - The Rust core only: the TypeScript core gets no parser (it is the tests' reference and CR-04.12 keeps it out of the app).
 - The tree's text equals the source for every input, valid or not. Every part keeps that test green.
@@ -65,7 +65,8 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 | 3 | `part-03-tables-to-the-model.md` | opus | #876 | Typed tree and mapping of tables, columns, types, defaults, indexes, checks and enums (CM-03.2, first half) |
 | 4 | `part-04-links-and-the-rest-to-the-model.md` | opus | #877 | Mapping of relationships, groups, notes, records and the project (CM-03.2) |
 | 5 | `part-05-errors-in-plain-words.md` | opus | #878 | Errors and notices with ranges, only for what the model cannot hold (CM-05.1, CM-05.3, CM-05.6's core half) |
-| 6 | `part-06-writer-ids-and-speed.md` | opus | #879 | The writer writes all the model holds, text and model round trip, ids kept on a re-parse, the time for 2,000 tables, the pull request ready (CM-03.3, CM-03.4) |
+| 6 | `part-06-writer-both-ways.md` | opus | #879 | The writer in both cores writes all the model holds, and text and model come back the same (CM-03.3) |
+| 7 | `part-07-ids-speed-and-ready.md` | opus | #886 | Ids and canvas-only details kept on a re-parse, the time for 2,000 tables, the pull request ready (CM-03.4) |
 
 ## Status
 
@@ -75,7 +76,8 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - [x] Part 3 Tables to the model
 - [x] Part 4 Links and the rest to the model
 - [x] Part 5 Errors in plain words
-- [ ] Part 6 The writer, ids and speed
+- [ ] Part 6 The writer, and text and model both ways
+- [ ] Part 7 Ids, speed and the pull request
 
 ## Decisions
 
@@ -108,11 +110,14 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - D27 (2026-12-23, part 5): after a `[` or a comma, a line that holds only `pk`, `primary key`, `null`, `not null`, `unique` or `increment` is a setting, also when the list never closes. Reason: `[` with `pk` on the next line gave two problems for one mistake, and no column's line looks so. Beside D11, which stays for every other line.
 - D28 (2026-12-23, part 5): `[desc]` or `[asc]` after an index without parentheses is an error that shows the form with them. Reason: the order would be lost without a word.
 - D29 (2026-12-23, part 5): a suggestion needs exactly one name that is the same in another case or one edit away, at most 500 names to look at and 100 characters. Reason: two candidates are a guess, and the search may not take the square of the text.
+- D30 (2026-12-23, adviser): part 6 is split, ids and speed are part 7. Reason: the writer changes in two cores with a seeded test of its escapes, which fills a session.
+- D31 (2026-12-23, adviser): a named check of a column is written in the table's `Checks` block. Reason: DBML's column setting has no name, and losing the constraint's name is worse than moving it; SQL means the same.
+- D32 (2026-12-23, adviser): a re-parse takes what DBML cannot say from the object it matches. Reason: typing one letter in the code may not turn every sticky note yellow.
 
 ## Handoff
 
 - Done: part 5. `diagnose(source, &parsed, &mapped, dialect) -> Vec<Diagnostic>` and `line_and_column(source, from)` in `diagnostics/mod.rs`, every sentence in `diagnostics/messages.rs`, the table of settings in `diagnostics/settings_check.rs`. `MappedText` has `problems` (`mapping/problems.rs`, also the search for a similar name); no expected document changed. Five new `invalid-...` fixtures; `diagnostics_tests.rs` has each fixture's whole list.
-- Left: part 6. The adviser writes its Code section just before it starts.
+- Left: parts 6 and 7, both with their Code section.
 - To write a new fixture's document: `WRITE_DBML_DOCUMENTS=1 cargo test -p dbtablesketch-core dbml::mapping_tests`. It writes all of them again, so read what `git diff` shows.
 - `parse`, `map_to_schema`, `MappedText`, `ProjectDetails`, `diagnose` and `line_and_column` keep a dead code allowance until something outside the tests uses them.
 - What the tree looks like (`parser_tests.rs` has an outline of every construct):
@@ -135,6 +140,6 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - For the edits of CM-04.2: a node on its own lines ends before the line end, and before the `\r` (with the spaces in front of it) of a Windows one. Its indentation stands before it, in the parent.
 - A line is what stands between `Newline` tokens, so a comment or a string over several lines does not end it. A byte order mark at the start of the text is skipped like a space.
 - `fixture_texts()` gives paths of the system it runs on: compare file names with `Path::ends_with`, since Windows separates them with a backslash.
-- Decisions: D1 to D29 (D27 to D29 are part 5's). Beyond the Code section: `mapping/problems.rs` holds the problem kinds, empty names and expressions are found in the walk over the tree and not in the mapping, and a row's value that cannot be read is an error.
+- Decisions: D1 to D32 (D27 to D29 are part 5's, D30 to D32 for parts 6 and 7). Beyond the Code section: `mapping/problems.rs` holds the problem kinds, empty names and expressions are found in the walk over the tree and not in the mapping, and a row's value that cannot be read is an error.
 - Files: `crates/dbtablesketch-core/src/dbml/` (`diagnostics/`, `diagnostics_tests.rs`, `mapping/`, `syntax_view.rs`, `parser/settings.rs`, `fixtures/invalid-*.dbml`, `fixtures/README.md`).
 - Open questions: none.
