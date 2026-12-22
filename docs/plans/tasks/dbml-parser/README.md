@@ -86,6 +86,9 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - D5 (2026-12-23, adviser): all six parts on Opus. Reason: recovery, trivia and byte-exact text are subtle.
 - D6 (2026-12-23, part 1): a backslash escapes inside a backtick expression too, as part 1's Code section says, although `@dbml/core` reads those raw and ends at the first backtick. Reason: our writer writes a backtick in a default as `` \` ``, and `every-branch-schema.dbml` holds one. The cost: an expression that ends in a backslash right before its closing backtick is read as unclosed.
 - D7 (2026-12-23, part 1): the "names in other scripts" case is our own `fixtures/names-in-other-scripts.dbml`, not `@dbml/core`'s `unicode_identifiers.in.dbml`. Reason: that file is made of article text whose license its repository does not say, and it is no DBML a grammar could read.
+- D8 (2026-12-23, adviser): a comment belongs to the node below it only when no blank line stands between them. Reason: deleting a table on the canvas takes its comments along (CM-04.2), and a section title or a license above a blank line is about more than the next block.
+- D9 (2026-12-23, adviser): the parser records what is wrong as kinds with ranges; part 5 turns them into sentences. Reason: the words need the model too (a missing table), and one place for all of them keeps them alike.
+- D10 (2026-12-23, adviser): a line that looks like a block's header ends an open body. Reason: without it a missing `}` swallows every block after it, and the diagram would lose their tables.
 
 ## Handoff
 
@@ -98,6 +101,6 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
   - `Unterminated` covers unclosed block comments too. An unclosed `` ` ``, `'''` or `/*` takes the rest of the text, so recovery cannot go past it.
   - `1.5a` is `Number` then `Identifier`, and `1.2.3` is `Number`, `Dot`, `Number`: the grammar has to look for a space between tokens to refuse them. `?<>?`, `->` and `<-` are single signs in a row too. `;`, `*`, `/`, `=`, `!`, `%`, `&`, `|` and `$` are `Unknown`.
   - `@dbml/core` also reads a front matter block (`---` lines at the very start of the text); no criterion asks for it, and here it lexes as `Minus` tokens.
-- Decisions: D1 to D7.
+- Decisions: D1 to D10 (D8 to D10 are for part 2).
 - Files: `crates/dbtablesketch-core/src/dbml/` (`lexer.rs`, `syntax_kind.rs`, `syntax_tree.rs`, `syntax_tests.rs`, `fixtures/`), `Cargo.toml`, `Cargo.lock`, `scripts/ci/exact-crate-pins.ts` and its test, `.gitattributes` (the fixtures keep their line ends).
 - Open questions: none.
