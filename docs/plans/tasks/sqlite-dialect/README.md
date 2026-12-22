@@ -96,6 +96,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D16 (2026-12-23, adviser): `PRAGMA` is a fifth sign of SQLite beside DB-10.7's four. Reason: every `.dump` starts with `PRAGMA foreign_keys=OFF;`, and no other dialect we read has the word.
 - D17 (2026-12-23, adviser): a counting key of any integer type is exported as `INTEGER PRIMARY KEY AUTOINCREMENT`. Reason: SQLite refuses `AUTOINCREMENT` on any other type name, and the alternative would drop the counter the diagram shows.
 - D18 (2026-12-23, part 4): in SQLite SQL an array of an enum, and an enum without values, get no values check. Reason: an array's text holds several values, and `IN ()` refuses every row; the conversion (DB-10.8) leaves arrays unchecked too.
+- D19 (2026-12-23, adviser): when a SQLite column stops being the whole integer key, its auto increment is cleared in the same step. Reason: the setting is no longer offered then, so it could not be switched off by hand.
+- D20 (2026-12-23, adviser, the owner may change): the id template on SQLite is an `integer` key that counts up, its times are `datetime` with `CURRENT_TIMESTAMP`. Reason: SQLite has no UUID function, no `now()` and no time zones.
+- D21 (2026-12-23, adviser): room in the first load comes from moving messages only the editor uses to a file of their own. Reason: the budget is not raised, and nothing a person sees changes.
 
 ## Handoff
 
@@ -116,6 +119,6 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Not read: table constraints written without a comma between them, which SQLite allows; everything after the first is passed over.
 - Sizes after part 4, built locally: `core.wasm` 333,878 of 360,000 bytes, `import.wasm` 676,685 of 750,000, together 1,010,563 of 1,100,000; the app's first load was 209,689 of 210,000 on develop. Never raise a budget; report it instead.
 - Left: part 5. The adviser writes its Code section just before it starts.
-- Decisions: D1 to D18 (D12 is part 2's, D18 part 4's).
+- Decisions: D1 to D21 (D12 is part 2's, D18 part 4's; D19 to D21 are for part 5).
 - Files: `export/sql/` in both cores, with `sqlite-sql.test.ts`, `sql-on-databases.test.ts` and `sqlite_tests.rs`, and `packages/core-protocol/fixtures/export/sql-import/sqlite-schema-library.sql.json`; `import/sql/` in both cores, with `sqlite-schema.test.ts`, the fixture `fixtures/sqlite-schema/` and its payload `packages/core-protocol/fixtures/sql-import/sqlite-schema-library.sql.json`; `dialect-conversion/` (tests in `change-dialect-sqlite.test.ts`, shared helpers in `dialect-change-session.ts`) and `dialect_conversion/` (tests in `sqlite_tests.rs`); from part 1 `type-catalog/` and `validation/warning-rules.ts` in the TypeScript core, `type_catalog/` and `validation/warning_rules.rs` in the Rust core, `packages/core-protocol/fixtures/catalog/`.
 - Open questions: none.
