@@ -69,7 +69,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-22.
 - [x] Part 1 MariaDB's types and conversions (2026-12-22)
-- [ ] Part 2 Detection and import (code complete 2026-12-22; waits for its macOS check, see Handoff)
+- [x] Part 2 Detection and import (2026-12-22)
 - [ ] Part 3 The SQL writer, run on MariaDB
 - [ ] Part 4 MariaDB in the app
 
@@ -96,7 +96,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - For part 4: the CHANGELOG has no line about MariaDB yet, detection included. Importing a MariaDB dump into a MySQL diagram now also warns "The input is MariaDB and the diagram is MySQL; column types are kept as written", the warning every pair of different dialects gets.
 - Names the catalog leaves out, so an import keeps them as unknown types: `serial`, `long`, `row`, `number`, `varchar2`, `clob`, `raw` and `geomcollection`. `uuid_v4` and `uuid_v7` are default functions beside `uuid`. `vector` needs its length.
 - A flake not on the rules' list: DM-10.2 (`apps/web/tests/server/dashboard-sort-view-star.spec.ts:126`) failed in `server e2e` on `0f23c2f0`, both tries. The trace shows the test's reload aborting the star's `PUT .../favorite` (`net::ERR_ABORTED`), since the star flips before the server answers. It is not this branch's: the test should wait for that response before it reloads. Left for the adviser, outside this plan's parts.
-- CI for part 2: on `afcb26e4` (the same code as `0f23c2f0`) 52 checks passed, `server e2e` with DM-10.2 included. `rust (macos-latest)` got no runner twice (0 steps, macOS capacity), so `passed` failed and `acceptance` was skipped. Tick part 2 once `rust (macos-latest)`, `acceptance` and `passed` are green on the newest commit.
+- CI for part 2: all 55 checks passed on `d5799a4d` (the same code as `0f23c2f0`), `rust (macos-latest)` and `acceptance` included; `e2e (app 3/3)` on its second attempt (RL-09.2, a listed flake). The commit after it changes only this README.
 - CI: re-run only the newest commit's CI: a re-run on an older one cancels the newer (`ci.yml`, one run per branch).
 - Decisions: D1 to D11 (none new in part 2).
 - Files: this folder. In a fresh worktree the app's tests and `bun run check` need `bunx --bun svelte-kit sync` and `bun run build:wasm` in `apps/web` first (`WASM_BINDGEN` names the pinned CLI, a copy is in `~/prefetch/dbtablesketch/wasm-bindgen/`); without the modules the tests that start the core time out. This worktree's modules are from before part 2.
