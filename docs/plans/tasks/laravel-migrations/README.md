@@ -82,6 +82,8 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D4 (2026-12-23, adviser, EX-03.2 reworded): a type without a Blueprint method is written with `$table->rawColumn('name', 'definition')` and a comment naming the type, not with `DB::statement` after the create. Reason: Laravel 13 has it, the column keeps its place in the table, and SQLite cannot add every column afterwards.
 - D5 (2026-12-23, adviser): on SQLite a table's checks stand in the raw definition of a column, since SQLite adds no check to a table that exists; the other dialects use `DB::statement`, as EX-03.3 says. Reason: SQLite reads a column's check over any column of the table.
 - D6 (2026-12-23, adviser): times in file names are UTC. Reason: the core has no time zone, and only their order matters.
+- D7 (2026-12-23, adviser): a Blueprint method is used only when Laravel makes the same type of it, on SQLite one of the same affinity; anything else is `rawColumn`. Reason: the migrated schema has to be the diagram's (EX-03.5), and SQLite reads a type by its affinity.
+- D8 (2026-12-23, adviser): `id()` also stands for a counting `bigint` key named `id` on PostgreSQL and a counting `integer` one on SQLite. Reason: it is what Laravel makes of `id()` there, and what people expect to read; EX-03.2's "unsigned" is MySQL's.
 
 ## Handoff
 
@@ -96,7 +98,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
   is never in the late list, and relationships to missing tables are ignored. The parts of
   a UTC date are in Rust's `timestamps::civil_date_from_days`, now `pub(crate)`.
 - Left: parts 2 to 5. The adviser writes the Code section of each just before it starts.
-- Decisions: D1 to D6; none new.
+- Decisions: D1 to D8 (D7 and D8 are for part 2).
 - Files: `ts-core/export/` `exporter.ts`, `zip-file.ts`, `table-order.ts`,
   `export-files-fixtures.ts` (writes and checks a fixture), `requests/export-requests.ts`;
   `crates/dbtablesketch-core/src/export/` `mod.rs`, `zip_file.rs`, `table_order.rs`,
