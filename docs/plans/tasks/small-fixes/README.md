@@ -62,7 +62,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Partial unique indexes (2026-12-23)
-- [ ] Part 2 The id key on SQLite
+- [x] Part 2 The id key on SQLite (2026-12-23)
 - [ ] Part 3 The end-to-end jobs
 
 ## Decisions
@@ -73,9 +73,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 1. `CREATE UNIQUE INDEX ... WHERE ...` imports as a plain index with its name and the warning `Index <name> is unique only for rows where <condition>; it was imported as a plain index`, in both cores (`statement-kinds.ts`, `statement_kinds.rs`), with an IM-05.1 test in each (PostgreSQL and SQLite, one and two columns). Only the library fixture's payload and export changed: 4 indexes, `loans_book` many to one.
-- Left: part 2, then part 3.
+- Done: parts 1 and 2. Part 2: on SQLite, Add an id primary key adds a counting `integer` and the old key stops counting (`primaryKeyOperations` takes the dialect, `IssueFixContext.dialect`), with EX-12.5 tests; other dialects unchanged. Part 1: a partial unique index imports as a plain index with a warning, in both cores (IM-05.1 tests); only the library fixture's payload and export changed.
+- Left: part 3.
 - Decisions: D1 to D3, none new.
-- Files: `CHANGELOG.md` has part 1's line at the top of `[Unreleased]`, Fixed.
+- Files: `CHANGELOG.md` has the lines of parts 1 and 2 under `[Unreleased]`, Fixed.
 - For the next part: in a worktree without the WebAssembly modules (`apps/web/src/lib/core/wasm-modules/`, built in CI), `bun run check` ends with two "Cannot find module './wasm-modules/...'" errors and the tests that load the modules fail (`core-equal-results.test.ts` among them); CI covers them. Run `bunx --bun svelte-kit sync` in `apps/web` once before vitest. The Rust test `the_time_grows_with_the_number_of_errors` measures time and can fail while other checks run beside it; run it alone.
 - Open questions: for the owner, not blocking: on MySQL the id key is a `uuid` too, a type MySQL does not have, on both canvases.

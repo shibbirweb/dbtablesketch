@@ -1,6 +1,6 @@
 // The Issues panel's one-click fixes (EX-12.5): the design preview's labels, and the operations
 // each fix sends as one change, read from a fake editor context.
-import type { Column, Id, Issue, Operation, Table } from "@dbtablesketch/core-protocol";
+import type { Column, Dialect, Id, Issue, Operation, Table } from "@dbtablesketch/core-protocol";
 import { describe, expect, test, vi } from "vitest";
 
 import type { LinkEnd } from "#lib/features/canvas/relationship-kinds.ts";
@@ -45,11 +45,16 @@ type Applied = { label: string; operations: Operation[]; editedTableId: Id };
 type Linked = { source: LinkEnd; target: LinkEnd; names: { source: string; target: string } };
 
 /** A context over the given tables that records what the fixes send. */
-function fakeContext(tables: Table[], loadedTableIds: Id[] = tables.map((found) => found.id)) {
+function fakeContext(
+  tables: Table[],
+  loadedTableIds: Id[] = tables.map((found) => found.id),
+  dialect: Dialect = "postgresql",
+) {
   const applied: Applied[] = [];
   const linked: Linked[] = [];
   let nextId = 0;
   const context: IssueFixContext = {
+    dialect: () => dialect,
     tableName: (tableId) => tables.find((found) => found.id === tableId)?.name,
     loadedTable: (tableId) =>
       loadedTableIds.includes(tableId) ? tables.find((found) => found.id === tableId) : undefined,
@@ -75,6 +80,12 @@ const uuidColumn = (id: Id, name: string) => ({
   type: { name: "uuid", params: [], array_dims: 0 },
   primary_key: true,
   nullable: false,
+});
+
+const countingColumn = (id: Id, name: string) => ({
+  ...uuidColumn(id, name),
+  type: { name: "integer", params: [], array_dims: 0 },
+  auto_increment: true,
 });
 
 describe("Issues panel fixes", () => {
@@ -116,6 +127,49 @@ describe("Issues panel fixes", () => {
       ],
       editedTableId: "reviews",
     });
+  });
+
+  test("EX-12.5 Add an id primary key on SQLite adds an integer id that counts up", async () => {
+    const reviews = table("reviews", [column("rating")]);
+    const { context, applied } = fakeContext([reviews], ["reviews"], "sqlite");
+
+    issueFix(issue("table_without_primary_key", ["reviews"]), context)?.apply();
+
+    await vi.waitFor(() => expect(applied).toHaveLength(1));
+    expect(applied[0]!.operations).toEqual([
+      { op: "column.add", table_id: "reviews", index: 0, column: countingColumn("new-1", "id") },
+    ]);
+  });
+
+  test("EX-12.5 Add an id primary key on SQLite stops the old key counting", async () => {
+    const oldKey = column("code", {
+      type: { name: "integer", params: [], array_dims: 0 },
+      primary_key: true,
+      auto_increment: true,
+    });
+    const reviews = table("reviews", [oldKey]);
+    const { context, applied } = fakeContext([reviews], ["reviews"], "sqlite");
+
+    issueFix(issue("table_without_primary_key", ["reviews"]), context)?.apply();
+
+    await vi.waitFor(() => expect(applied).toHaveLength(1));
+    expect(applied[0]!.operations).toEqual([
+      { op: "column.update", id: "code", set: { primary_key: false } },
+      { op: "column.update", id: "code", set: { auto_increment: false } },
+      { op: "column.add", table_id: "reviews", index: 0, column: countingColumn("new-1", "id") },
+    ]);
+  });
+
+  test("EX-12.5 Add an id primary key on MySQL still adds a uuid id", async () => {
+    const reviews = table("reviews", [column("rating")]);
+    const { context, applied } = fakeContext([reviews], ["reviews"], "mysql");
+
+    issueFix(issue("table_without_primary_key", ["reviews"]), context)?.apply();
+
+    await vi.waitFor(() => expect(applied).toHaveLength(1));
+    expect(applied[0]!.operations).toEqual([
+      { op: "column.add", table_id: "reviews", index: 0, column: uuidColumn("new-1", "id") },
+    ]);
   });
 
   test("EX-12.5 Link to names the suggested column and links the two columns", async () => {
