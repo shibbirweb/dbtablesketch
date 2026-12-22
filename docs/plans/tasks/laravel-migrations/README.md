@@ -87,6 +87,8 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D9 (2026-12-23, part 2): on PostgreSQL a time without a precision is written with 6 (`timestamp('x', 6)`, `timestamps(6)`). Reason: Laravel's methods write 0 when they are given none, while PostgreSQL's plain `timestamp` keeps 6 digits; the values are the same, only the written type is `timestamp(6)`.
 - D10 (2026-12-23, part 2): the comment of a raw column is `// No Blueprint method makes <type>`, not `// <type> has no Blueprint method`. Reason: PostgreSQL's plain `varchar` and SQLite's `boolean` have a method, but it makes another type (D7).
 - D11 (2026-12-23, part 2): a counting PostgreSQL integer that is not the whole key is written with `->generatedAs()`, not `->autoIncrement()`. Reason: it makes the identity the SQL export writes, and never a primary key.
+- D12 (2026-12-23, adviser): PostgreSQL's schemas and enum types are made in a migration of their own before the tables. Reason: several tables may use one type, and rolling back drops it only after all of them.
+- D13 (2026-12-23, adviser): on SQLite the foreign keys of a cycle stay in their table's file. Reason: SQLite takes a key to a table that does not exist yet, and adding one later makes Laravel build the table again and lose its checks.
 
 ## Handoff
 
@@ -122,7 +124,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - Laravel splits a column name at a `.`, at ` as ` and at `->`, in every method, so such a name
   gives another column. Nothing handles it yet.
 - Left: parts 3 to 5. The adviser writes the Code section of each just before it starts.
-- Decisions: D1 to D11 (D9 to D11 are part 2's).
+- Decisions: D1 to D13 (D9 to D11 are part 2's; D12 and D13 are for part 3).
 - Files: `ts-core/export/laravel/` `php-text.ts`, `laravel-column-types.ts` (one list of methods
   per dialect), `laravel-columns.ts`, `laravel-columns.test.ts`;
   `crates/dbtablesketch-core/src/export/laravel/` `php_text.rs`, `column_types.rs`, `columns.rs`;
