@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/sqlite-dialect` | 2026-12-22 |
 | Branch | `feat/sqlite-dialect` from `origin/develop` at `35b75b79`; each part pulls it first | 2026-12-22 |
 | Commits | `<type>:[#236] summary` | 2026-12-22 |
-| Pull request | TBD (draft; part 5 marks it ready) | 2026-12-22 |
+| Pull request | #873 (draft; part 5 marks it ready) | 2026-12-22 |
 | CI | every part | 2026-12-22 |
 | Issues | #236 (DB-10); part sub-issues #868 to #872 (label `part`) | 2026-12-22 |
 | Criteria | DB-10.1 to DB-10.8 (tests name them; the adviser ticks them at the fold) | 2026-12-22 |
