@@ -5,7 +5,7 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-22
 
 ## Current position
 
@@ -208,15 +208,17 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     snapshot links, versions, the docs view routes, `dbml_text` in file
     format 7). Spike #308 done: code mode gets our own lossless DBML
     parser on `logos` and `rowan` in `core.wasm` (D15,
-    `archive/dbml-rs-spike/`). **Paused here (owner, 2026-12-19: "we
-    will pause after this feature. we will start later")**: start no
-    task until the owner resumes. Waiting for the owner then: the first
+    `archive/dbml-rs-spike/`). Paused by the owner on
+    2026-12-19 and resumed on 2026-12-22 ("continue with Phase 2").
+    Building goes feature by feature in the plan's order, first what
+    needs no new screen. In work: MariaDB as its own dialect (DB-02,
+    DB-11; #864, `tasks/mariadb-dialect/` on its branch); then SQLite
+    (DB-10). Waiting for the owner: the first
     beta (DR-04.2); the design preview's AdonisJS choice (5 and 4 to 7
     and 6, EX-05.2); and a look at the new screens the Phase 2 criteria
     send to the design preview first (the docs view, the Share menu and
     dialogs, the shared view, Save to account, snapshot links, the
-    History panel, the right panel's tabs, the code editor). Building
-    then goes feature by feature in the plan's order.
+    History panel, the right panel's tabs, the code editor).
 4. #513 (Dependabot security updates) moved to milestone 1.0.0: the
     owner turns it on after the 1.0.0 release (owner, 2026-12-11).
     Dependabot pull requests are redone as our own (owner, 2026-12-10;
@@ -238,8 +240,10 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- Paused after the Phase 2 criteria (owner, 2026-12-19): no task runs
-  and no worktree is open. Resume with the owner's choices in Next up 3.
+- Phase 2 building started (owner, 2026-12-22). Open: MariaDB as its own
+  dialect (#864 for #51 and #237, branch `feat/mariadb-dialect`, part
+  issues #860 to #863, part 1 running) and the GitHub Actions update
+  (`chore/github-actions-update` for #310, Dependabot's #859 redone).
 - Phase 2 criteria merged and folded (#852 for PLAN-06 #842, part
   issues #843 to #851, parts 1 to 8 on Opus, part 9 on Sonnet; plan in
   `archive/phase-2-criteria/`): 299 unticked criteria for 64 features,
@@ -644,3 +648,8 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   299 criteria for 64 features, 542 / 843; the plan archived. Paused
   here by the owner; next on resume: the owner's first beta, the
   AdonisJS preview choice and the new preview screens, then building.
+- 2026-12-22: The owner resumed work with Phase 2. MariaDB as its own
+  dialect planned in four parts (#864 for #51 and #237). Dependabot's
+  #859 redone as our own update for #310: `taiki-e/install-action`
+  2.91.3 and `actions/upload-pages-artifact` 5.0.1, each pinned to its
+  tag's commit.
