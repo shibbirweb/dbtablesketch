@@ -70,7 +70,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-22.
 - [x] Part 1 MariaDB's types and conversions (2026-12-22)
 - [x] Part 2 Detection and import (2026-12-22)
-- [ ] Part 3 The SQL writer, run on MariaDB (built 2026-12-22; waits for its macOS check)
+- [x] Part 3 The SQL writer, run on MariaDB (2026-12-22)
 - [ ] Part 4 MariaDB in the app
 
 ## Decisions
@@ -93,7 +93,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - Done: parts 1 to 3. Part 3: MariaDB has its own SQL writer, `mariadbDialect` (`ts-core/export/sql/mariadb-dialect.ts`) and `MariaDbDialect` (`export/sql/mariadb_dialect.rs`), built on MySQL's. `uuid()`, `uuid_v4()` and `uuid_v7()` defaults have no parentheses; a column's only unnamed check comes after its comment, other column checks are table lines; an index on an expression is a comment line (D12, D13). Tests: DB-11.2 in `mariadb-sql.test.ts`, `sql-on-databases.test.ts` and `export/sql/tests.rs`, on the part 2 dump and on `mariadb-hard-cases.ts`. Only the MariaDB export fixture changed.
 - Local checks for part 3: the TypeScript core's Vitest, `bun run check`, `cargo clippy --all-targets` and `cargo test` pass; the four database tests passed on a local `mariadb:12.3` container, removed afterwards. `cargo clean` was not run (the session's safety check refused it), so this worktree's `target/` is still there.
-- CI for part 3, on `6109afe2`: `sql (MariaDB 12.3)` passed on MariaDB 12.3.4, its log shows the four DB-11.2 tests ran and none skipped. Every other check that ran passed, but `rust (macos-latest)` got no runner in two attempts (GitHub's capacity), so `passed` failed and `acceptance` was skipped. The commit that records this starts a new run.
+- CI for part 3: all 56 checks passed on `96dc66ba` (the same code as `6109afe2`), `rust (macos-latest)` and `acceptance` included; `e2e (app 3/3)` (RL-09.2, a listed flake) and `rust (macos-latest)` (no runner before) on their second attempt. The `sql (MariaDB 12.3)` log shows MariaDB 12.3.4 and the four DB-11.2 tests run, none skipped. The commit after it changes only this README.
 - Left: part 4.
 - For the adviser: `sql (MariaDB 12.3)` is a new check, made required with `scripts/ci/sync-required-checks.ts` once it has passed; DB-11.2 is reworded at the fold (D4).
 - For part 4: the CHANGELOG has no line about MariaDB yet; it should cover the detection, the import and the SQL export too. Importing a MariaDB dump into a MySQL diagram now also warns "The input is MariaDB and the diagram is MySQL; column types are kept as written", the warning every pair of different dialects gets.
