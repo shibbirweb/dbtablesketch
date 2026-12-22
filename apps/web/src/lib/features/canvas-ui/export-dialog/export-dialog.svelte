@@ -8,7 +8,7 @@
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
-  import { messages } from "#lib/i18n/en.ts";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
   import {
     exportFileName,
@@ -51,7 +51,7 @@
     onOpenChange,
   }: Props = $props();
 
-  const labels = messages.exportDialog;
+  const labels = editorMessages.exportDialog;
 
   let scope = $state<ExportScope>("diagram");
   let groupId = $state<string | null>(null);

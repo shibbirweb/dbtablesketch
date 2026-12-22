@@ -2,7 +2,7 @@
   // The Text tool's text box (CV-20.5), drawn in the diagram layer so it pans and zooms: Enter
   // saves, Shift+Enter adds a line, Escape cancels, leaving the box saves. Keys never reach the
   // editor's shortcuts.
-  import { messages } from "#lib/i18n/en.ts";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { drawingColorTokens, type TextDraft } from "./presentation-drawing.svelte.ts";
 
   type Props = {
@@ -21,7 +21,7 @@
 <textarea
   bind:this={field}
   data-text-draft
-  aria-label={messages.presentation.textField}
+  aria-label={editorMessages.presentation.textField}
   rows={Math.max(1, draft.text.split("\n").length)}
   class="nopan nodrag nowheel absolute z-50 resize-none overflow-hidden rounded-[2px] border-dashed border-blueprint bg-transparent p-0 font-sans leading-[1.25] font-semibold outline-none [field-sizing:content]"
   style="left: {draft.point.x}px; top: {draft.point

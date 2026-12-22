@@ -11,6 +11,7 @@ import {
 } from "../../../apps/web/src/lib/features/import-export/editor-written-formats";
 import { exportFormats as exportRegistry } from "../../../apps/web/src/lib/features/import-export/export-formats";
 import { switchableDialects } from "../../../apps/web/src/lib/features/shell/switchable-dialects";
+import { editorMessages } from "../../../apps/web/src/lib/i18n/editor-messages";
 import { messages } from "../../../apps/web/src/lib/i18n/en";
 import {
   designDatabases,
@@ -80,7 +81,7 @@ test("WS-02.3 the export formats are what the real editor writes, SQL counted on
   ];
   expect(idsOf(exportFormats)).toEqual(writtenIds.sort());
 
-  const formatNames: Record<string, string> = messages.exportDialog.formats;
+  const formatNames: Record<string, string> = editorMessages.exportDialog.formats;
   for (const format of exportFormats.filter((candidate) => candidate.id !== "sql")) {
     expect(format.name).toBe(formatNames[format.id] ?? "");
   }

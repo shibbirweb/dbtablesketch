@@ -8,7 +8,7 @@ import type {
   ExportScopeChoice,
 } from "#lib/features/canvas-ui/export-dialog/export-source.ts";
 import * as imageColors from "#lib/features/canvas-ui/image-export/image-colors.ts";
-import { messages } from "#lib/i18n/en.ts";
+import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 
@@ -123,11 +123,13 @@ describe("editor export source", () => {
     expect(source.canWrite(formatNamed("svg"))).toBe(true);
     expect(source.canWrite(formatNamed("laravelMigrations"))).toBe(false);
     expect(source.downloadNote(formatNamed("postgresql"), "PostgreSQL")).toBe(
-      messages.exportDialog.editorNote,
+      editorMessages.exportDialog.editorNote,
     );
-    expect(source.downloadNote(formatNamed("png"), "PNG")).toBe(messages.exportDialog.editorNote);
+    expect(source.downloadNote(formatNamed("png"), "PNG")).toBe(
+      editorMessages.exportDialog.editorNote,
+    );
     expect(source.downloadNote(formatNamed("laravelMigrations"), "Laravel migrations")).toBe(
-      messages.exportDialog.notInEditorYet("Laravel migrations"),
+      editorMessages.exportDialog.notInEditorYet("Laravel migrations"),
     );
   });
 
@@ -141,7 +143,7 @@ describe("editor export source", () => {
     expect(source.canWrite(formatNamed("mariadb"))).toBe(true);
     expect(source.canWrite(formatNamed("postgresql"))).toBe(false);
     expect(source.downloadNote(formatNamed("mariadb"), "MariaDB")).toBe(
-      messages.exportDialog.editorNote,
+      editorMessages.exportDialog.editorNote,
     );
     expect(source.downloadNote(formatNamed("mysql"), "MySQL")).toBe(
       "This diagram is MariaDB. Switch its dialect to export MySQL.",
@@ -259,7 +261,7 @@ describe("editor export source", () => {
         scope: wholeDiagram,
         options: { ...defaultOptions, imageScale: 12 },
       }),
-    ).rejects.toThrow(messages.exportDialog.imageTooLargeToWrite);
+    ).rejects.toThrow(editorMessages.exportDialog.imageTooLargeToWrite);
     expect(renderScope).not.toHaveBeenCalled();
     expect(files).toHaveLength(0);
 

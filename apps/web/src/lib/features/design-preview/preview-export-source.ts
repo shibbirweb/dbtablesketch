@@ -1,7 +1,7 @@
 // The design preview's export source: the preview writes a JSON snapshot of the scope itself;
 // every other format says it comes with the editor (D4, D14).
 import type { ExportSource } from "#lib/features/canvas-ui/export-dialog/export-source.ts";
-import { messages } from "#lib/i18n/en.ts";
+import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
 import type { PreviewDiagram } from "./preview-diagram.svelte.ts";
 import { dialectNames } from "./preview-dialects.ts";
@@ -13,7 +13,7 @@ import {
 } from "./preview-export.ts";
 
 export function createPreviewExportSource(diagram: PreviewDiagram): ExportSource {
-  const labels = messages.exportDialog;
+  const labels = editorMessages.exportDialog;
   const contents = () => ({
     tables: diagram.tables,
     relationships: diagram.relationships,

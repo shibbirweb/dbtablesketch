@@ -110,6 +110,7 @@
     provideExpandedTables,
   } from "#lib/features/tables-panel/expanded-tables.svelte.ts";
   import TablesPanel from "#lib/features/tables-panel/tables-panel.svelte";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { Announcer, setAnnouncerContext } from "#lib/state/announcer.svelte.ts";
   import { CoreSession, provideCoreSession } from "#lib/state/core-session.svelte.ts";
@@ -1096,7 +1097,7 @@
       return;
     }
     if (!isEditable()) {
-      toast.error(messages.importDialog.readOnlyDiagram);
+      toast.error(editorMessages.importDialog.readOnlyDiagram);
       return;
     }
     layout.openImport();
@@ -1218,7 +1219,7 @@
 />
 <svelte:document onvisibilitychange={flushDraftWhenHidden} />
 
-<FileDropTarget onFile={importDroppedFile} dropMessage={messages.importDialog.dropToImport} />
+<FileDropTarget onFile={importDroppedFile} dropMessage={editorMessages.importDialog.dropToImport} />
 
 {#if controller.status !== "ready"}
   <main class="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
@@ -1277,10 +1278,11 @@
           <button
             type="button"
             class="mr-1 hidden items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none md:flex"
-            title={messages.presentation.presentHint}
+            title={editorMessages.presentation.presentHint}
             onclick={() => commands.run("view.present")}
           >
-            <PresentationIcon aria-hidden="true" class="size-3.5" />{messages.presentation.present}
+            <PresentationIcon aria-hidden="true" class="size-3.5" />{editorMessages.presentation
+              .present}
           </button>
         {/snippet}
       </EditorTopBar>

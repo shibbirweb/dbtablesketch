@@ -31,6 +31,7 @@ import {
   type RasterMediaType,
 } from "#lib/features/canvas-ui/image-export/rasterize-image.ts";
 import type { LineLabels } from "#lib/features/canvas-ui/line-label.ts";
+import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
@@ -156,7 +157,7 @@ function imageBackgroundOf(
 
 export function createEditorExportSource(dependencies: EditorExportDependencies): ExportSource {
   const { session, index, canvasLook } = dependencies;
-  const labels = messages.exportDialog;
+  const labels = editorMessages.exportDialog;
   const canWrite = (format: ExportFormat) =>
     isImageFormat(format) || coreFormatFor(format, session.dialect) !== null;
 

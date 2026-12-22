@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { ExportScopeChoice } from "#lib/features/canvas-ui/export-dialog/export-source.ts";
 import { findExportFormat } from "#lib/features/import-export/export-formats.ts";
-import { messages } from "#lib/i18n/en.ts";
+import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
 import { PreviewDiagram } from "./preview-diagram.svelte.ts";
 import * as previewExport from "./preview-export.ts";
@@ -34,10 +34,10 @@ describe("design preview export source", () => {
   test("the download note says which formats come with the editor", () => {
     const source = createPreviewExportSource(new PreviewDiagram(onlineShopSample()));
     expect(source.downloadNote(formatNamed("postgresql"), "PostgreSQL")).toBe(
-      messages.exportDialog.comesWithEditor("PostgreSQL"),
+      editorMessages.exportDialog.comesWithEditor("PostgreSQL"),
     );
     expect(source.downloadNote(formatNamed("json"), "JSON")).toBe(
-      messages.exportDialog.jsonPreviewNote,
+      editorMessages.exportDialog.jsonPreviewNote,
     );
   });
 
