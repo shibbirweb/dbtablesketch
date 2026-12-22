@@ -70,7 +70,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-22.
 - [x] Part 1 MariaDB's types and conversions (2026-12-22)
 - [x] Part 2 Detection and import (2026-12-22)
-- [ ] Part 3 The SQL writer, run on MariaDB
+- [x] Part 3 The SQL writer, run on MariaDB (2026-12-22)
 - [ ] Part 4 MariaDB in the app
 
 ## Decisions
@@ -91,15 +91,15 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 and 2. Part 2: `detectSqlDialect` (`sql-importer.ts`) and `detect_sql_dialect` (`dialect_detection.rs`) answer a dialect, `mariadb` for MySQL style SQL with a MariaDB sign; both splitters read a `999999` version comment (the sandbox line) as a plain comment. The real dump is `ts-core/import/sql/fixtures/mariadb-dump/library.sql`, the 14th SQL fixture, with its statement lines, import payload and export file in `packages/core-protocol/fixtures/`. Tests: DB-02.3 in `dialect-detection.test.ts` and `dialect_detection.rs`, DB-11.3 in `mariadb-dump.test.ts` and `sql_import_payloads.rs`.
-- Local checks for part 2: the TypeScript core's Vitest, `bun run check`, `cargo clippy --all-targets` and `cargo test` pass. CI: see below.
-- Left: parts 3 and 4, in order.
-- For part 3: `packages/core-protocol/fixtures/export/sql-import/mariadb-dump-library.sql.json` is written with MySQL's writer (`DEFAULT (uuid())`, header `SQL for mariadb`); rewrite it with `WRITE_EXPORT_FIXTURES=1` once MariaDB has its own. A switch from PostgreSQL gives the defaults `uuid()` and `CURRENT_TIMESTAMP`; an imported dump gives `uuid()`, `current_timestamp()` and `current_timestamp(3)`. Import stays on MySQL's reader (`flavorOfDialect`, `flavor_of_dialect`).
-- For part 4: the CHANGELOG has no line about MariaDB yet, detection included. Importing a MariaDB dump into a MySQL diagram now also warns "The input is MariaDB and the diagram is MySQL; column types are kept as written", the warning every pair of different dialects gets.
+- Done: parts 1 to 3. Part 3: MariaDB has its own SQL writer, `mariadbDialect` (`ts-core/export/sql/mariadb-dialect.ts`) and `MariaDbDialect` (`export/sql/mariadb_dialect.rs`), built on MySQL's. `uuid()`, `uuid_v4()` and `uuid_v7()` defaults have no parentheses; a column's only unnamed check comes after its comment, other column checks are table lines; an index on an expression is a comment line (D12, D13). Tests: DB-11.2 in `mariadb-sql.test.ts`, `sql-on-databases.test.ts` and `export/sql/tests.rs`, on the part 2 dump and on `mariadb-hard-cases.ts`. Only the MariaDB export fixture changed.
+- Local checks for part 3: the TypeScript core's Vitest, `bun run check`, `cargo clippy --all-targets` and `cargo test` pass; the four database tests passed on a local `mariadb:12.3` container, removed afterwards. `cargo clean` was not run (the session's safety check refused it), so this worktree's `target/` is still there.
+- CI for part 3: waiting for the checks on the part's commit.
+- Left: part 4.
+- For the adviser: `sql (MariaDB 12.3)` is a new check, made required with `scripts/ci/sync-required-checks.ts` once it has passed; DB-11.2 is reworded at the fold (D4).
+- For part 4: the CHANGELOG has no line about MariaDB yet; it should cover the detection, the import and the SQL export too. Importing a MariaDB dump into a MySQL diagram now also warns "The input is MariaDB and the diagram is MySQL; column types are kept as written", the warning every pair of different dialects gets.
 - Names the catalog leaves out, so an import keeps them as unknown types: `serial`, `long`, `row`, `number`, `varchar2`, `clob`, `raw` and `geomcollection`. `uuid_v4` and `uuid_v7` are default functions beside `uuid`. `vector` needs its length.
-- A flake not on the rules' list: DM-10.2 (`apps/web/tests/server/dashboard-sort-view-star.spec.ts:126`) failed in `server e2e` on `0f23c2f0`, both tries. The trace shows the test's reload aborting the star's `PUT .../favorite` (`net::ERR_ABORTED`), since the star flips before the server answers. It is not this branch's: the test should wait for that response before it reloads. Left for the adviser, outside this plan's parts.
-- CI for part 2: all 55 checks passed on `d5799a4d` (the same code as `0f23c2f0`), `rust (macos-latest)` and `acceptance` included; `e2e (app 3/3)` on its second attempt (RL-09.2, a listed flake). The commit after it changes only this README.
+- A flake not on the rules' list: DM-10.2 (`apps/web/tests/server/dashboard-sort-view-star.spec.ts:126`) failed in `server e2e` on `0f23c2f0`, both tries: the test's reload aborts the star's `PUT .../favorite`. It is not this branch's: the test should wait for that response before it reloads. Left for the adviser, outside this plan's parts.
 - CI: re-run only the newest commit's CI: a re-run on an older one cancels the newer (`ci.yml`, one run per branch).
-- Decisions: D1 to D11 (none new in part 2).
+- Decisions: D1 to D13 (none new in part 3).
 - Files: this folder. In a fresh worktree the app's tests and `bun run check` need `bunx --bun svelte-kit sync` and `bun run build:wasm` in `apps/web` first (`WASM_BINDGEN` names the pinned CLI, a copy is in `~/prefetch/dbtablesketch/wasm-bindgen/`); without the modules the tests that start the core time out. This worktree's modules are from before part 2.
 - Open questions: none.

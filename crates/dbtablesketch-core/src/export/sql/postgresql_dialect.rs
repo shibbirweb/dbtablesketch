@@ -262,6 +262,14 @@ impl SqlDialect for PostgreSqlDialect {
         false
     }
 
+    fn takes_one_unnamed_column_check(&self) -> bool {
+        false
+    }
+
+    fn has_expression_indexes(&self) -> bool {
+        true
+    }
+
     fn expression_part(&self, expression: &str) -> String {
         format!("({expression})")
     }

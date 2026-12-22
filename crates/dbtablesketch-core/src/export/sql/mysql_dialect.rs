@@ -1,5 +1,6 @@
-//! MySQL and MariaDB SQL (EX-02.1; `mysql-dialect.ts`): backtick names, inline keys and
-//! comments, `AUTO_INCREMENT`, `UNSIGNED`, and named enums written as inline `enum(...)` values.
+//! MySQL SQL (EX-02.1; `mysql-dialect.ts`; MariaDB builds on it, `mariadb_dialect.rs`): backtick
+//! names, inline keys and comments, `AUTO_INCREMENT`, `UNSIGNED`, and named enums written as
+//! inline `enum(...)` values.
 
 use super::sql_dialect::{SqlColumnContext, SqlDialect};
 use super::type_parameters_text;
@@ -52,13 +53,13 @@ fn quote_mysql_name(name: &str) -> String {
     format!("`{}`", name.replace('`', "``"))
 }
 
-/// MySQL and MariaDB.
+/// MySQL.
 #[derive(Debug, Clone, Copy)]
 pub struct MySqlDialect;
 
 impl SqlDialect for MySqlDialect {
     fn dialects(&self) -> &'static [Dialect] {
-        &[Dialect::Mysql, Dialect::Mariadb]
+        &[Dialect::Mysql]
     }
 
     fn maximum_name_length(&self) -> usize {
@@ -191,6 +192,14 @@ impl SqlDialect for MySqlDialect {
     }
 
     fn writes_index_prefix_length(&self) -> bool {
+        true
+    }
+
+    fn takes_one_unnamed_column_check(&self) -> bool {
+        false
+    }
+
+    fn has_expression_indexes(&self) -> bool {
         true
     }
 

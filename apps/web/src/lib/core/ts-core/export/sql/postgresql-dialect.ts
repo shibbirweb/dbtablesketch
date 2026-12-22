@@ -80,6 +80,8 @@ export const postgresqlDialect: SqlDialect = {
     return `CREATE ${index.kind === "unique" ? "UNIQUE INDEX" : "INDEX"}${name} ON ${tableName}${method} (${parts});`;
   },
   writesIndexPrefixLength: false,
+  takesOneUnnamedColumnCheck: false,
+  hasExpressionIndexes: true,
   expressionPart: (expression) => `(${expression})`,
   tableOptions: () => "",
   dropTables: (tableNames) => `DROP TABLE IF EXISTS ${tableNames.join(", ")} CASCADE;`,

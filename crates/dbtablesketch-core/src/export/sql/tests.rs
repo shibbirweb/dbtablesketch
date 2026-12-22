@@ -7,7 +7,9 @@
 
 use serde_json::{Value, json};
 
-use super::{MySqlDialect, PostgreSqlDialect, SqlDialect, SqlWriteOptions, write_sql};
+use super::{
+    MariaDbDialect, MySqlDialect, PostgreSqlDialect, SqlDialect, SqlWriteOptions, write_sql,
+};
 use crate::Core;
 use crate::core::tests::FixedEnvironment;
 use crate::model::{ColumnDefault, Diagram};
@@ -716,6 +718,248 @@ ALTER TABLE `orders` ADD CONSTRAINT `orders_item_fk` FOREIGN KEY (`item_id`) REF
 -- orders and customer_account_identifier_shipping_items are many-to-many: that needs a join table, so no foreign key is written
 "#;
 
+/// The schema of `mariadb-hard-cases.ts`: a `uuid()` default, column checks beside a comment, with
+/// a name and in pairs, an index on an expression and a sample row.
+const MARIADB_HARD_CASES_SCHEMA: &str = r#"{
+ "schemas": [],
+ "enums": [],
+ "tables": [
+  {
+   "id": "t-visits",
+   "schema_id": null,
+   "name": "visits",
+   "alias": null,
+   "comment": "",
+   "color": null,
+   "group_id": null,
+   "columns": [
+    {
+     "id": "c-id",
+     "name": "id",
+     "type": {
+      "name": "uuid",
+      "params": [],
+      "array_dims": 0
+     },
+     "nullable": false,
+     "primary_key": true,
+     "unique": false,
+     "auto_increment": false,
+     "identity": null,
+     "unsigned": false,
+     "default": {
+      "kind": "expression",
+      "value": "uuid()"
+     },
+     "checks": [],
+     "comment": ""
+    },
+    {
+     "id": "c-address",
+     "name": "address",
+     "type": {
+      "name": "inet6",
+      "params": [],
+      "array_dims": 0
+     },
+     "nullable": false,
+     "primary_key": false,
+     "unique": false,
+     "auto_increment": false,
+     "identity": null,
+     "unsigned": false,
+     "default": null,
+     "checks": [],
+     "comment": ""
+    },
+    {
+     "id": "c-rating",
+     "name": "rating",
+     "type": {
+      "name": "int",
+      "params": [],
+      "array_dims": 0
+     },
+     "nullable": false,
+     "primary_key": false,
+     "unique": false,
+     "auto_increment": false,
+     "identity": null,
+     "unsigned": false,
+     "default": null,
+     "checks": [
+      {
+       "id": "k-rating",
+       "name": null,
+       "expression": "rating between 1 and 5"
+      }
+     ],
+     "comment": "One to five"
+    },
+    {
+     "id": "c-pages",
+     "name": "pages",
+     "type": {
+      "name": "int",
+      "params": [],
+      "array_dims": 0
+     },
+     "nullable": false,
+     "primary_key": false,
+     "unique": false,
+     "auto_increment": false,
+     "identity": null,
+     "unsigned": false,
+     "default": null,
+     "checks": [
+      {
+       "id": "k-pages",
+       "name": "pages_positive",
+       "expression": "pages > 0"
+      }
+     ],
+     "comment": "Pages seen"
+    },
+    {
+     "id": "c-seconds",
+     "name": "seconds",
+     "type": {
+      "name": "int",
+      "params": [],
+      "array_dims": 0
+     },
+     "nullable": false,
+     "primary_key": false,
+     "unique": false,
+     "auto_increment": false,
+     "identity": null,
+     "unsigned": false,
+     "default": null,
+     "checks": [
+      {
+       "id": "k-seconds-low",
+       "name": null,
+       "expression": "seconds >= 0"
+      },
+      {
+       "id": "k-seconds-high",
+       "name": "seconds_in_a_day",
+       "expression": "seconds < 86400"
+      }
+     ],
+     "comment": ""
+    },
+    {
+     "id": "c-label",
+     "name": "label",
+     "type": {
+      "name": "varchar",
+      "params": [
+       40
+      ],
+      "array_dims": 0
+     },
+     "nullable": false,
+     "primary_key": false,
+     "unique": false,
+     "auto_increment": false,
+     "identity": null,
+     "unsigned": false,
+     "default": {
+      "kind": "expression",
+      "value": "concat('a', 'b')"
+     },
+     "checks": [],
+     "comment": ""
+    }
+   ],
+   "indexes": [
+    {
+     "id": "i-label-lower",
+     "name": "visits_label\nlower",
+     "kind": "index",
+     "method": null,
+     "parts": [
+      {
+       "expression": "lower(label)",
+       "order": "asc"
+      }
+     ],
+     "comment": ""
+    },
+    {
+     "id": "i-address",
+     "name": null,
+     "kind": "index",
+     "method": null,
+     "parts": [
+      {
+       "column_id": "c-address",
+       "order": "asc"
+      }
+     ],
+     "comment": ""
+    }
+   ],
+   "checks": [
+    {
+     "id": "k-visits",
+     "name": null,
+     "expression": "pages <= seconds"
+    }
+   ],
+   "records": {
+    "columns": [
+     "c-address",
+     "c-rating",
+     "c-pages",
+     "c-seconds"
+    ],
+    "rows": [
+     [
+      "::1",
+      5,
+      2,
+      60
+     ]
+    ]
+   }
+  }
+ ],
+ "relationships": [],
+ "groups": [],
+ "notes": []
+}"#;
+
+/// What the TypeScript `writeSql` writes for [`MARIADB_HARD_CASES_SCHEMA`] with records, drop
+/// statements and comments on.
+const MARIADB_HARD_CASES_SQL: &str = r#"-- Hard cases
+-- SQL for mariadb, exported from DBTableSketch
+
+SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS `visits`;
+SET FOREIGN_KEY_CHECKS = 1;
+
+CREATE TABLE `visits` (
+  `id` uuid NOT NULL DEFAULT uuid(),
+  `address` inet6 NOT NULL,
+  `rating` int NOT NULL COMMENT 'One to five' CHECK (rating between 1 and 5),
+  `pages` int NOT NULL COMMENT 'Pages seen',
+  `seconds` int NOT NULL,
+  `label` varchar(40) NOT NULL DEFAULT (concat('a', 'b')),
+  PRIMARY KEY (`id`),
+  CONSTRAINT `pages_positive` CHECK (pages > 0),
+  CHECK (seconds >= 0),
+  CONSTRAINT `seconds_in_a_day` CHECK (seconds < 86400),
+  CHECK (pages <= seconds),
+  KEY `visits_address_index` (`address`)
+);
+-- Index visits_label lower on visits is on an expression, which MariaDB does not index, so it is not written
+
+INSERT INTO `visits` (`address`, `rating`, `pages`, `seconds`) VALUES
+  ('::1', 5, 2, 60);
+"#;
+
 fn mysql_diagram() -> Diagram {
     let mut document: Value = serde_json::from_str(EMPTY_DIAGRAM_FILE).expect("the empty diagram");
     let mut schema: Value = serde_json::from_str(MYSQL_SCHEMA).expect("the MySQL schema");
@@ -751,6 +995,42 @@ fn mysql_sql_without_comments_gives_the_typescript_bytes() {
     };
     let written = write_sql(&mysql_diagram(), &MySqlDialect, options);
     assert_eq!(written, MYSQL_WITHOUT_COMMENTS_SQL);
+}
+
+// AC: DB-11.2
+#[test]
+fn mariadb_checks_and_indexes_give_the_typescript_bytes() {
+    let mut document: Value = serde_json::from_str(EMPTY_DIAGRAM_FILE).expect("the empty diagram");
+    document["name"] = json!("Hard cases");
+    document["dialect"] = json!("mariadb");
+    document["schema"] =
+        serde_json::from_str(MARIADB_HARD_CASES_SCHEMA).expect("the MariaDB schema");
+    let diagram: Diagram = serde_json::from_value(document).expect("a diagram");
+    let written = write_sql(&diagram, &MariaDbDialect, EVERY_OPTION_BUT_A_TRANSACTION);
+    assert_eq!(written, MARIADB_HARD_CASES_SQL);
+}
+
+// AC: DB-11.2
+#[test]
+fn mariadb_writes_uuid_defaults_without_parentheses() {
+    // The TypeScript `mariadbDialect.defaultValue` gives these, captured with Bun.
+    for (expression, written) in [
+        ("uuid()", "uuid()"),
+        ("UUID()", "UUID()"),
+        ("uuid_v7()", "uuid_v7()"),
+        ("uuid(1)", "(uuid(1))"),
+        ("current_timestamp(3)", "current_timestamp(3)"),
+        ("curdate()", "(curdate())"),
+    ] {
+        let value = ColumnDefault::Expression {
+            value: expression.to_string(),
+        };
+        assert_eq!(
+            MariaDbDialect.default_value(&value),
+            written,
+            "{expression}"
+        );
+    }
 }
 
 #[test]

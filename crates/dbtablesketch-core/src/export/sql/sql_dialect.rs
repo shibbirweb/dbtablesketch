@@ -57,6 +57,13 @@ pub trait SqlDialect: Sync {
     /// Writes a column part's prefix length, `name(42)` (MySQL).
     fn writes_index_prefix_length(&self) -> bool;
 
+    /// Takes a column's check only alone, unnamed and after the comment (MariaDB); others go in
+    /// the table.
+    fn takes_one_unnamed_column_check(&self) -> bool;
+
+    /// Takes an index on an expression (not MariaDB).
+    fn has_expression_indexes(&self) -> bool;
+
     /// An expression index part as written in the dialect.
     fn expression_part(&self, expression: &str) -> String;
 

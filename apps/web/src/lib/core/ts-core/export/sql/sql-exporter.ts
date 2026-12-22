@@ -1,4 +1,4 @@
-// SQL export (EX-02; Phase 1: MySQL and PostgreSQL), in the diagram's own dialect, since types
+// SQL export (EX-02, DB-11: MySQL, MariaDB and PostgreSQL), in the diagram's own dialect, since types
 // are written as they are in the diagram. Options (09-core-interface.md, Export):
 // `include_records` writes the sample rows as `INSERT` statements (06-data-model.md, Records),
 // `include_drop_statements` drops the tables and enum types first, `include_comments` (on by
@@ -9,13 +9,14 @@ import type { Dialect } from "@dbtablesketch/core-protocol";
 import { CoreFailure } from "../../core-failure";
 import { exportFileName } from "../export-file-name";
 import type { Exporter } from "../exporter";
+import { mariadbDialect } from "./mariadb-dialect";
 import { mysqlDialect } from "./mysql-dialect";
 import { postgresqlDialect } from "./postgresql-dialect";
 import type { SqlDialect } from "./sql-dialect";
 import { writeSql, type SqlWriteOptions } from "./write-sql";
 
 /** The dialects SQL export writes; a new dialect is a new entry here. */
-export const sqlDialects: readonly SqlDialect[] = [mysqlDialect, postgresqlDialect];
+export const sqlDialects: readonly SqlDialect[] = [mysqlDialect, mariadbDialect, postgresqlDialect];
 
 function sqlDialectFor(dialect: Dialect): SqlDialect {
   const sql = sqlDialects.find((candidate) => candidate.dialects.includes(dialect));
