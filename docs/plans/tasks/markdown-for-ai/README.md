@@ -65,7 +65,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 ## Status
 
 - [x] Plan drafted 2026-12-23.
-- [ ] Part 1 The online shop in each dialect
+- [x] Part 1 The online shop in each dialect
 - [ ] Part 2 The Markdown writer
 - [ ] Part 3 Markdown in the dialog
 
@@ -79,8 +79,9 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 ## Handoff
 
-- Done: nothing yet; part 1 starts from `origin/develop` at `f9f53804`.
-- Left: parts 1 to 3.
+- Done: part 1. `packages/core-protocol/fixtures/online-shop/{postgresql,mysql,mariadb,sqlite}.dbts.json` (and its README), written by `apps/web/src/lib/core/ts-core/online-shop-fixtures.test.ts` (`WRITE_ONLINE_SHOP_FIXTURES=1`) and read by `crates/dbtablesketch-core/tests/online_shop_fixtures.rs`; both tests pass. The folder is in `.prettierignore`.
+- For part 2: PostgreSQL has 3 named enums, and `coupon_kind` has no values (the writer must take an empty enum). So `coupons.kind` is `text` with no check in SQLite, which has 3 column checks, and the shop has no table checks and no named schemas, so cover those with a case of your own.
+- Left: parts 2 and 3.
 - Decisions: D1 to D5.
-- Files: this folder.
+- Files: this folder and the ones under Done.
 - Open questions: none.
