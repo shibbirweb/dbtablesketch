@@ -50,6 +50,9 @@ packages/core-protocol/fixtures/sql-import/
 # Export answers, written by export-fixtures.test.ts exactly as the export request returns them.
 packages/core-protocol/fixtures/export/
 
+# Zips and table orders, written by zip-file.test.ts and table-order.test.ts as JSON.stringify gives them.
+packages/core-protocol/fixtures/export-files/
+
 # Catalogs, written by catalog-fixtures.test.ts exactly as typeCatalog returns them.
 packages/core-protocol/fixtures/catalog/
 

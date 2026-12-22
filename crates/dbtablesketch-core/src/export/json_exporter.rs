@@ -3,7 +3,7 @@
 //! A diagram from a newer `format_version` (open read-only) is refused: writing it would drop the
 //! fields this version does not know (`06-data-model.md`, File format).
 
-use super::{ExportInput, ExportOutput, Exporter};
+use super::{ExportContent, ExportInput, ExportOutput, Exporter};
 use crate::file_format::{
     CURRENT_FORMAT_VERSION, FILE_MIME_TYPE, diagram_file_name, write_document,
 };
@@ -29,7 +29,7 @@ impl Exporter for JsonExporter {
         Ok(ExportOutput {
             filename: diagram_file_name(&document.name),
             mime: FILE_MIME_TYPE.to_owned(),
-            text: write_document(document),
+            content: ExportContent::Text(write_document(document)),
         })
     }
 }

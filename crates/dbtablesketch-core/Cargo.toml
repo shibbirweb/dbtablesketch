@@ -33,3 +33,7 @@ sqlparser = { version = "=0.64.0", default-features = false, features = ["std"],
 # Pinned exactly: an upgrade can change the generated TypeScript, so it is a deliberate change
 # checked by the "Protocol types match their Rust source (CR-03.13)" CI step.
 ts-rs = { version = "=12.0.1", optional = true }
+
+[dev-dependencies]
+# Reads the zips in the shared `export-files` fixtures.
+base64 = "0.22"

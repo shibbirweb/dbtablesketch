@@ -8,6 +8,6 @@ export const dbmlExporter: Exporter = {
   write: ({ document }) => ({
     filename: exportFileName(document.name, ".dbml"),
     mime: "text/plain",
-    text: writeDbml(document.schema),
+    content: writeDbml(document.schema),
   }),
 };

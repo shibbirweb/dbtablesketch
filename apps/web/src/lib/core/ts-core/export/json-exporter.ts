@@ -24,7 +24,7 @@ export const jsonExporter: Exporter = {
     return {
       filename: diagramFileName(document.name),
       mime: fileMimeType,
-      text: writeDiagramFile(document),
+      content: writeDiagramFile(document),
     };
   },
 };

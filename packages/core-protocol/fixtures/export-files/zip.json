@@ -1,0 +1,75 @@
+[
+  {
+    "name": "two files in a folder",
+    "exported_at": 1798036557999,
+    "files": [
+      {
+        "path": "database/migrations/create_users_table.php",
+        "text": "<?php\n\n// users\n"
+      },
+      {
+        "path": "database/migrations/create_posts_table.php",
+        "text": "<?php\n\n// posts\n"
+      }
+    ],
+    "base64": "UEsDBBQAAAgAAHx0l12gNoKlEAAAABAAAAAqAAAAZGF0YWJhc2UvbWlncmF0aW9ucy9jcmVhdGVfdXNlcnNfdGFibGUucGhwPD9waHAKCi8vIHVzZXJzClBLAwQUAAAIAAB8dJddYamgIRAAAAAQAAAAKgAAAGRhdGFiYXNlL21pZ3JhdGlvbnMvY3JlYXRlX3Bvc3RzX3RhYmxlLnBocDw/cGhwCgovLyBwb3N0cwpQSwECFAMUAAAIAAB8dJddoDaCpRAAAAAQAAAAKgAAAAAAAAAAAAAApIEAAAAAZGF0YWJhc2UvbWlncmF0aW9ucy9jcmVhdGVfdXNlcnNfdGFibGUucGhwUEsBAhQDFAAACAAAfHSXXWGpoCEQAAAAEAAAACoAAAAAAAAAAAAAAKSBWAAAAGRhdGFiYXNlL21pZ3JhdGlvbnMvY3JlYXRlX3Bvc3RzX3RhYmxlLnBocFBLBQYAAAAAAgACALAAAACwAAAAAAA="
+  },
+  {
+    "name": "no files",
+    "exported_at": 1797984000000,
+    "files": [],
+    "base64": "UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA=="
+  },
+  {
+    "name": "an empty file",
+    "exported_at": 1835481599000,
+    "files": [
+      {
+        "path": "empty.php",
+        "text": ""
+      }
+    ],
+    "base64": "UEsDBBQAAAgAAH2/XWAAAAAAAAAAAAAAAAAJAAAAZW1wdHkucGhwUEsBAhQDFAAACAAAfb9dYAAAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAKSBAAAAAGVtcHR5LnBocFBLBQYAAAAAAQABADcAAAAnAAAAAAA="
+  },
+  {
+    "name": "names and texts in other scripts",
+    "exported_at": 1767225600000,
+    "files": [
+      {
+        "path": "ব্যবহারকারী.php",
+        "text": "নাম\n"
+      },
+      {
+        "path": "用户/订单.php",
+        "text": "名前と注文\n"
+      },
+      {
+        "path": "café-📦.php",
+        "text": "Größe 📦\n"
+      }
+    ],
+    "base64": "UEsDBBQAAAgAAAAAIVxamLeCCgAAAAoAAAAlAAAA4Kas4KeN4Kav4Kas4Ka54Ka+4Kaw4KaV4Ka+4Kaw4KeALnBocOCmqOCmvuCmrgpQSwMEFAAACAAAAAAhXBwiKMkQAAAAEAAAABEAAADnlKjmiLcv6K6i5Y2VLnBocOWQjeWJjeOBqOazqOaWhwpQSwMEFAAACAAAAAAhXMbVWl8NAAAADQAAAA4AAABjYWbDqS3wn5OmLnBocEdyw7bDn2Ug8J+TpgpQSwECFAMUAAAIAAAAACFcWpi3ggoAAAAKAAAAJQAAAAAAAAAAAAAApIEAAAAA4Kas4KeN4Kav4Kas4Ka54Ka+4Kaw4KaV4Ka+4Kaw4KeALnBocFBLAQIUAxQAAAgAAAAAIVwcIijJEAAAABAAAAARAAAAAAAAAAAAAACkgU0AAADnlKjmiLcv6K6i5Y2VLnBocFBLAQIUAxQAAAgAAAAAIVzG1VpfDQAAAA0AAAAOAAAAAAAAAAAAAACkgYwAAABjYWbDqS3wn5OmLnBocFBLBQYAAAAAAwADAM4AAADFAAAAAAA="
+  },
+  {
+    "name": "a time before 1980",
+    "exported_at": 0,
+    "files": [
+      {
+        "path": "early.txt",
+        "text": "early"
+      }
+    ],
+    "base64": "UEsDBBQAAAgAAAAAIQBLzo6jBQAAAAUAAAAJAAAAZWFybHkudHh0ZWFybHlQSwECFAMUAAAIAAAAACEAS86OowUAAAAFAAAACQAAAAAAAAAAAAAApIEAAAAAZWFybHkudHh0UEsFBgAAAAABAAEANwAAACwAAAAAAA=="
+  },
+  {
+    "name": "a time after 2107",
+    "exported_at": 7272417600000,
+    "files": [
+      {
+        "path": "late.txt",
+        "text": "late"
+      }
+    ],
+    "base64": "UEsDBBQAAAgAAH2/n/+VHypvBAAAAAQAAAAIAAAAbGF0ZS50eHRsYXRlUEsBAhQDFAAACAAAfb+f/5UfKm8EAAAABAAAAAgAAAAAAAAAAAAAAKSBAAAAAGxhdGUudHh0UEsFBgAAAAABAAEANgAAACoAAAAAAA=="
+  }
+]

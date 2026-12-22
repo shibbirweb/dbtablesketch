@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Map, Value, json};
 
-use super::{ExportInput, export_file_name, exporter_for};
+use super::{ExportContent, ExportInput, export_file_name, exporter_for};
 use crate::Core;
 use crate::core::tests::FixedEnvironment;
 use crate::model::Diagram;
@@ -409,11 +409,15 @@ fn markdown_for_ai_of_2000_tables_does_not_grow_with_their_square() {
             document: &document,
             whole_document: &document,
             options: &Map::new(),
+            exported_at: 0,
         })
         .expect("the export");
     let elapsed = started.elapsed();
-    assert_eq!(output.text.matches("| FK -> table_").count(), 4_000);
-    assert_eq!(output.text.matches("\n- Group ").count(), 2_000);
+    let ExportContent::Text(text) = output.content else {
+        panic!("Markdown for AI is one text");
+    };
+    assert_eq!(text.matches("| FK -> table_").count(), 4_000);
+    assert_eq!(text.matches("\n- Group ").count(), 2_000);
     println!("2,000 tables as Markdown for AI: {elapsed:?}");
     assert!(
         elapsed < Duration::from_secs(5),

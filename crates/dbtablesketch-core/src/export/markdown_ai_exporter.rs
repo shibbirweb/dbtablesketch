@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::sql::referential_action_words;
-use super::{ExportInput, ExportOutput, Exporter, export_file_name};
+use super::{ExportContent, ExportInput, ExportOutput, Exporter, export_file_name};
 use crate::file_format::javascript_number_text;
 use crate::index_names::index_display_name;
 use crate::model::{
@@ -636,7 +636,9 @@ impl Exporter for MarkdownAiExporter {
         Ok(ExportOutput {
             filename: export_file_name(&input.document.name, "-for-ai.md"),
             mime: "text/markdown".to_owned(),
-            text: MarkdownWriter::new(input.document, input.whole_document).write(),
+            content: ExportContent::Text(
+                MarkdownWriter::new(input.document, input.whole_document).write(),
+            ),
         })
     }
 }

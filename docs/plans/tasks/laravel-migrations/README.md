@@ -68,7 +68,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 ## Status
 
 - [x] Plan drafted 2026-12-23.
-- [ ] Part 1 Exports of many files
+- [x] Part 1 Exports of many files (2026-12-23)
 - [ ] Part 2 Columns
 - [ ] Part 3 The migration files
 - [ ] Part 4 Run in Laravel
@@ -85,8 +85,26 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 ## Handoff
 
-- Done: nothing yet; part 1 starts from `origin/develop` at `052ff683`.
-- Left: parts 1 to 5. The adviser writes the Code sections of parts 2 to 5 just before each starts.
-- Decisions: D1 to D6.
-- Files: this folder.
+- Done: part 1. An exporter gives `content`: a text, or a list of `{ path, text }`
+  (Rust: `ExportContent::Text` or `ExportContent::Files(Vec<ExportedFile>)`). The
+  `export` request turns a list into one zip, `application/zip`, whatever `mime` the
+  exporter named; the file name is the exporter's. `ExportInput` has `exportedAt`
+  (`exported_at`), milliseconds since 1970 from the core's clock. No exporter gives
+  files yet, and every export that existed gives the same bytes.
+- For part 3: `tablesByDependency(document)` (`tables_by_dependency`) gives `tables` and
+  `lateForeignKeys` (`late_foreign_keys`, in the document's order). A key to its own table
+  is never in the late list, and relationships to missing tables are ignored. The parts of
+  a UTC date are in Rust's `timestamps::civil_date_from_days`, now `pub(crate)`.
+- Left: parts 2 to 5. The adviser writes the Code section of each just before it starts.
+- Decisions: D1 to D6; none new.
+- Files: `ts-core/export/` `exporter.ts`, `zip-file.ts`, `table-order.ts`,
+  `export-files-fixtures.ts` (writes and checks a fixture), `requests/export-requests.ts`;
+  `crates/dbtablesketch-core/src/export/` `mod.rs`, `zip_file.rs`, `table_order.rs`,
+  `export_requests.rs`; `crates/dbtablesketch-core/tests/export_files_fixtures.rs`;
+  `packages/core-protocol/fixtures/export-files/` (6 zips, 11 orders, README).
+- Size: `core.wasm` 343,905 of 360,000 bytes gzip (342,778 before this task), both modules
+  1,020,680 of 1,100,000, built locally.
+- Local setup: this worktree has `apps/web/src/lib/core/wasm-modules/` (git-ignored). When
+  Rust changes, build it again, or 13 tests that run the WASM core fail or test old code:
+  `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/dbml-rs-spike/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`.
 - Open questions: none.

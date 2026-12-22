@@ -436,7 +436,7 @@ Import details (settled 2026-11-30, while building the TypeScript core):
 
 | Request | Payload | Result |
 | --- | --- | --- |
-| `export` | `{ format, scope: "all" or { ids }, options }` | `{ filename, mime, bytes }` or a zip for multi-file formats |
+| `export` | `{ format, scope: "all" or { ids }, options }` | `{ filename, mime, bytes }`; the bytes are a zip for formats of several files |
 
 Formats from the core: `sql` (per dialect, optional `INSERT`s for records),
 `laravel`, `laravel_blueprint`, `adonis`, `json` (our format), `dbml`,
@@ -470,6 +470,20 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   the 8 hex digits of the FNV-1a hash of the whole name, so it is the same on every export and
   two long names that start alike still differ (added 2026-12-01, IX-05.1). Names the user gave
   are written as they are
+- A format of several files (added 2026-12-23, EX-03) gives its exporter's
+  list of paths and texts, and the request answers with one zip of them:
+  `mime` is `application/zip`, `filename` the exporter's. The zip is written
+  by the core itself: files stored without compression, in the exporter's
+  order, names in UTF-8 with `/` between folders, each dated with the
+  export's time in UTC (held between 1980 and 2107), so both cores give the
+  same bytes. No files give an empty zip; more than 65,535 files or a path
+  over 65,535 bytes fails with `too_large`
+- Such a format can put its tables in the order of their foreign keys: each
+  after the tables it names, the first in the document first among those
+  that are free. In a cycle the first remaining table goes, and its foreign
+  keys to tables still remaining are late: they are added once every table
+  exists. A foreign key to its own table is never late, and a many-to-many
+  relationship is no foreign key
 - `json` writes the `.dbts.json` file of the scope, as `serialize` does;
   a read-only diagram (newer `format_version`) refuses it with
   `unsupported`, since its unknown fields would be lost. Other formats

@@ -10,8 +10,10 @@ mod export_scope;
 mod json_exporter;
 mod markdown_ai_exporter;
 pub mod sql;
+pub mod table_order;
 #[cfg(test)]
 mod tests;
+pub mod zip_file;
 
 use serde_json::{Map, Value};
 
@@ -26,8 +28,8 @@ pub use json_exporter::JsonExporter;
 pub use markdown_ai_exporter::MarkdownAiExporter;
 pub use sql::SqlExporter;
 
-/// What every exporter takes: the diagram cut to the export scope (EX-01.2) and the request's
-/// options.
+/// What every exporter takes: the diagram cut to the export scope (EX-01.2), the request's
+/// options and the time.
 #[derive(Debug, Clone, Copy)]
 pub struct ExportInput<'input> {
     /// The diagram with only the objects in the scope.
@@ -36,17 +38,38 @@ pub struct ExportInput<'input> {
     pub whole_document: &'input Diagram,
     /// The request's options, `{}` when it sent none.
     pub options: &'input Map<String, Value>,
+    /// The time of the export, in milliseconds since the Unix epoch, from the core's clock.
+    pub exported_at: u64,
 }
 
-/// What every exporter gives back: the text with its file name and media type.
+/// One file of an export that gives several.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExportedFile {
+    /// The path inside the zip, with `/` between folders.
+    pub path: String,
+    /// The file's text, written as UTF-8.
+    pub text: String,
+}
+
+/// What an exporter wrote.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExportContent {
+    /// One text; it travels as UTF-8 bytes.
+    Text(String),
+    /// Several files, which leave the core as one zip, in this order.
+    Files(Vec<ExportedFile>),
+}
+
+/// What every exporter gives back: the text or the files, with the file name and media type.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExportOutput {
     /// The suggested file name, such as `Shop.dbts.json`.
     pub filename: String,
-    /// The media type, such as `application/json`.
+    /// The media type of a text, such as `application/json`; several files always travel as
+    /// `application/zip`.
     pub mime: String,
-    /// The exported text; it travels as UTF-8 bytes.
-    pub text: String,
+    /// The exported text or files.
+    pub content: ExportContent,
 }
 
 /// One output format.
