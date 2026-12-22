@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-22.
-- [x] Part 1 MariaDB's types and conversions (2026-12-22)
+- [ ] Part 1 MariaDB's types and conversions (code complete 2026-12-22; waits for `rust (macos-latest)` and `acceptance` in CI)
 - [ ] Part 2 Detection and import
 - [ ] Part 3 The SQL writer, run on MariaDB
 - [ ] Part 4 MariaDB in the app
@@ -88,9 +88,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 1. `catalog.get` for `mariadb` gives MariaDB's own list in both cores (`mariadb-types.ts`, `mariadb_types.rs`, the fixture `catalog/mariadb.json`), and `dialect.change` converts it to and from MySQL and PostgreSQL. Tests for DB-11.1, DB-11.4 and DB-02.4 in `type-catalog.test.ts`, `change-dialect.test.ts`, `change_dialect.rs`, `editing/tests.rs`, `tools/tests.rs` and `tests/catalog_fixtures.rs`.
-- CI: on `22133f15` every check that ran passed, but `rust (macos-latest)` was cancelled twice (2026-12-22, one re-run used) because GitHub assigned it no runner, so `passed` failed. Part 1 counts as done only once every check passes on the head commit after it.
-- Left: parts 2 to 4, in order.
+- Done: part 1's code. `catalog.get` for `mariadb` gives MariaDB's own list in both cores (`mariadb-types.ts`, `mariadb_types.rs`, the fixture `catalog/mariadb.json`), and `dialect.change` converts it to and from MySQL and PostgreSQL. Tests for DB-11.1, DB-11.4 and DB-02.4 in `type-catalog.test.ts`, `change-dialect.test.ts`, `change_dialect.rs`, `editing/tests.rs`, `tools/tests.rs` and `tests/catalog_fixtures.rs`.
+- CI: on `22133f15` and `fffc8784` every check that ran passed, but `rust (macos-latest)` was cancelled on every attempt (2026-12-22) because GitHub assigned it no runner, so `passed` failed and `acceptance` was skipped. Nothing is left to build: once both pass on the head commit, tick part 1.
+- Left: part 1's macOS check in CI, then parts 2 to 4, in order.
 - For part 2: names the catalog leaves out, so an import keeps them as unknown types unless the importer maps them: `serial` (sets more than a type), `long` (would come before `longtext` in the picker), `row` (stored routines only), `number`, `varchar2`, `clob` and `raw` (Oracle mode only), `geomcollection` (not a MariaDB name). `uuid_v4` and `uuid_v7` (MariaDB 11.7) are default functions beside `uuid`. `vector` needs its length.
 - For part 3: a switch from PostgreSQL gives the defaults `uuid()` and `CURRENT_TIMESTAMP`; import and export still use MySQL's reader and writer.
 - Decisions: D1 to D10 (D8 to D10 are part 1's).
