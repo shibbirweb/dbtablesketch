@@ -88,4 +88,5 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - For part 3: `export-formats.ts` still has `isDownloadableInPreview: false` for `markdownForAi`. The file name is made from the diagram's name like every export's: `Shop: every field` gives `Shop- every field-for-ai.md`. No CHANGELOG line yet.
 - Left: part 3.
 - Decisions: D1 to D7.
+- Files: the ones under Done, `docs/plans/09-core-interface.md` (Export details) and this folder.
 - Open questions: none.
