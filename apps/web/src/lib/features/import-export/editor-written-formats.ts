@@ -15,4 +15,5 @@ export const sqlFormatDialects: Record<string, Dialect[]> = {
 export const coreTextFormats: Record<string, CoreExportFormat> = {
   json: "json",
   dbml: "dbml",
+  markdownForAi: "markdown_ai",
 };

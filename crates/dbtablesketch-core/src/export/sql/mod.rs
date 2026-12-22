@@ -29,7 +29,7 @@ pub use mysql_dialect::MySqlDialect;
 pub use postgresql_dialect::PostgreSqlDialect;
 pub use sql_dialect::{ForeignKeySwitch, SqlColumnContext, SqlDialect};
 pub use sqlite_dialect::SqliteDialect;
-pub use write_sql::{SqlWriteOptions, write_sql};
+pub use write_sql::{SqlWriteOptions, referential_action_words, write_sql};
 
 /// The dialects SQL export writes; a new dialect is a new type here.
 pub static SQL_DIALECTS: &[&dyn SqlDialect] = &[

@@ -309,7 +309,9 @@ test.describe("Landing page", () => {
     }
 
     // Only what the static mode editor does today (D5, D7): no later phase, no unreachable dialect.
-    const sectionText = await features.innerText();
+    // Markdown for AI is a format that works today, so only its exact name may say AI.
+    const markdownFormatName = exportFormats.find((format) => format.id === "markdownForAi")!.name;
+    const sectionText = (await features.innerText()).replaceAll(markdownFormatName, "");
     const laterWords = [
       /self-host/i,
       /github pages/i,

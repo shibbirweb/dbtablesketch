@@ -24,7 +24,11 @@ export const exportRequests: RequestHandlers = {
     if (!isRecord(options)) {
       throw new CoreFailure("invalid_request", "export options must be an object");
     }
-    const output = exporter.write({ document: scopedDocument(document, payload.scope), options });
+    const output = exporter.write({
+      document: scopedDocument(document, payload.scope),
+      wholeDocument: document,
+      options,
+    });
     return {
       filename: output.filename,
       mime: output.mime,

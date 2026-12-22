@@ -1,0 +1,22 @@
+[
+  {
+    "format": "markdown_ai",
+    "scope": "all",
+    "options": {},
+    "filename": "Hard - text #-for-ai.md",
+    "mime": "text/markdown",
+    "text": "# Hard \\* text \\#\n\nDatabase: MySQL\n\n## Tables\n\n### \\# hard\\_ \\#\n\n1\\. not a list\n\\- nor this\n\\===\n\\| a | b |\n\\| - | - |\n\\:-|-:\n\n\\> quote\n\\#\n\n| Column | Type | Nullable | Default | Key | Comment |\n| --- | --- | --- | --- | --- | --- |\n| a\\|b | `int` | no |  |  | one \\| two \\\\\\| three \\\\ |\n| \\*star\\* \\_edge\\_ mid_word | `int` | no |  |  | \\*\\*bold\\*\\* \\~\\~gone\\~\\~ \\_\\_init\\_\\_ |\n| \\`tick\\` | `int` | no |  |  | \\`\\`two\\`\\` & \\`one\\` |\n| \\<b>bold\\</b> | `int` | no |  |  | \\&amp; \\&#35; R&D \\<!-- note --> |\n| \\[x\\](y) | `int` | no |  |  | !\\[image\\](z) # 1. - + |\n| two<br>lines | `int` | no |  |  | first<br>second<br>third<br><br>last |\n| amount | `decimal(10, 2) unsigned` | no | `1.5` |  |  |\n| choice | ``enum('a\\|b', 'it''s', '`')`` | yes | `'it''s a\\|b'` |  |  |\n| pattern | `int` | no | '^(a\\\\\\|b)\\`\\*$' |  |  |\n| ticks | `int` | no | `` `a` + 1 `` | UK, FK -> # hard\\_ #.a\\|b |  |\n\nChecks:\n\n- ```pattern <> '`' || '``'```\n- \\- amount\\_: `amount > 0`\n\n### 😀\n\nThis table has no columns.\n\n### ﬀ\n\nThis table has no columns.\n\n### archive.lines\n\nThis table has no columns.\n\n### sales.lines\n\n| Column | Type | Nullable | Default | Key | Comment |\n| --- | --- | --- | --- | --- | --- |\n| order_id | `int` | no |  | PK, FK -> sales.orders.id |  |\n| shop_id | `int` | no |  | PK, FK -> sales.orders.shop_id |  |\n| parent | `int` | yes |  | FK -> sales.lines.order_id |  |\n\n### sales.orders\n\n| Column | Type | Nullable | Default | Key | Comment |\n| --- | --- | --- | --- | --- | --- |\n| id | `int` | no | auto increment | PK |  |\n| shop_id | `int` | no |  | PK |  |\n| email | `varchar(255)` | no |  |  |  |\n\nIndexes:\n\n- orders_email_expression_unique: unique, btree, on email(10) desc, ``(lower(`email`))``. Finds an address<br>fast\n\n## Relationships\n\n- \\# hard\\_ #.a|b -> sales.orders.email (many to many)\n- \\# hard\\_ #.ticks -> \\# hard\\_ #.a|b (many to one)\n- fk_lines_orders: sales.lines.(order_id, shop_id) -> sales.orders.(id, shop_id) (many to one, on delete cascade). Both<br>columns\n- sales.lines.parent -> sales.lines.order_id (one to one, on delete set null, on update no action)\n\n## Enums\n\n- undecided (no values). Later\n- sales.state: new, \\*paid\\* (Money<br>in)\n\n## Groups\n\n- \\- Hard: \\# hard\\_ \\#, 😀\n- Sales: sales.lines, sales.orders. What was sold\n\n## Notes\n\n### Note 1\n\nSteps:\n\n1\\. one\n\\+ two\n\\~\\~\\~\n\\<div>\n"
+  },
+  {
+    "format": "markdown_ai",
+    "scope": {
+      "ids": [
+        "t-lines"
+      ]
+    },
+    "options": {},
+    "filename": "Hard - text #-for-ai.md",
+    "mime": "text/markdown",
+    "text": "# Hard \\* text \\#\n\nDatabase: MySQL\n\n## Tables\n\n### sales.lines\n\n| Column | Type | Nullable | Default | Key | Comment |\n| --- | --- | --- | --- | --- | --- |\n| order_id | `int` | no |  | PK, FK -> sales.orders.id (not in this export) |  |\n| shop_id | `int` | no |  | PK, FK -> sales.orders.shop_id (not in this export) |  |\n| parent | `int` | yes |  | FK -> sales.lines.order_id |  |\n\n## Relationships\n\n- sales.lines.parent -> sales.lines.order_id (one to one, on delete set null, on update no action)\n\n## Groups\n\n- Sales: sales.lines. What was sold\n"
+  }
+]

@@ -475,9 +475,20 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   `unsupported`, since its unknown fields would be lost. Other formats
   export from a read-only diagram
 - `dbml` writes the clipboard's DBML (`<diagram>.dbml`, `text/plain`)
-- The TypeScript core writes `sql`, `json` and `dbml`; the framework and
-  Markdown formats are Phase 2 (`03-feature-scope.md`) and fail with
-  `unsupported` until then Images (PNG, JPG, WebP, SVG) and the docs PDF are rendered by
+- `markdown_ai` writes the schema for an AI assistant
+  (`<diagram>-for-ai.md`, `text/markdown`, EX-10): the diagram's name,
+  dialect and description, then the sections Tables, Relationships, Enums,
+  Groups and Notes, each left out when it would be empty. Tables, enums
+  (by schema, then name), groups and relationships (by their from table
+  and columns, then their to table and columns) are sorted by UTF-16 code
+  units, so the document's order and the layout never show. Types,
+  defaults and SQL stand in code spans, names and comments are escaped. A
+  foreign key to a table outside the scope keeps its target with "(not in
+  this export)", and a group is listed when it holds a table of the scope,
+  chosen itself or not (added 2026-12-23)
+- Both cores write `sql`, `json`, `dbml` and `markdown_ai`; the framework
+  formats are Phase 2 (`03-feature-scope.md`) and fail with `unsupported`
+  until then. Images (PNG, JPG, WebP, SVG) and the docs PDF are rendered by
 the UI, not the core: the UI fetches the scope with `render.get` at the
 `full` level and draws it with its own SVG renderer. They are never taken
 from the canvas, which only holds what is on screen

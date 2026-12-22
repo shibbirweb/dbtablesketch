@@ -1,0 +1,722 @@
+{
+  "format": "dbtablesketch",
+  "format_version": 6,
+  "id": "d-markdown-hard-text",
+  "name": "Hard * text #",
+  "description": "",
+  "dialect": "mysql",
+  "settings": {
+    "default_table_color": "auto",
+    "default_column_type": {
+      "name": "bigint",
+      "params": [],
+      "array_dims": 0
+    },
+    "comments_collapsed": false,
+    "autosave_seconds": null,
+    "relationship_style": "labels"
+  },
+  "schema": {
+    "schemas": [
+      {
+        "id": "s-sales",
+        "name": "sales",
+        "comment": ""
+      },
+      {
+        "id": "s-archive",
+        "name": "archive",
+        "comment": ""
+      }
+    ],
+    "enums": [
+      {
+        "id": "e-empty",
+        "schema_id": null,
+        "name": "undecided",
+        "values": [],
+        "comment": "Later"
+      },
+      {
+        "id": "e-state",
+        "schema_id": "s-sales",
+        "name": "state",
+        "values": [
+          {
+            "name": "new",
+            "comment": ""
+          },
+          {
+            "name": "*paid*",
+            "comment": "Money\nin"
+          }
+        ],
+        "comment": ""
+      }
+    ],
+    "tables": [
+      {
+        "id": "t-hard",
+        "schema_id": null,
+        "name": "# hard_ #",
+        "alias": null,
+        "comment": "    1. not a list\n- nor this\n===\n| a | b |\n| - | - |\n:-|-:\n\n> quote\n#",
+        "color": null,
+        "group_id": "g-hard",
+        "columns": [
+          {
+            "id": "hard-pipe",
+            "name": "a|b",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "one | two \\| three \\"
+          },
+          {
+            "id": "hard-emphasis",
+            "name": "*star* _edge_ mid_word",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "**bold** ~~gone~~ __init__"
+          },
+          {
+            "id": "hard-backtick",
+            "name": "`tick`",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "``two`` & `one`"
+          },
+          {
+            "id": "hard-html",
+            "name": "<b>bold</b>",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "&amp; &#35; R&D <!-- note -->"
+          },
+          {
+            "id": "hard-link",
+            "name": "[x](y)",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "![image](z) # 1. - +"
+          },
+          {
+            "id": "hard-lines",
+            "name": "two\nlines",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "\nfirst\r\nsecond\rthird\n\nlast\n"
+          },
+          {
+            "id": "hard-unsigned",
+            "name": "amount",
+            "type": {
+              "name": "decimal",
+              "params": [
+                10,
+                2
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": {
+              "kind": "number",
+              "value": 1.5
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "hard-values",
+            "name": "choice",
+            "type": {
+              "name": "enum",
+              "params": [],
+              "array_dims": 0,
+              "values": [
+                "a|b",
+                "it's",
+                "`"
+              ]
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "it's a|b"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "hard-regular",
+            "name": "pattern",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "^(a\\|b)`*$"
+            },
+            "checks": [
+              {
+                "id": "check-pattern",
+                "name": null,
+                "expression": "pattern <> '`' || '``'"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "hard-expression",
+            "name": "ticks",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "expression",
+              "value": "`a`\n+ 1"
+            },
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [
+          {
+            "id": "check-table",
+            "name": "- amount_",
+            "expression": "amount > 0"
+          }
+        ],
+        "records": null
+      },
+      {
+        "id": "t-wide",
+        "schema_id": null,
+        "name": "😀",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": "g-hard",
+        "columns": [],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-ligature",
+        "schema_id": null,
+        "name": "ﬀ",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-lines",
+        "schema_id": "s-sales",
+        "name": "lines",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": "g-sales",
+        "columns": [
+          {
+            "id": "lines-order",
+            "name": "order_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "lines-shop",
+            "name": "shop_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "lines-parent",
+            "name": "parent",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-orders",
+        "schema_id": "s-sales",
+        "name": "orders",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": "g-sales",
+        "columns": [
+          {
+            "id": "orders-id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "orders-shop",
+            "name": "shop_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "orders-email",
+            "name": "email",
+            "type": {
+              "name": "varchar",
+              "params": [
+                255
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-key",
+            "name": "orders_pkey",
+            "kind": "primary",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "orders-id",
+                "order": "asc"
+              },
+              {
+                "column_id": "orders-shop",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-email",
+            "name": null,
+            "kind": "unique",
+            "method": "btree",
+            "parts": [
+              {
+                "column_id": "orders-email",
+                "order": "desc",
+                "length": 10
+              },
+              {
+                "expression": "(lower(`email`))",
+                "order": "asc"
+              }
+            ],
+            "comment": "Finds an address\nfast"
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-lines-archive",
+        "schema_id": "s-archive",
+        "name": "lines",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-lines-parent",
+        "name": null,
+        "kind": "one_to_one",
+        "from": {
+          "table_id": "t-lines",
+          "column_ids": [
+            "lines-parent"
+          ]
+        },
+        "to": {
+          "table_id": "t-lines",
+          "column_ids": [
+            "lines-order"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": false,
+        "on_delete": "set_null",
+        "on_update": "no_action",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-lines-orders",
+        "name": "fk_lines_orders",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-lines",
+          "column_ids": [
+            "lines-order",
+            "lines-shop"
+          ]
+        },
+        "to": {
+          "table_id": "t-orders",
+          "column_ids": [
+            "orders-id",
+            "orders-shop"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": false,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": "Both\ncolumns"
+      },
+      {
+        "id": "r-hard-orders",
+        "name": null,
+        "kind": "many_to_many",
+        "from": {
+          "table_id": "t-hard",
+          "column_ids": [
+            "hard-pipe"
+          ]
+        },
+        "to": {
+          "table_id": "t-orders",
+          "column_ids": [
+            "orders-email"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": false,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-hard-lines",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-hard",
+          "column_ids": [
+            "hard-expression"
+          ]
+        },
+        "to": {
+          "table_id": "t-hard",
+          "column_ids": [
+            "hard-pipe"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": false,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      }
+    ],
+    "groups": [
+      {
+        "id": "g-sales",
+        "name": "Sales",
+        "color": null,
+        "comment": "What was sold"
+      },
+      {
+        "id": "g-hard",
+        "name": "- Hard",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "g-empty",
+        "name": "Empty",
+        "color": null,
+        "comment": ""
+      }
+    ],
+    "notes": [
+      {
+        "id": "n-list",
+        "name": null,
+        "content": "Steps:\n\n1. one\n+ two\n~~~\n<div>",
+        "color": "yellow",
+        "font_size": "m",
+        "group_id": null
+      },
+      {
+        "id": "n-blank",
+        "name": "Blank",
+        "content": " \n",
+        "color": "blue",
+        "font_size": "m",
+        "group_id": null
+      }
+    ]
+  },
+  "layout": {
+    "tables": {
+      "t-hard": {
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-wide": {
+        "x": 400,
+        "y": 0,
+        "width": 260,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-ligature": {
+        "x": 800,
+        "y": 0,
+        "width": 260,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-lines": {
+        "x": 1200,
+        "y": 0,
+        "width": 260,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-orders": {
+        "x": 1600,
+        "y": 0,
+        "width": 260,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-lines-archive": {
+        "x": 2000,
+        "y": 0,
+        "width": 260,
+        "collapsed": false,
+        "locked": false
+      }
+    },
+    "groups": {
+      "g-sales": {
+        "x": 0,
+        "y": 600,
+        "width": 400,
+        "height": 300,
+        "collapsed": false
+      },
+      "g-hard": {
+        "x": 900,
+        "y": 600,
+        "width": 400,
+        "height": 300,
+        "collapsed": false
+      },
+      "g-empty": {
+        "x": 1800,
+        "y": 600,
+        "width": 400,
+        "height": 300,
+        "collapsed": false
+      }
+    },
+    "notes": {
+      "n-list": {
+        "x": 0,
+        "y": 1000,
+        "width": 220,
+        "height": 140
+      },
+      "n-blank": {
+        "x": 300,
+        "y": 1000,
+        "width": 220,
+        "height": 140
+      }
+    },
+    "relationships": {}
+  },
+  "meta": {
+    "created_at": "2026-11-29T10:00:00Z",
+    "updated_at": "2026-11-29T10:05:00Z",
+    "app_version": "0.1.0"
+  }
+}

@@ -34,5 +34,13 @@
     "filename": "Untitled.sql",
     "mime": "application/sql",
     "text": "-- Untitled\n-- SQL for mysql, exported from DBTableSketch\n"
+  },
+  {
+    "format": "markdown_ai",
+    "scope": "all",
+    "options": {},
+    "filename": "Untitled-for-ai.md",
+    "mime": "text/markdown",
+    "text": "# Untitled\n\nDatabase: MySQL\n"
   }
 ]
