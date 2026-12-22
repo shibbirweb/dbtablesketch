@@ -34,9 +34,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/laravel-migrations` | 2026-12-23 |
 | Branch | `feat/laravel-migrations` from `origin/develop` at `052ff683`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#137] summary` | 2026-12-23 |
-| Pull request | TBD (draft; part 5 marks it ready) | 2026-12-23 |
+| Pull request | #887 (draft; part 5 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
-| Issues | #137 (EX-03); part sub-issues TBD to TBD (label `part`) | 2026-12-23 |
+| Issues | #137 (EX-03); part sub-issues #888 to #892 (label `part`) | 2026-12-23 |
 | Criteria | EX-03.1 to EX-03.6 (tests name them; the adviser ticks them at the fold) | 2026-12-23 |
 
 ## Rules for every part
@@ -59,11 +59,11 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 | Part | File | Model | Issue | Output |
 |---|---|---|---|---|
-| 1 | `part-01-exports-of-many-files.md` | opus | TBD | An exporter can give several files, which leave the core as one zip, with the export's time; tables in the order of their foreign keys |
-| 2 | `part-02-columns.md` | opus | TBD | Every catalog type of each dialect as a Blueprint column with its settings (EX-03.2) |
-| 3 | `part-03-migration-files.md` | opus | TBD | The files: keys, indexes, foreign keys, cycles, checks, enums, scope, golden zips (EX-03.1, EX-03.3, EX-03.4, EX-03.6) |
-| 4 | `part-04-run-in-laravel.md` | opus | TBD | A CI job runs the golden files in a Laravel 13 app on each database and rolls them back (EX-03.5) |
-| 5 | `part-05-laravel-in-the-dialog.md` | sonnet | TBD | The format downloads in the editor, CHANGELOG, the pull request ready |
+| 1 | `part-01-exports-of-many-files.md` | opus | #888 | An exporter can give several files, which leave the core as one zip, with the export's time; tables in the order of their foreign keys |
+| 2 | `part-02-columns.md` | opus | #889 | Every catalog type of each dialect as a Blueprint column with its settings (EX-03.2) |
+| 3 | `part-03-migration-files.md` | opus | #890 | The files: keys, indexes, foreign keys, cycles, checks, enums, scope, golden zips (EX-03.1, EX-03.3, EX-03.4, EX-03.6) |
+| 4 | `part-04-run-in-laravel.md` | opus | #891 | A CI job runs the golden files in a Laravel 13 app on each database and rolls them back (EX-03.5) |
+| 5 | `part-05-laravel-in-the-dialog.md` | sonnet | #892 | The format downloads in the editor, CHANGELOG, the pull request ready |
 
 ## Status
 
