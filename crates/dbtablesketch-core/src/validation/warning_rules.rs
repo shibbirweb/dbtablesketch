@@ -8,7 +8,10 @@ use crate::model::{
     Column, ColumnType, Diagram, Dialect, IndexKind, IndexPart, Relationship, RelationshipEnd,
     RelationshipKind, Table,
 };
-use crate::type_catalog::{TypeAttribute, find_catalog_type, has_type_catalog};
+use crate::type_catalog::{
+    TypeAttribute, find_catalog_type, has_type_catalog, is_known_type_name, sqlite_affinity,
+    takes_any_type_name,
+};
 
 use super::{Issue, Severity, SuggestedLink, ValidationRule, name_key};
 
@@ -107,8 +110,9 @@ impl ValidationRule for TableWithoutPrimaryKey {
 }
 
 /// The type a column means, for comparing a foreign key with its target: the catalog's name for
-/// a name or an alias (`int` is PostgreSQL's `integer`), the name itself for a custom type, a
-/// named enum by its id, each with its array dimensions (`canonicalTypeName`).
+/// a name or an alias (`int` is PostgreSQL's `integer`), the name itself for a custom type, the
+/// affinity in a dialect that takes any type name (SQLite), a named enum by its id, each with its
+/// array dimensions (`canonicalTypeName`).
 fn canonical_type_name(dialect: Dialect, column: &Column) -> String {
     let (name, array_dimensions) = match &column.column_type {
         ColumnType::NamedEnum {
@@ -117,13 +121,17 @@ fn canonical_type_name(dialect: Dialect, column: &Column) -> String {
         } => (format!("enum:{enum_id}"), *array_dims),
         ColumnType::Named {
             name, array_dims, ..
-        } => (
-            find_catalog_type(dialect, name)
-                .map_or_else(|| name_key(name), |found| found.name.to_string()),
-            *array_dims,
-        ),
+        } => (compared_type_name(dialect, name), *array_dims),
     };
     format!("{name}{}", "[]".repeat(array_dimensions as usize))
+}
+
+fn compared_type_name(dialect: Dialect, type_name: &str) -> String {
+    if takes_any_type_name(dialect) {
+        return sqlite_affinity(type_name).name().to_string();
+    }
+    find_catalog_type(dialect, type_name)
+        .map_or_else(|| name_key(type_name), |found| found.name.to_string())
 }
 
 /// A foreign key column whose type differs from the column it points at.
@@ -338,7 +346,7 @@ impl ValidationRule for UnknownType {
                 let ColumnType::Named { name, .. } = &column.column_type else {
                     continue;
                 };
-                if find_catalog_type(document.dialect, name).is_some() {
+                if is_known_type_name(document.dialect, name) {
                     continue;
                 }
                 issues.push(Issue::new(

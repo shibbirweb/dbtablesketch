@@ -145,3 +145,70 @@ fn issues_go_out_after_new_and_after_each_change_that_alters_them() {
         json!({ "errors": [], "warnings": [] })
     );
 }
+
+/// How many issues of the code `validate` reports for a diagram of the dialect whose
+/// `books.author_id` points to `authors.id`, each column with its type name.
+fn issue_count_with_key_types(
+    dialect: &str,
+    key_type: &str,
+    target_type: &str,
+    code: &str,
+) -> usize {
+    let mut session = ValidationSession::new();
+    session.send("new", json!({ "name": "Library", "dialect": dialect }));
+    let column = |id: &str, name: &str, type_name: &str, is_primary_key: bool| {
+        json!({
+            "id": id,
+            "name": name,
+            "type": { "name": type_name, "params": [], "array_dims": 0 },
+            "nullable": false,
+            "primary_key": is_primary_key,
+        })
+    };
+    let messages = session.apply(json!([
+        { "op": "table.add", "table": { "id": "t-authors", "name": "authors", "columns": [
+            column("c-authors-id", "id", target_type, true),
+        ] } },
+        { "op": "table.add", "table": { "id": "t-books", "name": "books", "columns": [
+            column("c-books-id", "id", target_type, true),
+            column("c-books-author", "author_id", key_type, false),
+        ] } },
+        { "op": "relationship.add", "relationship": {
+            "id": "r-books-authors",
+            "kind": "many_to_one",
+            "from": { "table_id": "t-books", "column_ids": ["c-books-author"] },
+            "to": { "table_id": "t-authors", "column_ids": ["c-authors-id"] },
+            "from_optional": false,
+        } },
+    ]));
+    assert_eq!(response(&messages)["ok"], json!(true), "{messages:?}");
+    let answer = session.send("validate", json!({}));
+    response(&answer)["result"]["warnings"]
+        .as_array()
+        .expect("a list of warnings")
+        .iter()
+        .filter(|issue| issue["code"] == json!(code))
+        .count()
+}
+
+// AC: DB-10.3
+#[test]
+fn a_type_name_sqlite_does_not_list_is_not_an_unknown_type() {
+    let unknown_type_count = |dialect: &str, type_name: &str| {
+        issue_count_with_key_types(dialect, type_name, type_name, "unknown_type")
+    };
+    for type_name in ["citext", "UNSIGNED BIG INT", "point", "string"] {
+        assert_eq!(unknown_type_count("sqlite", type_name), 0, "{type_name}");
+    }
+    assert_eq!(unknown_type_count("mysql", "citext"), 3);
+}
+
+// AC: DB-10.3
+#[test]
+fn a_sqlite_foreign_key_matches_its_target_by_affinity() {
+    let mismatch_count = |key_type: &str| {
+        issue_count_with_key_types("sqlite", key_type, "integer", "foreign_key_type_mismatch")
+    };
+    assert_eq!(mismatch_count("int"), 0);
+    assert_eq!(mismatch_count("text"), 1);
+}

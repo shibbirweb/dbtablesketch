@@ -70,7 +70,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-22.
-- [ ] Part 1 SQLite's types and affinity
+- [x] Part 1 SQLite's types and affinity (2026-12-22)
 - [ ] Part 2 Conversions to and from SQLite
 - [ ] Part 3 Detection and import
 - [ ] Part 4 The SQL writer, run on SQLite
@@ -91,9 +91,13 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: nothing yet; part 1 starts from `origin/develop` at `35b75b79`.
-- Left: parts 1 to 5. The adviser writes each later Code section just before its part starts.
-- Sizes on develop (2026-12-22): `core.wasm` 327,767 of 360,000 bytes, `import.wasm` 673,364 of 750,000, together 1,001,131 of 1,100,000; the app's first load 209,689 of 210,000. Never raise a budget; report it instead.
-- Decisions: D1 to D10.
-- Files: this folder.
+- Done: part 1. `catalog.get` for `sqlite` gives 14 types and 11 default functions in both cores; any type name has an affinity, none is an unknown type, and a foreign key matches its target by affinity (D4). Tests for DB-10.2 and DB-10.3 pass in both cores. SQL export, import and `dialect.change` still answer `unsupported` for SQLite.
+- Names to use: `sqliteAffinity(typeName)` (`type-catalog/sqlite-affinity.ts`) and `takesAnyTypeName(dialect)` (`type-catalog/index.ts`); in Rust `sqlite_affinity(type_name)` with `SqliteAffinity::name()`, `takes_any_type_name(dialect)` and `is_known_type_name(dialect, type_name)`, all from `type_catalog`. `isKnownType` is true for every SQLite name, so conversions must ask `findCatalogType` or the affinity instead.
+- The catalog: only `integer` supports `auto_increment`; `varchar` has an optional length (255), `numeric` and `decimal` have 10 and 2; the aliases are `bool` and `double precision`. Every description ends with `, <affinity> affinity`. `packages/core-protocol/fixtures/catalog/sqlite-affinity.json` maps type names to affinities, for part 5's app test.
+- Checked in `sqlite3` 3.51.0: all 11 functions work as `DEFAULT (...)`; `randomblob`, `hex` and `lower` need an argument. The app only uses the list to tell an expression from text (`default-values.ts`) and never writes a name from it, so they stay. The shell has a `uuid()` of its own, so a script that runs there does not prove the function exists in SQLite (D8). `CURRENT_TIMESTAMP()` with parentheses is a syntax error.
+- Local setup: the app's type check and the WebAssembly tests need `apps/web/src/lib/core/wasm-modules/`, built after part 1's Rust; rebuild it when Rust changes: `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/dbml-rs-spike/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`.
+- Left: parts 2 to 5. The adviser writes each later Code section just before its part starts.
+- Sizes after part 1, built locally: `core.wasm` 328,389 of 360,000 bytes, `import.wasm` 673,328 of 750,000, together 1,001,717 of 1,100,000; the app's first load was 209,689 of 210,000 on develop. Never raise a budget; report it instead.
+- Decisions: D1 to D10, none added.
+- Files: `type-catalog/` and `validation/warning-rules.ts` in the TypeScript core, `type_catalog/` and `validation/warning_rules.rs` in the Rust core, `packages/core-protocol/fixtures/catalog/`.
 - Open questions: none.

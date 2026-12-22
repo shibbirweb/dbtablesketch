@@ -10,7 +10,8 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { columnTypeText } from "../column-type-text";
-import { findCatalogType, hasTypeCatalog, isKnownType } from "../type-catalog";
+import { findCatalogType, hasTypeCatalog, isKnownType, takesAnyTypeName } from "../type-catalog";
+import { sqliteAffinity } from "../type-catalog/sqlite-affinity";
 import { nameKey, type ValidationRule } from "./validation-rule";
 
 /** The longest identifier each dialect accepts; SQLite has no limit. */
@@ -56,16 +57,21 @@ function resolveEnds(document: Diagram) {
 
 /**
  * The type a column means, for comparing a foreign key with its target: the catalog's name for a
- * name or an alias (`int` is PostgreSQL's `integer`), the name itself for a custom type, a named
- * enum by its id, each with its array dimensions.
+ * name or an alias (`int` is PostgreSQL's `integer`), the name itself for a custom type, the
+ * affinity in a dialect that takes any type name (SQLite), a named enum by its id, each with its
+ * array dimensions.
  */
 function canonicalTypeName(dialect: Dialect, column: Column): string {
   const type = column.type;
-  const name =
-    "enum_id" in type
-      ? `enum:${type.enum_id}`
-      : (findCatalogType(dialect, type.name)?.name ?? nameKey(type.name));
+  const name = "enum_id" in type ? `enum:${type.enum_id}` : comparedTypeName(dialect, type.name);
   return `${name}${"[]".repeat(type.array_dims)}`;
+}
+
+function comparedTypeName(dialect: Dialect, typeName: string): string {
+  if (takesAnyTypeName(dialect)) {
+    return sqliteAffinity(typeName);
+  }
+  return findCatalogType(dialect, typeName)?.name ?? nameKey(typeName);
 }
 
 function foreignKeyTypeMismatch(document: Diagram): Issue[] {
