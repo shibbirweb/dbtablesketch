@@ -1,0 +1,7 @@
+Table users {
+  id int [pk]
+  name varchar
+
+Table posts {
+  id int [pk]
+}

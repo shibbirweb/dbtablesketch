@@ -1,0 +1,26 @@
+Table users {
+  id int [pk]
+}
+
+Table user_infos {
+  user_id int [pk]
+}
+
+Table posts {
+  id int [pk]
+  user_id int
+  editor_id int
+}
+
+Table authors {
+  id int [pk]
+}
+
+Table books {
+  id int [pk]
+}
+
+Ref: users.id < posts.user_id
+Ref: posts.editor_id > users.id
+Ref: users.id - user_infos.user_id
+Ref: authors.id <> books.id

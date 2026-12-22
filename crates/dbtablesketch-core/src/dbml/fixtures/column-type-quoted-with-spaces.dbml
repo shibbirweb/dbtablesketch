@@ -1,0 +1,6 @@
+Table defaults {
+  id int [pk]
+  weight "double precision"
+  unsigned_id "bigint unsigned"
+  created_at "timestamp with time zone"
+}

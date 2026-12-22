@@ -1,0 +1,4 @@
+Table defaults {
+  id int [pk]
+  quoted varchar [default: 'it\'s new']
+}

@@ -1,0 +1,11 @@
+Table bookings {
+  id int
+  country varchar
+  booking_date date
+
+  Indexes {
+    booking_date
+    (id, country) [pk]
+    (country, booking_date) [unique]
+  }
+}

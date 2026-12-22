@@ -70,7 +70,7 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 ## Status
 
 - [x] Plan drafted 2026-12-23.
-- [ ] Part 1 The lexer and the tree's tokens
+- [x] Part 1 The lexer and the tree's tokens
 - [ ] Part 2 The grammar with recovery
 - [ ] Part 3 Tables to the model
 - [ ] Part 4 Links and the rest to the model
@@ -84,11 +84,20 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - D3 (2026-12-23, adviser): the pull request holds only the parser and its tests, no request or capability. Reason: the screens wait for the owner's look at the design preview, and an unused parser costs users nothing.
 - D4 (2026-12-23, adviser): `logos` 0.16.2 and `rowan` 0.17.0, both pinned exactly and listed in `scripts/ci/exact-crate-pins.ts`. Reason: an upgrade can change what a text reads as, as with `sqlparser`.
 - D5 (2026-12-23, adviser): all six parts on Opus. Reason: recovery, trivia and byte-exact text are subtle.
+- D6 (2026-12-23, part 1): a backslash escapes inside a backtick expression too, as part 1's Code section says, although `@dbml/core` reads those raw and ends at the first backtick. Reason: our writer writes a backtick in a default as `` \` ``, and `every-branch-schema.dbml` holds one. The cost: an expression that ends in a backslash right before its closing backtick is read as unclosed.
+- D7 (2026-12-23, part 1): the "names in other scripts" case is our own `fixtures/names-in-other-scripts.dbml`, not `@dbml/core`'s `unicode_identifiers.in.dbml`. Reason: that file is made of article text whose license its repository does not say, and it is no DBML a grammar could read.
 
 ## Handoff
 
-- Done: nothing yet; part 1 starts from `origin/develop` at `35b75b79`.
-- Left: parts 1 to 6. The adviser writes each later Code section just before its part starts.
-- Decisions: D1 to D5.
-- Files: this folder.
+- Done: part 1. `lex(source) -> Vec<Token>` in `dbml/lexer.rs`, `SyntaxKind` with its patterns and `from_raw` in `syntax_kind.rs`, `DbmlLanguage`, the `SyntaxNode`, `SyntaxToken` and `SyntaxElement` aliases and the flat `tree_of_tokens` in `syntax_tree.rs`. CM-03.1's test reads 68 texts (55 of the spike's, 11 of `@dbml/core`'s, one of ours, `every-branch-schema.dbml`) and every prefix of each, in about 3 s in a debug build. `logos` and `rowan` are pinned. No unsafe-code feature was needed.
+- Left: parts 2 to 6. The adviser writes each later Code section just before its part starts.
+- For part 2:
+  - `tree_of_tokens` is what the grammar replaces; `syntax_tests.rs` calls it in the CM-03.1 test and in `random_bytes_never_panic`, so point both at the new parse function. `fixture_texts()` there lists the fixtures, and the count of 68 changes with each file added.
+  - New node kinds go after `Root` in `SyntaxKind` and in `ALL_KINDS`; the kinds test names the last one. `mod.rs` allows dead code on the three modules: remove that once the grammar uses them.
+  - A `Newline` is one `\n`; the `\r` before it is `Whitespace`, and it is left out of a line comment and of an `Unterminated` line. A backslash at a line's end continues a one-line string, as in `@dbml/core`.
+  - `Unterminated` covers unclosed block comments too. An unclosed `` ` ``, `'''` or `/*` takes the rest of the text, so recovery cannot go past it.
+  - `1.5a` is `Number` then `Identifier`, and `1.2.3` is `Number`, `Dot`, `Number`: the grammar has to look for a space between tokens to refuse them. `?<>?`, `->` and `<-` are single signs in a row too. `;`, `*`, `/`, `=`, `!`, `%`, `&`, `|` and `$` are `Unknown`.
+  - `@dbml/core` also reads a front matter block (`---` lines at the very start of the text); no criterion asks for it, and here it lexes as `Minus` tokens.
+- Decisions: D1 to D7.
+- Files: `crates/dbtablesketch-core/src/dbml/` (`lexer.rs`, `syntax_kind.rs`, `syntax_tree.rs`, `syntax_tests.rs`, `fixtures/`), `Cargo.toml`, `Cargo.lock`, `scripts/ci/exact-crate-pins.ts` and its test, `.gitattributes` (the fixtures keep their line ends).
 - Open questions: none.

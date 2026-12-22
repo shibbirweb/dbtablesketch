@@ -1,0 +1,10 @@
+Table users {
+  id int [pk]
+  wealth int
+  debt int
+
+  checks {
+    `debt + wealth >= 0` [name: 'chk_positive_money']
+    `debt >= 0`
+  }
+}

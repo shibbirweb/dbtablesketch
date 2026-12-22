@@ -1,0 +1,6 @@
+Table defaults {
+  id int [pk]
+  active boolean [default: true]
+  archived boolean [default: false]
+  deleted_at timestamp [default: null]
+}

@@ -1,0 +1,4 @@
+Table users {
+  id int [pk, note: 'The user\'s id']
+  Note: 'It\'s the users table'
+}

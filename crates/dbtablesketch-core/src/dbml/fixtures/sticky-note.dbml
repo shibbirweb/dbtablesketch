@@ -1,0 +1,14 @@
+Table jobs {
+  id int [pk]
+}
+
+Note single_line_note {
+  'This is a single line note'
+}
+
+Note multiple_lines_note {
+'''
+  This is a multiple lines note
+  This string can span over multiple lines.
+'''
+}
