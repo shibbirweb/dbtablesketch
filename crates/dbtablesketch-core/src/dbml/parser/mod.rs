@@ -25,19 +25,19 @@ use super::lexer::{Token, lex};
 use super::syntax_kind::SyntaxKind;
 use super::syntax_tree::{DbmlLanguage, SyntaxNode};
 
+pub use blocks::block_names;
+
 /// What the parser made of a text.
 #[derive(Clone, Debug)]
 pub struct ParsedText {
     /// The tree, whose text is the source.
     pub tree: SyntaxNode,
     /// What is wrong, in the order of the text.
-    #[allow(dead_code, reason = "the errors in plain words (#878) read it")]
     pub problems: Vec<SyntaxProblem>,
 }
 
 /// One mistake in a text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[allow(dead_code, reason = "the errors in plain words (#878) read it")]
 pub struct SyntaxProblem {
     /// The text to point at.
     pub range: TextRange,
@@ -215,7 +215,12 @@ impl<'source> Parser<'source> {
 
     /// The current token's text when it is a bare name.
     fn word(&self) -> Option<&'source str> {
-        self.visible(0)
+        self.nth_word(0)
+    }
+
+    /// The text of the token `distance` after the current one when it is a bare name.
+    fn nth_word(&self, distance: usize) -> Option<&'source str> {
+        self.visible(distance)
             .filter(|token| token.kind == SyntaxKind::Identifier)
             .and_then(|token| self.tokens.get(token.token_index))
             .map(|token| token.text)

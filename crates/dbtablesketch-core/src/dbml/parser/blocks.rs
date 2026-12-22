@@ -39,6 +39,14 @@ const BLOCK_KEYWORDS: &[(&str, BlockKeyword)] = &[
     ("import", BlockKeyword::Later),
 ];
 
+/// The names of the blocks as DBML writes them, without the words that import other files.
+pub fn block_names() -> impl Iterator<Item = &'static str> {
+    BLOCK_KEYWORDS
+        .iter()
+        .map(|(keyword, _)| *keyword)
+        .filter(|keyword| keyword.starts_with(|first: char| first.is_ascii_uppercase()))
+}
+
 impl Parser<'_> {
     /// The block the current word starts at the top of a text.
     pub(super) fn block_keyword(&self) -> Option<BlockKeyword> {

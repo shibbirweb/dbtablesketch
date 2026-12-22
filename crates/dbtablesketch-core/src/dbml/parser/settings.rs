@@ -3,6 +3,17 @@
 use super::super::syntax_kind::SyntaxKind;
 use super::{Parser, ProblemKind};
 
+/// The settings without a value that count as one alone on a line, in a list that may never
+/// close: as a column's line each would lack its type or have none a database knows.
+const FLAG_SETTINGS: &[&str] = &[
+    "pk",
+    "primary key",
+    "null",
+    "not null",
+    "unique",
+    "increment",
+];
+
 fn is_name(kind: Option<SyntaxKind>) -> bool {
     matches!(
         kind,
@@ -149,15 +160,35 @@ impl Parser<'_> {
     }
 
     /// Whether the line that starts here goes on with the settings: after its words comes a
-    /// colon, a comma or the list's end. Otherwise it is the block's next line.
+    /// colon, a comma or the list's end, or it holds only a setting everybody knows (`pk`).
+    /// Otherwise it is the block's next line.
     fn line_starts_setting(&self) -> bool {
         let word_count = (0..)
             .take_while(|distance| is_name(self.nth_on_line(*distance)))
             .count();
-        matches!(
+        let is_followed_as_setting = matches!(
             self.nth(word_count),
             Some(SyntaxKind::Colon | SyntaxKind::Comma | SyntaxKind::RightBracket)
-        )
+        );
+        is_followed_as_setting || self.line_is_flag_setting(word_count)
+    }
+
+    /// Whether the `word_count` words here are a setting without a value and end the line or the
+    /// block.
+    fn line_is_flag_setting(&self, word_count: usize) -> bool {
+        let ends_after_words = matches!(
+            self.nth_on_line(word_count),
+            None | Some(SyntaxKind::RightBrace)
+        );
+        ends_after_words
+            && FLAG_SETTINGS.iter().any(|flag_setting| {
+                let flag_words = flag_setting.split(' ');
+                flag_words.clone().count() == word_count
+                    && flag_words.enumerate().all(|(distance, flag_word)| {
+                        self.nth_word(distance)
+                            .is_some_and(|word| word.eq_ignore_ascii_case(flag_word))
+                    })
+            })
     }
 
     fn read_setting(&mut self) -> bool {

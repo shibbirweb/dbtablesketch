@@ -1,9 +1,31 @@
 //! A typed view of the syntax tree: one small struct per kind of node, with what it holds by
 //! name. In broken code any part can be missing, so every accessor gives an `Option` or a list.
 
+use rowan::TextRange;
+
 use super::literals::{expression_value, name_value, number_value, string_value};
 use super::syntax_kind::SyntaxKind;
 use super::syntax_tree::{SyntaxNode, SyntaxToken};
+
+/// A name's text without its quotes, and where it stands.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WrittenName {
+    /// The name.
+    pub text: String,
+    /// Its place, with the quotes.
+    pub range: TextRange,
+}
+
+/// The names joined with dots, as in the text but without quotes.
+pub fn dotted_text(parts: &[WrittenName]) -> String {
+    let texts: Vec<&str> = parts.iter().map(|part| part.text.as_str()).collect();
+    texts.join(".")
+}
+
+/// The place of all of `parts`; `None` when there are none.
+pub fn range_of_names(parts: &[WrittenName]) -> Option<TextRange> {
+    Some(parts.first()?.range.cover(parts.last()?.range))
+}
 
 /// A node of one kind.
 pub trait SyntaxView: Sized {
@@ -12,6 +34,11 @@ pub trait SyntaxView: Sized {
 
     /// The node itself.
     fn syntax(&self) -> &SyntaxNode;
+
+    /// Where the node stands, without the comments and spaces around it.
+    fn range(&self) -> TextRange {
+        visible_range(self.syntax())
+    }
 }
 
 /// A node with a name of its own.
@@ -19,6 +46,14 @@ pub trait NamedSyntax: SyntaxView {
     /// The first name directly in the node.
     fn name(&self) -> Option<NameSyntax> {
         child(self.syntax())
+    }
+
+    /// The keyword of a block and its name, when it has one.
+    fn header_range(&self) -> TextRange {
+        let keyword = visible_tokens(self.syntax()).next();
+        let keyword_range = keyword.map_or_else(|| self.range(), |token| token.text_range());
+        self.name()
+            .map_or(keyword_range, |name| keyword_range.cover(name.range()))
     }
 }
 
@@ -131,6 +166,20 @@ fn visible_tokens(node: &SyntaxNode) -> impl Iterator<Item = SyntaxToken> {
     node.children_with_tokens()
         .filter_map(|element| element.into_token())
         .filter(|token| !is_hidden(token.kind()))
+}
+
+/// Where `node` stands without the spaces, line ends and comments at its start and end; the whole
+/// node when it holds nothing else.
+pub fn visible_range(node: &SyntaxNode) -> TextRange {
+    let is_visible = |token: &SyntaxToken| !is_hidden(token.kind());
+    let first = std::iter::successors(node.first_token(), SyntaxToken::next_token).find(is_visible);
+    let last = std::iter::successors(node.last_token(), SyntaxToken::prev_token).find(is_visible);
+    match (first, last) {
+        (Some(first), Some(last)) if first.text_range().start() <= last.text_range().start() => {
+            first.text_range().cover(last.text_range())
+        }
+        _ => node.text_range(),
+    }
 }
 
 fn is_hidden(kind: SyntaxKind) -> bool {
@@ -331,14 +380,14 @@ impl EndpointSyntax {
     }
 
     /// The parts of the first name: the table's, and the column's when there is no list.
-    fn first_name_parts(&self) -> Vec<String> {
+    fn first_name_parts(&self) -> Vec<WrittenName> {
         child::<NameSyntax>(self.syntax())
-            .map(|name| name.parts())
+            .map(|name| name.written_parts())
             .unwrap_or_default()
     }
 
     /// The parts of the table's name; none when only a column is named.
-    pub fn table_name_parts(&self) -> Vec<String> {
+    pub fn table_name_parts(&self) -> Vec<WrittenName> {
         let mut parts = self.first_name_parts();
         if !self.has_column_list() {
             parts.pop();
@@ -347,13 +396,13 @@ impl EndpointSyntax {
     }
 
     /// The columns, in order.
-    pub fn column_names(&self) -> Vec<String> {
+    pub fn column_names(&self) -> Vec<WrittenName> {
         if self.has_column_list() {
             // The first name is the table's.
             let names = self.syntax().children().filter_map(NameSyntax::cast);
             return names
                 .skip(1)
-                .filter_map(|name| name.single_part())
+                .flat_map(|name| name.written_parts())
                 .collect();
         }
         self.first_name_parts().pop().into_iter().collect()
@@ -385,10 +434,10 @@ impl RelationshipOperatorSyntax {
 
 impl RecordsSyntax {
     /// The columns of the header; `None` when it has no list of them.
-    pub fn column_names(&self) -> Option<Vec<String>> {
+    pub fn column_names(&self) -> Option<Vec<WrittenName>> {
         let columns: RecordColumnsSyntax = child(self.syntax())?;
         let names = columns.syntax().children().filter_map(NameSyntax::cast);
-        Some(names.filter_map(|name| name.single_part()).collect())
+        Some(names.flat_map(|name| name.written_parts()).collect())
     }
 
     /// The rows, in order.
@@ -427,6 +476,11 @@ impl SettingSyntax {
             .join(" ")
     }
 
+    /// Whether a colon follows the name, also one without a value.
+    pub fn has_colon(&self) -> bool {
+        visible_tokens(self.syntax()).any(|token| token.kind() == SyntaxKind::Colon)
+    }
+
     /// What stands after the colon.
     pub fn value(&self) -> Option<ValueSyntax> {
         child(self.syntax())
@@ -434,10 +488,23 @@ impl SettingSyntax {
 }
 
 impl NameSyntax {
+    /// The parts between the dots, with their places.
+    pub fn written_parts(&self) -> Vec<WrittenName> {
+        visible_tokens(self.syntax())
+            .filter_map(|token| {
+                Some(WrittenName {
+                    text: name_value(&token)?,
+                    range: token.text_range(),
+                })
+            })
+            .collect()
+    }
+
     /// The parts between the dots, without their quotes.
     pub fn parts(&self) -> Vec<String> {
-        visible_tokens(self.syntax())
-            .filter_map(|token| name_value(&token))
+        self.written_parts()
+            .into_iter()
+            .map(|part| part.text)
             .collect()
     }
 
@@ -479,6 +546,11 @@ impl ValueSyntax {
             .map(|token| token.text().to_owned())
             .collect();
         number_value(&text)
+    }
+
+    /// Whether the value is written as a number, also one that is too large.
+    pub fn is_written_as_number(&self) -> bool {
+        visible_tokens(self.syntax()).any(|token| token.kind() == SyntaxKind::Number)
     }
 
     /// The dotted name (`Status.active`).

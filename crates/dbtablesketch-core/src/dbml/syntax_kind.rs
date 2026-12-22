@@ -181,7 +181,7 @@ pub enum SyntaxKind {
 }
 
 /// Every kind at the position of its own number.
-const ALL_KINDS: &[SyntaxKind] = &[
+pub(super) const ALL_KINDS: &[SyntaxKind] = &[
     SyntaxKind::Whitespace,
     SyntaxKind::Newline,
     SyntaxKind::LineComment,

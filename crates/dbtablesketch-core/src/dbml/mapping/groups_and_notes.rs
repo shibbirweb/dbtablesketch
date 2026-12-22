@@ -1,21 +1,49 @@
 //! Table groups, sticky notes and the project.
 
+use std::collections::HashMap;
+
 use super::super::syntax_view::{
-    NamedSyntax, ProjectSyntax, StickyNoteSyntax, SyntaxWithSettings, TableGroupSyntax,
+    NamedSyntax, ProjectSyntax, StickyNoteSyntax, SyntaxView, SyntaxWithSettings, TableGroupSyntax,
 };
-use super::{MappedTable, Mapping, ProjectDetails, comment_of, last_name, last_setting};
-use crate::model::{FontSize, Group, Note};
+use super::{
+    DefinedKind, MappedTable, Mapping, MappingProblemKind, ProjectDetails, comment_of, last_name,
+    last_setting,
+};
+use crate::model::{FontSize, Group, Id, Note};
 use crate::operations::DEFAULT_NOTE_COLOR;
 
 impl Mapping {
+    /// Makes the groups and puts the tables in them.
+    pub(super) fn read_groups(
+        &mut self,
+        tables: &mut [MappedTable],
+        blocks: impl Iterator<Item = TableGroupSyntax>,
+    ) -> Vec<Group> {
+        let mut groups = Vec::new();
+        let mut group_names: HashMap<Id, String> = HashMap::new();
+        for block in blocks {
+            if let Some(group) = self.read_group(&block, tables, &group_names) {
+                group_names.insert(group.id.clone(), group.name.clone());
+                groups.push(group);
+            }
+        }
+        groups
+    }
+
     /// Makes a group and puts its tables in it; `None` when it has no name. A table that an
     /// earlier group has stays there (D19 of the dbml-parser plan).
-    pub(super) fn read_group(
+    fn read_group(
         &mut self,
         syntax: &TableGroupSyntax,
         tables: &mut [MappedTable],
+        earlier_group_names: &HashMap<Id, String>,
     ) -> Option<Group> {
-        let name = last_name(syntax.name())?;
+        let written_name = syntax.name()?;
+        let name = last_name(Some(written_name.clone()))?;
+        // Only the last part is the group's name.
+        if let Some(last_part) = written_name.written_parts().last() {
+            self.define(DefinedKind::Group, None, std::slice::from_ref(last_part));
+        }
         let settings = syntax.settings();
         let group = Group {
             id: self.next_id(),
@@ -26,13 +54,22 @@ impl Mapping {
         for member in syntax.members() {
             let mapped_table = member
                 .name()
-                .and_then(|name| self.table_lookup.find(name.parts()))
+                .and_then(|name| self.find_table(&name.written_parts()))
                 .and_then(|place| tables.get_mut(place));
-            if let Some(mapped_table) = mapped_table {
-                mapped_table
-                    .table
-                    .group_id
-                    .get_or_insert_with(|| group.id.clone());
+            let Some(mapped_table) = mapped_table else {
+                continue;
+            };
+            let group_id = mapped_table
+                .table
+                .group_id
+                .get_or_insert_with(|| group.id.clone());
+            // Naming a table twice in one group changes nothing.
+            if let Some(group_name) = earlier_group_names.get(group_id) {
+                let kind = MappingProblemKind::TableInEarlierGroup {
+                    table_name: mapped_table.qualified_name.text(),
+                    group_name: group_name.clone(),
+                };
+                self.report(member.range(), kind);
             }
         }
         Some(group)
@@ -49,10 +86,24 @@ impl Mapping {
             group_id: None,
         }
     }
+
+    /// What the first `Project` block says; every other one is reported.
+    pub(super) fn read_first_project(
+        &mut self,
+        mut projects: impl Iterator<Item = ProjectSyntax>,
+    ) -> Option<ProjectDetails> {
+        let first_project = projects.next()?;
+        let first_place = first_project.range().start();
+        for project in projects {
+            let range = project.header_range();
+            self.report(range, MappingProblemKind::SecondProject { first_place });
+        }
+        Some(read_project(&first_project))
+    }
 }
 
 /// What a `Project` block says.
-pub(super) fn read_project(syntax: &ProjectSyntax) -> ProjectDetails {
+fn read_project(syntax: &ProjectSyntax) -> ProjectDetails {
     let database_type = syntax
         .properties()
         .filter(|property| {

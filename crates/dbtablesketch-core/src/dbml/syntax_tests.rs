@@ -47,7 +47,7 @@ fn tokens_without_spaces(source: &str) -> Vec<(SyntaxKind, &str)> {
 #[test]
 fn every_fixture_and_every_prefix_of_it_gives_its_text_back() {
     let fixtures = fixture_texts();
-    assert_eq!(fixtures.len(), 71, "the fixtures of all three places");
+    assert_eq!(fixtures.len(), 76, "the fixtures of all three places");
     for (path, text) in fixtures {
         let prefix_ends = text
             .char_indices()
@@ -269,8 +269,8 @@ fn an_unknown_token_is_one_whole_character() {
     );
 }
 
-#[test]
-fn random_bytes_never_panic() {
+/// Texts of random pieces of DBML, the same in every run.
+pub(super) fn random_texts() -> Vec<String> {
     let pieces = [
         "Table", "Ref", "Note", "Enum", "Records", "indexes", "checks", "use", "as", "---", "id",
         "1", "2.5", "e", "+", "-", "'", "'''", "\"", "`", "\\", "\n", "\r", "\r\n", " ", "\t", "/",
@@ -285,11 +285,19 @@ fn random_bytes_never_panic() {
             .wrapping_add(1_442_695_040_888_963_407);
         (random_state >> 33) as usize % limit
     };
-    for _ in 0..4_000 {
-        let piece_count = next_random(40);
-        let text: String = (0..piece_count)
-            .map(|_| pieces[next_random(pieces.len())])
-            .collect();
+    (0..4_000)
+        .map(|_| {
+            let piece_count = next_random(40);
+            (0..piece_count)
+                .map(|_| pieces[next_random(pieces.len())])
+                .collect()
+        })
+        .collect()
+}
+
+#[test]
+fn random_bytes_never_panic() {
+    for text in random_texts() {
         assert!(parse(&text).tree.text() == text.as_str(), "{text:?}");
         assert!(lex(&text).iter().all(|token| !token.text.is_empty()));
     }

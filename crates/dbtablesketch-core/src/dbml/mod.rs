@@ -1,7 +1,11 @@
 //! DBML (`06-data-model.md`, Mapping to other formats; `dbml/` in the TypeScript core): the
 //! writer the clipboard's plain text and the DBML export share. DBML import and code mode will
-//! read it here too: the lexer, the lossless syntax tree, the grammar and the mapping to the model.
+//! read it here too: the lexer, the lossless syntax tree, the grammar, the mapping to the model
+//! and the errors in plain words.
 
+mod diagnostics;
+#[cfg(test)]
+mod diagnostics_tests;
 mod lexer;
 #[cfg(test)]
 mod literal_tests;

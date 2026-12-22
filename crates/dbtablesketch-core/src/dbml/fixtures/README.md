@@ -14,6 +14,11 @@ end changes off here.
   named like a keyword), `later-blocks.dbml` (the constructs the app keeps but
   does not read yet) and `invalid-three-broken-blocks.dbml` (three mistakes
   with a sound block after each).
+- Five more were written for the errors in plain words (#878):
+  `invalid-ref-missing-table.dbml`, `invalid-duplicate-table.dbml`,
+  `invalid-duplicate-column.dbml`, `invalid-unclosed-string.dbml` and
+  `invalid-stray-character.dbml`. `../diagnostics_tests.rs` has what each
+  `invalid-...` file reports.
 - `documents/` holds what every fixture that is not `invalid-...`, and three of
   `dbml-core/`, maps to (`../mapping_tests.rs`, #876 and #877), named after it,
   with types read for PostgreSQL: the schema, or `{ project, schema }` when the

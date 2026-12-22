@@ -6,6 +6,7 @@
 //! columns, then what refers to tables and columns.
 
 mod groups_and_notes;
+mod problems;
 mod records;
 mod relationships;
 mod table_lookup;
@@ -13,12 +14,16 @@ mod tables;
 
 use std::collections::HashMap;
 
+use rowan::{TextRange, TextSize};
+
 use super::parser::ParsedText;
 use super::syntax_view::{
     EnumSyntax, NameSyntax, NamedSyntax, NoteSyntax, SettingSyntax, SyntaxView, SyntaxWithSettings,
-    TableSyntax, blocks_at_the_top,
+    TableSyntax, WrittenName, blocks_at_the_top, dotted_text, range_of_names,
 };
 use crate::model::{Dialect, Enum, EnumValue, Id, Schema, SchemaSection, Table};
+
+pub use problems::{DefinedKind, MappingProblem, MappingProblemKind, similar_name};
 use relationships::ColumnRelationship;
 use table_lookup::TableLookup;
 
@@ -34,6 +39,8 @@ pub struct MappedText {
     pub project: Option<ProjectDetails>,
     /// The database objects.
     pub schema: SchemaSection,
+    /// What was left out or changed, in no order.
+    pub problems: Vec<MappingProblem>,
 }
 
 /// What a `Project` block says about the whole diagram, as written.
@@ -67,6 +74,7 @@ pub fn map_to_schema(parsed: &ParsedText, dialect: Dialect) -> MappedText {
             mapping.add_enum(&named_enum);
         }
     }
+    mapping.check_aliases(&mapped_tables);
     for mapped_table in &mut mapped_tables {
         mapping.fill_table(mapped_table);
     }
@@ -75,16 +83,12 @@ pub fn map_to_schema(parsed: &ParsedText, dialect: Dialect) -> MappedText {
     }
     let root = &parsed.tree;
     let relationships = mapping.read_relationships(&mapped_tables, blocks_at_the_top(root));
-    let groups = blocks_at_the_top(root)
-        .filter_map(|group| mapping.read_group(&group, &mut mapped_tables))
-        .collect();
+    let groups = mapping.read_groups(&mut mapped_tables, blocks_at_the_top(root));
     let notes = blocks_at_the_top(root)
         .map(|note| mapping.read_sticky_note(&note))
         .collect();
     mapping.add_records(&mut mapped_tables, blocks_at_the_top(root));
-    let project = blocks_at_the_top(root)
-        .next()
-        .map(|project| groups_and_notes::read_project(&project));
+    let project = mapping.read_first_project(blocks_at_the_top(root));
     MappedText {
         project,
         schema: SchemaSection {
@@ -98,6 +102,7 @@ pub fn map_to_schema(parsed: &ParsedText, dialect: Dialect) -> MappedText {
             groups,
             notes,
         },
+        problems: mapping.problems,
     }
 }
 
@@ -127,6 +132,14 @@ impl QualifiedName {
             !schema_name.is_empty() && schema_name.as_str() != DEFAULT_SCHEMA_NAME
         });
         Some(Self { schema_name, name })
+    }
+
+    /// The name as a text can write it, without quotes.
+    fn text(&self) -> String {
+        match &self.schema_name {
+            Some(schema_name) => format!("{schema_name}.{}", self.name),
+            None => self.name.clone(),
+        }
     }
 }
 
@@ -162,6 +175,15 @@ fn setting_text(settings: &[SettingSyntax], name: &str) -> Option<String> {
     last_setting(settings, name)?.value()?.text()
 }
 
+/// A name that only one thing of its kind can have.
+#[derive(PartialEq, Eq, Hash)]
+struct DefinedName {
+    defined: DefinedKind,
+    /// The table of a column, the enum of a value.
+    owner_id: Option<Id>,
+    name: QualifiedName,
+}
+
 /// What the mapping has made so far, and its lookups by name.
 struct Mapping {
     dialect: Dialect,
@@ -174,6 +196,9 @@ struct Mapping {
     /// The enum of each name, whatever its schema; `None` when several schemas have one.
     only_enum_ids: HashMap<String, Option<Id>>,
     table_lookup: TableLookup,
+    /// Where each name stands for the first time.
+    first_places: HashMap<DefinedName, TextSize>,
+    problems: Vec<MappingProblem>,
 }
 
 impl Mapping {
@@ -187,7 +212,81 @@ impl Mapping {
             enum_ids: HashMap::new(),
             only_enum_ids: HashMap::new(),
             table_lookup: TableLookup::default(),
+            first_places: HashMap::new(),
+            problems: Vec::new(),
         }
+    }
+
+    fn report(&mut self, range: TextRange, kind: MappingProblemKind) {
+        self.problems.push(MappingProblem { range, kind });
+    }
+
+    /// Notes where a name is defined, and reports it when something of its kind has it already.
+    fn define(&mut self, defined: DefinedKind, owner_id: Option<&Id>, parts: &[WrittenName]) {
+        let name_texts = parts.iter().map(|part| part.text.clone()).collect();
+        let (Some(name), Some(range)) =
+            (QualifiedName::from_parts(name_texts), range_of_names(parts))
+        else {
+            return;
+        };
+        let defined_name = DefinedName {
+            defined,
+            owner_id: owner_id.cloned(),
+            name,
+        };
+        match self.first_places.get(&defined_name).copied() {
+            Some(first_place) => self.report(
+                range,
+                MappingProblemKind::AlreadyDefined {
+                    defined,
+                    name: dotted_text(parts),
+                    first_place,
+                },
+            ),
+            None => {
+                self.first_places.insert(defined_name, range.start());
+            }
+        }
+    }
+
+    /// The place in the tables' list of the table these parts name, or a report that there is
+    /// none. An empty name is reported where every other one is (`diagnostics/`).
+    fn find_table(&mut self, parts: &[WrittenName]) -> Option<usize> {
+        let name_texts = parts.iter().map(|part| part.text.clone()).collect();
+        let place = self.table_lookup.find(name_texts);
+        if place.is_none()
+            && parts.iter().all(|part| !part.text.is_empty())
+            && let Some(range) = range_of_names(parts)
+        {
+            let name = dotted_text(parts);
+            let similar_name = self.table_lookup.similar_name(&name);
+            self.report(
+                range,
+                MappingProblemKind::MissingTable { name, similar_name },
+            );
+        }
+        place
+    }
+
+    /// The id of the table's column of this name, or a report that it has none.
+    fn find_column(&mut self, mapped_table: &MappedTable, column: &WrittenName) -> Option<Id> {
+        let column_id = mapped_table.column_ids.get(&column.text).cloned();
+        if column_id.is_none() && !column.text.is_empty() {
+            self.report_missing_column(mapped_table, column);
+        }
+        column_id
+    }
+
+    fn report_missing_column(&mut self, mapped_table: &MappedTable, column: &WrittenName) {
+        let column_names = mapped_table.column_ids.keys().map(String::as_str);
+        self.report(
+            column.range,
+            MappingProblemKind::MissingColumn {
+                table_name: mapped_table.qualified_name.text(),
+                column_name: column.text.clone(),
+                similar_name: similar_name(&column.text, column_names),
+            },
+        );
     }
 
     fn next_id(&mut self) -> Id {
@@ -213,17 +312,20 @@ impl Mapping {
     }
 
     fn add_enum(&mut self, syntax: &EnumSyntax) {
-        let Some(qualified_name) = syntax
-            .name()
-            .and_then(|name| QualifiedName::from_parts(name.parts()))
-        else {
+        let Some(name) = syntax.name() else {
             return;
         };
+        let Some(qualified_name) = QualifiedName::from_parts(name.parts()) else {
+            return;
+        };
+        self.define(DefinedKind::Enum, None, &name.written_parts());
         let schema_id = self.schema_id(qualified_name.schema_name.as_deref());
         let enum_id = self.next_id();
         let values = syntax
             .values()
             .filter_map(|value| {
+                let written_name = value.name()?.written_parts();
+                self.define(DefinedKind::EnumValue, Some(&enum_id), &written_name);
                 Some(EnumValue {
                     name: single_name(value.name())?,
                     comment: setting_text(&value.settings(), "note").unwrap_or_default(),

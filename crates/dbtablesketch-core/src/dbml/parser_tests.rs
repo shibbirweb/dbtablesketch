@@ -12,6 +12,8 @@ const FIXTURES_WITH_PROBLEMS: &[(&str, &[usize])] = &[
     // Broken on purpose.
     ("invalid-missing-brace.dbml", &[1]),
     ("invalid-three-broken-blocks.dbml", &[2, 13, 23]),
+    ("invalid-unclosed-string.dbml", &[3]),
+    ("invalid-stray-character.dbml", &[3]),
     // Lexer input without any block: one stretch of unknown text.
     ("escape-sequences.dbml", &[1]),
     ("names-starting-with-digits.dbml", &[1]),
@@ -933,6 +935,19 @@ fn a_list_without_its_end_stops_before_the_next_line() {
         "Table a [note: 'x' {\n  id int\n}",
         &[(ProblemKind::MissingClosingBracket, 1, "[")],
         &["Table a: id"],
+    );
+}
+
+#[test]
+fn a_flag_setting_on_a_line_of_its_own_stays_in_an_open_list() {
+    assert_recovers(
+        "Table a {\n  id int [\n    pk\n  b int [unique,\n    Not Null\n  c int [\n  d int\n}",
+        &[
+            (ProblemKind::MissingClosingBracket, 2, "["),
+            (ProblemKind::MissingClosingBracket, 4, "["),
+            (ProblemKind::MissingClosingBracket, 6, "["),
+        ],
+        &["Table a: id, b, c, d"],
     );
 }
 

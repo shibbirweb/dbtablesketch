@@ -74,7 +74,7 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - [x] Part 2 The grammar with recovery
 - [x] Part 3 Tables to the model
 - [x] Part 4 Links and the rest to the model
-- [ ] Part 5 Errors in plain words
+- [x] Part 5 Errors in plain words
 - [ ] Part 6 The writer, ids and speed
 
 ## Decisions
@@ -105,28 +105,27 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - D24 (2026-12-23, adviser): a setting nobody knows is an error without a value (`shiny`) and a notice with one (`owner: 'data-team'`). Reason: the second is DBML's custom property, which is Phase 5.
 - D25 (2026-12-23, adviser): what the diagram silently changes (a table in a second group, a link written twice, a sticky note's color, another dialect) is a notice. Reason: the text is valid, so it is no error, but the person should know why the diagram shows something else.
 - D26 (2026-12-23, adviser): a default that is a bare word is an error, though the model could hold it as text. Reason: DBML does not allow it, and whether `now` means a text or SQL is a guess.
+- D27 (2026-12-23, part 5): after a `[` or a comma, a line that holds only `pk`, `primary key`, `null`, `not null`, `unique` or `increment` is a setting, also when the list never closes. Reason: `[` with `pk` on the next line gave two problems for one mistake, and no column's line looks so. Beside D11, which stays for every other line.
+- D28 (2026-12-23, part 5): `[desc]` or `[asc]` after an index without parentheses is an error that shows the form with them. Reason: the order would be lost without a word.
+- D29 (2026-12-23, part 5): a suggestion needs exactly one name that is the same in another case or one edit away, at most 500 names to look at and 100 characters. Reason: two candidates are a guess, and the search may not take the square of the text.
 
 ## Handoff
 
-- Done: part 4. `map_to_schema(&ParsedText, Dialect) -> MappedText { project, schema }` covers every Phase 2 construct: `mapping/relationships.rs`, `groups_and_notes.rs` (with the project), `records.rs` and `table_lookup.rs` (tables by name, alias or anywhere) beside `mod.rs` and `tables.rs`. Every fixture not named `invalid-...`, and three of `dbml-core/`, has its expected document in `fixtures/documents/`, each read against its DBML by hand; one without a document fails the test. `every-branch-schema.dbml` maps to the document it was written from, less what `as_dbml_can_say` (`mapping_link_tests.rs`) takes out.
-- Left: parts 5 and 6. The adviser writes each later Code section just before its part starts.
+- Done: part 5. `diagnose(source, &parsed, &mapped, dialect) -> Vec<Diagnostic>` and `line_and_column(source, from)` in `diagnostics/mod.rs`, every sentence in `diagnostics/messages.rs`, the table of settings in `diagnostics/settings_check.rs`. `MappedText` has `problems` (`mapping/problems.rs`, also the search for a similar name); no expected document changed. Five new `invalid-...` fixtures; `diagnostics_tests.rs` has each fixture's whole list.
+- Left: part 6. The adviser writes its Code section just before it starts.
 - To write a new fixture's document: `WRITE_DBML_DOCUMENTS=1 cargo test -p dbtablesketch-core dbml::mapping_tests`. It writes all of them again, so read what `git diff` shows.
-- `parse`, `map_to_schema`, `MappedText` and `ProjectDetails` keep a dead code allowance until something outside the tests uses them; `ParsedText::problems` and `SyntaxProblem` until part 5.
+- `parse`, `map_to_schema`, `MappedText`, `ProjectDetails`, `diagnose` and `line_and_column` keep a dead code allowance until something outside the tests uses them.
 - What the tree looks like (`parser_tests.rs` has an outline of every construct):
   - A composite `Endpoint` is `Name`, `.`, `(`, one `Name` per column, `)`: the first `Name` is the table. A simple one is one `Name` whose last part is the column.
   - `Value` holds its tokens (signs and number, words, one string) or a `Name` when dotted (`Status.active`), or a `RelationshipOperator` and an `Endpoint` for `ref`. A `dep` setting has the same shape with a two-sign arrow.
   - In a `RecordRow` an empty value has no node: count the `Comma` tokens.
   - Broken code still gives nodes with gaps: a `RelationshipLine` with one `Endpoint`, a `Setting` with a colon and no `Value`.
-- For part 5:
-  - The mapping leaves out without a word: a table or enum without a name, a column without a name or type, an empty name, check or expression, a color without 3 or 6 digits, a number too large, an index part that names no column of the table (also a dotted one), an index with no part left.
-  - Links, groups, notes and records leave out without a word too: a relationship with a missing table or column, with sides of different lengths or written before (D18, D21); an unknown action or a color without 3 or 6 digits; a group without a name, a member no table has or that an earlier group has (D19); a sticky note's color (D20); records of a missing table, at the top without a list of columns, or with no column the table has; a records column that is missing or named twice, with its values; a value beyond the columns; a value that cannot be read (null, D22); every `Project` but the first.
-  - A `Ref` block's name is its first line's: when that line is left out, no relationship has it. Of a dotted name of a `Ref`, group, sticky note or project only the last part is used.
-  - The places where links and members are left out (`find_end`, `new_relationship`, `read_group`, `joined_records`) give only an `Option` now: part 5 needs the reason and the node there.
-  - `[desc]` after an index without parentheses is a setting of the index, so it sets no order.
-  - Not reported by the grammar, on purpose: records without columns at the top, a trailing or doubled comma in a list, a doubled setting, a `Project` twice.
-  - `UnexpectedText` in a list points at the first token only; `UnreadableLine` and `UnknownBlock` point at the line up to a `{`.
-  - Two bodies left open by one header give one problem, on the inner one.
-  - An item right after an opening bracket that never closes, on a line of its own (`[`, then `pk`), is read as a column without a type: two problems for one mistake.
+- About the errors:
+  - `header-forms.dbml` is the one valid fixture with an error: its group names a table `note` that the text does not have. The test names it.
+  - Still dropped or guessed without a word: a bare word in a record's row is read as a text (only a default's is an error, D26); the first part of a name of three parts (`shop.sales.orders`); a schema in front of the name of a `Ref`, group, sticky note or project; the name of a `Ref` block whose first line is left out; values of records in a table without columns; a type's argument that is too large a number, which stays text.
+  - A misspelled setting with a value (`defualt: 1`) is a custom property, so only a notice (D24).
+  - `from` and `to` count a `\r\n` as two units, as the text has it. An editor that keeps line ends as one unit has to convert them, or give the parser its own text (the task that sends them, CM-05.4).
+  - `Diagnostic` has a severity that `DbmlDiagnostic` in the protocol does not (D3).
 - For part 6 (the writer writes these so that they do not read back):
   - `as_dbml_can_say` sets every index part to ascending; take that out once the writer writes `desc`. An empty name, alias, color or method reads back as none, a sticky note without a name as `note_1`, and an `identity` as `increment`.
   - `linked_columns` drops a second link of the same columns, so a diagram that holds two loses one through its text.
@@ -136,6 +135,6 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - For the edits of CM-04.2: a node on its own lines ends before the line end, and before the `\r` (with the spaces in front of it) of a Windows one. Its indentation stands before it, in the parent.
 - A line is what stands between `Newline` tokens, so a comment or a string over several lines does not end it. A byte order mark at the start of the text is skipped like a space.
 - `fixture_texts()` gives paths of the system it runs on: compare file names with `Path::ends_with`, since Windows separates them with a backslash.
-- Decisions: D1 to D26 (D23 to D26 are for part 5). Beyond the Code section: an enum's header `note` becomes its `comment`, and Windows line ends in a `'''` text become plain ones.
-- Files: `crates/dbtablesketch-core/src/dbml/` (`mapping/`, `syntax_view.rs`, `mapping_tests.rs`, `mapping_link_tests.rs`, `fixtures/documents/`, `fixtures/README.md`), `operations/mod.rs` (exports `DEFAULT_NOTE_COLOR`).
+- Decisions: D1 to D29 (D27 to D29 are part 5's). Beyond the Code section: `mapping/problems.rs` holds the problem kinds, empty names and expressions are found in the walk over the tree and not in the mapping, and a row's value that cannot be read is an error.
+- Files: `crates/dbtablesketch-core/src/dbml/` (`diagnostics/`, `diagnostics_tests.rs`, `mapping/`, `syntax_view.rs`, `parser/settings.rs`, `fixtures/invalid-*.dbml`, `fixtures/README.md`).
 - Open questions: none.

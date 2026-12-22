@@ -1,18 +1,22 @@
 //! Relationships, from `Ref` blocks and from the `ref` settings of columns.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
+
+use rowan::{TextRange, TextSize};
 
 use super::super::syntax_kind::SyntaxKind;
 use super::super::syntax_view::{
     EndpointSyntax, NamedSyntax, RelationshipOperatorSyntax, RelationshipSyntax, SettingSyntax,
-    SyntaxWithSettings,
+    SyntaxView, SyntaxWithSettings, dotted_text, range_of_names,
 };
-use super::{MappedTable, Mapping, last_name, last_setting, setting_text};
+use super::{MappedTable, Mapping, MappingProblemKind, last_name, last_setting, setting_text};
 use crate::model::{Id, ReferentialAction, Relationship, RelationshipEnd, RelationshipKind};
 
 /// A `ref` setting of a column, whose other side is found once every table has its columns.
 pub(super) struct ColumnRelationship {
     pub(super) column_id: Id,
+    /// Where the setting's value stands.
+    pub(super) range: TextRange,
     pub(super) operator: RelationshipOperatorSyntax,
     pub(super) other_side: EndpointSyntax,
 }
@@ -28,17 +32,21 @@ impl Mapping {
         tables: &[MappedTable],
         blocks: impl Iterator<Item = RelationshipSyntax>,
     ) -> Vec<Relationship> {
-        let mut found = Vec::new();
+        let mut found: Vec<(TextRange, Relationship)> = Vec::new();
         for mapped_table in tables {
             for written in &mapped_table.column_relationships {
                 let left = RelationshipEnd {
                     table_id: mapped_table.table.id.clone(),
                     column_ids: vec![written.column_id.clone()],
                 };
-                let right = self.find_end(tables, &written.other_side);
-                found.extend(right.and_then(|right| {
-                    self.new_relationship(left, &written.operator, right, None, &[])
-                }));
+                let Some(right) = self.find_end(tables, &written.other_side) else {
+                    continue;
+                };
+                if !self.have_equal_column_counts(written.range, &left, &right) {
+                    continue;
+                }
+                let relationship = self.new_relationship(left, &written.operator, right, None, &[]);
+                found.extend(relationship.map(|relationship| (written.range, relationship)));
             }
         }
         for block in blocks {
@@ -52,34 +60,83 @@ impl Mapping {
                 else {
                     continue;
                 };
+                let sides_range = left.range().cover(right.range());
                 let (Some(left), Some(right)) =
                     (self.find_end(tables, &left), self.find_end(tables, &right))
                 else {
                     continue;
                 };
+                if !self.have_equal_column_counts(sides_range, &left, &right) {
+                    continue;
+                }
                 // The last setting of a name counts, so the line's win over the block's.
                 let settings = [block_settings.clone(), line.settings()].concat();
-                found.extend(self.new_relationship(left, &operator, right, name, &settings));
+                let relationship = self.new_relationship(left, &operator, right, name, &settings);
+                found.extend(relationship.map(|relationship| (sides_range, relationship)));
             }
         }
         // Of a link written twice, the first one stays (D18).
-        let mut linked_before: HashSet<LinkedColumns> = HashSet::new();
-        found.retain(|relationship| linked_before.insert(linked_columns(relationship)));
-        found
+        let mut first_places: HashMap<LinkedColumns, TextSize> = HashMap::new();
+        let mut relationships = Vec::new();
+        for (range, relationship) in found {
+            let linked_columns = linked_columns(&relationship);
+            if let Some(first_place) = first_places.get(&linked_columns).copied() {
+                self.report(range, MappingProblemKind::LinkedBefore { first_place });
+            } else {
+                first_places.insert(linked_columns, range.start());
+                relationships.push(relationship);
+            }
+        }
+        relationships
     }
 
-    /// The table and columns an endpoint names; `None` when one of them is missing.
+    /// Whether the sides have as many columns as each other, or a report that they do not.
+    fn have_equal_column_counts(
+        &mut self,
+        range: TextRange,
+        left: &RelationshipEnd,
+        right: &RelationshipEnd,
+    ) -> bool {
+        let (left_count, right_count) = (left.column_ids.len(), right.column_ids.len());
+        if left_count != right_count {
+            self.report(
+                range,
+                MappingProblemKind::DifferentColumnCounts {
+                    left_count,
+                    right_count,
+                },
+            );
+        }
+        left_count == right_count
+    }
+
+    /// The table and columns an endpoint names; `None` and a report when one of them is missing.
     fn find_end(
-        &self,
+        &mut self,
         tables: &[MappedTable],
         endpoint: &EndpointSyntax,
     ) -> Option<RelationshipEnd> {
-        let mapped_table = tables.get(self.table_lookup.find(endpoint.table_name_parts())?)?;
-        let column_ids = endpoint
-            .column_names()
+        let table_name = endpoint.table_name_parts();
+        let columns = endpoint.column_names();
+        if range_of_names(&table_name).is_none() {
+            let name = dotted_text(&columns);
+            self.report(
+                endpoint.range(),
+                MappingProblemKind::SideWithoutTable { name },
+            );
+            return None;
+        }
+        let mapped_table = tables.get(self.find_table(&table_name)?)?;
+        if columns.is_empty() {
+            self.report(endpoint.range(), MappingProblemKind::SideWithoutColumns);
+            return None;
+        }
+        // Every missing column is reported, not only the first.
+        let found_columns: Vec<Option<Id>> = columns
             .iter()
-            .map(|column_name| mapped_table.column_ids.get(column_name).cloned())
-            .collect::<Option<Vec<Id>>>()?;
+            .map(|column| self.find_column(mapped_table, column))
+            .collect();
+        let column_ids = found_columns.into_iter().collect::<Option<Vec<Id>>>()?;
         Some(RelationshipEnd {
             table_id: mapped_table.table.id.clone(),
             column_ids,
@@ -87,7 +144,7 @@ impl Mapping {
     }
 
     /// Makes a relationship as the model stores it: the side with the foreign key is `from`, so
-    /// one to many has its sides swapped. `None` when the sides do not fit together.
+    /// one to many has its sides swapped. `None` when the operator has no sign.
     fn new_relationship(
         &mut self,
         left: RelationshipEnd,
@@ -96,9 +153,6 @@ impl Mapping {
         name: Option<String>,
         settings: &[SettingSyntax],
     ) -> Option<Relationship> {
-        if left.column_ids.is_empty() || left.column_ids.len() != right.column_ids.len() {
-            return None;
-        }
         let (kind, is_swapped) = match operator.sign()? {
             SyntaxKind::GreaterThan => (RelationshipKind::ManyToOne, false),
             SyntaxKind::LessThan => (RelationshipKind::ManyToOne, true),

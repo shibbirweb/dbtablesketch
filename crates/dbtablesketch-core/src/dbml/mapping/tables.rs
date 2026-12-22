@@ -3,13 +3,14 @@
 use std::collections::{HashMap, HashSet};
 
 use super::super::syntax_view::{
-    ColumnSyntax, IndexPartSyntax, IndexSyntax, NamedSyntax, SettingSyntax, SyntaxWithSettings,
-    TableSyntax, ValueSyntax,
+    ColumnSyntax, IndexPartSyntax, IndexSyntax, NamedSyntax, SettingSyntax, SyntaxView,
+    SyntaxWithSettings, TableSyntax, ValueSyntax, WrittenName, dotted_text, range_of_names,
 };
 use super::super::type_text::{ReadType, written_type};
 use super::relationships::ColumnRelationship;
 use super::{
-    MappedTable, Mapping, QualifiedName, comment_of, last_setting, setting_text, single_name,
+    DefinedKind, DefinedName, MappedTable, Mapping, MappingProblemKind, QualifiedName, comment_of,
+    last_setting, setting_text, single_name,
 };
 use crate::model::{
     Check, Column, ColumnDefault, ColumnType, Id, Index, IndexKind, IndexPart, SortOrder, Table,
@@ -18,7 +19,12 @@ use crate::model::{
 impl Mapping {
     /// Makes a table with what its header says; `None` when it has no name.
     pub(super) fn add_table(&mut self, syntax: TableSyntax) -> Option<MappedTable> {
-        let qualified_name = QualifiedName::from_parts(syntax.name()?.parts())?;
+        let name = syntax.name()?;
+        let qualified_name = QualifiedName::from_parts(name.parts())?;
+        self.define(DefinedKind::Table, None, &name.written_parts());
+        if let Some(alias) = syntax.alias() {
+            self.define(DefinedKind::Alias, None, &alias.written_parts());
+        }
         let settings = syntax.settings();
         let schema_id = self.schema_id(qualified_name.schema_name.as_deref());
         let table = Table {
@@ -44,6 +50,38 @@ impl Mapping {
         })
     }
 
+    /// Reports each alias that is the name of another table, once every table has its name.
+    pub(super) fn check_aliases(&mut self, tables: &[MappedTable]) {
+        for mapped_table in tables {
+            let Some(alias) = &mapped_table.table.alias else {
+                continue;
+            };
+            let defined_name = DefinedName {
+                defined: DefinedKind::Table,
+                owner_id: None,
+                name: QualifiedName {
+                    schema_name: None,
+                    name: alias.clone(),
+                },
+            };
+            if defined_name.name == mapped_table.qualified_name {
+                continue;
+            }
+            let table_place = self.first_places.get(&defined_name).copied();
+            if let (Some(table_place), Some(written_alias)) =
+                (table_place, mapped_table.syntax.alias())
+            {
+                self.report(
+                    written_alias.range(),
+                    MappingProblemKind::AliasIsTableName {
+                        alias: alias.clone(),
+                        table_place,
+                    },
+                );
+            }
+        }
+    }
+
     /// Adds the columns and checks, once every enum has its id.
     pub(super) fn fill_table(&mut self, mapped_table: &mut MappedTable) {
         let schema_name = mapped_table.qualified_name.schema_name.as_deref();
@@ -52,12 +90,20 @@ impl Mapping {
             let Some(column) = self.read_column(&column_syntax, &settings, schema_name) else {
                 continue;
             };
+            if let Some(name) = column_syntax.name() {
+                let table_id = &mapped_table.table.id;
+                self.define(DefinedKind::Column, Some(table_id), &name.written_parts());
+            }
             let relationships = settings
                 .iter()
                 .filter(|setting| setting.name() == "ref")
-                .filter_map(|setting| setting.value()?.relationship())
-                .map(|(operator, other_side)| ColumnRelationship {
+                .filter_map(|setting| {
+                    let value = setting.value()?;
+                    Some((value.range(), value.relationship()?))
+                })
+                .map(|(range, (operator, other_side))| ColumnRelationship {
                     column_id: column.id.clone(),
+                    range,
                     operator,
                     other_side,
                 });
@@ -151,7 +197,7 @@ impl Mapping {
     pub(super) fn add_indexes(&mut self, mapped_table: &mut MappedTable) {
         let mut primary_column_ids: HashSet<Id> = HashSet::new();
         for index in mapped_table.syntax.indexes() {
-            let Some(index) = self.read_index(&index, &mapped_table.column_ids) else {
+            let Some(index) = self.read_index(&index, mapped_table) else {
                 continue;
             };
             if index.kind == IndexKind::Primary {
@@ -170,14 +216,13 @@ impl Mapping {
     }
 
     /// Reads an index's line; `None` when none of its parts is left.
-    fn read_index(
-        &mut self,
-        syntax: &IndexSyntax,
-        column_ids: &HashMap<String, Id>,
-    ) -> Option<Index> {
+    fn read_index(&mut self, syntax: &IndexSyntax, mapped_table: &MappedTable) -> Option<Index> {
+        if syntax.parts().next().is_none() {
+            self.report(syntax.range(), MappingProblemKind::IndexWithoutParts);
+        }
         let parts: Vec<IndexPart> = syntax
             .parts()
-            .filter_map(|part| read_index_part(&part, column_ids))
+            .filter_map(|part| self.read_index_part(&part, mapped_table))
             .collect();
         if parts.is_empty() {
             return None;
@@ -204,31 +249,42 @@ impl Mapping {
             comment: setting_text(&settings, "note").unwrap_or_default(),
         })
     }
-}
 
-/// Reads a part of an index; `None` when it names a column the table does not have.
-fn read_index_part(
-    syntax: &IndexPartSyntax,
-    column_ids: &HashMap<String, Id>,
-) -> Option<IndexPart> {
-    let order = syntax
-        .settings()
-        .iter()
-        .rev()
-        .find_map(|setting| match setting.name().as_str() {
-            "asc" => Some(SortOrder::Asc),
-            "desc" => Some(SortOrder::Desc),
-            _ => None,
+    /// Reads a part of an index; `None` when it names a column the table does not have.
+    fn read_index_part(
+        &mut self,
+        syntax: &IndexPartSyntax,
+        mapped_table: &MappedTable,
+    ) -> Option<IndexPart> {
+        let order = syntax
+            .settings()
+            .iter()
+            .rev()
+            .find_map(|setting| match setting.name().as_str() {
+                "asc" => Some(SortOrder::Asc),
+                "desc" => Some(SortOrder::Desc),
+                _ => None,
+            })
+            .unwrap_or(SortOrder::Asc);
+        if let Some(expression) = syntax.expression() {
+            return (!expression.is_empty()).then_some(IndexPart::Expression { expression, order });
+        }
+        let parts = syntax.name()?.written_parts();
+        let column = WrittenName {
+            text: dotted_text(&parts),
+            range: range_of_names(&parts)?,
+        };
+        // A dotted name is no column's, also when one has a dot in its quoted name.
+        if parts.len() > 1 {
+            self.report_missing_column(mapped_table, &column);
+            return None;
+        }
+        Some(IndexPart::Column {
+            column_id: self.find_column(mapped_table, &column)?,
+            order,
+            length: None,
         })
-        .unwrap_or(SortOrder::Asc);
-    if let Some(expression) = syntax.expression() {
-        return (!expression.is_empty()).then_some(IndexPart::Expression { expression, order });
     }
-    Some(IndexPart::Column {
-        column_id: column_ids.get(&single_name(syntax.name())?)?.clone(),
-        order,
-        length: None,
-    })
 }
 
 /// The default a setting's value gives.
