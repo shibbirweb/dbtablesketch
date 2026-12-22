@@ -3,7 +3,7 @@
 use super::super::literals::expression_value;
 use super::super::mapping::similar_name;
 use super::super::syntax_kind::SyntaxKind;
-use super::super::syntax_tree::{SyntaxNode, SyntaxToken};
+use super::super::syntax_tree::{NodeView, TokenView};
 use super::super::syntax_view::{SettingSyntax, SyntaxView, ValueSyntax};
 use super::{Finding, messages};
 
@@ -154,13 +154,10 @@ pub(super) const ACTIONS: &[&str] = &[
     "no action",
 ];
 
-/// Checks every setting between the brackets of `settings`.
-pub(super) fn check_settings(settings: &SyntaxNode, findings: &mut Vec<Finding>) {
-    let owner = settings.parent().map(|parent| parent.kind());
-    let Some(rules) = SETTING_RULES
-        .iter()
-        .find(|rules| Some(rules.owner) == owner)
-    else {
+/// Checks every setting between the brackets of `settings`, which stand on a node of the kind
+/// `owner`.
+pub(super) fn check_settings(settings: NodeView, owner: SyntaxKind, findings: &mut Vec<Finding>) {
+    let Some(rules) = SETTING_RULES.iter().find(|rules| rules.owner == owner) else {
         return;
     };
     findings.extend(
@@ -185,7 +182,7 @@ fn check_setting(setting: &SettingSyntax, rules: &SettingRules) -> Option<Findin
         }
         return Some(Finding::error(
             setting.range(),
-            unknown_setting_message(&name, rules),
+            unknown_setting_message(name, rules),
         ));
     };
     if wanted == WantedValue::Later {
@@ -194,18 +191,14 @@ fn check_setting(setting: &SettingSyntax, rules: &SettingRules) -> Option<Findin
     if wanted == WantedValue::Nothing {
         return setting
             .has_colon()
-            .then(|| Finding::error(setting.range(), messages::setting_takes_no_value(&name)));
+            .then(|| Finding::error(setting.range(), messages::setting_takes_no_value(name)));
     }
     let Some(value) = setting.value() else {
         // With a colon the grammar has reported it.
-        return (!setting.has_colon()).then(|| {
-            Finding::error(
-                setting.range(),
-                messages::setting_needs_value(&name, wanted),
-            )
-        });
+        return (!setting.has_colon())
+            .then(|| Finding::error(setting.range(), messages::setting_needs_value(name, wanted)));
     };
-    check_value(&name, &value, wanted)
+    check_value(name, &value, wanted)
 }
 
 fn unknown_setting_message(name: &str, rules: &SettingRules) -> String {
@@ -225,10 +218,11 @@ fn unknown_setting_message(name: &str, rules: &SettingRules) -> String {
 
 /// Checks the value a setting has; `None` when it is what the setting wants.
 fn check_value(name: &str, value: &ValueSyntax, wanted: WantedValue) -> Option<Finding> {
-    let range = value.range();
-    let written = value.syntax().text().to_string();
-    let is_empty_expression =
-        value_tokens(value).any(|expression| is_empty_expression(&expression));
+    let written = || value.syntax().text();
+    let has_empty_expression = || {
+        let mut tokens = value.syntax().tokens();
+        tokens.any(|token| is_empty_expression(&token))
+    };
     let message = match wanted {
         WantedValue::Text if value.text().is_some() => return None,
         WantedValue::Name => match value.text() {
@@ -236,13 +230,16 @@ fn check_value(name: &str, value: &ValueSyntax, wanted: WantedValue) -> Option<F
             Some(_) => return None,
             None => messages::setting_needs_value(name, wanted),
         },
-        WantedValue::Expression if is_empty_expression => messages::empty_expression(),
+        WantedValue::Expression if has_empty_expression() => messages::empty_expression(),
         WantedValue::Expression if value.expression().is_some() => return None,
         WantedValue::Color if value.color().is_some() => return None,
         WantedValue::UnusedColor if value.color().is_some() => {
-            return Some(Finding::notice(range, messages::unused_note_color()));
+            return Some(Finding::notice(
+                value.range(),
+                messages::unused_note_color(),
+            ));
         }
-        WantedValue::Color | WantedValue::UnusedColor => messages::invalid_color(&written),
+        WantedValue::Color | WantedValue::UnusedColor => messages::invalid_color(&written()),
         WantedValue::Action => {
             let is_action = value.words().is_some_and(|words| {
                 ACTIONS
@@ -252,7 +249,7 @@ fn check_value(name: &str, value: &ValueSyntax, wanted: WantedValue) -> Option<F
             if is_action {
                 return None;
             }
-            messages::unknown_action(&written)
+            messages::unknown_action(&written())
         }
         WantedValue::IndexType => {
             let index_type = value.words().or_else(|| value.text());
@@ -266,7 +263,7 @@ fn check_value(name: &str, value: &ValueSyntax, wanted: WantedValue) -> Option<F
         WantedValue::Default => return check_default(name, value),
         _ => messages::setting_needs_value(name, wanted),
     };
-    Some(Finding::error(range, message))
+    Some(Finding::error(value.range(), message))
 }
 
 fn check_default(name: &str, value: &ValueSyntax) -> Option<Finding> {
@@ -299,11 +296,7 @@ fn has_operator(value: &ValueSyntax) -> bool {
         .any(|part| part.kind() == SyntaxKind::RelationshipOperator)
 }
 
-fn value_tokens(value: &ValueSyntax) -> impl Iterator<Item = SyntaxToken> {
-    super::tokens_in(value.syntax())
-}
-
 /// Whether a token is an expression without any SQL in it, which the file format refuses.
-pub(super) fn is_empty_expression(token: &SyntaxToken) -> bool {
+pub(super) fn is_empty_expression(token: &TokenView) -> bool {
     expression_value(token).is_some_and(|expression| expression.is_empty())
 }

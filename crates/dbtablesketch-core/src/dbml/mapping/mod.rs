@@ -17,23 +17,25 @@ use std::collections::HashMap;
 use rowan::{TextRange, TextSize};
 
 use super::parser::ParsedText;
+use super::syntax_tree::NodeView;
 use super::syntax_view::{
     EnumSyntax, NameSyntax, NamedSyntax, NoteSyntax, SettingSyntax, SyntaxView, SyntaxWithSettings,
     TableSyntax, WrittenName, blocks_at_the_top, dotted_text, range_of_names,
 };
+use super::type_text::TypeNames;
 use crate::model::{Dialect, Enum, EnumValue, Id, Schema, SchemaSection, Table};
 
 pub use problems::{DefinedKind, MappingProblem, MappingProblemKind, similar_name};
 use relationships::ColumnRelationship;
+pub(super) use relationships::linked_columns;
 use table_lookup::TableLookup;
 
 /// DBML's default schema, which is the diagram's own in every dialect (D15 of the dbml-parser
 /// plan).
-const DEFAULT_SCHEMA_NAME: &str = "public";
+pub(super) const DEFAULT_SCHEMA_NAME: &str = "public";
 
 /// What a text says, as the model holds it.
 #[derive(Clone, Debug, PartialEq)]
-#[allow(dead_code, reason = "code mode and DBML import will read it")]
 pub struct MappedText {
     /// What the first `Project` block says.
     pub project: Option<ProjectDetails>,
@@ -45,7 +47,6 @@ pub struct MappedText {
 
 /// What a `Project` block says about the whole diagram, as written.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[allow(dead_code, reason = "code mode and DBML import will read it")]
 pub struct ProjectDetails {
     /// The project's name.
     pub name: Option<String>,
@@ -56,12 +57,11 @@ pub struct ProjectDetails {
 }
 
 /// Maps a parsed text to the model, with types read as `dialect` has them.
-#[allow(dead_code, reason = "code mode and DBML import will call it")]
 pub fn map_to_schema(parsed: &ParsedText, dialect: Dialect) -> MappedText {
     let mut mapping = Mapping::new(dialect);
     let mut mapped_tables: Vec<MappedTable> = Vec::new();
-    for block in parsed.tree.children() {
-        if let Some(table) = TableSyntax::cast(block.clone()) {
+    for block in NodeView::new(&parsed.tree).children() {
+        if let Some(table) = TableSyntax::cast(block) {
             if let Some(mapped_table) = mapping.add_table(table) {
                 mapping.table_lookup.add(
                     &mapped_table.qualified_name,
@@ -107,14 +107,20 @@ pub fn map_to_schema(parsed: &ParsedText, dialect: Dialect) -> MappedText {
 }
 
 /// A table while it is mapped, with the block it comes from.
-struct MappedTable {
-    syntax: TableSyntax,
+struct MappedTable<'tree> {
+    syntax: TableSyntax<'tree>,
     qualified_name: QualifiedName,
     table: Table,
-    /// The id of each column by its name.
-    column_ids: HashMap<String, Id>,
+    /// Each column by its name.
+    columns_by_name: HashMap<String, NamedColumn>,
     /// The `ref` settings of its columns, in order.
-    column_relationships: Vec<ColumnRelationship>,
+    column_relationships: Vec<ColumnRelationship<'tree>>,
+}
+
+/// The column a name means, and where the name stands for the first time.
+struct NamedColumn {
+    id: Id,
+    first_place: TextSize,
 }
 
 /// The name of a table or an enum with its schema, `None` for the diagram's own.
@@ -154,7 +160,10 @@ fn last_name(name: Option<NameSyntax>) -> Option<String> {
 }
 
 /// The comment of a block. Its header comes first in the text, so a note in the body wins.
-fn comment_of(notes: impl Iterator<Item = NoteSyntax>, settings: &[SettingSyntax]) -> String {
+fn comment_of<'tree>(
+    notes: impl Iterator<Item = NoteSyntax<'tree>>,
+    settings: &[SettingSyntax],
+) -> String {
     notes
         .filter_map(|note| note.text())
         .last()
@@ -163,10 +172,10 @@ fn comment_of(notes: impl Iterator<Item = NoteSyntax>, settings: &[SettingSyntax
 }
 
 /// The last setting of this name.
-fn last_setting<'settings>(
-    settings: &'settings [SettingSyntax],
+fn last_setting<'settings, 'tree>(
+    settings: &'settings [SettingSyntax<'tree>],
     name: &str,
-) -> Option<&'settings SettingSyntax> {
+) -> Option<&'settings SettingSyntax<'tree>> {
     settings.iter().rfind(|setting| setting.name() == name)
 }
 
@@ -179,14 +188,14 @@ fn setting_text(settings: &[SettingSyntax], name: &str) -> Option<String> {
 #[derive(PartialEq, Eq, Hash)]
 struct DefinedName {
     defined: DefinedKind,
-    /// The table of a column, the enum of a value.
+    /// The enum of a value.
     owner_id: Option<Id>,
     name: QualifiedName,
 }
 
 /// What the mapping has made so far, and its lookups by name.
 struct Mapping {
-    dialect: Dialect,
+    type_names: TypeNames,
     /// How many ids it gave.
     id_count: usize,
     schemas: Vec<Schema>,
@@ -204,7 +213,7 @@ struct Mapping {
 impl Mapping {
     fn new(dialect: Dialect) -> Self {
         Self {
-            dialect,
+            type_names: TypeNames::new(dialect),
             id_count: 0,
             schemas: Vec::new(),
             schema_ids: HashMap::new(),
@@ -270,7 +279,8 @@ impl Mapping {
 
     /// The id of the table's column of this name, or a report that it has none.
     fn find_column(&mut self, mapped_table: &MappedTable, column: &WrittenName) -> Option<Id> {
-        let column_id = mapped_table.column_ids.get(&column.text).cloned();
+        let known_column = mapped_table.columns_by_name.get(&column.text);
+        let column_id = known_column.map(|known| known.id.clone());
         if column_id.is_none() && !column.text.is_empty() {
             self.report_missing_column(mapped_table, column);
         }
@@ -278,7 +288,7 @@ impl Mapping {
     }
 
     fn report_missing_column(&mut self, mapped_table: &MappedTable, column: &WrittenName) {
-        let column_names = mapped_table.column_ids.keys().map(String::as_str);
+        let column_names = mapped_table.columns_by_name.keys().map(String::as_str);
         self.report(
             column.range,
             MappingProblemKind::MissingColumn {
@@ -353,6 +363,10 @@ impl Mapping {
     /// The enum a column's type names: a dotted name says its schema; a bare one is looked up in
     /// the table's schema, in the diagram's own, then anywhere when only one has it.
     fn find_enum(&self, name_parts: &[String], table_schema_name: Option<&str>) -> Option<Id> {
+        // Most types are no enum, which one look tells.
+        if !self.only_enum_ids.contains_key(name_parts.last()?) {
+            return None;
+        }
         let written_name = QualifiedName::from_parts(name_parts.to_vec())?;
         if name_parts.len() > 1 {
             return self.enum_ids.get(&written_name).cloned();

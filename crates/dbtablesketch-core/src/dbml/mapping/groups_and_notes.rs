@@ -14,10 +14,10 @@ use crate::operations::DEFAULT_NOTE_COLOR;
 
 impl Mapping {
     /// Makes the groups and puts the tables in them.
-    pub(super) fn read_groups(
+    pub(super) fn read_groups<'tree>(
         &mut self,
         tables: &mut [MappedTable],
-        blocks: impl Iterator<Item = TableGroupSyntax>,
+        blocks: impl Iterator<Item = TableGroupSyntax<'tree>>,
     ) -> Vec<Group> {
         let mut groups = Vec::new();
         let mut group_names: HashMap<Id, String> = HashMap::new();
@@ -39,7 +39,7 @@ impl Mapping {
         earlier_group_names: &HashMap<Id, String>,
     ) -> Option<Group> {
         let written_name = syntax.name()?;
-        let name = last_name(Some(written_name.clone()))?;
+        let name = last_name(Some(written_name))?;
         // Only the last part is the group's name.
         if let Some(last_part) = written_name.written_parts().last() {
             self.define(DefinedKind::Group, None, std::slice::from_ref(last_part));
@@ -88,9 +88,9 @@ impl Mapping {
     }
 
     /// What the first `Project` block says; every other one is reported.
-    pub(super) fn read_first_project(
+    pub(super) fn read_first_project<'tree>(
         &mut self,
-        mut projects: impl Iterator<Item = ProjectSyntax>,
+        mut projects: impl Iterator<Item = ProjectSyntax<'tree>>,
     ) -> Option<ProjectDetails> {
         let first_project = projects.next()?;
         let first_place = first_project.range().start();

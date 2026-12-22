@@ -1,19 +1,20 @@
 use super::literals::{expression_value, name_value, number_value, string_value, unescaped_text};
 use super::parser::parse;
-use super::syntax_tree::SyntaxToken;
+use super::syntax_tree::{NodeView, TokenView};
 
-/// The token `text` is in a DBML text: the value of a setting.
-fn value_token(text: &str) -> SyntaxToken {
+/// What `read` gives for the token that `text` is in a DBML text, as the value of a setting.
+fn read_token<Read>(text: &str, read: impl Fn(&TokenView) -> Read) -> Read {
     let source = format!("Table t {{\n  id int [default: {text}]\n}}");
     let tree = parse(&source).tree;
-    tree.descendants_with_tokens()
-        .filter_map(|element| element.into_token())
-        .find(|token| token.text() == text)
-        .unwrap_or_else(|| panic!("{text:?} is no single token"))
+    let token = NodeView::new(&tree)
+        .all_tokens()
+        .find(|token| token.text == text)
+        .unwrap_or_else(|| panic!("{text:?} is no single token"));
+    read(&token)
 }
 
 fn string_of(text: &str) -> String {
-    string_value(&value_token(text)).expect("a string")
+    read_token(text, string_value).expect("a string")
 }
 
 /// Every escape with what it means, in a text that has a letter on both sides.
@@ -94,7 +95,7 @@ fn a_multi_line_string_loses_its_indentation_and_blank_ends() {
 
 #[test]
 fn an_expression_keeps_every_backslash_but_that_of_a_backtick() {
-    let expression = |text: &str| expression_value(&value_token(text));
+    let expression = |text: &str| read_token(text, expression_value);
     assert_eq!(expression("`now()`").as_deref(), Some("now()"));
     assert_eq!(expression(r"`now() \`x\``").as_deref(), Some("now() `x`"));
     assert_eq!(expression(r"`a ~ '\d\\'`").as_deref(), Some(r"a ~ '\d\\'"));
@@ -103,13 +104,13 @@ fn an_expression_keeps_every_backslash_but_that_of_a_backtick() {
 
 #[test]
 fn a_name_is_bare_or_quoted() {
-    assert_eq!(name_value(&value_token("users")).as_deref(), Some("users"));
+    assert_eq!(read_token("users", name_value).as_deref(), Some("users"));
     assert_eq!(
-        name_value(&value_token(r#""say \"hi\"""#)).as_deref(),
+        read_token(r#""say \"hi\"""#, name_value).as_deref(),
         Some("say \"hi\"")
     );
-    assert_eq!(name_value(&value_token("'users'")), None);
-    assert_eq!(string_value(&value_token("users")), None);
+    assert_eq!(read_token("'users'", name_value), None);
+    assert_eq!(read_token("users", string_value), None);
 }
 
 #[test]

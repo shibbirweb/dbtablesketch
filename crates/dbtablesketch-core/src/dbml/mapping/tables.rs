@@ -1,5 +1,6 @@
 //! Tables with their columns, checks and indexes.
 
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 
 use super::super::syntax_view::{
@@ -9,8 +10,8 @@ use super::super::syntax_view::{
 use super::super::type_text::{ReadType, written_type};
 use super::relationships::ColumnRelationship;
 use super::{
-    DefinedKind, DefinedName, MappedTable, Mapping, MappingProblemKind, QualifiedName, comment_of,
-    last_setting, setting_text, single_name,
+    DefinedKind, DefinedName, MappedTable, Mapping, MappingProblemKind, NamedColumn, QualifiedName,
+    comment_of, last_setting, setting_text, single_name,
 };
 use crate::model::{
     Check, Column, ColumnDefault, ColumnType, Id, Index, IndexKind, IndexPart, SortOrder, Table,
@@ -18,7 +19,10 @@ use crate::model::{
 
 impl Mapping {
     /// Makes a table with what its header says; `None` when it has no name.
-    pub(super) fn add_table(&mut self, syntax: TableSyntax) -> Option<MappedTable> {
+    pub(super) fn add_table<'tree>(
+        &mut self,
+        syntax: TableSyntax<'tree>,
+    ) -> Option<MappedTable<'tree>> {
         let name = syntax.name()?;
         let qualified_name = QualifiedName::from_parts(name.parts())?;
         self.define(DefinedKind::Table, None, &name.written_parts());
@@ -45,7 +49,7 @@ impl Mapping {
             syntax,
             qualified_name,
             table,
-            column_ids: HashMap::new(),
+            columns_by_name: HashMap::new(),
             column_relationships: Vec::new(),
         })
     }
@@ -85,15 +89,15 @@ impl Mapping {
     /// Adds the columns and checks, once every enum has its id.
     pub(super) fn fill_table(&mut self, mapped_table: &mut MappedTable) {
         let schema_name = mapped_table.qualified_name.schema_name.as_deref();
+        // Counted first: a column is large, and moving them all as the list grows takes time.
+        let column_count = mapped_table.syntax.columns().count();
+        mapped_table.table.columns.reserve_exact(column_count);
+        mapped_table.columns_by_name.reserve(column_count);
         for column_syntax in mapped_table.syntax.columns() {
             let settings = column_syntax.settings();
             let Some(column) = self.read_column(&column_syntax, &settings, schema_name) else {
                 continue;
             };
-            if let Some(name) = column_syntax.name() {
-                let table_id = &mapped_table.table.id;
-                self.define(DefinedKind::Column, Some(table_id), &name.written_parts());
-            }
             let relationships = settings
                 .iter()
                 .filter(|setting| setting.name() == "ref")
@@ -108,11 +112,26 @@ impl Mapping {
                     other_side,
                 });
             mapped_table.column_relationships.extend(relationships);
+            let range = column_syntax
+                .name()
+                .map_or_else(|| column_syntax.range(), |name| name.range());
             // Of two columns with one name, the first one is meant.
-            mapped_table
-                .column_ids
-                .entry(column.name.clone())
-                .or_insert_with(|| column.id.clone());
+            match mapped_table.columns_by_name.entry(column.name.clone()) {
+                Entry::Occupied(known) => self.report(
+                    range,
+                    MappingProblemKind::AlreadyDefined {
+                        defined: DefinedKind::Column,
+                        name: column.name.clone(),
+                        first_place: known.get().first_place,
+                    },
+                ),
+                Entry::Vacant(free) => {
+                    free.insert(NamedColumn {
+                        id: column.id.clone(),
+                        first_place: range.start(),
+                    });
+                }
+            }
             mapped_table.table.columns.push(column);
         }
         for check in mapped_table.syntax.checks() {
@@ -167,7 +186,7 @@ impl Mapping {
 
     /// The column's type: an enum of the text when it names one, else a type of the dialect.
     fn read_type(
-        &self,
+        &mut self,
         syntax: &ColumnSyntax,
         table_schema_name: Option<&str>,
     ) -> Option<ReadType> {
@@ -190,7 +209,7 @@ impl Mapping {
         {
             return Some(enum_type(enum_id, written.array_dims));
         }
-        Some(written.read_for(self.dialect))
+        Some(written.read_for(&mut self.type_names))
     }
 
     /// Adds the indexes, once the table has its columns.
@@ -260,7 +279,7 @@ impl Mapping {
             .settings()
             .iter()
             .rev()
-            .find_map(|setting| match setting.name().as_str() {
+            .find_map(|setting| match setting.name() {
                 "asc" => Some(SortOrder::Asc),
                 "desc" => Some(SortOrder::Desc),
                 _ => None,

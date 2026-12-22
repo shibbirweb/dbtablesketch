@@ -9,12 +9,12 @@ mod settings_check;
 
 use std::collections::HashSet;
 
-use rowan::{TextRange, TextSize, WalkEvent};
+use rowan::{TextRange, TextSize};
 
 use super::mapping::MappedText;
 use super::parser::ParsedText;
 use super::syntax_kind::SyntaxKind;
-use super::syntax_tree::{SyntaxNode, SyntaxToken};
+use super::syntax_tree::{NodeView, SyntaxNode};
 use super::syntax_view::{
     NameSyntax, NamedSyntax, ProjectSyntax, PropertySyntax, SyntaxView, blocks_at_the_top,
     visible_range,
@@ -70,7 +70,6 @@ impl Finding {
 
 /// What to tell about `source`, in the order of the text. `parsed` and `mapped` are what the
 /// parser and the mapping made of it, and `dialect` is the diagram's.
-#[allow(dead_code, reason = "code mode and DBML import will call it")]
 pub fn diagnose(
     source: &str,
     parsed: &ParsedText,
@@ -112,7 +111,6 @@ pub fn diagnose(
 
 /// The line and column of `from` in `source`, both counted from 1, the column in UTF-16 units. A
 /// `\r\n` is one line end.
-#[allow(dead_code, reason = "the error list of code mode will call it")]
 pub fn line_and_column(source: &str, from: u32) -> (u32, u32) {
     let mut line = 1;
     let mut column = 1;
@@ -186,57 +184,64 @@ fn with_utf16_places(source: &str, findings: Vec<Finding>) -> Vec<Diagnostic> {
 }
 
 /// Goes over the tree once for what a node shows by itself: settings, empty names and
-/// expressions, and what the diagram does not show yet.
+/// expressions, and what the diagram does not show yet. `check_database_type` has the project's
+/// `database_type`.
 fn check_tree(root: &SyntaxNode, findings: &mut Vec<Finding>) {
-    let mut events = root.preorder();
-    while let Some(event) = events.next() {
-        let WalkEvent::Enter(node) = event else {
-            continue;
-        };
-        match node.kind() {
+    let root = NodeView::new(root);
+    let mut nodes = vec![(root, SyntaxKind::Root, false)];
+    while let Some((node, parent_kind, is_in_project)) = nodes.pop() {
+        let kind = node.kind();
+        match kind {
             SyntaxKind::LaterBlock => {
                 findings.push(Finding::notice(
-                    first_line_range(&node),
+                    first_line_range(node),
                     messages::not_shown_yet(),
                 ));
                 // What is in it is not the app's to check yet.
-                events.skip_subtree();
+                continue;
             }
             SyntaxKind::PartialInjection => findings.push(Finding::notice(
-                visible_range(&node),
+                visible_range(node),
                 messages::not_shown_yet(),
             )),
-            SyntaxKind::Property if !is_database_type(&node) => findings.push(Finding::notice(
-                visible_range(&node),
-                messages::not_shown_yet(),
-            )),
-            SyntaxKind::Settings => settings_check::check_settings(&node, findings),
-            SyntaxKind::Name => check_name(node, findings),
+            SyntaxKind::Property => {
+                let is_database_type = is_in_project
+                    && PropertySyntax::cast(node).is_some_and(|node| is_database_type(&node));
+                if !is_database_type {
+                    findings.push(Finding::notice(
+                        visible_range(node),
+                        messages::not_shown_yet(),
+                    ));
+                }
+            }
+            SyntaxKind::Settings => settings_check::check_settings(node, parent_kind, findings),
+            SyntaxKind::Name => {
+                check_name(node, parent_kind == SyntaxKind::ColumnType, findings);
+            }
             SyntaxKind::IndexPart | SyntaxKind::Check => {
-                let empty_expression = tokens_in(&node).find(settings_check::is_empty_expression);
+                let empty_expression = node.tokens().find(settings_check::is_empty_expression);
                 findings.extend(empty_expression.map(|expression| {
-                    Finding::error(expression.text_range(), messages::empty_expression())
+                    Finding::error(expression.range, messages::empty_expression())
                 }));
             }
             _ => {}
         }
+        let is_in_project = is_in_project || kind == SyntaxKind::Project;
+        let first_child = nodes.len();
+        nodes.extend(node.children().map(|child| (child, kind, is_in_project)));
+        // The last one put here is the next one taken.
+        if let Some(children) = nodes.get_mut(first_child..) {
+            children.reverse();
+        }
     }
 }
 
-fn tokens_in(node: &SyntaxNode) -> impl Iterator<Item = SyntaxToken> {
-    node.children_with_tokens()
-        .filter_map(|element| element.into_token())
-}
-
 /// Reports each part of a name that is empty. A type of only spaces counts as empty too.
-fn check_name(node: SyntaxNode, findings: &mut Vec<Finding>) {
-    let is_type_name = node
-        .parent()
-        .is_some_and(|parent| parent.kind() == SyntaxKind::ColumnType);
+fn check_name(node: NodeView, is_type_name: bool, findings: &mut Vec<Finding>) {
     let Some(name) = NameSyntax::cast(node) else {
         return;
     };
-    for part in name.written_parts() {
+    for part in name.quoted_parts() {
         if part.text.is_empty() || (is_type_name && part.text.trim().is_empty()) {
             findings.push(Finding::error(part.range, messages::empty_name()));
         }
@@ -244,21 +249,19 @@ fn check_name(node: SyntaxNode, findings: &mut Vec<Finding>) {
 }
 
 /// The first line of a node's own text.
-fn first_line_range(node: &SyntaxNode) -> TextRange {
+fn first_line_range(node: NodeView) -> TextRange {
     let range = visible_range(node);
     let mut line_range = None;
     for token in node
-        .descendants_with_tokens()
-        .filter_map(|element| element.into_token())
-        .skip_while(|token| token.text_range().start() < range.start())
+        .all_tokens()
+        .skip_while(|token| token.range.start() < range.start())
     {
-        match token.kind() {
+        match token.kind {
             SyntaxKind::Newline => break,
             SyntaxKind::Whitespace | SyntaxKind::LineComment | SyntaxKind::BlockComment => {}
             _ => {
-                let token_range = token.text_range();
                 line_range = Some(
-                    line_range.map_or(token_range, |before: TextRange| before.cover(token_range)),
+                    line_range.map_or(token.range, |before: TextRange| before.cover(token.range)),
                 );
             }
         }
@@ -266,15 +269,10 @@ fn first_line_range(node: &SyntaxNode) -> TextRange {
     line_range.unwrap_or(range)
 }
 
-/// Whether a property is the `database_type` of a project.
-fn is_database_type(property: &SyntaxNode) -> bool {
-    let is_in_project = property
-        .ancestors()
-        .any(|ancestor| ancestor.kind() == SyntaxKind::Project);
-    is_in_project
-        && PropertySyntax::cast(property.clone())
-            .and_then(|property| property.name()?.single_part())
-            .is_some_and(|name| name.eq_ignore_ascii_case("database_type"))
+/// Whether a property of a project is its `database_type`.
+fn is_database_type(property: &PropertySyntax) -> bool {
+    let name = property.name().and_then(|name| name.single_part());
+    name.is_some_and(|name| name.eq_ignore_ascii_case("database_type"))
 }
 
 /// Other names a text can give a database than the one the app shows, in lower case and without
@@ -308,7 +306,7 @@ fn check_database_type(root: &SyntaxNode, dialect: Dialect, findings: &mut Vec<F
     // The last one counts, as in the mapping.
     let value = project
         .properties()
-        .filter(|property| is_database_type(property.syntax()))
+        .filter(is_database_type)
         .filter_map(|property| property.value())
         .last();
     if let Some(value) = value {

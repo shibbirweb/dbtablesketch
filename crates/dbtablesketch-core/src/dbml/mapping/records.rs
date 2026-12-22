@@ -13,10 +13,10 @@ use crate::model::{ColumnDefault, Id, RecordValue, Records};
 
 impl Mapping {
     /// Gives every table the rows of its blocks, in the order of the text.
-    pub(super) fn add_records(
+    pub(super) fn add_records<'tree>(
         &mut self,
         tables: &mut [MappedTable],
-        blocks_at_the_top: impl Iterator<Item = RecordsSyntax>,
+        blocks_at_the_top: impl Iterator<Item = RecordsSyntax<'tree>>,
     ) {
         let mut blocks_by_table: BTreeMap<usize, Vec<RecordsSyntax>> = BTreeMap::new();
         for (place, mapped_table) in tables.iter().enumerate() {

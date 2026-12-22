@@ -1,6 +1,7 @@
 //! Relationships, from `Ref` blocks and from the `ref` settings of columns.
 
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 
 use rowan::{TextRange, TextSize};
 
@@ -13,24 +14,24 @@ use super::{MappedTable, Mapping, MappingProblemKind, last_name, last_setting, s
 use crate::model::{Id, ReferentialAction, Relationship, RelationshipEnd, RelationshipKind};
 
 /// A `ref` setting of a column, whose other side is found once every table has its columns.
-pub(super) struct ColumnRelationship {
+pub(super) struct ColumnRelationship<'tree> {
     pub(super) column_id: Id,
     /// Where the setting's value stands.
     pub(super) range: TextRange,
-    pub(super) operator: RelationshipOperatorSyntax,
-    pub(super) other_side: EndpointSyntax,
+    pub(super) operator: RelationshipOperatorSyntax<'tree>,
+    pub(super) other_side: EndpointSyntax<'tree>,
 }
 
 /// The pairs of columns a relationship links, the same from whichever side it is written.
-type LinkedColumns = Vec<(Id, Id)>;
+pub(in crate::dbml) type LinkedColumns<'schema> = Vec<(&'schema str, &'schema str)>;
 
 impl Mapping {
     /// Makes the relationships: those written on columns first, then those of the blocks (D17 of
     /// the dbml-parser plan). One with a missing table or column is left out.
-    pub(super) fn read_relationships(
+    pub(super) fn read_relationships<'tree>(
         &mut self,
         tables: &[MappedTable],
-        blocks: impl Iterator<Item = RelationshipSyntax>,
+        blocks: impl Iterator<Item = RelationshipSyntax<'tree>>,
     ) -> Vec<Relationship> {
         let mut found: Vec<(TextRange, Relationship)> = Vec::new();
         for mapped_table in tables {
@@ -77,14 +78,25 @@ impl Mapping {
         }
         // Of a link written twice, the first one stays (D18).
         let mut first_places: HashMap<LinkedColumns, TextSize> = HashMap::new();
-        let mut relationships = Vec::new();
-        for (range, relationship) in found {
-            let linked_columns = linked_columns(&relationship);
-            if let Some(first_place) = first_places.get(&linked_columns).copied() {
-                self.report(range, MappingProblemKind::LinkedBefore { first_place });
-            } else {
-                first_places.insert(linked_columns, range.start());
-                relationships.push(relationship);
+        let earlier_places: Vec<Option<TextSize>> = found
+            .iter()
+            .map(
+                |(range, relationship)| match first_places.entry(linked_columns(relationship)) {
+                    Entry::Occupied(first_place) => Some(*first_place.get()),
+                    Entry::Vacant(free) => {
+                        free.insert(range.start());
+                        None
+                    }
+                },
+            )
+            .collect();
+        let mut relationships = Vec::with_capacity(found.len());
+        for ((range, relationship), earlier_place) in found.into_iter().zip(earlier_places) {
+            match earlier_place {
+                Some(first_place) => {
+                    self.report(range, MappingProblemKind::LinkedBefore { first_place });
+                }
+                None => relationships.push(relationship),
             }
         }
         relationships
@@ -116,8 +128,7 @@ impl Mapping {
         tables: &[MappedTable],
         endpoint: &EndpointSyntax,
     ) -> Option<RelationshipEnd> {
-        let table_name = endpoint.table_name_parts();
-        let columns = endpoint.column_names();
+        let (table_name, columns) = endpoint.table_and_columns();
         if range_of_names(&table_name).is_none() {
             let name = dotted_text(&columns);
             self.report(
@@ -196,17 +207,22 @@ fn referential_action(settings: &[SettingSyntax], name: &str) -> Option<Referent
     }
 }
 
-fn linked_columns(relationship: &Relationship) -> LinkedColumns {
-    let sorted_pairs = |first: &RelationshipEnd, second: &RelationshipEnd| {
+/// What `relationship` links, to tell it from others.
+pub(in crate::dbml) fn linked_columns(relationship: &Relationship) -> LinkedColumns<'_> {
+    fn sorted_pairs<'schema>(
+        first: &'schema RelationshipEnd,
+        second: &'schema RelationshipEnd,
+    ) -> LinkedColumns<'schema> {
+        let second_ids = second.column_ids.iter().map(String::as_str);
         let mut pairs: LinkedColumns = first
             .column_ids
             .iter()
-            .cloned()
-            .zip(second.column_ids.iter().cloned())
+            .map(String::as_str)
+            .zip(second_ids)
             .collect();
-        pairs.sort();
+        pairs.sort_unstable();
         pairs
-    };
+    }
     let forward = sorted_pairs(&relationship.from, &relationship.to);
     let backward = sorted_pairs(&relationship.to, &relationship.from);
     forward.min(backward)

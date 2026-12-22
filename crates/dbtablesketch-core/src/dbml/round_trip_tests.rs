@@ -320,7 +320,7 @@ fn check_round_trip(name: &str, schema: &SchemaSection, dialect: Dialect) {
     assert_eq!(write_dbml(&mapped.schema), second_text, "{name}");
 }
 
-fn schema_in_json(text: &str) -> SchemaSection {
+pub(super) fn schema_in_json(text: &str) -> SchemaSection {
     let mut document: Value = serde_json::from_str(text).expect("a JSON document");
     // A file, and a fixture with a project, have the schema beside other fields.
     let schema = document.get_mut("schema").map(Value::take);
@@ -417,15 +417,15 @@ const KEYWORDS: &[&str] = &[
 ];
 
 /// Makes schemas from random numbers with a fixed seed, so a failure repeats.
-struct SchemaMaker {
-    random_state: u64,
+pub(super) struct SchemaMaker {
+    pub(super) random_state: u64,
     /// Numbers the ids and the names, so that no two are the same.
-    made_count: usize,
+    pub(super) made_count: usize,
 }
 
 impl SchemaMaker {
     /// A number below `limit`, from a linear congruential generator.
-    fn below(&mut self, limit: usize) -> usize {
+    pub(super) fn below(&mut self, limit: usize) -> usize {
         self.random_state = self
             .random_state
             .wrapping_mul(6_364_136_223_846_793_005)
@@ -433,7 +433,7 @@ impl SchemaMaker {
         (self.random_state >> 33) as usize % limit
     }
 
-    fn flag(&mut self) -> bool {
+    pub(super) fn flag(&mut self) -> bool {
         self.below(2) == 0
     }
 
@@ -450,7 +450,7 @@ impl SchemaMaker {
         (0..self.below(limit)).map(|_| make(self)).collect()
     }
 
-    fn id(&mut self) -> Id {
+    pub(super) fn id(&mut self) -> Id {
         self.made_count += 1;
         format!("made-{}", self.made_count)
     }
@@ -459,7 +459,7 @@ impl SchemaMaker {
         self.list(7, |maker| maker.one_of(TEXT_PIECES)).concat()
     }
 
-    fn name(&mut self) -> String {
+    pub(super) fn name(&mut self) -> String {
         self.made_count += 1;
         let number = self.made_count;
         match self.below(3) {
@@ -694,7 +694,7 @@ impl SchemaMaker {
         enums
     }
 
-    fn schema(&mut self) -> SchemaSection {
+    pub(super) fn schema(&mut self) -> SchemaSection {
         let schemas = self.list(3, |maker| Schema {
             id: maker.id(),
             name: maker.name(),

@@ -77,7 +77,7 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - [x] Part 4 Links and the rest to the model
 - [x] Part 5 Errors in plain words
 - [x] Part 6 The writer, and text and model both ways
-- [ ] Part 7 Ids, speed and the pull request
+- [x] Part 7 Ids, speed and the pull request
 
 ## Decisions
 
@@ -116,34 +116,32 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - D33 (2026-12-23, part 6): in a `'''` text each quote that another quote or the end follows is escaped, so `'''` is written `\'\''` and no longer `\'''`. Reason: `''''` and a text that ends in a quote closed the string too early.
 - D34 (2026-12-23, part 6): only an odd number of backslashes before a backtick or the end of an expression gets a space. Reason: an even number escapes nothing, so the SQL can stay as it is.
 - D35 (2026-12-23, part 6): the diagram's own enum is written `public.state` as the type of a column when the table's schema has an enum of that name too. Reason: a bare name means the one of the table's schema, and `public` is the diagram's own (D15).
+- D36 (2026-12-23, part 7): a schema that no table or enum was in stays through a re-parse, one that lost its last leaves, and what was in a schema named `public` stays in it. Reason: the text never had the first, and cannot tell `public` from the diagram's own (D15); typing a letter may not remove either.
+- D37 (2026-12-23, part 7): a sticky note without a name gets the writer's name for good once it stands at another place. Reason: without it, two such notes would swap their ids at every parse.
+- D38 (2026-12-23, part 7): the typed view, the mapping and the errors read the tree through `NodeView`, which borrows it, not through `rowan`'s nodes. Reason: those take an allocation for every step, which was most of the time.
+- D39 (2026-12-23, part 7): `dbml/mod.rs` exports the reader's functions, so no dead code allowance is left. Reason: the speed example has to call them, and what is exported is not dead code.
 
 ## Handoff
 
-- Done: part 6. The writer in both cores writes checks, records, `?` sides, `desc`, `unsigned`, an enum's schema, and the comments of enums, groups and relationships. Names, strings and expressions have a file of their own, `dbml_text.rs` and `dbml-text.ts`. 25,000 random schemas came back from their text, and both cores gave the same text on 1,500; the test runs 1,500.
-- Left: part 7, with its Code section.
-- `round_trip_tests.rs` has what part 7 needs: `SchemaMaker` (seeded schemas), `as_dbml_can_say` (the whole list of what DBML cannot say, each with its reason), `with_ids_by_order`, `check_round_trip` and `first_difference`. `DBML_ROUND_TRIPS=25000 cargo test -p dbtablesketch-core --lib round_trip_tests::random` searches for about a minute.
-- To write `every-branch-schema.dbml` again, from `apps/web`: `WRITE_DBML_TEXT=1 bunx --bun vitest run src/lib/core/ts-core/dbml`. The lines in `valid_fixtures_have_no_error` move with it.
-- To write a new fixture's document: `WRITE_DBML_DOCUMENTS=1 cargo test -p dbtablesketch-core dbml::mapping_tests`. It writes all of them again, so read what `git diff` shows.
-- `parse`, `map_to_schema`, `MappedText`, `ProjectDetails`, `diagnose` and `line_and_column` keep a dead code allowance until something outside the tests uses them.
-- What the tree looks like (`parser_tests.rs` has an outline of every construct):
-  - A composite `Endpoint` is `Name`, `.`, `(`, one `Name` per column, `)`: the first `Name` is the table. A simple one is one `Name` whose last part is the column.
-  - `Value` holds its tokens (signs and number, words, one string) or a `Name` when dotted (`Status.active`), or a `RelationshipOperator` and an `Endpoint` for `ref`. A `dep` setting has the same shape with a two-sign arrow.
-  - In a `RecordRow` an empty value has no node: count the `Comma` tokens.
-  - Broken code still gives nodes with gaps: a `RelationshipLine` with one `Endpoint`, a `Setting` with a colon and no `Value`.
-- About the errors:
+- Done: part 7, the last. `keep_known_objects` (`dbml/matching/`) gives a schema read from a text the ids the diagram had, and what DBML cannot say (D32, D36, D37). `matching_tests.rs` proves CM-03.4, also on 500 unchanged and 1,000 changed random schemas. Pull request #880 is ready.
+- Left: nothing in this plan. The adviser ticks CM-03.1 to CM-03.4 and CM-05.1 to CM-05.3; CM-05.6 and CM-03.8 have only their core half.
+- The chain for the task that adds `dbml.edit`: `parse`, `map_to_schema`, `diagnose`, then `keep_known_objects(mapped.schema, &previous, &mut new_id)`, all from `dbtablesketch_core::dbml`.
+- **Size: the reader does not fit `core.wasm`'s budget.** With a temporary export of the whole chain it was 432,512 bytes gzip, without it 336,642: 95,870 more, and the budget is 360,000. `dbml.edit` needs a higher budget or a module of its own.
+- Speed, 2,000 tables and 1.44 MB, `cargo run --release -p dbtablesketch-core --example dbml_speed`:
+  - Median of 20 runs: tree 28 ms, mapping 37 ms, diagnostics 12 ms, matching 19 ms, all 101 ms. That is over the 60 ms of the part file, on a laptop in Low Power Mode with other work running (load 8). The parser's code, which this part left alone, took 1.65 times as long for each byte as in the first run of the day, so about 60 ms on a quiet laptop is an estimate, not a measurement.
+  - Before this part's changes all of it took 237 ms for a 1.80 MB text, the mapping 161 ms of that, on the faster laptop.
+  - In WebAssembly, in Bun on the same slow laptop: 243 ms median, 322 ms the first time, before the last small savings. CM-03.6 allows 300 ms from the request to the answer, so measure in CI early. What is left is mostly allocations: ids, names and `rowan`'s tree.
+- For `dbml.edit`:
+  - A block that a mistake hides for a moment is gone from the mapped schema, so its id is lost if that schema becomes the next `previous`. Keep the last schema of a text without syntax problems as `previous`.
+  - A one to one or many to many relationship written from its other side keeps its id with its ends swapped, so the sides of a line shaped by hand (`RelationshipRoute`) have to swap too.
+  - `previous` may hold what no text can: a reference to a missing column or enum, an empty alias, a second relationship on the same columns (D18). The first re-parse drops it.
+- About the reader:
   - `header-forms.dbml` is the one valid fixture with an error: its group names a table `note` that the text does not have. The test names it.
-  - Still dropped or guessed without a word: a bare word in a record's row is read as a text (only a default's is an error, D26); the first part of a name of three parts (`shop.sales.orders`); a schema in front of the name of a `Ref`, group, sticky note or project; the name of a `Ref` block whose first line is left out; values of records in a table without columns; a type's argument that is too large a number, which stays text.
-  - A misspelled setting with a value (`defualt: 1`) is a custom property, so only a notice (D24).
-  - `from` and `to` count a `\r\n` as two units, as the text has it. An editor that keeps line ends as one unit has to convert them, or give the parser its own text (the task that sends them, CM-05.4).
-  - `Diagnostic` has a severity that `DbmlDiagnostic` in the protocol does not (D3).
-- About the writer:
-  - It has no dialect, so an `unsigned` column of a PostgreSQL diagram (only a hand-made file has one; a switch of dialect clears it) reads back as a type named `bigint unsigned`. The tests read `every-field` and `every-branch` as MySQL.
-  - An unknown column id is still written as the id, in records too, which reads as an error; a relationship to a missing table is left out.
-  - Not in `as_dbml_can_say`, since no fixture or random schema has them: a custom type named like an enum of the diagram reads as that enum; a custom type with `(` or `[` in its name reads as a type with arguments; an index method in capitals reads in small letters; an empty expression, two objects of one name, sides with different numbers of columns, and a color without 3 or 6 digits.
-  - `WrittenType` has `array_dims_after_quotes`, so an array of an enum named `status (old)` is read as one.
-- For the edits of CM-04.2: a node on its own lines ends before the line end, and before the `\r` (with the spaces in front of it) of a Windows one. Its indentation stands before it, in the parent.
-- A line is what stands between `Newline` tokens, so a comment or a string over several lines does not end it. A byte order mark at the start of the text is skipped like a space.
-- `fixture_texts()` gives paths of the system it runs on: compare file names with `Path::ends_with`, since Windows separates them with a backslash.
-- Decisions: D1 to D35 (D33 to D35 are part 6's, D31 and D32 the adviser's for parts 6 and 7).
-- Files: `crates/dbtablesketch-core/src/dbml/` (`write_dbml.rs`, `dbml_text.rs`, `round_trip_tests.rs`, `tests.rs`, `every-branch-schema.*`), `apps/web/src/lib/core/ts-core/dbml/`, `packages/core-protocol/fixtures/export/`, `packages/core-protocol/conformance/checks/clipboard-checks.ts`.
-- Open questions: none.
+  - Dropped or guessed without a word: a bare word in a record's row is read as a text (only a default's is an error, D26); the first part of a name of three parts; a schema in front of the name of a `Ref`, group, sticky note or project; the name of a `Ref` block whose first line is left out; values of records in a table without columns; a type's argument that is too large a number, which stays text.
+  - `from` and `to` of a diagnostic count a `\r\n` as two units, as the text has it. An editor that keeps line ends as one unit has to convert them (CM-05.4). `Diagnostic` has a severity that `DbmlDiagnostic` in the protocol does not (D3).
+  - An `unsigned` column of a PostgreSQL diagram (only a hand-made file has one) reads back as a type named `bigint unsigned`, since the writer has no dialect.
+- For the edits of CM-04.2: a node on its own lines ends before the line end, and before the `\r` (with the spaces in front of it) of a Windows one. Its indentation stands before it, in the parent. They need `rowan`'s own nodes (`ParsedText::tree`), since a `NodeView` knows no parent.
+- Test helpers: `DBML_ROUND_TRIPS=25000 cargo test -p dbtablesketch-core --lib round_trip_tests::random` searches longer; `WRITE_DBML_DOCUMENTS=1 cargo test -p dbtablesketch-core dbml::mapping_tests` writes the fixtures' documents; `WRITE_DBML_TEXT=1 bunx --bun vitest run src/lib/core/ts-core/dbml` in `apps/web` writes `every-branch-schema.dbml`.
+- Decisions: D1 to D39 (D36 to D39 are part 7's).
+- Files: `crates/dbtablesketch-core/src/dbml/` (`matching/`, `matching_tests.rs`, `syntax_tree.rs`, `syntax_view.rs`, `mapping/`, `diagnostics/`), `crates/dbtablesketch-core/examples/dbml_speed.rs`.
+- Open questions: a table whose schema changes in its place (`users` to `core.users`) is a new table, as the part file asks, so it loses its place on the canvas. Keeping it seems better for people: in `pair_by_name` (`matching/objects.rs`) drop the check that both names have the same schema, and change `a_table_in_another_schema_is_another_table`.

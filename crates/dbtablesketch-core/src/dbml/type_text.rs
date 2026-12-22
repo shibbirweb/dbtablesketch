@@ -2,6 +2,8 @@
 //! (`decimal(12, 2)`, `text[]`) or from a quoted one, which holds a type as SQL writes it
 //! (`"numeric(10, 2)[]"`, `"bigint unsigned"`).
 
+use std::collections::HashMap;
+
 use super::literals::{number_value, unescaped_text};
 use super::syntax_view::{ColumnTypeSyntax, NamedSyntax};
 use crate::model::{ColumnType, Dialect, TypeParameter};
@@ -59,6 +61,44 @@ pub struct ReadType {
     pub unsigned: bool,
 }
 
+/// How a dialect reads the names of types. A text has few of them many times, so each is looked up
+/// once.
+pub struct TypeNames {
+    dialect: Dialect,
+    /// The name each written one means, and whether it said `unsigned`.
+    read_names: HashMap<String, (String, bool)>,
+}
+
+impl TypeNames {
+    /// The names as `dialect` reads them.
+    pub fn new(dialect: Dialect) -> Self {
+        Self {
+            dialect,
+            read_names: HashMap::new(),
+        }
+    }
+
+    /// A name the catalog knows in lower case, any other as it is written, and whether it said
+    /// `unsigned`.
+    fn read(&mut self, written_name: String) -> (String, bool) {
+        if let Some(read_name) = self.read_names.get(&written_name) {
+            return read_name.clone();
+        }
+        let (name, unsigned) = match name_before_unsigned(&written_name, self.dialect) {
+            Some(name) => (name, true),
+            None => (written_name.clone(), false),
+        };
+        let name = if find_catalog_type(self.dialect, &name).is_some() {
+            normalized_type_name(&name)
+        } else {
+            name
+        };
+        self.read_names
+            .insert(written_name, (name.clone(), unsigned));
+        (name, unsigned)
+    }
+}
+
 /// The type a node writes; `None` when its name is empty.
 pub fn written_type(syntax: &ColumnTypeSyntax) -> Option<WrittenType> {
     let name = syntax.name()?;
@@ -102,19 +142,16 @@ impl WrittenType {
         !self.arguments.is_empty()
     }
 
-    /// The type as the dialect reads it: a name the catalog knows in lower case, any other as it
-    /// is written.
-    pub fn read_for(self, dialect: Dialect) -> ReadType {
-        let written_name = self.name_parts.join(".");
-        let (written_name, unsigned) = match name_before_unsigned(&written_name, dialect) {
-            Some(name) => (name, true),
-            None => (written_name, false),
+    /// The type as the dialect of `type_names` reads it.
+    pub fn read_for(mut self, type_names: &mut TypeNames) -> ReadType {
+        let written_name = match self.name_parts.pop() {
+            Some(name) if self.name_parts.is_empty() => name,
+            last_part => {
+                self.name_parts.extend(last_part);
+                self.name_parts.join(".")
+            }
         };
-        let name = if find_catalog_type(dialect, &written_name).is_some() {
-            normalized_type_name(&written_name)
-        } else {
-            written_name
-        };
+        let (name, unsigned) = type_names.read(written_name);
         let has_values = name.eq_ignore_ascii_case("enum") || name.eq_ignore_ascii_case("set");
         let (params, values) = if has_values && !self.arguments.is_empty() {
             let values = self

@@ -83,7 +83,6 @@ pub enum ProblemKind {
 }
 
 /// Reads a whole DBML text. It always gives a tree, whatever the text holds.
-#[allow(dead_code, reason = "code mode and DBML import will call it")]
 pub fn parse(source: &str) -> ParsedText {
     let mut parser = Parser::new(source);
     parser.node(SyntaxKind::Root, |parser| {

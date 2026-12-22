@@ -1,11 +1,13 @@
 //! A typed view of the syntax tree: one small struct per kind of node, with what it holds by
 //! name. In broken code any part can be missing, so every accessor gives an `Option` or a list.
 
+use std::borrow::Cow;
+
 use rowan::TextRange;
 
 use super::literals::{expression_value, name_value, number_value, string_value};
 use super::syntax_kind::SyntaxKind;
-use super::syntax_tree::{SyntaxNode, SyntaxToken};
+use super::syntax_tree::{ElementView, NodeView, SyntaxNode, TokenView};
 
 /// A name's text without its quotes, and where it stands.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,12 +30,12 @@ pub fn range_of_names(parts: &[WrittenName]) -> Option<TextRange> {
 }
 
 /// A node of one kind.
-pub trait SyntaxView: Sized {
+pub trait SyntaxView<'tree>: Sized {
     /// The view of `node` when it is of this kind.
-    fn cast(node: SyntaxNode) -> Option<Self>;
+    fn cast(node: NodeView<'tree>) -> Option<Self>;
 
     /// The node itself.
-    fn syntax(&self) -> &SyntaxNode;
+    fn syntax(&self) -> NodeView<'tree>;
 
     /// Where the node stands, without the comments and spaces around it.
     fn range(&self) -> TextRange {
@@ -42,29 +44,29 @@ pub trait SyntaxView: Sized {
 }
 
 /// A node with a name of its own.
-pub trait NamedSyntax: SyntaxView {
+pub trait NamedSyntax<'tree>: SyntaxView<'tree> {
     /// The first name directly in the node.
-    fn name(&self) -> Option<NameSyntax> {
+    fn name(&self) -> Option<NameSyntax<'tree>> {
         child(self.syntax())
     }
 
     /// The keyword of a block and its name, when it has one.
     fn header_range(&self) -> TextRange {
         let keyword = visible_tokens(self.syntax()).next();
-        let keyword_range = keyword.map_or_else(|| self.range(), |token| token.text_range());
+        let keyword_range = keyword.map_or_else(|| self.range(), |token| token.range);
         self.name()
             .map_or(keyword_range, |name| keyword_range.cover(name.range()))
     }
 }
 
 /// A node that can have `[...]` with settings.
-pub trait SyntaxWithSettings: SyntaxView {
+pub trait SyntaxWithSettings<'tree>: SyntaxView<'tree> {
     /// The settings, in order.
-    fn settings(&self) -> Vec<SettingSyntax> {
+    fn settings(&self) -> Vec<SettingSyntax<'tree>> {
         self.syntax()
             .children()
             .filter(|node| node.kind() == SyntaxKind::Settings)
-            .flat_map(|settings| settings.children())
+            .flat_map(NodeView::children)
             .filter_map(SettingSyntax::cast)
             .collect()
     }
@@ -74,20 +76,20 @@ pub trait SyntaxWithSettings: SyntaxView {
 macro_rules! syntax_views {
     ($($(#[$documentation:meta])* $view:ident => $kind:ident $(: $($extra:ident),+)?;)+) => {$(
         $(#[$documentation])*
-        #[derive(Clone, Debug)]
-        pub struct $view(SyntaxNode);
+        #[derive(Clone, Copy, Debug)]
+        pub struct $view<'tree>(NodeView<'tree>);
 
-        impl SyntaxView for $view {
-            fn cast(node: SyntaxNode) -> Option<Self> {
+        impl<'tree> SyntaxView<'tree> for $view<'tree> {
+            fn cast(node: NodeView<'tree>) -> Option<Self> {
                 (node.kind() == SyntaxKind::$kind).then_some(Self(node))
             }
 
-            fn syntax(&self) -> &SyntaxNode {
-                &self.0
+            fn syntax(&self) -> NodeView<'tree> {
+                self.0
             }
         }
 
-        $($(impl $extra for $view {})+)?
+        $($(impl<'tree> $extra<'tree> for $view<'tree> {})+)?
     )+};
 }
 
@@ -140,46 +142,93 @@ syntax_views! {
     RecordRowSyntax => RecordRow;
     /// `Note: '...'` or `Note { '...' }` in a block.
     NoteSyntax => Note;
-    /// One setting between the commas of `[...]`.
-    SettingSyntax => Setting;
     /// A name, dotted or not.
     NameSyntax => Name;
     /// What a setting, property or note gives.
     ValueSyntax => Value;
 }
 
+/// One setting between the commas of `[...]`.
+#[derive(Clone, Debug)]
+pub struct SettingSyntax<'tree> {
+    node: NodeView<'tree>,
+    /// Read once, since each setting is looked for by its name.
+    name: Cow<'tree, str>,
+}
+
+impl<'tree> SyntaxView<'tree> for SettingSyntax<'tree> {
+    fn cast(node: NodeView<'tree>) -> Option<Self> {
+        (node.kind() == SyntaxKind::Setting).then(|| Self {
+            node,
+            name: setting_name(node),
+        })
+    }
+
+    fn syntax(&self) -> NodeView<'tree> {
+        self.node
+    }
+}
+
+/// The words of a setting's name in lower case, with one space between them.
+fn setting_name(setting: NodeView<'_>) -> Cow<'_, str> {
+    let mut words = setting
+        .children()
+        .filter(|node| node.kind() == SyntaxKind::SettingName)
+        .flat_map(visible_tokens)
+        .filter(|token| is_name(token.kind))
+        .peekable();
+    let Some(first_word) = words.next() else {
+        return Cow::Borrowed("");
+    };
+    // Most names are one word in small letters, which the text has already.
+    let is_lower_case = first_word
+        .text
+        .bytes()
+        .all(|byte| byte.is_ascii_lowercase());
+    if is_lower_case && words.peek().is_none() {
+        return Cow::Borrowed(first_word.text);
+    }
+    let lower_case_words: Vec<String> = std::iter::once(first_word)
+        .chain(words)
+        .filter_map(|token| name_value(&token))
+        .map(|word| word.to_lowercase())
+        .collect();
+    Cow::Owned(lower_case_words.join(" "))
+}
+
 /// The first child of `node` that is a `View`.
-fn child<View: SyntaxView>(node: &SyntaxNode) -> Option<View> {
+fn child<'tree, View: SyntaxView<'tree>>(node: NodeView<'tree>) -> Option<View> {
     node.children().find_map(View::cast)
 }
 
 /// The lines of a block's body that are `View`s.
-fn body_lines<View: SyntaxView>(node: &SyntaxNode) -> impl Iterator<Item = View> {
+fn body_lines<'tree, View: SyntaxView<'tree>>(
+    node: NodeView<'tree>,
+) -> impl Iterator<Item = View> + use<'tree, View> {
     node.children()
         .filter(|child| child.kind() == SyntaxKind::Body)
-        .flat_map(|body| body.children())
+        .flat_map(NodeView::children)
         .filter_map(View::cast)
 }
 
 /// The tokens directly in `node`, without spaces, line ends and comments.
-fn visible_tokens(node: &SyntaxNode) -> impl Iterator<Item = SyntaxToken> {
-    node.children_with_tokens()
-        .filter_map(|element| element.into_token())
-        .filter(|token| !is_hidden(token.kind()))
+fn visible_tokens(node: NodeView<'_>) -> impl Iterator<Item = TokenView<'_>> {
+    node.tokens().filter(|token| !is_hidden(token.kind))
 }
 
 /// Where `node` stands without the spaces, line ends and comments at its start and end; the whole
 /// node when it holds nothing else.
-pub fn visible_range(node: &SyntaxNode) -> TextRange {
-    let is_visible = |token: &SyntaxToken| !is_hidden(token.kind());
-    let first = std::iter::successors(node.first_token(), SyntaxToken::next_token).find(is_visible);
-    let last = std::iter::successors(node.last_token(), SyntaxToken::prev_token).find(is_visible);
-    match (first, last) {
-        (Some(first), Some(last)) if first.text_range().start() <= last.text_range().start() => {
-            first.text_range().cover(last.text_range())
-        }
-        _ => node.text_range(),
-    }
+pub fn visible_range(node: NodeView) -> TextRange {
+    let mut visible_ranges = node
+        .all_tokens()
+        .filter(|token| !is_hidden(token.kind))
+        .map(|token| token.range);
+    let Some(first) = visible_ranges.next() else {
+        return node.text_range();
+    };
+    visible_ranges
+        .last()
+        .map_or(first, |last| first.cover(last))
 }
 
 fn is_hidden(kind: SyntaxKind) -> bool {
@@ -192,64 +241,71 @@ fn is_hidden(kind: SyntaxKind) -> bool {
     )
 }
 
+/// Whether a token of this kind is a name or a part of one.
+fn is_name(kind: SyntaxKind) -> bool {
+    matches!(kind, SyntaxKind::Identifier | SyntaxKind::QuotedIdentifier)
+}
+
 /// The blocks at the top of a text that are `View`s.
-pub fn blocks_at_the_top<View: SyntaxView>(root: &SyntaxNode) -> impl Iterator<Item = View> {
-    root.children().filter_map(View::cast)
+pub fn blocks_at_the_top<'tree, View: SyntaxView<'tree>>(
+    root: &'tree SyntaxNode,
+) -> impl Iterator<Item = View> + use<'tree, View> {
+    NodeView::new(root).children().filter_map(View::cast)
 }
 
 /// The text of a note, after its colon or in its braces.
-fn note_text(note: &SyntaxNode) -> Option<String> {
+fn note_text(note: NodeView) -> Option<String> {
     child::<ValueSyntax>(note)
         .or_else(|| body_lines(note).next())?
         .text()
 }
 
-fn expression_in(node: &SyntaxNode) -> Option<String> {
+fn expression_in(node: NodeView) -> Option<String> {
     visible_tokens(node).find_map(|token| expression_value(&token))
 }
 
-impl TableSyntax {
+impl<'tree> TableSyntax<'tree> {
     /// The short name after `as`.
-    pub fn alias(&self) -> Option<NameSyntax> {
+    pub fn alias(&self) -> Option<NameSyntax<'tree>> {
         child::<AliasSyntax>(self.syntax())?.name()
     }
 
     /// The columns, in order.
-    pub fn columns(&self) -> impl Iterator<Item = ColumnSyntax> {
+    pub fn columns(&self) -> impl Iterator<Item = ColumnSyntax<'tree>> + use<'tree> {
         body_lines(self.syntax())
     }
 
     /// The notes in the body, in order.
-    pub fn notes(&self) -> impl Iterator<Item = NoteSyntax> {
+    pub fn notes(&self) -> impl Iterator<Item = NoteSyntax<'tree>> + use<'tree> {
         body_lines(self.syntax())
     }
 
     /// The lines of every `indexes` block, in order.
-    pub fn indexes(&self) -> impl Iterator<Item = IndexSyntax> {
+    pub fn indexes(&self) -> impl Iterator<Item = IndexSyntax<'tree>> + use<'tree> {
         body_lines::<IndexesBlockSyntax>(self.syntax())
             .flat_map(|block| body_lines(block.syntax()).collect::<Vec<_>>())
     }
 
     /// The lines of every `checks` block, in order.
-    pub fn checks(&self) -> impl Iterator<Item = CheckSyntax> {
+    pub fn checks(&self) -> impl Iterator<Item = CheckSyntax<'tree>> + use<'tree> {
         body_lines::<ChecksBlockSyntax>(self.syntax())
             .flat_map(|block| body_lines(block.syntax()).collect::<Vec<_>>())
     }
 
     /// The records in the body, in order.
-    pub fn records(&self) -> impl Iterator<Item = RecordsSyntax> {
+    pub fn records(&self) -> impl Iterator<Item = RecordsSyntax<'tree>> + use<'tree> {
         body_lines(self.syntax())
     }
 }
 
-impl ColumnSyntax {
+impl<'tree> ColumnSyntax<'tree> {
     /// The column's type.
-    pub fn column_type(&self) -> Option<ColumnTypeSyntax> {
+    pub fn column_type(&self) -> Option<ColumnTypeSyntax<'tree>> {
         child(self.syntax())
     }
 }
 
-impl ColumnTypeSyntax {
+impl<'tree> ColumnTypeSyntax<'tree> {
     /// What follows the type's name, as written but without comments: `(12, 2)[]`.
     pub fn text_after_name(&self) -> String {
         self.syntax()
@@ -260,160 +316,144 @@ impl ColumnTypeSyntax {
                     SyntaxKind::TypeArguments | SyntaxKind::ArraySuffix
                 )
             })
-            .flat_map(|node| node.descendants_with_tokens())
-            .filter_map(|element| element.into_token())
-            .map(|token| match token.kind() {
-                SyntaxKind::LineComment | SyntaxKind::BlockComment => " ".to_owned(),
-                _ => token.text().to_owned(),
+            .flat_map(NodeView::all_tokens)
+            .map(|token| match token.kind {
+                SyntaxKind::LineComment | SyntaxKind::BlockComment => " ",
+                _ => token.text,
             })
             .collect()
     }
 }
 
-impl IndexSyntax {
+impl<'tree> IndexSyntax<'tree> {
     /// The columns and expressions, in order.
-    pub fn parts(&self) -> impl Iterator<Item = IndexPartSyntax> {
+    pub fn parts(&self) -> impl Iterator<Item = IndexPartSyntax<'tree>> + use<'tree> {
         self.syntax().children().filter_map(IndexPartSyntax::cast)
     }
 }
 
-impl IndexPartSyntax {
+impl<'tree> IndexPartSyntax<'tree> {
     /// The SQL between backticks, when the part is an expression.
     pub fn expression(&self) -> Option<String> {
         expression_in(self.syntax())
     }
 }
 
-impl CheckSyntax {
+impl<'tree> CheckSyntax<'tree> {
     /// The SQL between backticks.
     pub fn expression(&self) -> Option<String> {
         expression_in(self.syntax())
     }
 }
 
-impl EnumSyntax {
+impl<'tree> EnumSyntax<'tree> {
     /// The values, in order.
-    pub fn values(&self) -> impl Iterator<Item = EnumValueSyntax> {
+    pub fn values(&self) -> impl Iterator<Item = EnumValueSyntax<'tree>> + use<'tree> {
         body_lines(self.syntax())
     }
 }
 
-impl NoteSyntax {
+impl<'tree> NoteSyntax<'tree> {
     /// The note's text, after its colon or in its braces.
     pub fn text(&self) -> Option<String> {
         note_text(self.syntax())
     }
 }
 
-impl StickyNoteSyntax {
+impl<'tree> StickyNoteSyntax<'tree> {
     /// The note's text, after its colon or in its braces.
     pub fn text(&self) -> Option<String> {
         note_text(self.syntax())
     }
 }
 
-impl ProjectSyntax {
+impl<'tree> ProjectSyntax<'tree> {
     /// The notes in the body, in order.
-    pub fn notes(&self) -> impl Iterator<Item = NoteSyntax> {
+    pub fn notes(&self) -> impl Iterator<Item = NoteSyntax<'tree>> + use<'tree> {
         body_lines(self.syntax())
     }
 
     /// The other lines, in order.
-    pub fn properties(&self) -> impl Iterator<Item = PropertySyntax> {
+    pub fn properties(&self) -> impl Iterator<Item = PropertySyntax<'tree>> + use<'tree> {
         body_lines(self.syntax())
     }
 }
 
-impl PropertySyntax {
+impl<'tree> PropertySyntax<'tree> {
     /// What stands after the colon.
-    pub fn value(&self) -> Option<ValueSyntax> {
+    pub fn value(&self) -> Option<ValueSyntax<'tree>> {
         child(self.syntax())
     }
 }
 
-impl TableGroupSyntax {
+impl<'tree> TableGroupSyntax<'tree> {
     /// The notes in the body, in order.
-    pub fn notes(&self) -> impl Iterator<Item = NoteSyntax> {
+    pub fn notes(&self) -> impl Iterator<Item = NoteSyntax<'tree>> + use<'tree> {
         body_lines(self.syntax())
     }
 
     /// The tables, in order.
-    pub fn members(&self) -> impl Iterator<Item = GroupMemberSyntax> {
+    pub fn members(&self) -> impl Iterator<Item = GroupMemberSyntax<'tree>> + use<'tree> {
         body_lines(self.syntax())
     }
 }
 
-impl RelationshipSyntax {
+impl<'tree> RelationshipSyntax<'tree> {
     /// The line after the colon, or those in the braces.
-    pub fn lines(&self) -> impl Iterator<Item = RelationshipLineSyntax> {
+    pub fn lines(&self) -> impl Iterator<Item = RelationshipLineSyntax<'tree>> + use<'tree> {
         child(self.syntax())
             .into_iter()
             .chain(body_lines(self.syntax()))
     }
 }
 
-impl RelationshipLineSyntax {
-    fn endpoints(&self) -> impl Iterator<Item = EndpointSyntax> {
+impl<'tree> RelationshipLineSyntax<'tree> {
+    fn endpoints(&self) -> impl Iterator<Item = EndpointSyntax<'tree>> + use<'tree> {
         self.syntax().children().filter_map(EndpointSyntax::cast)
     }
 
     /// The side before the operator.
-    pub fn left_side(&self) -> Option<EndpointSyntax> {
+    pub fn left_side(&self) -> Option<EndpointSyntax<'tree>> {
         self.endpoints().next()
     }
 
     /// The signs between the sides.
-    pub fn operator(&self) -> Option<RelationshipOperatorSyntax> {
+    pub fn operator(&self) -> Option<RelationshipOperatorSyntax<'tree>> {
         child(self.syntax())
     }
 
     /// The side after the operator.
-    pub fn right_side(&self) -> Option<EndpointSyntax> {
+    pub fn right_side(&self) -> Option<EndpointSyntax<'tree>> {
         self.endpoints().nth(1)
     }
 }
 
-impl EndpointSyntax {
+impl<'tree> EndpointSyntax<'tree> {
     /// Whether the columns stand in parentheses after the table's name.
     fn has_column_list(&self) -> bool {
-        visible_tokens(self.syntax()).any(|token| token.kind() == SyntaxKind::LeftParenthesis)
+        visible_tokens(self.syntax()).any(|token| token.kind == SyntaxKind::LeftParenthesis)
     }
 
-    /// The parts of the first name: the table's, and the column's when there is no list.
-    fn first_name_parts(&self) -> Vec<WrittenName> {
-        child::<NameSyntax>(self.syntax())
-            .map(|name| name.written_parts())
-            .unwrap_or_default()
-    }
-
-    /// The parts of the table's name; none when only a column is named.
-    pub fn table_name_parts(&self) -> Vec<WrittenName> {
-        let mut parts = self.first_name_parts();
-        if !self.has_column_list() {
-            parts.pop();
-        }
-        parts
-    }
-
-    /// The columns, in order.
-    pub fn column_names(&self) -> Vec<WrittenName> {
-        if self.has_column_list() {
-            // The first name is the table's.
-            let names = self.syntax().children().filter_map(NameSyntax::cast);
-            return names
-                .skip(1)
-                .flat_map(|name| name.written_parts())
-                .collect();
-        }
-        self.first_name_parts().pop().into_iter().collect()
+    /// The parts of the table's name, none when only a column is named, and the columns in order.
+    pub fn table_and_columns(&self) -> (Vec<WrittenName>, Vec<WrittenName>) {
+        let mut names = self.syntax().children().filter_map(NameSyntax::cast);
+        let mut table_name = names
+            .next()
+            .map_or_else(Vec::new, |name| name.written_parts());
+        let columns = if self.has_column_list() {
+            names.flat_map(|name| name.written_parts()).collect()
+        } else {
+            table_name.pop().into_iter().collect()
+        };
+        (table_name, columns)
     }
 }
 
-impl RelationshipOperatorSyntax {
+impl<'tree> RelationshipOperatorSyntax<'tree> {
     /// The sign without its question marks.
     pub fn sign(&self) -> Option<SyntaxKind> {
         visible_tokens(self.syntax())
-            .map(|token| token.kind())
+            .map(|token| token.kind)
             .find(|kind| *kind != SyntaxKind::QuestionMark)
     }
 
@@ -421,18 +461,18 @@ impl RelationshipOperatorSyntax {
     pub fn is_left_optional(&self) -> bool {
         visible_tokens(self.syntax())
             .next()
-            .is_some_and(|token| token.kind() == SyntaxKind::QuestionMark)
+            .is_some_and(|token| token.kind == SyntaxKind::QuestionMark)
     }
 
     /// Whether a `?` stands after the sign.
     pub fn is_right_optional(&self) -> bool {
         visible_tokens(self.syntax())
             .last()
-            .is_some_and(|token| token.kind() == SyntaxKind::QuestionMark)
+            .is_some_and(|token| token.kind == SyntaxKind::QuestionMark)
     }
 }
 
-impl RecordsSyntax {
+impl<'tree> RecordsSyntax<'tree> {
     /// The columns of the header; `None` when it has no list of them.
     pub fn column_names(&self) -> Option<Vec<WrittenName>> {
         let columns: RecordColumnsSyntax = child(self.syntax())?;
@@ -441,21 +481,25 @@ impl RecordsSyntax {
     }
 
     /// The rows, in order.
-    pub fn rows(&self) -> impl Iterator<Item = RecordRowSyntax> {
+    pub fn rows(&self) -> impl Iterator<Item = RecordRowSyntax<'tree>> + use<'tree> {
         body_lines(self.syntax())
     }
 }
 
-impl RecordRowSyntax {
+impl<'tree> RecordRowSyntax<'tree> {
     /// The values between the commas, `None` where there is nothing.
-    pub fn values(&self) -> Vec<Option<ValueSyntax>> {
+    pub fn values(&self) -> Vec<Option<ValueSyntax<'tree>>> {
         let mut values = Vec::new();
         let mut current_value = None;
-        for element in self.syntax().children_with_tokens() {
-            if element.kind() == SyntaxKind::Comma {
-                values.push(current_value.take());
-            } else if let Some(value) = element.into_node().and_then(ValueSyntax::cast) {
-                current_value = Some(value);
+        for element in self.syntax().elements() {
+            match element {
+                ElementView::Token(token) if token.kind == SyntaxKind::Comma => {
+                    values.push(current_value.take());
+                }
+                ElementView::Node(node) => {
+                    current_value = ValueSyntax::cast(node).or(current_value);
+                }
+                ElementView::Token(_) => {}
             }
         }
         values.push(current_value);
@@ -463,38 +507,31 @@ impl RecordRowSyntax {
     }
 }
 
-impl SettingSyntax {
+impl<'tree> SettingSyntax<'tree> {
     /// The setting's words in lower case, with one space between them (`not null`).
-    pub fn name(&self) -> String {
-        self.syntax()
-            .children()
-            .filter(|node| node.kind() == SyntaxKind::SettingName)
-            .flat_map(|name| visible_tokens(&name).collect::<Vec<_>>())
-            .filter_map(|token| name_value(&token))
-            .map(|word| word.to_lowercase())
-            .collect::<Vec<_>>()
-            .join(" ")
+    pub fn name(&self) -> &str {
+        &self.name
     }
 
     /// Whether a colon follows the name, also one without a value.
     pub fn has_colon(&self) -> bool {
-        visible_tokens(self.syntax()).any(|token| token.kind() == SyntaxKind::Colon)
+        visible_tokens(self.syntax()).any(|token| token.kind == SyntaxKind::Colon)
     }
 
     /// What stands after the colon.
-    pub fn value(&self) -> Option<ValueSyntax> {
+    pub fn value(&self) -> Option<ValueSyntax<'tree>> {
         child(self.syntax())
     }
 }
 
-impl NameSyntax {
+impl<'tree> NameSyntax<'tree> {
     /// The parts between the dots, with their places.
     pub fn written_parts(&self) -> Vec<WrittenName> {
         visible_tokens(self.syntax())
             .filter_map(|token| {
                 Some(WrittenName {
                     text: name_value(&token)?,
-                    range: token.text_range(),
+                    range: token.range,
                 })
             })
             .collect()
@@ -502,17 +539,30 @@ impl NameSyntax {
 
     /// The parts between the dots, without their quotes.
     pub fn parts(&self) -> Vec<String> {
-        self.written_parts()
-            .into_iter()
-            .map(|part| part.text)
-            .collect()
+        let tokens = visible_tokens(self.syntax());
+        tokens.filter_map(|token| name_value(&token)).collect()
     }
 
     /// The name when it has only one part.
     pub fn single_part(&self) -> Option<String> {
-        let mut parts = self.parts();
-        let name = parts.pop()?;
-        parts.is_empty().then_some(name)
+        let mut parts = visible_tokens(self.syntax()).filter(|token| is_name(token.kind));
+        let only_part = parts.next()?;
+        if parts.next().is_some() {
+            return None;
+        }
+        name_value(&only_part)
+    }
+
+    /// The parts in double quotes, the only ones that can be empty.
+    pub fn quoted_parts(&self) -> impl Iterator<Item = WrittenName> + use<'tree> {
+        visible_tokens(self.syntax())
+            .filter(|token| token.kind == SyntaxKind::QuotedIdentifier)
+            .filter_map(|token| {
+                Some(WrittenName {
+                    text: name_value(&token)?,
+                    range: token.range,
+                })
+            })
     }
 
     /// Whether the name is one part in double quotes.
@@ -520,13 +570,13 @@ impl NameSyntax {
         let mut tokens = visible_tokens(self.syntax());
         tokens
             .next()
-            .is_some_and(|token| token.kind() == SyntaxKind::QuotedIdentifier)
+            .is_some_and(|token| token.kind == SyntaxKind::QuotedIdentifier)
             && tokens.next().is_none()
     }
 }
 
-impl ValueSyntax {
-    fn first_token(&self) -> Option<SyntaxToken> {
+impl<'tree> ValueSyntax<'tree> {
+    fn first_token(&self) -> Option<TokenView<'tree>> {
         visible_tokens(self.syntax()).next()
     }
 
@@ -543,29 +593,31 @@ impl ValueSyntax {
     /// The number with its signs.
     pub fn number(&self) -> Option<f64> {
         let text: String = visible_tokens(self.syntax())
-            .map(|token| token.text().to_owned())
+            .map(|token| token.text)
             .collect();
         number_value(&text)
     }
 
     /// Whether the value is written as a number, also one that is too large.
     pub fn is_written_as_number(&self) -> bool {
-        visible_tokens(self.syntax()).any(|token| token.kind() == SyntaxKind::Number)
+        visible_tokens(self.syntax()).any(|token| token.kind == SyntaxKind::Number)
     }
 
     /// The dotted name (`Status.active`).
-    pub fn dotted_name(&self) -> Option<NameSyntax> {
+    pub fn dotted_name(&self) -> Option<NameSyntax<'tree>> {
         child(self.syntax())
     }
 
     /// The operator and the other side, when the value is that of a `ref` setting.
-    pub fn relationship(&self) -> Option<(RelationshipOperatorSyntax, EndpointSyntax)> {
+    pub fn relationship(
+        &self,
+    ) -> Option<(RelationshipOperatorSyntax<'tree>, EndpointSyntax<'tree>)> {
         Some((child(self.syntax())?, child(self.syntax())?))
     }
 
     /// The bare words, with one space between them (`set null`).
     pub fn words(&self) -> Option<String> {
-        if self.first_token()?.kind() != SyntaxKind::Identifier {
+        if self.first_token()?.kind != SyntaxKind::Identifier {
             return None;
         }
         let words: Vec<String> = visible_tokens(self.syntax())
@@ -577,7 +629,7 @@ impl ValueSyntax {
     /// The color, when it has the 3 or 6 digits the file format allows.
     pub fn color(&self) -> Option<String> {
         let token = self.first_token()?;
-        let is_color = token.kind() == SyntaxKind::HexColor && matches!(token.text().len(), 4 | 7);
-        is_color.then(|| token.text().to_owned())
+        let is_color = token.kind == SyntaxKind::HexColor && matches!(token.text.len(), 4 | 7);
+        is_color.then(|| token.text.to_owned())
     }
 }

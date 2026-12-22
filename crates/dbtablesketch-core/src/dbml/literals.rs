@@ -5,13 +5,13 @@
 //! of `https://github.com/holistics/dbml` at `15bd5700`, read on 2026-12-23).
 
 use super::syntax_kind::SyntaxKind;
-use super::syntax_tree::SyntaxToken;
+use super::syntax_tree::TokenView;
 
 /// The text of a string in any of its three forms, or of a quoted name; `None` for any other
 /// token.
-pub fn string_value(token: &SyntaxToken) -> Option<String> {
-    let text = token.text();
-    match token.kind() {
+pub fn string_value(token: &TokenView) -> Option<String> {
+    let text = token.text;
+    match token.kind {
         SyntaxKind::SingleQuotedString => Some(unescaped_text(text_between(text, "'")?)),
         SyntaxKind::QuotedIdentifier => Some(unescaped_text(text_between(text, "\"")?)),
         SyntaxKind::MultiLineString => Some(unescaped_text(&text_without_indentation(
@@ -22,9 +22,9 @@ pub fn string_value(token: &SyntaxToken) -> Option<String> {
 }
 
 /// The name a bare or quoted name token gives; `None` for any other token.
-pub fn name_value(token: &SyntaxToken) -> Option<String> {
-    match token.kind() {
-        SyntaxKind::Identifier => Some(token.text().to_owned()),
+pub fn name_value(token: &TokenView) -> Option<String> {
+    match token.kind {
+        SyntaxKind::Identifier => Some(token.text.to_owned()),
         SyntaxKind::QuotedIdentifier => string_value(token),
         _ => None,
     }
@@ -32,11 +32,11 @@ pub fn name_value(token: &SyntaxToken) -> Option<String> {
 
 /// The SQL of an expression token: only an escaped backtick changes, since every other backslash
 /// belongs to the SQL.
-pub fn expression_value(token: &SyntaxToken) -> Option<String> {
-    if token.kind() != SyntaxKind::Expression {
+pub fn expression_value(token: &TokenView) -> Option<String> {
+    if token.kind != SyntaxKind::Expression {
         return None;
     }
-    Some(text_between(token.text(), "`")?.replace("\\`", "`"))
+    Some(text_between(token.text, "`")?.replace("\\`", "`"))
 }
 
 /// The number a text such as `-1.25e-7` writes, with any number of signs; `None` when it is no
