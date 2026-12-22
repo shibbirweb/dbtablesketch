@@ -86,4 +86,5 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - `core.wasm` is 342,778 of 360,000 bytes gzip, so 17,222 are left for the DBML parser.
 - Left: the adviser checks the part, merges, ticks EX-10.1 to EX-10.5 and folds the plan.
 - Decisions: D1 to D7.
+- Files: `editor-written-formats.ts` and its export source test in `features/import-export/`, `export-markdown.spec.ts`, `product-facts.ts`, `CHANGELOG.md` and this README.
 - Open questions: none.
