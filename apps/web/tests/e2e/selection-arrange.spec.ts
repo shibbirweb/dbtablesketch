@@ -12,6 +12,7 @@ import {
   openSample,
   selectedTables,
   sides,
+  uncoverLowerRightTables,
 } from "./canvas-behavior-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -139,6 +140,7 @@ test.describe("arrange selected tables", () => {
       page,
     }) => {
       await openSample(page, side);
+      await uncoverLowerRightTables(page);
       await selectArrangedTables(page);
       const middleOf = (box: Box) => box.y + box.height / 2;
       expect(await lineSpread(page, middleOf)).toBeGreaterThan(1);
@@ -164,6 +166,7 @@ test.describe("arrange selected tables", () => {
 
     test(`SE-10.1 equal gaps need three or more tables (${side})`, async ({ page }) => {
       await openSample(page, side);
+      await uncoverLowerRightTables(page);
       await clickHeader(page, "users");
       await clickHeader(page, "products", ["Shift"]);
       await expect(selectedTables(page).getByRole("heading")).toHaveText("2 tables selected");
@@ -189,6 +192,7 @@ test.describe("arrange selected tables", () => {
       page,
     }) => {
       await openSample(page, side);
+      await uncoverLowerRightTables(page);
       await lockFromMenu(page, "products");
       await selectArrangedTables(page);
       const productsBefore = await layoutOf(page, ["products"]);

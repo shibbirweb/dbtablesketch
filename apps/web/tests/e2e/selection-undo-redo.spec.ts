@@ -15,6 +15,7 @@ import {
   sides,
   tableCount,
   tableNames,
+  uncoverLowerRightTables,
 } from "./canvas-behavior-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -162,6 +163,7 @@ test.describe("undo and redo every change", () => {
       page,
     }) => {
       await openSample(page, side);
+      await uncoverLowerRightTables(page);
       await expectUndoAndRedo(
         page,
         () => shownTables(page),
@@ -220,6 +222,7 @@ test.describe("undo and redo every change", () => {
       page,
     }) => {
       await openSample(page, side);
+      await uncoverLowerRightTables(page);
       const arrangedTableIds = ["users", "products", "reviews"];
       const tops = async () =>
         JSON.stringify(

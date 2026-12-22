@@ -27,6 +27,7 @@ import {
   tableNames,
   type Side,
   waitUntilStill,
+  uncoverLowerRightTables,
 } from "./canvas-behavior-pages";
 import { chooseMenuItem } from "./canvas-diagrams";
 import { readFixture } from "./design-parity-pages";
@@ -457,6 +458,7 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
+      await uncoverLowerRightTables(page);
       await clickHeader(page, "reviews");
       await expect(card(page, "reviews")).toHaveClass(/ring-2/);
       await page.keyboard.press("Escape");
@@ -470,6 +472,7 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
+      await uncoverLowerRightTables(page);
       await clickHeader(page, "users");
       await clickHeader(page, "products", ["Shift"]);
       await clickHeader(page, "reviews", ["Shift"]);
@@ -1526,6 +1529,7 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
+      await uncoverLowerRightTables(page);
       await lockFromMenu(page, "users");
       const usersBefore = await boxOf(card(page, "users"));
       const ordersBefore = await boxOf(card(page, "orders"));
@@ -1549,10 +1553,7 @@ for (const side of sides) {
         .toBeGreaterThan(10);
       expect(await boxOf(card(page, "users"))).toEqual(usersBefore);
 
-      // Dragging another selected table moves it alone. On the real canvas's view the minimap
-      // (CV-04) covers products' header, so it is hidden for the drag.
-      await page.keyboard.press("Alt+m");
-      await expect(page.locator("[data-minimap]")).toHaveCount(0);
+      // Dragging another selected table moves it alone.
       const productsNow = await boxOf(card(page, "products"));
       const productsHeader = await boxOf(header(page, "products"));
       await page.mouse.move(productsHeader.x + 40, productsHeader.y + 12);
@@ -1661,6 +1662,7 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
+      await uncoverLowerRightTables(page);
       await lockFromMenu(page, "products");
       const productsBefore = await boxOf(card(page, "products"));
       await clickHeader(page, "users");
@@ -2503,6 +2505,7 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
+      await uncoverLowerRightTables(page);
       // With nothing selected, focus mode dims nothing.
       const canvasPoint = await emptyCanvasPoint(page);
       await page.mouse.click(canvasPoint.x, canvasPoint.y);
@@ -3420,6 +3423,7 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
+      await uncoverLowerRightTables(page);
       await clickHeader(page, "users");
       await clickHeader(page, "orders", ["Shift"]);
       const groupField = selectedTables(page).getByRole("combobox");
@@ -3694,6 +3698,7 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
+      await uncoverLowerRightTables(page);
       await clickHeader(page, "reviews");
       await page.keyboard.press("Backspace");
       await expect(card(page, "reviews")).toHaveCount(0);

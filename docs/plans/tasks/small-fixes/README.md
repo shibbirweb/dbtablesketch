@@ -73,9 +73,10 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 and 2. Part 2: on SQLite, Add an id primary key adds a counting `integer` and the old key stops counting (`primaryKeyOperations` takes the dialect, `IssueFixContext.dialect`), with EX-12.5 tests; other dialects unchanged. Part 1: a partial unique index imports as a plain index with a warning, in both cores (IM-05.1 tests); only the library fixture's payload and export changed.
-- Left: part 3.
+- Done: parts 1 and 2 (see their commits). Part 3, stopped after its step 2, CI not read yet: the test fixes and the shards.
+- The cause of SE-10.1 is not the one the part file expected. The traces of `f9f53804` show both runs spent 26 and 28 seconds on the Shift-click on `products`, and every `boundingBox()` answered at once: Align tops and Equal gaps across keep the three tables in view. The real page opens with the Issues panel, so its canvas is narrower than the preview's, and at 100% the minimap lies over `products`' header (the panel over `reviews` and `payments`). The click went through only when Playwright's scrolling happened to free the header. SE-06.2 (17.2 s) and TB-14.1 (13.8 s) were slow in the same job, probably for the same reason.
+- The fix: `uncoverLowerRightTables` in `canvas-behavior-pages.ts` hides the minimap and closes the Issues panel, on both canvases, in the tests that press those tables' headers. Zooming out to fit was not used: the tests stay at 100%. `clickHeader` gives up after 10 seconds and `boxOf` after 5, each naming its locator.
+- PG-11.2: waits for the dialog to close after the second Save.
+- Left: read CI, three runs of the SE-10.1 and PG-11.2 shards, the job times, the pull request description, ready.
 - Decisions: D1 to D3, none new.
-- Files: `CHANGELOG.md` has the lines of parts 1 and 2 under `[Unreleased]`, Fixed.
-- For the next part: in a worktree without the WebAssembly modules (`apps/web/src/lib/core/wasm-modules/`, built in CI), `bun run check` ends with two "Cannot find module './wasm-modules/...'" errors and the tests that load the modules fail (`core-equal-results.test.ts` among them); CI covers them. Run `bunx --bun svelte-kit sync` in `apps/web` once before vitest. The Rust test `the_time_grows_with_the_number_of_errors` measures time and can fail while other checks run beside it; run it alone.
 - Open questions: for the owner, not blocking: on MySQL the id key is a `uuid` too, a type MySQL does not have, on both canvases.
