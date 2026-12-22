@@ -48,7 +48,7 @@ const EXPECTED_COUNTS: [(&str, ImportCounts); 15] = [
     ("hosted-dumps/rds-postgresql.sql", counts(3, 14, 2, 3)),
     ("hosted-dumps/supabase.sql", counts(4, 19, 5, 3)),
     ("mariadb-dump/library.sql", counts(3, 19, 2, 2)),
-    ("sqlite-schema/library.sql", counts(5, 25, 4, 3)),
+    ("sqlite-schema/library.sql", counts(5, 25, 4, 4)),
     ("real-dumps/sakila/mysql.sql", counts(16, 90, 22, 27)),
     ("real-dumps/chinook/mysql.sql", counts(11, 64, 11, 12)),
     ("real-dumps/mediawiki/mysql.sql", counts(66, 400, 0, 146)),

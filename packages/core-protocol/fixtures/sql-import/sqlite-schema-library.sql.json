@@ -249,7 +249,7 @@
      ],
      "indexes": [
       {
-       "id": "sql-import-35",
+       "id": "sql-import-36",
        "name": "members_lower_email",
        "kind": "index",
        "method": null,
@@ -436,7 +436,7 @@
        },
        "nullable": false,
        "primary_key": false,
-       "unique": true,
+       "unique": false,
        "auto_increment": false,
        "identity": null,
        "unsigned": false,
@@ -519,6 +519,19 @@
         {
          "column_id": "sql-import-27",
          "order": "desc"
+        }
+       ],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-35",
+       "name": "open loans",
+       "kind": "index",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-25",
+         "order": "asc"
         }
        ],
        "comment": ""
@@ -616,7 +629,7 @@
    ],
    "relationships": [
     {
-     "id": "sql-import-36",
+     "id": "sql-import-37",
      "name": null,
      "kind": "many_to_one",
      "from": {
@@ -639,9 +652,9 @@
      "comment": ""
     },
     {
-     "id": "sql-import-37",
+     "id": "sql-import-38",
      "name": "loans_book",
-     "kind": "one_to_one",
+     "kind": "many_to_one",
      "from": {
       "table_id": "sql-import-23",
       "column_ids": [
@@ -662,7 +675,7 @@
      "comment": ""
     },
     {
-     "id": "sql-import-38",
+     "id": "sql-import-39",
      "name": null,
      "kind": "many_to_one",
      "from": {
@@ -685,7 +698,7 @@
      "comment": ""
     },
     {
-     "id": "sql-import-39",
+     "id": "sql-import-40",
      "name": null,
      "kind": "many_to_one",
      "from": {
@@ -777,7 +790,7 @@
   },
   {
    "line": 43,
-   "message": "Index open loans only covers rows where token IS NOT NULL; it was imported for every row"
+   "message": "Index open loans is unique only for rows where token IS NOT NULL; it was imported as a plain index"
   }
  ],
  "skipped": [

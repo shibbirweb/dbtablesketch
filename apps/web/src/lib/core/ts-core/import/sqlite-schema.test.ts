@@ -51,7 +51,7 @@ describe("the sqlite3 shell's .schema", () => {
       tables: 5,
       columns: 25,
       relationships: 4,
-      indexes: 3,
+      indexes: 4,
       groups: 0,
       notes: 0,
     });
@@ -82,12 +82,13 @@ describe("the sqlite3 shell's .schema", () => {
         relationship.name,
         relationship.on_delete,
         relationship.on_update,
+        relationship.kind,
       ]),
     ).toEqual([
-      ["library members", "branches", null, "set_null", null],
-      ["loans", "books", "loans_book", "restrict", "cascade"],
-      ["loans", "library members", null, "cascade", null],
-      ["loan_events", "loans", null, null, null],
+      ["library members", "branches", null, "set_null", null, "many_to_one"],
+      ["loans", "books", "loans_book", "restrict", "cascade", "many_to_one"],
+      ["loans", "library members", null, "cascade", null, "many_to_one"],
+      ["loan_events", "loans", null, null, null, "many_to_one"],
     ]);
     expect(
       diagram.schema.tables.flatMap((table) =>
@@ -96,6 +97,7 @@ describe("the sqlite3 shell's .schema", () => {
     ).toEqual([
       ["library members", "index", "members_lower_email", 1],
       ["loans", "index", "loans_by_member", 2],
+      ["loans", "index", "open loans", 1],
       ["loan_events", "primary", null, 2],
     ]);
 
@@ -122,7 +124,7 @@ describe("the sqlite3 shell's .schema", () => {
       {
         line: 43,
         message:
-          "Index open loans only covers rows where token IS NOT NULL; it was imported for every row",
+          "Index open loans is unique only for rows where token IS NOT NULL; it was imported as a plain index",
       },
     ]);
     expect(

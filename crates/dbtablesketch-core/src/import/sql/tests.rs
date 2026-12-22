@@ -429,6 +429,62 @@ fn a_dropped_table_is_left_out_and_a_redefined_one_keeps_the_later_definition() 
     );
 }
 
+// AC: IM-05.1
+#[test]
+fn im_05_1_a_unique_index_over_some_rows_is_imported_as_a_plain_index() {
+    let text = "CREATE TABLE books (id integer PRIMARY KEY);
+CREATE TABLE loans (
+  id integer PRIMARY KEY,
+  book_id integer REFERENCES books (id),
+  member_id integer,
+  returned_at text
+);
+CREATE UNIQUE INDEX open_loans ON loans (book_id) WHERE returned_at IS NULL;
+CREATE UNIQUE INDEX open_member_loans ON loans (book_id, member_id) WHERE returned_at IS NULL;
+CREATE INDEX returned_loans ON loans (member_id) WHERE returned_at IS NOT NULL;";
+    for dialect in [Dialect::Postgresql, Dialect::Sqlite] {
+        let imported = import_json(text, dialect);
+        let loans = &imported["schema"]["tables"][1];
+        assert_eq!(loans["columns"][1]["name"], json!("book_id"), "{dialect:?}");
+        assert_eq!(loans["columns"][1]["unique"], json!(false), "{dialect:?}");
+        let indexes: Vec<_> = loans["indexes"]
+            .as_array()
+            .expect("the table has indexes")
+            .iter()
+            .map(|index| {
+                (
+                    index["name"].clone(),
+                    index["kind"].clone(),
+                    index["parts"].as_array().map(Vec::len),
+                )
+            })
+            .collect();
+        assert_eq!(
+            indexes,
+            vec![
+                (json!("open_loans"), json!("index"), Some(1)),
+                (json!("open_member_loans"), json!("index"), Some(2)),
+                (json!("returned_loans"), json!("index"), Some(1)),
+            ],
+            "{dialect:?}"
+        );
+        assert_eq!(
+            imported["schema"]["relationships"][0]["kind"],
+            json!("many_to_one"),
+            "{dialect:?}"
+        );
+        assert_eq!(
+            imported["warnings"],
+            json!([
+                { "line": 8, "message": "Index open_loans is unique only for rows where returned_at IS NULL; it was imported as a plain index" },
+                { "line": 9, "message": "Index open_member_loans is unique only for rows where returned_at IS NULL; it was imported as a plain index" },
+                { "line": 10, "message": "Index returned_loans only covers rows where returned_at IS NOT NULL; it was imported for every row" },
+            ]),
+            "{dialect:?}"
+        );
+    }
+}
+
 // AC: CR-03.6
 #[test]
 fn cr_03_6_a_statement_sqlparser_cannot_parse_is_a_warning_and_a_skipped_entry() {

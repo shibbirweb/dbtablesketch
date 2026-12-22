@@ -61,7 +61,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-23.
-- [ ] Part 1 Partial unique indexes
+- [x] Part 1 Partial unique indexes (2026-12-23)
 - [ ] Part 2 The id key on SQLite
 - [ ] Part 3 The end-to-end jobs
 
@@ -73,8 +73,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: nothing yet; part 1 starts from `origin/develop` at `59fd8d4f`.
-- Left: parts 1 to 3.
-- Decisions: D1 to D3.
-- Files: this folder.
+- Done: part 1. `CREATE UNIQUE INDEX ... WHERE ...` imports as a plain index with its name and the warning `Index <name> is unique only for rows where <condition>; it was imported as a plain index`, in both cores (`statement-kinds.ts`, `statement_kinds.rs`), with an IM-05.1 test in each (PostgreSQL and SQLite, one and two columns). Only the library fixture's payload and export changed: 4 indexes, `loans_book` many to one.
+- Left: part 2, then part 3.
+- Decisions: D1 to D3, none new.
+- Files: `CHANGELOG.md` has part 1's line at the top of `[Unreleased]`, Fixed.
+- For the next part: in a worktree without the WebAssembly modules (`apps/web/src/lib/core/wasm-modules/`, built in CI), `bun run check` ends with two "Cannot find module './wasm-modules/...'" errors and the tests that load the modules fail (`core-equal-results.test.ts` among them); CI covers them. Run `bunx --bun svelte-kit sync` in `apps/web` once before vitest. The Rust test `the_time_grows_with_the_number_of_errors` measures time and can fail while other checks run beside it; run it alone.
 - Open questions: for the owner, not blocking: on MySQL the id key is a `uuid` too, a type MySQL does not have, on both canvases.
