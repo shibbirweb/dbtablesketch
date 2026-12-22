@@ -95,13 +95,13 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Done: parts 1 to 3, and part 4's code and tests. MariaDB is in the new diagram dialog, the launchpad, `?driver=mariadb`, the status bar's menu and the import dialog; `usesMysqlRules` (`features/tables-panel/mysql-rules.ts`) replaces the checks for MySQL alone; SQL export writes only the diagram's own database (D14); the website's facts name three design databases. The status bar's menu takes its dialects from the caller, so the design preview keeps its two (D3).
 - Tests for part 4: `tests/e2e/dialect-mariadb.spec.ts` (DB-02.1, DB-02.2, DB-02.4, and DB-02.3 in the import dialog on both pages), DB-02.1 in `tests/server/diagrams-launchpad.spec.ts`, DB-02.1 and DB-02.2 in Vitest. `design-parity-dialect-change.spec.ts` compares the PostgreSQL and MySQL entries one by one. DB-02.3, DB-11.1 to DB-11.4 have their core tests from parts 1 to 3.
 - Local checks for part 4: every app Vitest file, the website's `lib/landing` tests and `bun run check` pass. No Rust changed.
-- Left: CI on part 4, then the pull request description and marking it ready.
+- CI for part 4, first run (`6857932b`): every job passed but `rust (macos-latest)` (no runner, a listed flake); DB-02.4 needed its retry, since the test fitted the view before the Issues panel had its room, and now fits again until every column is drawn. The first load is 209689 of 210000 bytes, so the next change to it has about 300 bytes left.
+- Left: CI on the test's fix, then marking the pull request ready.
 - CHANGELOG: one line under Added, one under Changed (D14); the unreleased Fixed line about MariaDB export no longer says "as MariaDB or MySQL".
 - For the adviser: `sql (MariaDB 12.3)` is a new check, made required with `scripts/ci/sync-required-checks.ts`; DB-11.2 is reworded at the fold (D4). `develop` has moved by one CI change (#310, action versions) since this branch started; it is not merged in here.
 - Importing a MariaDB dump into a MySQL diagram warns "The input is MariaDB and the diagram is MySQL; column types are kept as written", the warning every pair of different dialects gets.
 - Names the catalog leaves out, so an import keeps them as unknown types: `serial`, `long`, `row`, `number`, `varchar2`, `clob`, `raw` and `geomcollection`.
 - A flake not on the rules' list: DM-10.2 (`apps/web/tests/server/dashboard-sort-view-star.spec.ts:126`): the test's reload aborts the star's `PUT .../favorite`; it should wait for that response before it reloads. Not this branch's; left for the adviser.
-- This worktree's `target/` from part 3 may still need `cargo clean`.
 - Decisions: D1 to D14 (none new in part 4).
 - Files: this folder.
 - Open questions: none.

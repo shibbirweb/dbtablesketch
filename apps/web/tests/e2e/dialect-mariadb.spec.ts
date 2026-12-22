@@ -118,13 +118,18 @@ test("DB-02.4 switching a MySQL diagram to MariaDB and back keeps every column a
     await issuesToggle.click();
   }
   await expect(issuesPanel(page)).toBeVisible();
-  // The canvas draws only the tables in view: the whole blog is fitted into it.
-  await page.keyboard.press("Shift+1");
   const columnCount = readFixture("blog").diagram.schema.tables.reduce(
     (count, table) => count + table.columns.length,
     0,
   );
-  await expect(page.locator("[data-table-node] [data-column-row]")).toHaveCount(columnCount);
+  // The canvas draws only the tables in view, so the whole blog is fitted into it: again when the
+  // first fit came while the Issues panel was still taking its room from the canvas.
+  await expect(async () => {
+    await page.keyboard.press("Shift+1");
+    await expect(page.locator("[data-table-node] [data-column-row]")).toHaveCount(columnCount, {
+      timeout: 2000,
+    });
+  }).toPass({ timeout: 15_000 });
   const columnsBefore = await drawnColumns(page);
   expect(JSON.stringify(columnsBefore)).toContain("unsigned");
   expect(JSON.stringify(columnsBefore)).toContain("tinyint(1)");
