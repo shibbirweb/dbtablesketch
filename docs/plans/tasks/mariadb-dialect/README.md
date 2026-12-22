@@ -88,6 +88,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D11 (2026-12-22, adviser, the owner may change): the import keeps MariaDB's `longtext` column with a `json_valid` check as the dump writes it, not as `json`. Reason: MariaDB stores JSON that way, the check stays with the column, and no criterion asks for more.
 - D12 (2026-12-22, adviser): MariaDB's writer leaves out an index on an expression and says so in a comment line. Reason: MariaDB 12.3.4 refuses such an index, and one refused line stops the whole script; the many-to-many line sets the pattern.
 - D13 (2026-12-22, adviser): in MariaDB SQL a column's only unnamed check comes after its comment; named checks and several checks become table lines. Reason: MariaDB 12.3.4 refuses the other forms. The rules checked stay the same.
+- D14 (2026-12-22, adviser, the owner may change): SQL export writes only the diagram's own database: a MySQL diagram no longer offers a MariaDB file, or a MariaDB diagram a MySQL one, until its dialect is switched. Reason: since part 3 the two are written differently, the export does not convert types, and MySQL refuses `uuid`; PostgreSQL already works this way, and the dialog says to switch.
 
 ## Handoff
 
