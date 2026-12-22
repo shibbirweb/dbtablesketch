@@ -73,7 +73,7 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - [x] Part 1 The lexer and the tree's tokens
 - [x] Part 2 The grammar with recovery
 - [x] Part 3 Tables to the model
-- [ ] Part 4 Links and the rest to the model
+- [x] Part 4 Links and the rest to the model
 - [ ] Part 5 Errors in plain words
 - [ ] Part 6 The writer, ids and speed
 
@@ -99,16 +99,15 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - D18 (2026-12-23, adviser): a link written twice is made once, also when the second is written from the other side. Reason: two lines on top of each other help nobody, and the SQL importer does the same.
 - D19 (2026-12-23, adviser): a table named in two groups is in the first. Reason: the model holds one group per table; part 5 says so in a notice.
 - D20 (2026-12-23, adviser, the owner may change): a sticky note's DBML color is not used; the note is yellow. Reason: our notes have 8 named colors that follow the theme, and a hex color is none of them; the text keeps it.
+- D21 (2026-12-23, part 4): two links are the same when they link the same pairs of columns, whatever their operator and the order of the pairs. Reason: `a.x > b.y` and `a.x - b.y` lie on top of each other just as two equal ones do; `(x, y) > (x, y)` and `(y, x) > (y, x)` are one foreign key.
+- D22 (2026-12-23, part 4): a value of a record reads as a column's default does, and one that cannot be read (a color, a number too large, a string without its end) is null. Reason: one reading of values for both; part 5 can report it.
 
 ## Handoff
 
-- Done: part 3. `map_to_schema(&ParsedText, Dialect) -> MappedText { schema }` in `dbml/mapping/` (`mod.rs`: ids, schemas, enums and the enum lookup; `tables.rs`: tables, columns, checks, indexes), over the typed view in `syntax_view.rs`, `literals.rs` and `type_text.rs`. 33 fixtures have their expected document in `fixtures/documents/`; each was read against its DBML by hand. Every prefix of `every-branch-schema.dbml` maps without a panic.
-- Left: parts 4 to 6. The adviser writes each later Code section just before its part starts.
-- For part 4:
-  - Four fixtures of part 3's list have no document yet, since a relationship, group, sticky note or project would be missing from it: `table-alias`, `names-in-other-scripts`, `header-forms`, `note-multi-line-string`. Add them to a list like `TABLE_FIXTURES` in `mapping_tests.rs` and write the files with `WRITE_DBML_DOCUMENTS=1 cargo test -p dbtablesketch-core dbml::mapping_tests` (`.prettierignore` leaves the folder alone).
-  - A new view is a line in `syntax_views!`, with `NamedSyntax` and `SyntaxWithSettings` for its name and settings. `last_setting`, `setting_text`, `single_name` and `QualifiedName::from_parts` (`public` is `None`) in `mapping/mod.rs` are shared. `NoteSyntax::text` reads both forms of a note, but a sticky note is a node of its own kind.
-  - There is no lookup of tables by name or alias yet, and `add_indexes` makes its map of column names for itself: part 4 needs both for endpoints. Of two columns or enums with one name the first is meant; both stay in the schema.
-  - `parse` and `map_to_schema` keep a dead code allowance until something outside the tests calls them; `ParsedText::problems` and `SyntaxProblem` until part 5.
+- Done: part 4. `map_to_schema(&ParsedText, Dialect) -> MappedText { project, schema }` covers every Phase 2 construct: `mapping/relationships.rs`, `groups_and_notes.rs` (with the project), `records.rs` and `table_lookup.rs` (tables by name, alias or anywhere) beside `mod.rs` and `tables.rs`. Every fixture not named `invalid-...`, and three of `dbml-core/`, has its expected document in `fixtures/documents/`, each read against its DBML by hand; one without a document fails the test. `every-branch-schema.dbml` maps to the document it was written from, less what `as_dbml_can_say` (`mapping_link_tests.rs`) takes out.
+- Left: parts 5 and 6. The adviser writes each later Code section just before its part starts.
+- To write a new fixture's document: `WRITE_DBML_DOCUMENTS=1 cargo test -p dbtablesketch-core dbml::mapping_tests`. It writes all of them again, so read what `git diff` shows.
+- `parse`, `map_to_schema`, `MappedText` and `ProjectDetails` keep a dead code allowance until something outside the tests uses them; `ParsedText::problems` and `SyntaxProblem` until part 5.
 - What the tree looks like (`parser_tests.rs` has an outline of every construct):
   - A composite `Endpoint` is `Name`, `.`, `(`, one `Name` per column, `)`: the first `Name` is the table. A simple one is one `Name` whose last part is the column.
   - `Value` holds its tokens (signs and number, words, one string) or a `Name` when dotted (`Status.active`), or a `RelationshipOperator` and an `Endpoint` for `ref`. A `dep` setting has the same shape with a two-sign arrow.
@@ -116,18 +115,23 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
   - Broken code still gives nodes with gaps: a `RelationshipLine` with one `Endpoint`, a `Setting` with a colon and no `Value`.
 - For part 5:
   - The mapping leaves out without a word: a table or enum without a name, a column without a name or type, an empty name, check or expression, a color without 3 or 6 digits, a number too large, an index part that names no column of the table (also a dotted one), an index with no part left.
+  - Links, groups, notes and records leave out without a word too: a relationship with a missing table or column, with sides of different lengths or written before (D18, D21); an unknown action or a color without 3 or 6 digits; a group without a name, a member no table has or that an earlier group has (D19); a sticky note's color (D20); records of a missing table, at the top without a list of columns, or with no column the table has; a records column that is missing or named twice, with its values; a value beyond the columns; a value that cannot be read (null, D22); every `Project` but the first.
+  - A `Ref` block's name is its first line's: when that line is left out, no relationship has it. Of a dotted name of a `Ref`, group, sticky note or project only the last part is used.
+  - The places where links and members are left out (`find_end`, `new_relationship`, `read_group`, `joined_records`) give only an `Option` now: part 5 needs the reason and the node there.
   - `[desc]` after an index without parentheses is a setting of the index, so it sets no order.
   - Not reported by the grammar, on purpose: records without columns at the top, a trailing or doubled comma in a list, a doubled setting, a `Project` twice.
   - `UnexpectedText` in a list points at the first token only; `UnreadableLine` and `UnknownBlock` point at the line up to a `{`.
   - Two bodies left open by one header give one problem, on the inner one.
   - An item right after an opening bracket that never closes, on a line of its own (`[`, then `pk`), is read as a column without a type: two problems for one mistake.
-- For part 6 (found while reading types; the writer writes these so that they do not read back):
+- For part 6 (the writer writes these so that they do not read back):
+  - `as_dbml_can_say` sets every index part to ascending; take that out once the writer writes `desc`. An empty name, alias, color or method reads back as none, a sticky note without a name as `note_1`, and an `identity` as `increment`.
+  - `linked_columns` drops a second link of the same columns, so a diagram that holds two loses one through its text.
   - An index expression with a backtick is not escaped, and `unsigned` is not written.
   - In a quoted type a backslash is not escaped. In a bare `enum(...)` a value with a backslash loses it, and one that ends in a quote (`'it'''`) opens a `'''` string: such types need the quoted form.
   - A type naming an enum has no schema, so two enums of one name in other schemas read as a plain type. An enum whose own name has `(` or `[` is found, but not as an array.
 - For the edits of CM-04.2: a node on its own lines ends before the line end, and before the `\r` (with the spaces in front of it) of a Windows one. Its indentation stands before it, in the parent.
 - A line is what stands between `Newline` tokens, so a comment or a string over several lines does not end it. A byte order mark at the start of the text is skipped like a space.
 - `fixture_texts()` gives paths of the system it runs on: compare file names with `Path::ends_with`, since Windows separates them with a backslash.
-- Decisions: D1 to D20 (D17 to D20 are for part 4). Beyond the Code section: an enum's header `note` becomes its `comment`, and Windows line ends in a `'''` text become plain ones.
-- Files: `crates/dbtablesketch-core/src/dbml/` (`mapping/`, `syntax_view.rs`, `literals.rs`, `type_text.rs`, `mapping_tests.rs`, `literal_tests.rs`, `fixtures/documents/`), `.prettierignore`.
+- Decisions: D1 to D22. Beyond the Code section: an enum's header `note` becomes its `comment`, and Windows line ends in a `'''` text become plain ones.
+- Files: `crates/dbtablesketch-core/src/dbml/` (`mapping/`, `syntax_view.rs`, `mapping_tests.rs`, `mapping_link_tests.rs`, `fixtures/documents/`, `fixtures/README.md`), `operations/mod.rs` (exports `DEFAULT_NOTE_COLOR`).
 - Open questions: none.

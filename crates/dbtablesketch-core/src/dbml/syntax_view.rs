@@ -79,6 +79,30 @@ syntax_views! {
     EnumSyntax => Enum: NamedSyntax, SyntaxWithSettings;
     /// An enum value's line.
     EnumValueSyntax => EnumValue: NamedSyntax, SyntaxWithSettings;
+    /// `Project shop { ... }`
+    ProjectSyntax => Project: NamedSyntax;
+    /// Any other `name: value` line of a block.
+    PropertySyntax => Property: NamedSyntax;
+    /// `Ref: ...` or `Ref { ... }`
+    RelationshipSyntax => Relationship: NamedSyntax, SyntaxWithSettings;
+    /// Two endpoints with the operator between them.
+    RelationshipLineSyntax => RelationshipLine: SyntaxWithSettings;
+    /// One side of a relationship: `users.id` or `users.(id, name)`.
+    EndpointSyntax => Endpoint;
+    /// `<`, `>`, `-` or `<>` with an optional `?` on each side.
+    RelationshipOperatorSyntax => RelationshipOperator;
+    /// `TableGroup billing { ... }`
+    TableGroupSyntax => TableGroup: NamedSyntax, SyntaxWithSettings;
+    /// A table's name in a table group.
+    GroupMemberSyntax => GroupMember: NamedSyntax;
+    /// `Note reminder { ... }` at the top of the text.
+    StickyNoteSyntax => StickyNote: NamedSyntax;
+    /// `Records users(id) { ... }`, or without a name in a table.
+    RecordsSyntax => Records: NamedSyntax;
+    /// `(id, name)` in the header of records.
+    RecordColumnsSyntax => RecordColumns;
+    /// One line of values in records.
+    RecordRowSyntax => RecordRow;
     /// `Note: '...'` or `Note { '...' }` in a block.
     NoteSyntax => Note;
     /// One setting between the commas of `[...]`.
@@ -119,6 +143,18 @@ fn is_hidden(kind: SyntaxKind) -> bool {
     )
 }
 
+/// The blocks at the top of a text that are `View`s.
+pub fn blocks_at_the_top<View: SyntaxView>(root: &SyntaxNode) -> impl Iterator<Item = View> {
+    root.children().filter_map(View::cast)
+}
+
+/// The text of a note, after its colon or in its braces.
+fn note_text(note: &SyntaxNode) -> Option<String> {
+    child::<ValueSyntax>(note)
+        .or_else(|| body_lines(note).next())?
+        .text()
+}
+
 fn expression_in(node: &SyntaxNode) -> Option<String> {
     visible_tokens(node).find_map(|token| expression_value(&token))
 }
@@ -149,6 +185,11 @@ impl TableSyntax {
     pub fn checks(&self) -> impl Iterator<Item = CheckSyntax> {
         body_lines::<ChecksBlockSyntax>(self.syntax())
             .flat_map(|block| body_lines(block.syntax()).collect::<Vec<_>>())
+    }
+
+    /// The records in the body, in order.
+    pub fn records(&self) -> impl Iterator<Item = RecordsSyntax> {
+        body_lines(self.syntax())
     }
 }
 
@@ -211,9 +252,165 @@ impl EnumSyntax {
 impl NoteSyntax {
     /// The note's text, after its colon or in its braces.
     pub fn text(&self) -> Option<String> {
-        child::<ValueSyntax>(self.syntax())
-            .or_else(|| body_lines(self.syntax()).next())?
-            .text()
+        note_text(self.syntax())
+    }
+}
+
+impl StickyNoteSyntax {
+    /// The note's text, after its colon or in its braces.
+    pub fn text(&self) -> Option<String> {
+        note_text(self.syntax())
+    }
+}
+
+impl ProjectSyntax {
+    /// The notes in the body, in order.
+    pub fn notes(&self) -> impl Iterator<Item = NoteSyntax> {
+        body_lines(self.syntax())
+    }
+
+    /// The other lines, in order.
+    pub fn properties(&self) -> impl Iterator<Item = PropertySyntax> {
+        body_lines(self.syntax())
+    }
+}
+
+impl PropertySyntax {
+    /// What stands after the colon.
+    pub fn value(&self) -> Option<ValueSyntax> {
+        child(self.syntax())
+    }
+}
+
+impl TableGroupSyntax {
+    /// The notes in the body, in order.
+    pub fn notes(&self) -> impl Iterator<Item = NoteSyntax> {
+        body_lines(self.syntax())
+    }
+
+    /// The tables, in order.
+    pub fn members(&self) -> impl Iterator<Item = GroupMemberSyntax> {
+        body_lines(self.syntax())
+    }
+}
+
+impl RelationshipSyntax {
+    /// The line after the colon, or those in the braces.
+    pub fn lines(&self) -> impl Iterator<Item = RelationshipLineSyntax> {
+        child(self.syntax())
+            .into_iter()
+            .chain(body_lines(self.syntax()))
+    }
+}
+
+impl RelationshipLineSyntax {
+    fn endpoints(&self) -> impl Iterator<Item = EndpointSyntax> {
+        self.syntax().children().filter_map(EndpointSyntax::cast)
+    }
+
+    /// The side before the operator.
+    pub fn left_side(&self) -> Option<EndpointSyntax> {
+        self.endpoints().next()
+    }
+
+    /// The signs between the sides.
+    pub fn operator(&self) -> Option<RelationshipOperatorSyntax> {
+        child(self.syntax())
+    }
+
+    /// The side after the operator.
+    pub fn right_side(&self) -> Option<EndpointSyntax> {
+        self.endpoints().nth(1)
+    }
+}
+
+impl EndpointSyntax {
+    /// Whether the columns stand in parentheses after the table's name.
+    fn has_column_list(&self) -> bool {
+        visible_tokens(self.syntax()).any(|token| token.kind() == SyntaxKind::LeftParenthesis)
+    }
+
+    /// The parts of the first name: the table's, and the column's when there is no list.
+    fn first_name_parts(&self) -> Vec<String> {
+        child::<NameSyntax>(self.syntax())
+            .map(|name| name.parts())
+            .unwrap_or_default()
+    }
+
+    /// The parts of the table's name; none when only a column is named.
+    pub fn table_name_parts(&self) -> Vec<String> {
+        let mut parts = self.first_name_parts();
+        if !self.has_column_list() {
+            parts.pop();
+        }
+        parts
+    }
+
+    /// The columns, in order.
+    pub fn column_names(&self) -> Vec<String> {
+        if self.has_column_list() {
+            // The first name is the table's.
+            let names = self.syntax().children().filter_map(NameSyntax::cast);
+            return names
+                .skip(1)
+                .filter_map(|name| name.single_part())
+                .collect();
+        }
+        self.first_name_parts().pop().into_iter().collect()
+    }
+}
+
+impl RelationshipOperatorSyntax {
+    /// The sign without its question marks.
+    pub fn sign(&self) -> Option<SyntaxKind> {
+        visible_tokens(self.syntax())
+            .map(|token| token.kind())
+            .find(|kind| *kind != SyntaxKind::QuestionMark)
+    }
+
+    /// Whether a `?` stands before the sign.
+    pub fn is_left_optional(&self) -> bool {
+        visible_tokens(self.syntax())
+            .next()
+            .is_some_and(|token| token.kind() == SyntaxKind::QuestionMark)
+    }
+
+    /// Whether a `?` stands after the sign.
+    pub fn is_right_optional(&self) -> bool {
+        visible_tokens(self.syntax())
+            .last()
+            .is_some_and(|token| token.kind() == SyntaxKind::QuestionMark)
+    }
+}
+
+impl RecordsSyntax {
+    /// The columns of the header; `None` when it has no list of them.
+    pub fn column_names(&self) -> Option<Vec<String>> {
+        let columns: RecordColumnsSyntax = child(self.syntax())?;
+        let names = columns.syntax().children().filter_map(NameSyntax::cast);
+        Some(names.filter_map(|name| name.single_part()).collect())
+    }
+
+    /// The rows, in order.
+    pub fn rows(&self) -> impl Iterator<Item = RecordRowSyntax> {
+        body_lines(self.syntax())
+    }
+}
+
+impl RecordRowSyntax {
+    /// The values between the commas, `None` where there is nothing.
+    pub fn values(&self) -> Vec<Option<ValueSyntax>> {
+        let mut values = Vec::new();
+        let mut current_value = None;
+        for element in self.syntax().children_with_tokens() {
+            if element.kind() == SyntaxKind::Comma {
+                values.push(current_value.take());
+            } else if let Some(value) = element.into_node().and_then(ValueSyntax::cast) {
+                current_value = Some(value);
+            }
+        }
+        values.push(current_value);
+        values
     }
 }
 
@@ -287,6 +484,11 @@ impl ValueSyntax {
     /// The dotted name (`Status.active`).
     pub fn dotted_name(&self) -> Option<NameSyntax> {
         child(self.syntax())
+    }
+
+    /// The operator and the other side, when the value is that of a `ref` setting.
+    pub fn relationship(&self) -> Option<(RelationshipOperatorSyntax, EndpointSyntax)> {
+        Some((child(self.syntax())?, child(self.syntax())?))
     }
 
     /// The bare words, with one space between them (`set null`).

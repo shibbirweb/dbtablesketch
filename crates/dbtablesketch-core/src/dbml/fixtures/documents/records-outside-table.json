@@ -1,0 +1,95 @@
+{
+  "schemas": [],
+  "enums": [],
+  "tables": [
+    {
+      "id": "dbml-1",
+      "schema_id": null,
+      "name": "users",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-2",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-3",
+          "name": "name",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-4",
+          "name": "email",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": {
+        "columns": [
+          "dbml-2",
+          "dbml-3",
+          "dbml-4"
+        ],
+        "rows": [
+          [
+            1.0,
+            "Alice",
+            "alice@example.com"
+          ],
+          [
+            2.0,
+            "Bob",
+            null
+          ]
+        ]
+      }
+    }
+  ],
+  "relationships": [],
+  "groups": [],
+  "notes": []
+}

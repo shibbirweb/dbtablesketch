@@ -1,59 +1,28 @@
 use std::path::{Path, PathBuf};
 
-use super::mapping::map_to_schema;
+use super::mapping::{MappedText, map_to_schema};
 use super::parser::parse;
 use crate::model::{
     Column, ColumnDefault, ColumnType, Dialect, IndexKind, IndexPart, SchemaSection, SortOrder,
     Table, TypeParameter,
 };
 
-/// The fixtures whose whole schema is tables, columns, indexes, checks and enums. The others
-/// have relationships, groups, sticky notes, records or a project.
-const TABLE_FIXTURES: &[&str] = &[
-    "checks-block",
-    "column-check-multiple",
-    "column-check-single",
-    "column-default-boolean-and-null",
-    "column-default-decimal",
-    "column-default-escaped-string",
-    "column-default-expression",
-    "column-default-negative-number",
-    "column-default-number",
-    "column-default-scientific-number",
-    "column-default-string",
-    "column-increment",
-    "column-note",
-    "column-null-not-null",
-    "column-primary-key",
-    "column-type-arrays",
-    "column-type-params",
-    "column-type-params-with-space",
-    "column-type-quoted-with-spaces",
-    "column-unique",
-    "comments-line-and-block",
-    "enum-schema-prefix",
-    "enum-with-value-notes",
-    "index-expression",
-    "index-settings",
-    "index-single-and-composite",
-    "index-sort-order",
-    "note-escaped-quotes",
-    "table-basic",
-    "table-headercolor",
-    "table-note-block",
-    "table-note-setting",
-    "table-schema-prefix",
+/// The cases of `@dbml/core` that have an expected document too.
+const DBML_CORE_FIXTURES: &[&str] = &[
+    "comments-in-odd-places",
+    "general-schema",
+    "project-with-every-block",
 ];
 
 /// Set it to `1` to write the expected documents instead of comparing with them; read each one
 /// against its DBML before committing it.
 const WRITE_DOCUMENTS_VARIABLE: &str = "WRITE_DBML_DOCUMENTS";
 
-fn schema_in(source: &str, dialect: Dialect) -> SchemaSection {
+pub(super) fn schema_in(source: &str, dialect: Dialect) -> SchemaSection {
     map_to_schema(&parse(source), dialect).schema
 }
 
-fn schema_of(source: &str) -> SchemaSection {
+pub(super) fn schema_of(source: &str) -> SchemaSection {
     schema_in(source, Dialect::Postgresql)
 }
 
@@ -115,23 +84,86 @@ fn fixtures_folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("src/dbml/fixtures")
 }
 
+/// The name and text of every fixture that has an expected document: all that are not broken on
+/// purpose.
+pub(super) fn valid_fixtures() -> Vec<(String, String)> {
+    let mut names: Vec<String> = std::fs::read_dir(fixtures_folder())
+        .expect("the fixtures")
+        .filter_map(|entry| {
+            let file_name = entry.expect("a file").file_name().into_string();
+            let file_name = file_name.expect("a UTF-8 name");
+            file_name.strip_suffix(".dbml").map(str::to_owned)
+        })
+        .filter(|name| !name.starts_with("invalid-"))
+        .collect();
+    names.sort();
+    let in_dbml_core = DBML_CORE_FIXTURES
+        .iter()
+        .map(|name| ((*name).to_owned(), format!("dbml-core/{name}.dbml")));
+    names
+        .into_iter()
+        .map(|name| (name.clone(), format!("{name}.dbml")))
+        .chain(in_dbml_core)
+        .map(|(name, path)| {
+            let source = std::fs::read_to_string(fixtures_folder().join(path));
+            (name, source.expect("a fixture"))
+        })
+        .collect()
+}
+
+/// What an expected document holds: the schema, with the project beside it when there is one.
+fn document_text(mapped: &MappedText) -> String {
+    let document = match &mapped.project {
+        Some(project) => serde_json::to_string_pretty(&ProjectDocument {
+            project: ProjectText {
+                name: project.name.as_deref(),
+                note: project.note.as_deref(),
+                database_type: project.database_type.as_deref(),
+            },
+            schema: &mapped.schema,
+        }),
+        None => serde_json::to_string_pretty(&mapped.schema),
+    };
+    format!("{}\n", document.expect("a document"))
+}
+
+#[derive(serde::Serialize)]
+struct ProjectDocument<'mapped> {
+    project: ProjectText<'mapped>,
+    schema: &'mapped SchemaSection,
+}
+
+#[derive(serde::Serialize)]
+struct ProjectText<'mapped> {
+    name: Option<&'mapped str>,
+    note: Option<&'mapped str>,
+    database_type: Option<&'mapped str>,
+}
+
 // AC: CM-03.2
 #[test]
-fn every_table_fixture_maps_to_its_document() {
+fn every_valid_fixture_maps_to_its_document() {
     let is_writing = std::env::var(WRITE_DOCUMENTS_VARIABLE).is_ok_and(|value| value == "1");
-    for fixture_name in TABLE_FIXTURES {
-        let source_path = fixtures_folder().join(format!("{fixture_name}.dbml"));
+    for (fixture_name, source) in valid_fixtures() {
         let document_path = fixtures_folder().join(format!("documents/{fixture_name}.json"));
-        let source = std::fs::read_to_string(source_path).expect("a fixture");
-        let schema = schema_of(&source);
+        let document = document_text(&map_to_schema(&parse(&source), Dialect::Postgresql));
         if is_writing {
-            let document = serde_json::to_string_pretty(&schema).expect("a document");
-            std::fs::write(document_path, format!("{document}\n")).expect("a written document");
+            std::fs::write(document_path, document).expect("a written document");
             continue;
         }
-        let document = std::fs::read_to_string(document_path).expect("an expected document");
-        let expected: SchemaSection = serde_json::from_str(&document).expect("a schema");
-        assert_eq!(schema, expected, "{fixture_name}");
+        let expected = std::fs::read_to_string(document_path)
+            .unwrap_or_else(|_| panic!("{fixture_name} has no expected document"));
+        assert_eq!(document, expected, "{fixture_name}");
+    }
+}
+
+#[test]
+fn every_prefix_of_every_valid_fixture_maps_without_a_panic() {
+    for (_, source) in valid_fixtures() {
+        let step = if source.len() > 1000 { 7 } else { 1 };
+        for (prefix_end, _) in source.char_indices().step_by(step) {
+            schema_of(&source[..prefix_end]);
+        }
     }
 }
 

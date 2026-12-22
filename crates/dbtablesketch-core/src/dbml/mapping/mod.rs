@@ -3,17 +3,24 @@
 //! It works on broken text too: what cannot be read is left out, and what the file format
 //! refuses (an empty name, a color with four digits) counts as such. Names can be used before
 //! their block, so it goes over the text three times: the names of tables and enums, the tables'
-//! columns, then what refers to columns.
+//! columns, then what refers to tables and columns.
 
+mod groups_and_notes;
+mod records;
+mod relationships;
+mod table_lookup;
 mod tables;
 
 use std::collections::HashMap;
 
 use super::parser::ParsedText;
 use super::syntax_view::{
-    EnumSyntax, NameSyntax, NamedSyntax, SettingSyntax, SyntaxView, SyntaxWithSettings, TableSyntax,
+    EnumSyntax, NameSyntax, NamedSyntax, NoteSyntax, SettingSyntax, SyntaxView, SyntaxWithSettings,
+    TableSyntax, blocks_at_the_top,
 };
 use crate::model::{Dialect, Enum, EnumValue, Id, Schema, SchemaSection, Table};
+use relationships::ColumnRelationship;
+use table_lookup::TableLookup;
 
 /// DBML's default schema, which is the diagram's own in every dialect (D15 of the dbml-parser
 /// plan).
@@ -23,18 +30,39 @@ const DEFAULT_SCHEMA_NAME: &str = "public";
 #[derive(Clone, Debug, PartialEq)]
 #[allow(dead_code, reason = "code mode and DBML import will read it")]
 pub struct MappedText {
+    /// What the first `Project` block says.
+    pub project: Option<ProjectDetails>,
     /// The database objects.
     pub schema: SchemaSection,
+}
+
+/// What a `Project` block says about the whole diagram, as written.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[allow(dead_code, reason = "code mode and DBML import will read it")]
+pub struct ProjectDetails {
+    /// The project's name.
+    pub name: Option<String>,
+    /// Its `Note`.
+    pub note: Option<String>,
+    /// Its `database_type`, which is only told, never applied (CM-03.8).
+    pub database_type: Option<String>,
 }
 
 /// Maps a parsed text to the model, with types read as `dialect` has them.
 #[allow(dead_code, reason = "code mode and DBML import will call it")]
 pub fn map_to_schema(parsed: &ParsedText, dialect: Dialect) -> MappedText {
     let mut mapping = Mapping::new(dialect);
-    let mut mapped_tables = Vec::new();
+    let mut mapped_tables: Vec<MappedTable> = Vec::new();
     for block in parsed.tree.children() {
         if let Some(table) = TableSyntax::cast(block.clone()) {
-            mapped_tables.extend(mapping.add_table(table));
+            if let Some(mapped_table) = mapping.add_table(table) {
+                mapping.table_lookup.add(
+                    &mapped_table.qualified_name,
+                    mapped_table.table.alias.as_deref(),
+                    mapped_tables.len(),
+                );
+                mapped_tables.push(mapped_table);
+            }
         } else if let Some(named_enum) = EnumSyntax::cast(block) {
             mapping.add_enum(&named_enum);
         }
@@ -45,7 +73,20 @@ pub fn map_to_schema(parsed: &ParsedText, dialect: Dialect) -> MappedText {
     for mapped_table in &mut mapped_tables {
         mapping.add_indexes(mapped_table);
     }
+    let root = &parsed.tree;
+    let relationships = mapping.read_relationships(&mapped_tables, blocks_at_the_top(root));
+    let groups = blocks_at_the_top(root)
+        .filter_map(|group| mapping.read_group(&group, &mut mapped_tables))
+        .collect();
+    let notes = blocks_at_the_top(root)
+        .map(|note| mapping.read_sticky_note(&note))
+        .collect();
+    mapping.add_records(&mut mapped_tables, blocks_at_the_top(root));
+    let project = blocks_at_the_top(root)
+        .next()
+        .map(|project| groups_and_notes::read_project(&project));
     MappedText {
+        project,
         schema: SchemaSection {
             schemas: mapping.schemas,
             enums: mapping.enums,
@@ -53,9 +94,9 @@ pub fn map_to_schema(parsed: &ParsedText, dialect: Dialect) -> MappedText {
                 .into_iter()
                 .map(|mapped_table| mapped_table.table)
                 .collect(),
-            relationships: Vec::new(),
-            groups: Vec::new(),
-            notes: Vec::new(),
+            relationships,
+            groups,
+            notes,
         },
     }
 }
@@ -63,7 +104,12 @@ pub fn map_to_schema(parsed: &ParsedText, dialect: Dialect) -> MappedText {
 /// A table while it is mapped, with the block it comes from.
 struct MappedTable {
     syntax: TableSyntax,
+    qualified_name: QualifiedName,
     table: Table,
+    /// The id of each column by its name.
+    column_ids: HashMap<String, Id>,
+    /// The `ref` settings of its columns, in order.
+    column_relationships: Vec<ColumnRelationship>,
 }
 
 /// The name of a table or an enum with its schema, `None` for the diagram's own.
@@ -87,6 +133,20 @@ impl QualifiedName {
 /// The text of a name of one part, when it is not empty.
 fn single_name(name: Option<NameSyntax>) -> Option<String> {
     name?.single_part().filter(|name| !name.is_empty())
+}
+
+/// The last part of a name, when it is not empty.
+fn last_name(name: Option<NameSyntax>) -> Option<String> {
+    name?.parts().pop().filter(|name| !name.is_empty())
+}
+
+/// The comment of a block. Its header comes first in the text, so a note in the body wins.
+fn comment_of(notes: impl Iterator<Item = NoteSyntax>, settings: &[SettingSyntax]) -> String {
+    notes
+        .filter_map(|note| note.text())
+        .last()
+        .or_else(|| setting_text(settings, "note"))
+        .unwrap_or_default()
 }
 
 /// The last setting of this name.
@@ -113,6 +173,7 @@ struct Mapping {
     enum_ids: HashMap<QualifiedName, Id>,
     /// The enum of each name, whatever its schema; `None` when several schemas have one.
     only_enum_ids: HashMap<String, Option<Id>>,
+    table_lookup: TableLookup,
 }
 
 impl Mapping {
@@ -125,6 +186,7 @@ impl Mapping {
             enums: Vec::new(),
             enum_ids: HashMap::new(),
             only_enum_ids: HashMap::new(),
+            table_lookup: TableLookup::default(),
         }
     }
 

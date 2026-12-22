@@ -24,6 +24,7 @@ use serde_json::{Map, Value};
 
 use crate::protocol::CoreFailure;
 
+pub use note_operations::DEFAULT_NOTE_COLOR;
 pub use operation_context::{ChangeTracker, OperationContext};
 pub use operation_types::*;
 pub use table_operations::require_position;

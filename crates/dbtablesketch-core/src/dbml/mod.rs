@@ -8,6 +8,8 @@ mod literal_tests;
 mod literals;
 mod mapping;
 #[cfg(test)]
+mod mapping_link_tests;
+#[cfg(test)]
 mod mapping_tests;
 mod parser;
 #[cfg(test)]

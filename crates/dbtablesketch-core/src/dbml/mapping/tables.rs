@@ -3,11 +3,14 @@
 use std::collections::{HashMap, HashSet};
 
 use super::super::syntax_view::{
-    ColumnSyntax, IndexPartSyntax, IndexSyntax, NamedSyntax, SyntaxWithSettings, TableSyntax,
-    ValueSyntax,
+    ColumnSyntax, IndexPartSyntax, IndexSyntax, NamedSyntax, SettingSyntax, SyntaxWithSettings,
+    TableSyntax, ValueSyntax,
 };
 use super::super::type_text::{ReadType, written_type};
-use super::{MappedTable, Mapping, QualifiedName, last_setting, setting_text, single_name};
+use super::relationships::ColumnRelationship;
+use super::{
+    MappedTable, Mapping, QualifiedName, comment_of, last_setting, setting_text, single_name,
+};
 use crate::model::{
     Check, Column, ColumnDefault, ColumnType, Id, Index, IndexKind, IndexPart, SortOrder, Table,
 };
@@ -17,20 +20,13 @@ impl Mapping {
     pub(super) fn add_table(&mut self, syntax: TableSyntax) -> Option<MappedTable> {
         let qualified_name = QualifiedName::from_parts(syntax.name()?.parts())?;
         let settings = syntax.settings();
-        // The header comes first in the text, so a note in the body wins.
-        let comment = syntax
-            .notes()
-            .filter_map(|note| note.text())
-            .last()
-            .or_else(|| setting_text(&settings, "note"))
-            .unwrap_or_default();
         let schema_id = self.schema_id(qualified_name.schema_name.as_deref());
         let table = Table {
             id: self.next_id(),
             schema_id,
-            name: qualified_name.name,
+            name: qualified_name.name.clone(),
             alias: single_name(syntax.alias()),
-            comment,
+            comment: comment_of(syntax.notes(), &settings),
             color: last_setting(&settings, "headercolor")
                 .and_then(|setting| setting.value()?.color()),
             group_id: None,
@@ -39,19 +35,39 @@ impl Mapping {
             checks: Vec::new(),
             records: None,
         };
-        Some(MappedTable { syntax, table })
+        Some(MappedTable {
+            syntax,
+            qualified_name,
+            table,
+            column_ids: HashMap::new(),
+            column_relationships: Vec::new(),
+        })
     }
 
     /// Adds the columns and checks, once every enum has its id.
     pub(super) fn fill_table(&mut self, mapped_table: &mut MappedTable) {
-        let schema_name = mapped_table
-            .syntax
-            .name()
-            .and_then(|name| QualifiedName::from_parts(name.parts()))
-            .and_then(|qualified_name| qualified_name.schema_name);
-        for column in mapped_table.syntax.columns() {
-            let column = self.read_column(&column, schema_name.as_deref());
-            mapped_table.table.columns.extend(column);
+        let schema_name = mapped_table.qualified_name.schema_name.as_deref();
+        for column_syntax in mapped_table.syntax.columns() {
+            let settings = column_syntax.settings();
+            let Some(column) = self.read_column(&column_syntax, &settings, schema_name) else {
+                continue;
+            };
+            let relationships = settings
+                .iter()
+                .filter(|setting| setting.name() == "ref")
+                .filter_map(|setting| setting.value()?.relationship())
+                .map(|(operator, other_side)| ColumnRelationship {
+                    column_id: column.id.clone(),
+                    operator,
+                    other_side,
+                });
+            mapped_table.column_relationships.extend(relationships);
+            // Of two columns with one name, the first one is meant.
+            mapped_table
+                .column_ids
+                .entry(column.name.clone())
+                .or_insert_with(|| column.id.clone());
+            mapped_table.table.columns.push(column);
         }
         for check in mapped_table.syntax.checks() {
             let name = setting_text(&check.settings(), "name");
@@ -73,12 +89,12 @@ impl Mapping {
     fn read_column(
         &mut self,
         syntax: &ColumnSyntax,
+        settings: &[SettingSyntax],
         table_schema_name: Option<&str>,
     ) -> Option<Column> {
         let name = single_name(syntax.name())?;
         let read_type = self.read_type(syntax, table_schema_name)?;
-        let settings = syntax.settings();
-        let has_setting = |name: &str| last_setting(&settings, name).is_some();
+        let has_setting = |name: &str| last_setting(settings, name).is_some();
         let primary_key = has_setting("pk") || has_setting("primary key");
         let id = self.next_id();
         let checks = settings
@@ -96,10 +112,10 @@ impl Mapping {
             auto_increment: has_setting("increment"),
             identity: None,
             unsigned: read_type.unsigned,
-            default: last_setting(&settings, "default")
+            default: last_setting(settings, "default")
                 .and_then(|setting| default_value(&setting.value()?)),
             checks,
-            comment: setting_text(&settings, "note").unwrap_or_default(),
+            comment: setting_text(settings, "note").unwrap_or_default(),
         })
     }
 
@@ -133,15 +149,9 @@ impl Mapping {
 
     /// Adds the indexes, once the table has its columns.
     pub(super) fn add_indexes(&mut self, mapped_table: &mut MappedTable) {
-        let mut column_ids: HashMap<String, Id> = HashMap::new();
-        for column in &mapped_table.table.columns {
-            column_ids
-                .entry(column.name.clone())
-                .or_insert_with(|| column.id.clone());
-        }
         let mut primary_column_ids: HashSet<Id> = HashSet::new();
         for index in mapped_table.syntax.indexes() {
-            let Some(index) = self.read_index(&index, &column_ids) else {
+            let Some(index) = self.read_index(&index, &mapped_table.column_ids) else {
                 continue;
             };
             if index.kind == IndexKind::Primary {
@@ -222,7 +232,7 @@ fn read_index_part(
 }
 
 /// The default a setting's value gives.
-fn default_value(value: &ValueSyntax) -> Option<ColumnDefault> {
+pub(super) fn default_value(value: &ValueSyntax) -> Option<ColumnDefault> {
     if let Some(value) = value.text() {
         return Some(ColumnDefault::String { value });
     }
