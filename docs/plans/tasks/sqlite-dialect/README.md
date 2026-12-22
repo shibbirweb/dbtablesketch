@@ -90,6 +90,10 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D10 (2026-12-22, adviser): an index name used twice in the diagram is numbered (`_2`) in SQLite SQL. Reason: SQLite index names are unique in the whole database and may not equal a table's name; one refused line stops the script.
 - D11 (2026-12-22, adviser): the `passed` gate reads from the run's jobs whether a Mac took `rust (macos-latest)`, whatever word `needs` gives. Reason: GitHub calls such a job `abandoned` there, not `cancelled`, so the owner's rule of 2026-12-22 did not work on part 1's commit. Done on this branch, since it unblocks it.
 - D12 (2026-12-23, part 2): from SQLite to MySQL and MariaDB display widths are kept. Reason: `tinyint(1)` stays in a SQLite diagram, and without its width it would come back as a plain `tinyint`, no longer MySQL's boolean.
+- D13 (2026-12-23, adviser): from SQLite, every plain integer name (`int`, `smallint`, `mediumint`, `tinyint` and the like) becomes `bigint`, as `integer` does; `tinyint(1)` stays a boolean. Done first in part 3. Reason: all of them hold 8 bytes in SQLite, and a key that counts becomes `integer` there and comes back `bigint`, so a foreign key left `int` or `smallint` would no longer match and MySQL refuses it.
+- D14 (2026-12-23, adviser): SQLite's statements are read by our own reader without asking sqlparser to parse them first. Reason: sqlparser 0.64.0 refuses valid SQLite (types of several words, `ON CONFLICT` on a table's key), which would drop whole tables; the TypeScript core has no such check either, so both cores read alike.
+- D15 (2026-12-23, adviser): a column without a type is imported as `blob`, with a warning. Reason: SQLite gives it blob affinity, and the file format needs a type name.
+- D16 (2026-12-23, adviser): `PRAGMA` is a fifth sign of SQLite beside DB-10.7's four. Reason: every `.dump` starts with `PRAGMA foreign_keys=OFF;`, and no other dialect we read has the word.
 
 ## Handoff
 
@@ -102,6 +106,6 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Local setup: the app's type check and the WebAssembly tests need `apps/web/src/lib/core/wasm-modules/`, built after part 2's Rust; rebuild it when Rust changes: `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/dbml-rs-spike/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`.
 - Left: parts 3 to 5. The adviser writes each later Code section just before its part starts.
 - Sizes after part 2, built locally: `core.wasm` 330,299 of 360,000 bytes, `import.wasm` 673,328 of 750,000, together 1,003,627 of 1,100,000; the app's first load was 209,689 of 210,000 on develop. Never raise a budget; report it instead.
-- Decisions: D1 to D12 (D12 is part 2's).
+- Decisions: D1 to D16 (D12 is part 2's; D13 to D16 are for part 3).
 - Files: `dialect-conversion/` (tests in `change-dialect-sqlite.test.ts`, shared helpers in `dialect-change-session.ts`) and `dialect_conversion/` (tests in `sqlite_tests.rs`); from part 1 `type-catalog/` and `validation/warning-rules.ts` in the TypeScript core, `type_catalog/` and `validation/warning_rules.rs` in the Rust core, `packages/core-protocol/fixtures/catalog/`.
-- Open questions: a MySQL `int` key that counts becomes `integer` and comes back as `bigint` (D7), while a foreign key to it stays `int` in SQLite and comes back as `int`, so after a round trip the two differ and MySQL refuses the foreign key. `bigint` keys are fine. Mapping SQLite's `int` to `bigint` as well would fix it at the cost of widening every `int` column; not done, since D7 names only `integer`.
+- Open questions: none (part 2's question about `int` is D13).
