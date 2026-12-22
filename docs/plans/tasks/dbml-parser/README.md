@@ -92,6 +92,9 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - D11 (2026-12-23, part 2): a list item on a new line counts as a setting only when a `:`, `,` or `]` follows its words. Reason: after `id int [pk,` the next column would otherwise be read as a setting and lost.
 - D12 (2026-12-23, part 2): a block without its `{` still reads the lines after its header, unless they start another block. Reason: one missing brace would otherwise cost the whole table and give a second problem.
 - D13 (2026-12-23, part 2): a front matter counts only with its closing `---`, and a lone quote in it is no problem. Reason: its text is free (`title: Bob's shop`), and an open one would swallow the text.
+- D14 (2026-12-23, adviser): the indentation of a `'''` text is taken off before its escapes are read, and a blank first or last line with it. Reason: a note reads as its author meant it, as in `@dbml/core`, and our writer can still keep a leading space or a last line end by writing it as an escape (part 6).
+- D15 (2026-12-23, adviser): `public` is the diagram's own schema in every dialect. Reason: it is DBML's default schema, so `public.users` and `users` are one table there.
+- D16 (2026-12-23, adviser): an index of one column with `pk` or `unique` stays an index and sets no flag on the column. Reason: text and diagram stay the same thing said the same way, so an edit on the canvas changes the line it belongs to; the core already reads both as the key.
 
 ## Handoff
 
@@ -113,6 +116,6 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - For the edits of CM-04.2: a node on its own lines ends before the line end, and before the `\r` (with the spaces in front of it) of a Windows one. Its indentation stands before it, in the parent.
 - A line is what stands between `Newline` tokens, so a comment or a string over several lines does not end it. A byte order mark at the start of the text is skipped like a space.
 - `fixture_texts()` gives paths of the system it runs on: compare file names with `Path::ends_with`, since Windows separates them with a backslash.
-- Decisions: D1 to D13.
+- Decisions: D1 to D16 (D14 to D16 are for part 3).
 - Files: `crates/dbtablesketch-core/src/dbml/` (`parser/`, `parser_tests.rs`, `syntax_kind.rs`, `syntax_tree.rs`, `syntax_tests.rs`, `mod.rs`, `fixtures/` with three new files).
 - Open questions: none.
