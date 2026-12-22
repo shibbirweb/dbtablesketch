@@ -88,6 +88,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D8 (2026-12-22, adviser, the owner may change): `uuid()` and `gen_random_uuid()` defaults become `lower(hex(randomblob(16)))`, and back. Reason: SQLite has no UUID function and an unknown one fails at the first insert; the value is 32 hex digits without hyphens.
 - D9 (2026-12-22, adviser): a script with sample rows or DROP statements starts with `PRAGMA foreign_keys = OFF;` and ends with `PRAGMA foreign_keys = ON;`, both outside the transaction. Reason: with foreign keys on, SQLite checks each row at once, so rows that point to a later table fail, and the pragma does nothing inside a transaction. MySQL's drop lines set the pattern.
 - D10 (2026-12-22, adviser): an index name used twice in the diagram is numbered (`_2`) in SQLite SQL. Reason: SQLite index names are unique in the whole database and may not equal a table's name; one refused line stops the script.
+- D11 (2026-12-22, adviser): the `passed` gate reads from the run's jobs whether a Mac took `rust (macos-latest)`, whatever word `needs` gives. Reason: GitHub calls such a job `abandoned` there, not `cancelled`, so the owner's rule of 2026-12-22 did not work on part 1's commit. Done on this branch, since it unblocks it.
 
 ## Handoff
 
@@ -98,6 +99,6 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Local setup: the app's type check and the WebAssembly tests need `apps/web/src/lib/core/wasm-modules/`, built after part 1's Rust; rebuild it when Rust changes: `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/dbml-rs-spike/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`.
 - Left: parts 2 to 5. The adviser writes each later Code section just before its part starts.
 - Sizes after part 1, built locally: `core.wasm` 328,389 of 360,000 bytes, `import.wasm` 673,328 of 750,000, together 1,001,717 of 1,100,000; the app's first load was 209,689 of 210,000 on develop. Never raise a budget; report it instead.
-- Decisions: D1 to D10, none added.
+- Decisions: D1 to D11 (D11 is the macOS check, after part 1).
 - Files: `type-catalog/` and `validation/warning-rules.ts` in the TypeScript core, `type_catalog/` and `validation/warning_rules.rs` in the Rust core, `packages/core-protocol/fixtures/catalog/`.
 - Open questions: none.
