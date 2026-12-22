@@ -376,16 +376,16 @@ fn dialect_change_refuses_unknown_and_unconvertible_dialects() {
         error_of(&unknown)["message"],
         json!("dialect.change: unknown dialect oracle")
     );
-    let unconvertible = session.apply(json!([{ "op": "dialect.change", "dialect": "sqlite" }]));
+    let unconvertible = session.apply(json!([{ "op": "dialect.change", "dialect": "sqlserver" }]));
     let error = error_of(&unconvertible);
     assert_eq!(error["code"], json!("unsupported"));
     assert_eq!(
         error["message"],
-        json!("This core cannot convert a diagram from postgresql to sqlite yet")
+        json!("This core cannot convert a diagram from postgresql to sqlserver yet")
     );
     assert_eq!(
         error["details"],
-        json!({ "from": "postgresql", "to": "sqlite", "op_index": 0 })
+        json!({ "from": "postgresql", "to": "sqlserver", "op_index": 0 })
     );
     let same = session.apply(json!([{ "op": "dialect.change", "dialect": "postgresql" }]));
     assert_eq!(

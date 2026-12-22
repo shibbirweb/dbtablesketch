@@ -9,7 +9,7 @@
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
-  import { messages } from "#lib/i18n/en.ts";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
   import type { ImportFlow, ImportSourceKind } from "./import-flow.svelte.ts";
   import type { ImportConflictChoice } from "./import-source.ts";
@@ -23,7 +23,7 @@
   };
 
   let { flow, dialects = ["mysql", "postgresql"], isOpen, onOpenChange }: Props = $props();
-  const labels = messages.importDialog;
+  const labels = editorMessages.importDialog;
 
   const formats: InputFormat[] = ["dbtablesketch", "sql"];
   /** The dialects offered, with the one the input was read as when the caller leaves it out. */

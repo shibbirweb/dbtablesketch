@@ -1,8 +1,8 @@
 // Line labels (RL-10.3, the design preview's feature 32), shared by the design preview and the
 // real canvas: the canvas `...` menu labels every relationship line with nothing, its kind
 // (`1:1`, `N:1`) or its foreign key's constraint name. A relationship without a name shows the
-// dialect's default naming, as the design preview names it: `fk_<table>_<column>` in MySQL and
-// MariaDB, `<table>_<column>_fkey` in the others. Only the drawing changes; the choice is not
+// dialect's default naming, as the design preview names it: `fk_<table>_<column>` in MySQL,
+// MariaDB and SQLite, `<table>_<column>_fkey` in the others. Only the drawing changes; the choice is not
 // saved, as in the design preview.
 import type { Dialect, RelationshipKind } from "@dbtablesketch/core-protocol";
 
@@ -41,7 +41,7 @@ export function defaultConstraintName(
   fromTableName: string,
   fromColumnName: string,
 ): string {
-  return usesMysqlRules(dialect)
+  return usesMysqlRules(dialect) || dialect === "sqlite"
     ? `fk_${fromTableName}_${fromColumnName}`
     : `${fromTableName}_${fromColumnName}_fkey`;
 }

@@ -26,11 +26,12 @@ import {
 import {
   isAddedAtTop,
   missingTemplateColumns,
+  templateRulesOf,
   templateUndoLabel,
   type ColumnTemplateName,
 } from "#lib/features/tables-panel/column-templates.ts";
 import { inferDefault } from "#lib/features/tables-panel/default-values.ts";
-import { usesMysqlRules } from "#lib/features/tables-panel/mysql-rules.ts";
+import { stopCountingOperations } from "#lib/features/tables-panel/sqlite-rules.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { DiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
@@ -85,6 +86,16 @@ export class ColumnActions {
 
   #apply(label: string, operations: Operation[], tableId: Id): Promise<boolean> {
     return applyEdit(this.#dependencies, label, operations, tableId);
+  }
+
+  /**
+   * The operations with, on a SQLite diagram, auto increment switched off on a column whose type
+   * or key change means it can no longer count (D19, DB-10.4).
+   */
+  #withCountersStopped(table: Table, operations: Operation[]): Operation[] {
+    return this.#dependencies.session.dialect === "sqlite"
+      ? [...operations, ...stopCountingOperations(table, operations)]
+      : operations;
   }
 
   async #table(tableId: Id): Promise<Table | null> {
@@ -159,7 +170,7 @@ export class ColumnActions {
     }
     const newColumns = missingTemplateColumns(
       template,
-      usesMysqlRules(this.#dependencies.session.dialect),
+      templateRulesOf(this.#dependencies.session.dialect),
       table.columns.map((column) => column.name),
     );
     if (newColumns.length === 0) {
@@ -179,8 +190,9 @@ export class ColumnActions {
         }
       }
     }
+    const allOperations = this.#withCountersStopped(table, operations);
     newColumns.forEach((column, columnPosition) => {
-      operations.push({
+      allOperations.push({
         op: "column.add",
         table_id: tableId,
         ...(isAtTop ? { index: columnPosition } : {}),
@@ -200,7 +212,7 @@ export class ColumnActions {
       });
     });
     const label = templateUndoLabel(newColumns, table.name);
-    const isAdded = await this.#apply(label, operations, tableId);
+    const isAdded = await this.#apply(label, allOperations, tableId);
     if (!isAdded) {
       return 0;
     }
@@ -285,7 +297,11 @@ export class ColumnActions {
       }
     }
     operations.push({ op: "column.update", id: column.id, set });
-    const isChanged = await this.#apply(label, operations, table.id);
+    const isChanged = await this.#apply(
+      label,
+      this.#withCountersStopped(table, operations),
+      table.id,
+    );
     if (isChanged && operations.length > 1) {
       await this.#dependencies.namedEnums.whenLoaded();
     }
@@ -316,7 +332,11 @@ export class ColumnActions {
   async setKeyType(table: Table, column: Column, keyType: ColumnKeyType): Promise<void> {
     const operations = keyTypeOperations(table, column, keyType, newObjectId);
     if (operations.length > 0) {
-      await this.#apply(labels.change(table.name, column.name), operations, table.id);
+      await this.#apply(
+        labels.change(table.name, column.name),
+        this.#withCountersStopped(table, operations),
+        table.id,
+      );
     }
   }
 

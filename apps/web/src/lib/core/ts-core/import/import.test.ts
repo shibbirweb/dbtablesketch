@@ -80,7 +80,7 @@ describe("import format and dialect", () => {
     const unsupported = await client
       .request("import.parse", {
         bytes: bytesOf("CREATE TABLE plain (id int);"),
-        dialect: "sqlite",
+        dialect: "sqlserver",
       })
       .catch((error: CoreRequestError) => error.code);
     expect(unsupported).toBe("unsupported");

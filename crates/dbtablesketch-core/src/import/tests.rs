@@ -425,7 +425,7 @@ fn sql_parses_through_import_parse_in_its_detected_dialect_and_is_reported() {
     assert_eq!(parsed["result"]["skipped"][0]["line"], json!(3), "{parsed}");
     let refused = session.call(
         "import.parse",
-        json!({ "bytes": text_bytes("CREATE TABLE a (id int);"), "dialect": "sqlite" }),
+        json!({ "bytes": text_bytes("CREATE TABLE a (id int);"), "dialect": "sqlserver" }),
     );
     assert_eq!(error_code(&refused), &json!("unsupported"));
 }

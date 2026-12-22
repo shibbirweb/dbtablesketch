@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 241 features, 550 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 241 features, 558 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get theirs before they start.
 
@@ -173,7 +173,7 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [DB-07](01-canvas-editor.md#db-07-explicit-types) | Explicit types | Phase 1 | 1 | In progress |
 | [DB-08](01-canvas-editor.md#db-08-dialect-detection-hints) | Dialect detection hints | Phase 1 | 1 | In progress |
 | [DB-09](01-canvas-editor.md#db-09-schemas) | Schemas | Phase 2 | 7 | Not started |
-| [DB-10](01-canvas-editor.md#db-10-sqlite) | SQLite | Phase 2 | 8 | Not started |
+| [DB-10](01-canvas-editor.md#db-10-sqlite) | SQLite | Phase 2 | 8 | In progress |
 | [DB-11](01-canvas-editor.md#db-11-mariadb-as-its-own-dialect) | MariaDB as its own dialect | Phase 2 | 4 | In progress |
 | [DB-14](01-canvas-editor.md#db-14-change-the-diagrams-dialect) | Change the diagram's dialect | Phase 1 | 2 | In progress |
 | [DB-15](01-canvas-editor.md#db-15-sql-server-as-a-diagram-dialect) | SQL Server as a diagram dialect | Phase 2 | 9 | Not started |

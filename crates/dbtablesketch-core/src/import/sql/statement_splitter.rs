@@ -2,8 +2,9 @@
 //! (`sql-statements.ts`, IM-05), so both cores see the same statements on the same lines:
 //! comments, strings, quoted names and PostgreSQL dollar quotes are understood, MySQL versioned
 //! comments (`/*!40101 ... */`) count as code, `DELIMITER` lines change the statement end, and
-//! psql meta commands (`\connect`) and `COPY ... FROM stdin` data are passed over. A statement's
-//! line is the line of its first token; an empty statement (`;;`) is dropped.
+//! psql meta commands (`\connect`) and `COPY ... FROM stdin` data are passed over, and a SQLite
+//! trigger keeps the `;` inside its body. A statement's line is the line of its first token; an
+//! empty statement (`;;`) is dropped.
 //!
 //! The boundaries come from our own scan (decision D3, spike #306: no dump parses as one file, so
 //! every statement is parsed alone); each statement's text is then tokenized once by sqlparser,
@@ -61,7 +62,56 @@ struct StatementText {
 const MULTI_CHARACTER_SYMBOLS: [&str; 10] =
     ["::", "<=", ">=", "<>", "!=", "||", "->>", "->", ":=", "=>"];
 
-/// What the scan keeps of a statement's tokens: enough to tell a `COPY ... FROM stdin`.
+/// How far a SQLite statement has come as a `CREATE [TEMP | TEMPORARY] TRIGGER`. As in the
+/// `sqlite3` shell, only the `;` after `; END` ends the trigger, so the `END` of a `CASE` does not.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum TriggerProgress {
+    /// No token yet.
+    #[default]
+    Unstarted,
+    /// After `CREATE`.
+    AfterCreate,
+    /// After `CREATE TEMP`.
+    AfterTemporary,
+    /// In the trigger, after any token but the two below.
+    Inside,
+    /// In the trigger, after a `;`.
+    AfterSemicolon,
+    /// After `; END`: the next `;` ends the trigger.
+    AfterEnd,
+    /// The statement is no trigger.
+    NotTrigger,
+}
+
+impl TriggerProgress {
+    /// Where the statement is after one more token.
+    fn after(self, kind: ScannedKind, token_text: &str) -> Self {
+        let is_word =
+            |word: &str| kind == ScannedKind::Word && token_text.eq_ignore_ascii_case(word);
+        match self {
+            Self::Unstarted if is_word("CREATE") => Self::AfterCreate,
+            Self::AfterCreate if is_word("TEMP") || is_word("TEMPORARY") => Self::AfterTemporary,
+            Self::AfterCreate | Self::AfterTemporary if is_word("TRIGGER") => Self::Inside,
+            Self::AfterSemicolon if is_word("END") => Self::AfterEnd,
+            Self::Inside | Self::AfterSemicolon | Self::AfterEnd => {
+                if token_text == ";" {
+                    Self::AfterSemicolon
+                } else {
+                    Self::Inside
+                }
+            }
+            _ => Self::NotTrigger,
+        }
+    }
+
+    /// Whether a `;` here belongs to the trigger's body.
+    fn is_inside(self) -> bool {
+        matches!(self, Self::Inside | Self::AfterSemicolon)
+    }
+}
+
+/// What the scan keeps of a statement's tokens: enough to tell a `COPY ... FROM stdin` and a SQLite
+/// trigger.
 #[derive(Debug, Default)]
 struct StatementProgress {
     /// The first token's byte offset and line, once the statement has a token.
@@ -74,6 +124,8 @@ struct StatementProgress {
     follows_from: bool,
     /// Whether a `FROM` was followed by a token whose value is `STDIN`.
     reads_standard_input: bool,
+    /// How far a SQLite statement has come as a trigger.
+    trigger: TriggerProgress,
 }
 
 struct StatementScanner<'text> {
@@ -214,7 +266,9 @@ impl<'text> StatementScanner<'text> {
                 return;
             }
         }
-        if self.bytes[self.position..].starts_with(self.delimiter.as_bytes()) {
+        if self.bytes[self.position..].starts_with(self.delimiter.as_bytes())
+            && !self.statement.trigger.is_inside()
+        {
             let delimiter_start = self.position;
             self.advance_to(self.position + self.delimiter.len());
             self.end_statement(delimiter_start);
@@ -240,6 +294,13 @@ impl<'text> StatementScanner<'text> {
             }
             (b'`', _) => {
                 let end = self.quoted_end(b'`', false);
+                self.push(ScannedKind::Quoted, self.position, end);
+            }
+            (b'[', _) if self.flavor == SqlFlavor::Sqlite => {
+                // A `]` cannot be written inside the name, so the first one ends it.
+                let end = self.text[self.position..]
+                    .find(']')
+                    .map_or(self.bytes.len(), |offset| self.position + offset + 1);
                 self.push(ScannedKind::Quoted, self.position, end);
             }
             (b'$', _) if self.flavor == SqlFlavor::PostgreSql && self.scan_dollar_string() => {}
@@ -275,6 +336,9 @@ impl<'text> StatementScanner<'text> {
             if value.to_uppercase() == "STDIN" {
                 statement.reads_standard_input = true;
             }
+        }
+        if self.flavor == SqlFlavor::Sqlite {
+            statement.trigger = statement.trigger.after(kind, &self.text[start..end]);
         }
         statement.follows_from = statement.is_copy
             && kind == ScannedKind::Word
@@ -519,7 +583,11 @@ fn token_value(kind: ScannedKind, token_text: &str, flavor: SqlFlavor) -> String
     match kind {
         ScannedKind::Word | ScannedKind::Other => token_text.to_string(),
         ScannedKind::Quoted => {
-            let quote = token_text.chars().next().unwrap_or('"');
+            let quote = match token_text.chars().next() {
+                Some('[') => ']',
+                Some(quote) => quote,
+                None => '"',
+            };
             unquote(&token_text[1..], quote, quote == '"' && is_mysql)
         }
         ScannedKind::Text => {

@@ -10,6 +10,7 @@ import type { CanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
 import type { DiagramCommands } from "#lib/features/diagrams/diagram-commands.ts";
 import { focusCanvasRegionFromInside } from "#lib/features/shell/focus-outside-region.ts";
 import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
+import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
@@ -457,7 +458,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       // canvas learns its new size from a resize observer, which runs after the next frame's
       // callbacks, so the fit waits for the frame after that.
       id: "view.present",
-      label: messages.presentation.present,
+      label: editorMessages.presentation.present,
       isAvailable: () => !layout.isPresenting,
       run: () => {
         selection.clear();

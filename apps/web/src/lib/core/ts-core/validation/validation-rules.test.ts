@@ -323,6 +323,30 @@ describe("foreign_key_type_mismatch", () => {
       ["r-user-posts", "t-posts", "c-posts-user", "c-users-id"],
     ]);
   });
+
+  test("DB-10.3 a foreign key of int matches an integer key in SQLite, and one of text does not", async () => {
+    const core = await openedCore(blogIn("sqlite"));
+    const typeUpdate = (id: string, name: string): Operation => ({
+      op: "column.update",
+      id,
+      set: { type: { name, params: [], array_dims: 0 } },
+    });
+    await apply(core.client, [
+      typeUpdate("c-users-id", "integer"),
+      typeUpdate("c-posts-user", "int"),
+    ]);
+    expect(await validated(core.client, "foreign_key_type_mismatch")).toEqual([]);
+    const found = await issuesAfterChange(core, "foreign_key_type_mismatch", [
+      typeUpdate("c-posts-user", "text"),
+    ]);
+    expect(found).toEqual([
+      {
+        code: "foreign_key_type_mismatch",
+        message: "posts.user_id and users.id have different types",
+        object_ids: ["r-user-posts", "t-posts", "c-posts-user", "c-users-id"],
+      },
+    ]);
+  });
 });
 
 describe("relationship_target_not_unique", () => {
@@ -417,8 +441,22 @@ describe("unknown_type", () => {
     ]);
   });
 
-  test("EX-12.1 unknown_type is not checked in SQLite, which has no type catalog yet", async () => {
+  test("DB-10.3 a type name SQLite does not list is not an unknown type", async () => {
     const core = await openedCore(blogIn("sqlite"));
+    for (const typeName of ["citext", "UNSIGNED BIG INT", "point", "string"]) {
+      await apply(core.client, [
+        {
+          op: "column.update",
+          id: "c-users-email",
+          set: { type: { name: typeName, params: [], array_dims: 0 } },
+        },
+      ]);
+      expect(await validated(core.client, "unknown_type"), typeName).toEqual([]);
+    }
+  });
+
+  test("EX-12.1 unknown_type is not checked in SQL Server, which has no type catalog yet", async () => {
+    const core = await openedCore(blogIn("sqlserver"));
     await apply(core.client, [
       {
         op: "column.update",

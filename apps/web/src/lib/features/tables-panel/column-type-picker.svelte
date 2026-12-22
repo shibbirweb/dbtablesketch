@@ -4,7 +4,7 @@
   // PostgreSQL the diagram's named enums, CO-09.5) with a short description per type; typing filters it, aliases included (`int8` finds `bigint`). Up and
   // Down move, Enter picks and moves on, Escape closes, Tab keeps the text. Picking fills in
   // default params (`varchar(255)`) unless some were typed; an unknown name is kept as a custom
-  // type, which the core flags in Issues (CO-03.3).
+  // type, which the core flags in Issues (CO-03.3), except on SQLite, which takes any (DB-10.3).
   import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
   import { tick } from "svelte";
 
@@ -27,6 +27,10 @@
     ariaLabel: string;
     /** The dialect's name for the "no type matches" note. */
     dialectName: string;
+    /** Another note for a name the list does not have, from the text typed (SQLite, DB-10.3). */
+    unlistedTypeNote?: ((typeText: string) => string) | undefined;
+    /** The field's tooltip, if it has one (SQLite's affinity, DB-10.3). */
+    tooltip?: string | undefined;
     /** The diagram's named enums, listed in the Enums group (PostgreSQL, CO-09.5). */
     namedEnums?: NamedEnumChoice[];
     isDisabled: boolean;
@@ -41,6 +45,8 @@
     columnId,
     ariaLabel,
     dialectName,
+    unlistedTypeNote,
+    tooltip,
     namedEnums = [],
     isDisabled,
     onCommit,
@@ -213,6 +219,7 @@
     data-column-type={columnId}
     role="combobox"
     aria-label={ariaLabel}
+    title={tooltip}
     aria-autocomplete="list"
     aria-expanded={isOpen}
     aria-controls={listId}
@@ -271,7 +278,8 @@
   >
     {#if orderedOptions.length === 0}
       <p class="px-2 py-2 text-xs text-muted-foreground">
-        {messages.columnEditing.customType(draftText.trim(), dialectName)}
+        {unlistedTypeNote?.(draftText.trim()) ??
+          messages.columnEditing.customType(draftText.trim(), dialectName)}
       </p>
     {/if}
     {#each entries as entry, entryIndex (entry.kind === "heading" ? `heading-${entryIndex}` : `${entry.isNamedEnum ? "enum:" : ""}${entry.catalogType.name}`)}

@@ -1,8 +1,8 @@
 //! The SQL DDL importer (IM-05, IM-06, IM-07; `sql/sql-importer.ts` in the TypeScript core):
-//! MySQL, MariaDB and PostgreSQL in Phase 1. The input is cut into statements by our own
-//! splitter, each statement is tokenized and parsed alone by sqlparser (decision D3, pinned
-//! exactly, CR-03.12), so one statement that cannot be read never fails the file (CR-03.6). The
-//! dialect is the user's choice, or detected (IM-02.1), or the diagram's.
+//! MySQL, MariaDB, PostgreSQL and SQLite. The input is cut into statements by our own splitter,
+//! each statement is tokenized and parsed alone by sqlparser (decision D3, pinned exactly,
+//! CR-03.12; SQLite's are only tokenized), so one statement that cannot be read never fails the
+//! file (CR-03.6). The dialect is the user's choice, or detected (IM-02.1), or the diagram's.
 //!
 //! Detection needs no sqlparser and is always built, so a core without the `import` feature
 //! still recognizes SQL; everything that reads the statements sits behind the feature.
@@ -58,6 +58,8 @@ pub enum SqlFlavor {
     MySql,
     /// PostgreSQL.
     PostgreSql,
+    /// SQLite.
+    Sqlite,
 }
 
 /// The SQL importer, format `sql`.

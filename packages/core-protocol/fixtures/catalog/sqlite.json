@@ -1,5 +1,164 @@
 {
  "dialect": "sqlite",
- "types": [],
- "functions": []
+ "types": [
+  {
+   "name": "integer",
+   "aliases": [],
+   "params": [],
+   "family": "integer",
+   "supports": [
+    "auto_increment"
+   ],
+   "description": "whole number of up to 8 bytes, integer affinity"
+  },
+  {
+   "name": "real",
+   "aliases": [],
+   "params": [],
+   "family": "float",
+   "supports": [],
+   "description": "8-byte floating point, real affinity"
+  },
+  {
+   "name": "text",
+   "aliases": [],
+   "params": [],
+   "family": "text",
+   "supports": [],
+   "description": "text of any length, text affinity"
+  },
+  {
+   "name": "blob",
+   "aliases": [],
+   "params": [],
+   "family": "binary",
+   "supports": [],
+   "description": "bytes, stored as given, blob affinity"
+  },
+  {
+   "name": "numeric",
+   "aliases": [],
+   "params": [
+    {
+     "name": "precision",
+     "required": false,
+     "default": 10
+    },
+    {
+     "name": "scale",
+     "required": false,
+     "default": 2
+    }
+   ],
+   "family": "decimal",
+   "supports": [],
+   "description": "whole or fractional number, numeric affinity"
+  },
+  {
+   "name": "int",
+   "aliases": [],
+   "params": [],
+   "family": "integer",
+   "supports": [],
+   "description": "whole number of up to 8 bytes, integer affinity"
+  },
+  {
+   "name": "bigint",
+   "aliases": [],
+   "params": [],
+   "family": "integer",
+   "supports": [],
+   "description": "whole number of up to 8 bytes, integer affinity"
+  },
+  {
+   "name": "varchar",
+   "aliases": [],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 255
+    }
+   ],
+   "family": "string",
+   "supports": [],
+   "description": "text, the limit is not enforced, text affinity"
+  },
+  {
+   "name": "boolean",
+   "aliases": [
+    "bool"
+   ],
+   "params": [],
+   "family": "boolean",
+   "supports": [],
+   "description": "true or false, stored as 1 or 0, numeric affinity"
+  },
+  {
+   "name": "date",
+   "aliases": [],
+   "params": [],
+   "family": "date_time",
+   "supports": [],
+   "description": "calendar date, numeric affinity"
+  },
+  {
+   "name": "datetime",
+   "aliases": [],
+   "params": [],
+   "family": "date_time",
+   "supports": [],
+   "description": "date and time, numeric affinity"
+  },
+  {
+   "name": "decimal",
+   "aliases": [],
+   "params": [
+    {
+     "name": "precision",
+     "required": false,
+     "default": 10
+    },
+    {
+     "name": "scale",
+     "required": false,
+     "default": 2
+    }
+   ],
+   "family": "decimal",
+   "supports": [],
+   "description": "number, the digits are not enforced, numeric affinity"
+  },
+  {
+   "name": "double",
+   "aliases": [
+    "double precision"
+   ],
+   "params": [],
+   "family": "float",
+   "supports": [],
+   "description": "8-byte floating point, real affinity"
+  },
+  {
+   "name": "float",
+   "aliases": [],
+   "params": [],
+   "family": "float",
+   "supports": [],
+   "description": "8-byte floating point, real affinity"
+  }
+ ],
+ "functions": [
+  "current_timestamp",
+  "current_date",
+  "current_time",
+  "datetime",
+  "date",
+  "time",
+  "unixepoch",
+  "random",
+  "randomblob",
+  "hex",
+  "lower"
+ ]
 }

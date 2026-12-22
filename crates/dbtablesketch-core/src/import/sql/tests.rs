@@ -210,9 +210,20 @@ fn the_dialect_is_chosen_then_detected_then_the_diagrams_then_mysql() {
     // AC: DB-05.2
     assert_eq!(dialect_of(signless, None, None), Ok(Dialect::Mysql));
     assert_eq!(
-        dialect_of(signless, None, Some(Dialect::Sqlite)),
+        dialect_of(signless, None, Some(Dialect::Sqlserver)),
         Ok(Dialect::Mysql)
     );
+}
+
+// AC: DB-05.2
+#[test]
+fn sql_with_no_signs_imported_into_a_sqlite_diagram_reads_as_sqlite() {
+    let (result, _) = parse_to_end(input(
+        "CREATE TABLE plain (id int PRIMARY KEY);",
+        None,
+        Some(Dialect::Sqlite),
+    ));
+    assert_eq!(result.map(|parsed| parsed.dialect), Ok(Dialect::Sqlite));
 }
 
 #[test]
@@ -226,7 +237,7 @@ fn a_chosen_dialect_the_importer_cannot_read_is_unsupported() {
     assert_eq!(failure.code, ErrorCode::Unsupported);
     assert_eq!(
         failure.message,
-        "SQL import reads MySQL, MariaDB and PostgreSQL for now, not sqlserver"
+        "SQL import reads MySQL, MariaDB, PostgreSQL and SQLite for now, not sqlserver"
     );
     assert_eq!(
         failure.details,
@@ -265,9 +276,9 @@ fn every_statement_is_parsed_alone_and_a_failure_is_kept_with_its_line() {
 
 #[test]
 fn every_prefix_of_an_input_splits_without_failing() {
-    let text = "/*!40101 SET a='\u{e9}\\\u{1f4e6}' */;\nDELIMITER //\nCREATE x \"q\\\u{e9}\" `b` E'\\'' $t$ \u{1f4e6} $t$ 1.5e3 0x1f .5 ::text //\nDELIMITER ;\n\\connect db\nCOPY a FROM stdin;\n\\N\t\u{e9}\n\\.\n/* \u{1f4e6} */ -- \u{e9}\n# x\nSELECT 'end";
+    let text = "/*!40101 SET a='\u{e9}\\\u{1f4e6}' */;\nDELIMITER //\nCREATE x \"q\\\u{e9}\" `b` E'\\'' $t$ \u{1f4e6} $t$ 1.5e3 0x1f .5 ::text [\u{e9}] [\u{1f4e6} //\nDELIMITER ;\n\\connect db\nCOPY a FROM stdin;\n\\N\t\u{e9}\n\\.\n/* \u{1f4e6} */ -- \u{e9}\n# x\nSELECT 'end";
     for (end, _) in text.char_indices() {
-        for flavor in [SqlFlavor::MySql, SqlFlavor::PostgreSql] {
+        for flavor in [SqlFlavor::MySql, SqlFlavor::PostgreSql, SqlFlavor::Sqlite] {
             for statement in split_statements(&text[..end], flavor) {
                 parse_statement(statement, flavor);
             }
@@ -572,4 +583,112 @@ fn a_parse_with_no_failed_statements_reads_every_statement_as_before() {
         *events.borrow(),
         vec!["starts 0", "ends", "starts 1", "ends"]
     );
+}
+
+#[test]
+fn a_sqlite_trigger_is_one_statement_whatever_its_body_holds() {
+    let trigger = "CREATE TEMP TRIGGER t AFTER INSERT ON a BEGIN\n  SELECT CASE WHEN new.id > 0 THEN 1 ELSE 0 END;\n  INSERT INTO b VALUES ('; END;');\nEND";
+    let text = format!("{trigger};\nSELECT 1;");
+    let statements = split_statements(&text, SqlFlavor::Sqlite);
+    assert_eq!(lines(&statements), vec![1, 5]);
+}
+
+#[test]
+fn a_sqlite_name_in_brackets_ends_at_the_first_bracket_and_hides_its_semicolon() {
+    let statements = split_statements("SELECT [a;b], [it's] FROM c;", SqlFlavor::Sqlite);
+    assert_eq!(statements.len(), 1);
+    assert_eq!(statements[0].tokenizer_error, None);
+    let names: Vec<&str> = statements[0]
+        .tokens
+        .iter()
+        .filter_map(|token| match &token.token {
+            Token::Word(word) if word.quote_style.is_some() => Some(word.value.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(names, vec!["a;b", "it's"]);
+}
+
+// AC: DB-10.6
+#[test]
+fn db_10_6_a_sqlite_type_is_every_word_before_a_constraint() {
+    let imported = import_json(
+        "CREATE TABLE main.sizes (\n  a UNSIGNED BIG INT NOT NULL,\n  b VARYING CHARACTER(255) DEFAULT \"x\",\n  c character varying (20) COLLATE NOCASE,\n  d SERIAL,\n  e \"Odd Type\"(3, 4) CHECK (e > 0),\n  key TEXT,\n  f\n);",
+        Dialect::Sqlite,
+    );
+    assert_eq!(imported["schema"]["schemas"], json!([]));
+    for (name, type_name, params) in [
+        ("a", "unsigned big int", json!([])),
+        ("b", "varying character", json!([255])),
+        ("c", "character varying", json!([20])),
+        ("d", "serial", json!([])),
+        ("e", "odd type", json!([3, 4])),
+        ("key", "text", json!([])),
+        ("f", "blob", json!([])),
+    ] {
+        let read = column(&imported, name);
+        assert_eq!(
+            read["type"],
+            json!({ "name": type_name, "params": params, "array_dims": 0 })
+        );
+        assert_eq!(read["unsigned"], json!(false));
+        assert_eq!(read["auto_increment"], json!(false));
+    }
+    assert_eq!(
+        column(&imported, "b")["default"],
+        json!({ "kind": "string", "value": "x" })
+    );
+    assert_eq!(
+        imported["warnings"],
+        json!([{ "line": 8, "message": "Column sizes.f has no type; it was imported as blob, which SQLite treats the same" }])
+    );
+}
+
+// AC: DB-10.6
+#[test]
+fn db_10_6_on_conflict_is_read_and_listed_as_not_kept() {
+    let imported = import_json(
+        "CREATE TABLE a (\n  id INTEGER PRIMARY KEY DESC ON CONFLICT ROLLBACK AUTOINCREMENT,\n  code TEXT NOT NULL ON CONFLICT ignore UNIQUE,\n  size INT,\n  UNIQUE (code, size) ON CONFLICT REPLACE,\n  CHECK (size > 0) ON CONFLICT FAIL\n);",
+        Dialect::Sqlite,
+    );
+    assert_eq!(column(&imported, "id")["auto_increment"], json!(true));
+    assert_eq!(column(&imported, "code")["unique"], json!(true));
+    assert_eq!(
+        imported["warnings"],
+        json!([
+            { "line": 2, "message": "Column a.id: ON CONFLICT ROLLBACK is not kept" },
+            { "line": 3, "message": "Column a.code: ON CONFLICT IGNORE is not kept" },
+            { "line": 5, "message": "a: ON CONFLICT REPLACE is not kept" },
+            { "line": 6, "message": "a: ON CONFLICT FAIL is not kept" },
+        ])
+    );
+}
+
+// AC: DB-10.4
+#[test]
+fn db_10_4_importing_keeps_auto_increment_as_it_was() {
+    for (definitions, is_counting) in [
+        ("id INTEGER PRIMARY KEY AUTOINCREMENT", true),
+        ("id INTEGER, PRIMARY KEY (id AUTOINCREMENT)", true),
+        ("id INTEGER PRIMARY KEY", false),
+        ("id INTEGER, PRIMARY KEY (id)", false),
+    ] {
+        let imported = import_json(&format!("CREATE TABLE a ({definitions});"), Dialect::Sqlite);
+        let id = column(&imported, "id");
+        assert_eq!(id["primary_key"], json!(true), "{definitions}");
+        assert_eq!(id["auto_increment"], json!(is_counting), "{definitions}");
+    }
+}
+
+#[test]
+fn a_sqlite_statement_sqlparser_cannot_tokenize_is_still_skipped_alone() {
+    let imported = import_json(
+        "CREATE TABLE a (id INTEGER);\nCREATE TABLE b (id INTEGER DEFAULT 'open);",
+        Dialect::Sqlite,
+    );
+    assert_eq!(
+        imported["schema"]["tables"].as_array().map(Vec::len),
+        Some(1)
+    );
+    assert_eq!(imported["skipped"][0]["line"], json!(2));
 }

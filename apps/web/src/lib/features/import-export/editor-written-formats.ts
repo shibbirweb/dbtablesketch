@@ -8,6 +8,7 @@ export const sqlFormatDialects: Record<string, Dialect[]> = {
   mysql: ["mysql"],
   mariadb: ["mariadb"],
   postgresql: ["postgresql"],
+  sqlite: ["sqlite"],
 };
 
 /** The registry's text formats the core writes as they are. */

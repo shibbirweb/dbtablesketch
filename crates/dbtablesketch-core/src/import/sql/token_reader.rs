@@ -25,7 +25,7 @@ pub struct QualifiedName {
 pub enum TokenKind {
     /// A bare word: a keyword or an unquoted identifier.
     Word,
-    /// A quoted identifier; in MySQL a double-quoted text may also be a string.
+    /// A quoted identifier; in MySQL and SQLite a double-quoted text may also be a string.
     Quoted,
     /// A string literal.
     String,
@@ -52,13 +52,14 @@ pub fn kind_of(token: &Token) -> TokenKind {
     }
 }
 
-/// The quote of a quoted name (`` ` `` or `"`), or the prefix of a string (`$`, `n`, `e`, `x`,
+/// The quote of a quoted name (`` ` ``, `"` or `[`), or the prefix of a string (`$`, `n`, `e`, `x`,
 /// `b`); empty otherwise.
 pub fn quote_of(token: &Token) -> &'static str {
     match token {
         Token::Word(word) => match word.quote_style {
             Some('`') => "`",
             Some('"') => "\"",
+            Some('[') => "[",
             Some(_) => "?",
             None => "",
         },
@@ -226,14 +227,14 @@ impl<'tokens, 'text> TokenReader<'tokens, 'text> {
     }
 
     /// Reads one identifier. PostgreSQL folds unquoted names to lower case; quoted names and
-    /// MySQL names are kept as written.
+    /// the names of the other flavors are kept as written.
     pub fn read_name(&mut self) -> Option<String> {
         if !self.is_name() {
             return None;
         }
         let token = self.next_token()?;
         let value = value_of(&token.token);
-        if kind_of(&token.token) == TokenKind::Quoted || self.flavor == SqlFlavor::MySql {
+        if kind_of(&token.token) == TokenKind::Quoted || self.flavor != SqlFlavor::PostgreSql {
             return Some(value.into_owned());
         }
         Some(value.to_lowercase())
@@ -268,12 +269,13 @@ impl<'tokens, 'text> TokenReader<'tokens, 'text> {
         })
     }
 
-    /// Whether the token is a string literal here (in MySQL a double-quoted text too).
+    /// Whether the token is a string literal here (a double-quoted text too, where the flavor
+    /// has such strings).
     pub fn is_string_token(&self, token: &Token) -> bool {
         kind_of(token) == TokenKind::String
             || (kind_of(token) == TokenKind::Quoted
                 && quote_of(token) == "\""
-                && self.flavor == SqlFlavor::MySql)
+                && self.flavor.reads_double_quoted_strings())
     }
 
     /// Reads a string literal; `None` when there is none.

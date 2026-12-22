@@ -3,7 +3,9 @@
 // same database; schemas and enum types where the dialect has them, then one `CREATE TABLE` per
 // table with its columns, primary key, unique keys, checks, indexes and comments, then the sample
 // rows as `INSERT`s when asked, the foreign keys as `ALTER TABLE` statements, so tables may refer
-// to each other in any order, and `COMMIT;` last when wrapping. Schemas are never dropped.
+// to each other in any order, and `COMMIT;` last when wrapping. Schemas are never dropped. SQLite
+// (DB-10.5) has its keys, foreign keys and checks inside `CREATE TABLE` and its comments as `--`
+// lines; the writer asks the dialect's fields, never its name.
 import type {
   Check,
   Column,
@@ -35,10 +37,15 @@ const referentialActionWords = {
   no_action: "NO ACTION",
 } as const;
 
+/** One line of a `CREATE TABLE`, with the comment that goes above it as `--` lines. */
+type DefinitionLine = { text: string; comment: string };
+
 class SqlWriter {
   private readonly schemaNames: Map<Id, string>;
   private readonly enums: Map<Id, Enum>;
   private readonly tables: Map<Id, Table>;
+  /** The names of the `CREATE INDEX` statements where index names are global, by index. */
+  private readonly globalIndexNames: Map<Index, string>;
 
   constructor(
     private readonly document: Diagram,
@@ -48,6 +55,43 @@ class SqlWriter {
     this.schemaNames = new Map(schema.schemas.map((namespace) => [namespace.id, namespace.name]));
     this.enums = new Map(schema.enums.map((namedEnum) => [namedEnum.id, namedEnum]));
     this.tables = new Map(schema.tables.map((table) => [table.id, table]));
+    this.globalIndexNames = sql.indexNamesAreGlobal ? this.numberedIndexNames() : new Map();
+  }
+
+  /**
+   * A name for each separate index, in document order: one that a table or an earlier index has, in
+   * any letter case, gets `_2`, `_3` and so on.
+   */
+  private numberedIndexNames(): Map<Index, string> {
+    const tables = this.document.schema.tables;
+    const takenNames = new Set(tables.map((table) => table.name.toLowerCase()));
+    const names = new Map<Index, string>();
+    for (const table of tables) {
+      for (const index of table.indexes) {
+        if (index.kind === "primary" || this.isUniqueKeyInTable(index)) {
+          continue;
+        }
+        const wantedName = this.writtenIndexName(table, index);
+        let name = wantedName;
+        for (let number = 2; takenNames.has(name.toLowerCase()); number++) {
+          name = `${wantedName}_${number}`;
+        }
+        takenNames.add(name.toLowerCase());
+        names.set(index, name);
+      }
+    }
+    return names;
+  }
+
+  /** An index without a name gets the generated one, cut to the dialect's limit (IX-05). */
+  private writtenIndexName(table: Table, index: Index): string {
+    return (
+      index.name ?? shortenedName(generatedIndexName(table, index), this.sql.maximumNameLength)
+    );
+  }
+
+  private isUniqueKeyInTable(index: Index): boolean {
+    return this.sql.uniqueKeysInTable && index.kind === "unique" && !hasExpressionPart(index);
   }
 
   private qualifiedName(schemaId: Id | null, name: string): string {
@@ -69,14 +113,22 @@ class SqlWriter {
     const blocks: string[] = [
       `-- ${this.document.name}\n-- SQL for ${this.document.dialect}, exported from DBTableSketch`,
     ];
+    const dropStatements = options.includeDropStatements ? this.dropStatements() : null;
+    const inserts = options.includeRecords
+      ? this.document.schema.tables
+          .map((table) => this.recordStatements(table))
+          .filter((statement) => statement !== null)
+      : [];
+    const foreignKeySwitch =
+      dropStatements !== null || inserts.length > 0 ? this.sql.foreignKeySwitch : null;
+    if (foreignKeySwitch) {
+      blocks.push(foreignKeySwitch.off);
+    }
     if (options.wrapInTransaction) {
       blocks.push("BEGIN;");
     }
-    if (options.includeDropStatements) {
-      const dropStatements = this.dropStatements();
-      if (dropStatements) {
-        blocks.push(dropStatements);
-      }
+    if (dropStatements !== null) {
+      blocks.push(dropStatements);
     }
     if (this.sql.hasSchemas && this.document.schema.schemas.length > 0) {
       blocks.push(
@@ -105,14 +157,7 @@ class SqlWriter {
     for (const table of this.document.schema.tables) {
       blocks.push(this.tableStatements(table));
     }
-    if (options.includeRecords) {
-      for (const table of this.document.schema.tables) {
-        const inserts = this.recordStatements(table);
-        if (inserts) {
-          blocks.push(inserts);
-        }
-      }
-    }
+    blocks.push(...inserts);
     const foreignKeys = this.document.schema.relationships
       .map((relationship) => this.foreignKeyStatement(relationship))
       .filter((statement) => statement !== null);
@@ -121,6 +166,9 @@ class SqlWriter {
     }
     if (options.wrapInTransaction) {
       blocks.push("COMMIT;");
+    }
+    if (foreignKeySwitch) {
+      blocks.push(foreignKeySwitch.on);
     }
     return `${blocks.join("\n\n")}\n`;
   }
@@ -164,19 +212,28 @@ class SqlWriter {
 
   private tableStatements(table: Table): string {
     const tableName = this.qualifiedName(table.schema_id, table.name);
-    const lines = table.columns.map((column) => this.columnDefinition(table, column));
     const primaryKey = this.primaryKeyColumns(table);
-    if (primaryKey.length > 0) {
+    const keyColumn =
+      primaryKey.length === 1
+        ? table.columns.find((column) => column.id === primaryKey[0])
+        : undefined;
+    const keyInColumn = keyColumn ? this.sql.keyInColumn(keyColumn) : null;
+    const lines: DefinitionLine[] = table.columns.map((column) => ({
+      text: this.columnDefinition(table, column, column === keyColumn ? keyInColumn : null),
+      comment: column.comment,
+    }));
+    const addLine = (text: string, comment = "") => lines.push({ text, comment });
+    if (primaryKey.length > 0 && keyInColumn === null) {
       const keyName = table.indexes.find((index) => index.kind === "primary")?.name;
       const constraint =
         keyName && this.sql.namesPrimaryKeys ? `CONSTRAINT ${this.sql.quoteName(keyName)} ` : "";
-      lines.push(`${constraint}PRIMARY KEY (${this.columnNames(table, primaryKey)})`);
+      addLine(`${constraint}PRIMARY KEY (${this.columnNames(table, primaryKey)})`);
     }
     const checksOutsideColumns = table.columns.flatMap((column) =>
       this.writesOwnChecks(column) ? [] : column.checks,
     );
     for (const check of [...checksOutsideColumns, ...table.checks]) {
-      lines.push(this.checkClause(check));
+      addLine(this.checkClause(check));
     }
     const separateIndexes: string[] = [];
     const leftOutIndexes: string[] = [];
@@ -185,30 +242,46 @@ class SqlWriter {
         continue;
       }
       const parts = this.indexParts(table, index);
-      // An index without a name gets the generated one, cut to the dialect's limit (IX-05).
+      if (this.isUniqueKeyInTable(index)) {
+        addLine(`${this.constraintName(index.name)}UNIQUE (${parts})`, index.comment);
+        continue;
+      }
       const named = {
         ...index,
-        name:
-          index.name ?? shortenedName(generatedIndexName(table, index), this.sql.maximumNameLength),
+        name: this.globalIndexNames.get(index) ?? this.writtenIndexName(table, index),
       };
-      if (
-        !this.sql.hasExpressionIndexes &&
-        index.parts.some((indexPart) => "expression" in indexPart)
-      ) {
+      if (!this.sql.hasExpressionIndexes && hasExpressionPart(index)) {
         const line = `-- Index ${named.name} on ${table.name} is on an expression, which MariaDB does not index, so it is not written`;
         leftOutIndexes.push(line.replace(/[\r\n]+/g, " "));
       } else if (this.sql.inlineIndex) {
-        lines.push(this.sql.inlineIndex(named, parts));
+        addLine(this.sql.inlineIndex(named, parts));
       } else {
-        separateIndexes.push(this.sql.createIndex(named, tableName, parts));
+        separateIndexes.push(
+          ...this.commentLinesOf(index.comment),
+          this.sql.createIndex(named, tableName, parts),
+        );
       }
     }
+    if (this.sql.foreignKeysInTable) {
+      for (const relationship of this.document.schema.relationships) {
+        const clause =
+          relationship.from.table_id === table.id ? this.foreignKeyClause(relationship) : null;
+        if (clause !== null) {
+          addLine(clause);
+        }
+      }
+    }
+    const definitions = lines.flatMap(({ text, comment }, position) => [
+      ...this.commentLinesOf(comment).map((commentLine) => `  ${commentLine}`),
+      `  ${text}${position < lines.length - 1 ? "," : ""}`,
+    ]);
     const statements = [
-      `CREATE TABLE ${tableName} (\n${lines.map((line) => `  ${line}`).join(",\n")}\n)${this.sql.tableOptions(table)};`,
+      ...this.commentLinesOf(table.comment),
+      `CREATE TABLE ${tableName} (\n${definitions.join("\n")}\n)${this.sql.tableOptions(table)};`,
       ...separateIndexes,
       ...leftOutIndexes,
     ];
-    if (!this.sql.commentsInline) {
+    if (!this.sql.commentsInline && !this.sql.commentLines) {
       if (table.comment) {
         statements.push(`COMMENT ON TABLE ${tableName} IS ${this.sql.quoteText(table.comment)};`);
       }
@@ -221,6 +294,14 @@ class SqlWriter {
       }
     }
     return statements.join("\n");
+  }
+
+  /** A comment as `--` lines, one per line of its text; none where comments are written as SQL. */
+  private commentLinesOf(comment: string): string[] {
+    if (!this.sql.commentLines || comment === "") {
+      return [];
+    }
+    return comment.split(/\r\n|\r|\n/).map((line) => (line === "" ? "--" : `-- ${line}`));
   }
 
   /** The primary key: flagged columns, or the composite primary index. */
@@ -247,9 +328,33 @@ class SqlWriter {
       .join(", ");
   }
 
+  /** `CONSTRAINT <name> ` for a named constraint, nothing for an unnamed one. */
+  private constraintName(name: string | null): string {
+    return name ? `CONSTRAINT ${this.sql.quoteName(name)} ` : "";
+  }
+
   private checkClause(check: Check): string {
-    const name = check.name ? `CONSTRAINT ${this.sql.quoteName(check.name)} ` : "";
-    return `${name}CHECK (${check.expression})`;
+    return `${this.constraintName(check.name)}CHECK (${check.expression})`;
+  }
+
+  /** The check that lets the column hold only these values. */
+  private valuesCheck(column: Column, values: string[]): string {
+    const writtenValues = values.map((value) => this.sql.quoteText(value)).join(", ");
+    return `CHECK (${this.sql.quoteName(column.name)} IN (${writtenValues}))`;
+  }
+
+  /**
+   * The values an enum column chooses one of, its own or its named enum's; none for an array, whose
+   * text holds several of them.
+   */
+  private enumValues(column: Column): string[] {
+    if (column.type.array_dims > 0) {
+      return [];
+    }
+    if ("enum_id" in column.type) {
+      return this.enums.get(column.type.enum_id)?.values.map((value) => value.name) ?? [];
+    }
+    return isInlineEnum(column) ? column.type.values : [];
   }
 
   /** Whether the column's definition holds its checks; if not, they become table lines. */
@@ -260,7 +365,12 @@ class SqlWriter {
     );
   }
 
-  private columnDefinition(table: Table, column: Column): string {
+  /** The column's line; `keyInColumn` stands for everything but its name and checks. */
+  private columnDefinition(table: Table, column: Column, keyInColumn: string | null): string {
+    if (keyInColumn !== null) {
+      const checks = column.checks.map((check) => this.checkClause(check));
+      return [this.sql.quoteName(column.name), keyInColumn, ...checks].join(" ");
+    }
     const namedEnum = "enum_id" in column.type ? this.enums.get(column.type.enum_id) : undefined;
     const hasOwnEnumType = this.sql.hasEnumTypes && isInlineEnum(column);
     const enumTypeName = namedEnum
@@ -293,8 +403,11 @@ class SqlWriter {
     }
     // A dialect without inline enums gets a check that keeps the values.
     if ("name" in column.type && column.type.values && this.sql.hasEnumTypes && !hasOwnEnumType) {
-      const values = column.type.values.map((value) => this.sql.quoteText(value)).join(", ");
-      words.push(`CHECK (${this.sql.quoteName(column.name)} IN (${values}))`);
+      words.push(this.valuesCheck(column, column.type.values));
+    }
+    const enumValues = this.sql.valuesBecomeChecks ? this.enumValues(column) : [];
+    if (enumValues.length > 0) {
+      words.push(this.valuesCheck(column, enumValues));
     }
     if (column.comment && this.sql.commentsInline) {
       words.push(`COMMENT ${this.sql.quoteText(column.comment)}`);
@@ -332,6 +445,28 @@ class SqlWriter {
     return `INSERT INTO ${tableName} (${this.columnNames(table, table.records.columns)}) VALUES\n${rows.join(",\n")};`;
   }
 
+  /** `[CONSTRAINT n ]FOREIGN KEY (...) REFERENCES ...`, or null when no key can be written. */
+  private foreignKeyClause(relationship: Relationship): string | null {
+    const from = this.tables.get(relationship.from.table_id);
+    const to = this.tables.get(relationship.to.table_id);
+    if (!from || !to || relationship.kind === "many_to_many") {
+      return null;
+    }
+    const onDelete = relationship.on_delete
+      ? ` ON DELETE ${referentialActionWords[relationship.on_delete]}`
+      : "";
+    const onUpdate = relationship.on_update
+      ? ` ON UPDATE ${referentialActionWords[relationship.on_update]}`
+      : "";
+    return (
+      `${this.constraintName(relationship.name)}FOREIGN KEY ` +
+      `(${this.columnNames(from, relationship.from.column_ids)}) REFERENCES ` +
+      `${this.qualifiedName(to.schema_id, to.name)} (${this.columnNames(to, relationship.to.column_ids)})` +
+      `${onDelete}${onUpdate}`
+    );
+  }
+
+  /** What follows the tables for a relationship: its `ALTER TABLE`, or why it has none. */
   private foreignKeyStatement(relationship: Relationship): string | null {
     const from = this.tables.get(relationship.from.table_id);
     const to = this.tables.get(relationship.to.table_id);
@@ -341,20 +476,15 @@ class SqlWriter {
     if (relationship.kind === "many_to_many") {
       return `-- ${from.name} and ${to.name} are many-to-many: that needs a join table, so no foreign key is written`;
     }
-    const name = relationship.name ? `CONSTRAINT ${this.sql.quoteName(relationship.name)} ` : "";
-    const onDelete = relationship.on_delete
-      ? ` ON DELETE ${referentialActionWords[relationship.on_delete]}`
-      : "";
-    const onUpdate = relationship.on_update
-      ? ` ON UPDATE ${referentialActionWords[relationship.on_update]}`
-      : "";
-    return (
-      `ALTER TABLE ${this.qualifiedName(from.schema_id, from.name)} ADD ${name}FOREIGN KEY ` +
-      `(${this.columnNames(from, relationship.from.column_ids)}) REFERENCES ` +
-      `${this.qualifiedName(to.schema_id, to.name)} (${this.columnNames(to, relationship.to.column_ids)})` +
-      `${onDelete}${onUpdate};`
-    );
+    if (this.sql.foreignKeysInTable) {
+      return null;
+    }
+    return `ALTER TABLE ${this.qualifiedName(from.schema_id, from.name)} ADD ${this.foreignKeyClause(relationship)};`;
   }
+}
+
+function hasExpressionPart(index: Index): boolean {
+  return index.parts.some((part) => "expression" in part);
 }
 
 /** An `enum` column that keeps its values on the column (MySQL style, CO-09.1). */
@@ -368,19 +498,27 @@ function isInlineEnum(
   );
 }
 
-/** A copy of the diagram with every table and column comment left out. */
-function withoutComments(document: Diagram): Diagram {
+/**
+ * A copy of the diagram with every table and column comment left out, and the index comments where
+ * they would be `--` lines too.
+ */
+function withoutComments(document: Diagram, sql: SqlDialect): Diagram {
   const copy = structuredClone(document);
   for (const table of copy.schema.tables) {
     table.comment = "";
     for (const column of table.columns) {
       column.comment = "";
     }
+    if (sql.commentLines) {
+      for (const index of table.indexes) {
+        index.comment = "";
+      }
+    }
   }
   return copy;
 }
 
 export function writeSql(document: Diagram, sql: SqlDialect, options: SqlWriteOptions): string {
-  const written = options.includeComments ? document : withoutComments(document);
+  const written = options.includeComments ? document : withoutComments(document, sql);
   return new SqlWriter(written, sql).write(options);
 }

@@ -6,7 +6,7 @@
 
   import * as Popover from "@dbtablesketch/ui/components/ui/popover/index.js";
 
-  import { messages } from "#lib/i18n/en.ts";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import type { MemorySnapshot } from "#lib/state/memory-monitor.svelte.ts";
   import type { MemoryLimit } from "#lib/state/memory-warning.ts";
 
@@ -22,7 +22,7 @@
 
   const isWarning = $derived(passedLimits.length > 0);
 
-  const memoryMessages = messages.memory;
+  const memoryMessages = editorMessages.memory;
 
   const coreMemory = $derived(
     snapshot.coreMemoryBytes === null ? null : formatBytes(snapshot.coreMemoryBytes),

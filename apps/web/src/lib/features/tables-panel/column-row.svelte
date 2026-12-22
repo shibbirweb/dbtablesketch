@@ -40,6 +40,7 @@
   import { useRelationshipActions } from "#lib/commands/relationship-actions.svelte.ts";
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { linkToSuggestedTarget, suggestedLinkLabel } from "#lib/features/issues/issue-fixes.ts";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { useCoreSession } from "#lib/state/core-session.svelte.ts";
   import { useDiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
@@ -62,6 +63,7 @@
   import { defaultText } from "./default-values.ts";
   import EnumValuesRow from "./enum-values-row.svelte";
   import { usesMysqlRules } from "./mysql-rules.ts";
+  import { canCountInSqlite, sqliteAffinity } from "./sqlite-rules.ts";
 
   type Props = {
     table: Table;
@@ -150,6 +152,14 @@
   const isLast = $derived(columnPosition === table.columns.length - 1);
 
   const isMySql = $derived(usesMysqlRules(catalog.catalog?.dialect));
+  const isSqlite = $derived(catalog.catalog?.dialect === "sqlite");
+  const columnTypeText = $derived(typeText(column.type, namedEnums.names));
+  /** On SQLite the type field's tooltip says the affinity its name gives (DB-10.3). */
+  const typeTooltip = $derived(
+    isSqlite && "name" in column.type
+      ? editorMessages.sqliteTypes.affinityOf(columnTypeText, sqliteAffinity(column.type.name))
+      : undefined,
+  );
   /** The named enum the column uses (PostgreSQL, CO-09.5), once the enums have loaded. */
   const namedEnum = $derived(
     "enum_id" in column.type ? namedEnums.get(column.type.enum_id) : undefined,
@@ -437,10 +447,14 @@
       {/if}
     </div>
     <ColumnTypePicker
-      value={typeText(column.type, namedEnums.names)}
+      value={columnTypeText}
+      tooltip={typeTooltip}
       columnId={column.id}
       ariaLabel={messages.columnTypeOf(column.name)}
       {dialectName}
+      unlistedTypeNote={isSqlite
+        ? (typeName) => editorMessages.sqliteTypes.anyTypeName(sqliteAffinity(typeName))
+        : undefined}
       namedEnums={namedEnumChoices}
       isDisabled={!actions.isEditable}
       onFocus={selectThisColumn}
@@ -607,9 +621,10 @@
       defaultValue={defaultValueText}
       isAutoIncrement={column.auto_increment}
       isUnsigned={column.unsigned}
-      showsAutoIncrement={typeSupports(catalog.catalog, column.type, "auto_increment")}
+      showsAutoIncrement={typeSupports(catalog.catalog, column.type, "auto_increment") &&
+        (!isSqlite || canCountInSqlite(table, column))}
       showsUnsigned={typeSupports(catalog.catalog, column.type, "unsigned")}
-      {isMySql}
+      saysAutoIncrement={catalog.catalog?.dialect !== "postgresql"}
       isDisabled={!actions.isEditable}
       onDefaultValueChange={(defaultValue) => void actions.setDefault(table, column, defaultValue)}
       onAutoIncrementChange={(isAutoIncrement) =>

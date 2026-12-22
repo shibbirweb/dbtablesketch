@@ -158,15 +158,15 @@ impl SqlSchemaBuilder {
         });
     }
 
-    fn is_public_schema(&self, schema_name: &str) -> bool {
-        self.flavor == SqlFlavor::PostgreSql && name_key(schema_name) == "public"
+    fn is_default_schema(&self, schema_name: &str) -> bool {
+        self.flavor.is_default_schema(schema_name)
     }
 
     /// The schema a name lives in, made on first use; PostgreSQL's `public` is the diagram's
     /// own (`None`).
     pub fn schema_id_for(&mut self, schema_name: Option<&str>) -> Option<Id> {
         let schema_name = schema_name?;
-        if self.is_public_schema(schema_name) {
+        if self.is_default_schema(schema_name) {
             return None;
         }
         let key = name_key(schema_name);
@@ -303,7 +303,7 @@ impl SqlSchemaBuilder {
     /// A view's key; unlike a table's, it never adds its schema to the diagram.
     fn view_key(&self, name: &QualifiedName) -> String {
         let schema_name = match name.schema.as_deref() {
-            Some(schema) if !self.is_public_schema(schema) => name_key(schema),
+            Some(schema) if !self.is_default_schema(schema) => name_key(schema),
             _ => String::new(),
         };
         format!("{schema_name}.{}", name_key(&name.name))

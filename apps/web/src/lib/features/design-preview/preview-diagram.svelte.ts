@@ -565,7 +565,7 @@ export class PreviewDiagram {
     }
     const newColumns: Omit<SampleColumn, "id">[] = missingTemplateColumns(
       template,
-      this.dialect === "mysql",
+      this.dialect === "mysql" ? "mysql" : "postgresql",
       table.columns.map((column) => column.name),
     ).map((column) => ({
       name: column.name,

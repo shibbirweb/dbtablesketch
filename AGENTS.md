@@ -221,10 +221,11 @@ Small parts, one session each (owner, 2026-12-03; split-plan-skill since 2026-12
   with the installer (`bunx --bun @shibbirweb/split-plan-skill --agents claude-code --scope project --yes`),
   never edited by hand, and the naming, writing and AI-reference rules
   below do not apply to its files.
-- One worktree at a time, and tasks one by one (owner, 2026-12-22): no
-  second feature worktree and no maintenance worktree beside it. Upkeep
-  (syncing the roadmap, CI or tooling fixes, docs no feature owns) waits
-  for the open task to merge, or goes on its branch when it unblocks it.
+- At most two feature worktrees at a time, each with one part session
+  (owner, 2026-12-23, "for now"; the laptop has 8 GB of memory), and only
+  for tasks that share no files or behavior: never two canvas tasks.
+  Upkeep (syncing the roadmap, CI or tooling fixes, docs no feature owns)
+  waits for a task to merge, or goes on its branch when it unblocks it.
 - Bring `develop` into a branch only with a merge message:
   `git fetch && git merge origin/develop -m "chore:[#N] merge develop into <branch>"`
   (git's default merge message fails the `pr` check).
@@ -273,8 +274,8 @@ Acceptance
 
 - Do not run agents or subagents at all (no Agent tool, no workflows). Do all
   work, including research, in the main session. The one exception is the
-  adviser starting part sessions as separate Claude Code sessions in Orca terminal tabs, one at a
-  time, on the model each part names (see Small parts, one session each).
+  adviser starting part sessions as separate Claude Code sessions in Orca terminal tabs, one per
+  worktree, on the model each part names (see Small parts, one session each).
 - For web research use WebSearch, and fetch pages directly with `curl` in
   Bash (save to the scratchpad, extract text with grep/sed).
 

@@ -7,17 +7,22 @@ use sqlparser::tokenizer::TokenWithSpan;
 
 use super::SqlFlavor;
 use super::column_definition::{
-    javascript_number, read_references, skip_check_options, without_outer_parentheses,
+    accept_conflict_clause, javascript_number, read_references, skip_check_options,
+    without_outer_parentheses,
 };
-use super::schema_builder::{SqlSchemaBuilder, WrittenIndex, WrittenIndexPart};
+use super::schema_builder::{
+    SqlSchemaBuilder, WrittenIndex, WrittenIndexPart, find_column_position,
+};
 use super::token_reader::{
-    TokenKind, TokenReader, has_value, is_symbol_token, kind_of, split_at_commas, value_of,
+    TokenKind, TokenReader, has_value, is_symbol_token, is_word_token, kind_of, split_at_commas,
+    value_of,
 };
 use crate::model::{Check, IndexKind, SortOrder};
 
 /// Words that start a table-level key, index or check rather than a column, in each dialect.
 /// MySQL reserves all of its words; PostgreSQL has no `KEY`, `INDEX`, `FULLTEXT` or `SPATIAL`
-/// keys, so there they are plain column names that pg_dump writes unquoted.
+/// keys, so there they are plain column names that pg_dump writes unquoted. SQLite has only the
+/// words every dialect has.
 fn table_constraint_words(flavor: SqlFlavor) -> &'static [&'static str] {
     match flavor {
         SqlFlavor::MySql => &[
@@ -41,6 +46,7 @@ fn table_constraint_words(flavor: SqlFlavor) -> &'static [&'static str] {
             "EXCLUDE",
             "LIKE",
         ],
+        SqlFlavor::Sqlite => &["CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK"],
     }
 }
 
@@ -126,8 +132,16 @@ pub fn read_index_parts(
 }
 
 /// Reads index options after the parts: `COMMENT`, `WITH (...)`, `INCLUDE (...)` and the like.
-fn read_index_options(reader: &mut TokenReader<'_, '_>, index: &mut WrittenIndex) {
+fn read_index_options(
+    reader: &mut TokenReader<'_, '_>,
+    index: &mut WrittenIndex,
+    table_name: &str,
+    builder: &mut SqlSchemaBuilder,
+) {
     while !reader.is_at_end() {
+        if accept_conflict_clause(reader, builder, table_name) {
+            continue;
+        }
         if reader.is_word(&["USING"]) {
             if let Some(method) = read_method(reader) {
                 index.method = Some(method);
@@ -141,6 +155,28 @@ fn read_index_options(reader: &mut TokenReader<'_, '_>, index: &mut WrittenIndex
         } else {
             reader.skip_one();
         }
+    }
+}
+
+/// SQLite's `PRIMARY KEY (id AUTOINCREMENT)`: the column counts by itself.
+fn read_autoincrement_part(
+    reader: &TokenReader<'_, '_>,
+    parts: &[TokenWithSpan],
+    table_position: usize,
+    builder: &mut SqlSchemaBuilder,
+) {
+    if !parts
+        .iter()
+        .any(|token| is_word_token(&token.token, "AUTOINCREMENT"))
+    {
+        return;
+    }
+    let Some(column_name) = reader.reader_for(parts).read_name() else {
+        return;
+    };
+    let table = &mut builder.table_mut(table_position).table;
+    if let Some(position) = find_column_position(table, &column_name) {
+        table.columns[position].auto_increment = true;
     }
 }
 
@@ -199,6 +235,7 @@ pub fn read_table_constraint(
             builder.table_mut(table_position).table.checks.push(check);
         }
         skip_check_options(reader);
+        accept_conflict_clause(reader, builder, &table_name);
         return true;
     }
     if reader.is_any_word(&["EXCLUDE", "LIKE"]) {
@@ -252,7 +289,11 @@ pub fn read_table_constraint(
         return true;
     };
     index.parts = read_index_parts(reader, parts);
-    read_index_options(reader, &mut index);
+    read_index_options(reader, &mut index, &table_name, builder);
+    let is_primary = index.kind == IndexKind::Primary;
     builder.add_index(table_position, index, line);
+    if is_primary && reader.flavor == SqlFlavor::Sqlite {
+        read_autoincrement_part(reader, parts, table_position, builder);
+    }
     true
 }

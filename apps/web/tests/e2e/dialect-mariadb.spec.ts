@@ -56,7 +56,7 @@ async function drawnColumns(page: Page): Promise<Record<string, string[]>> {
     );
 }
 
-test("DB-02.1 a new diagram can be MariaDB, and the status bar's menu lists the three databases", async ({
+test("DB-02.1 a new diagram can be MariaDB, and the status bar's menu lists it", async ({
   page,
 }) => {
   await page.goto(`${basePath}/`);
@@ -68,7 +68,12 @@ test("DB-02.1 a new diagram can be MariaDB, and the status bar's menu lists the 
 
   await expect(page.getByTestId("editor-title")).toHaveText("Library");
   await dialectMenuButton(page, "MariaDB").click();
-  await expect(page.getByRole("menuitemradio")).toHaveText(["PostgreSQL", "MySQL", "MariaDB"]);
+  await expect(page.getByRole("menuitemradio")).toHaveText([
+    "PostgreSQL",
+    "MySQL",
+    "MariaDB",
+    "SQLite",
+  ]);
   await expect(page.getByRole("menuitemradio", { name: "MariaDB" })).toBeChecked();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);

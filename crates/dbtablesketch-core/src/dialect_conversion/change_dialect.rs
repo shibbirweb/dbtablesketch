@@ -1,9 +1,11 @@
 //! `dialect.change` (DB-14.1, DB-14.2; `change-dialect.ts` in the TypeScript core): switches the
 //! diagram's dialect and converts what the other dialect writes differently, as the design
 //! preview's switch does: every column type becomes the nearest type in the registry (unknown
-//! types are kept), known default functions are rewritten, and enums move between named enums
-//! and values on the column. Reports every column whose type had no exact match. Every change
-//! goes through the recorder, so the switch is one undo step.
+//! types are kept), known default functions are rewritten, and enums move between named enums,
+//! values on the column and a check of the values. A column also loses `unsigned` and auto
+//! increment where the dialect has no place for them (DB-10.8). Reports every column whose type
+//! had no exact match or that lost one of these. Every change goes through the recorder, so the
+//! switch is one undo step.
 
 use std::collections::HashMap;
 
@@ -11,13 +13,18 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::conversions::{DIALECTS_WITH_NAMED_ENUMS, DialectConversion, find_dialect_conversion};
+use super::values_check::values_check_expression;
 use crate::column_type_text::{column_type_text, type_parameter_text};
 use crate::model::{
-    Column, ColumnDefault, ColumnType, Diagram, Dialect, Enum, EnumValue, Id, TypeParameter,
+    Check, Column, ColumnDefault, ColumnType, Diagram, Dialect, Enum, EnumValue, Id, IndexKind,
+    IndexPart, Table, TypeParameter,
 };
 use crate::operations::OperationContext;
 use crate::protocol::{CoreFailure, ErrorCode};
-use crate::type_catalog::{TypeAttribute, TypeFamily, find_catalog_type, normalized_type_name};
+use crate::type_catalog::{
+    SqliteAffinity, TypeAttribute, TypeFamily, find_catalog_type, normalized_type_name,
+    sqlite_affinity, takes_any_type_name,
+};
 
 /// A column whose type had no exact match in the dialect switched to (`ColumnWithoutExactMatch`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -75,8 +82,9 @@ fn number_params(params: &[f64]) -> Vec<TypeParameter> {
 /// The nearest type for a named type in the dialect switched to (`convertNamedType`). Parameters
 /// are kept unless the entry gives its own (`timestamp(6)` becomes `datetime(6)`); an integer
 /// type that takes none drops them, since MySQL's display width means nothing elsewhere
-/// (`int(11)` is `integer`), unless both dialects write it (`tinyint(1)` in MySQL and MariaDB). A kept type is exact when the dialect knows it; array brackets need
-/// a type that takes them.
+/// (`int(11)` is `integer`), unless both dialects write it (`tinyint(1)` in MySQL and MariaDB).
+/// A kept type is exact when the dialect knows it; array brackets need a type that takes them.
+/// Where values become checks (SQLite), an array becomes `text` and no type holds values.
 pub fn convert_named_type(
     type_name: &str,
     params: &[TypeParameter],
@@ -84,6 +92,12 @@ pub fn convert_named_type(
     values: Option<&Vec<String>>,
     conversion: &DialectConversion,
 ) -> ConvertedType {
+    if conversion.values_become_checks && array_dims > 0 {
+        return ConvertedType {
+            column_type: plain_type("text"),
+            is_exact: false,
+        };
+    }
     let normalized = normalized_type_name(type_name);
     let mapping = conversion
         .types
@@ -112,14 +126,14 @@ pub fn convert_named_type(
     };
     let holds_arrays = array_dims == 0
         || catalog_type.is_some_and(|catalog_type| catalog_type.is_supported(TypeAttribute::Array));
-    let is_exact =
-        mapping.map_or(catalog_type.is_some(), |mapping| mapping.is_exact) && holds_arrays;
+    let is_known_name = catalog_type.is_some() || takes_any_type_name(conversion.to);
+    let is_exact = mapping.map_or(is_known_name, |mapping| mapping.is_exact) && holds_arrays;
     ConvertedType {
         column_type: ColumnType::Named {
             name: name.to_string(),
             params,
             array_dims,
-            values: values.cloned(),
+            values: values.filter(|_| !conversion.values_become_checks).cloned(),
         },
         is_exact,
     }
@@ -137,6 +151,42 @@ pub fn converted_default(
     let rewritten = conversion.rewritten_default(&value.trim().to_lowercase())?;
     Some(ColumnDefault::Expression {
         value: rewritten.to_string(),
+    })
+}
+
+/// A type with this name and nothing else.
+fn plain_type(name: &str) -> ColumnType {
+    ColumnType::Named {
+        name: name.to_string(),
+        params: Vec::new(),
+        array_dims: 0,
+        values: None,
+    }
+}
+
+fn has_integer_affinity(column_type: &ColumnType) -> bool {
+    matches!(column_type, ColumnType::Named { name, .. }
+        if sqlite_affinity(name) == SqliteAffinity::Integer)
+}
+
+/// Whether the column alone is the table's primary key, by its flag or by the primary index
+/// (`isWholePrimaryKey`).
+fn is_whole_primary_key(table: &Table, column: &Column) -> bool {
+    let flagged_count = table
+        .columns
+        .iter()
+        .filter(|candidate| candidate.primary_key)
+        .count();
+    if flagged_count > 0 {
+        return flagged_count == 1 && column.primary_key;
+    }
+    let primary = table
+        .indexes
+        .iter()
+        .find(|index| index.kind == IndexKind::Primary);
+    primary.is_some_and(|primary| {
+        matches!(primary.parts.as_slice(), [IndexPart::Column { column_id, .. }]
+            if *column_id == column.id)
     })
 }
 
@@ -278,6 +328,24 @@ impl DialectChange {
         }
     }
 
+    /// The values an enum column chooses one of; none for a `set` or an array of enums
+    /// (`enumValues`).
+    fn enum_values_of(&self, column_type: &ColumnType) -> Vec<String> {
+        match column_type {
+            ColumnType::NamedEnum {
+                enum_id,
+                array_dims: 0,
+            } => self.enum_values.get(enum_id).cloned().unwrap_or_default(),
+            ColumnType::Named {
+                name,
+                array_dims: 0,
+                values: Some(values),
+                ..
+            } if name.trim().to_lowercase() == "enum" => values.clone(),
+            _ => Vec::new(),
+        }
+    }
+
     fn convert_column(
         &mut self,
         context: &mut OperationContext<'_>,
@@ -286,20 +354,54 @@ impl DialectChange {
     ) {
         let column =
             context.document.schema.tables[table_position].columns[column_position].clone();
-        let old_type_text = column_type_text(&column.column_type, &self.enum_names);
+        let mut old_type_text = column_type_text(&column.column_type, &self.enum_names);
+        let checked_values = if self.conversion.values_become_checks {
+            self.enum_values_of(&column.column_type)
+        } else {
+            Vec::new()
+        };
         let converted = self.convert_type(context, table_position, &column);
         let new_default = converted_default(column.default.as_ref(), self.conversion);
         let table = &context.document.schema.tables[table_position];
+        let is_counting_key = column.auto_increment
+            && is_whole_primary_key(table, &column)
+            && has_integer_affinity(&converted.column_type);
+        let counts_only_integer_key = self.conversion.counts_only_integer_primary_key;
+        let new_type = if counts_only_integer_key && is_counting_key {
+            plain_type("integer")
+        } else {
+            converted.column_type
+        };
+        let loses_unsigned = self.conversion.drops_unsigned && column.unsigned;
+        let stops_counting = counts_only_integer_key && column.auto_increment && !is_counting_key;
         let touched = [column.id.clone(), table.id.clone()];
         let table_name = table.name.clone();
         let column_of = column_at(table_position, column_position);
-        if converted.column_type != column.column_type {
+        if new_type != column.column_type {
             context.recorder.replace(
                 context.document,
                 move |document| &mut column_of(document).column_type,
-                converted.column_type.clone(),
+                new_type.clone(),
             );
             context.change.touch(touched.iter().map(String::as_str));
+        }
+        if loses_unsigned {
+            context.recorder.replace(
+                context.document,
+                move |document| &mut column_of(document).unsigned,
+                false,
+            );
+            context.change.touch(touched.iter().map(String::as_str));
+            old_type_text.push_str(" unsigned");
+        }
+        if stops_counting {
+            context.recorder.replace(
+                context.document,
+                move |document| &mut column_of(document).auto_increment,
+                false,
+            );
+            context.change.touch(touched.iter().map(String::as_str));
+            old_type_text.push_str(" auto_increment");
         }
         if let Some(new_default) = new_default {
             context.recorder.replace(
@@ -309,7 +411,23 @@ impl DialectChange {
             );
             context.change.touch(touched.iter().map(String::as_str));
         }
-        if !converted.is_exact {
+        if !checked_values.is_empty() {
+            // The values an enum column loses become one more check on it (`addValuesCheck`).
+            let check = Check {
+                id: (context.new_id)(),
+                name: None,
+                expression: values_check_expression(&column.name, &checked_values),
+            };
+            context.change.touch([check.id.as_str()]);
+            context.change.touch(touched.iter().map(String::as_str));
+            context.recorder.insert_at(
+                context.document,
+                move |document| &mut column_of(document).checks,
+                column.checks.len(),
+                check,
+            );
+        }
+        if !converted.is_exact || loses_unsigned || stops_counting {
             let [column_id, table_id] = touched;
             self.columns_without_exact_match
                 .push(ColumnWithoutExactMatch {
@@ -318,12 +436,14 @@ impl DialectChange {
                     table_name,
                     column_name: column.name,
                     old_type: old_type_text,
-                    new_type: column_type_text(&converted.column_type, &self.enum_names),
+                    new_type: column_type_text(&new_type, &self.enum_names),
                 });
         }
     }
 
     /// The diagram's default column type (CO-18.2) follows, so new columns fit the dialect.
+    /// Where only an `integer` key counts, a whole number type becomes `integer`, so a new id can
+    /// count.
     fn convert_default_column_type(&self, context: &mut OperationContext<'_>) {
         let ColumnType::Named {
             name,
@@ -334,9 +454,16 @@ impl DialectChange {
         else {
             return;
         };
-        let converted =
+        let nearest_type =
             convert_named_type(name, params, *array_dims, values.as_ref(), self.conversion)
                 .column_type;
+        let converted = if self.conversion.counts_only_integer_primary_key
+            && has_integer_affinity(&nearest_type)
+        {
+            plain_type("integer")
+        } else {
+            nearest_type
+        };
         if converted != context.document.settings.default_column_type {
             context.recorder.replace(
                 context.document,

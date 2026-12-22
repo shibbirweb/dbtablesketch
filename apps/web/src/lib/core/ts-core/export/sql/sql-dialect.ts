@@ -51,4 +51,24 @@ export type SqlDialect = {
   dropType: (typeName: string) => string | null;
   /** Whether DDL can run inside a transaction (PostgreSQL), offered as wrap_in_transaction. */
   hasTransactionalDdl: boolean;
+  /** Foreign keys as lines of their table's `CREATE TABLE` (SQLite), or as `ALTER TABLE` at the end. */
+  foreignKeysInTable: boolean;
+  /**
+   * What a column that is the whole primary key writes in place of its type, `NOT NULL`, counter,
+   * default and key line (SQLite's `INTEGER PRIMARY KEY`), or null when it is written as any other.
+   */
+  keyInColumn: (column: Column) => string | null;
+  /** A unique index on columns is a `UNIQUE (...)` line of its table (SQLite). */
+  uniqueKeysInTable: boolean;
+  /** The values of an enum column become a check on it (SQLite, which has no enums). */
+  valuesBecomeChecks: boolean;
+  /** Comments are `--` lines above what they describe (SQLite, which keeps no comments). */
+  commentLines: boolean;
+  /** Index names are unique in the whole database, tables included, so a taken one is numbered (SQLite). */
+  indexNamesAreGlobal: boolean;
+  /**
+   * The lines around a script with sample rows or DROP statements that switch foreign keys off and
+   * on, outside the transaction (SQLite), or null.
+   */
+  foreignKeySwitch: { off: string; on: string } | null;
 };

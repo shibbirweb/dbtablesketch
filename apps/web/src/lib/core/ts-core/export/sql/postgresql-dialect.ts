@@ -87,4 +87,11 @@ export const postgresqlDialect: SqlDialect = {
   dropTables: (tableNames) => `DROP TABLE IF EXISTS ${tableNames.join(", ")} CASCADE;`,
   dropType: (typeName) => `DROP TYPE IF EXISTS ${typeName} CASCADE;`,
   hasTransactionalDdl: true,
+  foreignKeysInTable: false,
+  keyInColumn: () => null,
+  uniqueKeysInTable: false,
+  valuesBecomeChecks: false,
+  commentLines: false,
+  indexNamesAreGlobal: false,
+  foreignKeySwitch: null,
 };
