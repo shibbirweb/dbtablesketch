@@ -14,7 +14,7 @@ import { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 
 import * as downloads from "./download-file.ts";
 import { createEditorExportSource } from "./editor-export-source.ts";
-import { findExportFormat } from "./export-formats.ts";
+import { exportFileName, findExportFormat } from "./export-formats.ts";
 
 /** The every-field fixture's Sales group, holding `customers` and `orders`. */
 const salesGroupId = "01a2291d-7571-7140-82f0-63944edbbcb4";
@@ -131,6 +131,26 @@ describe("editor export source", () => {
     expect(source.downloadNote(formatNamed("laravelMigrations"), "Laravel migrations")).toBe(
       editorMessages.exportDialog.notInEditorYet("Laravel migrations"),
     );
+  });
+
+  test("EX-10.1 a diagram writes Markdown for AI", async () => {
+    const source = await editorExportSource(await openEveryFieldSession());
+    const files = catchDownloads();
+    const format = formatNamed("markdownForAi");
+
+    expect(source.canWrite(format)).toBe(true);
+    await source.write({
+      format,
+      fileName: exportFileName("Every field", format),
+      diagramName: "Every field",
+      scope: wholeDiagram,
+      options: defaultOptions,
+    });
+
+    expect(files).toHaveLength(1);
+    expect(files[0]!.fileName).toBe("every-field-for-ai.md");
+    expect(files[0]!.mediaType).toBe("text/markdown");
+    expect(files[0]!.text).toMatch(/^# Shop: every field\n/);
   });
 
   test("EX-01.1 a MariaDB diagram writes MariaDB SQL only", async () => {
