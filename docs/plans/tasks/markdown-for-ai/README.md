@@ -84,7 +84,8 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - Done: parts 1 and 2. Both cores answer `export` with `markdown_ai`: `apps/web/src/lib/core/ts-core/export/markdown-ai-exporter.ts` and `crates/dbtablesketch-core/src/export/markdown_ai_exporter.rs`, last in both registries, so `hello` lists `export:markdown_ai`. `ExportInput` has `wholeDocument` / `whole_document`.
 - Golden files in `packages/core-protocol/fixtures/export/`: `online-shop-<dialect>.json`, `markdown-hard-text.json` (its diagram in `diagrams/`, from `markdown-ai-hard-cases.ts`) and new entries in `blog`, `empty` and `every-field`; the earlier entries are unchanged. 16 Markdown exports, the same bytes in both cores.
 - Tests: `markdown-ai.test.ts` (EX-10.1 to EX-10.5, read back with `mdast-util-from-markdown` and its table extension, which the website had already; now dev dependencies of `apps/web`), `tests/export_fixtures.rs` and two unit tests in the Rust writer.
-- `core.wasm` is 342,258 of 360,000 bytes gzip (333,878 before), so 17,742 are left for the DBML parser.
+- Speed (after the adviser's check): both writers sort the whole diagram's relationships once and look foreign keys and group members up by id; 2,000 tables with two foreign keys and a group each take 134 ms in a debug build (a test in `src/export/tests.rs`, limit 5 s).
+- `core.wasm` is 342,778 of 360,000 bytes gzip (333,878 before), so 17,222 are left for the DBML parser.
 - For part 3: `export-formats.ts` still has `isDownloadableInPreview: false` for `markdownForAi`. The file name is made from the diagram's name like every export's: `Shop: every field` gives `Shop- every field-for-ai.md`. No CHANGELOG line yet.
 - Left: part 3.
 - Decisions: D1 to D7.

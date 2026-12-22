@@ -102,6 +102,27 @@ function sortedByKey<Named>(objects: readonly Named[], keyOf: (object: Named) =>
     .map(({ object }) => object);
 }
 
+/** The objects by the id `idOf` gives, each list in the objects' order; none for a null id. */
+function groupedById<Grouped>(
+  objects: readonly Grouped[],
+  idOf: (object: Grouped) => Id | null,
+): Map<Id, Grouped[]> {
+  const grouped = new Map<Id, Grouped[]>();
+  for (const object of objects) {
+    const id = idOf(object);
+    if (id === null) {
+      continue;
+    }
+    const sameId = grouped.get(id);
+    if (sameId) {
+      sameId.push(object);
+    } else {
+      grouped.set(id, [object]);
+    }
+  }
+  return grouped;
+}
+
 /** `. <comment>` at the end of a list line, or nothing. */
 function commentSuffix(comment: string): string {
   const text = lineText(comment);
@@ -121,6 +142,9 @@ class MarkdownWriter {
   private readonly tables: Map<Id, Table>;
   private readonly shownTables: Table[];
   private readonly shownTableIds: Set<Id>;
+  private readonly shownTablesByGroup: Map<Id, Table[]>;
+  /** The whole diagram's foreign keys by their from table, sorted once for every table. */
+  private readonly foreignKeysByTable: Map<Id, Relationship[]>;
 
   constructor(
     private readonly document: Diagram,
@@ -132,6 +156,11 @@ class MarkdownWriter {
     this.tables = new Map(tables.map((table) => [table.id, table]));
     this.shownTables = sortedByKey(document.schema.tables, (table) => this.nameKey(table));
     this.shownTableIds = new Set(document.schema.tables.map((table) => table.id));
+    this.shownTablesByGroup = groupedById(this.shownTables, (table) => table.group_id);
+    this.foreignKeysByTable = groupedById(
+      this.sortedRelationships(wholeDocument).filter(({ kind }) => kind !== "many_to_many"),
+      (relationship) => relationship.from.table_id,
+    );
   }
 
   write(): string {
@@ -199,10 +228,7 @@ class MarkdownWriter {
   }
 
   private columnTable(table: Table): string {
-    const foreignKeys = this.sortedRelationships(this.wholeDocument).filter(
-      (relationship) =>
-        relationship.from.table_id === table.id && relationship.kind !== "many_to_many",
-    );
+    const foreignKeys = this.foreignKeysByTable.get(table.id) ?? [];
     const rows = table.columns.map((column) => [
       cellText(column.name),
       codeSpan(this.typeText(column), true),
@@ -349,9 +375,9 @@ class MarkdownWriter {
   private groupList(): string {
     return sortedByKey(this.wholeDocument.schema.groups, (group) => group.name)
       .flatMap((group) => {
-        const tableNames = this.shownTables
-          .filter((table) => table.group_id === group.id)
-          .map((table) => lineText(this.qualifiedName(table)));
+        const tableNames = (this.shownTablesByGroup.get(group.id) ?? []).map((table) =>
+          lineText(this.qualifiedName(table)),
+        );
         return tableNames.length > 0
           ? [`- ${lineText(group.name)}: ${tableNames.join(", ")}${commentSuffix(group.comment)}`]
           : [];

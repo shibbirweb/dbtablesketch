@@ -1,11 +1,14 @@
 //! The `export` request and its scope on a small shop diagram, checked against what the
 //! TypeScript core answers (`export-requests.ts`, `export-scope.ts`, `clipboard.ts`).
 
-use serde_json::{Value, json};
+use std::time::{Duration, Instant};
 
-use super::export_file_name;
+use serde_json::{Map, Value, json};
+
+use super::{ExportInput, export_file_name, exporter_for};
 use crate::Core;
 use crate::core::tests::FixedEnvironment;
+use crate::model::Diagram;
 use crate::protocol::Bytes;
 
 /// A diagram file from a newer `format_version`, which opens read-only.
@@ -337,4 +340,83 @@ fn hello_lists_the_export_request_and_every_format() {
         ]
     );
     assert_eq!(capabilities.last(), Some(&json!("export:markdown_ai")));
+}
+
+/// A diagram of `table_count` tables, each with two foreign keys and a group of its own.
+fn large_diagram(table_count: usize) -> Diagram {
+    let mut diagram: Value = serde_json::from_str(include_str!(
+        "../../../../packages/file-format/fixtures/valid/empty.dbts.json"
+    ))
+    .expect("the empty diagram is JSON");
+    let column = |id: String, name: &str| {
+        json!({
+            "id": id, "name": name, "type": { "name": "bigint", "params": [], "array_dims": 0 },
+            "nullable": false, "primary_key": name == "id", "unique": false,
+            "auto_increment": false, "identity": null, "unsigned": false, "default": null,
+            "checks": [], "comment": "",
+        })
+    };
+    let relationship = |table: usize, column: &str, target: usize| {
+        json!({
+            "id": format!("r-{table}-{column}"), "name": null, "kind": "many_to_one",
+            "from": { "table_id": format!("t-{table}"), "column_ids": [format!("c-{table}-{column}")] },
+            "to": { "table_id": format!("t-{target}"), "column_ids": [format!("c-{target}-id")] },
+            "from_optional": false, "to_optional": false, "on_delete": null, "on_update": null,
+            "color": null, "comment": "",
+        })
+    };
+    let schema = &mut diagram["schema"];
+    schema["tables"] = (0..table_count)
+        .map(|table| {
+            json!({
+                "id": format!("t-{table}"), "schema_id": null, "name": format!("table_{table}"),
+                "alias": null, "comment": "", "color": null, "group_id": format!("g-{table}"),
+                "columns": [
+                    column(format!("c-{table}-id"), "id"),
+                    column(format!("c-{table}-next"), "next_id"),
+                    column(format!("c-{table}-far"), "far_id"),
+                ],
+                "indexes": [], "checks": [], "records": null,
+            })
+        })
+        .collect();
+    schema["relationships"] = (0..table_count)
+        .flat_map(|table| {
+            [
+                relationship(table, "next", (table + 1) % table_count),
+                relationship(table, "far", (table + table_count / 2) % table_count),
+            ]
+        })
+        .collect();
+    schema["groups"] = (0..table_count)
+        .map(|group| {
+            json!({
+                "id": format!("g-{group}"), "name": format!("Group {group}"), "color": null,
+                "comment": "",
+            })
+        })
+        .collect();
+    serde_json::from_value(diagram).expect("a diagram")
+}
+
+#[test]
+fn markdown_for_ai_of_2000_tables_does_not_grow_with_their_square() {
+    let document = large_diagram(2_000);
+    let exporter = exporter_for("markdown_ai").expect("the Markdown exporter");
+    let started = Instant::now();
+    let output = exporter
+        .write(&ExportInput {
+            document: &document,
+            whole_document: &document,
+            options: &Map::new(),
+        })
+        .expect("the export");
+    let elapsed = started.elapsed();
+    assert_eq!(output.text.matches("| FK -> table_").count(), 4_000);
+    assert_eq!(output.text.matches("\n- Group ").count(), 2_000);
+    println!("2,000 tables as Markdown for AI: {elapsed:?}");
+    assert!(
+        elapsed < Duration::from_secs(5),
+        "2,000 tables took {elapsed:?}"
+    );
 }

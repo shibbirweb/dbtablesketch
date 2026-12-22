@@ -258,6 +258,10 @@ struct MarkdownWriter<'writer> {
     /// Every table of the diagram, since a foreign key may point outside the scope.
     tables: HashMap<&'writer str, &'writer Table>,
     shown_tables: Vec<&'writer Table>,
+    shown_table_ids: HashSet<&'writer str>,
+    shown_tables_by_group: HashMap<&'writer str, Vec<&'writer Table>>,
+    /// The whole diagram's foreign keys by their from table, sorted once for every table.
+    foreign_keys_by_table: HashMap<&'writer str, Vec<&'writer Relationship>>,
 }
 
 impl<'writer> MarkdownWriter<'writer> {
@@ -282,10 +286,32 @@ impl<'writer> MarkdownWriter<'writer> {
                 .map(|table| (table.id.as_str(), table))
                 .collect(),
             shown_tables: Vec::new(),
+            shown_table_ids: HashSet::new(),
+            shown_tables_by_group: HashMap::new(),
+            foreign_keys_by_table: HashMap::new(),
         };
         writer.shown_tables = sorted_by_key(&document.schema.tables, |table| {
             writer.name_key(table.schema_id.as_ref(), &table.name)
         });
+        for table in &writer.shown_tables {
+            writer.shown_table_ids.insert(&table.id);
+            if let Some(group_id) = &table.group_id {
+                writer
+                    .shown_tables_by_group
+                    .entry(group_id)
+                    .or_default()
+                    .push(table);
+            }
+        }
+        for relationship in writer.sorted_relationships(whole_document) {
+            if relationship.kind != RelationshipKind::ManyToMany {
+                writer
+                    .foreign_keys_by_table
+                    .entry(&relationship.from.table_id)
+                    .or_default()
+                    .push(relationship);
+            }
+        }
         writer
     }
 
@@ -375,14 +401,10 @@ impl<'writer> MarkdownWriter<'writer> {
     }
 
     fn column_table(&self, table: &Table) -> String {
-        let foreign_keys: Vec<&Relationship> = self
-            .sorted_relationships(self.whole_document)
-            .into_iter()
-            .filter(|relationship| {
-                relationship.from.table_id == table.id
-                    && relationship.kind != RelationshipKind::ManyToMany
-            })
-            .collect();
+        let foreign_keys = self
+            .foreign_keys_by_table
+            .get(table.id.as_str())
+            .map_or(&[][..], Vec::as_slice);
         let primary_key = primary_key_columns(table);
         let mut lines = vec![
             "| Column | Type | Nullable | Default | Key | Comment |".to_owned(),
@@ -394,7 +416,7 @@ impl<'writer> MarkdownWriter<'writer> {
                 code_span(&self.type_text(column), true),
                 if column.nullable { "yes" } else { "no" }.to_owned(),
                 default_text(column),
-                self.key_text(column, &primary_key, &foreign_keys),
+                self.key_text(column, &primary_key, foreign_keys),
                 cell_text(&column.comment),
             ];
             lines.push(format!("| {} |", cells.join(" | ")));
@@ -437,7 +459,7 @@ impl<'writer> MarkdownWriter<'writer> {
                 .and_then(|position| to.column_ids.get(position));
             let target = self.tables.get(to.table_id.as_str());
             if let (Some(target), Some(target_column_id)) = (target, target_column_id) {
-                let is_shown = self.shown_tables.iter().any(|table| table.id == target.id);
+                let is_shown = self.shown_table_ids.contains(target.id.as_str());
                 keys.push(format!(
                     "FK -> {}{}",
                     cell_text(&format!(
@@ -567,19 +589,17 @@ impl<'writer> MarkdownWriter<'writer> {
         .into_iter()
         .filter_map(|group| {
             let table_names: Vec<String> = self
-                .shown_tables
+                .shown_tables_by_group
+                .get(group.id.as_str())?
                 .iter()
-                .filter(|table| table.group_id.as_ref() == Some(&group.id))
                 .map(|table| line_text(&self.table_name(table)))
                 .collect();
-            (!table_names.is_empty()).then(|| {
-                format!(
-                    "- {}: {}{}",
-                    line_text(&group.name),
-                    table_names.join(", "),
-                    comment_suffix(&group.comment)
-                )
-            })
+            Some(format!(
+                "- {}: {}{}",
+                line_text(&group.name),
+                table_names.join(", "),
+                comment_suffix(&group.comment)
+            ))
         })
         .collect()
     }
