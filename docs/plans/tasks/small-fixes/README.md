@@ -32,9 +32,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/small-fixes` | 2026-12-23 |
 | Branch | `fix/small-fixes` from `origin/develop` at `59fd8d4f`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#894] summary` | 2026-12-23 |
-| Pull request | TBD (draft; part 3 marks it ready) | 2026-12-23 |
+| Pull request | #895 (draft; part 3 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
-| Issues | #894; part sub-issues TBD to TBD (label `part`) | 2026-12-23 |
+| Issues | #894; part sub-issues #896 to #898 (label `part`) | 2026-12-23 |
 | Criteria | none new; IM-05.1, EX-12.5 and SE-10.1 keep their tests | 2026-12-23 |
 
 ## Rules for every part
@@ -54,9 +54,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 | Part | File | Model | Issue | Output |
 |---|---|---|---|---|
-| 1 | `part-01-partial-unique-indexes.md` | opus | TBD | A unique index with a `WHERE` imports as a plain index, in both cores |
-| 2 | `part-02-id-key-on-sqlite.md` | sonnet | TBD | Add an id primary key adds a counting `integer` on SQLite |
-| 3 | `part-03-end-to-end-jobs.md` | opus | TBD | SE-10.1 no longer waits for a table that is not drawn, more end-to-end shards, the pull request ready |
+| 1 | `part-01-partial-unique-indexes.md` | opus | #896 | A unique index with a `WHERE` imports as a plain index, in both cores |
+| 2 | `part-02-id-key-on-sqlite.md` | sonnet | #897 | Add an id primary key adds a counting `integer` on SQLite |
+| 3 | `part-03-end-to-end-jobs.md` | opus | #898 | SE-10.1 no longer waits for a table that is not drawn, more end-to-end shards, the pull request ready |
 
 ## Status
 
