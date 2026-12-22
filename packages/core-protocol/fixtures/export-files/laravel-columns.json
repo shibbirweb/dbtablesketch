@@ -1,0 +1,6793 @@
+{
+  "statements": [
+    {
+      "name": "mysql tinyint",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->tinyInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql smallint",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->smallInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql mediumint",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->mediumInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql int",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          }
+        }
+      ],
+      "lines": [
+        "$table->integer('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql bigint",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql decimal",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal"
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value', 10, 0);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql decimal(10, 2)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value', 10, 2);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql float",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "float"
+          }
+        }
+      ],
+      "lines": [
+        "$table->float('value', 24);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql double",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          }
+        }
+      ],
+      "lines": [
+        "$table->double('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql bit",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bit"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bit'); // No Blueprint method makes bit"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql bit(1)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bit",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bit(1)'); // No Blueprint method makes bit(1)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql boolean",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "lines": [
+        "$table->boolean('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql varchar",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar"
+          }
+        }
+      ],
+      "lines": [
+        "$table->string('value', 255);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql varchar(255)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->string('value', 255);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql char",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "char"
+          }
+        }
+      ],
+      "lines": [
+        "$table->char('value', 1);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql char(1)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "char",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->char('value', 1);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql tinytext",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "tinytext"
+          }
+        }
+      ],
+      "lines": [
+        "$table->tinyText('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql text",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql mediumtext",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumtext"
+          }
+        }
+      ],
+      "lines": [
+        "$table->mediumText('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql longtext",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "longtext"
+          }
+        }
+      ],
+      "lines": [
+        "$table->longText('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql binary",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "binary"
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value', 1, true);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql binary(1)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "binary",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value', 1, true);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql varbinary",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary"
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value', 255);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql varbinary(255)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value', 255);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql tinyblob",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyblob"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tinyblob'); // No Blueprint method makes tinyblob"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql blob",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "blob"
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql mediumblob",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumblob"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'mediumblob'); // No Blueprint method makes mediumblob"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql longblob",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "longblob"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'longblob'); // No Blueprint method makes longblob"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql enum",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "new",
+              "paid"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->enum('value', ['new', 'paid']);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql set",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "set",
+            "values": [
+              "new",
+              "paid"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->set('value', ['new', 'paid']);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql date",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "date"
+          }
+        }
+      ],
+      "lines": [
+        "$table->date('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql datetime",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTime('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql timestamp",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timestamp('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql time",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "time"
+          }
+        }
+      ],
+      "lines": [
+        "$table->time('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql year",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "year"
+          }
+        }
+      ],
+      "lines": [
+        "$table->year('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql json",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "json"
+          }
+        }
+      ],
+      "lines": [
+        "$table->json('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql geometry",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "geometry"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql point",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "point"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'point');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql linestring",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "linestring"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'linestring');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql polygon",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "polygon"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'polygon');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql multipoint",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "multipoint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'multipoint');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql multilinestring",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "multilinestring"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'multilinestring');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql multipolygon",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "multipolygon"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'multipolygon');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql geometrycollection",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "geometrycollection"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'geometrycollection');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql vector",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "vector"
+          }
+        }
+      ],
+      "lines": [
+        "$table->vector('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql vector(2048)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "vector",
+            "params": [
+              2048
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->vector('value', 2048);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb tinyint",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->tinyInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb smallint",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->smallInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb mediumint",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->mediumInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb int",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          }
+        }
+      ],
+      "lines": [
+        "$table->integer('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb bigint",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb decimal",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal"
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value', 10, 0);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb decimal(10, 2)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value', 10, 2);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb float",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "float"
+          }
+        }
+      ],
+      "lines": [
+        "$table->float('value', 24);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb double",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          }
+        }
+      ],
+      "lines": [
+        "$table->double('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb bit",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "bit"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bit'); // No Blueprint method makes bit"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb bit(1)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "bit",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bit(1)'); // No Blueprint method makes bit(1)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb boolean",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "lines": [
+        "$table->boolean('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb varchar",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar"
+          }
+        }
+      ],
+      "lines": [
+        "$table->string('value', 255);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb varchar(255)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->string('value', 255);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb char",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "char"
+          }
+        }
+      ],
+      "lines": [
+        "$table->char('value', 1);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb char(1)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "char",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->char('value', 1);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb tinytext",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "tinytext"
+          }
+        }
+      ],
+      "lines": [
+        "$table->tinyText('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb text",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb mediumtext",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumtext"
+          }
+        }
+      ],
+      "lines": [
+        "$table->mediumText('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb longtext",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "longtext"
+          }
+        }
+      ],
+      "lines": [
+        "$table->longText('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb binary",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "binary"
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value', 1, true);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb binary(1)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "binary",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value', 1, true);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb varbinary",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary"
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value', 255);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb varbinary(255)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value', 255);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb tinyblob",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyblob"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tinyblob'); // No Blueprint method makes tinyblob"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb blob",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "blob"
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb mediumblob",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumblob"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'mediumblob'); // No Blueprint method makes mediumblob"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb longblob",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "longblob"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'longblob'); // No Blueprint method makes longblob"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb enum",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "new",
+              "paid"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->enum('value', ['new', 'paid']);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb set",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "set",
+            "values": [
+              "new",
+              "paid"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->set('value', ['new', 'paid']);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb date",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "date"
+          }
+        }
+      ],
+      "lines": [
+        "$table->date('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb datetime",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTime('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb timestamp",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timestamp('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb time",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "time"
+          }
+        }
+      ],
+      "lines": [
+        "$table->time('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb year",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "year"
+          }
+        }
+      ],
+      "lines": [
+        "$table->year('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb json",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "json"
+          }
+        }
+      ],
+      "lines": [
+        "$table->json('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb uuid",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "uuid"
+          }
+        }
+      ],
+      "lines": [
+        "$table->uuid('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb inet6",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "inet6"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'inet6'); // No Blueprint method makes inet6"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb inet4",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "inet4"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'inet4'); // No Blueprint method makes inet4"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb geometry",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "geometry"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb point",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "point"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'point');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb linestring",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "linestring"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'linestring');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb polygon",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "polygon"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'polygon');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb multipoint",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "multipoint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'multipoint');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb multilinestring",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "multilinestring"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'multilinestring');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb multipolygon",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "multipolygon"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'multipolygon');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb geometrycollection",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "geometrycollection"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'geometrycollection');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb vector",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "vector"
+          }
+        }
+      ],
+      "lines": [
+        "$table->vector('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb vector(2048)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "vector",
+            "params": [
+              2048
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->vector('value', 2048);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb xmltype",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "xmltype"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'xmltype'); // No Blueprint method makes xmltype"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql smallint",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->smallInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql smallint[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'smallint[]'); // No Blueprint method makes smallint[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql integer",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          }
+        }
+      ],
+      "lines": [
+        "$table->integer('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql integer[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "integer",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'integer[]'); // No Blueprint method makes integer[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql bigint",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql bigint[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bigint[]'); // No Blueprint method makes bigint[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql decimal",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'decimal'); // No Blueprint method makes decimal"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql decimal(10, 2)",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value', 10, 2);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql decimal[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'decimal[]'); // No Blueprint method makes decimal[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql real",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "real"
+          }
+        }
+      ],
+      "lines": [
+        "$table->float('value', 24);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql real[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "real",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'real[]'); // No Blueprint method makes real[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql double precision",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "double precision"
+          }
+        }
+      ],
+      "lines": [
+        "$table->double('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql double precision[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "double precision",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'double precision[]'); // No Blueprint method makes double precision[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql smallserial",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallserial"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'smallserial'); // Laravel makes a smallserial the primary key, which it is not here"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql serial",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "serial"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'serial'); // Laravel makes a serial the primary key, which it is not here"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql bigserial",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigserial"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bigserial'); // Laravel makes a bigserial the primary key, which it is not here"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql money",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "money"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'money'); // No Blueprint method makes money"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql money[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "money",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'money[]'); // No Blueprint method makes money[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql varchar",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'varchar'); // No Blueprint method makes varchar"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql varchar(255)",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->string('value', 255);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql varchar[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'varchar[]'); // No Blueprint method makes varchar[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql char",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "char"
+          }
+        }
+      ],
+      "lines": [
+        "$table->char('value', 1);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql char(1)",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "char",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->char('value', 1);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql char[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "char",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'char[]'); // No Blueprint method makes char[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql text",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql text[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'text[]'); // No Blueprint method makes text[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql date",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "date"
+          }
+        }
+      ],
+      "lines": [
+        "$table->date('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql date[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "date",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'date[]'); // No Blueprint method makes date[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql time",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "time"
+          }
+        }
+      ],
+      "lines": [
+        "$table->time('value', 6);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql time[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'time[]'); // No Blueprint method makes time[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql timetz",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timetz"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timeTz('value', 6);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql timetz[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timetz",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'timetz[]'); // No Blueprint method makes timetz[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql timestamp",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timestamp('value', 6);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql timestamp[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'timestamp[]'); // No Blueprint method makes timestamp[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql timestamptz",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamptz"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timestampTz('value', 6);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql timestamptz[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamptz",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'timestamptz[]'); // No Blueprint method makes timestamptz[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql interval",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "interval"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'interval'); // No Blueprint method makes interval"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql interval[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "interval",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'interval[]'); // No Blueprint method makes interval[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql boolean",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "lines": [
+        "$table->boolean('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql boolean[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'boolean[]'); // No Blueprint method makes boolean[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql uuid",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "uuid"
+          }
+        }
+      ],
+      "lines": [
+        "$table->uuid('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql uuid[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "uuid",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'uuid[]'); // No Blueprint method makes uuid[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql jsonb",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "jsonb"
+          }
+        }
+      ],
+      "lines": [
+        "$table->jsonb('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql jsonb[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "jsonb",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'jsonb[]'); // No Blueprint method makes jsonb[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql json",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "json"
+          }
+        }
+      ],
+      "lines": [
+        "$table->json('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql json[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "json",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'json[]'); // No Blueprint method makes json[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql bytea",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bytea"
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql bytea[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bytea",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bytea[]'); // No Blueprint method makes bytea[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql inet",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "inet"
+          }
+        }
+      ],
+      "lines": [
+        "$table->ipAddress('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql inet[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "inet",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'inet[]'); // No Blueprint method makes inet[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql cidr",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "cidr"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'cidr'); // No Blueprint method makes cidr"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql cidr[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "cidr",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'cidr[]'); // No Blueprint method makes cidr[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql macaddr",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "macaddr"
+          }
+        }
+      ],
+      "lines": [
+        "$table->macAddress('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql macaddr[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "macaddr",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'macaddr[]'); // No Blueprint method makes macaddr[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql xml",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "xml"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'xml'); // No Blueprint method makes xml"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql xml[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "xml",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'xml[]'); // No Blueprint method makes xml[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql tsvector",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsvector"
+          }
+        }
+      ],
+      "lines": [
+        "$table->tsvector('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql tsvector[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsvector",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tsvector[]'); // No Blueprint method makes tsvector[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql point",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "point"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'point'); // No Blueprint method makes point"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql point[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "point",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'point[]'); // No Blueprint method makes point[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql bit",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bit"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bit'); // No Blueprint method makes bit"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql bit(1)",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bit",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bit(1)'); // No Blueprint method makes bit(1)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql bit[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bit",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bit[]'); // No Blueprint method makes bit[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql varbit",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "varbit"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'varbit'); // No Blueprint method makes varbit"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql varbit[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "varbit",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'varbit[]'); // No Blueprint method makes varbit[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql line",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "line"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'line'); // No Blueprint method makes line"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql line[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "line",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'line[]'); // No Blueprint method makes line[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql lseg",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "lseg"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'lseg'); // No Blueprint method makes lseg"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql lseg[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "lseg",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'lseg[]'); // No Blueprint method makes lseg[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql box",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "box"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'box'); // No Blueprint method makes box"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql box[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "box",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'box[]'); // No Blueprint method makes box[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql path",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "path"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'path'); // No Blueprint method makes path"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql path[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "path",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'path[]'); // No Blueprint method makes path[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql polygon",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "polygon"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'polygon'); // No Blueprint method makes polygon"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql polygon[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "polygon",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'polygon[]'); // No Blueprint method makes polygon[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql circle",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "circle"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'circle'); // No Blueprint method makes circle"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql circle[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "circle",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'circle[]'); // No Blueprint method makes circle[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql geometry",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "geometry"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql geometry[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "geometry",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'geometry[]'); // No Blueprint method makes geometry[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql geography",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "geography"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geography('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql geography[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "geography",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'geography[]'); // No Blueprint method makes geography[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql macaddr8",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "macaddr8"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'macaddr8'); // No Blueprint method makes macaddr8"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql macaddr8[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "macaddr8",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'macaddr8[]'); // No Blueprint method makes macaddr8[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql tsquery",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsquery"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tsquery'); // No Blueprint method makes tsquery"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql tsquery[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsquery",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tsquery[]'); // No Blueprint method makes tsquery[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql jsonpath",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "jsonpath"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'jsonpath'); // No Blueprint method makes jsonpath"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql jsonpath[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "jsonpath",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'jsonpath[]'); // No Blueprint method makes jsonpath[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql pg_lsn",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "pg_lsn"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'pg_lsn'); // No Blueprint method makes pg_lsn"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql pg_lsn[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "pg_lsn",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'pg_lsn[]'); // No Blueprint method makes pg_lsn[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql pg_snapshot",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "pg_snapshot"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'pg_snapshot'); // No Blueprint method makes pg_snapshot"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql pg_snapshot[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "pg_snapshot",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'pg_snapshot[]'); // No Blueprint method makes pg_snapshot[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql txid_snapshot",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "txid_snapshot"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'txid_snapshot'); // No Blueprint method makes txid_snapshot"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql txid_snapshot[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "txid_snapshot",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'txid_snapshot[]'); // No Blueprint method makes txid_snapshot[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql int4range",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int4range"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'int4range'); // No Blueprint method makes int4range"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql int4range[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int4range",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'int4range[]'); // No Blueprint method makes int4range[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql int8range",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int8range"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'int8range'); // No Blueprint method makes int8range"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql int8range[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int8range",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'int8range[]'); // No Blueprint method makes int8range[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql numrange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "numrange"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'numrange'); // No Blueprint method makes numrange"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql numrange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "numrange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'numrange[]'); // No Blueprint method makes numrange[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql tsrange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsrange"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tsrange'); // No Blueprint method makes tsrange"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql tsrange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsrange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tsrange[]'); // No Blueprint method makes tsrange[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql tstzrange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tstzrange"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tstzrange'); // No Blueprint method makes tstzrange"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql tstzrange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tstzrange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tstzrange[]'); // No Blueprint method makes tstzrange[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql daterange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "daterange"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'daterange'); // No Blueprint method makes daterange"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql daterange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "daterange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'daterange[]'); // No Blueprint method makes daterange[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql int4multirange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int4multirange"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'int4multirange'); // No Blueprint method makes int4multirange"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql int4multirange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int4multirange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'int4multirange[]'); // No Blueprint method makes int4multirange[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql int8multirange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int8multirange"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'int8multirange'); // No Blueprint method makes int8multirange"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql int8multirange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int8multirange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'int8multirange[]'); // No Blueprint method makes int8multirange[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql nummultirange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "nummultirange"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'nummultirange'); // No Blueprint method makes nummultirange"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql nummultirange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "nummultirange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'nummultirange[]'); // No Blueprint method makes nummultirange[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql tsmultirange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsmultirange"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tsmultirange'); // No Blueprint method makes tsmultirange"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql tsmultirange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsmultirange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tsmultirange[]'); // No Blueprint method makes tsmultirange[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql tstzmultirange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tstzmultirange"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tstzmultirange'); // No Blueprint method makes tstzmultirange"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql tstzmultirange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tstzmultirange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tstzmultirange[]'); // No Blueprint method makes tstzmultirange[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql datemultirange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "datemultirange"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'datemultirange'); // No Blueprint method makes datemultirange"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql datemultirange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "datemultirange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'datemultirange[]'); // No Blueprint method makes datemultirange[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql enum",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "new",
+              "paid"
+            ]
+          }
+        }
+      ],
+      "enum_type_name": "products_value",
+      "lines": [
+        "$table->rawColumn('value', 'products_value'); // No Blueprint method makes products_value"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql enum[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "new",
+              "paid"
+            ],
+            "array_dims": 1
+          }
+        }
+      ],
+      "enum_type_name": "products_value",
+      "lines": [
+        "$table->rawColumn('value', 'products_value[]'); // No Blueprint method makes products_value[]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite integer",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          }
+        }
+      ],
+      "lines": [
+        "$table->integer('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite real",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "real"
+          }
+        }
+      ],
+      "lines": [
+        "$table->double('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite text",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite blob",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "blob"
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite numeric",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "numeric"
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite numeric(10, 2)",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "numeric",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value', 10, 2);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite int",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          }
+        }
+      ],
+      "lines": [
+        "$table->integer('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite bigint",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite varchar",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar"
+          }
+        }
+      ],
+      "lines": [
+        "$table->string('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite varchar(255)",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->string('value', 255);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite boolean",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'boolean'); // No Blueprint method makes boolean"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite date",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "date"
+          }
+        }
+      ],
+      "lines": [
+        "$table->date('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite datetime",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTime('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite decimal",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal"
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite decimal(10, 2)",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value', 10, 2);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite double",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          }
+        }
+      ],
+      "lines": [
+        "$table->double('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite float",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "float"
+          }
+        }
+      ],
+      "lines": [
+        "$table->float('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: id() is the unsigned counting bigint key id",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint",
+            "params": [
+              20
+            ]
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true,
+          "comment": "The key"
+        }
+      ],
+      "lines": [
+        "$table->id()->comment('The key');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mariadb: id() is the unsigned counting bigint key id",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint",
+            "params": [
+              20
+            ]
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true,
+          "comment": "The key"
+        }
+      ],
+      "lines": [
+        "$table->id()->comment('The key');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: a signed counting id",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('id')->autoIncrement();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: an unsigned counting tinyint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "tinyint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->tinyIncrements('number');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: a signed counting tinyint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "tinyint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->tinyInteger('number')->autoIncrement();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: an unsigned counting smallint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "smallint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->smallIncrements('number');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: a signed counting smallint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "smallint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->smallInteger('number')->autoIncrement();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: an unsigned counting mediumint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "mediumint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->mediumIncrements('number');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: a signed counting mediumint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "mediumint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->mediumInteger('number')->autoIncrement();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: an unsigned counting int key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "int"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->increments('number');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: a signed counting int key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->integer('number')->autoIncrement();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: an unsigned counting bigint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "bigint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->bigIncrements('number');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: a signed counting bigint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('number')->autoIncrement();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: a counting tinyint(1) is no boolean",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "tinyint",
+            "params": [
+              1
+            ]
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->tinyInteger('id')->autoIncrement();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: a counting column of a key of two",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->unsignedInteger('value')->autoIncrement();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: a counting column next to the key, with a default it drops",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "nullable": true,
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->integer('value')->autoIncrement();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: a text does not count",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "auto_increment": true
+        }
+      ],
+      "lines": [
+        "$table->text('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a counting smallint key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "smallint"
+          },
+          "primary_key": true,
+          "auto_increment": true
+        }
+      ],
+      "lines": [
+        "$table->smallIncrements('id');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "postgresql: a counting smallint of a key of two",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          },
+          "primary_key": true,
+          "auto_increment": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->smallInteger('value')->generatedAs();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a counting smallint without a key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          },
+          "auto_increment": true
+        }
+      ],
+      "lines": [
+        "$table->smallInteger('value')->generatedAs();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a counting integer key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true,
+          "auto_increment": true
+        }
+      ],
+      "lines": [
+        "$table->increments('id');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "postgresql: a counting integer of a key of two",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true,
+          "auto_increment": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->integer('value')->generatedAs();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a counting integer without a key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          },
+          "auto_increment": true
+        }
+      ],
+      "lines": [
+        "$table->integer('value')->generatedAs();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a counting bigint key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "auto_increment": true
+        }
+      ],
+      "lines": [
+        "$table->id();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "postgresql: a counting bigint of a key of two",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "auto_increment": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value')->generatedAs();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a counting bigint without a key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value')->generatedAs();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a counting smallserial key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "smallserial"
+          },
+          "primary_key": true,
+          "auto_increment": false
+        }
+      ],
+      "lines": [
+        "$table->smallIncrements('id');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "postgresql: a counting smallserial of a key of two",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallserial"
+          },
+          "primary_key": true,
+          "auto_increment": false
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->smallInteger('value')->autoIncrement();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "postgresql: a counting smallserial without a key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallserial"
+          },
+          "auto_increment": false
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'smallserial'); // Laravel makes a smallserial the primary key, which it is not here"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a counting serial key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "serial"
+          },
+          "primary_key": true,
+          "auto_increment": false
+        }
+      ],
+      "lines": [
+        "$table->increments('id');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "postgresql: a counting serial of a key of two",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "serial"
+          },
+          "primary_key": true,
+          "auto_increment": false
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->integer('value')->autoIncrement();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "postgresql: a counting serial without a key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "serial"
+          },
+          "auto_increment": false
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'serial'); // Laravel makes a serial the primary key, which it is not here"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a counting bigserial key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigserial"
+          },
+          "primary_key": true,
+          "auto_increment": false
+        }
+      ],
+      "lines": [
+        "$table->id();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "postgresql: a counting bigserial of a key of two",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigserial"
+          },
+          "primary_key": true,
+          "auto_increment": false
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value')->autoIncrement();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "postgresql: a counting bigserial without a key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigserial"
+          },
+          "auto_increment": false
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bigserial'); // Laravel makes a bigserial the primary key, which it is not here"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a counting integer key id",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "integer"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->id();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "sqlite: a counting integer key of another name",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->increments('value');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "sqlite: a counting int key id",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->id();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "sqlite: a counting int key of another name",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->increments('value');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "sqlite: a counting bigint key id",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->id();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "sqlite: a counting bigint key of another name",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->bigIncrements('value');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "sqlite: a counting mediumint key id",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "mediumint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->id();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "sqlite: a counting mediumint key of another name",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->increments('value');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "sqlite: only the whole key counts",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->integer('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a counting key with a check",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "integer"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "checks": [
+        "CHECK (id > 0)"
+      ],
+      "lines": [
+        "$table->rawColumn('id', 'INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id > 0)'); // SQLite adds no check to a table that exists"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "mysql: tinyint(1) is a boolean",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint",
+            "params": [
+              1
+            ]
+          },
+          "default": {
+            "kind": "boolean",
+            "value": true
+          }
+        }
+      ],
+      "lines": [
+        "$table->boolean('value')->default(true);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: an unsigned tinyint(1) is not",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint",
+            "params": [
+              1
+            ]
+          },
+          "unsigned": true
+        }
+      ],
+      "lines": [
+        "$table->unsignedTinyInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a display width is left out",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "INTEGER",
+            "params": [
+              11
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->integer('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: an unsigned bigint",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "unsigned": true
+        }
+      ],
+      "lines": [
+        "$table->unsignedBigInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: an unsigned decimal",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "numeric",
+            "params": [
+              8,
+              3
+            ]
+          },
+          "unsigned": true,
+          "nullable": true,
+          "default": {
+            "kind": "number",
+            "value": 0.5
+          },
+          "comment": "In kilograms"
+        }
+      ],
+      "lines": [
+        "$table->decimal('value', 8, 3)->unsigned()->nullable()->default(0.5)->comment('In kilograms');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a decimal with a precision alone",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              5
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value', 5, 0);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: an unsigned float with digits",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "float",
+            "params": [
+              7,
+              3
+            ]
+          },
+          "unsigned": true
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'float(7, 3) UNSIGNED'); // No Blueprint method makes float(7, 3) UNSIGNED"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: unsigned means nothing on a text",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "unsigned": true
+        }
+      ],
+      "lines": [
+        "$table->text('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a text with a length",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text",
+            "params": [
+              500
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'text(500)'); // No Blueprint method makes text(500)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a national type keeps its character set",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "nvarchar",
+            "params": [
+              40
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'nvarchar(40)'); // No Blueprint method makes nvarchar(40)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a varchar(0), which Laravel would make 255",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              0
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'varchar(0)'); // No Blueprint method makes varchar(0)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a word as a length",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              "max"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'varchar(max)'); // No Blueprint method makes varchar(max)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: an array is json",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->json('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: an unknown type",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "my type"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'my type'); // No Blueprint method makes my type"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a named enum",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "enum_id": "enum",
+            "array_dims": 0
+          }
+        }
+      ],
+      "enum_values": [
+        "new",
+        "in transit"
+      ],
+      "lines": [
+        "$table->enum('value', ['new', 'in transit']);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: enum values that need escaping",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "it's",
+              "a\\b"
+            ]
+          },
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'enum(\\'it\\'\\'s\\', \\'a\\\\\\\\b\\')')->default('it\\'s'); // No Blueprint method makes enum"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a named enum with its schema",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "enum_id": "enum",
+            "array_dims": 0
+          },
+          "default": {
+            "kind": "string",
+            "value": "new"
+          }
+        }
+      ],
+      "enum_values": [
+        "new"
+      ],
+      "enum_type_name": "shop.\"Status\"",
+      "lines": [
+        "$table->rawColumn('value', 'shop.\"Status\"')->default('new'); // No Blueprint method makes shop.\"Status\""
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: an array of a named enum",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "enum_id": "enum",
+            "array_dims": 2
+          }
+        }
+      ],
+      "enum_values": [
+        "new"
+      ],
+      "enum_type_name": "status",
+      "lines": [
+        "$table->rawColumn('value', 'status[][]'); // No Blueprint method makes status[][]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a set is text",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "set",
+            "values": [
+              "a",
+              "b"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a decimal with a precision alone",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "numeric",
+            "params": [
+              5
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value', 5, 0);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: bpchar has no limit",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bpchar"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bpchar'); // No Blueprint method makes bpchar"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a vector",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "vector",
+            "params": [
+              1536
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->vector('value', 1536);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a shape with its coordinate system",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "geometry",
+            "params": [
+              "Point",
+              4326
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value', 'Point', 4326);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a shape without one",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "geography",
+            "params": [
+              "Point"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->geography('value', 'Point', 0);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: an enum is text",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "enum_id": "enum",
+            "array_dims": 0
+          }
+        }
+      ],
+      "enum_values": [
+        "new"
+      ],
+      "checks": [
+        "CHECK (\"value\" IN ('new'))"
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'text CHECK (\"value\" IN (\\'new\\'))'); // SQLite adds no check to a table that exists"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: another type name, as typed",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "Money",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'Money(10, 2)'); // No Blueprint method makes Money(10, 2)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a type name that would end the comment",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "a?>\nb"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', '\"a?>\nb\"'); // No Blueprint method makes \"a? > b\""
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a checked column",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "name": "price",
+          "type": {
+            "name": "numeric",
+            "params": [
+              10,
+              2
+            ]
+          },
+          "default": {
+            "kind": "number",
+            "value": 0
+          },
+          "comment": "In euros\n\nwithout ?> tax"
+        }
+      ],
+      "checks": [
+        "CHECK (price >= 0)",
+        "CONSTRAINT \"low\" CHECK (price < 100)"
+      ],
+      "lines": [
+        "// In euros",
+        "//",
+        "// without ? > tax",
+        "$table->rawColumn('price', 'numeric(10, 2) CHECK (price >= 0) CONSTRAINT \"low\" CHECK (price < 100)')->default(0); // SQLite adds no check to a table that exists"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a checked column of now, where useCurrent() does nothing",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "checks": [
+        "CHECK (value > '2020')"
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'datetime CHECK (value > \\'2020\\')')->default(DB::raw('CURRENT_TIMESTAMP')); // SQLite adds no check to a table that exists"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a checked column of a type without a method",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "checks": [
+        "CHECK (value IN (0, 1))"
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'boolean CHECK (value IN (0, 1))'); // No Blueprint method makes boolean"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a datetime of now",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTime('value')->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a datetime(3) of now",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTime('value', 3)->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a datetime(0) of a now without digits",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTime('value', 0)->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a timestamp of now",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timestamp('value')->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a timestamp(3) of now",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timestamp('value', 3)->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a timestamp(0) of a now without digits",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timestamp('value', 0)->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a time of now",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "time"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->time('value')->default(DB::raw('CURRENT_TIMESTAMP'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a time(3) of now",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "lines": [
+        "$table->time('value', 3)->default(DB::raw('current_timestamp(3)'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a time(0) of a now without digits",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "lines": [
+        "$table->time('value', 0)->default(DB::raw('current_timestamp'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a timestamp of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timestamp('value', 6)->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a timestamp(3) of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timestamp('value', 3)->default(DB::raw('current_timestamp(3)'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a timestamp(0) of a now without digits",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timestamp('value', 0)->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a timestamptz of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamptz"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timestampTz('value', 6)->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a timestamptz(3) of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamptz",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timestampTz('value', 3)->default(DB::raw('current_timestamp(3)'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a timestamptz(0) of a now without digits",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamptz",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timestampTz('value', 0)->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a time of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "time"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->time('value', 6)->default(DB::raw('CURRENT_TIMESTAMP'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a time(3) of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "lines": [
+        "$table->time('value', 3)->default(DB::raw('current_timestamp(3)'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a time(0) of a now without digits",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "lines": [
+        "$table->time('value', 0)->default(DB::raw('current_timestamp'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a timetz of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timetz"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timeTz('value', 6)->default(DB::raw('CURRENT_TIMESTAMP'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a timetz(3) of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timetz",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timeTz('value', 3)->default(DB::raw('current_timestamp(3)'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a timetz(0) of a now without digits",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timetz",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "lines": [
+        "$table->timeTz('value', 0)->default(DB::raw('current_timestamp'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a datetime of now",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTime('value')->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a datetime(0) of a now without digits",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'datetime(0)')->default(DB::raw('current_timestamp')); // No Blueprint method makes datetime(0)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a date of now",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "date"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->date('value')->default(DB::raw('CURRENT_TIMESTAMP'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a date(0) of a now without digits",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "date",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'date(0)')->default(DB::raw('current_timestamp')); // No Blueprint method makes date(0)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: nullable with a text default and a comment",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              40
+            ]
+          },
+          "nullable": true,
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          },
+          "comment": "It's a \\ name\nof two lines"
+        }
+      ],
+      "lines": [
+        "$table->string('value', 40)->nullable()->default('it\\'s')->comment('It\\'s a \\\\ name\nof two lines');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a null default is not written",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "nullable": true,
+          "default": {
+            "kind": "null"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->nullable();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: an empty text",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": ""
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->default('');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a backslash in a default",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "a\\b"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->default(DB::raw('\\'a\\\\\\\\b\\''));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a large number",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1e+21
+          }
+        }
+      ],
+      "lines": [
+        "$table->double('value')->default(1e+21);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a negative number",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "default": {
+            "kind": "number",
+            "value": -5
+          }
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value')->default(-5);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a false default",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          },
+          "default": {
+            "kind": "boolean",
+            "value": false
+          }
+        }
+      ],
+      "lines": [
+        "$table->boolean('value')->default(false);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: an expression",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "lower('A')"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->default(DB::raw('(lower(\\'A\\'))'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a column of the key is never nullable",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "nullable": true
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb: nullable with a text default and a comment",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              40
+            ]
+          },
+          "nullable": true,
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          },
+          "comment": "It's a \\ name\nof two lines"
+        }
+      ],
+      "lines": [
+        "$table->string('value', 40)->nullable()->default('it\\'s')->comment('It\\'s a \\\\ name\nof two lines');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb: a null default is not written",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "nullable": true,
+          "default": {
+            "kind": "null"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->nullable();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb: an empty text",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": ""
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->default('');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb: a backslash in a default",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "a\\b"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->default(DB::raw('\\'a\\\\\\\\b\\''));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb: a large number",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1e+21
+          }
+        }
+      ],
+      "lines": [
+        "$table->double('value')->default(1e+21);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb: a negative number",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "default": {
+            "kind": "number",
+            "value": -5
+          }
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value')->default(-5);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb: a false default",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          },
+          "default": {
+            "kind": "boolean",
+            "value": false
+          }
+        }
+      ],
+      "lines": [
+        "$table->boolean('value')->default(false);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb: an expression",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "lower('A')"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->default(DB::raw('(lower(\\'A\\'))'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb: a column of the key is never nullable",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "nullable": true
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: nullable with a text default and a comment",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              40
+            ]
+          },
+          "nullable": true,
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          },
+          "comment": "It's a \\ name\nof two lines"
+        }
+      ],
+      "lines": [
+        "$table->string('value', 40)->nullable()->default('it\\'s')->comment('It\\'s a \\\\ name\nof two lines');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a null default is not written",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "nullable": true,
+          "default": {
+            "kind": "null"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->nullable();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: an empty text",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": ""
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->default('');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a backslash in a default",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "a\\b"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->default('a\\\\b');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a large number",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1e+21
+          }
+        }
+      ],
+      "lines": [
+        "$table->double('value')->default(1e+21);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a negative number",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "default": {
+            "kind": "number",
+            "value": -5
+          }
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value')->default(-5);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a false default",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          },
+          "default": {
+            "kind": "boolean",
+            "value": false
+          }
+        }
+      ],
+      "lines": [
+        "$table->boolean('value')->default(false);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: an expression",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "lower('A')"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->default(DB::raw('lower(\\'A\\')'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: a column of the key is never nullable",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "nullable": true
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: nullable with a text default and a comment",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              40
+            ]
+          },
+          "nullable": true,
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          },
+          "comment": "It's a \\ name\nof two lines"
+        }
+      ],
+      "lines": [
+        "// It's a \\ name",
+        "// of two lines",
+        "$table->string('value', 40)->nullable()->default('it\\'s');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a null default is not written",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "nullable": true,
+          "default": {
+            "kind": "null"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->nullable();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: an empty text",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": ""
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->default('');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a backslash in a default",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "a\\b"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->default('a\\\\b');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a large number",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1e+21
+          }
+        }
+      ],
+      "lines": [
+        "$table->double('value')->default(1e+21);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a negative number",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "default": {
+            "kind": "number",
+            "value": -5
+          }
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value')->default(-5);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a false default",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          },
+          "default": {
+            "kind": "boolean",
+            "value": false
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'boolean')->default(false); // No Blueprint method makes boolean"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: an expression",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "lower('A')"
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value')->default(DB::raw('(lower(\\'A\\'))'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a column of the key is never nullable",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "nullable": true
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mysql: a bit's number is not quoted",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bit"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bit')->default(DB::raw('1')); // No Blueprint method makes bit"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlite: a blob's number is not quoted",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "blob"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value')->default(DB::raw('1'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "mariadb: a uuid function",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "uuid"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "uuid()"
+          }
+        }
+      ],
+      "lines": [
+        "$table->uuid('value')->default(DB::raw('uuid()'));"
+      ],
+      "is_primary_key": false
+    }
+  ],
+  "timestamps": [
+    {
+      "name": "mysql: the two columns timestamps() makes",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        }
+      ],
+      "statement": "$table->timestamps();",
+      "first_position": 1
+    },
+    {
+      "name": "mariadb: the two columns timestamps() makes",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        }
+      ],
+      "statement": "$table->timestamps();",
+      "first_position": 1
+    },
+    {
+      "name": "postgresql: the two columns timestamps() makes",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        }
+      ],
+      "statement": "$table->timestamps(6);",
+      "first_position": 1
+    },
+    {
+      "name": "sqlite: the two columns timestamps() makes",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "created_at",
+          "type": {
+            "name": "datetime"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "datetime"
+          },
+          "nullable": true
+        }
+      ],
+      "statement": "$table->timestamps();",
+      "first_position": 1
+    },
+    {
+      "name": "mysql: not with another type",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "created_at",
+          "type": {
+            "name": "datetime"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "datetime"
+          },
+          "nullable": true
+        }
+      ],
+      "statement": null,
+      "first_position": null
+    },
+    {
+      "name": "mysql: not with a precision",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp",
+            "params": [
+              3
+            ]
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp",
+            "params": [
+              3
+            ]
+          },
+          "nullable": true
+        }
+      ],
+      "statement": null,
+      "first_position": null
+    },
+    {
+      "name": "mysql: not with a column that is not nullable",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": false
+        }
+      ],
+      "statement": null,
+      "first_position": null
+    },
+    {
+      "name": "mysql: not with a comment",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true,
+          "comment": "Changed"
+        }
+      ],
+      "statement": null,
+      "first_position": null
+    },
+    {
+      "name": "mysql: not with a default",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true,
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "statement": null,
+      "first_position": null
+    },
+    {
+      "name": "mysql: not with a check",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true,
+          "checks": [
+            {
+              "id": "check",
+              "name": null,
+              "expression": "updated_at > 0"
+            }
+          ]
+        }
+      ],
+      "statement": null,
+      "first_position": null
+    },
+    {
+      "name": "mysql: not with the other order",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        }
+      ],
+      "statement": null,
+      "first_position": null
+    },
+    {
+      "name": "mysql: not with one of them",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        }
+      ],
+      "statement": null,
+      "first_position": null
+    }
+  ],
+  "foreign_ids": [
+    {
+      "name": "mysql: an unsigned bigint",
+      "dialect": "mysql",
+      "column": {
+        "type": {
+          "name": "bigint"
+        },
+        "unsigned": true
+      },
+      "is_foreign_id": true
+    },
+    {
+      "name": "mysql: a bigint",
+      "dialect": "mysql",
+      "column": {
+        "type": {
+          "name": "bigint"
+        },
+        "unsigned": false
+      },
+      "is_foreign_id": false
+    },
+    {
+      "name": "mariadb: an unsigned bigint",
+      "dialect": "mariadb",
+      "column": {
+        "type": {
+          "name": "bigint"
+        },
+        "unsigned": true
+      },
+      "is_foreign_id": true
+    },
+    {
+      "name": "mariadb: a bigint",
+      "dialect": "mariadb",
+      "column": {
+        "type": {
+          "name": "bigint"
+        },
+        "unsigned": false
+      },
+      "is_foreign_id": false
+    },
+    {
+      "name": "postgresql: an unsigned bigint",
+      "dialect": "postgresql",
+      "column": {
+        "type": {
+          "name": "bigint"
+        },
+        "unsigned": true
+      },
+      "is_foreign_id": true
+    },
+    {
+      "name": "postgresql: a bigint",
+      "dialect": "postgresql",
+      "column": {
+        "type": {
+          "name": "bigint"
+        },
+        "unsigned": false
+      },
+      "is_foreign_id": true
+    },
+    {
+      "name": "sqlite: an unsigned bigint",
+      "dialect": "sqlite",
+      "column": {
+        "type": {
+          "name": "bigint"
+        },
+        "unsigned": true
+      },
+      "is_foreign_id": true
+    },
+    {
+      "name": "sqlite: a bigint",
+      "dialect": "sqlite",
+      "column": {
+        "type": {
+          "name": "bigint"
+        },
+        "unsigned": false
+      },
+      "is_foreign_id": true
+    },
+    {
+      "name": "postgresql: int8",
+      "dialect": "postgresql",
+      "column": {
+        "type": {
+          "name": "int8"
+        }
+      },
+      "is_foreign_id": true
+    },
+    {
+      "name": "postgresql: an integer",
+      "dialect": "postgresql",
+      "column": {
+        "type": {
+          "name": "integer"
+        }
+      },
+      "is_foreign_id": false
+    },
+    {
+      "name": "postgresql: a counting bigint",
+      "dialect": "postgresql",
+      "column": {
+        "type": {
+          "name": "bigint"
+        },
+        "auto_increment": true
+      },
+      "is_foreign_id": false
+    },
+    {
+      "name": "postgresql: an array",
+      "dialect": "postgresql",
+      "column": {
+        "type": {
+          "name": "bigint",
+          "array_dims": 1
+        }
+      },
+      "is_foreign_id": false
+    }
+  ]
+}

@@ -8,7 +8,9 @@ mod export_file_name;
 mod export_requests;
 mod export_scope;
 mod json_exporter;
+pub mod laravel;
 mod markdown_ai_exporter;
+pub mod primary_key;
 pub mod sql;
 pub mod table_order;
 #[cfg(test)]

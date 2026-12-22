@@ -69,7 +69,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Exports of many files (2026-12-23)
-- [ ] Part 2 Columns
+- [x] Part 2 Columns (2026-12-23)
 - [ ] Part 3 The migration files
 - [ ] Part 4 Run in Laravel
 - [ ] Part 5 Laravel in the dialog
@@ -84,28 +84,55 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D6 (2026-12-23, adviser): times in file names are UTC. Reason: the core has no time zone, and only their order matters.
 - D7 (2026-12-23, adviser): a Blueprint method is used only when Laravel makes the same type of it, on SQLite one of the same affinity; anything else is `rawColumn`. Reason: the migrated schema has to be the diagram's (EX-03.5), and SQLite reads a type by its affinity.
 - D8 (2026-12-23, adviser): `id()` also stands for a counting `bigint` key named `id` on PostgreSQL and a counting `integer` one on SQLite. Reason: it is what Laravel makes of `id()` there, and what people expect to read; EX-03.2's "unsigned" is MySQL's.
+- D9 (2026-12-23, part 2): on PostgreSQL a time without a precision is written with 6 (`timestamp('x', 6)`, `timestamps(6)`). Reason: Laravel's methods write 0 when they are given none, while PostgreSQL's plain `timestamp` keeps 6 digits; the values are the same, only the written type is `timestamp(6)`.
+- D10 (2026-12-23, part 2): the comment of a raw column is `// No Blueprint method makes <type>`, not `// <type> has no Blueprint method`. Reason: PostgreSQL's plain `varchar` and SQLite's `boolean` have a method, but it makes another type (D7).
+- D11 (2026-12-23, part 2): a counting PostgreSQL integer that is not the whole key is written with `->generatedAs()`, not `->autoIncrement()`. Reason: it makes the identity the SQL export writes, and never a primary key.
 
 ## Handoff
 
-- Done: part 1. An exporter gives `content`: a text, or a list of `{ path, text }`
-  (Rust: `ExportContent::Text` or `ExportContent::Files(Vec<ExportedFile>)`). The
-  `export` request turns a list into one zip, `application/zip`, whatever `mime` the
-  exporter named; the file name is the exporter's. `ExportInput` has `exportedAt`
-  (`exported_at`), milliseconds since 1970 from the core's clock. No exporter gives
-  files yet, and every export that existed gives the same bytes.
-- For part 3: `tablesByDependency(document)` (`tables_by_dependency`) gives `tables` and
-  `lateForeignKeys` (`late_foreign_keys`, in the document's order). A key to its own table
-  is never in the late list, and relationships to missing tables are ignored. The parts of
-  a UTC date are in Rust's `timestamps::civil_date_from_days`, now `pub(crate)`.
-- Left: parts 2 to 5. The adviser writes the Code section of each just before it starts.
-- Decisions: D1 to D8 (D7 and D8 are for part 2).
-- Files: `ts-core/export/` `exporter.ts`, `zip-file.ts`, `table-order.ts`,
-  `export-files-fixtures.ts` (writes and checks a fixture), `requests/export-requests.ts`;
-  `crates/dbtablesketch-core/src/export/` `mod.rs`, `zip_file.rs`, `table_order.rs`,
-  `export_requests.rs`; `crates/dbtablesketch-core/tests/export_files_fixtures.rs`;
-  `packages/core-protocol/fixtures/export-files/` (6 zips, 11 orders, README).
-- Size: `core.wasm` 343,905 of 360,000 bytes gzip (342,778 before this task), both modules
-  1,020,680 of 1,100,000, built locally.
+- Done: part 2. `columnStatement(table, column, context)` (`column_statement`) gives a column's
+  `lines` and `isPrimaryKey`; `timestampsStatement`, `isForeignIdColumn`, `columnModifiers` and
+  `columnCommentLines` are there for part 3. Nothing is registered as an exporter yet. The 371
+  statements of the fixture are the same in both cores, and Laravel 13.49.0's own grammars made
+  the expected type of each; the SQLite ones also ran in a SQLite database. MySQL, MariaDB and
+  PostgreSQL were only compiled to SQL here, not run in a database: part 4 does that.
+- For part 3:
+  - `lines` are comment lines, then the statement. Indent only the start of each element: a line
+    break inside one is part of a PHP string (a comment of several lines).
+  - The caller gives the context: `laravelDialectFor(dialect)`, the named enum, the enum type's
+    name as SQL writes it (`shop."Status"`, for an inline enum `<table>_<column>`) and, on SQLite
+    only, the check clauses, with those that keep an enum's values. On PostgreSQL an inline `set`
+    is `text`, and its check is the caller's too.
+  - `isPrimaryKey` means Laravel makes the column the key, unless the table has a `primary()`.
+    Write `primary()` for every other key, for a key of several columns, and on PostgreSQL for a
+    key with a name of its own. A counting MySQL column next to another key needs that `primary()`
+    as well, and its own index. In a MySQL table without a key Laravel makes it the key.
+  - `foreignId()`: `$table->foreignId('x')` and then `columnModifiers(...)`, with
+    `columnCommentLines(...)` above it.
+  - A file needs `use Illuminate\Support\Facades\DB;` when a line has `DB::raw`.
+  - `primaryKeyColumnIds(table)` (`export/primary-key.ts`, `export/primary_key.rs`) was taken out
+    of the SQL writer, which uses it too.
+  - From part 1: `tablesByDependency(document)` gives `tables` and `lateForeignKeys` (in the
+    document's order; a key to its own table is never late). An exporter gives several files as a
+    list of `{ path, text }`, and has the time in `exportedAt`; the parts of a UTC date are in
+    Rust's `timestamps::civil_date_from_days`.
+- For part 4, what the migrated schema writes differently from the diagram: PostgreSQL's
+  `timestamp(6)` for `timestamp` (D9); on SQLite `integer` for `int` and `bigint`, `numeric` for
+  `decimal`, `double` for `real`, and no lengths (D7: the same affinity).
+- Laravel splits a column name at a `.`, at ` as ` and at `->`, in every method, so such a name
+  gives another column. Nothing handles it yet.
+- Left: parts 3 to 5. The adviser writes the Code section of each just before it starts.
+- Decisions: D1 to D11 (D9 to D11 are part 2's).
+- Files: `ts-core/export/laravel/` `php-text.ts`, `laravel-column-types.ts` (one list of methods
+  per dialect), `laravel-columns.ts`, `laravel-columns.test.ts`;
+  `crates/dbtablesketch-core/src/export/laravel/` `php_text.rs`, `column_types.rs`, `columns.rs`;
+  `crates/dbtablesketch-core/tests/laravel_columns_fixtures.rs`;
+  `packages/core-protocol/fixtures/export-files/laravel-columns.json`.
+- A Laravel 13.49.0 app is in `~/prefetch/dbtablesketch/laravel-migrations/app`;
+  `php ~/prefetch/dbtablesketch/laravel-migrations/compile-columns.php <app> <fixture>` prints the
+  SQL Laravel makes of each statement.
+- Size: `core.wasm` 343,929 of 360,000 bytes gzip (343,905 after part 1; the new code is not in
+  it until part 3 registers the exporter), both modules 1,020,699 of 1,100,000, built locally.
 - Local setup: this worktree has `apps/web/src/lib/core/wasm-modules/` (git-ignored). When
   Rust changes, build it again, or 13 tests that run the WASM core fail or test old code:
   `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/dbml-rs-spike/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`.

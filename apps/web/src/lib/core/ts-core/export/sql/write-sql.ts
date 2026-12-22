@@ -19,6 +19,7 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { generatedIndexName, shortenedName } from "../../index-names";
+import { primaryKeyColumnIds } from "../primary-key";
 import type { SqlDialect } from "./sql-dialect";
 
 /** The export dialog's SQL options (09-core-interface.md, Export). */
@@ -212,7 +213,7 @@ class SqlWriter {
 
   private tableStatements(table: Table): string {
     const tableName = this.qualifiedName(table.schema_id, table.name);
-    const primaryKey = this.primaryKeyColumns(table);
+    const primaryKey = primaryKeyColumnIds(table);
     const keyColumn =
       primaryKey.length === 1
         ? table.columns.find((column) => column.id === primaryKey[0])
@@ -302,16 +303,6 @@ class SqlWriter {
       return [];
     }
     return comment.split(/\r\n|\r|\n/).map((line) => (line === "" ? "--" : `-- ${line}`));
-  }
-
-  /** The primary key: flagged columns, or the composite primary index. */
-  private primaryKeyColumns(table: Table): Id[] {
-    const flagged = table.columns.filter((column) => column.primary_key).map((column) => column.id);
-    if (flagged.length > 0) {
-      return flagged;
-    }
-    const primary = table.indexes.find((index) => index.kind === "primary");
-    return (primary?.parts ?? []).flatMap((part) => ("column_id" in part ? [part.column_id] : []));
   }
 
   private indexParts(table: Table, index: Index): string {

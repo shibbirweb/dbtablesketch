@@ -11,6 +11,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::sql_dialect::{SqlColumnContext, SqlDialect};
+use crate::export::primary_key::primary_key_column_ids;
 use crate::file_format::javascript_number_text;
 use crate::index_names::{generated_index_name, shortened_name};
 use crate::model::{
@@ -285,7 +286,7 @@ impl<'writer> SqlWriter<'writer> {
 
     fn table_statements(&self, table: &Table) -> String {
         let table_name = self.qualified_name(table.schema_id.as_ref(), &table.name);
-        let primary_key = primary_key_columns(table);
+        let primary_key = primary_key_column_ids(table);
         let key_in_column = match primary_key.as_slice() {
             [key_id] => table
                 .columns
@@ -785,34 +786,6 @@ fn order_words(order: SortOrder) -> &'static str {
         SortOrder::Desc => " DESC",
         SortOrder::Asc => "",
     }
-}
-
-/// The primary key: flagged columns, or the composite primary index.
-fn primary_key_columns(table: &Table) -> Vec<Id> {
-    let flagged: Vec<Id> = table
-        .columns
-        .iter()
-        .filter(|column| column.primary_key)
-        .map(|column| column.id.clone())
-        .collect();
-    if !flagged.is_empty() {
-        return flagged;
-    }
-    table
-        .indexes
-        .iter()
-        .find(|index| index.kind == IndexKind::Primary)
-        .map(|primary| {
-            primary
-                .parts
-                .iter()
-                .filter_map(|part| match part {
-                    IndexPart::Column { column_id, .. } => Some(column_id.clone()),
-                    IndexPart::Expression { .. } => None,
-                })
-                .collect()
-        })
-        .unwrap_or_default()
 }
 
 /// A copy of the diagram with every table and column comment left out, and the index comments where

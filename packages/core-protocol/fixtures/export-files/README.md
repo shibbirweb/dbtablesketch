@@ -1,22 +1,27 @@
 # Fixtures of exports with several files
 
-Shared cases for exports that give several files (EX-03.1): the zip they
-leave the core in, and the order of the tables by their foreign keys. Both
-cores must give exactly these bytes and orders.
+Shared cases for exports that give several files: the zip they leave the
+core in and the order of the tables by their foreign keys (EX-03.1), and the
+columns of the Laravel migrations (EX-03.2). Both cores must give exactly
+these bytes, orders and statements.
 
 - TypeScript: `apps/web/src/lib/core/ts-core/export/zip-file.test.ts` and
   `table-order.test.ts` hold the cases, write the files and check them.
 - Rust: `crates/dbtablesketch-core/tests/export_files_fixtures.rs` reads the
   files and compares its own answers.
+- The Laravel columns have tests of their own:
+  `apps/web/src/lib/core/ts-core/export/laravel/laravel-columns.test.ts` and
+  `crates/dbtablesketch-core/tests/laravel_columns_fixtures.rs`.
 
 | File | Each case |
 | --- | --- |
 | `zip.json` | `{ name, exported_at, files, base64 }`: the files (`{ path, text }`) in order, the export's time in milliseconds since 1970, and the zip's bytes |
 | `table-order.json` | `{ name, tables, relationships, order, late_foreign_keys }`: the tables' ids in the document's order, the relationships (`{ id, from, to, kind }`, by table id), the expected order and the ids of the foreign keys it cannot keep |
+| `laravel-columns.json` | `statements`: `{ name, dialect, columns, enum_values, enum_type_name, checks, lines, is_primary_key }`, the first of `columns` as a migration writes it, each column holding only what differs from a plain one; every type of each dialect's catalog has a case. `timestamps`: the tables where `timestamps()` stands for two columns. `foreign_ids`: the columns `foreignId()` can make |
 
 To add or change a case, change it in the TypeScript test and run from
 `apps/web`:
 
 ```
-WRITE_EXPORT_FILES_FIXTURES=1 bunx --bun vitest run src/lib/core/ts-core/export/zip-file.test.ts src/lib/core/ts-core/export/table-order.test.ts
+WRITE_EXPORT_FILES_FIXTURES=1 bunx --bun vitest run src/lib/core/ts-core/export/zip-file.test.ts src/lib/core/ts-core/export/table-order.test.ts src/lib/core/ts-core/export/laravel/laravel-columns.test.ts
 ```
