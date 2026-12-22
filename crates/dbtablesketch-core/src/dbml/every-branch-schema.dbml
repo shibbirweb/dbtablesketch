@@ -1,37 +1,59 @@
-Enum sales."order status" {
+Enum sales."order status" [note: 'Where an order\'s at'] {
   new
   "on hold" [note: 'waits for \'stock\'']
 }
 
+Enum "order status" {
+  own
+}
+
 Table sales.orders as o [headercolor: #ff0000] {
   id bigint [pk, increment, not null]
-  status "order status" [null, unique, default: 'it\'s new', note: 'The "state"']
-  "total amount" decimal(12, 2) [not null, default: 1.25e-7]
+  status sales."order status" [null, unique, default: 'it\'s new', note: 'The "state"']
+  "total amount" decimal(12, 2) [not null, default: 1.25e-7, check: `\`total amount\` >= 0`]
   placed_at "timestamp with time zone" [not null, default: `now() \`x\``]
   tags "text[][]" [increment, null, default: null]
   paid boolean [not null, default: false]
-  size enum('s', 'it''s') [not null, default: 1e+21]
+  size "enum('s', 'it''s')" [not null, default: 1e+21]
+  "in stock" "decimal(10, 2) unsigned" [null]
+  own_statuses public."order status"[] [null]
+  path "set('C:\\new', 'say \"hi\"', 'line\nend')" [null]
 
   Indexes {
     id [pk]
-    (status, "total amount", "c-gone") [unique, name: 'orders status total', type: btree, note: 'for \'lookups\'']
+    (status, "total amount" [desc], "c-gone") [unique, name: 'orders status total', type: btree, note: 'for \'lookups\'']
     `lower(status)`
+    (placed_at [desc]) [type: 'my method']
+  }
+
+  Checks {
+    `\`total amount\` < 1e9` [name: 'total\'s limit']
+    `note <> '\'`
   }
 
   Note: '''Line one
-It's line \'''two\''' with \\ slash'''
+It's line \'\''two\'\'' with \\ slash'''
+
+  Records (id, status, paid, placed_at) {
+    1, 'it\'s new', true, `now() - \`x\``
+    -2.5, '''two
+lines''', false, null
+  }
 }
 
 Table "old data"."order-lines" {
   order_id bigint [not null]
   line int [not null]
+
+  Records (line) {
+  }
 }
 
-Ref "line order": "old data"."order-lines".(order_id, line) > sales.orders.(id, "c-gone") [delete: set null, update: no action, color: #00ff00]
-Ref: sales.orders.id - "old data"."order-lines".order_id
-Ref: sales.orders.id <> "old data"."order-lines".line [delete: set default, update: restrict]
+Ref "line order": "old data"."order-lines".(order_id, line) ?> sales.orders.(id, "c-gone") [delete: set null, update: no action, color: #00ff00, note: 'Each line\'s order']
+Ref: sales.orders.id -? "old data"."order-lines".order_id
+Ref: sales.orders.id ?<>? "old data"."order-lines".line [delete: set default, update: restrict]
 
-TableGroup "core tables" {
+TableGroup "core tables" [color: #3498db, note: 'The core'] {
   sales.orders
   "old data"."order-lines"
 }
@@ -50,4 +72,17 @@ lines'''
 
 Note note_3 {
   ''
+}
+
+Note "line\nend" {
+  '''\u0020 all lines
+    are indented
+
+  here'''
+}
+
+Note note_5 {
+  '''\n 
+	tab\r\u0007 \'\'\''
+it\''''
 }

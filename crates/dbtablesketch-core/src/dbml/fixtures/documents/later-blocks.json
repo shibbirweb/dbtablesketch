@@ -1,0 +1,72 @@
+{
+  "schemas": [],
+  "enums": [
+    {
+      "id": "dbml-2",
+      "schema_id": null,
+      "name": "order_status",
+      "values": [
+        {
+          "name": "created",
+          "comment": ""
+        }
+      ],
+      "comment": ""
+    }
+  ],
+  "tables": [
+    {
+      "id": "dbml-1",
+      "schema_id": null,
+      "name": "orders",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-3",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-4",
+          "name": "total",
+          "type": {
+            "name": "decimal",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    }
+  ],
+  "relationships": [],
+  "groups": [],
+  "notes": []
+}

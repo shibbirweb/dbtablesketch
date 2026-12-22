@@ -1,0 +1,12 @@
+Table bookings {
+  id int
+  country varchar
+  created_at timestamp
+
+  indexes {
+    id [pk]
+    created_at [name: 'created_at_index', note: 'Date']
+    country [type: hash]
+    (country, created_at) [unique, type: btree, name: 'country_date']
+  }
+}

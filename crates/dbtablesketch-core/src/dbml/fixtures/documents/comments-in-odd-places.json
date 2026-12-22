@@ -1,0 +1,163 @@
+{
+  "schemas": [],
+  "enums": [
+    {
+      "id": "dbml-2",
+      "schema_id": null,
+      "name": "products_status",
+      "values": [
+        {
+          "name": "out_of_stock",
+          "comment": ""
+        },
+        {
+          "name": "in_stock",
+          "comment": "In stock"
+        },
+        {
+          "name": "running_low",
+          "comment": "less than 20"
+        }
+      ],
+      "comment": ""
+    },
+    {
+      "id": "dbml-3",
+      "schema_id": null,
+      "name": "products_status2",
+      "values": [
+        {
+          "name": "out_of_stock",
+          "comment": ""
+        },
+        {
+          "name": "in_stock",
+          "comment": ""
+        },
+        {
+          "name": "running_low",
+          "comment": "less than 20"
+        }
+      ],
+      "comment": ""
+    }
+  ],
+  "tables": [
+    {
+      "id": "dbml-1",
+      "schema_id": null,
+      "name": "orders",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-4",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-5",
+          "name": "user_id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": false,
+          "unique": true,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-6",
+          "name": "status",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": "Status of an order"
+        },
+        {
+          "id": "dbml-7",
+          "name": "created_at",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": "When order created"
+        }
+      ],
+      "indexes": [
+        {
+          "id": "dbml-8",
+          "name": null,
+          "kind": "index",
+          "method": "hash",
+          "parts": [
+            {
+              "column_id": "dbml-4",
+              "order": "asc"
+            }
+          ],
+          "comment": ""
+        },
+        {
+          "id": "dbml-9",
+          "name": null,
+          "kind": "index",
+          "method": null,
+          "parts": [
+            {
+              "column_id": "dbml-7",
+              "order": "asc"
+            }
+          ],
+          "comment": ""
+        }
+      ],
+      "checks": [],
+      "records": null
+    }
+  ],
+  "relationships": [],
+  "groups": [],
+  "notes": []
+}

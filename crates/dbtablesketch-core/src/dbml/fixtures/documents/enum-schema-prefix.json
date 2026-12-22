@@ -1,0 +1,81 @@
+{
+  "schemas": [
+    {
+      "id": "dbml-1",
+      "name": "v2",
+      "comment": ""
+    }
+  ],
+  "enums": [
+    {
+      "id": "dbml-2",
+      "schema_id": "dbml-1",
+      "name": "job_status",
+      "values": [
+        {
+          "name": "created",
+          "comment": ""
+        },
+        {
+          "name": "running",
+          "comment": ""
+        }
+      ],
+      "comment": ""
+    }
+  ],
+  "tables": [
+    {
+      "id": "dbml-3",
+      "schema_id": null,
+      "name": "jobs",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-4",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-5",
+          "name": "status",
+          "type": {
+            "enum_id": "dbml-2",
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    }
+  ],
+  "relationships": [],
+  "groups": [],
+  "notes": []
+}

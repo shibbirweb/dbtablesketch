@@ -1,0 +1,11 @@
+Table bookings {
+  id int [pk]
+  country varchar
+  created_at timestamp
+
+  indexes {
+    (created_at [desc])
+    (country [asc], created_at [desc])
+    (`lower(country)` [desc])
+  }
+}

@@ -53,6 +53,9 @@ packages/core-protocol/fixtures/export/
 # Zips and table orders, written by zip-file.test.ts and table-order.test.ts as JSON.stringify gives them.
 packages/core-protocol/fixtures/export-files/
 
+# Schemas of the DBML fixtures, written by the Rust core's mapping_tests.rs as serde_json prints them.
+crates/dbtablesketch-core/src/dbml/fixtures/documents/
+
 # Catalogs, written by catalog-fixtures.test.ts exactly as typeCatalog returns them.
 packages/core-protocol/fixtures/catalog/
 

@@ -1,0 +1,4 @@
+Table defaults {
+  id int [pk]
+  price decimal(12, 2)
+}

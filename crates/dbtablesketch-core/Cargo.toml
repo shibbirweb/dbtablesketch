@@ -25,6 +25,11 @@ import = ["dep:sqlparser"]
 typescript = ["dep:ts-rs"]
 
 [dependencies]
+# Pinned exactly (D15): the lexer of the DBML parser. An upgrade can change what a text reads as,
+# so it is a deliberate change checked by `scripts/ci/exact-crate-pins.ts` and the DBML fixtures.
+logos = "=0.16.2"
+# Pinned exactly (D15): the lossless tree of the DBML parser, for the same reason as `logos`.
+rowan = "=0.17.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Pinned exactly (D3, CR-03.12): an upgrade can change what a dump reads as, so it is a

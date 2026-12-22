@@ -1,0 +1,825 @@
+{
+  "schemas": [],
+  "enums": [
+    {
+      "id": "dbml-1",
+      "schema_id": null,
+      "name": "orders_status",
+      "values": [
+        {
+          "name": "created",
+          "comment": ""
+        },
+        {
+          "name": "running",
+          "comment": ""
+        },
+        {
+          "name": "done",
+          "comment": ""
+        },
+        {
+          "name": "failure",
+          "comment": ""
+        }
+      ],
+      "comment": ""
+    },
+    {
+      "id": "dbml-2",
+      "schema_id": null,
+      "name": "product status",
+      "values": [
+        {
+          "name": "Out of Stock",
+          "comment": ""
+        },
+        {
+          "name": "In Stock",
+          "comment": ""
+        }
+      ],
+      "comment": ""
+    }
+  ],
+  "tables": [
+    {
+      "id": "dbml-3",
+      "schema_id": null,
+      "name": "orders",
+      "alias": null,
+      "comment": "",
+      "color": "#fff",
+      "group_id": "dbml-46",
+      "columns": [
+        {
+          "id": "dbml-9",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": true,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-10",
+          "name": "user_id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": false,
+          "unique": true,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-11",
+          "name": "status",
+          "type": {
+            "enum_id": "dbml-1",
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-12",
+          "name": "created_at",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    },
+    {
+      "id": "dbml-4",
+      "schema_id": null,
+      "name": "order_items",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-13",
+          "name": "order_id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-14",
+          "name": "product_id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-15",
+          "name": "quantity",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": {
+            "kind": "number",
+            "value": 1.0
+          },
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    },
+    {
+      "id": "dbml-5",
+      "schema_id": null,
+      "name": "products",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-16",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-17",
+          "name": "name",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-18",
+          "name": "merchant_id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-19",
+          "name": "price",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-20",
+          "name": "status",
+          "type": {
+            "enum_id": "dbml-2",
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-21",
+          "name": "created_at",
+          "type": {
+            "name": "datetime",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": {
+            "kind": "expression",
+            "value": "now()"
+          },
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "id": "dbml-37",
+          "name": "product_status",
+          "kind": "index",
+          "method": null,
+          "parts": [
+            {
+              "column_id": "dbml-18",
+              "order": "asc"
+            },
+            {
+              "column_id": "dbml-20",
+              "order": "asc"
+            }
+          ],
+          "comment": ""
+        },
+        {
+          "id": "dbml-38",
+          "name": null,
+          "kind": "unique",
+          "method": "hash",
+          "parts": [
+            {
+              "column_id": "dbml-16",
+              "order": "asc"
+            }
+          ],
+          "comment": ""
+        }
+      ],
+      "checks": [],
+      "records": null
+    },
+    {
+      "id": "dbml-6",
+      "schema_id": null,
+      "name": "users",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": "dbml-45",
+      "columns": [
+        {
+          "id": "dbml-22",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-23",
+          "name": "full_name",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-24",
+          "name": "email",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": true,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-25",
+          "name": "gender",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-26",
+          "name": "date_of_birth",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-27",
+          "name": "created_at",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-28",
+          "name": "country_code",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    },
+    {
+      "id": "dbml-7",
+      "schema_id": null,
+      "name": "merchants",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": "dbml-45",
+      "columns": [
+        {
+          "id": "dbml-29",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-30",
+          "name": "merchant_name",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-31",
+          "name": "country_code",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-32",
+          "name": "created_at",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-33",
+          "name": "admin_id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    },
+    {
+      "id": "dbml-8",
+      "schema_id": null,
+      "name": "countries",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": "dbml-46",
+      "columns": [
+        {
+          "id": "dbml-34",
+          "name": "code",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-35",
+          "name": "name",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-36",
+          "name": "continent_name",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    }
+  ],
+  "relationships": [
+    {
+      "id": "dbml-39",
+      "name": null,
+      "kind": "many_to_one",
+      "from": {
+        "table_id": "dbml-4",
+        "column_ids": [
+          "dbml-13"
+        ]
+      },
+      "to": {
+        "table_id": "dbml-3",
+        "column_ids": [
+          "dbml-9"
+        ]
+      },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": null,
+      "on_update": null,
+      "color": null,
+      "comment": ""
+    },
+    {
+      "id": "dbml-40",
+      "name": null,
+      "kind": "many_to_one",
+      "from": {
+        "table_id": "dbml-4",
+        "column_ids": [
+          "dbml-14"
+        ]
+      },
+      "to": {
+        "table_id": "dbml-5",
+        "column_ids": [
+          "dbml-16"
+        ]
+      },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": null,
+      "on_update": null,
+      "color": null,
+      "comment": ""
+    },
+    {
+      "id": "dbml-41",
+      "name": null,
+      "kind": "many_to_one",
+      "from": {
+        "table_id": "dbml-6",
+        "column_ids": [
+          "dbml-28"
+        ]
+      },
+      "to": {
+        "table_id": "dbml-8",
+        "column_ids": [
+          "dbml-34"
+        ]
+      },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": null,
+      "on_update": null,
+      "color": null,
+      "comment": ""
+    },
+    {
+      "id": "dbml-42",
+      "name": null,
+      "kind": "many_to_one",
+      "from": {
+        "table_id": "dbml-7",
+        "column_ids": [
+          "dbml-31"
+        ]
+      },
+      "to": {
+        "table_id": "dbml-8",
+        "column_ids": [
+          "dbml-34"
+        ]
+      },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": null,
+      "on_update": null,
+      "color": null,
+      "comment": ""
+    },
+    {
+      "id": "dbml-43",
+      "name": null,
+      "kind": "many_to_one",
+      "from": {
+        "table_id": "dbml-5",
+        "column_ids": [
+          "dbml-18"
+        ]
+      },
+      "to": {
+        "table_id": "dbml-7",
+        "column_ids": [
+          "dbml-29"
+        ]
+      },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": null,
+      "on_update": null,
+      "color": null,
+      "comment": ""
+    },
+    {
+      "id": "dbml-44",
+      "name": null,
+      "kind": "many_to_one",
+      "from": {
+        "table_id": "dbml-7",
+        "column_ids": [
+          "dbml-33"
+        ]
+      },
+      "to": {
+        "table_id": "dbml-6",
+        "column_ids": [
+          "dbml-22"
+        ]
+      },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": null,
+      "on_update": null,
+      "color": null,
+      "comment": ""
+    }
+  ],
+  "groups": [
+    {
+      "id": "dbml-45",
+      "name": "g1",
+      "color": null,
+      "comment": ""
+    },
+    {
+      "id": "dbml-46",
+      "name": "g2",
+      "color": null,
+      "comment": ""
+    }
+  ],
+  "notes": []
+}

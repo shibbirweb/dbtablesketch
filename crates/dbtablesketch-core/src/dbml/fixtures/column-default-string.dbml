@@ -1,0 +1,4 @@
+Table defaults {
+  id int [pk]
+  status varchar [default: 'new']
+}

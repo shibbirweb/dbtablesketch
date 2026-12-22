@@ -1,0 +1,11 @@
+enum job_status {
+  created [note: 'Waiting to be processed']
+  running
+  done
+  "Not Yet Set"
+}
+
+Table jobs {
+  id int [pk]
+  status job_status
+}

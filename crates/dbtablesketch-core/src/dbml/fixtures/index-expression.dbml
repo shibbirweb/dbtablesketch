@@ -1,0 +1,11 @@
+Table bookings {
+  id int [pk]
+  country varchar
+
+  indexes {
+    `lower(country)`
+    (`id*2`)
+    (`id*3`, `getdate()`)
+    (`id*3`, id)
+  }
+}

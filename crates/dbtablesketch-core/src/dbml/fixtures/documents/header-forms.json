@@ -1,0 +1,221 @@
+{
+  "project": {
+    "name": "shop",
+    "note": null,
+    "database_type": "MySQL"
+  },
+  "schema": {
+    "schemas": [
+      {
+        "id": "dbml-1",
+        "name": "sales",
+        "comment": ""
+      }
+    ],
+    "enums": [
+      {
+        "id": "dbml-3",
+        "schema_id": null,
+        "name": "order_status",
+        "values": [
+          {
+            "name": "created",
+            "comment": ""
+          },
+          {
+            "name": "note",
+            "comment": ""
+          }
+        ],
+        "comment": ""
+      }
+    ],
+    "tables": [
+      {
+        "id": "dbml-2",
+        "schema_id": "dbml-1",
+        "name": "orders",
+        "alias": "o",
+        "comment": "Kept for ten years",
+        "color": "#3498DB",
+        "group_id": "dbml-12",
+        "columns": [
+          {
+            "id": "dbml-4",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "dbml-5",
+            "name": "note",
+            "type": {
+              "name": "text",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "dbml-6",
+            "name": "table",
+            "type": {
+              "name": "varchar",
+              "params": [
+                20.0
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "dbml-7",
+            "name": "indexes",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "dbml-8",
+            "name": "checks",
+            "type": {
+              "name": "boolean",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "dbml-9",
+            "name": "records",
+            "type": {
+              "name": "jsonb",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "dbml-10",
+            "name": null,
+            "kind": "unique",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "dbml-4",
+                "order": "asc"
+              },
+              {
+                "column_id": "dbml-5",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      }
+    ],
+    "relationships": [
+      {
+        "id": "dbml-11",
+        "name": "order_parent",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "dbml-2",
+          "column_ids": [
+            "dbml-6"
+          ]
+        },
+        "to": {
+          "table_id": "dbml-2",
+          "column_ids": [
+            "dbml-4"
+          ]
+        },
+        "from_optional": false,
+        "to_optional": false,
+        "on_delete": null,
+        "on_update": null,
+        "color": "#79AD51",
+        "comment": ""
+      }
+    ],
+    "groups": [
+      {
+        "id": "dbml-12",
+        "name": "sales",
+        "color": null,
+        "comment": ""
+      }
+    ],
+    "notes": [
+      {
+        "id": "dbml-13",
+        "name": "reminder",
+        "content": "Ask about refunds",
+        "color": "yellow",
+        "font_size": "m",
+        "group_id": null
+      }
+    ]
+  }
+}

@@ -68,3 +68,14 @@ test("CR-03.12 a lock with another version or two versions fails", () => {
     "Cargo.lock holds sqlparser 0.63.0, but the manifests pin 0.64.0",
   ]);
 });
+
+test("CR-03.12 the DBML parser's lexer and tree must be pinned exactly", () => {
+  for (const [crateName, version] of [
+    ["logos", "0.16.2"],
+    ["rowan", "0.17.0"],
+  ]) {
+    const lockText = `[[package]]\nname = "${crateName}"\nversion = "${version}"\n`;
+    expect(pinProblems([manifest(`${crateName} = "=${version}"`)], lockText)).toEqual([]);
+    expect(pinProblems([manifest(`${crateName} = "${version}"`)], lockText)).toHaveLength(1);
+  }
+});

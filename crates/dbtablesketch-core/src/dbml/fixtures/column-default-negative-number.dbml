@@ -1,0 +1,4 @@
+Table defaults {
+  id int [pk]
+  balance int [default: -10]
+}

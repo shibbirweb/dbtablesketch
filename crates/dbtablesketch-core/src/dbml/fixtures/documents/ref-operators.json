@@ -1,0 +1,298 @@
+{
+  "schemas": [],
+  "enums": [],
+  "tables": [
+    {
+      "id": "dbml-1",
+      "schema_id": null,
+      "name": "users",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-6",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    },
+    {
+      "id": "dbml-2",
+      "schema_id": null,
+      "name": "user_infos",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-7",
+          "name": "user_id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    },
+    {
+      "id": "dbml-3",
+      "schema_id": null,
+      "name": "posts",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-8",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-9",
+          "name": "user_id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-10",
+          "name": "editor_id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    },
+    {
+      "id": "dbml-4",
+      "schema_id": null,
+      "name": "authors",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-11",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    },
+    {
+      "id": "dbml-5",
+      "schema_id": null,
+      "name": "books",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-12",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    }
+  ],
+  "relationships": [
+    {
+      "id": "dbml-13",
+      "name": null,
+      "kind": "many_to_one",
+      "from": {
+        "table_id": "dbml-3",
+        "column_ids": [
+          "dbml-9"
+        ]
+      },
+      "to": {
+        "table_id": "dbml-1",
+        "column_ids": [
+          "dbml-6"
+        ]
+      },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": null,
+      "on_update": null,
+      "color": null,
+      "comment": ""
+    },
+    {
+      "id": "dbml-14",
+      "name": null,
+      "kind": "many_to_one",
+      "from": {
+        "table_id": "dbml-3",
+        "column_ids": [
+          "dbml-10"
+        ]
+      },
+      "to": {
+        "table_id": "dbml-1",
+        "column_ids": [
+          "dbml-6"
+        ]
+      },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": null,
+      "on_update": null,
+      "color": null,
+      "comment": ""
+    },
+    {
+      "id": "dbml-15",
+      "name": null,
+      "kind": "one_to_one",
+      "from": {
+        "table_id": "dbml-1",
+        "column_ids": [
+          "dbml-6"
+        ]
+      },
+      "to": {
+        "table_id": "dbml-2",
+        "column_ids": [
+          "dbml-7"
+        ]
+      },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": null,
+      "on_update": null,
+      "color": null,
+      "comment": ""
+    },
+    {
+      "id": "dbml-16",
+      "name": null,
+      "kind": "many_to_many",
+      "from": {
+        "table_id": "dbml-4",
+        "column_ids": [
+          "dbml-11"
+        ]
+      },
+      "to": {
+        "table_id": "dbml-5",
+        "column_ids": [
+          "dbml-12"
+        ]
+      },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": null,
+      "on_update": null,
+      "color": null,
+      "comment": ""
+    }
+  ],
+  "groups": [],
+  "notes": []
+}

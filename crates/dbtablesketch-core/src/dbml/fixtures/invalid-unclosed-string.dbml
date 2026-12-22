@@ -1,0 +1,5 @@
+Table users {
+  id int [pk]
+  email varchar [note: 'Work address, unique]
+  name varchar
+}

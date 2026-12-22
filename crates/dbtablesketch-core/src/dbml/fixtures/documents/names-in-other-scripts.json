@@ -1,0 +1,186 @@
+{
+  "schemas": [],
+  "enums": [
+    {
+      "id": "dbml-3",
+      "schema_id": null,
+      "name": "حالة",
+      "values": [
+        {
+          "name": "جديد",
+          "comment": ""
+        },
+        {
+          "name": "قيد التنفيذ",
+          "comment": ""
+        }
+      ],
+      "comment": ""
+    }
+  ],
+  "tables": [
+    {
+      "id": "dbml-1",
+      "schema_id": null,
+      "name": "গ্রাহক",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-4",
+          "name": "আইডি",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-5",
+          "name": "নাম",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": "গ্রাহকের নাম 🙂"
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    },
+    {
+      "id": "dbml-2",
+      "schema_id": null,
+      "name": "注文",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-6",
+          "name": "番号",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-7",
+          "name": "顧客_番号",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-8",
+          "name": "café",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-9",
+          "name": "café_2",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    }
+  ],
+  "relationships": [
+    {
+      "id": "dbml-10",
+      "name": null,
+      "kind": "many_to_one",
+      "from": {
+        "table_id": "dbml-2",
+        "column_ids": [
+          "dbml-7"
+        ]
+      },
+      "to": {
+        "table_id": "dbml-1",
+        "column_ids": [
+          "dbml-4"
+        ]
+      },
+      "from_optional": false,
+      "to_optional": false,
+      "on_delete": null,
+      "on_update": null,
+      "color": null,
+      "comment": ""
+    }
+  ],
+  "groups": [],
+  "notes": []
+}

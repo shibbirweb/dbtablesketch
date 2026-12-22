@@ -1,7 +1,7 @@
 // Fails when a crate that must be pinned exactly is required with anything but `=x.y.z`, or when
 // `Cargo.lock` holds another version of it or more than one (decision D3, CR-03.12: an upgrade
 // can change what an imported file reads as, so it is a deliberate change, checked by the SQL
-// fixture counts, never a side effect of `cargo update`).
+// fixture counts and the DBML fixtures, never a side effect of `cargo update`).
 //
 //     bun scripts/ci/exact-crate-pins.ts
 //
@@ -9,6 +9,14 @@
 
 /** Crates required with an exact version everywhere they appear. Each one and why. */
 export const exactlyPinnedCrates: { name: string; reason: string }[] = [
+  {
+    name: "logos",
+    reason: "code mode's lexer (D15); its upgrades can change what a text reads as",
+  },
+  {
+    name: "rowan",
+    reason: "code mode's lossless tree (D15); its upgrades can change what a text reads as",
+  },
   {
     name: "sqlparser",
     reason: "the SQL importer's parser (D3); its upgrades change parse results",
