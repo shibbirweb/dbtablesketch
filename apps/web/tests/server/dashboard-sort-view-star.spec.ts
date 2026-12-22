@@ -117,12 +117,19 @@ test("DM-10.2 the star toggles at once, holds after a reload, and puts itself ba
   await page.goto("/");
   const card = cardOf(page, diagramId);
   await card.hover();
+  // The star shows before the server answers, and the reload below would cancel the request.
+  const starSaved = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PUT" &&
+      response.url().endsWith(`/api/diagrams/${diagramId}/favorite`),
+  );
   await card.getByRole("button", { name: "Add to favorites" }).click();
   const removeButton = card.getByRole("button", { name: "Remove from favorites" });
   await expect(removeButton).toHaveAttribute("aria-pressed", "true");
   // The star sits beside the card's link, so clicking it never opens the diagram.
   await expect(page).toHaveURL(`${server.origin}/`);
 
+  expect((await starSaved).ok()).toBe(true);
   await page.reload();
   await expect(removeButton).toHaveAttribute("aria-pressed", "true");
 

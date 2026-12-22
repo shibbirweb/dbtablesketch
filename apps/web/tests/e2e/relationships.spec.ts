@@ -438,16 +438,12 @@ test.describe("relationships on the canvas", () => {
     // Snapped to the grid (12) and moved down.
     expect(bend!.dy % 12).toBe(0);
     expect(bend!.dy).toBeGreaterThan(0);
-    // One undo step takes the bend back, and redo brings it again.
-    await page
-      .getByRole("toolbar", { name: "Canvas controls" })
-      .getByRole("button", { name: "Undo" })
-      .click();
+    // One undo step takes the bend back, and redo brings it again. With the keyboard: a click on
+    // the canvas controls would leave the pointer where the undo message shows (bottom center),
+    // and a hovered message never closes, so it would cover the Redo button.
+    await page.locator("body").press("ControlOrMeta+z");
     await expect.poll(isAutomatic).toBe(true);
-    await page
-      .getByRole("toolbar", { name: "Canvas controls" })
-      .getByRole("button", { name: "Redo" })
-      .click();
+    await page.locator("body").press("ControlOrMeta+Shift+z");
     await expect.poll(isAutomatic).toBe(false);
     await clickLine(page, userPosts);
     const grip = await centerOf(page.locator(`[data-relationship-grip="${userPosts}"]`));
