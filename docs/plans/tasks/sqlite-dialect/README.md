@@ -94,6 +94,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D14 (2026-12-23, adviser): SQLite's statements are read by our own reader without asking sqlparser to parse them first. Reason: sqlparser 0.64.0 refuses valid SQLite (types of several words, `ON CONFLICT` on a table's key), which would drop whole tables; the TypeScript core has no such check either, so both cores read alike.
 - D15 (2026-12-23, adviser): a column without a type is imported as `blob`, with a warning. Reason: SQLite gives it blob affinity, and the file format needs a type name.
 - D16 (2026-12-23, adviser): `PRAGMA` is a fifth sign of SQLite beside DB-10.7's four. Reason: every `.dump` starts with `PRAGMA foreign_keys=OFF;`, and no other dialect we read has the word.
+- D17 (2026-12-23, adviser): a counting key of any integer type is exported as `INTEGER PRIMARY KEY AUTOINCREMENT`. Reason: SQLite refuses `AUTOINCREMENT` on any other type name, and the alternative would drop the counter the diagram shows.
 
 ## Handoff
 
@@ -111,6 +112,6 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Not read: table constraints written without a comma between them, which SQLite allows; everything after the first is passed over.
 - Sizes after part 3, built locally: `core.wasm` 330,331 of 360,000 bytes, `import.wasm` 676,646 of 750,000, together 1,006,977 of 1,100,000; the app's first load was 209,689 of 210,000 on develop. Never raise a budget; report it instead.
 - Left: parts 4 and 5. The adviser writes each later Code section just before its part starts.
-- Decisions: D1 to D16 (D12 is part 2's; D13 to D16 are done in part 3).
+- Decisions: D1 to D17 (D12 is part 2's; D13 to D16 are done in part 3; D17 is for part 4).
 - Files: `import/sql/` in both cores, with `sqlite-schema.test.ts`, the fixture `fixtures/sqlite-schema/` and its payload `packages/core-protocol/fixtures/sql-import/sqlite-schema-library.sql.json`; `dialect-conversion/` (tests in `change-dialect-sqlite.test.ts`, shared helpers in `dialect-change-session.ts`) and `dialect_conversion/` (tests in `sqlite_tests.rs`); from part 1 `type-catalog/` and `validation/warning-rules.ts` in the TypeScript core, `type_catalog/` and `validation/warning_rules.rs` in the Rust core, `packages/core-protocol/fixtures/catalog/`.
 - Open questions: none.
