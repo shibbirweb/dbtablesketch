@@ -234,8 +234,8 @@ Small parts, one session each (owner, 2026-12-03; split-plan-skill since 2026-12
   `bun test <file>`), plus `bun run check`. Never run Playwright locally
   (owner, 2026-12-04: the laptop hung during part sessions' e2e runs): the
   end-to-end and performance suites run only in CI, where the e2e job is
-  split into five shards that run at the same time (the pixel comparisons
-  in two, every other test in three). Push, then read the
+  split into eight shards that run at the same time (the pixel comparisons
+  in three, every other test in five). Push, then read the
   results with `gh pr checks <n>` and the job logs. Rust: `cargo test`, then
   `cargo clean`, only when Rust changed.
 - Small e2e files (owner, 2026-12-04): new end-to-end tests go in a spec

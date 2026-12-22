@@ -77,6 +77,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - The cause of SE-10.1 is not the one the part file expected. The traces of `f9f53804` show both runs spent 26 and 28 seconds on the Shift-click on `products`, and every `boundingBox()` answered at once: Align tops and Equal gaps across keep the three tables in view. The real page opens with the Issues panel, so its canvas is narrower than the preview's, and at 100% the minimap lies over `products`' header (the panel over `reviews` and `payments`). The click went through only when Playwright's scrolling happened to free the header. SE-06.2 (17.2 s) and TB-14.1 (13.8 s) were slow in the same job, probably for the same reason.
 - The fix: `uncoverLowerRightTables` in `canvas-behavior-pages.ts` hides the minimap and closes the Issues panel, on both canvases, in the tests that press those tables' headers. Zooming out to fit was not used: the tests stay at 100%. `clickHeader` gives up after 10 seconds and `boxOf` after 5, each naming its locator.
 - PG-11.2: waits for the dialog to close after the second Save.
+- Shards: `app` 5 and `parity` 3 (`ci.yml`, `AGENTS.md`).
 - Left: read CI, three runs of the SE-10.1 and PG-11.2 shards, the job times, the pull request description, ready.
 - Decisions: D1 to D3, none new.
 - Open questions: for the owner, not blocking: on MySQL the id key is a `uuid` too, a type MySQL does not have, on both canvases.
