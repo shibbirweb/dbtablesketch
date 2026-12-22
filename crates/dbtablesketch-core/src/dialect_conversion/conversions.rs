@@ -114,6 +114,15 @@ const POSTGRESQL_TO_MYSQL_TYPES: &[TypeMapping] = &[
     nearest("tsvector", "text"),
 ];
 
+/// MySQL's boolean, `tinyint(1)`.
+const TINYINT_1_TO_BOOLEAN: TypeMapping = TypeMapping {
+    from: "tinyint",
+    from_params: Some(&[1.0]),
+    to: "boolean",
+    to_params: Some(&[]),
+    is_exact: false,
+};
+
 const MYSQL_TO_POSTGRESQL_TYPES: &[TypeMapping] = &[
     TypeMapping {
         from: "char",
@@ -122,13 +131,7 @@ const MYSQL_TO_POSTGRESQL_TYPES: &[TypeMapping] = &[
         to_params: Some(&[]),
         is_exact: false,
     },
-    TypeMapping {
-        from: "tinyint",
-        from_params: Some(&[1.0]),
-        to: "boolean",
-        to_params: Some(&[]),
-        is_exact: false,
-    },
+    TINYINT_1_TO_BOOLEAN,
     exact("int", "integer"),
     exact("mediumint", "integer"),
     exact("tinyint", "smallint"),
@@ -301,8 +304,32 @@ const TO_SQLITE_DEFAULTS: &[(&str, &str)] = &[
     ("uuid_v4()", SQLITE_RANDOM_HEX),
 ];
 
-// SQLite's integers hold 8 bytes.
-const SQLITE_INTEGER: TypeMapping = exact("integer", "bigint");
+/// An entry for a plain integer name of SQLite, written without its display width.
+const fn sqlite_integer(from: &'static str) -> TypeMapping {
+    TypeMapping {
+        to_params: Some(&[]),
+        ..exact(from, "bigint")
+    }
+}
+
+/// Every plain integer name holds 8 bytes in SQLite, so a key and the foreign keys to it stay
+/// alike.
+const SQLITE_INTEGER_TYPES: &[TypeMapping] = &[
+    sqlite_integer("integer"),
+    sqlite_integer("int"),
+    sqlite_integer("smallint"),
+    sqlite_integer("mediumint"),
+    sqlite_integer("tinyint"),
+    sqlite_integer("int2"),
+    sqlite_integer("int4"),
+    sqlite_integer("int8"),
+];
+
+/// MySQL's boolean, which goes before the plain `tinyint`.
+const SQLITE_TO_MYSQL_BOOLEAN: &[TypeMapping] = &[TypeMapping {
+    from_params: Some(&[1.0]),
+    ..exact("tinyint", "tinyint")
+}];
 
 /// An entry for a type written without parameters, which gets the given ones.
 const fn nearest_when_bare(
@@ -317,7 +344,6 @@ const fn nearest_when_bare(
 }
 
 const SQLITE_TO_MYSQL_TYPES: &[TypeMapping] = &[
-    SQLITE_INTEGER,
     exact("real", "double"),
     // MySQL refuses a `varchar` without a length and reads a bare `decimal` as whole numbers.
     nearest_when_bare("varchar", "varchar", &[255.0]),
@@ -326,7 +352,6 @@ const SQLITE_TO_MYSQL_TYPES: &[TypeMapping] = &[
 ];
 
 const SQLITE_TO_POSTGRESQL_OWN_TYPES: &[TypeMapping] = &[
-    SQLITE_INTEGER,
     exact("real", "double precision"),
     exact("double", "double precision"),
     exact("float", "double precision"),
@@ -373,7 +398,11 @@ const TO_SQLITE: DialectConversion = DialectConversion {
 
 /// What SQLite to MySQL and to MariaDB share.
 const SQLITE_TO_MYSQL: DialectConversion = DialectConversion {
-    types: &[SQLITE_TO_MYSQL_TYPES],
+    types: &[
+        SQLITE_TO_MYSQL_BOOLEAN,
+        SQLITE_INTEGER_TYPES,
+        SQLITE_TO_MYSQL_TYPES,
+    ],
     default_functions: SQLITE_TO_MYSQL_DEFAULTS,
     // SQLite takes any type name, so a `tinyint(1)` from MySQL is still written that way.
     keeps_display_widths: true,
@@ -459,7 +488,12 @@ pub static DIALECT_CONVERSIONS: &[DialectConversion] = &[
     DialectConversion {
         from: Dialect::Sqlite,
         to: Dialect::Postgresql,
-        types: &[SQLITE_TO_POSTGRESQL_OWN_TYPES, MYSQL_TO_POSTGRESQL_TYPES],
+        types: &[
+            &[TINYINT_1_TO_BOOLEAN],
+            SQLITE_INTEGER_TYPES,
+            SQLITE_TO_POSTGRESQL_OWN_TYPES,
+            MYSQL_TO_POSTGRESQL_TYPES,
+        ],
         default_functions: SQLITE_TO_POSTGRESQL_DEFAULTS,
         ..PLAIN_CONVERSION
     },

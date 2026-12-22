@@ -207,12 +207,23 @@ const toSqlite = {
   valuesBecomeChecks: true,
 };
 
-// SQLite's integers hold 8 bytes.
-const sqliteInteger = exact("integer", "bigint");
+// Every plain integer name holds 8 bytes in SQLite, so a key and the foreign keys to it stay alike.
+const sqliteIntegerTypes: TypeMapping[] = [
+  "integer",
+  "int",
+  "smallint",
+  "mediumint",
+  "tinyint",
+  "int2",
+  "int4",
+  "int8",
+].map((typeName) => exact(typeName, "bigint", []));
 
 const sqliteToMysql = {
   types: [
-    sqliteInteger,
+    // MySQL's boolean, which goes before the plain `tinyint`.
+    { from: "tinyint", fromParams: [1], to: "tinyint", isExact: true },
+    ...sqliteIntegerTypes,
     exact("real", "double"),
     // MySQL refuses a `varchar` without a length and reads a bare `decimal` as whole numbers.
     { from: "varchar", fromParams: [], to: "varchar", toParams: [255], isExact: false },
@@ -229,7 +240,8 @@ const sqliteToMysql = {
 
 const sqliteToPostgresql = {
   types: [
-    sqliteInteger,
+    { from: "tinyint", fromParams: [1], to: "boolean", toParams: [], isExact: false },
+    ...sqliteIntegerTypes,
     exact("real", "double precision"),
     exact("double", "double precision"),
     exact("float", "double precision"),

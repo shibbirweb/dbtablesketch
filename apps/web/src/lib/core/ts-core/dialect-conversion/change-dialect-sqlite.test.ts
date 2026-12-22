@@ -431,36 +431,60 @@ describe("dialect.change from SQLite", () => {
     expect(reportedTypes(applied)).toEqual([["datetime", "timestamptz"]]);
   });
 
-  test("DB-10.8 MySQL to SQLite and back keeps bigint keys and their foreign keys the same type", async () => {
-    const diagram = blogDiagram();
-    diagram.dialect = "mysql";
-    const relationship = diagram.schema.relationships[0]!;
-    const endColumns = (document: Diagram) =>
-      [relationship.from, relationship.to].map((end) =>
-        document.schema.tables
-          .find((table) => table.id === end.table_id)!
-          .columns.find((column) => column.id === end.column_ids[0])!,
-      );
-    for (const column of endColumns(diagram)) {
-      column.type = named("bigint");
-      column.unsigned = false;
+  test("DB-10.8 every plain integer name holds 8 bytes, and tinyint(1) stays a boolean", async () => {
+    const typeNames = ["int", "smallint", "mediumint", "tinyint", "int2", "int4", "int8"];
+    const sqliteTypes = [...typeNames.map((name) => named(name)), named("int", [11])];
+    for (const [dialect, booleanType] of [
+      ["mysql", named("tinyint", [1])],
+      ["mariadb", named("tinyint", [1])],
+      ["postgresql", named("boolean")],
+    ] as const) {
+      const { types } = await convertTypes("sqlite", dialect, [
+        ...sqliteTypes,
+        named("tinyint", [1]),
+      ]);
+      expect(types, dialect).toEqual([...sqliteTypes.map(() => named("bigint")), booleanType]);
     }
-    const target = diagram.schema.tables.find((table) => table.id === relationship.to.table_id)!;
-    target.indexes = target.indexes.filter((index) => index.kind !== "primary");
-    for (const column of target.columns) {
-      column.primary_key = column.id === relationship.to.column_ids[0];
-      column.auto_increment = column.primary_key;
-    }
-    const client = await openCore(diagram);
-    await changeDialect(client, "sqlite");
-    const asSqlite = endColumns(await documentOf(client)).map((column) => column.type);
-    expect(asSqlite).toEqual([named("bigint"), named("integer")]);
-    await changeDialect(client, "mysql");
-    const [foreignKey, key] = endColumns(await documentOf(client));
-    expect([foreignKey!.type, key!.type]).toEqual([named("bigint"), named("bigint")]);
-    expect(key!.auto_increment).toBe(true);
-    client.close();
   });
+
+  test.each([
+    { typeName: "int", isUnsigned: false },
+    { typeName: "smallint", isUnsigned: true },
+    { typeName: "bigint", isUnsigned: false },
+  ])(
+    "DB-10.8 a foreign key matches its key after MySQL to SQLite and back ($typeName)",
+    async ({ typeName, isUnsigned }) => {
+      const diagram = blogDiagram();
+      diagram.dialect = "mysql";
+      const relationship = diagram.schema.relationships[0]!;
+      const endColumns = (document: Diagram) =>
+        [relationship.from, relationship.to].map((end) =>
+          document.schema.tables
+            .find((table) => table.id === end.table_id)!
+            .columns.find((column) => column.id === end.column_ids[0])!,
+        );
+      for (const column of endColumns(diagram)) {
+        column.type = named(typeName);
+        column.unsigned = isUnsigned;
+      }
+      const target = diagram.schema.tables.find((table) => table.id === relationship.to.table_id)!;
+      target.indexes = target.indexes.filter((index) => index.kind !== "primary");
+      for (const column of target.columns) {
+        column.primary_key = column.id === relationship.to.column_ids[0];
+        column.auto_increment = column.primary_key;
+      }
+      const client = await openCore(diagram);
+      await changeDialect(client, "sqlite");
+      const asSqlite = endColumns(await documentOf(client)).map((column) => column.type);
+      expect(asSqlite).toEqual([named(typeName), named("integer")]);
+      await changeDialect(client, "mysql");
+      const [foreignKey, key] = endColumns(await documentOf(client));
+      expect([foreignKey!.type, key!.type]).toEqual([named("bigint"), named("bigint")]);
+      expect([foreignKey!.unsigned, key!.unsigned]).toEqual([false, false]);
+      expect(key!.auto_increment).toBe(true);
+      client.close();
+    },
+  );
 
   test("DB-10.8 the default functions are written each dialect's way, both ways", async () => {
     const cases: { from: Dialect; written: string; inSqlite: string; back: string }[] = [

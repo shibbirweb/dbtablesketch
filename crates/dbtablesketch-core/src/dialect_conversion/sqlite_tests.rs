@@ -295,27 +295,72 @@ fn one_undo_gives_the_first_schema_back() {
 
 // AC: DB-10.8
 #[test]
-fn mysql_to_sqlite_and_back_keeps_bigint_keys_and_their_foreign_keys_alike() {
-    let mut session = DialectSession::new(
-        "mysql",
-        json!([
-            { "id": "c-id", "name": "id", "type": named("bigint"), "primary_key": true,
-              "auto_increment": true },
-            { "id": "c-parent", "name": "parent_id", "type": named("bigint") },
-            { "id": "c-created", "name": "created_at", "type": named("datetime"),
-              "default": { "kind": "expression", "value": "current_timestamp(6)" } },
-        ]),
-    );
-    session.change_dialect("sqlite");
-    assert_eq!(session.column(0)["type"], named("integer"));
-    assert_eq!(
-        session.column(2)["default"]["value"],
-        json!("CURRENT_TIMESTAMP")
-    );
-    assert_eq!(session.change_dialect("mysql"), json!([]));
-    assert_eq!(session.column(0)["type"], named("bigint"));
-    assert_eq!(session.column(0)["auto_increment"], json!(true));
-    assert_eq!(session.column(1)["type"], named("bigint"));
+fn a_foreign_key_matches_its_key_after_mysql_to_sqlite_and_back() {
+    for (type_name, is_unsigned) in [("int", false), ("smallint", true), ("bigint", false)] {
+        let mut session = DialectSession::new(
+            "mysql",
+            json!([
+                { "id": "c-id", "name": "id", "type": named(type_name), "primary_key": true,
+                  "auto_increment": true, "unsigned": is_unsigned },
+                { "id": "c-parent", "name": "parent_id", "type": named(type_name),
+                  "unsigned": is_unsigned },
+                { "id": "c-created", "name": "created_at", "type": named("datetime"),
+                  "default": { "kind": "expression", "value": "current_timestamp(6)" } },
+            ]),
+        );
+        session.change_dialect("sqlite");
+        assert_eq!(session.column(0)["type"], named("integer"));
+        assert_eq!(session.column(1)["type"], named(type_name));
+        assert_eq!(
+            session.column(2)["default"]["value"],
+            json!("CURRENT_TIMESTAMP")
+        );
+        assert_eq!(session.change_dialect("mysql"), json!([]), "{type_name}");
+        assert_eq!(session.column(0)["type"], named("bigint"), "{type_name}");
+        assert_eq!(session.column(0)["auto_increment"], json!(true));
+        assert_eq!(session.column(1)["type"], named("bigint"), "{type_name}");
+        assert_eq!(session.column(1)["unsigned"], session.column(0)["unsigned"]);
+    }
+}
+
+// AC: DB-10.8
+#[test]
+fn every_plain_integer_name_holds_8_bytes_and_tinyint_1_stays_a_boolean() {
+    let tinyint_1 = json!({ "name": "tinyint", "params": [1.0], "array_dims": 0 });
+    let integer_names = [
+        "integer",
+        "int",
+        "smallint",
+        "mediumint",
+        "tinyint",
+        "int2",
+        "int4",
+        "int8",
+    ];
+    for (dialect, boolean_type) in [
+        ("mysql", tinyint_1.clone()),
+        ("mariadb", tinyint_1.clone()),
+        ("postgresql", named("boolean")),
+    ] {
+        let mut columns: Vec<Value> = integer_names
+            .iter()
+            .map(|type_name| json!({ "id": format!("c-{type_name}"), "name": type_name, "type": named(type_name) }))
+            .collect();
+        columns.push(json!({ "id": "c-width", "name": "width",
+            "type": { "name": "int", "params": [11], "array_dims": 0 } }));
+        columns.push(json!({ "id": "c-flag", "name": "flag", "type": tinyint_1 }));
+        let boolean_position = columns.len() - 1;
+        let mut session = DialectSession::new("sqlite", json!(columns));
+        session.change_dialect(dialect);
+        for position in 0..boolean_position {
+            assert_eq!(
+                session.column(position)["type"],
+                named("bigint"),
+                "{dialect} {position}"
+            );
+        }
+        assert_eq!(session.column(boolean_position)["type"], boolean_type);
+    }
 }
 
 // AC: DB-10.8
