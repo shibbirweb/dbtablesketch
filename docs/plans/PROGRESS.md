@@ -5,7 +5,7 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-23
 
 ## Current position
 
@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 241 features accepted, 550 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
+| **Feature acceptance** | 0 / 241 features accepted, 558 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -212,7 +212,8 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     2026-12-19 and resumed on 2026-12-22 ("continue with Phase 2").
     Building goes feature by feature in the plan's order, first what
     needs no new screen. MariaDB as its own dialect merged (DB-02,
-    DB-11; #864); then SQLite (DB-10). Waiting for the owner: the first
+    DB-11; #864) and so did SQLite (DB-10; #873); the DBML parser
+    (CM-03, CM-05; #880) is in work. Waiting for the owner: the first
     beta (DR-04.2); the design preview's AdonisJS choice (5 and 4 to 7
     and 6, EX-05.2); and a look at the new screens the Phase 2 criteria
     send to the design preview first (the docs view, the Share menu and
@@ -239,10 +240,24 @@ storage model (D7), memory panel (D12, details 2026-12-10), rendering (D11, 2026
 Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
-- Phase 2 building (owner, 2026-12-22), one worktree and one task at a
-  time (owner). Next: SQLite (DB-10). The flaky tests DM-10.2 (waits for
-  the star's save before it reloads) and RL-09.2 (undo and redo with the
-  keyboard) are fixed on `fix/flaky-star-and-bend-tests`.
+- Phase 2 building (owner, 2026-12-22: "keep going until the milestone is
+  done", said again 2026-12-23), independent tasks in at most two
+  worktrees (owner, 2026-12-23). In work: our lossless DBML parser
+  (#880 for #291 and #293, `tasks/dbml-parser/` on its branch, Rust core
+  only). Next beside it: CHECK constraints (CO-20) or another task that
+  needs no design preview screen.
+- SQLite as a diagram dialect merged and folded (#873 for #236, part
+  issues #868 to #872, all on Opus; plan in `archive/sqlite-dialect/`,
+  choices in its D1 to D21): types with their affinity, conversions,
+  `.schema` and dumps detected and imported, SQL export run in `sqlite3`
+  by the new required check `sql (SQLite 3)`, and SQLite in every dialect
+  choice. The owner may change D3 (the preview keeps two databases), D8
+  (UUID defaults become 32 hex digits) and D20 (the templates' types).
+- Found and not fixed yet: a partial unique index imports as a full
+  unique key in every dialect (only a warning says so); the Issues
+  panel's "Add an id primary key" adds a `uuid` on SQLite too; the app's
+  e2e shards take 5.4 to 6.9 minutes, over the 4 at which a shard is
+  added.
 - For the owner: after a click on Undo in the canvas controls, the undo
   message covers Redo and stays while the pointer is on it, on both
   canvases. The message has a Redo button of its own. Moving the message
@@ -257,8 +272,8 @@ in [HISTORY.md](HISTORY.md).
   menu keeps two databases), D11 (a dump's JSON columns stay `longtext`
   with their check) and D14 (SQL export writes only the diagram's own
   database).
-- The first load is 209,689 of its 210,000 bytes: the next change to it
-  needs room first.
+- The first load is 206,828 of its 210,000 bytes since the editor's own
+  messages are in `i18n/editor-messages.ts`: new editor text goes there.
 - macOS in CI (owner, 2026-12-22): a pull request merges without
   `rust (macos-latest)` when GitHub had no Mac for it, and the job runs
   on `develop` after the merge, where a missing Mac fails: re-run it
@@ -433,3 +448,9 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-22: The flaky tests DM-10.2 and RL-09.2 fixed in the tests
   only. RL-09.2 failed because the undo message covered the Redo button
   while the pointer was on it. SQLite next.
+- 2026-12-23: SQLite as a diagram dialect merged (#873 for #236, five
+  parts on Opus): DB-10.1 to DB-10.8 ticked, 558 / 843; the plan
+  archived. The `passed` gate accepts a job no Mac took. Two worktrees at
+  once are allowed again for independent tasks (owner): the DBML parser
+  (#880) has its lexer, grammar and mapping, its error messages are in
+  work.
