@@ -107,6 +107,77 @@ pub enum SyntaxKind {
     Unknown,
     /// The whole text.
     Root,
+    /// `Project shop { ... }`
+    Project,
+    /// `Table users { ... }`
+    Table,
+    /// `Enum order_status { ... }`
+    Enum,
+    /// `Ref: ...` or `Ref { ... }`
+    Relationship,
+    /// `TableGroup billing { ... }`
+    TableGroup,
+    /// `Note reminder { ... }` at the top of the text.
+    StickyNote,
+    /// `Records users(id) { ... }`, or `records (id) { ... }` in a table.
+    Records,
+    /// A construct the app does not read yet (`TablePartial`, `DiagramView`, `Dep`, `use` and the
+    /// like, and a front matter), kept as its tokens.
+    LaterBlock,
+    /// The braces of a block and all between them.
+    Body,
+    /// `as U` after a table's name.
+    Alias,
+    /// A column's line: its name, type and settings.
+    Column,
+    /// A column's type with its arguments and array suffixes.
+    ColumnType,
+    /// `(12, 2)` after a type's name.
+    TypeArguments,
+    /// `[]` or `[3]` after a type.
+    ArraySuffix,
+    /// `indexes { ... }`
+    IndexesBlock,
+    /// An index's line: one part or a list of them, and settings.
+    Index,
+    /// A column or an expression of an index, with its own settings when it is in a list.
+    IndexPart,
+    /// `checks { ... }`
+    ChecksBlock,
+    /// A check's line: an expression and settings.
+    Check,
+    /// An enum value's line: its name and settings.
+    EnumValue,
+    /// A table's name in a table group.
+    GroupMember,
+    /// `Note: '...'` or `Note { '...' }` in a block.
+    Note,
+    /// Any other `name: value` line of a block (`database_type: 'PostgreSQL'`).
+    Property,
+    /// `~name` in a table.
+    PartialInjection,
+    /// `(id, name)` in the header of records.
+    RecordColumns,
+    /// One line of values in records.
+    RecordRow,
+    /// Two endpoints, the operator between them and settings.
+    RelationshipLine,
+    /// One side of a relationship: `users.id` or `users.(id, name)`.
+    Endpoint,
+    /// `<`, `>`, `-` or `<>` with an optional `?` on each side.
+    RelationshipOperator,
+    /// A name, dotted or not; its parts are its name tokens.
+    Name,
+    /// `[...]` with settings between commas.
+    Settings,
+    /// One setting: a name of one or more words, often with a value after a colon.
+    Setting,
+    /// The words before a setting's colon.
+    SettingName,
+    /// What a setting, property, note or record row gives.
+    Value,
+    /// Text the grammar cannot read.
+    Error,
 }
 
 /// Every kind at the position of its own number.
@@ -142,6 +213,41 @@ const ALL_KINDS: &[SyntaxKind] = &[
     SyntaxKind::Unterminated,
     SyntaxKind::Unknown,
     SyntaxKind::Root,
+    SyntaxKind::Project,
+    SyntaxKind::Table,
+    SyntaxKind::Enum,
+    SyntaxKind::Relationship,
+    SyntaxKind::TableGroup,
+    SyntaxKind::StickyNote,
+    SyntaxKind::Records,
+    SyntaxKind::LaterBlock,
+    SyntaxKind::Body,
+    SyntaxKind::Alias,
+    SyntaxKind::Column,
+    SyntaxKind::ColumnType,
+    SyntaxKind::TypeArguments,
+    SyntaxKind::ArraySuffix,
+    SyntaxKind::IndexesBlock,
+    SyntaxKind::Index,
+    SyntaxKind::IndexPart,
+    SyntaxKind::ChecksBlock,
+    SyntaxKind::Check,
+    SyntaxKind::EnumValue,
+    SyntaxKind::GroupMember,
+    SyntaxKind::Note,
+    SyntaxKind::Property,
+    SyntaxKind::PartialInjection,
+    SyntaxKind::RecordColumns,
+    SyntaxKind::RecordRow,
+    SyntaxKind::RelationshipLine,
+    SyntaxKind::Endpoint,
+    SyntaxKind::RelationshipOperator,
+    SyntaxKind::Name,
+    SyntaxKind::Settings,
+    SyntaxKind::Setting,
+    SyntaxKind::SettingName,
+    SyntaxKind::Value,
+    SyntaxKind::Error,
 ];
 
 impl SyntaxKind {
@@ -164,13 +270,13 @@ mod tests {
             assert_eq!(*kind as usize, position, "{kind:?}");
             assert_eq!(SyntaxKind::from_raw(*kind as u16), *kind);
         }
-        assert_eq!(ALL_KINDS.last(), Some(&SyntaxKind::Root));
+        assert_eq!(ALL_KINDS.last(), Some(&SyntaxKind::Error));
     }
 
     #[test]
     fn a_number_without_a_kind_is_unknown() {
         assert_eq!(
-            SyntaxKind::from_raw(SyntaxKind::Root as u16 + 1),
+            SyntaxKind::from_raw(SyntaxKind::Error as u16 + 1),
             SyntaxKind::Unknown
         );
         assert_eq!(SyntaxKind::from_raw(u16::MAX), SyntaxKind::Unknown);

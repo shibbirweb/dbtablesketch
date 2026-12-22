@@ -1,0 +1,55 @@
+PROJECT shop
+{
+  DATABASE_TYPE: 'MySQL'
+}
+
+TABLE sales.orders AS o [
+  headercolor: #3498DB,
+  note: 'Every order'
+]
+{
+  id int [
+    Primary Key,
+    // Counted by the database
+    INCREMENT
+  ]
+  note text
+  table varchar(20) [NOT NULL]
+  indexes int
+  checks boolean
+  records jsonb
+
+  INDEXES
+  {
+    (id, note) [
+      unique
+    ]
+  }
+
+  NOTE
+  {
+    'Kept for ten years'
+  }
+}
+
+enum order_status
+{
+  created
+  note
+}
+
+REF order_parent [color: #79AD51]
+{
+  o.id < o.table
+}
+
+tablegroup sales
+{
+  sales.orders
+  note
+}
+
+note reminder
+{
+  'Ask about refunds'
+}

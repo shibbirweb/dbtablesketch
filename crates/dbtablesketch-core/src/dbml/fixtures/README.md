@@ -9,6 +9,11 @@ end changes off here.
   purpose.
 - `names-in-other-scripts.dbml` was written for the parser (#291): bare names
   in several scripts, with accents as one character and as two.
+- Three more were written for the grammar (#875): `header-forms.dbml` (a brace
+  on the next line, keywords in any case, settings over several lines, columns
+  named like a keyword), `later-blocks.dbml` (the constructs the app keeps but
+  does not read yet) and `invalid-three-broken-blocks.dbml` (three mistakes
+  with a sound block after each).
 - `dbml-core/` holds cases from `@dbml/core`'s own tests, with their sources
   and license in its README.
 - The spike's `every-branch-schema.dbml` is not here: it equals

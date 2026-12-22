@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use super::lexer::lex;
+use super::parser::parse;
 use super::syntax_kind::SyntaxKind::{self, *};
-use super::syntax_tree::tree_of_tokens;
 
 /// The `.dbml` files directly in `folder`, sorted by name.
 fn dbml_files(folder: &Path) -> Vec<PathBuf> {
@@ -20,7 +20,7 @@ fn dbml_files(folder: &Path) -> Vec<PathBuf> {
 
 /// Every DBML fixture as its path and text: the constructs, `@dbml/core`'s cases and the text our
 /// writer gives for a schema with every branch.
-fn fixture_texts() -> Vec<(String, String)> {
+pub(super) fn fixture_texts() -> Vec<(String, String)> {
     let dbml_folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/dbml");
     let mut paths = dbml_files(&dbml_folder.join("fixtures"));
     paths.extend(dbml_files(&dbml_folder.join("fixtures/dbml-core")));
@@ -47,7 +47,7 @@ fn tokens_without_spaces(source: &str) -> Vec<(SyntaxKind, &str)> {
 #[test]
 fn every_fixture_and_every_prefix_of_it_gives_its_text_back() {
     let fixtures = fixture_texts();
-    assert_eq!(fixtures.len(), 68, "the fixtures of all three places");
+    assert_eq!(fixtures.len(), 71, "the fixtures of all three places");
     for (path, text) in fixtures {
         let prefix_ends = text
             .char_indices()
@@ -56,7 +56,7 @@ fn every_fixture_and_every_prefix_of_it_gives_its_text_back() {
         for prefix_end in prefix_ends {
             let prefix = &text[..prefix_end];
             assert!(
-                tree_of_tokens(prefix).text() == prefix,
+                parse(prefix).tree.text() == prefix,
                 "{path} cut at byte {prefix_end}"
             );
         }
@@ -272,10 +272,10 @@ fn an_unknown_token_is_one_whole_character() {
 #[test]
 fn random_bytes_never_panic() {
     let pieces = [
-        "Table", "Ref", "id", "1", "2.5", "e", "+", "-", "'", "'''", "\"", "`", "\\", "\n", "\r",
-        "\r\n", " ", "\t", "/", "//", "/*", "*/", "*", "#", "#f", "{", "}", "[", "]", "(", ")",
-        ",", ":", ".", "<", ">", "<>", "?", "~", "@", ";", "é", "e\u{301}", "注", "🙂", "\u{feff}",
-        "\u{0}",
+        "Table", "Ref", "Note", "Enum", "Records", "indexes", "checks", "use", "as", "---", "id",
+        "1", "2.5", "e", "+", "-", "'", "'''", "\"", "`", "\\", "\n", "\r", "\r\n", " ", "\t", "/",
+        "//", "/*", "*/", "*", "#", "#f", "{", "}", "[", "]", "(", ")", ",", ":", ".", "<", ">",
+        "<>", "?", "~", "@", ";", "é", "e\u{301}", "注", "🙂", "\u{feff}", "\u{0}",
     ];
     // A linear congruential generator with a fixed seed, so a failure repeats.
     let mut random_state: u64 = 20_261_223;
@@ -290,7 +290,7 @@ fn random_bytes_never_panic() {
         let text: String = (0..piece_count)
             .map(|_| pieces[next_random(pieces.len())])
             .collect();
-        assert!(tree_of_tokens(&text).text() == text.as_str(), "{text:?}");
+        assert!(parse(&text).tree.text() == text.as_str(), "{text:?}");
         assert!(lex(&text).iter().all(|token| !token.text.is_empty()));
     }
 }

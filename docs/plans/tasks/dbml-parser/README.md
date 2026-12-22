@@ -71,7 +71,7 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 The lexer and the tree's tokens
-- [ ] Part 2 The grammar with recovery
+- [x] Part 2 The grammar with recovery
 - [ ] Part 3 Tables to the model
 - [ ] Part 4 Links and the rest to the model
 - [ ] Part 5 Errors in plain words
@@ -89,18 +89,29 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - D8 (2026-12-23, adviser): a comment belongs to the node below it only when no blank line stands between them. Reason: deleting a table on the canvas takes its comments along (CM-04.2), and a section title or a license above a blank line is about more than the next block.
 - D9 (2026-12-23, adviser): the parser records what is wrong as kinds with ranges; part 5 turns them into sentences. Reason: the words need the model too (a missing table), and one place for all of them keeps them alike.
 - D10 (2026-12-23, adviser): a line that looks like a block's header ends an open body. Reason: without it a missing `}` swallows every block after it, and the diagram would lose their tables.
+- D11 (2026-12-23, part 2): a list item on a new line counts as a setting only when a `:`, `,` or `]` follows its words. Reason: after `id int [pk,` the next column would otherwise be read as a setting and lost.
+- D12 (2026-12-23, part 2): a block without its `{` still reads the lines after its header, unless they start another block. Reason: one missing brace would otherwise cost the whole table and give a second problem.
+- D13 (2026-12-23, part 2): a front matter counts only with its closing `---`, and a lone quote in it is no problem. Reason: its text is free (`title: Bob's shop`), and an open one would swallow the text.
 
 ## Handoff
 
-- Done: part 1. `lex(source) -> Vec<Token>` in `dbml/lexer.rs`, `SyntaxKind` with its patterns and `from_raw` in `syntax_kind.rs`, `DbmlLanguage`, the `SyntaxNode`, `SyntaxToken` and `SyntaxElement` aliases and the flat `tree_of_tokens` in `syntax_tree.rs`. CM-03.1's test reads 68 texts (55 of the spike's, 11 of `@dbml/core`'s, one of ours, `every-branch-schema.dbml`) and every prefix of each, in about 3 s in a debug build. `logos` and `rowan` are pinned. No unsafe-code feature was needed.
-- Left: parts 2 to 6. The adviser writes each later Code section just before its part starts.
-- For part 2:
-  - `tree_of_tokens` is what the grammar replaces; `syntax_tests.rs` calls it in the CM-03.1 test and in `random_bytes_never_panic`, so point both at the new parse function. `fixture_texts()` there lists the fixtures, and the count of 68 changes with each file added.
-  - New node kinds go after `Root` in `SyntaxKind` and in `ALL_KINDS`; the kinds test names the last one. `mod.rs` allows dead code on the three modules: remove that once the grammar uses them.
-  - A `Newline` is one `\n`; the `\r` before it is `Whitespace`, and it is left out of a line comment and of an `Unterminated` line. A backslash at a line's end continues a one-line string, as in `@dbml/core`.
-  - `Unterminated` covers unclosed block comments too. An unclosed `` ` ``, `'''` or `/*` takes the rest of the text, so recovery cannot go past it.
-  - `1.5a` is `Number` then `Identifier`, and `1.2.3` is `Number`, `Dot`, `Number`: the grammar has to look for a space between tokens to refuse them. `?<>?`, `->` and `<-` are single signs in a row too. `;`, `*`, `/`, `=`, `!`, `%`, `&`, `|` and `$` are `Unknown`.
-  - `@dbml/core` also reads a front matter block (`---` lines at the very start of the text); no criterion asks for it, and here it lexes as `Minus` tokens.
-- Decisions: D1 to D10 (D8 to D10 are for part 2).
-- Files: `crates/dbtablesketch-core/src/dbml/` (`lexer.rs`, `syntax_kind.rs`, `syntax_tree.rs`, `syntax_tests.rs`, `fixtures/`), `Cargo.toml`, `Cargo.lock`, `scripts/ci/exact-crate-pins.ts` and its test, `.gitattributes` (the fixtures keep their line ends).
+- Done: part 2. `parse(source) -> ParsedText { tree, problems }` in `dbml/parser/mod.rs`, with `SyntaxProblem { range, kind }` and `ProblemKind`; `blocks.rs`, `lines.rs` and `settings.rs` hold the grammar. All 71 fixtures and every prefix give their text back (CM-03.1's test, about 5 s in a debug build). Every fixture parses without a problem except the eight that `FIXTURES_WITH_PROBLEMS` in `parser_tests.rs` lists with their lines and why. CM-05.2's test reads `invalid-three-broken-blocks.dbml`.
+- Left: parts 3 to 6. The adviser writes each later Code section just before its part starts.
+- For part 3 (what the tree looks like; `parser_tests.rs` has an outline of every construct):
+  - `parse` and the two structs carry a dead code allowance: remove it once the mapping calls them. The `SyntaxToken` and `SyntaxElement` aliases had no use and are gone from `syntax_tree.rs`; add them back when a typed view needs them.
+  - A block's keyword is a plain token, so `indexes` or `Ref` is no `Name`. A `Name`'s parts are its name tokens, still quoted. A `Property`'s and a `Column`'s name is a `Name` child, a setting's words are the tokens of its `SettingName`.
+  - An index in parentheses holds its `IndexPart`s directly, each with its own `Settings`; the index's settings are the `Settings` child of `Index` itself. Without parentheses all settings are the index's.
+  - A composite `Endpoint` is `Name`, `.`, `(`, one `Name` per column, `)`: the first `Name` is the table. A simple one is one `Name` whose last part is the column.
+  - `Value` holds its tokens (signs and number, words, one string) or a `Name` when dotted (`Status.active`), or a `RelationshipOperator` and an `Endpoint` for `ref`. A `dep` setting has the same shape with a two-sign arrow.
+  - In a `RecordRow` an empty value has no node: count the `Comma` tokens.
+  - Broken code still gives nodes with gaps: a `Column` without a `ColumnType`, a `Table` without a `Name`, a `Setting` with a colon and no `Value`, a `RelationshipLine` with one `Endpoint`.
+- For part 5:
+  - Not reported by the grammar, on purpose: records without columns at the top, a trailing or doubled comma in a list, a doubled setting, a `Project` twice.
+  - `UnexpectedText` in a list points at the first token only; `UnreadableLine` and `UnknownBlock` point at the line up to a `{`.
+  - Two bodies left open by one header give one problem, on the inner one.
+  - An item right after an opening bracket that never closes, on a line of its own (`[`, then `pk`), is read as a column without a type: two problems for one mistake.
+- For the edits of CM-04.2: a node on its own lines ends before the line end, and before the `\r` (with the spaces in front of it) of a Windows one. Its indentation stands before it, in the parent.
+- A line is what stands between `Newline` tokens, so a comment or a string over several lines does not end it. A byte order mark at the start of the text is skipped like a space.
+- Decisions: D1 to D13.
+- Files: `crates/dbtablesketch-core/src/dbml/` (`parser/`, `parser_tests.rs`, `syntax_kind.rs`, `syntax_tree.rs`, `syntax_tests.rs`, `mod.rs`, `fixtures/` with three new files).
 - Open questions: none.

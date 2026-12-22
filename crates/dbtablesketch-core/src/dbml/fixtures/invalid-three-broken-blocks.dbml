@@ -1,0 +1,32 @@
+// Three blocks are broken, each in its own way, with a sound block after each.
+Table users {
+  id int [pk]
+  email varchar
+
+Enum order_status {
+  created
+  shipped
+}
+
+Table orders {
+  id int [pk]
+  = 12 / 3
+  status order_status
+}
+
+TableGroup shop {
+  users
+  orders
+}
+
+Table payments {
+  id int [pk
+  order_id int [not null]
+}
+
+Table refunds {
+  id int [pk]
+  payment_id int
+}
+
+Ref: refunds.payment_id > payments.id
