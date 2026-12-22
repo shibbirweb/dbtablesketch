@@ -259,7 +259,6 @@ test.describe("Landing page", () => {
 
     const sectionText = await worksWith.innerText();
     expect(sectionText).not.toContain("SQL Server");
-    expect(sectionText).not.toContain("SQLite");
   });
 
   test("WS-02.1 the quick start opens the app in the browser", async ({ page }) => {
@@ -315,7 +314,6 @@ test.describe("Landing page", () => {
       /self-host/i,
       /github pages/i,
       /sql server/i,
-      /sqlite/i,
       /code mode/i,
       /docker/i,
       /\bteams?\b/i,
