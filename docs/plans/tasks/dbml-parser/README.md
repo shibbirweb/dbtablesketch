@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/dbml-parser` | 2026-12-23 |
 | Branch | `feat/dbml-parser` from `origin/develop` at `35b75b79`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#291] summary` | 2026-12-23 |
-| Pull request | TBD (draft; part 6 marks it ready) | 2026-12-23 |
+| Pull request | #880 (draft; part 6 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
 | Issues | #291 (CM-03), #293 (CM-05); part sub-issues #874 to #879 under #291 (label `part`) | 2026-12-23 |
 | Criteria | CM-03.1 to CM-03.4, CM-05.1 to CM-05.3, part of CM-05.6 (tests name them; the adviser ticks them at the fold) | 2026-12-23 |
