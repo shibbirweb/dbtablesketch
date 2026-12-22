@@ -95,6 +95,10 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - D14 (2026-12-23, adviser): the indentation of a `'''` text is taken off before its escapes are read, and a blank first or last line with it. Reason: a note reads as its author meant it, as in `@dbml/core`, and our writer can still keep a leading space or a last line end by writing it as an escape (part 6).
 - D15 (2026-12-23, adviser): `public` is the diagram's own schema in every dialect. Reason: it is DBML's default schema, so `public.users` and `users` are one table there.
 - D16 (2026-12-23, adviser): an index of one column with `pk` or `unique` stays an index and sets no flag on the column. Reason: text and diagram stay the same thing said the same way, so an edit on the canvas changes the line it belongs to; the core already reads both as the key.
+- D17 (2026-12-23, adviser): relationships written on columns come before those of `Ref` blocks in the document. Reason: one fixed order whatever the text looks like, and our writer writes them all as `Ref` lines in that order.
+- D18 (2026-12-23, adviser): a link written twice is made once, also when the second is written from the other side. Reason: two lines on top of each other help nobody, and the SQL importer does the same.
+- D19 (2026-12-23, adviser): a table named in two groups is in the first. Reason: the model holds one group per table; part 5 says so in a notice.
+- D20 (2026-12-23, adviser, the owner may change): a sticky note's DBML color is not used; the note is yellow. Reason: our notes have 8 named colors that follow the theme, and a hex color is none of them; the text keeps it.
 
 ## Handoff
 
@@ -124,6 +128,6 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - For the edits of CM-04.2: a node on its own lines ends before the line end, and before the `\r` (with the spaces in front of it) of a Windows one. Its indentation stands before it, in the parent.
 - A line is what stands between `Newline` tokens, so a comment or a string over several lines does not end it. A byte order mark at the start of the text is skipped like a space.
 - `fixture_texts()` gives paths of the system it runs on: compare file names with `Path::ends_with`, since Windows separates them with a backslash.
-- Decisions: D1 to D16, none new. Beyond the Code section: an enum's header `note` becomes its `comment`, and Windows line ends in a `'''` text become plain ones.
+- Decisions: D1 to D20 (D17 to D20 are for part 4). Beyond the Code section: an enum's header `note` becomes its `comment`, and Windows line ends in a `'''` text become plain ones.
 - Files: `crates/dbtablesketch-core/src/dbml/` (`mapping/`, `syntax_view.rs`, `literals.rs`, `type_text.rs`, `mapping_tests.rs`, `literal_tests.rs`, `fixtures/documents/`), `.prettierignore`.
 - Open questions: none.
