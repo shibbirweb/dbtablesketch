@@ -5,9 +5,15 @@ import type { ExportFormat } from "@dbtablesketch/core-protocol";
 import { dbmlExporter } from "./dbml-exporter";
 import type { Exporter } from "./exporter";
 import { jsonExporter } from "./json-exporter";
+import { markdownAiExporter } from "./markdown-ai-exporter";
 import { sqlExporter } from "./sql/sql-exporter";
 
-export const exporters: readonly Exporter[] = [sqlExporter, jsonExporter, dbmlExporter];
+export const exporters: readonly Exporter[] = [
+  sqlExporter,
+  jsonExporter,
+  dbmlExporter,
+  markdownAiExporter,
+];
 
 export function exporterFor(format: ExportFormat): Exporter | undefined {
   return exporters.find((exporter) => exporter.format === format);

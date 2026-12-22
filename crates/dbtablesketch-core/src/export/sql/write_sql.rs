@@ -32,7 +32,7 @@ pub struct SqlWriteOptions {
 }
 
 /// The SQL words of a referential action.
-fn referential_action_words(action: ReferentialAction) -> &'static str {
+pub fn referential_action_words(action: ReferentialAction) -> &'static str {
     match action {
         ReferentialAction::Cascade => "CASCADE",
         ReferentialAction::Restrict => "RESTRICT",

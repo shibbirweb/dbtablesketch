@@ -70,6 +70,11 @@ export const exportFormats: readonly ProductFormat[] = [
   },
   { id: "json", name: "JSON", detail: "Everything in the diagram, to open again later." },
   { id: "dbml", name: "DBML", detail: "The schema as DBML text." },
+  {
+    id: "markdownForAi",
+    name: "Markdown for AI",
+    detail: "The schema as Markdown, to paste into an AI assistant.",
+  },
   { id: "webp", name: "WebP", detail: "A small, sharp image for docs and chats." },
   {
     id: "png",

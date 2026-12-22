@@ -8,6 +8,7 @@ mod export_file_name;
 mod export_requests;
 mod export_scope;
 mod json_exporter;
+mod markdown_ai_exporter;
 pub mod sql;
 #[cfg(test)]
 mod tests;
@@ -22,6 +23,7 @@ pub use export_file_name::export_file_name;
 pub use export_requests::EXPORT_REQUESTS;
 pub use export_scope::scoped_document;
 pub use json_exporter::JsonExporter;
+pub use markdown_ai_exporter::MarkdownAiExporter;
 pub use sql::SqlExporter;
 
 /// What every exporter takes: the diagram cut to the export scope (EX-01.2) and the request's
@@ -30,6 +32,8 @@ pub use sql::SqlExporter;
 pub struct ExportInput<'input> {
     /// The diagram with only the objects in the scope.
     pub document: &'input Diagram,
+    /// The diagram before the cut, for what a scope names outside itself (EX-10.5).
+    pub whole_document: &'input Diagram,
     /// The request's options, `{}` when it sent none.
     pub options: &'input Map<String, Value>,
 }
@@ -55,7 +59,12 @@ pub trait Exporter: Sync {
 }
 
 /// The exporters, in the TypeScript core's order.
-pub static EXPORTERS: &[&dyn Exporter] = &[&SqlExporter, &JsonExporter, &DbmlExporter];
+pub static EXPORTERS: &[&dyn Exporter] = &[
+    &SqlExporter,
+    &JsonExporter,
+    &DbmlExporter,
+    &MarkdownAiExporter,
+];
 
 /// The exporter for a format name, if this core has one.
 pub fn exporter_for(format: &str) -> Option<&'static dyn Exporter> {
