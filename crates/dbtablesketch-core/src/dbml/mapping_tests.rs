@@ -80,7 +80,7 @@ fn text_default(value: &str) -> Option<ColumnDefault> {
     })
 }
 
-fn fixtures_folder() -> PathBuf {
+pub(super) fn fixtures_folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("src/dbml/fixtures")
 }
 
@@ -175,7 +175,7 @@ fn every_prefix_of_every_branch_maps_without_a_panic() {
     }
     let schema = schema_of(source);
     assert_eq!(schema.tables.len(), 2);
-    assert_eq!(schema.enums.len(), 1);
+    assert_eq!(schema.enums.len(), 2);
 }
 
 #[test]

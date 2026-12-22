@@ -46,6 +46,8 @@ pub struct WrittenType {
     arguments: Vec<TypeArgument>,
     /// `[]` and `[3]`, each one dimension.
     pub array_dims: u32,
+    /// Those of them behind the quotes of a quoted type.
+    pub array_dims_after_quotes: u32,
 }
 
 /// A type of the dialect's catalog, or a custom one, with what the column takes from it.
@@ -63,7 +65,8 @@ pub fn written_type(syntax: &ColumnTypeSyntax) -> Option<WrittenType> {
     let mut name_parts = name.parts();
     let bare_suffixes = read_suffixes(&syntax.text_after_name(), StringEscapes::Dbml);
     let mut arguments = bare_suffixes.arguments;
-    let mut array_dims = bare_suffixes.array_dims;
+    let array_dims_after_quotes = bare_suffixes.array_dims;
+    let mut array_dims = array_dims_after_quotes;
     let mut quoted_text = None;
     if name.is_quoted()
         && let Some(text) = name_parts.first().cloned()
@@ -89,6 +92,7 @@ pub fn written_type(syntax: &ColumnTypeSyntax) -> Option<WrittenType> {
         quoted_text,
         arguments,
         array_dims,
+        array_dims_after_quotes,
     })
 }
 

@@ -1,61 +1,74 @@
-//! Writes a schema as DBML text (`write-dbml.ts`): enums, tables with their columns, indexes and
-//! notes, relationships as `Ref`, groups as `TableGroup` and sticky notes, byte for byte as the
-//! TypeScript core writes them.
+//! Writes a schema as DBML text (`write-dbml.ts`): enums, tables with their columns, indexes,
+//! checks, notes and records, relationships as `Ref`, groups as `TableGroup` and sticky notes, byte
+//! for byte as the TypeScript core writes them. Reading the text again gives the same schema, except
+//! for what DBML has no words for (CM-03.3; `as_dbml_can_say` in the tests lists that).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
+use super::dbml_text::{dbml_expression, dbml_name, dbml_string, in_double_quotes, is_plain_name};
 use crate::file_format::javascript_number_text;
 use crate::model::{
-    Column, ColumnDefault, Id, Index, IndexKind, IndexPart, ReferentialAction, Relationship,
-    RelationshipEnd, RelationshipKind, SchemaSection, Table,
+    Check, Column, ColumnDefault, ColumnType, Enum, Id, Index, IndexKind, IndexPart, RecordValue,
+    Records, ReferentialAction, Relationship, RelationshipEnd, RelationshipKind, SchemaSection,
+    SortOrder, Table,
 };
 use crate::rendering::format_column_type;
 
-/// A name DBML reads without quotes.
-fn is_plain_name(name: &str) -> bool {
-    let mut characters = name.chars();
-    characters
-        .next()
-        .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
-        && characters.all(|character| character.is_ascii_alphanumeric() || character == '_')
+/// DBML's default schema, which readers take for the diagram's own.
+const DEFAULT_SCHEMA_NAME: &str = "public";
+
+/// Whether DBML reads one of the texts in a type's parentheses without quotes around the type: a
+/// number, a word, or a string without quotes, backslashes, parentheses and control characters.
+fn is_plain_type_argument(argument: &str) -> bool {
+    if let Some(string) = argument
+        .strip_prefix('\'')
+        .and_then(|rest| rest.strip_suffix('\''))
+    {
+        return !string.contains(|character: char| {
+            character.is_control() || matches!(character, '\'' | '\\' | '(' | ')')
+        });
+    }
+    !argument.is_empty()
+        && argument.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '_' | '.' | '+' | '-')
+        })
 }
 
-/// A type DBML reads without quotes: a plain name with at most one parenthesized part that has no
-/// parentheses inside (`^[A-Za-z_][A-Za-z0-9_]*(\([^()]*\))?$`).
+/// A type DBML reads without quotes (`plainType`): a plain name, with plain arguments in its
+/// parentheses.
 fn is_plain_type(type_text: &str) -> bool {
-    let (name, parameters) = match type_text.find('(') {
-        Some(position) => type_text.split_at(position),
-        None => (type_text, ""),
+    let Some((name, arguments)) = type_text.split_once('(') else {
+        return is_plain_name(type_text);
     };
-    if !is_plain_name(name) {
+    let Some(arguments) = arguments.strip_suffix(')') else {
         return false;
-    }
-    if parameters.is_empty() {
-        return true;
-    }
-    parameters
-        .strip_prefix('(')
-        .and_then(|rest| rest.strip_suffix(')'))
-        .is_some_and(|inside| !inside.contains(['(', ')']))
+    };
+    is_plain_name(name) && has_plain_arguments(arguments)
 }
 
-/// A name as DBML writes it: bare when it is plain, otherwise in double quotes with `\` and `"`
-/// escaped (`dbmlName`).
-pub fn dbml_name(name: &str) -> String {
-    if is_plain_name(name) {
-        return name.to_owned();
+/// Whether `text` is plain arguments with `, ` between them. A string can hold that too.
+fn has_plain_arguments(text: &str) -> bool {
+    let mut rest = text;
+    loop {
+        let string_length = rest
+            .strip_prefix('\'')
+            .and_then(|inside| inside.find('\''))
+            .map(|length| length + 2);
+        let argument_length = string_length
+            .or_else(|| rest.find(", "))
+            .unwrap_or(rest.len());
+        let (argument, after_argument) = rest.split_at(argument_length);
+        if !is_plain_type_argument(argument) {
+            return false;
+        }
+        if after_argument.is_empty() {
+            return true;
+        }
+        let Some(next) = after_argument.strip_prefix(", ") else {
+            return false;
+        };
+        rest = next;
     }
-    format!("\"{}\"", name.replace('\\', "\\\\").replace('"', "\\\""))
-}
-
-/// A string as DBML writes it: in `'''` when it has a newline (escaping `\` and `'''`), otherwise
-/// in `'` (escaping `\` and `'`) (`dbmlString`).
-pub fn dbml_string(text: &str) -> String {
-    let escaped = text.replace('\\', "\\\\");
-    if text.contains('\n') {
-        return format!("'''{}'''", escaped.replace("'''", "\\'''"));
-    }
-    format!("'{}'", escaped.replace('\'', "\\'"))
 }
 
 /// A column default as DBML writes it.
@@ -65,7 +78,18 @@ fn default_value(default: &ColumnDefault) -> String {
         ColumnDefault::Number { value } => javascript_number_text(*value),
         ColumnDefault::Boolean { value } => value.to_string(),
         ColumnDefault::Null => "null".to_owned(),
-        ColumnDefault::Expression { value } => format!("`{}`", value.replace('`', "\\`")),
+        ColumnDefault::Expression { value } => dbml_expression(value),
+    }
+}
+
+/// A value of a record's row.
+fn record_value(value: &RecordValue) -> String {
+    match value {
+        RecordValue::Null => "null".to_owned(),
+        RecordValue::Boolean(value) => value.to_string(),
+        RecordValue::Number(value) => javascript_number_text(*value),
+        RecordValue::Text(value) => dbml_string(value),
+        RecordValue::Expression { expression } => dbml_expression(expression),
     }
 }
 
@@ -88,8 +112,8 @@ fn referential_action_text(action: ReferentialAction) -> &'static str {
     }
 }
 
-/// The `Ref` symbol of a relationship kind.
-fn relationship_symbol(kind: RelationshipKind) -> &'static str {
+/// The `Ref` sign of a relationship kind.
+fn relationship_sign(kind: RelationshipKind) -> &'static str {
     match kind {
         RelationshipKind::ManyToOne => ">",
         RelationshipKind::OneToOne => "-",
@@ -112,12 +136,40 @@ fn column_list(names: &[String]) -> String {
 
 /// The name of the column `column_id` in `table`, or the id itself when the table has no such
 /// column.
-fn column_name<'table>(table: &'table Table, column_id: &'table str) -> &'table str {
-    table
-        .columns
+fn column_name(table: &Table, column_id: &str) -> String {
+    let column = table.columns.iter().find(|column| column.id == column_id);
+    dbml_name(column.map_or(column_id, |column| column.name.as_str()))
+}
+
+/// The names of the columns of these ids.
+fn column_names(table: &Table, column_ids: &[Id]) -> Vec<String> {
+    column_ids
         .iter()
-        .find(|column| column.id == column_id)
-        .map_or(column_id, |column| column.name.as_str())
+        .map(|column_id| column_name(table, column_id))
+        .collect()
+}
+
+/// A part of an index with its order.
+fn index_part(table: &Table, part: &IndexPart) -> String {
+    let (written, order) = match part {
+        IndexPart::Column {
+            column_id, order, ..
+        } => (column_name(table, column_id), order),
+        IndexPart::Expression { expression, order } => (dbml_expression(expression), order),
+    };
+    match order {
+        SortOrder::Asc => written,
+        SortOrder::Desc => format!("{written} [desc]"),
+    }
+}
+
+/// `note: '...'` for a comment that is not empty.
+fn note_setting(comment: &str) -> Option<String> {
+    (!comment.is_empty()).then(|| format!("note: {}", dbml_string(comment)))
+}
+
+fn has_name(check: &Check) -> bool {
+    present(check.name.as_ref()).is_some()
 }
 
 /// The writer's state: the lines so far and the schema's lookups (`DbmlWriter`).
@@ -126,7 +178,9 @@ struct DbmlWriter<'schema> {
     schema: &'schema SchemaSection,
     schema_names: HashMap<&'schema str, &'schema str>,
     tables: HashMap<&'schema str, &'schema Table>,
-    enum_names: HashMap<&'schema str, &'schema str>,
+    enums: HashMap<&'schema str, &'schema Enum>,
+    /// The schema id and name of every enum in a schema.
+    enum_names_by_schema: HashSet<(&'schema str, &'schema str)>,
 }
 
 impl<'schema> DbmlWriter<'schema> {
@@ -144,10 +198,17 @@ impl<'schema> DbmlWriter<'schema> {
                 .iter()
                 .map(|table| (table.id.as_str(), table))
                 .collect(),
-            enum_names: schema
+            enums: schema
                 .enums
                 .iter()
-                .map(|named_enum| (named_enum.id.as_str(), named_enum.name.as_str()))
+                .map(|named_enum| (named_enum.id.as_str(), named_enum))
+                .collect(),
+            enum_names_by_schema: schema
+                .enums
+                .iter()
+                .filter_map(|named_enum| {
+                    Some((named_enum.schema_id.as_deref()?, named_enum.name.as_str()))
+                })
                 .collect(),
         }
     }
@@ -167,15 +228,44 @@ impl<'schema> DbmlWriter<'schema> {
         }
     }
 
-    fn column_type(&self, column: &Column) -> String {
-        let type_text = format_column_type(&column.column_type, &self.enum_names);
+    /// An enum's name as the type of a column of `table`. A bare name means the enum of the
+    /// table's schema first, so the diagram's own enum says its schema when that one has the name
+    /// too.
+    fn enum_type_name(&self, table: &Table, named_enum: &Enum) -> String {
+        let name = named_enum.name.as_str();
+        let is_name_in_table_schema = table
+            .schema_id
+            .as_deref()
+            .is_some_and(|schema_id| self.enum_names_by_schema.contains(&(schema_id, name)));
+        if named_enum.schema_id.is_none() && is_name_in_table_schema {
+            return format!("{DEFAULT_SCHEMA_NAME}.{}", dbml_name(name));
+        }
+        self.qualified(named_enum.schema_id.as_ref(), name)
+    }
+
+    fn column_type(&self, table: &Table, column: &Column) -> String {
+        if let ColumnType::NamedEnum {
+            enum_id,
+            array_dims,
+        } = &column.column_type
+        {
+            let name = self.enums.get(enum_id.as_str()).map_or_else(
+                || "enum".to_owned(),
+                |found| self.enum_type_name(table, found),
+            );
+            return format!("{name}{}", "[]".repeat(*array_dims as usize));
+        }
+        let mut type_text = format_column_type(&column.column_type, &HashMap::new());
+        if column.unsigned {
+            type_text.push_str(" unsigned");
+        }
         if is_plain_type(&type_text) {
             return type_text;
         }
-        format!("\"{}\"", type_text.replace('"', "\\\""))
+        in_double_quotes(&type_text)
     }
 
-    fn write_column(&mut self, column: &Column) {
+    fn write_column(&mut self, table: &Table, column: &Column) {
         let mut parts = Vec::new();
         if column.primary_key {
             parts.push("pk".to_owned());
@@ -190,27 +280,21 @@ impl<'schema> DbmlWriter<'schema> {
         if let Some(default) = &column.default {
             parts.push(format!("default: {}", default_value(default)));
         }
-        if !column.comment.is_empty() {
-            parts.push(format!("note: {}", dbml_string(&column.comment)));
+        // A column's setting has no place for a name; the table's block has.
+        for check in column.checks.iter().filter(|check| !has_name(check)) {
+            parts.push(format!("check: {}", dbml_expression(&check.expression)));
         }
+        parts.extend(note_setting(&column.comment));
         let line = format!(
             "  {} {}{}",
             dbml_name(&column.name),
-            self.column_type(column),
+            self.column_type(table, column),
             settings(&parts)
         );
         self.push(line);
     }
 
     fn write_index(&mut self, table: &Table, index: &Index) {
-        let parts: Vec<String> = index
-            .parts
-            .iter()
-            .map(|part| match part {
-                IndexPart::Column { column_id, .. } => dbml_name(column_name(table, column_id)),
-                IndexPart::Expression { expression, .. } => format!("`{expression}`"),
-            })
-            .collect();
         let mut options = Vec::new();
         match index.kind {
             IndexKind::Primary => options.push("pk".to_owned()),
@@ -221,12 +305,69 @@ impl<'schema> DbmlWriter<'schema> {
             options.push(format!("name: {}", dbml_string(name)));
         }
         if let Some(method) = present(index.method.as_ref()) {
+            let method = if is_plain_name(method) {
+                method.to_owned()
+            } else {
+                dbml_string(method)
+            };
             options.push(format!("type: {method}"));
         }
-        if !index.comment.is_empty() {
-            options.push(format!("note: {}", dbml_string(&index.comment)));
+        options.extend(note_setting(&index.comment));
+        let parts: Vec<String> = index
+            .parts
+            .iter()
+            .map(|part| index_part(table, part))
+            .collect();
+        // The order of a part is read only between parentheses.
+        let has_order = index.parts.iter().any(|part| match part {
+            IndexPart::Column { order, .. } | IndexPart::Expression { order, .. } => {
+                *order == SortOrder::Desc
+            }
+        });
+        let columns = if has_order {
+            format!("({})", parts.join(", "))
+        } else {
+            column_list(&parts)
+        };
+        self.push(format!("    {columns}{}", settings(&options)));
+    }
+
+    /// The checks of columns that have a name, then the table's own.
+    fn write_checks(&mut self, table: &Table) {
+        let checks: Vec<&Check> = table
+            .columns
+            .iter()
+            .flat_map(|column| &column.checks)
+            .filter(|check| has_name(check))
+            .chain(&table.checks)
+            .collect();
+        if checks.is_empty() {
+            return;
         }
-        self.push(format!("    {}{}", column_list(&parts), settings(&options)));
+        self.push("");
+        self.push("  Checks {");
+        for check in checks {
+            let options: Vec<String> = present(check.name.as_ref())
+                .map(|name| format!("name: {}", dbml_string(name)))
+                .into_iter()
+                .collect();
+            let expression = dbml_expression(&check.expression);
+            self.push(format!("    {expression}{}", settings(&options)));
+        }
+        self.push("  }");
+    }
+
+    fn write_records(&mut self, table: &Table, records: &Records) {
+        let columns = column_names(table, &records.columns);
+        self.push("");
+        self.push(format!("  Records ({}) {{", columns.join(", ")));
+        for row in &records.rows {
+            let values: Vec<String> = (0..columns.len())
+                .map(|position| record_value(row.get(position).unwrap_or(&RecordValue::Null)))
+                .collect();
+            self.push(format!("    {}", values.join(", ")));
+        }
+        self.push("  }");
     }
 
     fn write_table(&mut self, table: &Table) {
@@ -239,7 +380,7 @@ impl<'schema> DbmlWriter<'schema> {
         let name = self.qualified(table.schema_id.as_ref(), &table.name);
         self.push(format!("Table {name}{alias}{options} {{"));
         for column in &table.columns {
-            self.write_column(column);
+            self.write_column(table, column);
         }
         if !table.indexes.is_empty() {
             self.push("");
@@ -249,9 +390,15 @@ impl<'schema> DbmlWriter<'schema> {
             }
             self.push("  }");
         }
+        self.write_checks(table);
         if !table.comment.is_empty() {
             self.push("");
             self.push(format!("  Note: {}", dbml_string(&table.comment)));
+        }
+        if let Some(records) = &table.records
+            && !records.columns.is_empty()
+        {
+            self.write_records(table, records);
         }
         self.push("}");
         self.push("");
@@ -260,15 +407,10 @@ impl<'schema> DbmlWriter<'schema> {
     /// `table.column` or `table.(a, b)`; `None` when the table is missing.
     fn endpoint(&self, end: &RelationshipEnd) -> Option<String> {
         let table = self.tables.get(end.table_id.as_str())?;
-        let names: Vec<String> = end
-            .column_ids
-            .iter()
-            .map(|column_id| dbml_name(column_name(table, column_id)))
-            .collect();
         Some(format!(
             "{}.{}",
             self.qualified(table.schema_id.as_ref(), &table.name),
-            column_list(&names)
+            column_list(&column_names(table, &end.column_ids))
         ))
     }
 
@@ -289,12 +431,19 @@ impl<'schema> DbmlWriter<'schema> {
         if let Some(color) = present(relationship.color.as_ref()) {
             options.push(format!("color: {color}"));
         }
+        options.extend(note_setting(&relationship.comment));
         let name = present(relationship.name.as_ref())
             .map(|name| format!(" {}", dbml_name(name)))
             .unwrap_or_default();
-        let symbol = relationship_symbol(relationship.kind);
+        let mark = |is_optional: bool| if is_optional { "?" } else { "" };
+        let operator = format!(
+            "{}{}{}",
+            mark(relationship.from_optional),
+            relationship_sign(relationship.kind),
+            mark(relationship.to_optional)
+        );
         self.push(format!(
-            "Ref{name}: {from} {symbol} {to}{}",
+            "Ref{name}: {from} {operator} {to}{}",
             settings(&options)
         ));
     }
@@ -303,14 +452,15 @@ impl<'schema> DbmlWriter<'schema> {
         let schema = self.schema;
         for named_enum in &schema.enums {
             let name = self.qualified(named_enum.schema_id.as_ref(), &named_enum.name);
-            self.push(format!("Enum {name} {{"));
+            let options: Vec<String> = note_setting(&named_enum.comment).into_iter().collect();
+            self.push(format!("Enum {name}{} {{", settings(&options)));
             for value in &named_enum.values {
-                let note = if value.comment.is_empty() {
-                    String::new()
-                } else {
-                    settings(&[format!("note: {}", dbml_string(&value.comment))])
-                };
-                self.push(format!("  {}{note}", dbml_name(&value.name)));
+                let options: Vec<String> = note_setting(&value.comment).into_iter().collect();
+                self.push(format!(
+                    "  {}{}",
+                    dbml_name(&value.name),
+                    settings(&options)
+                ));
             }
             self.push("}");
             self.push("");
@@ -325,7 +475,13 @@ impl<'schema> DbmlWriter<'schema> {
             self.push("");
         }
         for group in &schema.groups {
-            self.push(format!("TableGroup {} {{", dbml_name(&group.name)));
+            let options: Vec<String> = present(group.color.as_ref())
+                .map(|color| format!("color: {color}"))
+                .into_iter()
+                .chain(note_setting(&group.comment))
+                .collect();
+            let name = dbml_name(&group.name);
+            self.push(format!("TableGroup {name}{} {{", settings(&options)));
             for table in schema
                 .tables
                 .iter()
@@ -338,10 +494,8 @@ impl<'schema> DbmlWriter<'schema> {
             self.push("");
         }
         for (position, note) in schema.notes.iter().enumerate() {
-            let name = note
-                .name
-                .clone()
-                .unwrap_or_else(|| format!("note_{}", position + 1));
+            let name = present(note.name.as_ref())
+                .map_or_else(|| format!("note_{}", position + 1), str::to_owned);
             self.push(format!("Note {} {{", dbml_name(&name)));
             self.push(format!("  {}", dbml_string(&note.content)));
             self.push("}");

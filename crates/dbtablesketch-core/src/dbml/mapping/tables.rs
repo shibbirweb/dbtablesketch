@@ -183,7 +183,7 @@ impl Mapping {
             && let Some(enum_id) =
                 self.find_enum(std::slice::from_ref(quoted_text), table_schema_name)
         {
-            return Some(enum_type(enum_id, 0));
+            return Some(enum_type(enum_id, written.array_dims_after_quotes));
         }
         if !written.has_arguments()
             && let Some(enum_id) = self.find_enum(&written.name_parts, table_schema_name)

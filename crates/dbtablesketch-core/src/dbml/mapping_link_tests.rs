@@ -1,17 +1,15 @@
 //! Relationships, groups, sticky notes, records and the project, on small texts, and the writer's
 //! text with every branch.
 
-use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use serde_json::Value;
-
 use super::mapping::{ProjectDetails, map_to_schema};
-use super::mapping_tests::schema_of;
+use super::mapping_tests::{schema_in, schema_of};
 use super::parser::parse;
+use super::round_trip_tests::{as_dbml_can_say, with_ids_by_order};
 use crate::model::{
-    Dialect, FontSize, Id, IndexPart, RecordValue, ReferentialAction, Relationship,
-    RelationshipEnd, RelationshipKind, SchemaSection, SortOrder,
+    Dialect, FontSize, RecordValue, ReferentialAction, Relationship, RelationshipEnd,
+    RelationshipKind, SchemaSection,
 };
 
 /// Tables `a` and `b` with the columns `x`, `y` and `z`, then `rest`.
@@ -506,115 +504,12 @@ fn the_first_project_gives_its_name_note_and_database() {
     assert_eq!(project_of("Table t { id int }"), None);
 }
 
-/// The document that the writer's text of `schema` can stand for: what DBML cannot say, or our
-/// writer does not write yet, is taken out.
-fn as_dbml_can_say(mut schema: SchemaSection) -> SchemaSection {
-    let known_columns: HashMap<Id, Vec<Id>> = schema
-        .tables
-        .iter()
-        .map(|table| {
-            let column_ids = table.columns.iter().map(|column| column.id.clone());
-            (table.id.clone(), column_ids.collect())
-        })
-        .collect();
-    let is_known_end = |end: &RelationshipEnd| {
-        known_columns
-            .get(&end.table_id)
-            .is_some_and(|known| end.column_ids.iter().all(|id| known.contains(id)))
-    };
-    // An empty text is written as none.
-    let clear_empty_text = |text: &mut Option<String>| {
-        text.take_if(|text| text.is_empty());
-    };
-    for table in &mut schema.tables {
-        clear_empty_text(&mut table.alias);
-        clear_empty_text(&mut table.color);
-        for column in &mut table.columns {
-            // DBML has only `increment` for an identity.
-            if column.identity.take().is_some() {
-                column.auto_increment = true;
-            }
-        }
-        for index in &mut table.indexes {
-            clear_empty_text(&mut index.name);
-            clear_empty_text(&mut index.method);
-            // A column that no table has is written as its id, which names nothing.
-            index.parts.retain(|part| match part {
-                IndexPart::Column { column_id, .. } => known_columns[&table.id].contains(column_id),
-                IndexPart::Expression { .. } => true,
-            });
-            for part in &mut index.parts {
-                // The writer does not write `desc` yet (part 6 of the dbml-parser plan).
-                match part {
-                    IndexPart::Column { order, .. } | IndexPart::Expression { order, .. } => {
-                        *order = SortOrder::Asc;
-                    }
-                }
-            }
-        }
-    }
-    // So is a column of a relationship; one to a missing table is not written.
-    schema
-        .relationships
-        .retain(|relationship| is_known_end(&relationship.from) && is_known_end(&relationship.to));
-    for relationship in &mut schema.relationships {
-        clear_empty_text(&mut relationship.name);
-    }
-    for (position, note) in schema.notes.iter_mut().enumerate() {
-        // DBML's sticky notes need a name, so the writer gives them one.
-        note.name
-            .get_or_insert_with(|| format!("note_{}", position + 1));
-    }
-    schema
-}
-
-/// The schema as JSON with its ids counted up in the order its objects stand in it.
-fn with_ids_by_order(schema: &SchemaSection) -> Value {
-    fn collect_ids(value: &Value, new_ids: &mut HashMap<String, String>) {
-        match value {
-            Value::Object(fields) => {
-                if let Some(Value::String(id)) = fields.get("id") {
-                    let new_id = format!("object-{}", new_ids.len() + 1);
-                    assert_eq!(new_ids.insert(id.clone(), new_id), None, "{id} twice");
-                }
-                fields
-                    .values()
-                    .for_each(|field| collect_ids(field, new_ids));
-            }
-            Value::Array(items) => items.iter().for_each(|item| collect_ids(item, new_ids)),
-            _ => {}
-        }
-    }
-    fn replace_ids(value: &mut Value, is_id: bool, new_ids: &HashMap<String, String>) {
-        match value {
-            Value::Object(fields) => {
-                for (name, field) in fields.iter_mut() {
-                    let holds_ids = name == "id" || name.ends_with("_id") || name == "column_ids";
-                    replace_ids(field, holds_ids, new_ids);
-                }
-            }
-            Value::Array(items) => {
-                for item in items {
-                    replace_ids(item, is_id, new_ids);
-                }
-            }
-            Value::String(id) if is_id => *id = new_ids[id.as_str()].clone(),
-            _ => {}
-        }
-    }
-    let mut value = serde_json::to_value(schema).expect("a value");
-    let mut new_ids = HashMap::new();
-    collect_ids(&value, &mut new_ids);
-    replace_ids(&mut value, false, &new_ids);
-    value
-}
-
 // AC: CM-03.2
 #[test]
 fn every_branch_text_maps_to_the_document_it_was_written_from() {
     let written_from: SchemaSection =
         serde_json::from_str(include_str!("every-branch-schema.json")).expect("a schema");
-    let mapped = schema_of(include_str!("every-branch-schema.dbml"));
+    let mapped = schema_in(include_str!("every-branch-schema.dbml"), Dialect::Mysql);
     assert_eq!(
         with_ids_by_order(&mapped),
         with_ids_by_order(&as_dbml_can_say(written_from))

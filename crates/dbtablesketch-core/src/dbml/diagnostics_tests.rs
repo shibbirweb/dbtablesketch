@@ -531,8 +531,8 @@ fn valid_fixtures_have_no_error() {
     assert_eq!(
         told(&fixture("every-branch-schema.dbml")),
         [
-            "17:30 error Table \"sales.orders\" has no column \"c-gone\".",
-            "30:81 error Table \"sales.orders\" has no column \"c-gone\".",
+            "24:37 error Table \"sales.orders\" has no column \"c-gone\".",
+            "52:82 error Table \"sales.orders\" has no column \"c-gone\".",
         ]
     );
 }

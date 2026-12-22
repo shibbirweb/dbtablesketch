@@ -76,7 +76,7 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - [x] Part 3 Tables to the model
 - [x] Part 4 Links and the rest to the model
 - [x] Part 5 Errors in plain words
-- [ ] Part 6 The writer, and text and model both ways
+- [x] Part 6 The writer, and text and model both ways
 - [ ] Part 7 Ids, speed and the pull request
 
 ## Decisions
@@ -113,11 +113,16 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - D30 (2026-12-23, adviser): part 6 is split, ids and speed are part 7. Reason: the writer changes in two cores with a seeded test of its escapes, which fills a session.
 - D31 (2026-12-23, adviser): a named check of a column is written in the table's `Checks` block. Reason: DBML's column setting has no name, and losing the constraint's name is worse than moving it; SQL means the same.
 - D32 (2026-12-23, adviser): a re-parse takes what DBML cannot say from the object it matches. Reason: typing one letter in the code may not turn every sticky note yellow.
+- D33 (2026-12-23, part 6): in a `'''` text each quote that another quote or the end follows is escaped, so `'''` is written `\'\''` and no longer `\'''`. Reason: `''''` and a text that ends in a quote closed the string too early.
+- D34 (2026-12-23, part 6): only an odd number of backslashes before a backtick or the end of an expression gets a space. Reason: an even number escapes nothing, so the SQL can stay as it is.
+- D35 (2026-12-23, part 6): the diagram's own enum is written `public.state` as the type of a column when the table's schema has an enum of that name too. Reason: a bare name means the one of the table's schema, and `public` is the diagram's own (D15).
 
 ## Handoff
 
-- Done: part 5. `diagnose(source, &parsed, &mapped, dialect) -> Vec<Diagnostic>` and `line_and_column(source, from)` in `diagnostics/mod.rs`, every sentence in `diagnostics/messages.rs`, the table of settings in `diagnostics/settings_check.rs`. `MappedText` has `problems` (`mapping/problems.rs`, also the search for a similar name); no expected document changed. Five new `invalid-...` fixtures; `diagnostics_tests.rs` has each fixture's whole list.
-- Left: parts 6 and 7, both with their Code section.
+- Done: part 6. The writer in both cores writes checks, records, `?` sides, `desc`, `unsigned`, an enum's schema, and the comments of enums, groups and relationships. Names, strings and expressions have a file of their own, `dbml_text.rs` and `dbml-text.ts`. 25,000 random schemas came back from their text, and both cores gave the same text on 1,500; the test runs 1,500.
+- Left: part 7, with its Code section.
+- `round_trip_tests.rs` has what part 7 needs: `SchemaMaker` (seeded schemas), `as_dbml_can_say` (the whole list of what DBML cannot say, each with its reason), `with_ids_by_order`, `check_round_trip` and `first_difference`. `DBML_ROUND_TRIPS=25000 cargo test -p dbtablesketch-core --lib round_trip_tests::random` searches for about a minute.
+- To write `every-branch-schema.dbml` again, from `apps/web`: `WRITE_DBML_TEXT=1 bunx --bun vitest run src/lib/core/ts-core/dbml`. The lines in `valid_fixtures_have_no_error` move with it.
 - To write a new fixture's document: `WRITE_DBML_DOCUMENTS=1 cargo test -p dbtablesketch-core dbml::mapping_tests`. It writes all of them again, so read what `git diff` shows.
 - `parse`, `map_to_schema`, `MappedText`, `ProjectDetails`, `diagnose` and `line_and_column` keep a dead code allowance until something outside the tests uses them.
 - What the tree looks like (`parser_tests.rs` has an outline of every construct):
@@ -131,15 +136,14 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
   - A misspelled setting with a value (`defualt: 1`) is a custom property, so only a notice (D24).
   - `from` and `to` count a `\r\n` as two units, as the text has it. An editor that keeps line ends as one unit has to convert them, or give the parser its own text (the task that sends them, CM-05.4).
   - `Diagnostic` has a severity that `DbmlDiagnostic` in the protocol does not (D3).
-- For part 6 (the writer writes these so that they do not read back):
-  - `as_dbml_can_say` sets every index part to ascending; take that out once the writer writes `desc`. An empty name, alias, color or method reads back as none, a sticky note without a name as `note_1`, and an `identity` as `increment`.
-  - `linked_columns` drops a second link of the same columns, so a diagram that holds two loses one through its text.
-  - An index expression with a backtick is not escaped, and `unsigned` is not written.
-  - In a quoted type a backslash is not escaped. In a bare `enum(...)` a value with a backslash loses it, and one that ends in a quote (`'it'''`) opens a `'''` string: such types need the quoted form.
-  - A type naming an enum has no schema, so two enums of one name in other schemas read as a plain type. An enum whose own name has `(` or `[` is found, but not as an array.
+- About the writer:
+  - It has no dialect, so an `unsigned` column of a PostgreSQL diagram (only a hand-made file has one; a switch of dialect clears it) reads back as a type named `bigint unsigned`. The tests read `every-field` and `every-branch` as MySQL.
+  - An unknown column id is still written as the id, in records too, which reads as an error; a relationship to a missing table is left out.
+  - Not in `as_dbml_can_say`, since no fixture or random schema has them: a custom type named like an enum of the diagram reads as that enum; a custom type with `(` or `[` in its name reads as a type with arguments; an index method in capitals reads in small letters; an empty expression, two objects of one name, sides with different numbers of columns, and a color without 3 or 6 digits.
+  - `WrittenType` has `array_dims_after_quotes`, so an array of an enum named `status (old)` is read as one.
 - For the edits of CM-04.2: a node on its own lines ends before the line end, and before the `\r` (with the spaces in front of it) of a Windows one. Its indentation stands before it, in the parent.
 - A line is what stands between `Newline` tokens, so a comment or a string over several lines does not end it. A byte order mark at the start of the text is skipped like a space.
 - `fixture_texts()` gives paths of the system it runs on: compare file names with `Path::ends_with`, since Windows separates them with a backslash.
-- Decisions: D1 to D32 (D27 to D29 are part 5's, D30 to D32 for parts 6 and 7). Beyond the Code section: `mapping/problems.rs` holds the problem kinds, empty names and expressions are found in the walk over the tree and not in the mapping, and a row's value that cannot be read is an error.
-- Files: `crates/dbtablesketch-core/src/dbml/` (`diagnostics/`, `diagnostics_tests.rs`, `mapping/`, `syntax_view.rs`, `parser/settings.rs`, `fixtures/invalid-*.dbml`, `fixtures/README.md`).
+- Decisions: D1 to D35 (D33 to D35 are part 6's, D31 and D32 the adviser's for parts 6 and 7).
+- Files: `crates/dbtablesketch-core/src/dbml/` (`write_dbml.rs`, `dbml_text.rs`, `round_trip_tests.rs`, `tests.rs`, `every-branch-schema.*`), `apps/web/src/lib/core/ts-core/dbml/`, `packages/core-protocol/fixtures/export/`, `packages/core-protocol/conformance/checks/clipboard-checks.ts`.
 - Open questions: none.

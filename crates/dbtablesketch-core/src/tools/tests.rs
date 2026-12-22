@@ -156,9 +156,15 @@ fn the_json_text_is_compact_with_the_typescript_field_order_and_javascript_numbe
         "{json_text}"
     );
     assert!(!json_text.contains('\n'), "the text is compact");
-    assert!(dbml.starts_with("Enum core.order_status {\n"), "{dbml}");
     assert!(
-        dbml.contains("TableGroup Sales {\n  core.customers\n  core.orders\n}"),
+        dbml.starts_with("Enum core.order_status [note: 'Where an order is'] {\n"),
+        "{dbml}"
+    );
+    assert!(
+        dbml.contains(
+            "TableGroup Sales [color: #16a34a, note: 'Orders and customers'] {\n  \
+             core.customers\n  core.orders\n}"
+        ),
         "{dbml}"
     );
 }
