@@ -1,0 +1,247 @@
+//! Tables with their columns, checks and indexes.
+
+use std::collections::{HashMap, HashSet};
+
+use super::super::syntax_view::{
+    ColumnSyntax, IndexPartSyntax, IndexSyntax, NamedSyntax, SyntaxWithSettings, TableSyntax,
+    ValueSyntax,
+};
+use super::super::type_text::{ReadType, written_type};
+use super::{MappedTable, Mapping, QualifiedName, last_setting, setting_text, single_name};
+use crate::model::{
+    Check, Column, ColumnDefault, ColumnType, Id, Index, IndexKind, IndexPart, SortOrder, Table,
+};
+
+impl Mapping {
+    /// Makes a table with what its header says; `None` when it has no name.
+    pub(super) fn add_table(&mut self, syntax: TableSyntax) -> Option<MappedTable> {
+        let qualified_name = QualifiedName::from_parts(syntax.name()?.parts())?;
+        let settings = syntax.settings();
+        // The header comes first in the text, so a note in the body wins.
+        let comment = syntax
+            .notes()
+            .filter_map(|note| note.text())
+            .last()
+            .or_else(|| setting_text(&settings, "note"))
+            .unwrap_or_default();
+        let schema_id = self.schema_id(qualified_name.schema_name.as_deref());
+        let table = Table {
+            id: self.next_id(),
+            schema_id,
+            name: qualified_name.name,
+            alias: single_name(syntax.alias()),
+            comment,
+            color: last_setting(&settings, "headercolor")
+                .and_then(|setting| setting.value()?.color()),
+            group_id: None,
+            columns: Vec::new(),
+            indexes: Vec::new(),
+            checks: Vec::new(),
+            records: None,
+        };
+        Some(MappedTable { syntax, table })
+    }
+
+    /// Adds the columns and checks, once every enum has its id.
+    pub(super) fn fill_table(&mut self, mapped_table: &mut MappedTable) {
+        let schema_name = mapped_table
+            .syntax
+            .name()
+            .and_then(|name| QualifiedName::from_parts(name.parts()))
+            .and_then(|qualified_name| qualified_name.schema_name);
+        for column in mapped_table.syntax.columns() {
+            let column = self.read_column(&column, schema_name.as_deref());
+            mapped_table.table.columns.extend(column);
+        }
+        for check in mapped_table.syntax.checks() {
+            let name = setting_text(&check.settings(), "name");
+            let check = self.new_check(check.expression(), name);
+            mapped_table.table.checks.extend(check);
+        }
+    }
+
+    fn new_check(&mut self, expression: Option<String>, name: Option<String>) -> Option<Check> {
+        let expression = expression.filter(|expression| !expression.is_empty())?;
+        Some(Check {
+            id: self.next_id(),
+            name: name.filter(|name| !name.is_empty()),
+            expression,
+        })
+    }
+
+    /// Reads a column's line; `None` when it has no name or no type.
+    fn read_column(
+        &mut self,
+        syntax: &ColumnSyntax,
+        table_schema_name: Option<&str>,
+    ) -> Option<Column> {
+        let name = single_name(syntax.name())?;
+        let read_type = self.read_type(syntax, table_schema_name)?;
+        let settings = syntax.settings();
+        let has_setting = |name: &str| last_setting(&settings, name).is_some();
+        let primary_key = has_setting("pk") || has_setting("primary key");
+        let id = self.next_id();
+        let checks = settings
+            .iter()
+            .filter(|setting| setting.name() == "check")
+            .filter_map(|setting| self.new_check(setting.value()?.expression(), None))
+            .collect();
+        Some(Column {
+            id,
+            name,
+            column_type: read_type.column_type,
+            nullable: !primary_key && !has_setting("not null"),
+            primary_key,
+            unique: has_setting("unique"),
+            auto_increment: has_setting("increment"),
+            identity: None,
+            unsigned: read_type.unsigned,
+            default: last_setting(&settings, "default")
+                .and_then(|setting| default_value(&setting.value()?)),
+            checks,
+            comment: setting_text(&settings, "note").unwrap_or_default(),
+        })
+    }
+
+    /// The column's type: an enum of the text when it names one, else a type of the dialect.
+    fn read_type(
+        &self,
+        syntax: &ColumnSyntax,
+        table_schema_name: Option<&str>,
+    ) -> Option<ReadType> {
+        let written = written_type(&syntax.column_type()?)?;
+        let enum_type = |enum_id: Id, array_dims: u32| ReadType {
+            column_type: ColumnType::NamedEnum {
+                enum_id,
+                array_dims,
+            },
+            unsigned: false,
+        };
+        if let Some(quoted_text) = &written.quoted_text
+            && let Some(enum_id) =
+                self.find_enum(std::slice::from_ref(quoted_text), table_schema_name)
+        {
+            return Some(enum_type(enum_id, 0));
+        }
+        if !written.has_arguments()
+            && let Some(enum_id) = self.find_enum(&written.name_parts, table_schema_name)
+        {
+            return Some(enum_type(enum_id, written.array_dims));
+        }
+        Some(written.read_for(self.dialect))
+    }
+
+    /// Adds the indexes, once the table has its columns.
+    pub(super) fn add_indexes(&mut self, mapped_table: &mut MappedTable) {
+        let mut column_ids: HashMap<String, Id> = HashMap::new();
+        for column in &mapped_table.table.columns {
+            column_ids
+                .entry(column.name.clone())
+                .or_insert_with(|| column.id.clone());
+        }
+        let mut primary_column_ids: HashSet<Id> = HashSet::new();
+        for index in mapped_table.syntax.indexes() {
+            let Some(index) = self.read_index(&index, &column_ids) else {
+                continue;
+            };
+            if index.kind == IndexKind::Primary {
+                primary_column_ids.extend(index.parts.iter().filter_map(|part| match part {
+                    IndexPart::Column { column_id, .. } => Some(column_id.clone()),
+                    IndexPart::Expression { .. } => None,
+                }));
+            }
+            mapped_table.table.indexes.push(index);
+        }
+        for column in &mut mapped_table.table.columns {
+            if primary_column_ids.contains(&column.id) {
+                column.nullable = false;
+            }
+        }
+    }
+
+    /// Reads an index's line; `None` when none of its parts is left.
+    fn read_index(
+        &mut self,
+        syntax: &IndexSyntax,
+        column_ids: &HashMap<String, Id>,
+    ) -> Option<Index> {
+        let parts: Vec<IndexPart> = syntax
+            .parts()
+            .filter_map(|part| read_index_part(&part, column_ids))
+            .collect();
+        if parts.is_empty() {
+            return None;
+        }
+        let settings = syntax.settings();
+        let has_setting = |name: &str| last_setting(&settings, name).is_some();
+        let kind = if has_setting("pk") || has_setting("primary key") {
+            IndexKind::Primary
+        } else if has_setting("unique") {
+            IndexKind::Unique
+        } else {
+            IndexKind::Index
+        };
+        let method = last_setting(&settings, "type")
+            .and_then(|setting| setting.value())
+            .and_then(|value| value.words().or_else(|| value.text()))
+            .map(|method| method.to_lowercase());
+        Some(Index {
+            id: self.next_id(),
+            name: setting_text(&settings, "name").filter(|name| !name.is_empty()),
+            kind,
+            method: method.filter(|method| !method.is_empty()),
+            parts,
+            comment: setting_text(&settings, "note").unwrap_or_default(),
+        })
+    }
+}
+
+/// Reads a part of an index; `None` when it names a column the table does not have.
+fn read_index_part(
+    syntax: &IndexPartSyntax,
+    column_ids: &HashMap<String, Id>,
+) -> Option<IndexPart> {
+    let order = syntax
+        .settings()
+        .iter()
+        .rev()
+        .find_map(|setting| match setting.name().as_str() {
+            "asc" => Some(SortOrder::Asc),
+            "desc" => Some(SortOrder::Desc),
+            _ => None,
+        })
+        .unwrap_or(SortOrder::Asc);
+    if let Some(expression) = syntax.expression() {
+        return (!expression.is_empty()).then_some(IndexPart::Expression { expression, order });
+    }
+    Some(IndexPart::Column {
+        column_id: column_ids.get(&single_name(syntax.name())?)?.clone(),
+        order,
+        length: None,
+    })
+}
+
+/// The default a setting's value gives.
+fn default_value(value: &ValueSyntax) -> Option<ColumnDefault> {
+    if let Some(value) = value.text() {
+        return Some(ColumnDefault::String { value });
+    }
+    if let Some(value) = value.expression() {
+        return Some(ColumnDefault::Expression { value });
+    }
+    if let Some(value) = value.number() {
+        return Some(ColumnDefault::Number { value });
+    }
+    // `Status.active`: a value of an enum, whose name the column's type says already.
+    if let Some(name) = value.dotted_name() {
+        let value = name.parts().pop()?;
+        return Some(ColumnDefault::String { value });
+    }
+    let words = value.words()?;
+    Some(match words.to_lowercase().as_str() {
+        "true" => ColumnDefault::Boolean { value: true },
+        "false" => ColumnDefault::Boolean { value: false },
+        "null" => ColumnDefault::Null,
+        _ => ColumnDefault::String { value: words },
+    })
+}

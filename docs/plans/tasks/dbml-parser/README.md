@@ -72,7 +72,7 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 The lexer and the tree's tokens
 - [x] Part 2 The grammar with recovery
-- [ ] Part 3 Tables to the model
+- [x] Part 3 Tables to the model
 - [ ] Part 4 Links and the rest to the model
 - [ ] Part 5 Errors in plain words
 - [ ] Part 6 The writer, ids and speed
@@ -98,24 +98,32 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 
 ## Handoff
 
-- Done: part 2. `parse(source) -> ParsedText { tree, problems }` in `dbml/parser/mod.rs`, with `SyntaxProblem { range, kind }` and `ProblemKind`; `blocks.rs`, `lines.rs` and `settings.rs` hold the grammar. All 71 fixtures and every prefix give their text back (CM-03.1's test, about 5 s in a debug build). Every fixture parses without a problem except the eight that `FIXTURES_WITH_PROBLEMS` in `parser_tests.rs` lists with their lines and why. CM-05.2's test reads `invalid-three-broken-blocks.dbml`.
-- Left: parts 3 to 6. The adviser writes each later Code section just before its part starts.
-- For part 3 (what the tree looks like; `parser_tests.rs` has an outline of every construct):
-  - `parse` and the two structs carry a dead code allowance: remove it once the mapping calls them. The `SyntaxToken` and `SyntaxElement` aliases had no use and are gone from `syntax_tree.rs`; add them back when a typed view needs them.
-  - A block's keyword is a plain token, so `indexes` or `Ref` is no `Name`. A `Name`'s parts are its name tokens, still quoted. A `Property`'s and a `Column`'s name is a `Name` child, a setting's words are the tokens of its `SettingName`.
-  - An index in parentheses holds its `IndexPart`s directly, each with its own `Settings`; the index's settings are the `Settings` child of `Index` itself. Without parentheses all settings are the index's.
+- Done: part 3. `map_to_schema(&ParsedText, Dialect) -> MappedText { schema }` in `dbml/mapping/` (`mod.rs`: ids, schemas, enums and the enum lookup; `tables.rs`: tables, columns, checks, indexes), over the typed view in `syntax_view.rs`, `literals.rs` and `type_text.rs`. 33 fixtures have their expected document in `fixtures/documents/`; each was read against its DBML by hand. Every prefix of `every-branch-schema.dbml` maps without a panic.
+- Left: parts 4 to 6. The adviser writes each later Code section just before its part starts.
+- For part 4:
+  - Four fixtures of part 3's list have no document yet, since a relationship, group, sticky note or project would be missing from it: `table-alias`, `names-in-other-scripts`, `header-forms`, `note-multi-line-string`. Add them to a list like `TABLE_FIXTURES` in `mapping_tests.rs` and write the files with `WRITE_DBML_DOCUMENTS=1 cargo test -p dbtablesketch-core dbml::mapping_tests` (`.prettierignore` leaves the folder alone).
+  - A new view is a line in `syntax_views!`, with `NamedSyntax` and `SyntaxWithSettings` for its name and settings. `last_setting`, `setting_text`, `single_name` and `QualifiedName::from_parts` (`public` is `None`) in `mapping/mod.rs` are shared. `NoteSyntax::text` reads both forms of a note, but a sticky note is a node of its own kind.
+  - There is no lookup of tables by name or alias yet, and `add_indexes` makes its map of column names for itself: part 4 needs both for endpoints. Of two columns or enums with one name the first is meant; both stay in the schema.
+  - `parse` and `map_to_schema` keep a dead code allowance until something outside the tests calls them; `ParsedText::problems` and `SyntaxProblem` until part 5.
+- What the tree looks like (`parser_tests.rs` has an outline of every construct):
   - A composite `Endpoint` is `Name`, `.`, `(`, one `Name` per column, `)`: the first `Name` is the table. A simple one is one `Name` whose last part is the column.
   - `Value` holds its tokens (signs and number, words, one string) or a `Name` when dotted (`Status.active`), or a `RelationshipOperator` and an `Endpoint` for `ref`. A `dep` setting has the same shape with a two-sign arrow.
   - In a `RecordRow` an empty value has no node: count the `Comma` tokens.
-  - Broken code still gives nodes with gaps: a `Column` without a `ColumnType`, a `Table` without a `Name`, a `Setting` with a colon and no `Value`, a `RelationshipLine` with one `Endpoint`.
+  - Broken code still gives nodes with gaps: a `RelationshipLine` with one `Endpoint`, a `Setting` with a colon and no `Value`.
 - For part 5:
+  - The mapping leaves out without a word: a table or enum without a name, a column without a name or type, an empty name, check or expression, a color without 3 or 6 digits, a number too large, an index part that names no column of the table (also a dotted one), an index with no part left.
+  - `[desc]` after an index without parentheses is a setting of the index, so it sets no order.
   - Not reported by the grammar, on purpose: records without columns at the top, a trailing or doubled comma in a list, a doubled setting, a `Project` twice.
   - `UnexpectedText` in a list points at the first token only; `UnreadableLine` and `UnknownBlock` point at the line up to a `{`.
   - Two bodies left open by one header give one problem, on the inner one.
   - An item right after an opening bracket that never closes, on a line of its own (`[`, then `pk`), is read as a column without a type: two problems for one mistake.
+- For part 6 (found while reading types; the writer writes these so that they do not read back):
+  - An index expression with a backtick is not escaped, and `unsigned` is not written.
+  - In a quoted type a backslash is not escaped. In a bare `enum(...)` a value with a backslash loses it, and one that ends in a quote (`'it'''`) opens a `'''` string: such types need the quoted form.
+  - A type naming an enum has no schema, so two enums of one name in other schemas read as a plain type. An enum whose own name has `(` or `[` is found, but not as an array.
 - For the edits of CM-04.2: a node on its own lines ends before the line end, and before the `\r` (with the spaces in front of it) of a Windows one. Its indentation stands before it, in the parent.
 - A line is what stands between `Newline` tokens, so a comment or a string over several lines does not end it. A byte order mark at the start of the text is skipped like a space.
 - `fixture_texts()` gives paths of the system it runs on: compare file names with `Path::ends_with`, since Windows separates them with a backslash.
-- Decisions: D1 to D16 (D14 to D16 are for part 3).
-- Files: `crates/dbtablesketch-core/src/dbml/` (`parser/`, `parser_tests.rs`, `syntax_kind.rs`, `syntax_tree.rs`, `syntax_tests.rs`, `mod.rs`, `fixtures/` with three new files).
+- Decisions: D1 to D16, none new. Beyond the Code section: an enum's header `note` becomes its `comment`, and Windows line ends in a `'''` text become plain ones.
+- Files: `crates/dbtablesketch-core/src/dbml/` (`mapping/`, `syntax_view.rs`, `literals.rs`, `type_text.rs`, `mapping_tests.rs`, `literal_tests.rs`, `fixtures/documents/`), `.prettierignore`.
 - Open questions: none.

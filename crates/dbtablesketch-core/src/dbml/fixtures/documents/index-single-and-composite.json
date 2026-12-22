@@ -1,0 +1,125 @@
+{
+  "schemas": [],
+  "enums": [],
+  "tables": [
+    {
+      "id": "dbml-1",
+      "schema_id": null,
+      "name": "bookings",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-2",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-3",
+          "name": "country",
+          "type": {
+            "name": "varchar",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        },
+        {
+          "id": "dbml-4",
+          "name": "booking_date",
+          "type": {
+            "name": "date",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": true,
+          "primary_key": false,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [
+        {
+          "id": "dbml-5",
+          "name": null,
+          "kind": "index",
+          "method": null,
+          "parts": [
+            {
+              "column_id": "dbml-4",
+              "order": "asc"
+            }
+          ],
+          "comment": ""
+        },
+        {
+          "id": "dbml-6",
+          "name": null,
+          "kind": "primary",
+          "method": null,
+          "parts": [
+            {
+              "column_id": "dbml-2",
+              "order": "asc"
+            },
+            {
+              "column_id": "dbml-3",
+              "order": "asc"
+            }
+          ],
+          "comment": ""
+        },
+        {
+          "id": "dbml-7",
+          "name": null,
+          "kind": "unique",
+          "method": null,
+          "parts": [
+            {
+              "column_id": "dbml-3",
+              "order": "asc"
+            },
+            {
+              "column_id": "dbml-4",
+              "order": "asc"
+            }
+          ],
+          "comment": ""
+        }
+      ],
+      "checks": [],
+      "records": null
+    }
+  ],
+  "relationships": [],
+  "groups": [],
+  "notes": []
+}

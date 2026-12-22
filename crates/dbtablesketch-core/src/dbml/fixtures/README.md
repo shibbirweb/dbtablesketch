@@ -14,6 +14,10 @@ end changes off here.
   named like a keyword), `later-blocks.dbml` (the constructs the app keeps but
   does not read yet) and `invalid-three-broken-blocks.dbml` (three mistakes
   with a sound block after each).
+- `documents/` holds the schema a fixture maps to (`../mapping_tests.rs`, #876),
+  named after it, with types read for PostgreSQL. `WRITE_DBML_DOCUMENTS=1
+  cargo test -p dbtablesketch-core dbml::mapping_tests` writes them again: read
+  each changed file against its DBML before committing it.
 - `dbml-core/` holds cases from `@dbml/core`'s own tests, with their sources
   and license in its README.
 - The spike's `every-branch-schema.dbml` is not here: it equals

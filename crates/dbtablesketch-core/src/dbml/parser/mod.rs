@@ -27,17 +27,17 @@ use super::syntax_tree::{DbmlLanguage, SyntaxNode};
 
 /// What the parser made of a text.
 #[derive(Clone, Debug)]
-#[allow(dead_code, reason = "the mapping to the model (#876) reads it")]
 pub struct ParsedText {
     /// The tree, whose text is the source.
     pub tree: SyntaxNode,
     /// What is wrong, in the order of the text.
+    #[allow(dead_code, reason = "the errors in plain words (#878) read it")]
     pub problems: Vec<SyntaxProblem>,
 }
 
 /// One mistake in a text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[allow(dead_code, reason = "the mapping to the model (#876) reads it")]
+#[allow(dead_code, reason = "the errors in plain words (#878) read it")]
 pub struct SyntaxProblem {
     /// The text to point at.
     pub range: TextRange,
@@ -83,7 +83,7 @@ pub enum ProblemKind {
 }
 
 /// Reads a whole DBML text. It always gives a tree, whatever the text holds.
-#[allow(dead_code, reason = "the mapping to the model (#876) calls it")]
+#[allow(dead_code, reason = "code mode and DBML import will call it")]
 pub fn parse(source: &str) -> ParsedText {
     let mut parser = Parser::new(source);
     parser.node(SyntaxKind::Root, |parser| {

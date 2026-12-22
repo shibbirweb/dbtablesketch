@@ -22,3 +22,6 @@ impl Language for DbmlLanguage {
 
 /// A node of the tree.
 pub type SyntaxNode = rowan::SyntaxNode<DbmlLanguage>;
+
+/// A token of the tree.
+pub type SyntaxToken = rowan::SyntaxToken<DbmlLanguage>;
