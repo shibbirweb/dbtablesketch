@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 
 import { areasFor } from "./changes";
-import { failedJobs } from "./gate";
+import { failedJobs, macosCheckName, withoutMissingMacos } from "./gate";
 import { readWorkflows, type Workflow, workflowProblems } from "./workflow-gates";
 
 const workflowsFolder = join(import.meta.dir, "..", "..", ".github", "workflows");
@@ -11,6 +11,7 @@ const ciWorkflow = workflows.find(([file]) => file === "ci.yml")?.[1] as Workflo
   jobs: Record<
     string,
     {
+      name?: string;
       "runs-on"?: string;
       strategy?: { matrix?: { os?: string[] } };
       steps?: { if?: string; run?: string; uses?: string }[];
@@ -83,6 +84,7 @@ describe("ci.yml", () => {
   test("DR-02.1 area jobs run as no-ops when their area did not change", () => {
     for (const [job, area] of [
       ["rust", "rust"],
+      ["rust-macos", "rust"],
       ["js", "js"],
       ["e2e", "js"],
       ["performance", "canvas"],
@@ -303,16 +305,16 @@ describe("ci.yml", () => {
   });
 
   test("DR-02.4 Rust runs on Linux, macOS and Windows, and clippy warnings fail", () => {
-    expect(ciWorkflow.jobs.rust?.strategy?.matrix?.os).toEqual([
-      "ubuntu-latest",
-      "macos-latest",
-      "windows-latest",
-    ]);
-    const runs = (ciWorkflow.jobs.rust?.steps ?? []).map((step) => step.run ?? "");
-    expect(runs.some((run) => run.includes("cargo clippy") && run.includes("-D warnings"))).toBe(
-      true,
-    );
-    expect(runs.some((run) => run.startsWith("cargo test"))).toBe(true);
+    expect(ciWorkflow.jobs.rust?.strategy?.matrix?.os).toEqual(["ubuntu-latest", "windows-latest"]);
+    expect(ciWorkflow.jobs["rust-macos"]?.name).toBe(macosCheckName);
+    expect(ciWorkflow.jobs["rust-macos"]?.["runs-on"]).toContain("'macos-latest'");
+    for (const jobName of ["rust", "rust-macos"]) {
+      const runs = (ciWorkflow.jobs[jobName]?.steps ?? []).map((step) => step.run ?? "");
+      expect(runs.some((run) => run.includes("cargo clippy") && run.includes("-D warnings"))).toBe(
+        true,
+      );
+      expect(runs.some((run) => run.startsWith("cargo test"))).toBe(true);
+    }
   });
 
   // Ubuntu 26.04 (ubuntu-latest) lacks fonts Playwright's --with-deps installs (#548).
@@ -340,5 +342,26 @@ describe("gate", () => {
       "b: failure",
     ]);
     expect(failedJobs({ a: { result: "cancelled" } })).toEqual(["a: cancelled"]);
+  });
+
+  test("DR-02.2 a pull request passes without macOS only when no runner took the job", () => {
+    const needs = { rust: { result: "success" }, "rust-macos": { result: "cancelled" } };
+    const macosJob = (conclusion: string, runner_id: number | null) => () => [
+      { name: macosCheckName, conclusion, runner_id },
+    ];
+    const failuresOn = (eventName: string, readJobs: ReturnType<typeof macosJob>) =>
+      failedJobs(withoutMissingMacos(needs, eventName, readJobs));
+
+    expect(failuresOn("pull_request", macosJob("cancelled", 0))).toEqual([]);
+    expect(failuresOn("pull_request", macosJob("cancelled", null))).toEqual([]);
+    // Cancelled while it ran, and a shortage on develop, still fail.
+    expect(failuresOn("pull_request", macosJob("cancelled", 7))).toEqual(["rust-macos: cancelled"]);
+    expect(failuresOn("push", macosJob("cancelled", 0))).toEqual(["rust-macos: cancelled"]);
+    expect(failuresOn("pull_request", () => [])).toEqual(["rust-macos: cancelled"]);
+
+    const failedNeeds = { "rust-macos": { result: "failure" } };
+    expect(
+      failedJobs(withoutMissingMacos(failedNeeds, "pull_request", macosJob("failure", 0))),
+    ).toEqual(["rust-macos: failure"]);
   });
 });

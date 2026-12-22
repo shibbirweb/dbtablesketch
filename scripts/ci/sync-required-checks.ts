@@ -6,6 +6,7 @@
 //
 //     bun scripts/ci/sync-required-checks.ts <pull request>           # print the change
 //     bun scripts/ci/sync-required-checks.ts <pull request> --apply   # write it (admin gh login)
+import { macosCheckName } from "./gate";
 import {
   repository,
   type Ruleset,
@@ -17,11 +18,14 @@ import {
 export type CheckRun = { name: string; conclusion: string | null; app: { id: number } };
 export type RequiredCheck = { context: string; integration_id: number };
 
-/** Each passed check once, sorted by name; skipped and failed ones are not required. */
+/**
+ * Each passed check once, sorted by name; skipped and failed ones are not required. The macOS
+ * Rust check never is: the `passed` gate decides whether a pull request may merge without it.
+ */
 export function selectRequiredChecks(checkRuns: CheckRun[]): RequiredCheck[] {
   const requiredChecks = new Map<string, RequiredCheck>();
   for (const checkRun of checkRuns) {
-    if (checkRun.conclusion !== "success") {
+    if (checkRun.conclusion !== "success" || checkRun.name === macosCheckName) {
       continue;
     }
     requiredChecks.set(`${checkRun.app.id} ${checkRun.name}`, {

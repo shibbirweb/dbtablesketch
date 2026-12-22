@@ -89,6 +89,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D12 (2026-12-22, adviser): MariaDB's writer leaves out an index on an expression and says so in a comment line. Reason: MariaDB 12.3.4 refuses such an index, and one refused line stops the whole script; the many-to-many line sets the pattern.
 - D13 (2026-12-22, adviser): in MariaDB SQL a column's only unnamed check comes after its comment; named checks and several checks become table lines. Reason: MariaDB 12.3.4 refuses the other forms. The rules checked stay the same.
 - D14 (2026-12-22, adviser, the owner may change): SQL export writes only the diagram's own database: a MySQL diagram no longer offers a MariaDB file, or a MariaDB diagram a MySQL one, until its dialect is switched. Reason: since part 3 the two are written differently, the export does not convert types, and MySQL refuses `uuid`; PostgreSQL already works this way, and the dialog says to switch.
+- D15 (2026-12-22, owner): when GitHub has no Mac for `rust (macos-latest)`, a pull request merges without it and the job runs on `develop` after the merge; a macOS failure still blocks. Reason: a shortage blocked #864 for hours after the same code had passed on macOS. Done on this branch, since it unblocks this pull request.
 
 ## Handoff
 
@@ -103,6 +104,6 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Importing a MariaDB dump into a MySQL diagram warns "The input is MariaDB and the diagram is MySQL; column types are kept as written", the warning every pair of different dialects gets.
 - Names the catalog leaves out, so an import keeps them as unknown types: `serial`, `long`, `row`, `number`, `varchar2`, `clob`, `raw` and `geomcollection`.
 - A flake not on the rules' list: DM-10.2 (`apps/web/tests/server/dashboard-sort-view-star.spec.ts:126`): the test's reload aborts the star's `PUT .../favorite`; it should wait for that response before it reloads. Not this branch's; left for the adviser.
-- Decisions: D1 to D14 (none new in part 4).
+- Decisions: D1 to D15 (none new in part 4; D15 is the macOS check, after it).
 - Files: this folder.
 - Open questions: none.

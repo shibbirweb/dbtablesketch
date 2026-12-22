@@ -166,11 +166,11 @@ script that does not exist yet:
 | Job | Added in | Does |
 | --- | --- | --- |
 | `changes` | W3 | lists changed files and decides which areas run (as in SendMock) |
-| `rust` | W3 | `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` on Linux, macOS and Windows |
+| `rust` | W3 | `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` on Linux and Windows, and on macOS in the job `rust-macos` (check `rust (macos-latest)`), which is not required by itself |
 | `js` | W3 | `bun install --frozen-lockfile`, `bun run check` (Prettier, ESLint, `tsc`), `bun run test` (script tests), license check (`scripts/ci/licenses.ts`); `svelte-check` and Vitest join when the first Svelte and Vitest code lands (W7, W8) |
 | `docs` | W3 | runs on every change (fast, and the em-dash check covers every file): no em-dash characters in tracked files (`scripts/ci/no-em-dash.ts`), relative Markdown links and `#anchors` resolve (`scripts/ci/links.ts`), issue forms, discussion forms and `dependabot.yml` pass a schema check (`scripts/ci/schemas.ts`) |
 | `pr` | W3 | pull requests only: the title and every commit message follow the commit format (`feat:[#N] ...`, `chore:[REL-N] ...`, see AGENTS.md), and no commit message, title or description carries a co-author trailer or AI attribution |
-| `passed` | W3 | gate: runs always, fails unless every other job succeeded or was skipped |
+| `passed` | W3 | gate: runs always, fails unless every other job succeeded or was skipped; a pull request passes when GitHub had no macOS runner (owner, 2026-12-22), `develop` and `main` do not |
 | `version` | W4 | `bun scripts/version.ts check` |
 | `roadmap` | W6 | `bun scripts/roadmap/plan.ts --check` |
 | `e2e` | W8, in five shards since #428 | Playwright tests of the app (`app` 1/3 to 3/3, pixel comparisons `parity` 1/2 and 2/2), results uploaded on failure; the website's run is in `website.yml` (W9) |
@@ -495,7 +495,8 @@ Details settled in W10:
 - `scripts/ci/repo-settings.ts` holds the expected settings and the checks;
   `--apply` writes the merge settings and the ruleset's base rules.
   `scripts/ci/sync-required-checks.ts <pull request> --apply` sets the
-  required checks to every check that passed on that pull request; run it
+  required checks to every check that passed on that pull request, except
+  `rust (macos-latest)`; run it
   after a pull request adds or renames a job
 - `scripts/ci/repo-settings.test.ts` tests the rules on fixtures
   everywhere, and the real repository (DR-01.1, DR-01.3, DR-01.4) where
