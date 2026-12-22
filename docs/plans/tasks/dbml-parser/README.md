@@ -120,6 +120,7 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - D37 (2026-12-23, part 7): a sticky note without a name gets the writer's name for good once it stands at another place. Reason: without it, two such notes would swap their ids at every parse.
 - D38 (2026-12-23, part 7): the typed view, the mapping and the errors read the tree through `NodeView`, which borrows it, not through `rowan`'s nodes. Reason: those take an allocation for every step, which was most of the time.
 - D39 (2026-12-23, part 7): `dbml/mod.rs` exports the reader's functions, so no dead code allowance is left. Reason: the speed example has to call them, and what is exported is not dead code.
+- D40 (2026-12-23, adviser): a table or enum whose schema changes in its place keeps its id: when the lists differ in exactly one place, the object there is the old one, whether its name, its schema or both changed. Reason: a person who adds a schema in the code expects the table to stay where it is.
 
 ## Handoff
 
@@ -142,6 +143,6 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
   - An `unsigned` column of a PostgreSQL diagram (only a hand-made file has one) reads back as a type named `bigint unsigned`, since the writer has no dialect.
 - For the edits of CM-04.2: a node on its own lines ends before the line end, and before the `\r` (with the spaces in front of it) of a Windows one. Its indentation stands before it, in the parent. They need `rowan`'s own nodes (`ParsedText::tree`), since a `NodeView` knows no parent.
 - Test helpers: `DBML_ROUND_TRIPS=25000 cargo test -p dbtablesketch-core --lib round_trip_tests::random` searches longer; `WRITE_DBML_DOCUMENTS=1 cargo test -p dbtablesketch-core dbml::mapping_tests` writes the fixtures' documents; `WRITE_DBML_TEXT=1 bunx --bun vitest run src/lib/core/ts-core/dbml` in `apps/web` writes `every-branch-schema.dbml`.
-- Decisions: D1 to D39 (D36 to D39 are part 7's).
+- Decisions: D1 to D40 (D36 to D39 are part 7's, D40 the adviser's answer).
 - Files: `crates/dbtablesketch-core/src/dbml/` (`matching/`, `matching_tests.rs`, `syntax_tree.rs`, `syntax_view.rs`, `mapping/`, `diagnostics/`), `crates/dbtablesketch-core/examples/dbml_speed.rs`.
-- Open questions: a table whose schema changes in its place (`users` to `core.users`) is a new table, as the part file asks, so it loses its place on the canvas. Keeping it seems better for people: in `pair_by_name` (`matching/objects.rs`) drop the check that both names have the same schema, and change `a_table_in_another_schema_is_another_table`.
+- Open questions: none.

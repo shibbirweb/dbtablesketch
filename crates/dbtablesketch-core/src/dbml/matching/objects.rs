@@ -120,24 +120,20 @@ impl Pairing {
     }
 }
 
-/// Pairs two lists by name. With `finds_renamed`, lists that differ in one name only are the same
-/// ones in the same order, and that one was renamed. It is a rename only within its schema.
+/// Pairs two lists by name. With `finds_renamed`, lists of one length that differ in at most one
+/// place are the same ones in the same order: the object there got another name, another schema or
+/// both (D40 of the dbml-parser plan).
 pub(super) fn pair_by_name(
     names: &[NameInSchema],
     known_names: &[NameInSchema],
     finds_renamed: bool,
 ) -> Vec<Option<usize>> {
     if finds_renamed && names.len() == known_names.len() {
-        let mut changed = names
+        let changed = names
             .iter()
             .zip(known_names)
             .filter(|(name, known_name)| name != known_name);
-        let has_one_renamed = match (changed.next(), changed.next()) {
-            (None, _) => true,
-            (Some((name, known_name)), None) => name.0 == known_name.0,
-            _ => false,
-        };
-        if has_one_renamed {
+        if changed.take(2).count() < 2 {
             return (0..names.len()).map(Some).collect();
         }
     }

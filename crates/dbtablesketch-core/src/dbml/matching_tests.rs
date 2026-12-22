@@ -229,17 +229,51 @@ fn two_renames_or_one_beside_a_new_table_are_not_guessed() {
 
 // AC: CM-03.4
 #[test]
-fn a_table_in_another_schema_is_another_table() {
-    let previous = first_read("Table sales.users { id int }\nTable stock.items { id int }");
+fn a_table_or_enum_whose_schema_changes_in_its_place_keeps_its_id_and_layout() {
+    let diagram = every_field();
+    let previous = &diagram.schema;
+    let text = write_dbml(previous);
+    // Into a schema, `core.profiles`, and out of one, `orders`.
+    let into_schema = replaced(&text, "Table profiles", "Table core.profiles");
+    let into_schema = replaced(&into_schema, "Ref: profiles.", "Ref: core.profiles.");
+    let out_of_schema = replaced(&text, "core.orders", "orders");
+    for (changed_text, place, schema_id) in [
+        (&into_schema, 2, Some(previous.schemas[0].id.clone())),
+        (&out_of_schema, 1, None),
+    ] {
+        let mut expected = previous.clone();
+        expected.tables[place].schema_id = schema_id;
+        // The columns, indexes, relationships and all else stay with it.
+        let read = read_over(changed_text, previous, Dialect::Mysql);
+        assert_eq!(read, expected);
+        assert!(diagram.layout.tables.contains_key(&read.tables[place].id));
+        // And back again.
+        assert_eq!(&read_over(&text, &read, Dialect::Mysql), previous);
+    }
+
+    // Another name and a schema that is new, both at once.
+    let previous =
+        first_read("Enum state {\n  on\n}\nTable users { id int }\nTable items { id int }");
     let moved = read_text_over(
-        "Table stock.users { id int }\nTable stock.items { id int }",
+        "Enum shop.mode {\n  on\n}\nTable core.people { id int }\nTable items { id int }",
         &previous,
     );
-    assert!(moved.tables[0].id.starts_with("new-"));
+    assert_eq!(moved.enums[0].id, previous.enums[0].id);
+    assert_eq!(moved.tables[0].id, previous.tables[0].id);
+    assert_eq!(moved.tables[0].columns, previous.tables[0].columns);
     assert_eq!(moved.tables[1], previous.tables[1]);
-    // `sales` lost its last table.
-    assert_eq!(moved.schemas, previous.schemas[1..]);
-    assert_eq!(moved.tables[0].schema_id, moved.tables[1].schema_id);
+    let schema_names: Vec<&str> = moved.schemas.iter().map(|found| &*found.name).collect();
+    assert_eq!(schema_names, ["shop", "core"]);
+    // Two at once are not guessed.
+    let both = read_text_over(
+        "Table core.users { id int }\nTable core.items { id int }",
+        &previous,
+    );
+    assert!(both.tables.iter().all(|table| table.id.starts_with("new-")));
+    // A schema that lost its last table leaves with it.
+    let back = read_text_over("Table people { id int }\nTable items { id int }", &moved);
+    assert_eq!(back.tables[0].id, previous.tables[0].id);
+    assert_eq!(back.schemas, []);
 }
 
 // AC: CM-03.4
