@@ -58,13 +58,13 @@ async function openEveryFieldSession(): Promise<CoreSession> {
   return session;
 }
 
-/** The editor's session with the every-field diagram open as a MariaDB diagram. */
-async function openMariadbSession(): Promise<CoreSession> {
+/** The editor's session with the every-field diagram open as a diagram of another dialect. */
+async function openSessionIn(dialect: "mariadb" | "sqlite"): Promise<CoreSession> {
   const session = new CoreSession(startCoreWorker());
   sessions.push(session);
   await session.start("test");
   await session.open(
-    bytesOf(everyFieldFileText.replace('"dialect": "postgresql"', '"dialect": "mariadb"')),
+    bytesOf(everyFieldFileText.replace('"dialect": "postgresql"', `"dialect": "${dialect}"`)),
   );
   return session;
 }
@@ -134,7 +134,7 @@ describe("editor export source", () => {
   });
 
   test("EX-01.1 a MariaDB diagram writes MariaDB SQL only", async () => {
-    const session = await openMariadbSession();
+    const session = await openSessionIn("mariadb");
     const source = await editorExportSource(session);
     const exportFile = vi.spyOn(session, "exportFile");
     const files = catchDownloads();
@@ -160,6 +160,31 @@ describe("editor export source", () => {
     expect(exportFile).toHaveBeenCalledWith("sql", expect.anything(), expect.anything());
     expect(files).toHaveLength(1);
     expect(files[0]!.text).toMatch(/CREATE TABLE [^\n]*orders/);
+  });
+
+  test("DB-10.1 a SQLite diagram writes SQLite SQL only, in one transaction when asked", async () => {
+    const source = await editorExportSource(await openSessionIn("sqlite"));
+    const files = catchDownloads();
+
+    expect(source.canWrite(formatNamed("sqlite"))).toBe(true);
+    expect(source.canWrite(formatNamed("mysql"))).toBe(false);
+    expect(source.canWrite(formatNamed("postgresql"))).toBe(false);
+    expect(source.downloadNote(formatNamed("sqlite"), "SQLite")).toBe(
+      editorMessages.exportDialog.editorNote,
+    );
+
+    await source.write({
+      format: formatNamed("sqlite"),
+      fileName: "every-field-sqlite.sql",
+      diagramName: "Every field",
+      scope: wholeDiagram,
+      options: { ...defaultOptions, wrapInTransaction: true },
+    });
+
+    expect(files).toHaveLength(1);
+    expect(files[0]!.text).toMatch(/CREATE TABLE [^\n]*orders/);
+    expect(files[0]!.text).toMatch(/^BEGIN/m);
+    expect(files[0]!.text).not.toContain("ALTER TABLE");
   });
 
   test("SQL in another dialect says to switch the dialect", async () => {

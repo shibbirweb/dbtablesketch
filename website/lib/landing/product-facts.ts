@@ -15,17 +15,17 @@ const postgresql: ProductDatabase = { id: "postgresql", name: "PostgreSQL" };
 const sqlite: ProductDatabase = { id: "sqlite", name: "SQLite" };
 
 /** The databases a new diagram is drawn for, and the status bar switches a diagram between. */
-export const designDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql];
+export const designDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql, sqlite];
 
 /** The databases whose SQL dumps the importer reads. */
 export const sqlImportDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql, sqlite];
 
 /** The databases SQL export writes. */
-export const sqlExportDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql];
+export const sqlExportDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql, sqlite];
 
 /**
- * Every database the editor works with today: drawn for, imported or exported. SQLite is
- * only imported so far. SQL Server is a core dialect, but no diagram can be made for it yet.
+ * Every database the editor works with today: drawn for, imported or exported. SQL Server
+ * is a core dialect, but no diagram can be made for it yet.
  */
 export const supportedDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql, sqlite];
 

@@ -836,7 +836,7 @@ export const messages = {
     menuOf: (tableName: string) => `Templates for ${tableName}`,
     names: { id: "Id primary key", timestamps: "Timestamps", softDelete: "Soft delete" },
     details: {
-      id: "id (uuid, or int unsigned auto increment)",
+      id: "id (uuid, or a number that counts up)",
       timestamps: "created_at, updated_at with now()",
       softDelete: "deleted_at, empty until deleted",
     },

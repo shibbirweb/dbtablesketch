@@ -1,7 +1,13 @@
-// The strings only the editor and the design preview show: export, import, shortcuts, memory and
-// presentation. They are a file of their own because the start page loads `en.ts` whole, and its
+// The strings only the editor and the design preview show: SQLite's types, export,
+// import, shortcuts, memory and presentation. They are a file of their own because the start page loads `en.ts` whole, and its
 // first load has a budget (PF-03.1); the start page must never import this file.
 export const editorMessages = {
+  // SQLite takes any type name and gives it an affinity (DB-10.3)
+  sqliteTypes: {
+    affinityOf: (typeText: string, affinity: string) => `${typeText}: ${affinity} affinity`,
+    anyTypeName: (affinity: string) =>
+      `SQLite takes any type name; this one has ${affinity} affinity`,
+  },
   presentation: {
     present: "Present",
     presentHint: "Show the canvas alone, with drawing tools. Escape stops.",
@@ -243,7 +249,7 @@ export const editorMessages = {
     format: "Format",
     formats: { dbtablesketch: "Diagram file", sql: "SQL" },
     dialect: "SQL dialect",
-    dialects: { mysql: "MySQL", mariadb: "MariaDB", postgresql: "PostgreSQL" },
+    dialects: { mysql: "MySQL", mariadb: "MariaDB", postgresql: "PostgreSQL", sqlite: "SQLite" },
     counts: (stats: {
       tables: number;
       columns: number;

@@ -17,8 +17,8 @@
     /** Whether the row offers auto increment and unsigned for this column. */
     showsAutoIncrement: boolean;
     showsUnsigned: boolean;
-    /** MySQL says auto increment; PostgreSQL makes it an identity column. */
-    isMySql: boolean;
+    /** Whether it is called auto increment; PostgreSQL makes it an identity column. */
+    saysAutoIncrement: boolean;
     isDisabled?: boolean;
     onDefaultValueChange: (defaultValue: string) => void;
     onAutoIncrementChange: (isAutoIncrement: boolean) => void;
@@ -34,7 +34,7 @@
     isUnsigned,
     showsAutoIncrement,
     showsUnsigned,
-    isMySql,
+    saysAutoIncrement,
     isDisabled = false,
     onDefaultValueChange,
     onAutoIncrementChange,
@@ -79,7 +79,7 @@
         disabled={isDisabled}
         onchange={(event) => onAutoIncrementChange(event.currentTarget.checked)}
       />
-      {isMySql ? labels.autoIncrement : labels.identity}
+      {saysAutoIncrement ? labels.autoIncrement : labels.identity}
     </label>
   {/if}
   {#if showsUnsigned}
