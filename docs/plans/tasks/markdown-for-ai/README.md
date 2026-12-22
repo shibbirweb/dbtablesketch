@@ -81,7 +81,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 ## Handoff
 
-- Done: parts 1 to 3. `markdownForAi` is in `coreTextFormats`, so the editor downloads the core's Markdown as `<diagram>-for-ai.md` (the dialog's file name, as for every format: the sample gives `online-shop-for-ai.md`, not the core answer's `Online shop-for-ai.md`). The website's `exportFormats` lists it and CHANGELOG has its line. Pull request #882 is ready.
+- Done: parts 1 to 3. `markdownForAi` is in `coreTextFormats`, so the editor downloads the core's Markdown as `<diagram>-for-ai.md` (the dialog's file name, as for every format: the sample gives `online-shop-for-ai.md`, not the core answer's `Online shop-for-ai.md`). The website's `exportFormats` lists it and CHANGELOG has its line. The landing page test's guard on the word AI (`website/tests/e2e/landing-page.spec.ts`) takes the format's exact name out of the features section first. Pull request #882 is ready.
 - Tests: `editor-export-source.test.ts` (EX-10.1) and `apps/web/tests/e2e/export-markdown.spec.ts` (EX-10.1, EX-10.5); EX-10.1 to EX-10.5 in the core are in `markdown-ai.test.ts`.
 - `core.wasm` is 342,778 of 360,000 bytes gzip, so 17,222 are left for the DBML parser.
 - Left: the adviser checks the part, merges, ticks EX-10.1 to EX-10.5 and folds the plan.
