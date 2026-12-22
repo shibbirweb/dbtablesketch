@@ -29,7 +29,7 @@ const exportFixturesFolder = new URL(
 
 const sqlImportFixturesFolder = new URL("../import/sql/fixtures/", import.meta.url);
 
-/** The 13 SQL import fixtures, by path, with the dialect each one opens in. */
+/** The 14 SQL import fixtures, by path, with the dialect each one opens in. */
 const sqlImportFixtures = JSON.parse(
   readFileSync(
     new URL(

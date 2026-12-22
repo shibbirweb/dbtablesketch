@@ -1,4 +1,4 @@
-// The SQL dialect detected from the SQL itself (DB-08.1) and the MySQL default when the SQL shows
+// The SQL dialect detected from the SQL itself (DB-08.1, DB-02.3 for MariaDB) and the MySQL default when the SQL shows
 // no signs (DB-05.2), through `detectSqlDialect` and through the core's messages.
 import type { Dialect } from "@dbtablesketch/core-protocol";
 import { inProcessTransport } from "@dbtablesketch/core-protocol/conformance";
@@ -73,6 +73,47 @@ describe("dialect detection", () => {
       client.close();
     });
   }
+});
+
+describe("MariaDB detection", () => {
+  test("DB-02.3 a mariadb-dump header, a /*M! comment and a -MariaDB server version are each detected as MariaDB", () => {
+    for (const sql of [
+      "-- MariaDB dump 10.20-12.3.4-MariaDB, for debian-linux-gnu (aarch64)",
+      "CREATE TABLE `a` (id int) /*M!100616 COMMENT='x' */;",
+      "-- Server version\t12.3.4-MariaDB-ubu2404\nCREATE TABLE `a` (id int);",
+      // As many PostgreSQL signs (`uuid`) as MySQL ones (the backticks).
+      "-- Server version\t12.3.4-MariaDB\nCREATE TABLE `a` (id uuid);",
+    ]) {
+      expect(detectSqlDialect(sql), sql).toBe("mariadb");
+    }
+  });
+
+  test("DB-02.3 MySQL style SQL without a MariaDB sign is still MySQL", () => {
+    for (const sql of [
+      "CREATE TABLE `a` (id int);",
+      "ENGINE=InnoDB",
+      "AUTO_INCREMENT",
+      "-- mysqldump 10.13  Distrib 8.4.3",
+      "/*!40101 SET NAMES utf8 */;",
+      "id int UNSIGNED",
+      "DEFAULT CHARSET=utf8mb4",
+      "id TINYINT",
+      "LOCK TABLES a WRITE;",
+      // Near misses of the MariaDB signs.
+      "CREATE TABLE `mariadb` (id int);",
+      "CREATE TABLE `a` (id int); -- 12-mariadbs",
+      "CREATE TABLE `a` (id int) /*m!100616 x */;",
+      "CREATE TABLE `a` (id int) /*M! x */;",
+    ]) {
+      expect(detectSqlDialect(sql), sql).toBe("mysql");
+    }
+  });
+
+  test("DB-02.3 a PostgreSQL dump that names MariaDB in a comment is still PostgreSQL", () => {
+    const sql =
+      "-- PostgreSQL database dump\n-- Moved from a MariaDB dump of 11.8.2-MariaDB\nCREATE TABLE a (id uuid, details jsonb);\nALTER TABLE a OWNER TO shop;";
+    expect(detectSqlDialect(sql)).toBe("postgresql");
+  });
 });
 
 describe("the MySQL default", () => {

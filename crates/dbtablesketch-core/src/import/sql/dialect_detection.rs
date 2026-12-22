@@ -4,7 +4,7 @@
 //! core needs no regular expression crate (it would grow `import.wasm`). `\b` and `/i` there are
 //! ASCII only, as here.
 
-use super::SqlFlavor;
+use crate::model::Dialect;
 
 /// How many characters (UTF-16 code units, as JavaScript counts) detection looks at.
 pub const DETECTION_CHARACTERS: usize = 200_000;
@@ -22,15 +22,19 @@ pub fn detection_sample(text: &str) -> &str {
 }
 
 /// The dialect the SQL looks like, or `None` when it shows as many signs of each (none at all,
-/// for example).
-pub fn detect_sql_dialect(text: &str) -> Option<SqlFlavor> {
+/// for example). A MariaDB sign makes it MariaDB unless PostgreSQL has more signs than MySQL; a tie
+/// is MariaDB's too, since `uuid` is also a PostgreSQL sign (DB-02.3).
+pub fn detect_sql_dialect(text: &str) -> Option<Dialect> {
     let sample = AsciiLowercaseText::new(detection_sample(text));
     let mysql = MYSQL_SIGNS.iter().filter(|sign| sign(&sample)).count();
     let postgresql = POSTGRESQL_SIGNS.iter().filter(|sign| sign(&sample)).count();
+    if mysql >= postgresql && MARIADB_SIGNS.iter().any(|sign| sign(&sample)) {
+        return Some(Dialect::Mariadb);
+    }
     match mysql.cmp(&postgresql) {
         std::cmp::Ordering::Equal => None,
-        std::cmp::Ordering::Greater => Some(SqlFlavor::MySql),
-        std::cmp::Ordering::Less => Some(SqlFlavor::PostgreSql),
+        std::cmp::Ordering::Greater => Some(Dialect::Mysql),
+        std::cmp::Ordering::Less => Some(Dialect::Postgresql),
     }
 }
 
@@ -93,6 +97,30 @@ const MYSQL_SIGNS: [Sign; 9] = [
     |sample| sample.has_word("lock tables"),
 ];
 
+/// Signs that MySQL style SQL comes from MariaDB: its dump header, comments and server version.
+const MARIADB_SIGNS: [Sign; 3] = [
+    |sample| sample.lowercase.contains("mariadb dump"),
+    // Only a capital M opens MariaDB's comment, so this one reads the text as written.
+    |sample| {
+        sample.original.match_indices("/*M!").any(|(start, _)| {
+            sample
+                .bytes()
+                .get(start + 4)
+                .is_some_and(u8::is_ascii_digit)
+        })
+    },
+    |sample| {
+        sample
+            .lowercase
+            .match_indices("-mariadb")
+            .any(|(start, sign)| {
+                start > 0
+                    && sample.bytes()[start - 1].is_ascii_digit()
+                    && !sample.is_word_byte_at(start + sign.len())
+            })
+    },
+];
+
 /// Signs of PostgreSQL dumps.
 const POSTGRESQL_SIGNS: [Sign; 12] = [
     |sample| {
@@ -141,7 +169,8 @@ const POSTGRESQL_SIGNS: [Sign; 12] = [
 
 /// The sample with ASCII letters lowered, so searches ignore case the way `/i` does (lowering
 /// ASCII keeps every byte offset).
-struct AsciiLowercaseText {
+struct AsciiLowercaseText<'text> {
+    original: &'text str,
     lowercase: String,
 }
 
@@ -165,9 +194,10 @@ fn is_javascript_whitespace(character: char) -> bool {
     )
 }
 
-impl AsciiLowercaseText {
-    fn new(text: &str) -> Self {
+impl<'text> AsciiLowercaseText<'text> {
+    fn new(text: &'text str) -> Self {
         Self {
+            original: text,
             lowercase: text.to_ascii_lowercase(),
         }
     }
@@ -243,40 +273,40 @@ mod tests {
 
     /// One statement per sign, and the same statement without it, which shows no sign at all
     /// (`dialect-detection.test.ts`).
-    const SIGNS: [(&str, SqlFlavor, &str, &str); 6] = [
+    const SIGNS: [(&str, Dialect, &str, &str); 6] = [
         (
             "SERIAL",
-            SqlFlavor::PostgreSql,
+            Dialect::Postgresql,
             "CREATE TABLE orders (id SERIAL PRIMARY KEY);",
             "CREATE TABLE orders (id int PRIMARY KEY);",
         ),
         (
             "JSONB",
-            SqlFlavor::PostgreSql,
+            Dialect::Postgresql,
             "CREATE TABLE orders (id int, details JSONB);",
             "CREATE TABLE orders (id int, details text);",
         ),
         (
             "a :: cast",
-            SqlFlavor::PostgreSql,
+            Dialect::Postgresql,
             "CREATE TABLE orders (id int, status varchar(20) DEFAULT 'new'::text);",
             "CREATE TABLE orders (id int, status varchar(20) DEFAULT 'new');",
         ),
         (
             "a backtick name",
-            SqlFlavor::MySql,
+            Dialect::Mysql,
             "CREATE TABLE `orders` (id int);",
             "CREATE TABLE orders (id int);",
         ),
         (
             "AUTO_INCREMENT",
-            SqlFlavor::MySql,
+            Dialect::Mysql,
             "CREATE TABLE orders (id int AUTO_INCREMENT PRIMARY KEY);",
             "CREATE TABLE orders (id int PRIMARY KEY);",
         ),
         (
             "ENGINE=",
-            SqlFlavor::MySql,
+            Dialect::Mysql,
             "CREATE TABLE orders (id int) ENGINE=InnoDB;",
             "CREATE TABLE orders (id int);",
         ),
@@ -285,11 +315,11 @@ mod tests {
     #[test]
     fn db_08_1_each_sign_alone_is_detected_as_its_dialect() {
         // AC: DB-08.1
-        for (sign, flavor, with_sign, without) in SIGNS {
+        for (sign, dialect, with_sign, without) in SIGNS {
             assert_eq!(detect_sql_dialect(without), None, "{sign}: {without}");
             assert_eq!(
                 detect_sql_dialect(with_sign),
-                Some(flavor),
+                Some(dialect),
                 "{sign}: {with_sign}"
             );
         }
@@ -307,32 +337,76 @@ mod tests {
         // AC: DB-05.2
         assert_eq!(
             detect_sql_dialect("CREATE TABLE orders (id SERIAL PRIMARY KEY, details JSONB);"),
-            Some(SqlFlavor::PostgreSql)
+            Some(Dialect::Postgresql)
         );
         assert_eq!(
             detect_sql_dialect(
                 "CREATE TABLE `orders` (id int AUTO_INCREMENT PRIMARY KEY) ENGINE=InnoDB;"
             ),
-            Some(SqlFlavor::MySql)
+            Some(Dialect::Mysql)
         );
+    }
+
+    // AC: DB-02.3
+    #[test]
+    fn db_02_3_each_mariadb_sign_is_detected_as_mariadb() {
+        for text in [
+            "-- MariaDB dump 10.20-12.3.4-MariaDB, for debian-linux-gnu (aarch64)",
+            "CREATE TABLE `a` (id int) /*M!100616 COMMENT='x' */;",
+            "-- Server version\t12.3.4-MariaDB-ubu2404\nCREATE TABLE `a` (id int);",
+            // As many PostgreSQL signs (`uuid`) as MySQL ones (the backticks).
+            "-- Server version\t12.3.4-MariaDB\nCREATE TABLE `a` (id uuid);",
+        ] {
+            assert_eq!(detect_sql_dialect(text), Some(Dialect::Mariadb), "{text}");
+        }
+    }
+
+    // AC: DB-02.3
+    #[test]
+    fn db_02_3_mysql_style_sql_without_a_mariadb_sign_is_still_mysql() {
+        for text in [
+            "CREATE TABLE `a` (id int);",
+            "ENGINE=InnoDB",
+            "AUTO_INCREMENT",
+            "-- mysqldump 10.13  Distrib 8.4.3",
+            "/*!40101 SET NAMES utf8 */;",
+            "id int UNSIGNED",
+            "DEFAULT CHARSET=utf8mb4",
+            "id TINYINT",
+            "LOCK TABLES a WRITE;",
+            // Near misses of the MariaDB signs.
+            "CREATE TABLE `mariadb` (id int);",
+            "CREATE TABLE `a` (id int); -- 12-mariadbs",
+            "CREATE TABLE `a` (id int) /*m!100616 x */;",
+            "CREATE TABLE `a` (id int) /*M! x */;",
+        ] {
+            assert_eq!(detect_sql_dialect(text), Some(Dialect::Mysql), "{text}");
+        }
+    }
+
+    // AC: DB-02.3
+    #[test]
+    fn db_02_3_a_postgresql_dump_that_names_mariadb_in_a_comment_is_still_postgresql() {
+        let text = "-- PostgreSQL database dump\n-- Moved from a MariaDB dump of 11.8.2-MariaDB\nCREATE TABLE a (id uuid, details jsonb);\nALTER TABLE a OWNER TO shop;";
+        assert_eq!(detect_sql_dialect(text), Some(Dialect::Postgresql));
     }
 
     #[test]
     fn signs_need_word_boundaries_and_ignore_case() {
         assert_eq!(detect_sql_dialect("a mytinyint b"), None);
-        assert_eq!(detect_sql_dialect("a TinyInt b"), Some(SqlFlavor::MySql));
-        assert_eq!(detect_sql_dialect("engine  =x"), Some(SqlFlavor::MySql));
+        assert_eq!(detect_sql_dialect("a TinyInt b"), Some(Dialect::Mysql));
+        assert_eq!(detect_sql_dialect("engine  =x"), Some(Dialect::Mysql));
         assert_eq!(detect_sql_dialect("engine_x = 1"), None);
         assert_eq!(detect_sql_dialect("nextval ('a')"), None);
         assert_eq!(
             detect_sql_dialect("nextval('a')"),
-            Some(SqlFlavor::PostgreSql)
+            Some(Dialect::Postgresql)
         );
-        assert_eq!(detect_sql_dialect("/*!40101 x */"), Some(SqlFlavor::MySql));
+        assert_eq!(detect_sql_dialect("/*!40101 x */"), Some(Dialect::Mysql));
         assert_eq!(detect_sql_dialect("/*! x */"), None);
         assert_eq!(
             detect_sql_dialect("timestamp without time zone"),
-            Some(SqlFlavor::PostgreSql)
+            Some(Dialect::Postgresql)
         );
     }
 
@@ -341,7 +415,7 @@ mod tests {
         let far = format!("{}JSONB", " ".repeat(DETECTION_CHARACTERS));
         assert_eq!(detect_sql_dialect(&far), None);
         let near = format!("{}JSONB", " ".repeat(DETECTION_CHARACTERS - 5));
-        assert_eq!(detect_sql_dialect(&near), Some(SqlFlavor::PostgreSql));
+        assert_eq!(detect_sql_dialect(&near), Some(Dialect::Postgresql));
         // A character outside the Basic Multilingual Plane counts as two, as in JavaScript.
         let wide = format!("{}JSONB", "\u{1f4e6}".repeat(DETECTION_CHARACTERS / 2 - 2));
         assert_eq!(detect_sql_dialect(&wide), None);

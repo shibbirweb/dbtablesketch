@@ -405,7 +405,11 @@ fn delimiter_line(rest: &str) -> Option<String> {
     (!delimiter.is_empty()).then_some(delimiter)
 }
 
-/// The length of `/*!`, `/*M!` and the version digits after them (`/^\/\*M?!\d*/`).
+/// The version of a comment no server runs, being above every version (`mariadb-dump` line 1).
+const NEVER_RUN_VERSION: &[u8] = b"999999";
+
+/// The length of `/*!`, `/*M!` and the version digits after them (`/^\/\*M?!\d*/`), or `None`
+/// for a comment no server runs.
 fn versioned_comment_opener_length(rest: &[u8]) -> Option<usize> {
     let after_opener = rest.strip_prefix(b"/*")?;
     let after_marker = after_opener
@@ -415,6 +419,9 @@ fn versioned_comment_opener_length(rest: &[u8]) -> Option<usize> {
         .iter()
         .take_while(|byte| byte.is_ascii_digit())
         .count();
+    if &after_marker[..digits] == NEVER_RUN_VERSION {
+        return None;
+    }
     Some(rest.len() - after_marker.len() + digits)
 }
 

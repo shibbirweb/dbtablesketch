@@ -49,13 +49,23 @@ const dialectSigns: Record<SqlFlavor, RegExp[]> = {
   ],
 };
 
-/** The dialect the SQL looks like, or null when it shows no signs of either. */
-export function detectSqlDialect(text: string): "mysql" | "postgresql" | null {
+/** Signs that MySQL style SQL comes from MariaDB: its dump header, comments and server version. */
+const mariadbSigns: RegExp[] = [/MariaDB dump/i, /\/\*M!\d+/, /\d-MariaDB\b/i];
+
+/**
+ * The dialect the SQL looks like, or null when it shows as many signs of each. A MariaDB sign
+ * makes it MariaDB unless PostgreSQL has more signs than MySQL; a tie is MariaDB's too, since
+ * `uuid` is also a PostgreSQL sign (DB-02.3).
+ */
+export function detectSqlDialect(text: string): "mysql" | "mariadb" | "postgresql" | null {
   const sample = text.length > 200_000 ? text.slice(0, 200_000) : text;
   const score = (flavor: SqlFlavor) =>
     dialectSigns[flavor].filter((sign) => sign.test(sample)).length;
   const mysql = score("mysql");
   const postgresql = score("postgresql");
+  if (mysql >= postgresql && mariadbSigns.some((sign) => sign.test(sample))) {
+    return "mariadb";
+  }
   if (mysql === postgresql) {
     return null;
   }

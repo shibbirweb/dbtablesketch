@@ -69,7 +69,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-22.
 - [x] Part 1 MariaDB's types and conversions (2026-12-22)
-- [ ] Part 2 Detection and import
+- [x] Part 2 Detection and import (2026-12-22)
 - [ ] Part 3 The SQL writer, run on MariaDB
 - [ ] Part 4 MariaDB in the app
 
@@ -89,11 +89,13 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 1's code. `catalog.get` for `mariadb` gives MariaDB's own list in both cores (`mariadb-types.ts`, `mariadb_types.rs`, the fixture `catalog/mariadb.json`), and `dialect.change` converts it to and from MySQL and PostgreSQL. Tests for DB-11.1, DB-11.4 and DB-02.4 in `type-catalog.test.ts`, `change-dialect.test.ts`, `change_dialect.rs`, `editing/tests.rs`, `tools/tests.rs` and `tests/catalog_fixtures.rs`.
-- CI for part 1: every one of the 55 checks passed on its code commit `22133f15` (`rust (macos-latest)` on the third attempt). The commits after it change only this folder; GitHub gave their macOS job no runner. Re-run only the newest commit's CI: a re-run on an older one cancels the newer (`ci.yml`, one run per branch).
-- Left: part 1's macOS check in CI, then parts 2 to 4, in order.
-- For part 2: names the catalog leaves out, so an import keeps them as unknown types unless the importer maps them: `serial` (sets more than a type), `long` (would come before `longtext` in the picker), `row` (stored routines only), `number`, `varchar2`, `clob` and `raw` (Oracle mode only), `geomcollection` (not a MariaDB name). `uuid_v4` and `uuid_v7` (MariaDB 11.7) are default functions beside `uuid`. `vector` needs its length.
-- For part 3: a switch from PostgreSQL gives the defaults `uuid()` and `CURRENT_TIMESTAMP`; import and export still use MySQL's reader and writer.
-- Decisions: D1 to D10 (D8 to D10 are part 1's).
-- Files: this folder. In a fresh worktree the app's tests and `bun run check` need `bunx --bun svelte-kit sync` and `bun run build:wasm` in `apps/web` first (`WASM_BINDGEN` names the pinned CLI, a copy is in `~/prefetch/dbtablesketch/wasm-bindgen/`); without the modules the tests that start the core time out.
+- Done: parts 1 and 2. Part 2: `detectSqlDialect` (`sql-importer.ts`) and `detect_sql_dialect` (`dialect_detection.rs`) answer a dialect, `mariadb` for MySQL style SQL with a MariaDB sign; both splitters read a `999999` version comment (the sandbox line) as a plain comment. The real dump is `ts-core/import/sql/fixtures/mariadb-dump/library.sql`, the 14th SQL fixture, with its statement lines, import payload and export file in `packages/core-protocol/fixtures/`. Tests: DB-02.3 in `dialect-detection.test.ts` and `dialect_detection.rs`, DB-11.3 in `mariadb-dump.test.ts` and `sql_import_payloads.rs`.
+- Local checks for part 2: the TypeScript core's Vitest, `bun run check`, `cargo clippy --all-targets` and `cargo test` pass. CI: read the head commit's check runs on #864.
+- Left: parts 3 and 4, in order.
+- For part 3: `packages/core-protocol/fixtures/export/sql-import/mariadb-dump-library.sql.json` is written with MySQL's writer (`DEFAULT (uuid())`, header `SQL for mariadb`); rewrite it with `WRITE_EXPORT_FIXTURES=1` once MariaDB has its own. A switch from PostgreSQL gives the defaults `uuid()` and `CURRENT_TIMESTAMP`; an imported dump gives `uuid()`, `current_timestamp()` and `current_timestamp(3)`. Import stays on MySQL's reader (`flavorOfDialect`, `flavor_of_dialect`).
+- For part 4: the CHANGELOG has no line about MariaDB yet, detection included. Importing a MariaDB dump into a MySQL diagram now also warns "The input is MariaDB and the diagram is MySQL; column types are kept as written", the warning every pair of different dialects gets.
+- Names the catalog leaves out, so an import keeps them as unknown types: `serial`, `long`, `row`, `number`, `varchar2`, `clob`, `raw` and `geomcollection`. `uuid_v4` and `uuid_v7` are default functions beside `uuid`. `vector` needs its length.
+- CI: re-run only the newest commit's CI: a re-run on an older one cancels the newer (`ci.yml`, one run per branch).
+- Decisions: D1 to D11 (none new in part 2).
+- Files: this folder. In a fresh worktree the app's tests and `bun run check` need `bunx --bun svelte-kit sync` and `bun run build:wasm` in `apps/web` first (`WASM_BINDGEN` names the pinned CLI, a copy is in `~/prefetch/dbtablesketch/wasm-bindgen/`); without the modules the tests that start the core time out. This worktree's modules are from before part 2.
 - Open questions: none.

@@ -145,7 +145,7 @@ fn check_exports(formats: &[&str]) -> usize {
         .sum()
 }
 
-/// The 13 SQL import fixtures' paths, such as `real-dumps/pagila/postgresql.sql`.
+/// The 14 SQL import fixtures' paths, such as `real-dumps/pagila/postgresql.sql`.
 #[cfg(feature = "import")]
 fn sql_import_fixture_paths() -> Vec<String> {
     let path =
@@ -181,7 +181,7 @@ fn sql_export_gives_the_typescript_bytes_on_every_file_format_fixture() {
 #[test]
 fn sql_export_gives_the_typescript_bytes_on_every_import_fixture_diagram() {
     let fixture_paths = sql_import_fixture_paths();
-    assert_eq!(fixture_paths.len(), 13, "the 13 SQL fixtures");
+    assert_eq!(fixture_paths.len(), 14, "the 14 SQL fixtures");
     let mut checked = 0;
     for fixture_path in fixture_paths {
         let mut core = core_with_file(&format!(
@@ -190,5 +190,5 @@ fn sql_export_gives_the_typescript_bytes_on_every_import_fixture_diagram() {
         let case_name = format!("sql-import/{}", fixture_path.replace('/', "-"));
         checked += check_case(&mut core, &case_name, &["sql"]);
     }
-    assert_eq!(checked, 26, "two SQL exports per import fixture");
+    assert_eq!(checked, 28, "two SQL exports per import fixture");
 }

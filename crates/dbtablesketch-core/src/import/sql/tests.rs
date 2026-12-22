@@ -131,6 +131,18 @@ fn mysql_versioned_comments_are_code_and_open_their_statement() {
 }
 
 #[test]
+fn the_sandbox_line_of_mariadb_dump_is_a_comment() {
+    let text = "/*M!999999\\- enable the sandbox mode */ \n/*M!100616 SET NAMES utf8mb4 */;\nCREATE TABLE a (id int);";
+    let statements = split_statements(text, SqlFlavor::MySql);
+    assert_eq!(lines(&statements), vec![2, 3]);
+    let parsed = parse_statement(statements[0].clone(), SqlFlavor::MySql);
+    assert!(
+        matches!(parsed.result.as_deref(), Ok([Statement::Set(_)])),
+        "{parsed:?}"
+    );
+}
+
+#[test]
 fn strings_names_and_dollar_quotes_hide_their_semicolons() {
     let mysql = "INSERT INTO a VALUES ('x;\\'y', \"q;\", `n;`);\nSELECT 1;";
     assert_eq!(

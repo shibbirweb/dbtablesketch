@@ -33,14 +33,6 @@ impl SqlFlavor {
             Self::PostgreSql => &PostgreSqlDialect {},
         }
     }
-
-    /// The dialect a detected flavor is read as.
-    pub(super) fn detected_dialect(self) -> Dialect {
-        match self {
-            Self::MySql => Dialect::Mysql,
-            Self::PostgreSql => Dialect::Postgresql,
-        }
-    }
 }
 
 /// The flavor a dialect is read with, `None` for a dialect the SQL importer does not read yet.
@@ -61,7 +53,7 @@ fn import_dialect(
     diagram_dialect: Option<Dialect>,
 ) -> Result<(Dialect, SqlFlavor), CoreFailure> {
     let dialect = chosen
-        .or_else(|| detect_sql_dialect(text).map(SqlFlavor::detected_dialect))
+        .or_else(|| detect_sql_dialect(text))
         .or(diagram_dialect)
         .unwrap_or(Dialect::Mysql);
     if let Some(flavor) = flavor_of_dialect(dialect) {
