@@ -16,15 +16,22 @@
 
   type Props = {
     flow: ImportFlow;
+    /** The SQL dialects the input can be read as; the one it was read as is always listed. */
+    dialects?: readonly Dialect[];
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
   };
 
-  let { flow, isOpen, onOpenChange }: Props = $props();
+  let { flow, dialects = ["mysql", "postgresql"], isOpen, onOpenChange }: Props = $props();
   const labels = messages.importDialog;
 
   const formats: InputFormat[] = ["dbtablesketch", "sql"];
-  const dialects: Dialect[] = ["mysql", "postgresql"];
+  /** The dialects offered, with the one the input was read as when the caller leaves it out. */
+  const listedDialects = $derived(
+    flow.dialect === null || dialects.includes(flow.dialect)
+      ? dialects
+      : [...dialects, flow.dialect],
+  );
 
   const sourceChoices: { value: ImportSourceKind; label: string; detail: string }[] = [
     { value: "paste", label: labels.paste, detail: labels.pasteDetail },
@@ -74,8 +81,9 @@
   }
 
   function chooseDialect(value: string) {
-    if (value === "mysql" || value === "postgresql") {
-      void flow.chooseDialect(value);
+    const chosenDialect = listedDialects.find((listedDialect) => listedDialect === value);
+    if (chosenDialect !== undefined) {
+      void flow.chooseDialect(chosenDialect);
     }
   }
 
@@ -223,7 +231,7 @@
                   disabled={flow.isReading}
                   onchange={(event) => chooseDialect(event.currentTarget.value)}
                 >
-                  {#each dialects as dialect (dialect)}
+                  {#each listedDialects as dialect (dialect)}
                     <option value={dialect}>
                       {labels.dialects[dialect as keyof typeof labels.dialects]}
                     </option>

@@ -17,9 +17,9 @@ Phase 0.
 Phase 0.
 
 - [x] DR-02.1 Every job in `ci.yml` reports on every pull request, as a fast no-op when its area did not change. (#314)
-- [x] DR-02.2 The `passed` gate job fails when any other job fails. (#314)
+- [x] DR-02.2 The `passed` gate job fails when any other job fails; on a pull request it passes without the macOS Rust job only when GitHub had no macOS runner for it. (#314)
 - [x] DR-02.3 `scripts/ci/workflow-gates.test.ts` fails for a workflow with a path-filtered trigger, a missing gate, or a job its gate does not wait for. (#314)
-- [x] DR-02.4 Rust jobs run on Linux, macOS and Windows; clippy warnings fail the build. (#314)
+- [x] DR-02.4 Rust jobs run on Linux, macOS and Windows (macOS on `develop` after the merge when a pull request got no runner); clippy warnings fail the build. (#314)
 - [x] DR-02.5 The `pr` job fails when a pull request title or any of its commit messages does not follow the commit format, or when a commit message, the title or the description carries a co-author trailer or AI attribution. (#314)
 - [x] DR-02.6 The license check fails when an installed JavaScript package has a license outside the AGPL-compatible allow list and is not listed as an exception with a reason. (#314)
 

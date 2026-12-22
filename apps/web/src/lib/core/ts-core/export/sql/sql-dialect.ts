@@ -37,6 +37,10 @@ export type SqlDialect = {
   createIndex: (index: Index, tableName: string, parts: string) => string;
   /** Writes a column part's prefix length, `name(42)` (MySQL). */
   writesIndexPrefixLength: boolean;
+  /** Takes a column's check only alone, unnamed and after the comment (MariaDB); others go in the table. */
+  takesOneUnnamedColumnCheck: boolean;
+  /** Takes an index on an expression (not MariaDB). */
+  hasExpressionIndexes: boolean;
   /** An expression index part as written in the dialect. */
   expressionPart: (expression: string) => string;
   /** Options after the closing parenthesis of `CREATE TABLE`. */

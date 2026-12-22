@@ -1,0 +1,22 @@
+[
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {},
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for mariadb, exported from DBTableSketch\n\nCREATE TABLE `branches` (\n  `id` uuid NOT NULL DEFAULT uuid(),\n  `name` varchar(120) NOT NULL UNIQUE,\n  `opening_hours` longtext DEFAULT NULL CHECK (json_valid(`opening_hours`)),\n  `location` point DEFAULT NULL,\n  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),\n  `updated_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) COMMENT='Library branches';\n\nCREATE TABLE `members` (\n  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,\n  `public_id` uuid NOT NULL DEFAULT uuid(),\n  `branch_id` uuid NOT NULL,\n  `email` varchar(255) NOT NULL UNIQUE COMMENT 'Used to sign in',\n  `status` enum('active', 'suspended') NOT NULL DEFAULT 'active',\n  `is_adult` tinyint(1) NOT NULL DEFAULT 1,\n  `balance` decimal(8, 2) NOT NULL DEFAULT 0,\n  `notes` text DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `members_branch_id_index` (`branch_id`)\n);\n\nCREATE TABLE `sign_ins` (\n  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,\n  `member_id` bigint(20) UNSIGNED NOT NULL,\n  `ip_address` inet6 NOT NULL,\n  `proxy_address` inet4 DEFAULT NULL,\n  `signed_in_at` datetime(3) NOT NULL DEFAULT current_timestamp(3),\n  PRIMARY KEY (`id`),\n  KEY `sign_ins_member_id_index` (`member_id`, `signed_in_at` DESC)\n);\n\nALTER TABLE `members` ADD CONSTRAINT `members_branch_id_foreign` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE CASCADE;\nALTER TABLE `sign_ins` ADD CONSTRAINT `sign_ins_member_id_foreign` FOREIGN KEY (`member_id`) REFERENCES `members` (`id`) ON DELETE CASCADE;\n"
+  },
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {
+      "include_records": true,
+      "include_drop_statements": true,
+      "include_comments": true
+    },
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for mariadb, exported from DBTableSketch\n\nSET FOREIGN_KEY_CHECKS = 0;\nDROP TABLE IF EXISTS `sign_ins`, `members`, `branches`;\nSET FOREIGN_KEY_CHECKS = 1;\n\nCREATE TABLE `branches` (\n  `id` uuid NOT NULL DEFAULT uuid(),\n  `name` varchar(120) NOT NULL UNIQUE,\n  `opening_hours` longtext DEFAULT NULL CHECK (json_valid(`opening_hours`)),\n  `location` point DEFAULT NULL,\n  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),\n  `updated_at` datetime DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) COMMENT='Library branches';\n\nCREATE TABLE `members` (\n  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,\n  `public_id` uuid NOT NULL DEFAULT uuid(),\n  `branch_id` uuid NOT NULL,\n  `email` varchar(255) NOT NULL UNIQUE COMMENT 'Used to sign in',\n  `status` enum('active', 'suspended') NOT NULL DEFAULT 'active',\n  `is_adult` tinyint(1) NOT NULL DEFAULT 1,\n  `balance` decimal(8, 2) NOT NULL DEFAULT 0,\n  `notes` text DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `members_branch_id_index` (`branch_id`)\n);\n\nCREATE TABLE `sign_ins` (\n  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,\n  `member_id` bigint(20) UNSIGNED NOT NULL,\n  `ip_address` inet6 NOT NULL,\n  `proxy_address` inet4 DEFAULT NULL,\n  `signed_in_at` datetime(3) NOT NULL DEFAULT current_timestamp(3),\n  PRIMARY KEY (`id`),\n  KEY `sign_ins_member_id_index` (`member_id`, `signed_in_at` DESC)\n);\n\nALTER TABLE `members` ADD CONSTRAINT `members_branch_id_foreign` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE CASCADE;\nALTER TABLE `sign_ins` ADD CONSTRAINT `sign_ins_member_id_foreign` FOREIGN KEY (`member_id`) REFERENCES `members` (`id`) ON DELETE CASCADE;\n"
+  }
+]

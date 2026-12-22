@@ -1,5 +1,5 @@
 // The type catalog per dialect (DB-06.1), read with `catalog.get` through messages, and its
-// coverage of every type PostgreSQL and MySQL document as built in (DB-06.2).
+// coverage of every type PostgreSQL, MySQL (DB-06.2) and MariaDB (DB-11.1) document as built in.
 import type { CatalogType, Dialect, TypeAttribute, TypeFamily } from "@dbtablesketch/core-protocol";
 import { inProcessTransport } from "@dbtablesketch/core-protocol/conformance";
 import { describe, expect, test } from "vitest";
@@ -163,6 +163,94 @@ const mysqlDocumentedTypes = [
   "long varbinary",
 ];
 
+// MariaDB's numeric, string and date and time data type pages
+// (https://mariadb.com/docs/server/reference/data-types), its geometry types
+// (https://mariadb.com/docs/server/reference/sql-structure/geometry/geometry-types) and `vector`
+// (https://mariadb.com/docs/server/reference/sql-structure/vectors/vector), read 2026-12-22. Left
+// out on purpose: `serial` and `long` (as in MySQL's list above), `row` (a variable type of stored
+// routines, not a column type) and `number`, `varchar2`, `clob` and `raw`, which their pages show
+// in Oracle mode only.
+const mariadbDocumentedTypes = [
+  "tinyint",
+  "smallint",
+  "mediumint",
+  "int",
+  "integer",
+  "bigint",
+  "decimal",
+  "dec",
+  "numeric",
+  "fixed",
+  "float",
+  "double",
+  "real",
+  "bit",
+  "bool",
+  "boolean",
+  "int1",
+  "int2",
+  "int3",
+  "int4",
+  "int8",
+  "middleint",
+  "float4",
+  "float8",
+  "date",
+  "datetime",
+  "timestamp",
+  "time",
+  "year",
+  "char",
+  "character",
+  "nchar",
+  "varchar",
+  "binary",
+  "varbinary",
+  "tinyblob",
+  "blob",
+  "mediumblob",
+  "longblob",
+  "tinytext",
+  "text",
+  "mediumtext",
+  "longtext",
+  "enum",
+  "set",
+  "json",
+  "geometry",
+  "point",
+  "linestring",
+  "polygon",
+  "multipoint",
+  "multilinestring",
+  "multipolygon",
+  "geometrycollection",
+  "vector",
+  "double precision",
+  "national char",
+  "national varchar",
+  "nchar varchar",
+  "long varchar",
+  "long varbinary",
+  "char varying",
+  "varcharacter",
+  "national char varying",
+  "national character",
+  "national character varying",
+  "national varcharacter",
+  "nchar varcharacter",
+  "nchar varying",
+  "char byte",
+  "long char varying",
+  "long character varying",
+  "long varcharacter",
+  "sql_tsi_year",
+  "uuid",
+  "inet4",
+  "inet6",
+  "xmltype",
+];
+
 const typeFamilies = Object.keys({
   integer: true,
   decimal: true,
@@ -189,7 +277,7 @@ const typeAttributes = Object.keys({
   values: true,
 } satisfies Record<TypeAttribute, true>);
 
-const dialectsWithCatalogs: Dialect[] = ["mysql", "postgresql"];
+const dialectsWithCatalogs: Dialect[] = ["mysql", "mariadb", "postgresql"];
 
 async function catalogTypes(dialect: Dialect): Promise<CatalogType[]> {
   const client = new CoreClient(inProcessTransport(createTypescriptCore()));
@@ -273,5 +361,24 @@ describe("type catalog", () => {
       (typeName) => findCatalogType("mysql", typeName) === undefined,
     );
     expect(missing).toEqual([]);
+  });
+
+  test("DB-11.1 the MariaDB catalog covers every type MariaDB documents as built in", () => {
+    const missing = mariadbDocumentedTypes.filter(
+      (typeName) => findCatalogType("mariadb", typeName) === undefined,
+    );
+    expect(missing).toEqual([]);
+  });
+
+  test("DB-11.1 the MariaDB picker lists uuid, inet4 and inet6", async () => {
+    const mariadbTypes = await catalogTypes("mariadb");
+    const listedNames = mariadbTypes
+      .filter((catalogType) => catalogType.is_listed !== false)
+      .map((catalogType) => catalogType.name);
+    expect(listedNames).toEqual(expect.arrayContaining(["uuid", "inet4", "inet6"]));
+    // MySQL has none of them, so they are MariaDB's own.
+    for (const typeName of ["uuid", "inet4", "inet6", "xmltype"]) {
+      expect(findCatalogType("mysql", typeName), typeName).toBeUndefined();
+    }
   });
 });

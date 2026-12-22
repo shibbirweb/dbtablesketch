@@ -31,10 +31,13 @@ pub struct DialectConversion {
     pub from: Dialect,
     /// The dialect converted to.
     pub to: Dialect,
-    /// Checked in order, so an entry with `from_params` goes before the entry for the bare name.
-    pub types: &'static [TypeMapping],
+    /// Lists checked in order, so an entry with `from_params` goes before the entry for the bare
+    /// name, and MariaDB's own list before MySQL's it shares.
+    pub types: &'static [&'static [TypeMapping]],
     /// Default expressions by their lower-case text, and how the other dialect writes them.
     pub default_functions: &'static [(&'static str, &'static str)],
+    /// Whether both dialects write integer display widths (`tinyint(1)`), so they are kept.
+    pub keeps_display_widths: bool,
 }
 
 const fn exact(from: &'static str, to: &'static str) -> TypeMapping {
@@ -123,46 +126,83 @@ const MYSQL_TO_POSTGRESQL_TYPES: &[TypeMapping] = &[
     nearest_with_params("bit", "boolean", &[]),
 ];
 
+// MariaDB's own entries, checked before MySQL's list for the same pair.
+const POSTGRESQL_TO_MARIADB_OWN_TYPES: &[TypeMapping] =
+    &[exact("uuid", "uuid"), nearest("inet", "inet6")];
+
+const MARIADB_TO_POSTGRESQL_OWN_TYPES: &[TypeMapping] = &[
+    exact("uuid", "uuid"),
+    exact("inet4", "inet"),
+    exact("inet6", "inet"),
+    nearest("xmltype", "xml"),
+];
+
+const MARIADB_TO_MYSQL_TYPES: &[TypeMapping] = &[
+    nearest_with_params("uuid", "char", &[36.0]),
+    nearest_with_params("inet4", "varchar", &[15.0]),
+    nearest_with_params("inet6", "varchar", &[39.0]),
+    nearest("xmltype", "longtext"),
+];
+
+// MySQL's other name for the type, which MariaDB does not read.
+const MYSQL_TO_MARIADB_TYPES: &[TypeMapping] = &[exact("geomcollection", "geometrycollection")];
+
 const POSTGRESQL_TO_MYSQL_DEFAULTS: &[(&str, &str)] = &[("now()", "CURRENT_TIMESTAMP")];
 const MYSQL_TO_POSTGRESQL_DEFAULTS: &[(&str, &str)] = &[("current_timestamp", "now()")];
+const POSTGRESQL_TO_MARIADB_DEFAULTS: &[(&str, &str)] = &[
+    ("now()", "CURRENT_TIMESTAMP"),
+    ("gen_random_uuid()", "uuid()"),
+];
+// `mariadb-dump` writes `current_timestamp()`, which PostgreSQL refuses.
+const MARIADB_TO_POSTGRESQL_DEFAULTS: &[(&str, &str)] = &[
+    ("current_timestamp", "now()"),
+    ("current_timestamp()", "now()"),
+    ("uuid()", "gen_random_uuid()"),
+];
 
-/// Every supported pair. MariaDB reads MySQL's type list, so it converts the same way.
+/// Every supported pair.
 pub static DIALECT_CONVERSIONS: &[DialectConversion] = &[
     DialectConversion {
         from: Dialect::Postgresql,
         to: Dialect::Mysql,
-        types: POSTGRESQL_TO_MYSQL_TYPES,
+        types: &[POSTGRESQL_TO_MYSQL_TYPES],
         default_functions: POSTGRESQL_TO_MYSQL_DEFAULTS,
+        keeps_display_widths: false,
     },
     DialectConversion {
         from: Dialect::Postgresql,
         to: Dialect::Mariadb,
-        types: POSTGRESQL_TO_MYSQL_TYPES,
-        default_functions: POSTGRESQL_TO_MYSQL_DEFAULTS,
+        types: &[POSTGRESQL_TO_MARIADB_OWN_TYPES, POSTGRESQL_TO_MYSQL_TYPES],
+        default_functions: POSTGRESQL_TO_MARIADB_DEFAULTS,
+        keeps_display_widths: false,
     },
     DialectConversion {
         from: Dialect::Mysql,
         to: Dialect::Postgresql,
-        types: MYSQL_TO_POSTGRESQL_TYPES,
+        types: &[MYSQL_TO_POSTGRESQL_TYPES],
         default_functions: MYSQL_TO_POSTGRESQL_DEFAULTS,
+        keeps_display_widths: false,
     },
     DialectConversion {
         from: Dialect::Mariadb,
         to: Dialect::Postgresql,
-        types: MYSQL_TO_POSTGRESQL_TYPES,
-        default_functions: MYSQL_TO_POSTGRESQL_DEFAULTS,
+        types: &[MARIADB_TO_POSTGRESQL_OWN_TYPES, MYSQL_TO_POSTGRESQL_TYPES],
+        default_functions: MARIADB_TO_POSTGRESQL_DEFAULTS,
+        keeps_display_widths: false,
     },
     DialectConversion {
         from: Dialect::Mysql,
         to: Dialect::Mariadb,
-        types: &[],
+        types: &[MYSQL_TO_MARIADB_TYPES],
         default_functions: &[],
+        keeps_display_widths: true,
     },
     DialectConversion {
         from: Dialect::Mariadb,
         to: Dialect::Mysql,
-        types: &[],
+        types: &[MARIADB_TO_MYSQL_TYPES],
         default_functions: &[],
+        keeps_display_widths: true,
     },
 ];
 

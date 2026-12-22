@@ -49,6 +49,13 @@
       303, 304, 311, 312, 313, 314, 321
     ]
   },
+  "mariadb-dump/library.sql": {
+    "dialect": "mariadb",
+    "lines": [
+      8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 23, 24, 25, 26, 36, 42, 43, 44, 45, 59, 65, 66, 67, 68,
+      78, 79, 81, 82, 83, 84, 85, 86, 87
+    ]
+  },
   "real-dumps/chinook/mysql.sql": {
     "dialect": "mysql",
     "lines": [

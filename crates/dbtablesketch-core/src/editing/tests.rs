@@ -423,6 +423,40 @@ fn values_on_a_column_become_a_named_enum_numbered_past_taken_names() {
     assert_eq!(report[0]["new_type"], json!("users_email_2"));
 }
 
+// AC: DB-02.4
+#[test]
+fn mysql_to_mariadb_and_back_keeps_every_type_and_attribute_and_reports_nothing() {
+    let mut session = EditingSession::new();
+    session.apply(json!([{ "op": "dialect.change", "dialect": "mysql" }]));
+    let column = |id: &str, column_type: Value| {
+        json!({ "op": "column.add", "table_id": "t-users",
+            "column": { "id": id, "name": id, "type": column_type } })
+    };
+    let added = session.apply(json!([
+        column("c-kind", json!({ "name": "enum", "params": [], "array_dims": 0,
+            "values": ["draft", "published"] })),
+        column("c-channels", json!({ "name": "set", "params": [], "array_dims": 0,
+            "values": ["email", "sms"] })),
+        column("c-active", json!({ "name": "tinyint", "params": [1], "array_dims": 0 })),
+        column("c-number", json!({ "name": "bigint", "params": [], "array_dims": 0 })),
+        { "op": "column.update", "id": "c-number",
+            "set": { "unsigned": true, "auto_increment": true } },
+    ]));
+    assert_eq!(added["ok"], json!(true), "{added}");
+    let before = session.document();
+    for dialect in ["mariadb", "mysql"] {
+        let changed = session.apply(json!([{ "op": "dialect.change", "dialect": dialect }]));
+        assert_eq!(
+            changed["result"]["dialect_change"]["columns_without_exact_match"],
+            json!([]),
+            "{changed}"
+        );
+        let document = session.document();
+        assert_eq!(document["dialect"], json!(dialect));
+        assert_eq!(document["schema"], before["schema"]);
+    }
+}
+
 #[test]
 fn groups_are_placed_around_their_members_and_take_members_from_other_groups() {
     let mut session = EditingSession::new();

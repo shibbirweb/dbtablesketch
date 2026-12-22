@@ -1,8 +1,7 @@
 //! MySQL 8 column types (06-data-model.md, Type catalog; `mysql-types.ts` in the TypeScript
 //! core). Integer types take `unsigned` and `auto_increment` (CO-06.1, CO-08.1), decimal and
 //! float types take `unsigned` only (CO-08.1); `enum` and `set` keep their values on the column
-//! (CO-09, CO-10). MariaDB reads the same list. The types beyond the design preview's list are
-//! search only.
+//! (CO-09, CO-10). The types beyond the design preview's list are search only.
 
 use super::catalog_type::{
     CatalogType as Type, TypeAttribute, TypeFamily as Family, TypeParam, length,

@@ -3,12 +3,13 @@
 // 2) give empty lists, and the `unknown_type` rule leaves them alone.
 import type { CatalogType, ColumnType, Dialect, TypeCatalog } from "@dbtablesketch/core-protocol";
 
+import { mariadbCatalog } from "./mariadb-types";
 import { mysqlCatalog } from "./mysql-types";
 import { postgresqlCatalog } from "./postgresql-types";
 
 const catalogs: Partial<Record<Dialect, Omit<TypeCatalog, "dialect">>> = {
   mysql: mysqlCatalog,
-  mariadb: mysqlCatalog,
+  mariadb: mariadbCatalog,
   postgresql: postgresqlCatalog,
 };
 

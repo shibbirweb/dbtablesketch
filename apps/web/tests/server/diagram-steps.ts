@@ -122,6 +122,7 @@ export async function stopFailingSaves(page: Page): Promise<void> {
 /** The parts of a stored document the server diagram tests read. */
 export type StoredDocument = {
   name: string;
+  dialect: string;
   settings: { autosave_seconds: number | null };
   schema: { tables: { id: string; name: string; columns: { id: string; name: string }[] }[] };
   layout: { tables: Record<string, { x: number; y: number }> };

@@ -325,6 +325,132 @@ describe("dialect.change", () => {
     });
   });
 
+  /** The report's old and new type of each column, in column order. */
+  const reportedTypes = (applied: Awaited<ReturnType<typeof changeDialect>>) =>
+    applied.dialect_change?.columns_without_exact_match.map((column) => [
+      column.old_type,
+      column.new_type,
+    ]);
+
+  test("DB-11.4 MariaDB to MySQL maps uuid, inet4 and inet6 and reports each", async () => {
+    const { types, applied } = await convertTypes("mariadb", "mysql", [
+      named("uuid"),
+      named("inet4"),
+      named("inet6"),
+      named("xmltype"),
+      named("bigint"),
+    ]);
+    expect(types).toEqual([
+      named("char", [36]),
+      named("varchar", [15]),
+      named("varchar", [39]),
+      named("longtext"),
+      named("bigint"),
+    ]);
+    expect(reportedTypes(applied)).toEqual([
+      ["uuid", "char(36)"],
+      ["inet4", "varchar(15)"],
+      ["inet6", "varchar(39)"],
+      ["xmltype", "longtext"],
+    ]);
+  });
+
+  test("DB-11.4 MariaDB to PostgreSQL keeps uuid and maps inet4 and inet6 to inet", async () => {
+    const { types, applied } = await convertTypes("mariadb", "postgresql", [
+      named("uuid"),
+      named("inet4"),
+      named("inet6"),
+      named("xmltype"),
+      named("int", [11]),
+      named("char", [36]),
+    ]);
+    expect(types).toEqual([
+      named("uuid"),
+      named("inet"),
+      named("inet"),
+      named("xml"),
+      named("integer"),
+      named("uuid"),
+    ]);
+    expect(reportedTypes(applied)).toEqual([
+      ["xmltype", "xml"],
+      ["char(36)", "uuid"],
+    ]);
+  });
+
+  test("DB-11.4 PostgreSQL to MariaDB keeps uuid and turns inet into inet6, reported", async () => {
+    const { types, applied } = await convertTypes("postgresql", "mariadb", [
+      named("uuid"),
+      named("inet"),
+      named("cidr"),
+      named("jsonb"),
+    ]);
+    expect(types).toEqual([named("uuid"), named("inet6"), named("varchar", [45]), named("json")]);
+    expect(reportedTypes(applied)).toEqual([
+      ["inet", "inet6"],
+      ["cidr", "varchar(45)"],
+    ]);
+  });
+
+  test("DB-11.4 the default functions of MariaDB and PostgreSQL are rewritten into each other", async () => {
+    const diagram = diagramWithTypes("mariadb", [
+      named("uuid"),
+      named("datetime"),
+      named("datetime"),
+    ]);
+    const writtenDefaults = ["uuid()", "current_timestamp()", "CURRENT_TIMESTAMP"];
+    usersColumns(diagram).forEach((column, position) => {
+      column.default = { kind: "expression", value: writtenDefaults[position]! };
+    });
+    const client = await openCore(diagram);
+    const expressions = (...values: string[]) =>
+      values.map((value) => ({ kind: "expression", value }));
+    const defaultValues = async () =>
+      usersColumns(await documentOf(client)).map((column) => column.default);
+    await changeDialect(client, "postgresql");
+    expect(await defaultValues()).toEqual(expressions("gen_random_uuid()", "now()", "now()"));
+    await changeDialect(client, "mariadb");
+    expect(await defaultValues()).toEqual(
+      expressions("uuid()", "CURRENT_TIMESTAMP", "CURRENT_TIMESTAMP"),
+    );
+    client.close();
+  });
+
+  test("DB-02.4 MySQL to MariaDB and back keeps every type and attribute and reports nothing", async () => {
+    const diagram = diagramWithTypes("mysql", [
+      named("bigint"),
+      named("int", [11]),
+      { ...named("enum"), values: ["draft", "published"] },
+      { ...named("set"), values: ["email", "sms"] },
+      named("tinyint", [1]),
+      named("decimal", [10, 2]),
+      named("char", [36]),
+      named("json"),
+      named("datetime", [6]),
+    ]);
+    const [id, quantity] = usersColumns(diagram);
+    id!.unsigned = true;
+    id!.auto_increment = true;
+    quantity!.unsigned = true;
+    const client = await openCore(diagram);
+    const before = await documentOf(client);
+    const toMariadb = await changeDialect(client, "mariadb");
+    const asMariadb = await documentOf(client);
+    expect(asMariadb.dialect).toBe("mariadb");
+    expect(asMariadb.schema).toEqual(before.schema);
+    expect(reportedTypes(toMariadb)).toEqual([]);
+    const toMysql = await changeDialect(client, "mysql");
+    expect(await documentOf(client)).toMatchObject({ dialect: "mysql", schema: before.schema });
+    expect(reportedTypes(toMysql)).toEqual([]);
+    client.close();
+  });
+
+  test("DB-02.4 MySQL's other name for geometrycollection becomes the one MariaDB reads", async () => {
+    const { types, applied } = await convertTypes("mysql", "mariadb", [named("geomcollection")]);
+    expect(types).toEqual([named("geometrycollection")]);
+    expect(reportedTypes(applied)).toEqual([]);
+  });
+
   test("DB-14.1 the switch is one undo step that restores types, defaults, enums and the dialect", async () => {
     const diagram = diagramWithTypes("postgresql", [
       { enum_id: "e-status", array_dims: 0 },

@@ -5,6 +5,7 @@
 // rows as `INSERT`s when asked, the foreign keys as `ALTER TABLE` statements, so tables may refer
 // to each other in any order, and `COMMIT;` last when wrapping. Schemas are never dropped.
 import type {
+  Check,
   Column,
   Diagram,
   Enum,
@@ -171,11 +172,14 @@ class SqlWriter {
         keyName && this.sql.namesPrimaryKeys ? `CONSTRAINT ${this.sql.quoteName(keyName)} ` : "";
       lines.push(`${constraint}PRIMARY KEY (${this.columnNames(table, primaryKey)})`);
     }
-    for (const check of table.checks) {
-      const name = check.name ? `CONSTRAINT ${this.sql.quoteName(check.name)} ` : "";
-      lines.push(`${name}CHECK (${check.expression})`);
+    const checksOutsideColumns = table.columns.flatMap((column) =>
+      this.writesOwnChecks(column) ? [] : column.checks,
+    );
+    for (const check of [...checksOutsideColumns, ...table.checks]) {
+      lines.push(this.checkClause(check));
     }
     const separateIndexes: string[] = [];
+    const leftOutIndexes: string[] = [];
     for (const index of table.indexes) {
       if (index.kind === "primary") {
         continue;
@@ -187,7 +191,13 @@ class SqlWriter {
         name:
           index.name ?? shortenedName(generatedIndexName(table, index), this.sql.maximumNameLength),
       };
-      if (this.sql.inlineIndex) {
+      if (
+        !this.sql.hasExpressionIndexes &&
+        index.parts.some((indexPart) => "expression" in indexPart)
+      ) {
+        const line = `-- Index ${named.name} on ${table.name} is on an expression, which MariaDB does not index, so it is not written`;
+        leftOutIndexes.push(line.replace(/[\r\n]+/g, " "));
+      } else if (this.sql.inlineIndex) {
         lines.push(this.sql.inlineIndex(named, parts));
       } else {
         separateIndexes.push(this.sql.createIndex(named, tableName, parts));
@@ -196,6 +206,7 @@ class SqlWriter {
     const statements = [
       `CREATE TABLE ${tableName} (\n${lines.map((line) => `  ${line}`).join(",\n")}\n)${this.sql.tableOptions(table)};`,
       ...separateIndexes,
+      ...leftOutIndexes,
     ];
     if (!this.sql.commentsInline) {
       if (table.comment) {
@@ -236,6 +247,19 @@ class SqlWriter {
       .join(", ");
   }
 
+  private checkClause(check: Check): string {
+    const name = check.name ? `CONSTRAINT ${this.sql.quoteName(check.name)} ` : "";
+    return `${name}CHECK (${check.expression})`;
+  }
+
+  /** Whether the column's definition holds its checks; if not, they become table lines. */
+  private writesOwnChecks(column: Column): boolean {
+    return (
+      !this.sql.takesOneUnnamedColumnCheck ||
+      (column.checks.length === 1 && !column.checks[0]?.name)
+    );
+  }
+
   private columnDefinition(table: Table, column: Column): string {
     const namedEnum = "enum_id" in column.type ? this.enums.get(column.type.enum_id) : undefined;
     const hasOwnEnumType = this.sql.hasEnumTypes && isInlineEnum(column);
@@ -261,9 +285,11 @@ class SqlWriter {
     if (column.unique && !column.primary_key) {
       words.push("UNIQUE");
     }
-    for (const check of column.checks) {
-      const name = check.name ? `CONSTRAINT ${this.sql.quoteName(check.name)} ` : "";
-      words.push(`${name}CHECK (${check.expression})`);
+    const checks = this.writesOwnChecks(column)
+      ? column.checks.map((check) => this.checkClause(check))
+      : [];
+    if (!this.sql.takesOneUnnamedColumnCheck) {
+      words.push(...checks);
     }
     // A dialect without inline enums gets a check that keeps the values.
     if ("name" in column.type && column.type.values && this.sql.hasEnumTypes && !hasOwnEnumType) {
@@ -272,6 +298,9 @@ class SqlWriter {
     }
     if (column.comment && this.sql.commentsInline) {
       words.push(`COMMENT ${this.sql.quoteText(column.comment)}`);
+    }
+    if (this.sql.takesOneUnnamedColumnCheck) {
+      words.push(...checks);
     }
     return words.join(" ");
   }

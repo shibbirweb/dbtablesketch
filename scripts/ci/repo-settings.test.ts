@@ -183,11 +183,12 @@ describe("repository settings rules", () => {
     });
   });
 
-  test("required checks are the passed checks, once each, sorted", () => {
+  test("required checks are the passed checks except macOS, once each, sorted", () => {
     const checks = selectRequiredChecks([
       { name: "rust (ubuntu-latest)", conclusion: "success", app: { id: 15368 } },
       { name: "passed", conclusion: "success", app: { id: 15368 } },
       { name: "passed", conclusion: "success", app: { id: 15368 } },
+      { name: "rust (macos-latest)", conclusion: "success", app: { id: 15368 } },
       { name: "flaky", conclusion: "failure", app: { id: 15368 } },
       { name: "skipped", conclusion: "skipped", app: { id: 15368 } },
     ]);

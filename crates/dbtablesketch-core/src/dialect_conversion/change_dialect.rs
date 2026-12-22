@@ -75,7 +75,7 @@ fn number_params(params: &[f64]) -> Vec<TypeParameter> {
 /// The nearest type for a named type in the dialect switched to (`convertNamedType`). Parameters
 /// are kept unless the entry gives its own (`timestamp(6)` becomes `datetime(6)`); an integer
 /// type that takes none drops them, since MySQL's display width means nothing elsewhere
-/// (`int(11)` is `integer`). A kept type is exact when the dialect knows it; array brackets need
+/// (`int(11)` is `integer`), unless both dialects write it (`tinyint(1)` in MySQL and MariaDB). A kept type is exact when the dialect knows it; array brackets need
 /// a type that takes them.
 pub fn convert_named_type(
     type_name: &str,
@@ -85,17 +85,23 @@ pub fn convert_named_type(
     conversion: &DialectConversion,
 ) -> ConvertedType {
     let normalized = normalized_type_name(type_name);
-    let mapping = conversion.types.iter().find(|candidate| {
-        candidate.from == normalized
-            && candidate
-                .from_params
-                .is_none_or(|from_params| same_params(params, from_params))
-    });
+    let mapping = conversion
+        .types
+        .iter()
+        .copied()
+        .flatten()
+        .find(|candidate| {
+            candidate.from == normalized
+                && candidate
+                    .from_params
+                    .is_none_or(|from_params| same_params(params, from_params))
+        });
     let name = mapping.map_or(type_name, |mapping| mapping.to);
     let catalog_type = find_catalog_type(conversion.to, name);
-    let is_width_only = catalog_type.is_some_and(|catalog_type| {
-        catalog_type.family == TypeFamily::Integer && catalog_type.params.is_empty()
-    });
+    let is_width_only = !conversion.keeps_display_widths
+        && catalog_type.is_some_and(|catalog_type| {
+            catalog_type.family == TypeFamily::Integer && catalog_type.params.is_empty()
+        });
     let params = if is_width_only {
         Vec::new()
     } else {
@@ -521,6 +527,100 @@ mod tests {
             value: "now()".to_string(),
         };
         assert_eq!(converted_default(Some(&text), conversion), None);
+    }
+
+    /// Each type converted from the first dialect to the second, with whether it is exact.
+    fn assert_conversions(from: Dialect, to: Dialect, expected: &[(&str, ColumnType, bool)]) {
+        for (type_name, column_type, is_exact) in expected {
+            let converted = convert(from, to, &named(type_name, vec![], 0));
+            assert_eq!(converted.column_type, *column_type, "{type_name}");
+            assert_eq!(converted.is_exact, *is_exact, "{type_name}");
+        }
+    }
+
+    // AC: DB-11.4
+    #[test]
+    fn mariadb_to_mysql_maps_its_own_types_and_reports_each() {
+        let with_length = |name, length| named(name, vec![TypeParameter::Number(length)], 0);
+        assert_conversions(
+            Dialect::Mariadb,
+            Dialect::Mysql,
+            &[
+                ("uuid", with_length("char", 36.0), false),
+                ("inet4", with_length("varchar", 15.0), false),
+                ("inet6", with_length("varchar", 39.0), false),
+                ("xmltype", named("longtext", vec![], 0), false),
+                ("bigint", named("bigint", vec![], 0), true),
+            ],
+        );
+    }
+
+    // AC: DB-11.4
+    #[test]
+    fn mariadb_and_postgresql_keep_uuid_and_map_the_address_types() {
+        assert_conversions(
+            Dialect::Mariadb,
+            Dialect::Postgresql,
+            &[
+                ("uuid", named("uuid", vec![], 0), true),
+                ("inet4", named("inet", vec![], 0), true),
+                ("inet6", named("inet", vec![], 0), true),
+                ("xmltype", named("xml", vec![], 0), false),
+                ("int", named("integer", vec![], 0), true),
+            ],
+        );
+        assert_conversions(
+            Dialect::Postgresql,
+            Dialect::Mariadb,
+            &[
+                ("uuid", named("uuid", vec![], 0), true),
+                ("inet", named("inet6", vec![], 0), false),
+                ("jsonb", named("json", vec![], 0), true),
+            ],
+        );
+    }
+
+    // AC: DB-11.4
+    #[test]
+    fn mariadb_and_postgresql_default_functions_are_rewritten_into_each_other() {
+        let rewritten = |from, to, text: &str| {
+            find_dialect_conversion(from, to)
+                .expect("a conversion")
+                .rewritten_default(text)
+        };
+        for (mariadb_text, postgresql_text) in [
+            ("uuid()", "gen_random_uuid()"),
+            ("current_timestamp()", "now()"),
+            ("current_timestamp", "now()"),
+        ] {
+            assert_eq!(
+                rewritten(Dialect::Mariadb, Dialect::Postgresql, mariadb_text),
+                Some(postgresql_text)
+            );
+        }
+        for (postgresql_text, mariadb_text) in [
+            ("gen_random_uuid()", "uuid()"),
+            ("now()", "CURRENT_TIMESTAMP"),
+        ] {
+            assert_eq!(
+                rewritten(Dialect::Postgresql, Dialect::Mariadb, postgresql_text),
+                Some(mariadb_text)
+            );
+        }
+    }
+
+    // AC: DB-02.4
+    #[test]
+    fn mysql_name_mariadb_does_not_read_becomes_the_one_it_does() {
+        assert_conversions(
+            Dialect::Mysql,
+            Dialect::Mariadb,
+            &[(
+                "geomcollection",
+                named("geometrycollection", vec![], 0),
+                true,
+            )],
+        );
     }
 
     #[test]

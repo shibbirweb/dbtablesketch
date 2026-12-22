@@ -1,4 +1,4 @@
-//! The counts of CR-03.5 on the 13 SQL fixtures (tables, columns, relationships and indexes, from
+//! The counts of CR-03.5 on the 14 SQL fixtures (tables, columns, relationships and indexes, from
 //! spike #306's catalog, which the TypeScript importer gives too). sqlparser is pinned exactly
 //! (CR-03.12), so a change here after an upgrade means the new version reads a dump differently:
 //! look at what changed before moving the pin. This test reads only the SQL files, not the
@@ -39,7 +39,7 @@ const fn counts(
 }
 
 /// Each fixture (under `ts-core/import/sql/fixtures/`) with its counts.
-const EXPECTED_COUNTS: [(&str, ImportCounts); 13] = [
+const EXPECTED_COUNTS: [(&str, ImportCounts); 14] = [
     ("shop-mysql.sql", counts(3, 17, 2, 3)),
     ("shop-postgresql.sql", counts(3, 15, 2, 4)),
     ("hosted-dumps/planetscale.sql", counts(4, 18, 3, 3)),
@@ -47,6 +47,7 @@ const EXPECTED_COUNTS: [(&str, ImportCounts); 13] = [
     ("hosted-dumps/neon.sql", counts(3, 14, 3, 3)),
     ("hosted-dumps/rds-postgresql.sql", counts(3, 14, 2, 3)),
     ("hosted-dumps/supabase.sql", counts(4, 19, 5, 3)),
+    ("mariadb-dump/library.sql", counts(3, 19, 2, 2)),
     ("real-dumps/sakila/mysql.sql", counts(16, 90, 22, 27)),
     ("real-dumps/chinook/mysql.sql", counts(11, 64, 11, 12)),
     ("real-dumps/mediawiki/mysql.sql", counts(66, 400, 0, 146)),

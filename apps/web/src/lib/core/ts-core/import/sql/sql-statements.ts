@@ -35,6 +35,8 @@ export type SqlStatement = { tokens: Token[]; line: number };
 const wordStart = /[A-Za-z_\u0080-￿]/;
 const wordPart = /[A-Za-z0-9_$\u0080-￿]/;
 const digit = /[0-9]/;
+/** The version of a comment no server runs, being above every version (`mariadb-dump` line 1). */
+const neverRunVersion = "999999";
 const multiCharacterSymbols = ["::", "<=", ">=", "<>", "!=", "||", "->>", "->", ":=", "=>"];
 
 class StatementScanner {
@@ -204,8 +206,8 @@ class StatementScanner {
 
   private scanBlockComment(): void {
     // MySQL runs the inside of `/*!40101 ... */` and MariaDB of `/*M!100100 ... */`.
-    const versioned = /^\/\*M?!\d*/.exec(this.text.slice(this.position, this.position + 16));
-    if (versioned && this.flavor === "mysql") {
+    const versioned = /^\/\*M?!(\d*)/.exec(this.text.slice(this.position, this.position + 16));
+    if (versioned && versioned[1] !== neverRunVersion && this.flavor === "mysql") {
       this.insideVersionedComment = true;
       this.advance(versioned[0].length);
       return;

@@ -1,4 +1,4 @@
-// MySQL and MariaDB SQL (EX-02.1): backtick names, inline keys and comments, `AUTO_INCREMENT`,
+// MySQL SQL (EX-02.1; MariaDB builds on it, ./mariadb-dialect.ts): backtick names, inline keys and comments, `AUTO_INCREMENT`,
 // `unsigned`, and named enums written as inline `enum(...)` values.
 import type { Column, Default } from "@dbtablesketch/core-protocol";
 
@@ -27,7 +27,7 @@ function typeParams(params: (number | string)[]): string {
 
 export const mysqlDialect: SqlDialect = {
   maximumNameLength: 64,
-  dialects: ["mysql", "mariadb"],
+  dialects: ["mysql"],
   quoteName: (name) => `\`${name.replaceAll("`", "``")}\``,
   quoteText,
   columnType(column: Column, context: SqlColumnContext) {
@@ -78,6 +78,8 @@ export const mysqlDialect: SqlDialect = {
   },
   createIndex: () => "",
   writesIndexPrefixLength: true,
+  takesOneUnnamedColumnCheck: false,
+  hasExpressionIndexes: true,
   expressionPart: (expression) => `(${expression})`,
   tableOptions: (table) => (table.comment ? ` COMMENT=${quoteText(table.comment)}` : ""),
   dropTables: (tableNames) =>

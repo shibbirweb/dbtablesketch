@@ -12,7 +12,7 @@ use super::sql_dialect::{SqlColumnContext, SqlDialect};
 use crate::file_format::javascript_number_text;
 use crate::index_names::{generated_index_name, shortened_name};
 use crate::model::{
-    Column, ColumnType, Diagram, Enum, Id, Index, IndexKind, IndexPart, RecordValue,
+    Check, Column, ColumnType, Diagram, Enum, Id, Index, IndexKind, IndexPart, RecordValue,
     ReferentialAction, Relationship, RelationshipKind, SortOrder, Table,
 };
 
@@ -278,14 +278,16 @@ impl<'writer> SqlWriter<'writer> {
                 self.column_names(table, &primary_key)
             ));
         }
-        for check in &table.checks {
-            lines.push(format!(
-                "{}CHECK ({})",
-                self.constraint_name(check.name.as_deref()),
-                check.expression
-            ));
+        let checks_outside_columns = table
+            .columns
+            .iter()
+            .filter(|column| !self.writes_own_checks(column))
+            .flat_map(|column| &column.checks);
+        for check in checks_outside_columns.chain(&table.checks) {
+            lines.push(self.check_clause(check));
         }
         let mut separate_indexes: Vec<String> = Vec::new();
+        let mut left_out_indexes: Vec<String> = Vec::new();
         for index in &table.indexes {
             if index.kind == IndexKind::Primary {
                 continue;
@@ -301,6 +303,18 @@ impl<'writer> SqlWriter<'writer> {
                 })),
                 ..index.clone()
             };
+            let has_expression = index
+                .parts
+                .iter()
+                .any(|part| matches!(part, IndexPart::Expression { .. }));
+            if has_expression && !self.sql.has_expression_indexes() {
+                left_out_indexes.push(on_one_line(&format!(
+                    "-- Index {} on {} is on an expression, which MariaDB does not index, so it is not written",
+                    named.name.as_deref().unwrap_or_default(),
+                    table.name
+                )));
+                continue;
+            }
             match self.sql.inline_index(&named, &parts) {
                 Some(line) => lines.push(line),
                 None => separate_indexes.push(self.sql.create_index(&named, &table_name, &parts)),
@@ -313,6 +327,7 @@ impl<'writer> SqlWriter<'writer> {
             self.sql.table_options(table)
         )];
         statements.extend(separate_indexes);
+        statements.extend(left_out_indexes);
         if !self.sql.comments_inline() {
             if !table.comment.is_empty() {
                 statements.push(format!(
@@ -338,6 +353,25 @@ impl<'writer> SqlWriter<'writer> {
         match name.filter(|name| !name.is_empty()) {
             Some(name) => format!("CONSTRAINT {} ", self.sql.quote_name(name)),
             None => String::new(),
+        }
+    }
+
+    fn check_clause(&self, check: &Check) -> String {
+        format!(
+            "{}CHECK ({})",
+            self.constraint_name(check.name.as_deref()),
+            check.expression
+        )
+    }
+
+    /// Whether the column's definition holds its checks; if not, they become table lines.
+    fn writes_own_checks(&self, column: &Column) -> bool {
+        if !self.sql.takes_one_unnamed_column_check() {
+            return true;
+        }
+        match column.checks.as_slice() {
+            [check] => check.name.as_deref().unwrap_or_default().is_empty(),
+            _ => false,
         }
     }
 
@@ -412,13 +446,22 @@ impl<'writer> SqlWriter<'writer> {
         if column.unique && !column.primary_key {
             words.push("UNIQUE".to_string());
         }
-        for check in &column.checks {
-            words.push(format!(
-                "{}CHECK ({})",
-                self.constraint_name(check.name.as_deref()),
-                check.expression
-            ));
-        }
+        let checks: Vec<String> = if self.writes_own_checks(column) {
+            column
+                .checks
+                .iter()
+                .map(|check| self.check_clause(check))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let (checks_before_comment, checks_after_comment) =
+            if self.sql.takes_one_unnamed_column_check() {
+                (Vec::new(), checks)
+            } else {
+                (checks, Vec::new())
+            };
+        words.extend(checks_before_comment);
         // A dialect without inline enums gets a check that keeps the values.
         if let ColumnType::Named {
             values: Some(values),
@@ -440,6 +483,7 @@ impl<'writer> SqlWriter<'writer> {
         if !column.comment.is_empty() && self.sql.comments_inline() {
             words.push(format!("COMMENT {}", self.sql.quote_text(&column.comment)));
         }
+        words.extend(checks_after_comment);
         words.join(" ")
     }
 
@@ -505,6 +549,22 @@ impl<'writer> SqlWriter<'writer> {
             self.column_names(to, &relationship.to.column_ids)
         ))
     }
+}
+
+/// The text with each run of line breaks turned into one space, so a comment stays one line.
+fn on_one_line(text: &str) -> String {
+    let mut line = String::with_capacity(text.len());
+    let mut follows_line_break = false;
+    for character in text.chars() {
+        let is_line_break = matches!(character, '\r' | '\n');
+        if !is_line_break {
+            line.push(character);
+        } else if !follows_line_break {
+            line.push(' ');
+        }
+        follows_line_break = is_line_break;
+    }
+    line
 }
 
 /// ` DESC` for a descending part, nothing for an ascending one.

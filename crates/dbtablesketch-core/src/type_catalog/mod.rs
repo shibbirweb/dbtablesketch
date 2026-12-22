@@ -4,10 +4,12 @@
 //! Server and SQLite until Phase 2) have empty lists.
 
 mod catalog_type;
+mod mariadb_types;
 mod mysql_types;
 mod postgresql_types;
 
 pub use catalog_type::{CatalogType, TypeAttribute, TypeFamily, TypeParam};
+pub use mariadb_types::{MARIADB_FUNCTIONS, MARIADB_TYPES};
 pub use mysql_types::{MYSQL_FUNCTIONS, MYSQL_TYPES};
 pub use postgresql_types::{POSTGRESQL_FUNCTIONS, POSTGRESQL_TYPES};
 
@@ -22,7 +24,7 @@ struct DialectCatalog {
     functions: &'static [&'static str],
 }
 
-/// Each dialect with a catalog. MariaDB reads MySQL's lists until it gets its own.
+/// Each dialect with a catalog.
 static CATALOGS: &[DialectCatalog] = &[
     DialectCatalog {
         dialect: Dialect::Mysql,
@@ -31,8 +33,8 @@ static CATALOGS: &[DialectCatalog] = &[
     },
     DialectCatalog {
         dialect: Dialect::Mariadb,
-        types: MYSQL_TYPES,
-        functions: MYSQL_FUNCTIONS,
+        types: MARIADB_TYPES,
+        functions: MARIADB_FUNCTIONS,
     },
     DialectCatalog {
         dialect: Dialect::Postgresql,
@@ -116,7 +118,7 @@ mod tests {
 
     #[test]
     fn every_name_and_alias_is_written_as_the_lookup_compares_it() {
-        for dialect in [Dialect::Mysql, Dialect::Postgresql] {
+        for dialect in [Dialect::Mysql, Dialect::Mariadb, Dialect::Postgresql] {
             for catalog_type in catalog_types(dialect) {
                 for name in std::iter::once(&catalog_type.name).chain(catalog_type.aliases) {
                     assert_eq!(normalized_type_name(name), *name);

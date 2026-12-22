@@ -23,6 +23,15 @@ describe("driver link", () => {
     });
   });
 
+  test("DB-02.2 mariadb asks for a MariaDB diagram", () => {
+    for (const driver of ["mariadb", "MARIADB"]) {
+      expect(dialectOfDriverLink(linkTo(`?driver=${driver}`))).toMatchObject({
+        dialect: "mariadb",
+        isKnown: true,
+      });
+    }
+  });
+
   test("DB-05.1 an unknown or empty value falls back to MySQL and is not known", () => {
     expect(dialectOfDriverLink(linkTo("?driver=oracle"))).toEqual({
       dialect: "mysql",

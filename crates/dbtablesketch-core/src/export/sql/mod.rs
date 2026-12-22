@@ -1,4 +1,4 @@
-//! SQL export (EX-02; `sql-exporter.ts`; Phase 1: MySQL and PostgreSQL), in the diagram's own
+//! SQL export (EX-02; `sql-exporter.ts`; DB-11: MySQL, MariaDB and PostgreSQL), in the diagram's own
 //! dialect, since types are written as they are in the diagram. Options
 //! (`09-core-interface.md`, Export): `include_records` writes the sample rows as `INSERT`
 //! statements (`06-data-model.md`, Records), `include_drop_statements` drops the tables and enum
@@ -6,6 +6,7 @@
 //! `wrap_in_transaction` puts the script inside `BEGIN;` and `COMMIT;` where the dialect runs DDL
 //! in a transaction.
 
+mod mariadb_dialect;
 mod mysql_dialect;
 mod postgresql_dialect;
 mod sql_dialect;
@@ -20,13 +21,14 @@ use crate::file_format::javascript_number_text;
 use crate::model::{Dialect, TypeParameter};
 use crate::protocol::{CoreFailure, ErrorCode};
 
+pub use mariadb_dialect::MariaDbDialect;
 pub use mysql_dialect::MySqlDialect;
 pub use postgresql_dialect::PostgreSqlDialect;
 pub use sql_dialect::{SqlColumnContext, SqlDialect};
 pub use write_sql::{SqlWriteOptions, write_sql};
 
 /// The dialects SQL export writes; a new dialect is a new type here.
-pub static SQL_DIALECTS: &[&dyn SqlDialect] = &[&MySqlDialect, &PostgreSqlDialect];
+pub static SQL_DIALECTS: &[&dyn SqlDialect] = &[&MySqlDialect, &MariaDbDialect, &PostgreSqlDialect];
 
 /// A type's params as SQL writes them, `(10, 2)`, or nothing without params. Numbers are written
 /// as JavaScript writes them.
