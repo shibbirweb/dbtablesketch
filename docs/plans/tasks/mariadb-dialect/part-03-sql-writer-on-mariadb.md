@@ -13,8 +13,8 @@ A MariaDB diagram exports with MariaDB's own writer in both cores, and the CI `s
 ## Known facts
 
 - One writer serves both dialects today: `export/sql/mysql_dialect.rs` (`dialects()` returns MySQL and MariaDB) and `mysql-dialect.ts`. It puts parentheses around every default expression but the current time ones, so `uuid()` is written `(uuid())`.
-- MariaDB has no indexes on expressions, which MySQL's writer writes as `((expression))` (verify in MariaDB's `CREATE INDEX` page, and what the export should do instead).
-- `sql-on-databases.test.ts` knows `mysql` and `postgresql` and calls the `mysql` client; MariaDB images from 11 on have only `mariadb` and `mariadb-admin` (verify on the image).
+- Tried on MariaDB 12.3.4 on 2026-12-22: an index on an expression (`KEY k ((lower(a)))`) and the type `geomcollection` are refused; `DEFAULT uuid()`, `DEFAULT (uuid())`, `DEFAULT concat(1,2)`, `DEFAULT curdate()`, `DEFAULT uuid_v7()`, `DEFAULT (1+1)`, `json DEFAULT (json_array())`, `vector(8)` and `SPATIAL KEY` are taken.
+- The `mariadb:12.3` image has `mariadb`, `mariadb-admin` and `mariadb-dump`, and no `mysql` client; `sql-on-databases.test.ts` knows only `mysql` and `postgresql` and calls `mysql`.
 - The `sql` job's matrix is in `.github/workflows/ci.yml`; a new entry is a new check, `sql (MariaDB 12.3)`, which the adviser makes required with `scripts/ci/sync-required-checks.ts` once it has passed.
 
 ## Code

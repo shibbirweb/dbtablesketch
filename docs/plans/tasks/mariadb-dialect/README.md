@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-22.
-- [ ] Part 1 MariaDB's types and conversions (code complete 2026-12-22; waits for `rust (macos-latest)` and `acceptance` in CI)
+- [x] Part 1 MariaDB's types and conversions (2026-12-22)
 - [ ] Part 2 Detection and import
 - [ ] Part 3 The SQL writer, run on MariaDB
 - [ ] Part 4 MariaDB in the app
@@ -85,11 +85,12 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D8 (2026-12-22, part 1): MySQL to MariaDB has one type entry after all, `geomcollection` to `geometrycollection` (exact, not reported). Reason: MariaDB does not document MySQL's other name, so it is not in its catalog; without the entry such a column would be reported (DB-02.4) and exported with a name MariaDB does not document.
 - D9 (2026-12-22, part 1): a conversion says whether both dialects write integer display widths (`keepsDisplayWidths`, `keeps_display_widths`), true only between MySQL and MariaDB. Reason: every switch dropped them, so `tinyint(1)` came back from MariaDB as `tinyint`, against DB-02.4. The PostgreSQL pairs drop them as before.
 - D10 (2026-12-22, part 1): `sql_tsi_year` is an alias of `year`, and `vector` needs its length. Reason: MariaDB's pages document both (`VECTOR(N)`); the part file did not name the first.
+- D11 (2026-12-22, adviser, the owner may change): the import keeps MariaDB's `longtext` column with a `json_valid` check as the dump writes it, not as `json`. Reason: MariaDB stores JSON that way, the check stays with the column, and no criterion asks for more.
 
 ## Handoff
 
 - Done: part 1's code. `catalog.get` for `mariadb` gives MariaDB's own list in both cores (`mariadb-types.ts`, `mariadb_types.rs`, the fixture `catalog/mariadb.json`), and `dialect.change` converts it to and from MySQL and PostgreSQL. Tests for DB-11.1, DB-11.4 and DB-02.4 in `type-catalog.test.ts`, `change-dialect.test.ts`, `change_dialect.rs`, `editing/tests.rs`, `tools/tests.rs` and `tests/catalog_fixtures.rs`.
-- CI: on `22133f15` and `fffc8784` every check that ran passed, but `rust (macos-latest)` was cancelled on every attempt (2026-12-22) because GitHub assigned it no runner, so `passed` failed and `acceptance` was skipped. Nothing is left to build: once both pass on the head commit, tick part 1.
+- CI for part 1: every one of the 55 checks passed on its code commit `22133f15` (`rust (macos-latest)` on the third attempt). The commits after it change only this folder; GitHub gave their macOS job no runner. Re-run only the newest commit's CI: a re-run on an older one cancels the newer (`ci.yml`, one run per branch).
 - Left: part 1's macOS check in CI, then parts 2 to 4, in order.
 - For part 2: names the catalog leaves out, so an import keeps them as unknown types unless the importer maps them: `serial` (sets more than a type), `long` (would come before `longtext` in the picker), `row` (stored routines only), `number`, `varchar2`, `clob` and `raw` (Oracle mode only), `geomcollection` (not a MariaDB name). `uuid_v4` and `uuid_v7` (MariaDB 11.7) are default functions beside `uuid`. `vector` needs its length.
 - For part 3: a switch from PostgreSQL gives the defaults `uuid()` and `CURRENT_TIMESTAMP`; import and export still use MySQL's reader and writer.
