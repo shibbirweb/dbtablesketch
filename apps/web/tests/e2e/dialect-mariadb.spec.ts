@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
 
-import { openSample, sides } from "./canvas-behavior-pages";
+import { card, openSample, sides, waitUntilStill } from "./canvas-behavior-pages";
 import { readFixture } from "./design-parity-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -112,6 +112,9 @@ test("DB-02.2 ?driver=mariadb starts a new MariaDB diagram with MariaDB's types"
 test("DB-02.4 switching a MySQL diagram to MariaDB and back keeps every column and lists no issue", async ({
   page,
 }) => {
+  // Wide enough for the whole blog between both panels: Fit to view stops at 45%, which would
+  // leave the outer tables out of a narrower canvas.
+  await page.setViewportSize({ width: 2200, height: 1200 });
   await openSample(page, "real", "blog");
   const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
   if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
@@ -122,14 +125,10 @@ test("DB-02.4 switching a MySQL diagram to MariaDB and back keeps every column a
     (count, table) => count + table.columns.length,
     0,
   );
-  // The canvas draws only the tables in view, so the whole blog is fitted into it: again when the
-  // first fit came while the Issues panel was still taking its room from the canvas.
-  await expect(async () => {
-    await page.keyboard.press("Shift+1");
-    await expect(page.locator("[data-table-node] [data-column-row]")).toHaveCount(columnCount, {
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 15_000 });
+  // The canvas draws only the tables in view, so the whole blog is fitted into it.
+  await page.keyboard.press("Shift+1");
+  await waitUntilStill(card(page, "users"));
+  await expect(page.locator("[data-table-node] [data-column-row]")).toHaveCount(columnCount);
   const columnsBefore = await drawnColumns(page);
   expect(JSON.stringify(columnsBefore)).toContain("unsigned");
   expect(JSON.stringify(columnsBefore)).toContain("tinyint(1)");
