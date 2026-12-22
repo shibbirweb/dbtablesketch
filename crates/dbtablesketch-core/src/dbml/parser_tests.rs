@@ -1,4 +1,5 @@
 use std::fmt::Write;
+use std::path::Path;
 
 use super::parser::{ProblemKind, parse};
 use super::syntax_kind::SyntaxKind::{self, *};
@@ -119,7 +120,7 @@ fn every_valid_fixture_parses_without_a_problem() {
     for (path, text) in fixture_texts() {
         let exception = FIXTURES_WITH_PROBLEMS
             .iter()
-            .find(|(file_name, _)| path.ends_with(&format!("/{file_name}")));
+            .find(|(file_name, _)| Path::new(&path).ends_with(file_name));
         let problem_lines: Vec<usize> = problems(&text).iter().map(|problem| problem.1).collect();
         if let Some((_, expected_lines)) = exception {
             assert_eq!(problem_lines, *expected_lines, "{path}");

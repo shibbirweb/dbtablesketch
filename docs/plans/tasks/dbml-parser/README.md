@@ -112,6 +112,7 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
   - An item right after an opening bracket that never closes, on a line of its own (`[`, then `pk`), is read as a column without a type: two problems for one mistake.
 - For the edits of CM-04.2: a node on its own lines ends before the line end, and before the `\r` (with the spaces in front of it) of a Windows one. Its indentation stands before it, in the parent.
 - A line is what stands between `Newline` tokens, so a comment or a string over several lines does not end it. A byte order mark at the start of the text is skipped like a space.
+- `fixture_texts()` gives paths of the system it runs on: compare file names with `Path::ends_with`, since Windows separates them with a backslash.
 - Decisions: D1 to D13.
 - Files: `crates/dbtablesketch-core/src/dbml/` (`parser/`, `parser_tests.rs`, `syntax_kind.rs`, `syntax_tree.rs`, `syntax_tests.rs`, `mod.rs`, `fixtures/` with three new files).
 - Open questions: none.
