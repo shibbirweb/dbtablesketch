@@ -34,9 +34,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/markdown-for-ai` | 2026-12-23 |
 | Branch | `feat/markdown-for-ai` from `origin/develop` at `f9f53804`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#144] summary` | 2026-12-23 |
-| Pull request | TBD (draft; part 3 marks it ready) | 2026-12-23 |
+| Pull request | #882 (draft; part 3 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
-| Issues | #144 (EX-10); part sub-issues TBD to TBD (label `part`) | 2026-12-23 |
+| Issues | #144 (EX-10); part sub-issues #883 to #885 (label `part`) | 2026-12-23 |
 | Criteria | EX-10.1 to EX-10.5 (tests name them; the adviser ticks them at the fold) | 2026-12-23 |
 
 ## Rules for every part
@@ -58,9 +58,9 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 | Part | File | Model | Issue | Output |
 |---|---|---|---|---|
-| 1 | `part-01-online-shop-in-each-dialect.md` | sonnet | TBD | The online shop as a shared diagram in MySQL, MariaDB, PostgreSQL and SQLite, for this format's golden files and those of the exports after it |
-| 2 | `part-02-markdown-writer.md` | opus | TBD | The writer in both cores, with golden files (EX-10.1 to EX-10.5 in the core) |
-| 3 | `part-03-markdown-in-the-dialog.md` | sonnet | TBD | The format downloads in the editor, tests on the real page, CHANGELOG, the pull request ready |
+| 1 | `part-01-online-shop-in-each-dialect.md` | sonnet | #883 | The online shop as a shared diagram in MySQL, MariaDB, PostgreSQL and SQLite, for this format's golden files and those of the exports after it |
+| 2 | `part-02-markdown-writer.md` | opus | #884 | The writer in both cores, with golden files (EX-10.1 to EX-10.5 in the core) |
+| 3 | `part-03-markdown-in-the-dialog.md` | sonnet | #885 | The format downloads in the editor, tests on the real page, CHANGELOG, the pull request ready |
 
 ## Status
 
