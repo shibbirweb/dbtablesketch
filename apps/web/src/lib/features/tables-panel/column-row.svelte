@@ -61,6 +61,7 @@
   import { catalogTypeOf, typeSupports, typeText } from "./column-type-text.ts";
   import { defaultText } from "./default-values.ts";
   import EnumValuesRow from "./enum-values-row.svelte";
+  import { usesMysqlRules } from "./mysql-rules.ts";
 
   type Props = {
     table: Table;
@@ -148,7 +149,7 @@
   const isSelected = $derived(selection.selectedColumnId === column.id);
   const isLast = $derived(columnPosition === table.columns.length - 1);
 
-  const isMySql = $derived(catalog.catalog?.dialect === "mysql");
+  const isMySql = $derived(usesMysqlRules(catalog.catalog?.dialect));
   /** The named enum the column uses (PostgreSQL, CO-09.5), once the enums have loaded. */
   const namedEnum = $derived(
     "enum_id" in column.type ? namedEnums.get(column.type.enum_id) : undefined,

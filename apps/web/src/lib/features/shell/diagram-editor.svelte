@@ -136,6 +136,7 @@
   import LeftPanel from "./left-panel.svelte";
   import MemorySummary from "./memory-summary.svelte";
   import { showMemoryWarning } from "./memory-warning-toast.ts";
+  import { switchableDialects } from "./switchable-dialects.ts";
 
   // The route re-creates this component for every diagram id ({#key}), so the id is fixed here.
   let { diagramId }: { diagramId: string } = $props();
@@ -1371,6 +1372,7 @@
           {#if dialectActions.canChangeDialect}
             <DialectMenu
               dialect={controller.dialect}
+              dialects={switchableDialects}
               isDisabled={!isEditable()}
               onChangeDialect={(dialect) => void dialectActions.changeDialect(dialect)}
             />
@@ -1414,6 +1416,7 @@
     />
     <ImportDialog
       flow={importFlow}
+      dialects={["mysql", "mariadb", "postgresql"]}
       isOpen={layout.isImportDialogOpen}
       onOpenChange={(isOpen) => {
         if (!isOpen) {

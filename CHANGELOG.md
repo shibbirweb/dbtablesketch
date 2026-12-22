@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- MariaDB is a database of its own: pick it for a new diagram, with a link to `/app/?driver=mariadb` or from the status bar, with its types `uuid`, `inet4` and `inet6` in the type picker. A dump from `mariadb-dump` is recognized and imported as MariaDB, and SQL export writes the SQL MariaDB accepts.
 - Each relationship line can have its own color, so the lines of many tables are easier to tell apart: open a line's popup, expand its options and pick Line color, Default (today's color) or one of the 12 table colors. A colored line, its ends and its label take the color in light and dark themes, and the color is saved with the diagram and shows in PNG and SVG image exports.
 - Preferences has a View section with an Optimized view switch, off by default and remembered in this browser: for very large diagrams it hides table rows as you zoom out (key columns below 50%, names only below 25%, plain rectangles below 15% with 500 or more tables in view) so panning stays smooth, and it takes effect at once. The self-hosted server's editor now has Preferences for it too.
 - File > Diagram settings in the editor sets the diagram's name, description, line notation, default table color (Auto or one of the 12 colors, taken by each new table), default column type (taken by new columns and a new table's id, with its params checked) and whether table comments start hidden for everyone who opens it, all applied as one undo step. Renaming keeps the diagram's link the same.
@@ -59,6 +60,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Changed
 
+- SQL export writes the diagram's own database only: switch a MySQL diagram to MariaDB in the status bar before you export it for MariaDB, and the other way round, so its types are converted too.
 - Tables keep every row at every zoom, so zooming out no longer hides columns; switch on Optimized view in Preferences to hide them on very large diagrams.
 - The editor's diagram engine now runs as WebAssembly, compiled from Rust: diagrams open, change, import and export as before, also offline once the app has loaded. A SQL statement nested too deeply to read is listed as skipped with a warning while the rest of the file imports, and an import that stops responding is stopped after 10 seconds with a message; the next import works without reloading the page. View > Memory and performance shows the engine's WebAssembly memory as core memory.
 - Panning a large diagram does less work in the browser: the blueprint grid and the minimap's view frame no longer repaint the whole canvas on every step.
@@ -87,7 +89,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 ### Fixed
 
 - A relationship line that crosses the view stays drawn when you zoom in along it, even when both of its tables are out of view.
-- A diagram in the MariaDB dialect can export SQL again, as MariaDB or MySQL.
+- A diagram in the MariaDB dialect can export SQL again.
 - Shortcuts follow the character printed on your key on UK, German and French keyboards: for example Ctrl+Y no longer undoes on a German keyboard, Ctrl+Q no longer selects all on a French one, and the left panel toggles with the key that prints \ or |.
 - A very large diagram (thousands of tables) opens where you left it, at the zoom and place you last viewed, instead of at the top-left at 100%.
 - A long MySQL enum or set type no longer pushes the column name out of its row on the canvas.

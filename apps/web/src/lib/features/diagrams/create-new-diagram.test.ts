@@ -152,6 +152,25 @@ describe("createNewDiagram", () => {
       created.diagramId,
     );
   });
+
+  test("DB-02.1 a new MariaDB diagram stores its dialect", async () => {
+    const storage = browserStorage();
+    const { fileLinks } = memoryFileLinks();
+
+    const created = await createNewDiagram({
+      diagramName: "Orders",
+      dialect: "mariadb",
+      place: "browser",
+      startSession,
+      storage,
+      fileLinks,
+      now,
+    });
+
+    const saved = await storage.list();
+    expect(saved.map((diagram) => diagram.dialect)).toEqual(["mariadb"]);
+    expect(textOf(await storage.load(created.diagramId))).toContain('"dialect": "mariadb"');
+  });
 });
 
 /** A server storage stand-in that records each save, or fails each with `failure`. */

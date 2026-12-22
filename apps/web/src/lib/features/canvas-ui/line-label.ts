@@ -6,6 +6,8 @@
 // saved, as in the design preview.
 import type { Dialect, RelationshipKind } from "@dbtablesketch/core-protocol";
 
+import { usesMysqlRules } from "#lib/features/tables-panel/mysql-rules.ts";
+
 export type LineLabels = "none" | "kind" | "name";
 
 export const lineLabelChoices: LineLabels[] = ["none", "kind", "name"];
@@ -39,7 +41,7 @@ export function defaultConstraintName(
   fromTableName: string,
   fromColumnName: string,
 ): string {
-  return dialect === "mysql" || dialect === "mariadb"
+  return usesMysqlRules(dialect)
     ? `fk_${fromTableName}_${fromColumnName}`
     : `${fromTableName}_${fromColumnName}_fkey`;
 }

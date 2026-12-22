@@ -30,6 +30,7 @@ import {
   type ColumnTemplateName,
 } from "#lib/features/tables-panel/column-templates.ts";
 import { inferDefault } from "#lib/features/tables-panel/default-values.ts";
+import { usesMysqlRules } from "#lib/features/tables-panel/mysql-rules.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { DiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
@@ -158,7 +159,7 @@ export class ColumnActions {
     }
     const newColumns = missingTemplateColumns(
       template,
-      this.#dependencies.session.dialect === "mysql",
+      usesMysqlRules(this.#dependencies.session.dialect),
       table.columns.map((column) => column.name),
     );
     if (newColumns.length === 0) {

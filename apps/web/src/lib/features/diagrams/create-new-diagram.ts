@@ -17,8 +17,12 @@ import type { StoragePersistence } from "#lib/storage/storage-persistence.svelte
 import { diagramFileName } from "./save-places.ts";
 import type { NewDiagramPlace } from "./saving-preferences.svelte.ts";
 
-/** The dialects a new diagram can have in Phase 1 (DB-01), the default first. */
-export const newDiagramDialects = ["mysql", "postgresql"] as const satisfies readonly Dialect[];
+/** The dialects a new diagram can have (DB-01.1, DB-02.1), the default first. */
+export const newDiagramDialects = [
+  "mysql",
+  "mariadb",
+  "postgresql",
+] as const satisfies readonly Dialect[];
 
 type NewDiagramOptions = {
   diagramName: string;

@@ -1,28 +1,26 @@
-<script lang="ts">
+<script lang="ts" generics="OfferedDialect extends SwitchableDialect">
   // The diagram's dialect in the status bar (DB-14.1), shared by the real editor and the design
-  // preview: a menu with PostgreSQL and MySQL. Picking the other one switches the diagram, which
-  // maps its types and enums to that dialect as one undo step.
+  // preview: a menu with the dialects its caller offers. Picking another one switches the diagram,
+  // which maps its types and enums to that dialect as one undo step.
   import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
 
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
 
   import { messages } from "#lib/i18n/en.ts";
 
-  import {
-    isSwitchableDialect,
-    type SwitchableDialect,
-    switchableDialects,
-  } from "./switchable-dialects.ts";
+  import type { SwitchableDialect } from "./switchable-dialects.ts";
 
   type Props = {
-    /** The diagram's dialect (any dialect; only PostgreSQL and MySQL are offered). */
+    /** The diagram's dialect (any dialect, also one the menu does not offer). */
     dialect: string;
+    /** The dialects the menu offers, in its order. */
+    dialects: readonly OfferedDialect[];
     /** A read-only diagram shows the menu without letting it switch. */
     isDisabled?: boolean;
-    onChangeDialect: (dialect: SwitchableDialect) => void;
+    onChangeDialect: (dialect: OfferedDialect) => void;
   };
 
-  let { dialect, isDisabled = false, onChangeDialect }: Props = $props();
+  let { dialect, dialects, isDisabled = false, onChangeDialect }: Props = $props();
 
   const dialectName = $derived(
     messages.dialectNames[dialect as keyof typeof messages.dialectNames] ?? dialect,
@@ -43,14 +41,15 @@
     <DropdownMenu.RadioGroup
       value={dialect}
       onValueChange={(value) => {
-        if (isSwitchableDialect(value) && value !== dialect) {
-          onChangeDialect(value);
+        const pickedDialect = dialects.find((offeredDialect) => offeredDialect === value);
+        if (pickedDialect !== undefined && pickedDialect !== dialect) {
+          onChangeDialect(pickedDialect);
         }
       }}
     >
-      {#each switchableDialects as switchableDialect (switchableDialect)}
-        <DropdownMenu.RadioItem value={switchableDialect} closeOnSelect>
-          {messages.dialectNames[switchableDialect]}
+      {#each dialects as offeredDialect (offeredDialect)}
+        <DropdownMenu.RadioItem value={offeredDialect} closeOnSelect>
+          {messages.dialectNames[offeredDialect]}
         </DropdownMenu.RadioItem>
       {/each}
     </DropdownMenu.RadioGroup>

@@ -22,15 +22,15 @@ afterEach(() => {
   }
 });
 
-/** The blog on PostgreSQL, or a new MySQL diagram with one `accounts` table holding `name`. */
-async function openDiagram(dialect: "postgresql" | "mysql") {
+/** The blog on PostgreSQL, or a new MySQL or MariaDB diagram with one `accounts` table holding `name`. */
+async function openDiagram(dialect: "postgresql" | "mysql" | "mariadb") {
   const session = new CoreSession(startCoreWorker());
   sessions.push(session);
   await session.start("test");
   if (dialect === "postgresql") {
     await session.open(new TextEncoder().encode(blogFileText).buffer as ArrayBuffer);
   } else {
-    await session.create("Shop", "mysql");
+    await session.create("Shop", dialect);
     await session.apply("Add accounts", [
       {
         op: "table.add",
@@ -105,6 +105,20 @@ describe("column templates", () => {
       default: null,
     });
     expect(session.history.undoLabel).toBe("deleted_at added to accounts");
+  });
+
+  test("CO-21.1 on MariaDB timestamps are datetime defaulting to CURRENT_TIMESTAMP, as on MySQL", async () => {
+    const { actions, table, column } = await openDiagram("mariadb");
+
+    expect(await actions.addTemplateColumns((await table("accounts")).id, "timestamps")).toBe(2);
+
+    const accounts = await table("accounts");
+    for (const columnName of ["created_at", "updated_at"]) {
+      expect(column(accounts, columnName)).toMatchObject({
+        type: { name: "datetime" },
+        default: { kind: "expression", value: "CURRENT_TIMESTAMP" },
+      });
+    }
   });
 
   test("CO-21.1 on PostgreSQL the id key is a uuid with gen_random_uuid() and takes the primary key from the old one, as one undo step", async () => {

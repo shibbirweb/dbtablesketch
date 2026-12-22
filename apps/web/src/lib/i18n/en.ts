@@ -1140,7 +1140,7 @@ export const messages = {
     format: "Format",
     formats: { dbtablesketch: "Diagram file", sql: "SQL" },
     dialect: "SQL dialect",
-    dialects: { mysql: "MySQL", postgresql: "PostgreSQL" },
+    dialects: { mysql: "MySQL", mariadb: "MariaDB", postgresql: "PostgreSQL" },
     counts: (stats: {
       tables: number;
       columns: number;

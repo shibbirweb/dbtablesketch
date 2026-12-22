@@ -131,17 +131,20 @@ describe("editor export source", () => {
     );
   });
 
-  test("EX-01.1 a MariaDB diagram writes MySQL and MariaDB SQL", async () => {
+  test("EX-01.1 a MariaDB diagram writes MariaDB SQL only", async () => {
     const session = await openMariadbSession();
     const source = await editorExportSource(session);
     const exportFile = vi.spyOn(session, "exportFile");
     const files = catchDownloads();
 
-    expect(source.canWrite(formatNamed("mysql"))).toBe(true);
+    expect(source.canWrite(formatNamed("mysql"))).toBe(false);
     expect(source.canWrite(formatNamed("mariadb"))).toBe(true);
     expect(source.canWrite(formatNamed("postgresql"))).toBe(false);
     expect(source.downloadNote(formatNamed("mariadb"), "MariaDB")).toBe(
       messages.exportDialog.editorNote,
+    );
+    expect(source.downloadNote(formatNamed("mysql"), "MySQL")).toBe(
+      "This diagram is MariaDB. Switch its dialect to export MySQL.",
     );
 
     await source.write({

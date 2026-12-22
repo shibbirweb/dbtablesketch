@@ -3,10 +3,10 @@
 // source's canvas and image modules.
 import type { ExportFormat as CoreExportFormat, Dialect } from "@dbtablesketch/core-protocol";
 
-/** The diagram dialects each SQL format can be written from. */
+/** The diagram dialects each SQL format can be written from: only its own (types stay as they are). */
 export const sqlFormatDialects: Record<string, Dialect[]> = {
-  mysql: ["mysql", "mariadb"],
-  mariadb: ["mysql", "mariadb"],
+  mysql: ["mysql"],
+  mariadb: ["mariadb"],
   postgresql: ["postgresql"],
 };
 

@@ -14,7 +14,7 @@ const mariadb: ProductDatabase = { id: "mariadb", name: "MariaDB" };
 const postgresql: ProductDatabase = { id: "postgresql", name: "PostgreSQL" };
 
 /** The databases a new diagram is drawn for, and the status bar switches a diagram between. */
-export const designDatabases: readonly ProductDatabase[] = [mysql, postgresql];
+export const designDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql];
 
 /** The databases whose SQL dumps the importer reads. */
 export const sqlImportDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql];

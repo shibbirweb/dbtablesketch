@@ -29,7 +29,7 @@ function idsOf(entries: readonly { id: string }[]): string[] {
 
 test("WS-02.3 a new diagram is drawn for the databases the status bar switches between", () => {
   // The New diagram dialog's list (create-new-diagram.ts) loads storage modules the website
-  // cannot type-check, so the status bar's list stands for it; both are MySQL and PostgreSQL.
+  // cannot type-check, so the status bar's list stands for it; both are MySQL, MariaDB and PostgreSQL.
   expect(idsOf(designDatabases)).toEqual([...switchableDialects].sort());
 });
 
@@ -96,7 +96,7 @@ test("WS-02.3 the counts are the lengths of the lists they link to", () => {
 
 test("WS-02.3 names read as a sentence", () => {
   expect(namesInSentence(sqlImportDatabases)).toBe("MySQL, MariaDB or PostgreSQL");
-  expect(namesInSentence(designDatabases)).toBe("MySQL or PostgreSQL");
+  expect(namesInSentence(designDatabases)).toBe("MySQL, MariaDB or PostgreSQL");
   expect(namesInSentence(supportedDatabases, "and")).toBe("MySQL, MariaDB and PostgreSQL");
   expect(namesInSentence([supportedDatabases[0]!])).toBe("MySQL");
 });
