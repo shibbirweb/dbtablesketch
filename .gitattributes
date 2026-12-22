@@ -3,5 +3,7 @@
 *.jpg binary
 *.webp binary
 *.wasm binary
+# DBML test cases, some with Windows line ends, kept byte for byte.
+crates/dbtablesketch-core/src/dbml/fixtures/**/*.dbml -text
 Cargo.lock linguist-generated=true
 bun.lock linguist-generated=true

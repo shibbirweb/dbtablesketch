@@ -1,0 +1,17 @@
+// Bare names in other scripts, with accents written as one character and as two.
+Table গ্রাহক {
+  আইডি int [pk]
+  নাম varchar [note: 'গ্রাহকের নাম 🙂']
+}
+
+Table 注文 {
+  番号 int [pk]
+  顧客_番号 int [ref: > গ্রাহক.আইডি]
+  café varchar
+  café_2 varchar
+}
+
+Enum حالة {
+  جديد
+  "قيد التنفيذ"
+}

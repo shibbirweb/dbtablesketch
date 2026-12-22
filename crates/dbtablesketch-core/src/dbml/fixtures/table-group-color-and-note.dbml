@@ -1,0 +1,17 @@
+Table merchants {
+  id int [pk]
+}
+
+Table countries {
+  id int [pk]
+}
+
+TableGroup e_commerce [color: #3498DB, note: 'Tables of the shop'] {
+  merchants
+  countries
+}
+
+TableGroup "billing tables" {
+  merchants
+  Note: 'Billing'
+}

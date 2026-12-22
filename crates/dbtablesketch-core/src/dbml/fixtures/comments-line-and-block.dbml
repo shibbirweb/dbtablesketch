@@ -1,0 +1,7 @@
+// The users of the shop
+Table users {
+  id int [pk] // the primary key
+  /* the login name,
+     unique per user */
+  name varchar
+}

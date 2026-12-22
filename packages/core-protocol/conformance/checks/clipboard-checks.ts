@@ -20,7 +20,7 @@ export const clipboardChecks: ConformanceCheck[] = [
       );
       expect(
         both.dbml.includes("Table users {") &&
-          both.dbml.includes("Ref user_posts: posts.user_id > users.id [delete: cascade]"),
+          both.dbml.includes("Ref user_posts: posts.user_id ?>? users.id [delete: cascade]"),
         `DBML was:\n${both.dbml}`,
       );
       const one = await session.call("clipboard.copy", { ids: ["t-users"] });

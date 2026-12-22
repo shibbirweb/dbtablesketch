@@ -1,0 +1,11 @@
+Table core.users {
+  id int [pk]
+}
+
+Table blogging.posts {
+  id int [pk]
+  user_id int [ref: > core.users.id]
+  editor_id int
+}
+
+Ref: blogging.posts.editor_id > core.users.id

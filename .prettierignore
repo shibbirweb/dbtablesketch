@@ -50,6 +50,9 @@ packages/core-protocol/fixtures/sql-import/
 # Export answers, written by export-fixtures.test.ts exactly as the export request returns them.
 packages/core-protocol/fixtures/export/
 
+# Schemas of the DBML fixtures, written by the Rust core's mapping_tests.rs as serde_json prints them.
+crates/dbtablesketch-core/src/dbml/fixtures/documents/
+
 # Catalogs, written by catalog-fixtures.test.ts exactly as typeCatalog returns them.
 packages/core-protocol/fixtures/catalog/
 

@@ -62,6 +62,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Changed
 
+- The DBML export and copied DBML now hold everything DBML can say about your tables: checks, sample rows, the optional sides of relationships, descending index columns, unsigned types, and the comments of relationships, enums and groups with the groups' colors. Notes and comments over several lines keep their indentation and blank lines.
 - SQL export writes the diagram's own database only: switch a MySQL diagram to MariaDB in the status bar before you export it for MariaDB, and the other way round, so its types are converted too.
 - Tables keep every row at every zoom, so zooming out no longer hides columns; switch on Optimized view in Preferences to hide them on very large diagrams.
 - The editor's diagram engine now runs as WebAssembly, compiled from Rust: diagrams open, change, import and export as before, also offline once the app has loaded. A SQL statement nested too deeply to read is listed as skipped with a warning while the rest of the file imports, and an import that stops responding is stopped after 10 seconds with a message; the next import works without reloading the page. View > Memory and performance shows the engine's WebAssembly memory as core memory.

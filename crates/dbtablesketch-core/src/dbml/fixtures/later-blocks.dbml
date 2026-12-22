@@ -1,0 +1,49 @@
+---
+title: Bob's shop
+updated: 2026-12-23
+---
+
+use * from './base'
+use {
+  table users
+  note reminder
+} from './people'
+reuse * from './orders'
+import { products } from './products'
+
+TablePartial timestamps [headercolor: #fff] {
+  created_at timestamp [default: `now()`]
+  indexes {
+    created_at
+  }
+}
+
+Table orders [owner: 'data-team', sla_hours: 24] {
+  id int [pk]
+  ~timestamps
+  total decimal [dep: <- raw_orders.amount]
+}
+
+DiagramView full_view
+{
+  Tables { * }
+  Notes { reminder }
+}
+
+Dep: raw_orders -> orders
+Dep: raw_orders.amount -> orders.total [note: 'Summed']
+Dep load_orders [color: #79AD51] {
+  raw_orders -> orders
+  note: 'Every night'
+}
+Dependency nightly {
+  raw_orders -> orders
+}
+
+Metadata Table orders {
+  owner: 'data-team'
+}
+
+Enum order_status {
+  created
+}

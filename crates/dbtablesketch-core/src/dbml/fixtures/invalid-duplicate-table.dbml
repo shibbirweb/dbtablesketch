@@ -1,0 +1,15 @@
+Table sales.orders {
+  id int [pk]
+}
+
+Table orders {
+  id int [pk]
+}
+
+Table sales."orders" {
+  id int [pk]
+}
+
+Table public.orders {
+  id int [pk]
+}

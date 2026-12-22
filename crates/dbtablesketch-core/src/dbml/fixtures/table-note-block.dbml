@@ -1,0 +1,11 @@
+Table users {
+  id int [pk]
+  Note: 'Stores user data'
+}
+
+Table posts {
+  id int [pk]
+  Note {
+    'Stores posts'
+  }
+}

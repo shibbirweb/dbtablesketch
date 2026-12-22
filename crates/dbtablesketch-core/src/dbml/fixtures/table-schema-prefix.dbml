@@ -1,0 +1,7 @@
+Table sales.orders {
+  id int [pk]
+}
+
+Table "old data"."order-lines" {
+  id int [pk]
+}

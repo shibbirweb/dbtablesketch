@@ -1,0 +1,58 @@
+{
+  "schemas": [],
+  "enums": [],
+  "tables": [
+    {
+      "id": "dbml-1",
+      "schema_id": null,
+      "name": "jobs",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": null,
+      "columns": [
+        {
+          "id": "dbml-2",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    }
+  ],
+  "relationships": [],
+  "groups": [],
+  "notes": [
+    {
+      "id": "dbml-3",
+      "name": "single_line_note",
+      "content": "This is a single line note",
+      "color": "yellow",
+      "font_size": "m",
+      "group_id": null
+    },
+    {
+      "id": "dbml-4",
+      "name": "multiple_lines_note",
+      "content": "This is a multiple lines note\nThis string can span over multiple lines.",
+      "color": "yellow",
+      "font_size": "m",
+      "group_id": null
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+Table users {
+  id int [pk, note: 'The user id']
+  email varchar [note: "Double quoted note"]
+}

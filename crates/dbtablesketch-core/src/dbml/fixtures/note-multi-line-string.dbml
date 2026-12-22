@@ -1,0 +1,14 @@
+Project online_shop {
+  Note: '''
+  # Online shop
+  Orders and customers.
+  '''
+}
+
+Table orders {
+  id int [pk]
+  status varchar [note: '''
+  1 = processing,
+  2 = shipped
+  ''']
+}

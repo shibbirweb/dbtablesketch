@@ -1,0 +1,17 @@
+{
+  "schemas": [],
+  "enums": [],
+  "tables": [],
+  "relationships": [],
+  "groups": [],
+  "notes": [
+    {
+      "id": "dbml-1",
+      "name": "reminder",
+      "content": "This is a reminder",
+      "color": "yellow",
+      "font_size": "m",
+      "group_id": null
+    }
+  ]
+}

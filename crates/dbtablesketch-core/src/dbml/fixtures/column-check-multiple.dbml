@@ -1,0 +1,4 @@
+Table defaults {
+  id int [pk]
+  price int [check: `price > 0`, check: `price < 1000000`]
+}

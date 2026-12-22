@@ -1,0 +1,86 @@
+{
+  "schemas": [],
+  "enums": [],
+  "tables": [
+    {
+      "id": "dbml-1",
+      "schema_id": null,
+      "name": "merchants",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": "dbml-5",
+      "columns": [
+        {
+          "id": "dbml-3",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    },
+    {
+      "id": "dbml-2",
+      "schema_id": null,
+      "name": "countries",
+      "alias": null,
+      "comment": "",
+      "color": null,
+      "group_id": "dbml-5",
+      "columns": [
+        {
+          "id": "dbml-4",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "nullable": false,
+          "primary_key": true,
+          "unique": false,
+          "auto_increment": false,
+          "identity": null,
+          "unsigned": false,
+          "default": null,
+          "checks": [],
+          "comment": ""
+        }
+      ],
+      "indexes": [],
+      "checks": [],
+      "records": null
+    }
+  ],
+  "relationships": [],
+  "groups": [
+    {
+      "id": "dbml-5",
+      "name": "e_commerce",
+      "color": "#3498DB",
+      "comment": "Tables of the shop"
+    },
+    {
+      "id": "dbml-6",
+      "name": "billing tables",
+      "color": null,
+      "comment": "Billing"
+    }
+  ],
+  "notes": []
+}

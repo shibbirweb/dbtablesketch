@@ -1,0 +1,4 @@
+Table defaults {
+  id int [pk]
+  count int [default: 0]
+}
