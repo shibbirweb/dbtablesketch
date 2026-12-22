@@ -1,5 +1,5 @@
 // The shared statement lines (packages/core-protocol/fixtures/sql-statements/): the line each
-// statement of the 14 SQL fixtures starts on, as `splitStatements` cuts them. The Rust core's test
+// statement of the 15 SQL fixtures starts on, as `splitStatements` cuts them. The Rust core's test
 // (crates/dbtablesketch-core/tests/sql_statement_lines.rs) checks its splitter against the same
 // file, so both cores read the same statements on the same lines.
 import { readFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { splitStatements } from "./sql-statements";
 
 type StatementLines = Record<
   string,
-  { dialect: "mysql" | "mariadb" | "postgresql"; lines: number[] }
+  { dialect: "mysql" | "mariadb" | "postgresql" | "sqlite"; lines: number[] }
 >;
 
 const statementLinesFile = new URL(
@@ -24,7 +24,7 @@ const fixturesFolder = new URL("./fixtures/", import.meta.url);
 describe("shared statement lines", () => {
   test("the statement lines file matches splitStatements on every SQL fixture", () => {
     const statementLines = JSON.parse(readFileSync(statementLinesFile, "utf8")) as StatementLines;
-    expect(Object.keys(statementLines)).toHaveLength(14);
+    expect(Object.keys(statementLines)).toHaveLength(15);
     for (const [fixturePath, { dialect, lines }] of Object.entries(statementLines)) {
       const text = readFileSync(new URL(fixturePath, fixturesFolder), "utf8").replace(
         /^\uFEFF/,

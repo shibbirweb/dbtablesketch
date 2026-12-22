@@ -12,21 +12,22 @@ export type ProductFormat = { id: string; name: string; detail: string };
 const mysql: ProductDatabase = { id: "mysql", name: "MySQL" };
 const mariadb: ProductDatabase = { id: "mariadb", name: "MariaDB" };
 const postgresql: ProductDatabase = { id: "postgresql", name: "PostgreSQL" };
+const sqlite: ProductDatabase = { id: "sqlite", name: "SQLite" };
 
 /** The databases a new diagram is drawn for, and the status bar switches a diagram between. */
-export const designDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql];
+export const designDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql, sqlite];
 
 /** The databases whose SQL dumps the importer reads. */
-export const sqlImportDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql];
+export const sqlImportDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql, sqlite];
 
 /** The databases SQL export writes. */
-export const sqlExportDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql];
+export const sqlExportDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql, sqlite];
 
 /**
- * Every database the editor works with today: drawn for, imported or exported. SQL Server and
- * SQLite are core dialects, but no diagram can be made for them yet.
+ * Every database the editor works with today: drawn for, imported or exported. SQL Server
+ * is a core dialect, but no diagram can be made for it yet.
  */
-export const supportedDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql];
+export const supportedDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql, sqlite];
 
 /** Hosted databases whose schema dumps import with their dialect (DB-03). */
 export const hostedDatabases: readonly string[] = [

@@ -13,6 +13,14 @@ written as `JSON.stringify(catalog, null, 1)` and a newline.
   checks the Rust catalog written the same way byte for byte.
 
 MariaDB has lists of its own (MySQL's types it documents, plus `uuid`,
-`inet6`, `inet4` and `xmltype`); SQL Server and SQLite have empty lists
-until they get catalogs. To change a catalog, change both cores' lists, rewrite
+`inet6`, `inet4` and `xmltype`); SQLite lists one type per storage class and
+the common names it accepts, each description ending with the type's affinity;
+SQL Server has empty lists until it gets a catalog. To change a catalog, change both cores' lists, rewrite
 the files from the TypeScript core; then both tests must pass.
+
+`sqlite-affinity.json` is not a catalog: it maps type names to the affinity
+SQLite gives them, written by hand from the examples in
+https://www.sqlite.org/datatype3.html (section 3.1.1) and a few names that
+surprise (`FLOATING POINT`, `STRING`, `point`, `json`). The tests of both cores
+read it (`type-catalog.test.ts` and `type_catalog/sqlite_affinity.rs`), and no
+command rewrites it.

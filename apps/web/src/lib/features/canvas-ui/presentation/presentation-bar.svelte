@@ -19,7 +19,7 @@
 
   import * as Tooltip from "@dbtablesketch/ui/components/ui/tooltip/index.js";
 
-  import { messages } from "#lib/i18n/en.ts";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
   import BarTooltip from "./bar-tooltip.svelte";
   import {
@@ -39,7 +39,7 @@
     /** Called by Stop presenting; the editor leaves presentation mode. */
     onStop: () => void;
   } = $props();
-  const labels = messages.presentation;
+  const labels = editorMessages.presentation;
 
   const tools: { tool: PresentationTool; icon: typeof HandIcon }[] = [
     { tool: "pan", icon: HandIcon },

@@ -401,11 +401,11 @@ describe("JSON and DBML export, scope and refusals", () => {
       .request("export", { format: "laravel", scope: "all", options: {} })
       .catch((error: CoreRequestError) => error.code);
     expect(laravel).toBe("unsupported");
-    await client.request("new", { name: "Notes", dialect: "sqlite" });
-    const sqlite = await client
+    await client.request("new", { name: "Notes", dialect: "sqlserver" });
+    const sqlserver = await client
       .request("export", { format: "sql", scope: "all", options: {} })
       .catch((error: CoreRequestError) => error.code);
-    expect(sqlite).toBe("unsupported");
+    expect(sqlserver).toBe("unsupported");
     client.close();
   });
 });

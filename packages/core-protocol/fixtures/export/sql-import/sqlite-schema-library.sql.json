@@ -1,0 +1,23 @@
+[
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {},
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for sqlite, exported from DBTableSketch\n\nCREATE TABLE \"branches\" (\n  \"id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n  \"name\" varchar(120) NOT NULL UNIQUE,\n  \"opened_on\" date,\n  \"is_open\" boolean NOT NULL DEFAULT TRUE,\n  \"created_at\" datetime NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\nCREATE TABLE \"library members\" (\n  \"id\" INTEGER PRIMARY KEY,\n  \"full name\" text NOT NULL,\n  \"email\" text UNIQUE,\n  \"branch_id\" int,\n  \"tier\" text NOT NULL DEFAULT 'basic' CHECK (tier IN ('basic', 'gold')),\n  \"notes\" blob,\n  FOREIGN KEY (\"branch_id\") REFERENCES \"branches\" (\"id\") ON DELETE SET NULL\n);\nCREATE INDEX \"members_lower_email\" ON \"library members\" ((lower(email)));\n\nCREATE TABLE \"books\" (\n  \"isbn\" text NOT NULL,\n  \"title\" text NOT NULL,\n  \"price\" decimal(8, 2) DEFAULT 0,\n  \"weight\" double precision,\n  \"cover\" blob,\n  \"title_length\" integer,\n  PRIMARY KEY (\"isbn\"),\n  CHECK (price >= 0)\n);\n\nCREATE TABLE \"loans\" (\n  \"id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n  \"isbn\" text NOT NULL UNIQUE,\n  \"member_id\" integer NOT NULL,\n  \"lent_at\" text NOT NULL DEFAULT (datetime('now')),\n  \"token\" text DEFAULT (lower(hex(randomblob(16)))),\n  CONSTRAINT \"loans_book\" FOREIGN KEY (\"isbn\") REFERENCES \"books\" (\"isbn\") ON DELETE RESTRICT ON UPDATE CASCADE,\n  FOREIGN KEY (\"member_id\") REFERENCES \"library members\" (\"id\") ON DELETE CASCADE\n);\nCREATE INDEX \"loans_by_member\" ON \"loans\" (\"member_id\", \"lent_at\" DESC);\n\nCREATE TABLE \"loan_events\" (\n  \"loan_id\" integer NOT NULL,\n  \"position\" integer NOT NULL,\n  \"payload\" any,\n  PRIMARY KEY (\"loan_id\", \"position\"),\n  FOREIGN KEY (\"loan_id\") REFERENCES \"loans\" (\"id\")\n);\n"
+  },
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {
+      "include_records": true,
+      "include_drop_statements": true,
+      "include_comments": true,
+      "wrap_in_transaction": true
+    },
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for sqlite, exported from DBTableSketch\n\nPRAGMA foreign_keys = OFF;\n\nBEGIN;\n\nDROP TABLE IF EXISTS \"loan_events\";\nDROP TABLE IF EXISTS \"loans\";\nDROP TABLE IF EXISTS \"books\";\nDROP TABLE IF EXISTS \"library members\";\nDROP TABLE IF EXISTS \"branches\";\n\nCREATE TABLE \"branches\" (\n  \"id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n  \"name\" varchar(120) NOT NULL UNIQUE,\n  \"opened_on\" date,\n  \"is_open\" boolean NOT NULL DEFAULT TRUE,\n  \"created_at\" datetime NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\nCREATE TABLE \"library members\" (\n  \"id\" INTEGER PRIMARY KEY,\n  \"full name\" text NOT NULL,\n  \"email\" text UNIQUE,\n  \"branch_id\" int,\n  \"tier\" text NOT NULL DEFAULT 'basic' CHECK (tier IN ('basic', 'gold')),\n  \"notes\" blob,\n  FOREIGN KEY (\"branch_id\") REFERENCES \"branches\" (\"id\") ON DELETE SET NULL\n);\nCREATE INDEX \"members_lower_email\" ON \"library members\" ((lower(email)));\n\nCREATE TABLE \"books\" (\n  \"isbn\" text NOT NULL,\n  \"title\" text NOT NULL,\n  \"price\" decimal(8, 2) DEFAULT 0,\n  \"weight\" double precision,\n  \"cover\" blob,\n  \"title_length\" integer,\n  PRIMARY KEY (\"isbn\"),\n  CHECK (price >= 0)\n);\n\nCREATE TABLE \"loans\" (\n  \"id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n  \"isbn\" text NOT NULL UNIQUE,\n  \"member_id\" integer NOT NULL,\n  \"lent_at\" text NOT NULL DEFAULT (datetime('now')),\n  \"token\" text DEFAULT (lower(hex(randomblob(16)))),\n  CONSTRAINT \"loans_book\" FOREIGN KEY (\"isbn\") REFERENCES \"books\" (\"isbn\") ON DELETE RESTRICT ON UPDATE CASCADE,\n  FOREIGN KEY (\"member_id\") REFERENCES \"library members\" (\"id\") ON DELETE CASCADE\n);\nCREATE INDEX \"loans_by_member\" ON \"loans\" (\"member_id\", \"lent_at\" DESC);\n\nCREATE TABLE \"loan_events\" (\n  \"loan_id\" integer NOT NULL,\n  \"position\" integer NOT NULL,\n  \"payload\" any,\n  PRIMARY KEY (\"loan_id\", \"position\"),\n  FOREIGN KEY (\"loan_id\") REFERENCES \"loans\" (\"id\")\n);\n\nCOMMIT;\n\nPRAGMA foreign_keys = ON;\n"
+  }
+]

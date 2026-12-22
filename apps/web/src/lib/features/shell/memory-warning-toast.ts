@@ -2,18 +2,18 @@
 // session with two ways out, a simpler view or saving to a file.
 import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
-import { messages } from "#lib/i18n/en.ts";
+import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
 export function showMemoryWarning(useSimplerView: () => void, saveToFile: () => void): void {
-  toast(messages.memory.warning, {
+  toast(editorMessages.memory.warning, {
     id: "memory-warning",
     duration: 10000,
     action: {
-      label: messages.memory.saveToFile,
+      label: editorMessages.memory.saveToFile,
       onClick: saveToFile,
     },
     cancel: {
-      label: messages.memory.simplerView,
+      label: editorMessages.memory.simplerView,
       onClick: useSimplerView,
     },
   });

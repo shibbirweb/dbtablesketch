@@ -24,7 +24,7 @@ describe("line labels", () => {
     expect(lineLabelText("name", ordersToUsers, "postgresql")).toBe("orders_user_id_fkey");
     expect(lineLabelText("name", ordersToUsers, "mysql")).toBe("fk_orders_user_id");
     expect(defaultConstraintName("mariadb", "orders", "user_id")).toBe("fk_orders_user_id");
-    expect(defaultConstraintName("sqlite", "orders", "user_id")).toBe("orders_user_id_fkey");
+    expect(defaultConstraintName("sqlite", "orders", "user_id")).toBe("fk_orders_user_id");
     expect(
       lineLabelText("name", { ...ordersToUsers, constraintName: "orders_owner" }, "mysql"),
     ).toBe("orders_owner");

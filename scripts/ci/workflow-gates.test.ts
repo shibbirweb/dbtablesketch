@@ -345,7 +345,8 @@ describe("gate", () => {
   });
 
   test("DR-02.2 a pull request passes without macOS only when no runner took the job", () => {
-    const needs = { rust: { result: "success" }, "rust-macos": { result: "cancelled" } };
+    // What GitHub gave a job no runner took on 2026-12-22 (run 51123843543).
+    const needs = { rust: { result: "success" }, "rust-macos": { result: "abandoned" } };
     const macosJob = (conclusion: string, runner_id: number | null) => () => [
       { name: macosCheckName, conclusion, runner_id },
     ];
@@ -355,9 +356,14 @@ describe("gate", () => {
     expect(failuresOn("pull_request", macosJob("cancelled", 0))).toEqual([]);
     expect(failuresOn("pull_request", macosJob("cancelled", null))).toEqual([]);
     // Cancelled while it ran, and a shortage on develop, still fail.
-    expect(failuresOn("pull_request", macosJob("cancelled", 7))).toEqual(["rust-macos: cancelled"]);
-    expect(failuresOn("push", macosJob("cancelled", 0))).toEqual(["rust-macos: cancelled"]);
-    expect(failuresOn("pull_request", () => [])).toEqual(["rust-macos: cancelled"]);
+    expect(failuresOn("pull_request", macosJob("cancelled", 7))).toEqual(["rust-macos: abandoned"]);
+    expect(failuresOn("push", macosJob("cancelled", 0))).toEqual(["rust-macos: abandoned"]);
+    expect(failuresOn("pull_request", () => [])).toEqual(["rust-macos: abandoned"]);
+
+    const cancelledNeeds = { "rust-macos": { result: "cancelled" } };
+    expect(
+      failedJobs(withoutMissingMacos(cancelledNeeds, "pull_request", macosJob("cancelled", 0))),
+    ).toEqual([]);
 
     const failedNeeds = { "rust-macos": { result: "failure" } };
     expect(

@@ -1,5 +1,5 @@
 //! The shared import payloads (`packages/core-protocol/fixtures/sql-import/`): the Rust SQL
-//! importer must read each of the 14 SQL fixtures into exactly what the TypeScript importer
+//! importer must read each of the 15 SQL fixtures into exactly what the TypeScript importer
 //! gives back (dialect, payload with its ids, warnings and skipped statements), whose test
 //! (`ts-core/import/sql/import-payloads-fixture.test.ts`) writes and checks the same files
 //! (CR-03.5, CR-03.6).
@@ -144,10 +144,11 @@ fn first_difference(path: &str, actual: &Value, expected: &Value) -> Option<Stri
 // AC: CR-03.5
 // AC: CR-03.6
 // AC: DB-11.3 (the fixture `mariadb-dump/library.sql`)
+// AC: DB-10.6 (the fixture `sqlite-schema/library.sql`)
 #[test]
 fn every_sql_fixture_imports_into_the_typescript_payload() {
     let fixture_paths = fixture_paths();
-    assert_eq!(fixture_paths.len(), 14, "the 14 SQL fixtures");
+    assert_eq!(fixture_paths.len(), 15, "the 15 SQL fixtures");
     let fixture_folder = repository_folder("apps/web/src/lib/core/ts-core/import/sql/fixtures");
     let payload_folder = repository_folder("packages/core-protocol/fixtures/sql-import");
     let mut differences = Vec::new();

@@ -171,6 +171,25 @@ describe("createNewDiagram", () => {
     expect(saved.map((diagram) => diagram.dialect)).toEqual(["mariadb"]);
     expect(textOf(await storage.load(created.diagramId))).toContain('"dialect": "mariadb"');
   });
+
+  test("DB-10.1 a new SQLite diagram stores its dialect", async () => {
+    const storage = browserStorage();
+    const { fileLinks } = memoryFileLinks();
+
+    const created = await createNewDiagram({
+      diagramName: "Orders",
+      dialect: "sqlite",
+      place: "browser",
+      startSession,
+      storage,
+      fileLinks,
+      now,
+    });
+
+    const saved = await storage.list();
+    expect(saved.map((diagram) => diagram.dialect)).toEqual(["sqlite"]);
+    expect(textOf(await storage.load(created.diagramId))).toContain('"dialect": "sqlite"');
+  });
 });
 
 /** A server storage stand-in that records each save, or fails each with `failure`. */

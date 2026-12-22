@@ -9,7 +9,7 @@ import type {
   WrittenColumnType,
   WrittenForeignKey,
 } from "./sql-schema-builder";
-import type { Token } from "./sql-statements";
+import { isDefaultSchema, readsDoubleQuotedStrings, type Token } from "./sql-statements";
 import { splitAtCommas, type TokenReader } from "./token-reader";
 
 /** Words that may follow a type's first word and belong to its name. */
@@ -108,15 +108,58 @@ const columnOptionWords = [
   "AS",
 ];
 
+/** Words that start a SQLite column constraint, so the type's words end before them. */
+const sqliteColumnConstraintWords = [
+  "CONSTRAINT",
+  "PRIMARY",
+  "NOT",
+  "NULL",
+  "UNIQUE",
+  "CHECK",
+  "DEFAULT",
+  "COLLATE",
+  "REFERENCES",
+  "GENERATED",
+  "AS",
+];
+
 export type ColumnContext = { imported: ImportedTable; builder: SqlSchemaBuilder };
 
+type ReadColumnType = WrittenColumnType & {
+  isSerial: boolean;
+  unsigned: boolean;
+  /** Whether the column was written without a type, which only SQLite allows. */
+  isUntyped?: boolean;
+};
+
+/**
+ * Reads the type of a SQLite column: any run of words, then optional parameters. SQLite reads the
+ * name by its affinity only, so it is kept as written, `unsigned` included.
+ */
+function readSqliteColumnType(reader: TokenReader): ReadColumnType | null {
+  const words: string[] = [];
+  while (reader.isName() && !reader.isAnyWord(sqliteColumnConstraintWords)) {
+    words.push(reader.next()!.value.toLowerCase());
+  }
+  if (words.length === 0) {
+    return null;
+  }
+  const params = splitAtCommas(reader.readParenthesized() ?? []).map((part) =>
+    part.length === 1 && part[0]!.kind === "number" ? Number(part[0]!.value) : reader.textOf(part),
+  );
+  return {
+    type: { name: words.join(" "), params, array_dims: 0 },
+    enumName: null,
+    isSerial: false,
+    unsigned: false,
+  };
+}
+
 /** Reads the type of a column; null when the definition has none. */
-export function readColumnType(reader: TokenReader):
-  | (WrittenColumnType & {
-      isSerial: boolean;
-      unsigned: boolean;
-    })
-  | null {
+export function readColumnType(reader: TokenReader): ReadColumnType | null {
+  if (reader.flavor === "sqlite") {
+    return readSqliteColumnType(reader);
+  }
   const nameParts = reader.readNameParts();
   if (nameParts.length === 0) {
     return null;
@@ -181,9 +224,7 @@ export function readColumnType(reader: TokenReader):
   }
   const isEnumOrSet = values !== undefined && (name === "enum" || name === "set");
   const shownName =
-    schema !== null && !(reader.flavor === "postgresql" && schema.toLowerCase() === "public")
-      ? `${schema}.${writtenName}`
-      : name;
+    schema !== null && !isDefaultSchema(reader.flavor, schema) ? `${schema}.${writtenName}` : name;
   return {
     type: {
       name: shownName,
@@ -303,7 +344,7 @@ export function defaultFrom(
 function literalDefault(token: Token, reader: TokenReader, typeName: string): Default | null {
   const isString =
     (token.kind === "string" && !["b", "x", "$"].includes(token.quote)) ||
-    (token.kind === "quoted" && token.quote === '"' && reader.flavor === "mysql");
+    (token.kind === "quoted" && token.quote === '"' && readsDoubleQuotedStrings(reader.flavor));
   if (isString) {
     // MySQL dumps quote numeric defaults (`DEFAULT '0'`); on a number column they are numbers.
     if (numericTypes.has(typeName) && /^-?\d+(\.\d+)?$/.test(token.value)) {
@@ -382,6 +423,9 @@ function readColumnOptions(
     } else if (reader.acceptWords("PRIMARY", "KEY") || reader.acceptWords("KEY")) {
       column.primary_key = true;
       column.nullable = false;
+      if (reader.flavor === "sqlite" && reader.isAnyWord(["ASC", "DESC"])) {
+        reader.next();
+      }
     } else if (reader.acceptWords("UNIQUE")) {
       reader.acceptWords("KEY");
       column.unique = true;
@@ -413,6 +457,10 @@ function readColumnOptions(
     } else if (reader.isWord("AS") && reader.peek(1)?.value === "(") {
       reader.next();
       warnComputed(reader, column, builder, line);
+    } else if (
+      acceptConflictClause(reader, builder, `Column ${imported.table.name}.${column.name}`)
+    ) {
+      // Taken and warned about.
     } else if (reader.isWord("ON", "UPDATE")) {
       reader.next();
       reader.next();
@@ -436,6 +484,24 @@ function readColumnOptions(
     }
     constraintName = null;
   }
+}
+
+/**
+ * Takes SQLite's `ON CONFLICT <action>` after a constraint and warns that `owner`, a table or
+ * `Column table.column`, does not keep it; false when none comes next.
+ */
+export function acceptConflictClause(
+  reader: TokenReader,
+  builder: SqlSchemaBuilder,
+  owner: string,
+): boolean {
+  const line = reader.line;
+  if (reader.flavor !== "sqlite" || !reader.acceptWords("ON", "CONFLICT")) {
+    return false;
+  }
+  const action = reader.next()?.value.toUpperCase() ?? "";
+  builder.warn(line, `${owner}: ON CONFLICT ${action} is not kept`);
+  return true;
 }
 
 /** `GENERATED { ALWAYS | BY DEFAULT } AS IDENTITY [(...)]` or a computed column. */
@@ -487,19 +553,40 @@ export function skipCheckOptions(reader: TokenReader): void {
   }
 }
 
+/** What a column without a type is imported as: SQLite gives it blob affinity. */
+function untypedColumnType(reader: TokenReader): ReadColumnType | null {
+  if (reader.flavor !== "sqlite") {
+    return null;
+  }
+  return {
+    type: { name: "blob", params: [], array_dims: 0 },
+    enumName: null,
+    isSerial: false,
+    unsigned: false,
+    isUntyped: true,
+  };
+}
+
 /** Reads a whole column definition into the table; false when it is not one. */
 export function readColumnDefinition(reader: TokenReader, context: ColumnContext): boolean {
+  const nameLine = reader.line;
   const name = reader.readName();
   if (name === null) {
     return false;
   }
-  const written = readColumnType(reader);
+  const written = readColumnType(reader) ?? untypedColumnType(reader);
   if (!written) {
     context.builder.warn(
       reader.line,
       `Column ${context.imported.table.name}.${name} has no type; it was not imported`,
     );
     return false;
+  }
+  if (written.isUntyped) {
+    context.builder.warn(
+      nameLine,
+      `Column ${context.imported.table.name}.${name} has no type; it was imported as blob, which SQLite treats the same`,
+    );
   }
   const column: Column = {
     id: context.builder.makeId(),

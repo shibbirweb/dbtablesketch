@@ -29,7 +29,7 @@ const exportFixturesFolder = new URL(
 
 const sqlImportFixturesFolder = new URL("../import/sql/fixtures/", import.meta.url);
 
-/** The 14 SQL import fixtures, by path, with the dialect each one opens in. */
+/** The 15 SQL import fixtures, by path, with the dialect each one opens in. */
 const sqlImportFixtures = JSON.parse(
   readFileSync(
     new URL(
@@ -55,7 +55,7 @@ function everySqlOption(dialect: string): Record<string, unknown> {
     include_records: true,
     include_drop_statements: true,
     include_comments: true,
-    ...(dialect === "postgresql" ? { wrap_in_transaction: true } : {}),
+    ...(dialect === "postgresql" || dialect === "sqlite" ? { wrap_in_transaction: true } : {}),
   };
 }
 

@@ -110,6 +110,21 @@ pub const COLUMN_OPTION_WORDS: [&str; 23] = [
     "AS",
 ];
 
+/// Words that start a SQLite column constraint, so the type's words end before them.
+const SQLITE_COLUMN_CONSTRAINT_WORDS: [&str; 11] = [
+    "CONSTRAINT",
+    "PRIMARY",
+    "NOT",
+    "NULL",
+    "UNIQUE",
+    "CHECK",
+    "DEFAULT",
+    "COLLATE",
+    "REFERENCES",
+    "GENERATED",
+    "AS",
+];
+
 /// A column's type as read, with what the column takes from it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReadColumnType {
@@ -121,8 +136,50 @@ pub struct ReadColumnType {
     pub unsigned: bool,
 }
 
+/// A type of SQLite, which is never a serial, an array or an enum.
+fn sqlite_type(name: String, params: Vec<TypeParameter>) -> ReadColumnType {
+    ReadColumnType {
+        written: WrittenColumnType {
+            column_type: ColumnType::Named {
+                name,
+                params,
+                array_dims: 0,
+                values: None,
+            },
+            enum_name: None,
+        },
+        is_serial: false,
+        unsigned: false,
+    }
+}
+
+/// Reads the type of a SQLite column: any run of words, then optional parameters. SQLite reads
+/// the name by its affinity only, so it is kept as written, `unsigned` included.
+fn read_sqlite_column_type(reader: &mut TokenReader<'_, '_>) -> Option<ReadColumnType> {
+    let mut words = Vec::new();
+    while reader.is_name() && !reader.is_any_word(&SQLITE_COLUMN_CONSTRAINT_WORDS) {
+        words.push(reader.next_value()?.to_lowercase());
+    }
+    if words.is_empty() {
+        return None;
+    }
+    let params = split_at_commas(reader.read_parenthesized().unwrap_or_default())
+        .into_iter()
+        .map(|part| match part {
+            [token] if kind_of(&token.token) == TokenKind::Number => {
+                TypeParameter::Number(javascript_number(&value_of(&token.token)))
+            }
+            _ => TypeParameter::Text(reader.text_of(part)),
+        })
+        .collect();
+    Some(sqlite_type(words.join(" "), params))
+}
+
 /// Reads the type of a column; `None` when the definition has none.
 pub fn read_column_type(reader: &mut TokenReader<'_, '_>) -> Option<ReadColumnType> {
+    if reader.flavor == SqlFlavor::Sqlite {
+        return read_sqlite_column_type(reader);
+    }
     let mut name_parts = reader.read_name_parts();
     let written_name = name_parts.pop()?;
     let schema = name_parts.pop();
@@ -191,9 +248,7 @@ pub fn read_column_type(reader: &mut TokenReader<'_, '_>) -> Option<ReadColumnTy
     }
     let is_enum_or_set = values.is_some() && (name == "enum" || name == "set");
     let shown_name = match &schema {
-        Some(schema)
-            if !(reader.flavor == SqlFlavor::PostgreSql && schema.to_lowercase() == "public") =>
-        {
+        Some(schema) if !reader.flavor.is_default_schema(schema) => {
             format!("{schema}.{written_name}")
         }
         _ => name,
@@ -381,7 +436,7 @@ fn literal_default(
     let is_string = (kind == TokenKind::String && !["b", "x", "$"].contains(&quote_of(token)))
         || (kind == TokenKind::Quoted
             && quote_of(token) == "\""
-            && reader.flavor == SqlFlavor::MySql);
+            && reader.flavor.reads_double_quoted_strings());
     let value = value_of(token);
     if is_string {
         // MySQL dumps quote numeric defaults (`DEFAULT '0'`); on a number column they are
@@ -449,6 +504,11 @@ fn read_column_options(
     builder: &mut SqlSchemaBuilder,
 ) {
     let mut constraint_name: Option<String> = None;
+    let owner = format!(
+        "Column {}.{}",
+        builder.table_mut(table_position).table.name,
+        column.name
+    );
     while !reader.is_at_end() {
         let line = reader.line();
         if reader.accept_words(&["CONSTRAINT"]) {
@@ -466,6 +526,9 @@ fn read_column_options(
         } else if reader.accept_words(&["PRIMARY", "KEY"]) || reader.accept_words(&["KEY"]) {
             column.primary_key = true;
             column.nullable = false;
+            if reader.flavor == SqlFlavor::Sqlite && reader.is_any_word(&["ASC", "DESC"]) {
+                reader.next_token();
+            }
         } else if reader.accept_words(&["UNIQUE"]) {
             reader.accept_words(&["KEY"]);
             column.unique = true;
@@ -510,16 +573,16 @@ fn read_column_options(
         {
             reader.next_token();
             warn_computed(reader, column, builder, line);
+        } else if accept_conflict_clause(reader, builder, &owner) {
+            // Taken and warned about.
         } else if reader.is_word(&["ON", "UPDATE"]) {
             reader.next_token();
             reader.next_token();
             let expression = reader.read_until(|next| next.is_any_word(&COLUMN_OPTION_WORDS));
-            let table_name = builder.table_mut(table_position).table.name.clone();
             builder.warn(
                 line,
                 format!(
-                    "Column {table_name}.{}: ON UPDATE {} is not kept",
-                    column.name,
+                    "{owner}: ON UPDATE {} is not kept",
                     reader.text_of(expression)
                 ),
             );
@@ -538,18 +601,32 @@ fn read_column_options(
             } else {
                 unknown
             };
-            let table_name = builder.table_mut(table_position).table.name.clone();
             builder.warn(
                 line,
                 format!(
-                    "Column {table_name}.{}: {} was not understood and is left out",
-                    column.name,
+                    "{owner}: {} was not understood and is left out",
                     reader.text_of(skipped)
                 ),
             );
         }
         constraint_name = None;
     }
+}
+
+/// Takes SQLite's `ON CONFLICT <action>` after a constraint and warns that `owner`, a table or
+/// `Column table.column`, does not keep it; false when none comes next.
+pub fn accept_conflict_clause(
+    reader: &mut TokenReader<'_, '_>,
+    builder: &mut SqlSchemaBuilder,
+    owner: &str,
+) -> bool {
+    let line = reader.line();
+    if reader.flavor != SqlFlavor::Sqlite || !reader.accept_words(&["ON", "CONFLICT"]) {
+        return false;
+    }
+    let action = reader.next_value().unwrap_or_default().to_uppercase();
+    builder.warn(line, format!("{owner}: ON CONFLICT {action} is not kept"));
+    true
 }
 
 /// `GENERATED { ALWAYS | BY DEFAULT } AS IDENTITY [(...)]` or a computed column.
@@ -608,16 +685,30 @@ pub fn read_column_definition(
     table_position: usize,
     builder: &mut SqlSchemaBuilder,
 ) -> bool {
+    let name_line = reader.line();
     let Some(name) = reader.read_name() else {
         return false;
     };
-    let Some(read_type) = read_column_type(reader) else {
-        let table_name = builder.table_mut(table_position).table.name.clone();
-        builder.warn(
-            reader.line(),
-            format!("Column {table_name}.{name} has no type; it was not imported"),
-        );
-        return false;
+    let read_type = match read_column_type(reader) {
+        Some(read_type) => read_type,
+        None => {
+            let table_name = builder.table_mut(table_position).table.name.clone();
+            if reader.flavor != SqlFlavor::Sqlite {
+                builder.warn(
+                    reader.line(),
+                    format!("Column {table_name}.{name} has no type; it was not imported"),
+                );
+                return false;
+            }
+            // SQLite gives a column without a type blob affinity.
+            builder.warn(
+                name_line,
+                format!(
+                    "Column {table_name}.{name} has no type; it was imported as blob, which SQLite treats the same"
+                ),
+            );
+            sqlite_type("blob".to_string(), Vec::new())
+        }
     };
     let is_mysql = reader.flavor == SqlFlavor::MySql;
     let type_name = match &read_type.written.column_type {

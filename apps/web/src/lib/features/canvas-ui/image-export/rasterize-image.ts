@@ -1,15 +1,15 @@
 // WebP, PNG and JPG images (EX-07.1): the renderer's SVG drawn into an `OffscreenCanvas` at the
 // image's pixel size, then written in the chosen format by the browser.
-import { messages } from "#lib/i18n/en.ts";
+import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
 import type { DiagramSvg } from "./diagram-svg.ts";
 
 export type RasterMediaType = "image/webp" | "image/png" | "image/jpeg";
 
 const formatLabels: Record<RasterMediaType, string> = {
-  "image/webp": messages.exportDialog.formats.webp,
-  "image/png": messages.exportDialog.formats.png,
-  "image/jpeg": messages.exportDialog.formats.jpg,
+  "image/webp": editorMessages.exportDialog.formats.webp,
+  "image/png": editorMessages.exportDialog.formats.png,
+  "image/jpeg": editorMessages.exportDialog.formats.jpg,
 };
 
 /**
@@ -30,7 +30,7 @@ export async function rasterizeSvg(
     const canvas = new OffscreenCanvas(drawn.width, drawn.height);
     const context = canvas.getContext("2d");
     if (!context) {
-      throw new Error(messages.exportDialog.imageTooLargeToWrite);
+      throw new Error(editorMessages.exportDialog.imageTooLargeToWrite);
     }
     if (backgroundColor) {
       context.fillStyle = backgroundColor;
@@ -40,7 +40,7 @@ export async function rasterizeSvg(
     const blob = await canvas.convertToBlob({ type: mediaType, quality });
     if (blob.type !== mediaType) {
       // Safari writes PNG when asked for WebP.
-      throw new Error(messages.exportDialog.imageFormatNotSupported(formatLabels[mediaType]));
+      throw new Error(editorMessages.exportDialog.imageFormatNotSupported(formatLabels[mediaType]));
     }
     return blob;
   } finally {

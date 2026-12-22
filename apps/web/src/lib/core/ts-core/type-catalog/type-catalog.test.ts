@@ -1,5 +1,8 @@
 // The type catalog per dialect (DB-06.1), read with `catalog.get` through messages, and its
-// coverage of every type PostgreSQL, MySQL (DB-06.2) and MariaDB (DB-11.1) document as built in.
+// coverage of every type PostgreSQL, MySQL (DB-06.2) and MariaDB (DB-11.1) document as built in,
+// and SQLite's list and affinity rules (DB-10.2, DB-10.3).
+import { readFileSync } from "node:fs";
+
 import type { CatalogType, Dialect, TypeAttribute, TypeFamily } from "@dbtablesketch/core-protocol";
 import { inProcessTransport } from "@dbtablesketch/core-protocol/conformance";
 import { describe, expect, test } from "vitest";
@@ -7,6 +10,7 @@ import { describe, expect, test } from "vitest";
 import { CoreClient } from "../../core-client";
 import { createTypescriptCore } from "../index";
 import { findCatalogType } from "./index";
+import { sqliteAffinity } from "./sqlite-affinity";
 
 // PostgreSQL 19, Chapter 8 Data Types: every name and alias of Table 8.1
 // (https://www.postgresql.org/docs/current/datatype.html), `jsonpath` (8.14.7) and the built-in
@@ -380,5 +384,53 @@ describe("type catalog", () => {
     for (const typeName of ["uuid", "inet4", "inet6", "xmltype"]) {
       expect(findCatalogType("mysql", typeName), typeName).toBeUndefined();
     }
+  });
+
+  test("DB-10.2 the SQLite catalog lists one type per storage class and the common names, each with its affinity", async () => {
+    const sqliteTypes = await catalogTypes("sqlite");
+    expect(sqliteTypes.map((catalogType) => catalogType.name)).toEqual([
+      "integer",
+      "real",
+      "text",
+      "blob",
+      "numeric",
+      "int",
+      "bigint",
+      "varchar",
+      "boolean",
+      "date",
+      "datetime",
+      "decimal",
+      "double",
+      "float",
+    ]);
+    for (const catalogType of sqliteTypes) {
+      expect(catalogTypeProblems(catalogType), catalogType.name).toEqual([]);
+      expect(catalogType.is_listed, catalogType.name).toBeUndefined();
+      for (const typeName of [catalogType.name, ...catalogType.aliases]) {
+        expect(catalogType.description, typeName).toMatch(
+          new RegExp(`, ${sqliteAffinity(typeName)} affinity$`),
+        );
+      }
+    }
+    const paramDefaults = (typeName: string) =>
+      findCatalogType("sqlite", typeName)?.params.map((param) => param.default);
+    expect(paramDefaults("varchar")).toEqual([255]);
+    expect(paramDefaults("decimal")).toEqual([10, 2]);
+  });
+
+  test("DB-10.3 any type name gets the affinity SQLite's rules give it", () => {
+    const affinityFile = new URL(
+      "../../../../../../../packages/core-protocol/fixtures/catalog/sqlite-affinity.json",
+      import.meta.url,
+    );
+    const documentedAffinities: Record<string, string> = JSON.parse(
+      readFileSync(affinityFile, "utf8"),
+    );
+    const typeNames = Object.keys(documentedAffinities);
+    expect(typeNames.length).toBeGreaterThan(25);
+    expect(
+      Object.fromEntries(typeNames.map((typeName) => [typeName, sqliteAffinity(typeName)])),
+    ).toEqual(documentedAffinities);
   });
 });

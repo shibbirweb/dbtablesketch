@@ -1,17 +1,21 @@
 //! The type catalog registry (06-data-model.md, Type catalog; `type-catalog/index.ts` in the
 //! TypeScript core): one list of types and one of default functions per dialect, read with
-//! `catalog.get`. A new dialect's catalog is a new entry in `CATALOGS`. Dialects without one (SQL
-//! Server and SQLite until Phase 2) have empty lists.
+//! `catalog.get`. A new dialect's catalog is a new entry in `CATALOGS`. A dialect without one (SQL
+//! Server until Phase 2) has empty lists.
 
 mod catalog_type;
 mod mariadb_types;
 mod mysql_types;
 mod postgresql_types;
+mod sqlite_affinity;
+mod sqlite_types;
 
 pub use catalog_type::{CatalogType, TypeAttribute, TypeFamily, TypeParam};
 pub use mariadb_types::{MARIADB_FUNCTIONS, MARIADB_TYPES};
 pub use mysql_types::{MYSQL_FUNCTIONS, MYSQL_TYPES};
 pub use postgresql_types::{POSTGRESQL_FUNCTIONS, POSTGRESQL_TYPES};
+pub use sqlite_affinity::{SqliteAffinity, sqlite_affinity};
+pub use sqlite_types::{SQLITE_FUNCTIONS, SQLITE_TYPES};
 
 use serde::Serialize;
 
@@ -41,7 +45,15 @@ static CATALOGS: &[DialectCatalog] = &[
         types: POSTGRESQL_TYPES,
         functions: POSTGRESQL_FUNCTIONS,
     },
+    DialectCatalog {
+        dialect: Dialect::Sqlite,
+        types: SQLITE_TYPES,
+        functions: SQLITE_FUNCTIONS,
+    },
 ];
+
+/// Dialects that take any type name and read it by its affinity (DB-10.3).
+const DIALECTS_WITH_ANY_TYPE_NAME: &[Dialect] = &[Dialect::Sqlite];
 
 /// A dialect's whole catalog as `catalog.get` answers it (`TypeCatalog`), in the TypeScript
 /// field order.
@@ -84,6 +96,11 @@ pub fn has_type_catalog(dialect: Dialect) -> bool {
     dialect_catalog(dialect).is_some()
 }
 
+/// Whether the dialect takes any type name, reading only its affinity (`takesAnyTypeName`).
+pub fn takes_any_type_name(dialect: Dialect) -> bool {
+    DIALECTS_WITH_ANY_TYPE_NAME.contains(&dialect)
+}
+
 /// A type name as the catalog compares it: trimmed, lower case, inner spaces collapsed to one.
 pub fn normalized_type_name(type_name: &str) -> String {
     type_name
@@ -102,6 +119,12 @@ pub fn find_catalog_type(dialect: Dialect, type_name: &str) -> Option<&'static C
         .find(|candidate| candidate.name == wanted || candidate.aliases.contains(&wanted.as_str()))
 }
 
+/// Whether a type name is known: a catalog type by name or alias, or any name in a dialect that
+/// takes any (`isKnownType`).
+pub fn is_known_type_name(dialect: Dialect, type_name: &str) -> bool {
+    takes_any_type_name(dialect) || find_catalog_type(dialect, type_name).is_some()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,13 +135,20 @@ mod tests {
         assert_eq!(found.map(|found| found.name), Some("timestamptz"));
         let integer = find_catalog_type(Dialect::Mariadb, "INTEGER");
         assert_eq!(integer.map(|found| found.name), Some("int"));
-        assert!(find_catalog_type(Dialect::Sqlite, "integer").is_none());
+        let boolean = find_catalog_type(Dialect::Sqlite, "BOOL");
+        assert_eq!(boolean.map(|found| found.name), Some("boolean"));
+        assert!(find_catalog_type(Dialect::Sqlserver, "integer").is_none());
         assert!(!has_type_catalog(Dialect::Sqlserver));
     }
 
     #[test]
     fn every_name_and_alias_is_written_as_the_lookup_compares_it() {
-        for dialect in [Dialect::Mysql, Dialect::Mariadb, Dialect::Postgresql] {
+        for dialect in [
+            Dialect::Mysql,
+            Dialect::Mariadb,
+            Dialect::Postgresql,
+            Dialect::Sqlite,
+        ] {
             for catalog_type in catalog_types(dialect) {
                 for name in std::iter::once(&catalog_type.name).chain(catalog_type.aliases) {
                     assert_eq!(normalized_type_name(name), *name);

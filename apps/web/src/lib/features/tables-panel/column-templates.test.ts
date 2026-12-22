@@ -6,12 +6,13 @@ import {
   isAddedAtTop,
   missingTemplateColumns,
   templateColumns,
+  templateRulesOf,
   templateUndoLabel,
 } from "./column-templates.ts";
 
 describe("column templates", () => {
   test("CO-21.1 the id key is an unsigned auto-increment int on MySQL and a uuid with gen_random_uuid() on PostgreSQL", () => {
-    expect(templateColumns("id", true)).toEqual([
+    expect(templateColumns("id", "mysql")).toEqual([
       {
         name: "id",
         type: "int",
@@ -22,7 +23,7 @@ describe("column templates", () => {
         defaultFunction: null,
       },
     ]);
-    expect(templateColumns("id", false)).toEqual([
+    expect(templateColumns("id", "postgresql")).toEqual([
       {
         name: "id",
         type: "uuid",
@@ -38,7 +39,7 @@ describe("column templates", () => {
 
   test("CO-21.1 timestamps default to now and deleted_at is nullable, in the dialect's types", () => {
     expect(
-      templateColumns("timestamps", true).map((column) => [
+      templateColumns("timestamps", "mysql").map((column) => [
         column.name,
         column.type,
         column.defaultFunction,
@@ -49,29 +50,65 @@ describe("column templates", () => {
       ["updated_at", "datetime", "CURRENT_TIMESTAMP", false],
     ]);
     expect(
-      templateColumns("timestamps", false).map((column) => [column.type, column.defaultFunction]),
+      templateColumns("timestamps", "postgresql").map((column) => [
+        column.type,
+        column.defaultFunction,
+      ]),
     ).toEqual([
       ["timestamptz", "now()"],
       ["timestamptz", "now()"],
     ]);
-    expect(templateColumns("softDelete", true)).toMatchObject([
+    expect(templateColumns("softDelete", "mysql")).toMatchObject([
       { name: "deleted_at", type: "datetime", isNullable: true, defaultFunction: null },
     ]);
-    expect(templateColumns("softDelete", false)).toMatchObject([
+    expect(templateColumns("softDelete", "postgresql")).toMatchObject([
       { name: "deleted_at", type: "timestamptz", isNullable: true },
     ]);
     expect(isAddedAtTop("timestamps")).toBe(false);
     expect(isAddedAtTop("softDelete")).toBe(false);
   });
 
+  test("CO-21.1 on SQLite the id key is an integer that counts up and times are datetime with CURRENT_TIMESTAMP", () => {
+    expect(templateColumns("id", "sqlite")).toMatchObject([
+      {
+        name: "id",
+        type: "integer",
+        isPrimaryKey: true,
+        isUnsigned: false,
+        isAutoIncrement: true,
+        defaultFunction: null,
+      },
+    ]);
+    expect(
+      templateColumns("timestamps", "sqlite").map((column) => [
+        column.type,
+        column.defaultFunction,
+      ]),
+    ).toEqual([
+      ["datetime", "CURRENT_TIMESTAMP"],
+      ["datetime", "CURRENT_TIMESTAMP"],
+    ]);
+    expect(templateColumns("softDelete", "sqlite")).toMatchObject([
+      { name: "deleted_at", type: "datetime", isNullable: true, defaultFunction: null },
+    ]);
+  });
+
+  test("CO-21.1 each dialect has its rules, MariaDB those of MySQL", () => {
+    expect(
+      (["mysql", "mariadb", "postgresql", "sqlite"] as const).map((dialect) =>
+        templateRulesOf(dialect),
+      ),
+    ).toEqual(["mysql", "mysql", "postgresql", "sqlite"]);
+  });
+
   test("CO-21.1 columns the table has already are skipped, ignoring case", () => {
     expect(
-      missingTemplateColumns("timestamps", false, ["id", "Created_At"]).map(
+      missingTemplateColumns("timestamps", "postgresql", ["id", "Created_At"]).map(
         (column) => column.name,
       ),
     ).toEqual(["updated_at"]);
-    expect(missingTemplateColumns("id", true, ["id"])).toEqual([]);
-    expect(templateUndoLabel(templateColumns("timestamps", true), "users")).toBe(
+    expect(missingTemplateColumns("id", "mysql", ["id"])).toEqual([]);
+    expect(templateUndoLabel(templateColumns("timestamps", "mysql"), "users")).toBe(
       "created_at, updated_at added to users",
     );
   });

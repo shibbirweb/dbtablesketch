@@ -24,7 +24,7 @@
   isUnsigned={Boolean(column.isUnsigned)}
   showsAutoIncrement={isIntegerType(column.type)}
   showsUnsigned={canBeUnsigned}
-  isMySql={diagram.dialect === "mysql"}
+  saysAutoIncrement={diagram.dialect === "mysql"}
   onDefaultValueChange={(defaultValue) =>
     diagram.setColumnAttributes(table.id, column.id, { defaultValue })}
   onAutoIncrementChange={(isAutoIncrement) =>

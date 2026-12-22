@@ -1,6 +1,6 @@
 // Reads the tokens of one statement (or of one part of it) front to back: keywords, names,
 // parenthesized lists and expressions as written. The statement parsers build on it.
-import type { SqlFlavor, Token } from "./sql-statements";
+import { readsDoubleQuotedStrings, type SqlFlavor, type Token } from "./sql-statements";
 
 /** A name as written, with its schema (`public.users`), or null when it has none. */
 export type QualifiedName = { schema: string | null; name: string };
@@ -77,8 +77,8 @@ export class TokenReader {
   }
 
   /**
-   * Reads one identifier. PostgreSQL folds unquoted names to lower case; quoted names and MySQL
-   * names are kept as written. Returns null when the next token is not a name.
+   * Reads one identifier. PostgreSQL folds unquoted names to lower case; quoted names and the
+   * names of the other flavors are kept as written. Returns null when the next token is not a name.
    */
   readName(): string | null {
     const token = this.peek();
@@ -121,12 +121,12 @@ export class TokenReader {
     };
   }
 
-  /** Reads a string literal (in MySQL a double-quoted text too); null when there is none. */
+  /** Reads a string literal (or a double-quoted one, where the flavor has them), or null. */
   readString(): string | null {
     const token = this.peek();
     if (
       token?.kind === "string" ||
-      (token?.kind === "quoted" && token.quote === '"' && this.flavor === "mysql")
+      (token?.kind === "quoted" && token.quote === '"' && readsDoubleQuotedStrings(this.flavor))
     ) {
       this.position += 1;
       return token.value;

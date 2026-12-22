@@ -1134,14 +1134,14 @@ fn an_sql_option_that_is_not_a_boolean_is_an_invalid_request() {
 
 #[test]
 fn a_dialect_without_an_sql_dialect_is_unsupported() {
-    let (mut core, mut environment) = core_with_new_diagram("sqlite");
+    let (mut core, mut environment) = core_with_new_diagram("sqlserver");
     let response = export_sql(&mut core, &mut environment, json!({}));
     assert_eq!(
         response["error"],
         json!({
             "code": "unsupported",
-            "message": "SQL export writes MySQL, MariaDB and PostgreSQL for now, not sqlite",
-            "details": { "dialect": "sqlite" },
+            "message": "SQL export writes MySQL, MariaDB, PostgreSQL and SQLite for now, not sqlserver",
+            "details": { "dialect": "sqlserver" },
         })
     );
 }

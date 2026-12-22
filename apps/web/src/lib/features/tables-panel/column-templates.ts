@@ -1,6 +1,9 @@
 // Column templates (CO-21.1, the design preview's feature 30): common column sets in the
 // dialect's types, which the Templates menu beside Add column adds as one undo step. Both the
 // real Tables list and the design preview read them from here, so they add the same columns.
+import type { Dialect } from "@dbtablesketch/core-protocol";
+
+import { usesMysqlRules } from "./mysql-rules.ts";
 
 export type ColumnTemplateName = "id" | "timestamps" | "softDelete";
 
@@ -36,24 +39,55 @@ function templateColumn(
   };
 }
 
-/** The columns a template adds on a MySQL or a PostgreSQL diagram, in order. */
-export function templateColumns(template: ColumnTemplateName, isMysql: boolean): TemplateColumn[] {
-  const timestampType = isMysql ? "datetime" : "timestamptz";
-  const now = isMysql ? "CURRENT_TIMESTAMP" : "now()";
+/** Whose types and functions a template uses. */
+export type TemplateRules = "mysql" | "postgresql" | "sqlite";
+
+/** The rules of a diagram's dialect: MariaDB shares MySQL's, and SQLite has its own (D20). */
+export function templateRulesOf(dialect: Dialect | ""): TemplateRules {
+  if (dialect === "sqlite") {
+    return "sqlite";
+  }
+  return usesMysqlRules(dialect) ? "mysql" : "postgresql";
+}
+
+/** What the templates' columns are made of under each dialect's rules. */
+const templateParts: Record<
+  TemplateRules,
+  { idColumn: TemplateColumn; timestampType: string; now: string }
+> = {
+  mysql: {
+    idColumn: templateColumn("id", "int", {
+      isPrimaryKey: true,
+      isUnsigned: true,
+      isAutoIncrement: true,
+    }),
+    timestampType: "datetime",
+    now: "CURRENT_TIMESTAMP",
+  },
+  postgresql: {
+    idColumn: templateColumn("id", "uuid", {
+      isPrimaryKey: true,
+      defaultFunction: "gen_random_uuid()",
+    }),
+    timestampType: "timestamptz",
+    now: "now()",
+  },
+  sqlite: {
+    idColumn: templateColumn("id", "integer", { isPrimaryKey: true, isAutoIncrement: true }),
+    timestampType: "datetime",
+    now: "CURRENT_TIMESTAMP",
+  },
+};
+
+/** The columns a template adds under a dialect's rules, in order. */
+export function templateColumns(
+  template: ColumnTemplateName,
+  rules: TemplateRules,
+): TemplateColumn[] {
+  const { idColumn, timestampType, now } = templateParts[rules];
   switch (template) {
     case "id":
-      return [
-        isMysql
-          ? templateColumn("id", "int", {
-              isPrimaryKey: true,
-              isUnsigned: true,
-              isAutoIncrement: true,
-            })
-          : templateColumn("id", "uuid", {
-              isPrimaryKey: true,
-              defaultFunction: "gen_random_uuid()",
-            }),
-      ];
+      return [idColumn];
     case "timestamps":
       return [
         templateColumn("created_at", timestampType, { defaultFunction: now }),
@@ -70,11 +104,11 @@ export function templateColumns(template: ColumnTemplateName, isMysql: boolean):
  */
 export function missingTemplateColumns(
   template: ColumnTemplateName,
-  isMysql: boolean,
+  rules: TemplateRules,
   existingColumnNames: string[],
 ): TemplateColumn[] {
   const taken = new Set(existingColumnNames.map((name) => name.trim().toLowerCase()));
-  return templateColumns(template, isMysql).filter((column) => !taken.has(column.name));
+  return templateColumns(template, rules).filter((column) => !taken.has(column.name));
 }
 
 /** Whether the template's columns go first (the id key) rather than at the bottom. */

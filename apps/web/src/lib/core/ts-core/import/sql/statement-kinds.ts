@@ -66,6 +66,11 @@ const createTable: StatementKind = {
       builder.skip(statement.line, statementSummary(reader));
       return;
     }
+    if (reader.flavor === "sqlite" && name.name.toLowerCase().startsWith("sqlite_")) {
+      // SQLite's own tables (`sqlite_sequence`, `sqlite_stat1`), which `.schema` writes too.
+      builder.skip(statement.line, statementSummary(reader));
+      return;
+    }
     const imported = builder.addTable(name, statement.line);
     const context = { imported, builder };
     const columnParts = splitAtCommas(definitions).filter(
@@ -87,7 +92,10 @@ const createTable: StatementKind = {
   },
 };
 
-/** `ENGINE=InnoDB COMMENT='...'` and PostgreSQL `INHERITS (...)` after the columns. */
+/**
+ * `ENGINE=InnoDB COMMENT='...'`, PostgreSQL's `INHERITS (...)` and SQLite's `WITHOUT ROWID` and
+ * `STRICT` after the columns.
+ */
 function readTableOptions(
   reader: TokenReader,
   builder: SqlSchemaBuilder,
@@ -105,6 +113,10 @@ function readTableOptions(
         line,
         `Table ${tableName} inherits from another table; only its own columns were imported`,
       );
+    } else if (reader.flavor === "sqlite" && reader.acceptWords("WITHOUT", "ROWID")) {
+      builder.warn(line, `Table ${tableName}: WITHOUT ROWID is not kept`);
+    } else if (reader.flavor === "sqlite" && reader.acceptWords("STRICT")) {
+      builder.warn(line, `Table ${tableName}: STRICT is not kept`);
     } else {
       reader.skipOne();
     }
@@ -395,6 +407,7 @@ const sessionSetup: StatementKind = {
       "ANALYZE",
       "VACUUM",
       "FLUSH",
+      "PRAGMA",
     ]) ||
     createsObject(reader, ["SEQUENCE"]) ||
     createsObject(reader, ["EXTENSION"]) ||

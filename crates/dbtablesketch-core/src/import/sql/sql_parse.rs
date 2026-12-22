@@ -6,7 +6,7 @@ use std::fmt;
 
 use serde_json::{Map, json};
 use sqlparser::ast::Statement;
-use sqlparser::dialect::{MySqlDialect, PostgreSqlDialect};
+use sqlparser::dialect::{MySqlDialect, PostgreSqlDialect, SQLiteDialect};
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::TokenWithSpan;
 
@@ -31,7 +31,34 @@ impl SqlFlavor {
         match self {
             Self::MySql => &MySqlDialect {},
             Self::PostgreSql => &PostgreSqlDialect {},
+            Self::Sqlite => &SQLiteDialect {},
         }
+    }
+
+    /// Whether sqlparser must parse a statement before it is read. It refuses valid SQLite (types
+    /// of several words, `ON CONFLICT` on a table's key), so SQLite's statements are read by our
+    /// own reader alone, as in the TypeScript core.
+    pub fn needs_parsed_statements(self) -> bool {
+        self != Self::Sqlite
+    }
+
+    /// The name of the schema that is the diagram's own (none), if the flavor has one.
+    fn default_schema_name(self) -> Option<&'static str> {
+        match self {
+            Self::MySql => None,
+            Self::PostgreSql => Some("public"),
+            Self::Sqlite => Some("main"),
+        }
+    }
+
+    /// Whether a written schema name is the default schema, which the diagram leaves out.
+    pub fn is_default_schema(self, schema_name: &str) -> bool {
+        self.default_schema_name() == Some(schema_name.to_lowercase().as_str())
+    }
+
+    /// Whether a double-quoted text can be a string: PostgreSQL reads it only as a name.
+    pub fn reads_double_quoted_strings(self) -> bool {
+        self != Self::PostgreSql
     }
 }
 
@@ -40,7 +67,8 @@ pub fn flavor_of_dialect(dialect: Dialect) -> Option<SqlFlavor> {
     match dialect {
         Dialect::Mysql | Dialect::Mariadb => Some(SqlFlavor::MySql),
         Dialect::Postgresql => Some(SqlFlavor::PostgreSql),
-        Dialect::Sqlserver | Dialect::Sqlite => None,
+        Dialect::Sqlite => Some(SqlFlavor::Sqlite),
+        Dialect::Sqlserver => None,
     }
 }
 
@@ -63,7 +91,7 @@ fn import_dialect(
         return Err(CoreFailure::with_details(
             ErrorCode::Unsupported,
             format!(
-                "SQL import reads MySQL, MariaDB and PostgreSQL for now, not {}",
+                "SQL import reads MySQL, MariaDB, PostgreSQL and SQLite for now, not {}",
                 dialect_name(dialect)
             ),
             Map::from_iter([("dialect".to_string(), json!(dialect))]),
@@ -72,7 +100,7 @@ fn import_dialect(
     Ok((Dialect::Mysql, SqlFlavor::MySql))
 }
 
-/// The dialect's wire name, such as `sqlite`.
+/// The dialect's wire name, such as `sqlserver`.
 fn dialect_name(dialect: Dialect) -> String {
     json!(dialect).as_str().unwrap_or_default().to_string()
 }
@@ -145,8 +173,8 @@ fn parse_tokens(tokens: &[TokenWithSpan], flavor: SqlFlavor) -> Result<Vec<State
 }
 
 /// Reads one statement into the builder with the first statement kind that matches it. A kind
-/// that reads the statement into the diagram needs sqlparser to parse it; when it cannot, the
-/// statement is a warning and a skipped entry, never a failed file (CR-03.6).
+/// that reads the statement into the diagram needs sqlparser to tokenize it and, in most flavors,
+/// to parse it; when it cannot, the statement is a warning and a skipped entry, never a failed file (CR-03.6).
 fn read_statement(
     statement: &SqlStatement,
     flavor: SqlFlavor,
@@ -159,7 +187,10 @@ fn read_statement(
     if kind.needs_parse(&reader) {
         let failure = match &statement.tokenizer_error {
             Some(message) => Some(message.clone()),
-            None => parse_tokens(&statement.tokens, flavor).err(),
+            None if flavor.needs_parsed_statements() => {
+                parse_tokens(&statement.tokens, flavor).err()
+            }
+            None => None,
         };
         if let Some(reason) = failure {
             skip_unreadable_statement(&reader, line, &reason, builder);

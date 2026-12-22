@@ -3,6 +3,7 @@
 
 mod change_dialect;
 mod conversions;
+mod values_check;
 
 pub use change_dialect::{
     ColumnWithoutExactMatch, ConvertedType, DialectChangeReport, change_dialect,
@@ -12,3 +13,6 @@ pub use conversions::{
     DIALECT_CONVERSIONS, DIALECTS_WITH_NAMED_ENUMS, DialectConversion, TypeMapping,
     find_dialect_conversion,
 };
+
+#[cfg(test)]
+mod sqlite_tests;

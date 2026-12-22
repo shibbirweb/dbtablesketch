@@ -22,13 +22,18 @@ pub fn detection_sample(text: &str) -> &str {
 }
 
 /// The dialect the SQL looks like, or `None` when it shows as many signs of each (none at all,
-/// for example). A MariaDB sign makes it MariaDB unless PostgreSQL has more signs than MySQL; a tie
+/// for example). One of SQLite's signs is enough, unless the text holds something SQLite's SQL
+/// never does (DB-10.7). A MariaDB sign makes it MariaDB unless PostgreSQL has more signs than MySQL; a tie
 /// is MariaDB's too, since `uuid` is also a PostgreSQL sign (DB-02.3).
 pub fn detect_sql_dialect(text: &str) -> Option<Dialect> {
     let sample = AsciiLowercaseText::new(detection_sample(text));
+    let has_any = |signs: &[Sign]| signs.iter().any(|sign| sign(&sample));
+    if has_any(&SQLITE_SIGNS) && !has_any(&NEVER_SQLITE_SIGNS) {
+        return Some(Dialect::Sqlite);
+    }
     let mysql = MYSQL_SIGNS.iter().filter(|sign| sign(&sample)).count();
     let postgresql = POSTGRESQL_SIGNS.iter().filter(|sign| sign(&sample)).count();
-    if mysql >= postgresql && MARIADB_SIGNS.iter().any(|sign| sign(&sample)) {
+    if mysql >= postgresql && has_any(&MARIADB_SIGNS) {
         return Some(Dialect::Mariadb);
     }
     match mysql.cmp(&postgresql) {
@@ -66,20 +71,109 @@ pub fn looks_like_sql(text: &str) -> bool {
 
 type Sign = fn(&AsciiLowercaseText) -> bool;
 
+/// `/\bENGINE\s*=/i`
+fn has_engine_option(sample: &AsciiLowercaseText) -> bool {
+    sample.has_word_then("engine", |rest| rest.starts_with('='))
+}
+
+/// `/\bAUTO_INCREMENT\b/i`
+fn has_auto_increment_word(sample: &AsciiLowercaseText) -> bool {
+    sample.has_word("auto_increment")
+}
+
+/// `/mysqldump|MariaDB dump/i`
+fn has_mysql_dump_header(sample: &AsciiLowercaseText) -> bool {
+    sample.lowercase.contains("mysqldump") || sample.lowercase.contains("mariadb dump")
+}
+
+/// `/\/\*!\d+/`
+fn has_mysql_version_comment(sample: &AsciiLowercaseText) -> bool {
+    sample.has_digit_after(&sample.lowercase, "/*!")
+}
+
+/// `/\/\*M!\d+/`: only a capital M opens MariaDB's comment, so this reads the text as written.
+fn has_mariadb_version_comment(sample: &AsciiLowercaseText) -> bool {
+    sample.has_digit_after(sample.original, "/*M!")
+}
+
+/// `/PostgreSQL database dump|pg_dump/i`
+fn has_postgresql_dump_header(sample: &AsciiLowercaseText) -> bool {
+    sample.lowercase.contains("postgresql database dump") || sample.lowercase.contains("pg_dump")
+}
+
+/// `/::[a-z]/i`
+fn has_cast_to_type(sample: &AsciiLowercaseText) -> bool {
+    sample.lowercase.match_indices("::").any(|(start, _)| {
+        sample
+            .bytes()
+            .get(start + 2)
+            .is_some_and(u8::is_ascii_alphabetic)
+    })
+}
+
+/// `/\bCREATE TYPE\b/i`
+fn has_create_type(sample: &AsciiLowercaseText) -> bool {
+    sample.has_word("create type")
+}
+
+/// `/\bOWNER TO\b/i`
+fn has_owner_to(sample: &AsciiLowercaseText) -> bool {
+    sample.has_word("owner to")
+}
+
+/// `/\bnextval\(/i`
+fn has_nextval_call(sample: &AsciiLowercaseText) -> bool {
+    sample.word_starts("nextval(").next().is_some()
+}
+
+/// Signs only SQLite's SQL has (DB-10.7); every `.dump` starts with a `PRAGMA`.
+const SQLITE_SIGNS: [Sign; 5] = [
+    |sample| sample.has_word("autoincrement"),
+    |sample| sample.has_words_apart(&["without", "rowid"]),
+    // `/\)\s*STRICT\s*([;,]|$)/i`
+    |sample| {
+        sample.lowercase.match_indices(')').any(|(start, _)| {
+            let word_start = sample.skip_whitespace(start + 1);
+            sample.lowercase[word_start..].starts_with("strict") && {
+                let after = sample.skip_whitespace(word_start + "strict".len());
+                matches!(sample.bytes().get(after), None | Some(b';' | b','))
+            }
+        })
+    },
+    |sample| sample.has_word("sqlite_sequence"),
+    // `/\bPRAGMA\s+\w/i`
+    |sample| {
+        sample.word_starts("pragma").any(|start| {
+            let after_word = start + "pragma".len();
+            let after_whitespace = sample.skip_whitespace(after_word);
+            after_whitespace > after_word && sample.is_word_byte_at(after_whitespace)
+        })
+    },
+];
+
+/// Signs SQLite's SQL never holds, so a dump of another database whose rows only name one of
+/// SQLite's signs keeps its dialect. Backticks, `DATETIME`, `UNSIGNED` and `UUID` are not among
+/// them.
+const NEVER_SQLITE_SIGNS: [Sign; 10] = [
+    has_engine_option,
+    has_auto_increment_word,
+    has_mysql_dump_header,
+    has_mysql_version_comment,
+    has_mariadb_version_comment,
+    has_postgresql_dump_header,
+    has_cast_to_type,
+    has_create_type,
+    has_owner_to,
+    has_nextval_call,
+];
+
 /// Signs of MySQL and MariaDB dumps.
 const MYSQL_SIGNS: [Sign; 9] = [
     |sample| sample.lowercase.contains('`'),
-    |sample| sample.has_word_then("engine", |rest| rest.starts_with('=')),
-    |sample| sample.has_word("auto_increment"),
-    |sample| sample.lowercase.contains("mysqldump") || sample.lowercase.contains("mariadb dump"),
-    |sample| {
-        sample.lowercase.match_indices("/*!").any(|(start, _)| {
-            sample
-                .bytes()
-                .get(start + 3)
-                .is_some_and(u8::is_ascii_digit)
-        })
-    },
+    has_engine_option,
+    has_auto_increment_word,
+    has_mysql_dump_header,
+    has_mysql_version_comment,
     |sample| sample.has_word("unsigned"),
     |sample| sample.has_word("default charset"),
     |sample| {
@@ -100,15 +194,7 @@ const MYSQL_SIGNS: [Sign; 9] = [
 /// Signs that MySQL style SQL comes from MariaDB: its dump header, comments and server version.
 const MARIADB_SIGNS: [Sign; 3] = [
     |sample| sample.lowercase.contains("mariadb dump"),
-    // Only a capital M opens MariaDB's comment, so this one reads the text as written.
-    |sample| {
-        sample.original.match_indices("/*M!").any(|(start, _)| {
-            sample
-                .bytes()
-                .get(start + 4)
-                .is_some_and(u8::is_ascii_digit)
-        })
-    },
+    has_mariadb_version_comment,
     |sample| {
         sample
             .lowercase
@@ -123,26 +209,16 @@ const MARIADB_SIGNS: [Sign; 3] = [
 
 /// Signs of PostgreSQL dumps.
 const POSTGRESQL_SIGNS: [Sign; 12] = [
-    |sample| {
-        sample.lowercase.contains("postgresql database dump")
-            || sample.lowercase.contains("pg_dump")
-    },
+    has_postgresql_dump_header,
     |sample| {
         ["serial", "bigserial", "smallserial"]
             .iter()
             .any(|word| sample.has_word(word))
     },
-    |sample| {
-        sample.lowercase.match_indices("::").any(|(start, _)| {
-            sample
-                .bytes()
-                .get(start + 2)
-                .is_some_and(u8::is_ascii_alphabetic)
-        })
-    },
-    |sample| sample.has_word("create type"),
+    has_cast_to_type,
+    has_create_type,
     |sample| sample.has_word("comment on table") || sample.has_word("comment on column"),
-    |sample| sample.has_word("owner to"),
+    has_owner_to,
     |sample| sample.has_word("search_path"),
     |sample| sample.has_word("character varying"),
     |sample| {
@@ -160,7 +236,7 @@ const POSTGRESQL_SIGNS: [Sign; 12] = [
             .iter()
             .any(|word| sample.has_word(word))
     },
-    |sample| sample.word_starts("nextval(").next().is_some(),
+    has_nextval_call,
     |sample| {
         sample.has_word("generated always as identity")
             || sample.has_word("generated by default as identity")
@@ -211,6 +287,15 @@ impl<'text> AsciiLowercaseText<'text> {
         self.bytes()
             .get(offset)
             .is_some_and(|byte| is_ascii_word_byte(*byte))
+    }
+
+    /// Whether `opener` is followed by a digit anywhere in `text`, the sample in either case.
+    fn has_digit_after(&self, text: &str, opener: &str) -> bool {
+        text.match_indices(opener).any(|(start, _)| {
+            self.bytes()
+                .get(start + opener.len())
+                .is_some_and(u8::is_ascii_digit)
+        })
     }
 
     /// Where `phrase` (lower case, starting and ending with a word character) starts after a word
@@ -389,6 +474,74 @@ mod tests {
     fn db_02_3_a_postgresql_dump_that_names_mariadb_in_a_comment_is_still_postgresql() {
         let text = "-- PostgreSQL database dump\n-- Moved from a MariaDB dump of 11.8.2-MariaDB\nCREATE TABLE a (id uuid, details jsonb);\nALTER TABLE a OWNER TO shop;";
         assert_eq!(detect_sql_dialect(text), Some(Dialect::Postgresql));
+    }
+
+    const SQLITE_STATEMENTS: [&str; 7] = [
+        "CREATE TABLE a (id INTEGER PRIMARY KEY AUTOINCREMENT);",
+        "CREATE TABLE a (id TEXT PRIMARY KEY) WITHOUT\n  ROWID;",
+        "CREATE TABLE a (id INTEGER) STRICT;",
+        "CREATE TABLE a (id INTEGER)\nstrict, without rowid;",
+        "CREATE TABLE a (id INTEGER) STRICT",
+        "CREATE TABLE sqlite_sequence(name,seq);",
+        "PRAGMA foreign_keys=OFF;",
+    ];
+
+    // AC: DB-10.7
+    #[test]
+    fn db_10_7_each_sqlite_sign_is_detected_beside_signs_sqlite_reads_too() {
+        let also_read =
+            "CREATE TABLE `b` (`at` DATETIME, `size` INT UNSIGNED, `key` UUID, `body` JSONB);";
+        for text in SQLITE_STATEMENTS {
+            assert_eq!(detect_sql_dialect(text), Some(Dialect::Sqlite), "{text}");
+            let mixed = format!("{also_read}\n{text}");
+            assert_eq!(detect_sql_dialect(&mixed), Some(Dialect::Sqlite), "{mixed}");
+        }
+    }
+
+    // AC: DB-10.7
+    #[test]
+    fn db_10_7_a_dump_of_another_database_that_names_a_sqlite_sign_keeps_its_dialect() {
+        for (other_sign, dialect) in [
+            ("-- MySQL dump 10.13 (mysqldump)", Dialect::Mysql),
+            (
+                "CREATE TABLE notes (id int AUTO_INCREMENT);",
+                Dialect::Mysql,
+            ),
+            ("CREATE TABLE notes (id int) ENGINE=InnoDB;", Dialect::Mysql),
+            ("/*!40101 SET NAMES utf8 */;", Dialect::Mysql),
+            (
+                "CREATE TABLE `notes` (id int) /*M!100616 x */;",
+                Dialect::Mariadb,
+            ),
+            ("-- PostgreSQL database dump", Dialect::Postgresql),
+            ("CREATE TYPE mood AS ENUM ('ok');", Dialect::Postgresql),
+            ("ALTER TABLE notes OWNER TO shop;", Dialect::Postgresql),
+            ("SELECT 'a'::text;", Dialect::Postgresql),
+            ("SELECT nextval('notes_id');", Dialect::Postgresql),
+        ] {
+            let text = format!(
+                "{other_sign}\nINSERT INTO notes VALUES ('sqlite_sequence', 'AUTOINCREMENT');"
+            );
+            assert_eq!(detect_sql_dialect(&text), Some(dialect), "{text}");
+        }
+        let strict_function = "CREATE TABLE a (details jsonb);\nCREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql IMMUTABLE STRICT AS $$ SELECT 1 $$;";
+        assert_eq!(
+            detect_sql_dialect(strict_function),
+            Some(Dialect::Postgresql)
+        );
+    }
+
+    #[test]
+    fn near_misses_of_the_sqlite_signs_show_no_sqlite() {
+        for text in [
+            "CREATE TABLE a (autoincremented int);",
+            "CREATE TABLE a (without_rowid int);",
+            "CREATE TABLE a (strict int);",
+            "CREATE TABLE my_sqlite_sequence (id int);",
+            "CREATE TABLE a (pragma);",
+        ] {
+            assert_eq!(detect_sql_dialect(text), None, "{text}");
+        }
     }
 
     #[test]

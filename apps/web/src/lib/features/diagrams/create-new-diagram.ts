@@ -22,6 +22,7 @@ export const newDiagramDialects = [
   "mysql",
   "mariadb",
   "postgresql",
+  "sqlite",
 ] as const satisfies readonly Dialect[];
 
 type NewDiagramOptions = {

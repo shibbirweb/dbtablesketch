@@ -5,12 +5,12 @@
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
 
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
-  import { messages } from "#lib/i18n/en.ts";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
   let { isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void } =
     $props();
 
-  const labels = messages.shortcutsSheet;
+  const labels = editorMessages.shortcutsSheet;
 </script>
 
 <Dialog.Root open={isOpen} {onOpenChange}>

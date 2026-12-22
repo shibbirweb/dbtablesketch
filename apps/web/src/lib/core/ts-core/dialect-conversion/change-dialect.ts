@@ -1,9 +1,11 @@
 // `dialect.change` (DB-14.1, DB-14.2): switches the diagram's dialect and converts what the
 // other dialect writes differently, as the design preview's switch does (`setDialect`): every
 // column type becomes the nearest type in the registry (unknown types are kept), known default
-// functions are rewritten, and enums move between named enums and values on the column. Returns
-// every column whose type had no exact match.
+// functions are rewritten, and enums move between named enums, values on the column and a check of
+// the values. A column also loses `unsigned` and auto increment where the dialect has no place for
+// them (DB-10.8). Returns every column whose type had no exact match or that lost one of these.
 import type {
+  Check,
   Column,
   ColumnType,
   ColumnWithoutExactMatch,
@@ -18,12 +20,14 @@ import type {
 import { columnTypeText } from "../column-type-text";
 import { CoreFailure } from "../core-failure";
 import type { OperationContext } from "../operations/operation-context";
-import { findCatalogType } from "../type-catalog";
+import { findCatalogType, takesAnyTypeName } from "../type-catalog";
+import { sqliteAffinity } from "../type-catalog/sqlite-affinity";
 import {
   type DialectConversion,
   dialectsWithNamedEnums,
   findDialectConversion,
 } from "./dialect-conversions";
+import { valuesCheckExpression } from "./values-check";
 
 type ConvertedType = { type: ColumnType; isExact: boolean };
 
@@ -37,11 +41,15 @@ const sameParams = (first: (number | string)[], second: (number | string)[]) =>
  * drops them, since MySQL's display width means nothing elsewhere (`int(11)` is `integer`),
  * unless both dialects write it (`tinyint(1)` in MySQL and MariaDB).
  * A kept type is exact when the dialect knows it; array brackets need a type that takes them.
+ * Where values become checks (SQLite), an array becomes `text` and no type holds values.
  */
 export function convertNamedType(
   type: Extract<ColumnType, { name: string }>,
   conversion: DialectConversion,
 ): ConvertedType {
+  if (conversion.valuesBecomeChecks && type.array_dims > 0) {
+    return { type: { name: "text", params: [], array_dims: 0 }, isExact: false };
+  }
   const typeName = type.name.trim().toLowerCase().replace(/\s+/g, " ");
   const mapping = conversion.types.find(
     (candidate) =>
@@ -56,13 +64,14 @@ export function convertNamedType(
     catalogType.params.length === 0;
   const params = isWidthOnly ? [] : (mapping?.toParams ?? type.params);
   const holdsArrays = type.array_dims === 0 || catalogType?.supports.includes("array") === true;
-  const isExact = (mapping?.isExact ?? catalogType !== undefined) && holdsArrays;
+  const isKnownName = catalogType !== undefined || takesAnyTypeName(conversion.to);
+  const isExact = (mapping?.isExact ?? isKnownName) && holdsArrays;
   return {
     type: {
       name,
       params: [...params],
       array_dims: type.array_dims,
-      ...(type.values ? { values: [...type.values] } : {}),
+      ...(type.values && !conversion.valuesBecomeChecks ? { values: [...type.values] } : {}),
     },
     isExact,
   };
@@ -78,6 +87,27 @@ export function convertDefault(
   }
   const rewritten = conversion.defaultFunctions[value.value.trim().toLowerCase()];
   return rewritten === undefined ? value : { kind: "expression", value: rewritten };
+}
+
+const hasIntegerAffinity = (type: ColumnType) =>
+  "name" in type && sqliteAffinity(type.name) === "integer";
+
+const integerType = (): ColumnType => ({ name: "integer", params: [], array_dims: 0 });
+
+/** Whether the column alone is the table's primary key, by its flag or by the primary index. */
+function isWholePrimaryKey(table: Table, column: Column): boolean {
+  const flaggedColumns = table.columns.filter((candidate) => candidate.primary_key);
+  if (flaggedColumns.length > 0) {
+    return flaggedColumns.length === 1 && column.primary_key;
+  }
+  const parts = table.indexes.find((index) => index.kind === "primary")?.parts ?? [];
+  const [firstPart] = parts;
+  return (
+    parts.length === 1 &&
+    firstPart !== undefined &&
+    "column_id" in firstPart &&
+    firstPart.column_id === column.id
+  );
 }
 
 class DialectChange {
@@ -151,39 +181,88 @@ class DialectChange {
     return convertNamedType(type, this.conversion);
   }
 
+  /** The values an enum column chooses one of; none for a `set` or an array of enums. */
+  private enumValues(type: ColumnType): string[] {
+    if (type.array_dims > 0) {
+      return [];
+    }
+    if ("enum_id" in type) {
+      return this.enumsById.get(type.enum_id)?.values.map((value) => value.name) ?? [];
+    }
+    return type.name.trim().toLowerCase() === "enum" ? (type.values ?? []) : [];
+  }
+
+  /** The values an enum column loses become one more check on it (DB-10.8). */
+  private addValuesCheck(table: Table, column: Column, values: string[]): void {
+    const { recorder, change, newId } = this.context;
+    const expression = valuesCheckExpression(column.name, values);
+    const check: Check = { id: newId(), name: null, expression };
+    recorder.insertAt(column.checks, column.checks.length, check);
+    change.touch(check.id, column.id, table.id);
+  }
+
   convertColumn(table: Table, column: Column): void {
     const { recorder, change } = this.context;
+    const { countsOnlyIntegerPrimaryKey, dropsUnsigned, valuesBecomeChecks } = this.conversion;
     const oldTypeText = columnTypeText(column.type, this.enumNames);
+    const checkedValues = valuesBecomeChecks ? this.enumValues(column.type) : [];
     const converted = this.convertType(table, column);
+    const isCountingKey =
+      column.auto_increment &&
+      isWholePrimaryKey(table, column) &&
+      hasIntegerAffinity(converted.type);
+    const newType = countsOnlyIntegerPrimaryKey && isCountingKey ? integerType() : converted.type;
+    const losesUnsigned = dropsUnsigned === true && column.unsigned;
+    const stopsCounting =
+      countsOnlyIntegerPrimaryKey === true && column.auto_increment && !isCountingKey;
     const newDefault = convertDefault(column.default, this.conversion);
-    if (JSON.stringify(converted.type) !== JSON.stringify(column.type)) {
-      recorder.setField(column, "type", converted.type);
+    if (JSON.stringify(newType) !== JSON.stringify(column.type)) {
+      recorder.setField(column, "type", newType);
+      change.touch(column.id, table.id);
+    }
+    if (losesUnsigned) {
+      recorder.setField(column, "unsigned", false);
+      change.touch(column.id, table.id);
+    }
+    if (stopsCounting) {
+      recorder.setField(column, "auto_increment", false);
       change.touch(column.id, table.id);
     }
     if (newDefault !== column.default) {
       recorder.setField(column, "default", newDefault);
       change.touch(column.id, table.id);
     }
-    if (!converted.isExact) {
+    if (checkedValues.length > 0) {
+      this.addValuesCheck(table, column, checkedValues);
+    }
+    if (!converted.isExact || losesUnsigned || stopsCounting) {
+      const lostAttributes = `${losesUnsigned ? " unsigned" : ""}${stopsCounting ? " auto_increment" : ""}`;
       this.columnsWithoutExactMatch.push({
         table_id: table.id,
         column_id: column.id,
         table_name: table.name,
         column_name: column.name,
-        old_type: oldTypeText,
-        new_type: columnTypeText(converted.type, this.enumNames),
+        old_type: `${oldTypeText}${lostAttributes}`,
+        new_type: columnTypeText(newType, this.enumNames),
       });
     }
   }
 
-  /** The diagram's default column type (CO-18.2) follows, so new columns fit the dialect. */
+  /**
+   * The diagram's default column type (CO-18.2) follows, so new columns fit the dialect. Where
+   * only an `integer` key counts, a whole number type becomes `integer`, so a new id can count.
+   */
   convertDefaultColumnType(): void {
     const { document, recorder } = this.context;
     const type = document.settings.default_column_type;
     if ("enum_id" in type) {
       return;
     }
-    const converted = convertNamedType(type, this.conversion).type;
+    const nearestType = convertNamedType(type, this.conversion).type;
+    const converted =
+      this.conversion.countsOnlyIntegerPrimaryKey && hasIntegerAffinity(nearestType)
+        ? integerType()
+        : nearestType;
     if (JSON.stringify(converted) !== JSON.stringify(type)) {
       recorder.setField(document.settings, "default_column_type", converted);
     }

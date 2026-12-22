@@ -251,15 +251,13 @@ fn catalog_get_writes_types_as_the_typescript_core_does() {
 }
 
 #[test]
-fn catalog_get_gives_empty_lists_for_sql_server_and_sqlite() {
+fn catalog_get_gives_empty_lists_for_sql_server() {
     let mut session = ClipboardSession::without_document();
-    for dialect in ["sqlserver", "sqlite"] {
-        let response = catalog_answer(&mut session, json!({ "dialect": dialect }));
-        assert_eq!(
-            response["result"],
-            json!({ "dialect": dialect, "types": [], "functions": [] })
-        );
-    }
+    let response = catalog_answer(&mut session, json!({ "dialect": "sqlserver" }));
+    assert_eq!(
+        response["result"],
+        json!({ "dialect": "sqlserver", "types": [], "functions": [] })
+    );
 }
 
 const EMPTY_FILE: &str =

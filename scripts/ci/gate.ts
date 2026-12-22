@@ -27,15 +27,21 @@ export function hadNoMacosRunner(jobs: WorkflowJob[]): boolean {
   return macosJob?.conclusion === "cancelled" && !macosJob.runner_id;
 }
 
-/** The jobs without the macOS one when a pull request may merge without it. */
+/**
+ * The jobs without the macOS one when a pull request may merge without it. Whether a runner took
+ * the job is read from the run's jobs: `needs` calls a job no runner took `abandoned` (seen on
+ * 2026-12-22), a result GitHub does not document, while the job itself is `cancelled`.
+ */
 export function withoutMissingMacos(
   needs: NeedsContext,
   eventName: string | undefined,
   readJobs: () => WorkflowJob[],
 ): NeedsContext {
+  const macosResult = needs[macosJobId]?.result;
   if (
     eventName !== "pull_request" ||
-    needs[macosJobId]?.result !== "cancelled" ||
+    macosResult === undefined ||
+    passingResults.has(macosResult) ||
     !hadNoMacosRunner(readJobs())
   ) {
     return needs;

@@ -97,6 +97,11 @@ impl StatementKind for CreateTable {
             builder.skip(line, reader.statement_summary());
             return;
         };
+        if reader.flavor == SqlFlavor::Sqlite && name.name.to_lowercase().starts_with("sqlite_") {
+            // SQLite's own tables (`sqlite_sequence`, `sqlite_stat1`), which `.schema` writes too.
+            builder.skip(line, reader.statement_summary());
+            return;
+        }
         let table_position = builder.add_table(&name, line);
         let parts = split_at_commas(definitions);
         let (constraint_parts, column_parts): (Vec<_>, Vec<_>) = parts
@@ -113,7 +118,8 @@ impl StatementKind for CreateTable {
     }
 }
 
-/// `ENGINE=InnoDB COMMENT='...'` and PostgreSQL `INHERITS (...)` after the columns.
+/// `ENGINE=InnoDB COMMENT='...'`, PostgreSQL's `INHERITS (...)` and SQLite's `WITHOUT ROWID` and
+/// `STRICT` after the columns.
 fn read_table_options(
     reader: &mut TokenReader<'_, '_>,
     builder: &mut SqlSchemaBuilder,
@@ -134,10 +140,25 @@ fn read_table_options(
                     "Table {table_name} inherits from another table; only its own columns were imported"
                 ),
             );
+        } else if reader.flavor == SqlFlavor::Sqlite && reader.accept_words(&["WITHOUT", "ROWID"]) {
+            warn_table_option(builder, table_position, line, "WITHOUT ROWID");
+        } else if reader.flavor == SqlFlavor::Sqlite && reader.accept_words(&["STRICT"]) {
+            warn_table_option(builder, table_position, line, "STRICT");
         } else {
             reader.skip_one();
         }
     }
+}
+
+/// Warns that the table does not keep an option of its `CREATE TABLE`.
+fn warn_table_option(
+    builder: &mut SqlSchemaBuilder,
+    table_position: usize,
+    line: u64,
+    option: &str,
+) {
+    let table_name = builder.table_mut(table_position).table.name.clone();
+    builder.warn(line, format!("Table {table_name}: {option} is not kept"));
 }
 
 /// `CREATE [UNIQUE | FULLTEXT | SPATIAL] INDEX`.
@@ -497,7 +518,7 @@ impl StatementKind for SessionSetup {
     fn matches(&self, reader: &TokenReader<'_, '_>) -> bool {
         reader.is_any_word(&[
             "SET", "RESET", "DROP", "LOCK", "UNLOCK", "START", "BEGIN", "COMMIT", "ROLLBACK",
-            "USE", "GRANT", "REVOKE", "SELECT", "ANALYZE", "VACUUM", "FLUSH",
+            "USE", "GRANT", "REVOKE", "SELECT", "ANALYZE", "VACUUM", "FLUSH", "PRAGMA",
         ]) || creates_object(reader, &["SEQUENCE"])
             || creates_object(reader, &["EXTENSION"])
             || creates_object(reader, &["DATABASE"])

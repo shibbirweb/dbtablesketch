@@ -19,6 +19,7 @@
     exportFormatsIn,
     isExportFormatId,
   } from "#lib/features/import-export/export-formats.ts";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
 
@@ -180,7 +181,7 @@
 
   const themeChoices: ThemeChoice[] = ["system", "light", "dark"];
 
-  const exportLabels = messages.exportDialog;
+  const exportLabels = editorMessages.exportDialog;
   /** Below the sm breakpoint a submenu cannot fit beside its menu. */
   const isNarrowScreen = new MediaQuery("max-width: 639px");
 
