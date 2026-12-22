@@ -34,7 +34,8 @@ const sameParams = (first: (number | string)[], second: (number | string)[]) =>
 /**
  * The nearest type for a named type in the dialect switched to. Parameters are kept unless the
  * entry gives its own (`timestamp(6)` becomes `datetime(6)`); an integer type that takes none
- * drops them, since MySQL's display width means nothing elsewhere (`int(11)` is `integer`).
+ * drops them, since MySQL's display width means nothing elsewhere (`int(11)` is `integer`),
+ * unless both dialects write it (`tinyint(1)` in MySQL and MariaDB).
  * A kept type is exact when the dialect knows it; array brackets need a type that takes them.
  */
 export function convertNamedType(
@@ -49,7 +50,10 @@ export function convertNamedType(
   );
   const name = mapping?.to ?? type.name;
   const catalogType = findCatalogType(conversion.to, name);
-  const isWidthOnly = catalogType?.family === "integer" && catalogType.params.length === 0;
+  const isWidthOnly =
+    !conversion.keepsDisplayWidths &&
+    catalogType?.family === "integer" &&
+    catalogType.params.length === 0;
   const params = isWidthOnly ? [] : (mapping?.toParams ?? type.params);
   const holdsArrays = type.array_dims === 0 || catalogType?.supports.includes("array") === true;
   const isExact = (mapping?.isExact ?? catalogType !== undefined) && holdsArrays;

@@ -25,6 +25,8 @@ export type DialectConversion = {
   types: TypeMapping[];
   /** Default expressions by their lower-case text, and how the other dialect writes them. */
   defaultFunctions: Record<string, string>;
+  /** Whether both dialects write integer display widths (`tinyint(1)`), so they are kept. */
+  keepsDisplayWidths?: boolean;
 };
 
 const exact = (from: string, to: string, toParams?: (number | string)[]): TypeMapping => ({
@@ -97,14 +99,54 @@ const mysqlToPostgresql = {
   defaultFunctions: { current_timestamp: "now()" },
 };
 
-/** MariaDB reads MySQL's type list (`type-catalog/index.ts`), so it converts the same way. */
+// MariaDB's lists put its own types before MySQL's, so its entry for a name both have is used.
+const postgresqlToMariadb = {
+  types: [exact("uuid", "uuid"), nearest("inet", "inet6"), ...postgresqlToMysqlTypes],
+  defaultFunctions: { "now()": "CURRENT_TIMESTAMP", "gen_random_uuid()": "uuid()" },
+};
+
+const mariadbToPostgresql = {
+  types: [
+    exact("uuid", "uuid"),
+    exact("inet4", "inet"),
+    exact("inet6", "inet"),
+    nearest("xmltype", "xml"),
+    ...mysqlToPostgresqlTypes,
+  ],
+  // `mariadb-dump` writes `current_timestamp()`, which PostgreSQL refuses.
+  defaultFunctions: {
+    current_timestamp: "now()",
+    "current_timestamp()": "now()",
+    "uuid()": "gen_random_uuid()",
+  },
+};
+
+const mariadbToMysql = {
+  types: [
+    nearest("uuid", "char", [36]),
+    nearest("inet4", "varchar", [15]),
+    nearest("inet6", "varchar", [39]),
+    nearest("xmltype", "longtext"),
+  ],
+  defaultFunctions: {},
+  keepsDisplayWidths: true,
+};
+
+const mysqlToMariadb = {
+  // MySQL's other name for the type, which MariaDB does not read.
+  types: [exact("geomcollection", "geometrycollection")],
+  defaultFunctions: {},
+  keepsDisplayWidths: true,
+};
+
+/** Every supported pair. */
 export const dialectConversions: DialectConversion[] = [
   { from: "postgresql", to: "mysql", ...postgresqlToMysql },
-  { from: "postgresql", to: "mariadb", ...postgresqlToMysql },
+  { from: "postgresql", to: "mariadb", ...postgresqlToMariadb },
   { from: "mysql", to: "postgresql", ...mysqlToPostgresql },
-  { from: "mariadb", to: "postgresql", ...mysqlToPostgresql },
-  { from: "mysql", to: "mariadb", types: [], defaultFunctions: {} },
-  { from: "mariadb", to: "mysql", types: [], defaultFunctions: {} },
+  { from: "mariadb", to: "postgresql", ...mariadbToPostgresql },
+  { from: "mysql", to: "mariadb", ...mysqlToMariadb },
+  { from: "mariadb", to: "mysql", ...mariadbToMysql },
 ];
 
 /** Dialects with named enum types (`CREATE TYPE ... AS ENUM`); the others keep values on columns. */

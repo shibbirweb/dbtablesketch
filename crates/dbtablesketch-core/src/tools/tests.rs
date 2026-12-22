@@ -194,15 +194,25 @@ fn catalog_get_refuses_a_dialect_it_does_not_know() {
     }
 }
 
+// AC: DB-11.1
 #[test]
-fn catalog_get_needs_no_document_and_mariadb_reads_mysql() {
+fn catalog_get_needs_no_document_and_mariadb_has_its_own_types() {
     let mut session = ClipboardSession::without_document();
     let mysql = catalog_answer(&mut session, json!({ "dialect": "mysql" }));
     let mariadb = catalog_answer(&mut session, json!({ "dialect": "mariadb" }));
     assert_eq!(mysql["ok"], json!(true), "{mysql}");
     assert_eq!(mariadb["result"]["dialect"], json!("mariadb"));
-    assert_eq!(mariadb["result"]["types"], mysql["result"]["types"]);
-    assert_eq!(mariadb["result"]["functions"], mysql["result"]["functions"]);
+    let has_type = |answer: &Value, type_name: &str| {
+        answer["result"]["types"]
+            .as_array()
+            .expect("a list of types")
+            .iter()
+            .any(|catalog_type| catalog_type["name"] == json!(type_name))
+    };
+    for type_name in ["uuid", "inet4", "inet6"] {
+        assert!(has_type(&mariadb, type_name), "{type_name}");
+        assert!(!has_type(&mysql, type_name), "{type_name}");
+    }
     assert_eq!(mysql["result"]["functions"][0], json!("current_timestamp"));
 }
 

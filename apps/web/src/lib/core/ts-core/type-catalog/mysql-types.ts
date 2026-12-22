@@ -1,6 +1,6 @@
 // MySQL 8 column types (06-data-model.md, Type catalog). Integer types take `unsigned` and
 // `auto_increment` (CO-06.1, CO-08.1), decimal and float types take `unsigned` only (CO-08.1);
-// `enum` and `set` keep their values on the column (CO-09, CO-10). MariaDB reads the same list until it gets its own in Phase 2.
+// `enum` and `set` keep their values on the column (CO-09, CO-10).
 // The types beyond the design preview's list are search only (decision D4 of the dialect criteria
 // plan), so the picker's unfiltered list stays the preview's; with them the catalog holds every
 // type of MySQL's Data Types chapter (DB-06.2). Aliases include the other vendors' names MySQL

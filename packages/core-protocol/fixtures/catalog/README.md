@@ -12,6 +12,7 @@ written as `JSON.stringify(catalog, null, 1)` and a newline.
   `catalog.get` for each dialect and compares the answer with the file, and
   checks the Rust catalog written the same way byte for byte.
 
-MariaDB has MySQL's lists; SQL Server and SQLite have empty lists until
-they get catalogs. To change a catalog, change both cores' lists, rewrite
+MariaDB has lists of its own (MySQL's types it documents, plus `uuid`,
+`inet6`, `inet4` and `xmltype`); SQL Server and SQLite have empty lists
+until they get catalogs. To change a catalog, change both cores' lists, rewrite
 the files from the TypeScript core; then both tests must pass.

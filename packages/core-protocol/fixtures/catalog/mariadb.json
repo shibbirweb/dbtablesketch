@@ -147,9 +147,16 @@
    "name": "varchar",
    "aliases": [
     "character varying",
+    "char varying",
+    "varcharacter",
     "nvarchar",
     "national varchar",
-    "nchar varchar"
+    "national varcharacter",
+    "national char varying",
+    "national character varying",
+    "nchar varchar",
+    "nchar varcharacter",
+    "nchar varying"
    ],
    "params": [
     {
@@ -167,7 +174,8 @@
    "aliases": [
     "character",
     "nchar",
-    "national char"
+    "national char",
+    "national character"
    ],
    "params": [
     {
@@ -199,7 +207,10 @@
   {
    "name": "mediumtext",
    "aliases": [
-    "long varchar"
+    "long varchar",
+    "long varcharacter",
+    "long char varying",
+    "long character varying"
    ],
    "params": [],
    "family": "text",
@@ -216,7 +227,9 @@
   },
   {
    "name": "binary",
-   "aliases": [],
+   "aliases": [
+    "char byte"
+   ],
    "params": [
     {
      "name": "length",
@@ -333,7 +346,9 @@
   },
   {
    "name": "year",
-   "aliases": [],
+   "aliases": [
+    "sql_tsi_year"
+   ],
    "params": [],
    "family": "date_time",
    "supports": [],
@@ -346,6 +361,30 @@
    "family": "json",
    "supports": [],
    "description": "JSON document"
+  },
+  {
+   "name": "uuid",
+   "aliases": [],
+   "params": [],
+   "family": "uuid",
+   "supports": [],
+   "description": "universally unique id"
+  },
+  {
+   "name": "inet6",
+   "aliases": [],
+   "params": [],
+   "family": "network",
+   "supports": [],
+   "description": "IPv6 address, also holds IPv4"
+  },
+  {
+   "name": "inet4",
+   "aliases": [],
+   "params": [],
+   "family": "network",
+   "supports": [],
+   "description": "IPv4 address"
   },
   {
    "name": "geometry",
@@ -412,9 +451,7 @@
   },
   {
    "name": "geometrycollection",
-   "aliases": [
-    "geomcollection"
-   ],
+   "aliases": [],
    "params": [],
    "family": "spatial",
    "supports": [],
@@ -427,13 +464,22 @@
    "params": [
     {
      "name": "length",
-     "required": false,
+     "required": true,
      "default": 2048
     }
    ],
    "family": "other",
    "supports": [],
-   "description": "list of 4-byte floats, for embeddings (MySQL 9)",
+   "description": "list of 4-byte floats, for embeddings (MariaDB 11.7)",
+   "is_listed": false
+  },
+  {
+   "name": "xmltype",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [],
+   "description": "XML document (MariaDB 12.3)",
    "is_listed": false
   }
  ],
@@ -447,6 +493,8 @@
   "localtime",
   "localtimestamp",
   "utc_timestamp",
-  "uuid"
+  "uuid",
+  "uuid_v4",
+  "uuid_v7"
  ]
 }

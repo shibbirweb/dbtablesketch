@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-22.
-- [ ] Part 1 MariaDB's types and conversions
+- [x] Part 1 MariaDB's types and conversions (2026-12-22)
 - [ ] Part 2 Detection and import
 - [ ] Part 3 The SQL writer, run on MariaDB
 - [ ] Part 4 MariaDB in the app
@@ -82,11 +82,16 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D5 (2026-12-22, adviser): PostgreSQL to MariaDB keeps `uuid` as `uuid` (exact) and turns `inet` into `inet6` (listed, a network mask is lost); the rest is PostgreSQL to MySQL's list. Reason: DB-11.4 names only the other directions, and MariaDB has the nearer types.
 - D6 (2026-12-22, adviser): between MariaDB and PostgreSQL, `uuid()` and `gen_random_uuid()` are rewritten into each other, and `current_timestamp()`, the form `mariadb-dump` writes, becomes `now()`. Reason: PostgreSQL has no `uuid()` and refuses `current_timestamp()` with parentheses. MySQL's conversions stay as they are.
 - D7 (2026-12-22, adviser): all four parts on Opus. Reason: two cores must agree byte for byte, and each part has choices the documentation decides.
+- D8 (2026-12-22, part 1): MySQL to MariaDB has one type entry after all, `geomcollection` to `geometrycollection` (exact, not reported). Reason: MariaDB does not document MySQL's other name, so it is not in its catalog; without the entry such a column would be reported (DB-02.4) and exported with a name MariaDB does not document.
+- D9 (2026-12-22, part 1): a conversion says whether both dialects write integer display widths (`keepsDisplayWidths`, `keeps_display_widths`), true only between MySQL and MariaDB. Reason: every switch dropped them, so `tinyint(1)` came back from MariaDB as `tinyint`, against DB-02.4. The PostgreSQL pairs drop them as before.
+- D10 (2026-12-22, part 1): `sql_tsi_year` is an alias of `year`, and `vector` needs its length. Reason: MariaDB's pages document both (`VECTOR(N)`); the part file did not name the first.
 
 ## Handoff
 
-- Done: the plan.
-- Left: parts 1 to 4, in order.
-- Decisions: D1 to D7.
-- Files: this folder.
+- Done: part 1. `catalog.get` for `mariadb` gives MariaDB's own list in both cores (`mariadb-types.ts`, `mariadb_types.rs`, the fixture `catalog/mariadb.json`), and `dialect.change` converts it to and from MySQL and PostgreSQL. Tests for DB-11.1, DB-11.4 and DB-02.4 in `type-catalog.test.ts`, `change-dialect.test.ts`, `change_dialect.rs`, `editing/tests.rs`, `tools/tests.rs` and `tests/catalog_fixtures.rs`.
+- Left: parts 2 to 4, in order.
+- For part 2: names the catalog leaves out, so an import keeps them as unknown types unless the importer maps them: `serial` (sets more than a type), `long` (would come before `longtext` in the picker), `row` (stored routines only), `number`, `varchar2`, `clob` and `raw` (Oracle mode only), `geomcollection` (not a MariaDB name). `uuid_v4` and `uuid_v7` (MariaDB 11.7) are default functions beside `uuid`. `vector` needs its length.
+- For part 3: a switch from PostgreSQL gives the defaults `uuid()` and `CURRENT_TIMESTAMP`; import and export still use MySQL's reader and writer.
+- Decisions: D1 to D10 (D8 to D10 are part 1's).
+- Files: this folder. In a fresh worktree the app's tests and `bun run check` need `bunx --bun svelte-kit sync` and `bun run build:wasm` in `apps/web` first (`WASM_BINDGEN` names the pinned CLI, a copy is in `~/prefetch/dbtablesketch/wasm-bindgen/`); without the modules the tests that start the core time out.
 - Open questions: none.
