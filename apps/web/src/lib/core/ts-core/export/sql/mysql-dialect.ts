@@ -90,4 +90,11 @@ export const mysqlDialect: SqlDialect = {
     ].join("\n"),
   dropType: () => null,
   hasTransactionalDdl: false,
+  foreignKeysInTable: false,
+  keyInColumn: () => null,
+  uniqueKeysInTable: false,
+  valuesBecomeChecks: false,
+  commentLines: false,
+  indexNamesAreGlobal: false,
+  foreignKeySwitch: null,
 };

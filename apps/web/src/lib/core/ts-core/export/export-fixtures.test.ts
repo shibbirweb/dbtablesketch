@@ -55,7 +55,7 @@ function everySqlOption(dialect: string): Record<string, unknown> {
     include_records: true,
     include_drop_statements: true,
     include_comments: true,
-    ...(dialect === "postgresql" ? { wrap_in_transaction: true } : {}),
+    ...(dialect === "postgresql" || dialect === "sqlite" ? { wrap_in_transaction: true } : {}),
   };
 }
 
@@ -131,10 +131,6 @@ describe("shared export fixtures", () => {
   }
 
   for (const [fixturePath, { dialect }] of Object.entries(sqlImportFixtures)) {
-    if (dialect === "sqlite") {
-      // SQL export does not write SQLite yet; part 4 of the sqlite-dialect plan removes this.
-      continue;
-    }
     test(`the SQL export of the diagram ${fixturePath} opens as matches the export request`, async () => {
       const entries = await exportEntries(new URL(fixturePath, sqlImportFixturesFolder), [
         { format: "sql", scope: "all", options: {} },

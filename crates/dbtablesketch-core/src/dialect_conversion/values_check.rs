@@ -1,15 +1,7 @@
 //! The check that stands in for an enum's values in a dialect without enums (DB-10.8;
 //! `values-check.ts` in the TypeScript core): `status IN ('draft', 'it''s')`.
 
-/// Words `sqlite3` 3.51.0 refuses as a bare column name in a check, of the keywords at
-/// <https://www.sqlite.org/lang_keywords.html>, and the three it reads there as today's date or
-/// time.
-const WORDS_NEEDING_QUOTES: &str = "add all alter and as autoincrement between case cast check \
-    collate commit constraint create current_date current_time current_timestamp default \
-    deferrable delete distinct drop else escape except exists foreign from group having in index \
-    insert intersect into is isnull join limit not nothing notnull null on or order primary raise \
-    references returning select set table then to transaction union unique update using values \
-    when where";
+use crate::sqlite_reserved_words::needs_quotes_as_name;
 
 fn needs_quotes(column_name: &str) -> bool {
     let has_plain_characters = column_name
@@ -17,11 +9,7 @@ fn needs_quotes(column_name: &str) -> bool {
         .all(|character| character.is_ascii_alphanumeric() || character == '_');
     let starts_as_a_name = column_name
         .starts_with(|character: char| character.is_ascii_alphabetic() || character == '_');
-    !has_plain_characters
-        || !starts_as_a_name
-        || WORDS_NEEDING_QUOTES
-            .split_whitespace()
-            .any(|word| word.eq_ignore_ascii_case(column_name))
+    !has_plain_characters || !starts_as_a_name || needs_quotes_as_name(column_name)
 }
 
 /// The expression that lets the column hold only these values (`valuesCheckExpression`). The

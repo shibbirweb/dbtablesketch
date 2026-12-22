@@ -604,10 +604,11 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
-  # EX-02.2, DB-11.2: the exported SQL runs on every supported database. This matrix is the one
-  # list of supported database versions (MySQL LTS, MariaDB LTS, and the oldest and newest
-  # supported PostgreSQL major). Each database runs as a service container; the test feeds the exported SQL to the
-  # container's own client with docker exec.
+  # EX-02.2, DB-11.2, DB-10.5: the exported SQL runs on every supported database. This matrix is
+  # the one list of supported database versions (MySQL LTS, MariaDB LTS, the oldest and newest
+  # supported PostgreSQL major, and SQLite). Each database runs as a service container; the test
+  # feeds the exported SQL to the container's own client with docker exec. SQLite runs in the
+  # runner's own `sqlite3`, without a container.
   sql:
     name: sql (${{ matrix.database.name }})
     needs: changes
@@ -631,6 +632,11 @@ jobs:
             dialect: postgresql
             image: postgres:19
             health: --health-cmd "pg_isready --username=postgres" --health-interval 5s --health-timeout 5s --health-retries 30
+          # No container: an empty image starts no service, and the runner has `sqlite3`.
+          - name: SQLite 3
+            dialect: sqlite
+            image: ""
+            health: ""
     runs-on: ubuntu-latest
     services:
       database:
@@ -650,6 +656,9 @@ jobs:
           bun-version-file: package.json
       - if: needs.changes.outputs.js == 'true'
         run: bun install --frozen-lockfile
+      - if: needs.changes.outputs.js == 'true' && matrix.database.dialect == 'sqlite'
+        name: SQLite's version
+        run: sqlite3 --version
       - if: needs.changes.outputs.js == 'true'
         name: Exported SQL runs on ${{ matrix.database.name }}
         working-directory: apps/web

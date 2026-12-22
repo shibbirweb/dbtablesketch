@@ -28,7 +28,7 @@ and the answer, with its bytes as UTF-8 text. The files are written with
 | `blog` | JSON, DBML and SQL (PostgreSQL) of the whole diagram; DBML and SQL of the posts table alone; SQL with every option on |
 | `empty` | JSON, DBML and SQL (MySQL) of a diagram with no objects; SQL with every option but the transaction, which MySQL refuses |
 | `every-field` | JSON of the whole diagram; of the Sales group, which brings its tables, its note, the enum and schema they use and the one relationship between them, and leaves out the relationships to tables outside; of a table and a note outside the group (no relationship, enum or schema); the same for DBML; SQL (PostgreSQL) of the whole diagram with the default options, with every option on and without comments, and of the Sales group |
-| `sql-import/*` | SQL of each SQL import fixture's diagram in its own dialect (MySQL, MariaDB or PostgreSQL), with the default options and with every option on (no transaction for MySQL and MariaDB) |
+| `sql-import/*` | SQL of each SQL import fixture's diagram in its own dialect (MySQL, MariaDB, PostgreSQL or SQLite), with the default options and with every option on (no transaction for MySQL and MariaDB) |
 
 The requests live in `exportRequestsByCase` in the TypeScript test (the
 `sql-import/` requests in the same test's loop over the SQL fixtures). To add

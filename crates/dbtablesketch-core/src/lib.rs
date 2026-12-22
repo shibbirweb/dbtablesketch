@@ -26,6 +26,7 @@ pub mod protocol;
 pub mod rendering;
 pub mod search;
 pub mod session;
+pub mod sqlite_reserved_words;
 pub mod timestamps;
 pub mod tools;
 pub mod type_catalog;
