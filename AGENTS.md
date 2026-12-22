@@ -221,10 +221,10 @@ Small parts, one session each (owner, 2026-12-03; split-plan-skill since 2026-12
   with the installer (`bunx --bun @shibbirweb/split-plan-skill --agents claude-code --scope project --yes`),
   never edited by hand, and the naming, writing and AI-reference rules
   below do not apply to its files.
-- One feature worktree at a time. Alongside it, at most one maintenance
-  worktree (owner, 2026-11-30): repository upkeep such as syncing the
-  roadmap, CI or tooling fixes, or docs no feature owns, on a `chore/*`,
-  `ci/*` or `docs/*` branch, out of the feature's folders, same rules.
+- One worktree at a time, and tasks one by one (owner, 2026-12-22): no
+  second feature worktree and no maintenance worktree beside it. Upkeep
+  (syncing the roadmap, CI or tooling fixes, docs no feature owns) waits
+  for the open task to merge, or goes on its branch when it unblocks it.
 - Bring `develop` into a branch only with a merge message:
   `git fetch && git merge origin/develop -m "chore:[#N] merge develop into <branch>"`
   (git's default merge message fails the `pr` check).

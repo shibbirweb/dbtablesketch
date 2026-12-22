@@ -404,9 +404,9 @@ Import details (settled 2026-11-30, while building the TypeScript core):
   `capabilities` as `import:<format>` and `export:<format>`. Detection asks
   the importers in order: our JSON (`"format": "dbtablesketch"`), then SQL
 - `dialect` in the result is the dialect the input was read as: the one
-  asked for, else detected from the text (MySQL or PostgreSQL signs), else
-  the open diagram's. Phase 1 SQL reads MySQL, MariaDB (MySQL rules) and
-  PostgreSQL; asking for another dialect fails with `unsupported`. When it
+  asked for, else detected from the text (MySQL, MariaDB or PostgreSQL signs), else
+  the open diagram's. SQL reads MySQL, MariaDB (its own types, MySQL's
+  syntax rules; DB-11) and PostgreSQL; asking for another dialect fails with `unsupported`. When it
   differs from the diagram's dialect, the first warning says so (types are
   kept as written until DB-14)
 - Inputs over 10 MB fail with `too_large` before any parsing (IM-06.2); a
@@ -447,8 +447,8 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   (with their members) and notes, the relationships between chosen tables
   and the enums and schemas they use (EX-01.2). An unknown id fails with
   `not_found`, an empty list with `invalid_request`
-- `sql` writes the diagram's own dialect (MySQL and MariaDB, PostgreSQL in
-  Phase 1; others fail with `unsupported`): schemas and enum types first
+- `sql` writes the diagram's own dialect (MySQL, PostgreSQL, and
+  MariaDB with a writer of its own, DB-11.2; others fail with `unsupported`): schemas and enum types first
   (PostgreSQL), one `CREATE TABLE` per table with its keys, checks and
   indexes (PostgreSQL indexes and `COMMENT ON` right after the table), then
   `INSERT`s when `options.include_records` is true, then foreign keys as

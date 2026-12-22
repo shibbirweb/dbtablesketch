@@ -479,10 +479,10 @@ Phase 1 (MySQL and PostgreSQL).
 
 Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#4-databases-and-data-types). This feature lists MariaDB and finds it; DB-11 gives it its own types and SQL.
 
-- [ ] DB-02.1 The new diagram's dialect choice (DB-01.1) and the status bar's dialect menu (DB-14.1) list MariaDB; a MariaDB diagram stores `"dialect": "mariadb"` and the status bar shows MariaDB.
-- [ ] DB-02.2 Opening `/app/?driver=mariadb` starts a new MariaDB diagram.
-- [ ] DB-02.3 SQL from `mariadb-dump` (a fixture: its `-- MariaDB dump` header, `/*M!` version comments or a `-MariaDB` server version) is detected as MariaDB; other MySQL style SQL is still detected as MySQL (DB-08.1).
-- [ ] DB-02.4 Changing a MySQL diagram to MariaDB and back keeps every column's type and attributes and lists nothing in the Issues panel.
+- [x] DB-02.1 The new diagram's dialect choice (DB-01.1) and the status bar's dialect menu (DB-14.1) list MariaDB; a MariaDB diagram stores `"dialect": "mariadb"` and the status bar shows MariaDB. (#864)
+- [x] DB-02.2 Opening `/app/?driver=mariadb` starts a new MariaDB diagram. (#864)
+- [x] DB-02.3 SQL from `mariadb-dump` (a fixture: its `-- MariaDB dump` header, `/*M!` version comments or a `-MariaDB` server version) is detected as MariaDB; other MySQL style SQL is still detected as MySQL (DB-08.1). (#864)
+- [x] DB-02.4 Changing a MySQL diagram to MariaDB and back keeps every column's type and attributes and lists nothing in the Issues panel. (#864)
 
 ## DB-03 Hosted database variants
 
@@ -549,18 +549,18 @@ Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-i
 
 ## DB-11 MariaDB as its own dialect
 
-Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#30-our-additions). Until now a MariaDB diagram reads MySQL's type catalog and SQL writer; DB-02 lists and detects MariaDB.
+Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#30-our-additions). DB-02 lists and detects MariaDB.
 
-- [ ] DB-11.1 MariaDB has its own type catalog: the MySQL types MariaDB has plus its own, `uuid`, `inet4` and `inet6`, and it covers every type MariaDB documents as built in (tested against a list, as DB-06.2).
-- [ ] DB-11.2 MariaDB has its own SQL writer: its own types export as written (`uuid`, `inet6`), a default of `uuid()` exports unquoted, and the CI `sql` job runs the export of a fixture on the current MariaDB long-term release (11.8, verify).
-- [ ] DB-11.3 MariaDB import reads a `mariadb-dump` fixture with `uuid` and `inet6` columns, `/*M!` version comments and `DEFAULT uuid()` without errors, keeping those types and the default.
-- [ ] DB-11.4 Changing the dialect (DB-14) from MariaDB to MySQL maps `uuid` to `char(36)`, `inet4` to `varchar(15)` and `inet6` to `varchar(39)`, each listed in the Issues panel; to PostgreSQL `uuid` stays `uuid` and `inet4` and `inet6` become `inet`; from MySQL to MariaDB nothing changes (DB-02.4).
+- [x] DB-11.1 MariaDB has its own type catalog: the MySQL types MariaDB has plus its own, `uuid`, `inet4` and `inet6`, and it covers every type MariaDB documents as built in (tested against a list, as DB-06.2). (#864)
+- [x] DB-11.2 MariaDB has its own SQL writer: its own types export as written (`uuid`, `inet6`), a default of `uuid()` exports unquoted, and the CI `sql` job runs the export of a fixture on the current MariaDB long-term release (12.3). (#864)
+- [x] DB-11.3 MariaDB import reads a `mariadb-dump` fixture with `uuid` and `inet6` columns, `/*M!` version comments and `DEFAULT uuid()` without errors, keeping those types and the default. (#864)
+- [x] DB-11.4 Changing the dialect (DB-14) from MariaDB to MySQL maps `uuid` to `char(36)`, `inet4` to `varchar(15)` and `inet6` to `varchar(39)`, each listed in the Issues panel; to PostgreSQL `uuid` stays `uuid` and `inet4` and `inet6` become `inet`; from MySQL to MariaDB nothing changes (DB-02.4). (#864)
 
 ## DB-14 Change the diagram's dialect
 
 Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview).
 
-- [x] DB-14.1 The dialect badge in the status bar is a menu (PostgreSQL, MySQL); switching the diagram's dialect maps every column type to the other dialect's nearest type (unknown types kept) and known default functions (`now()`, `CURRENT_TIMESTAMP`); MySQL to PostgreSQL turns each column's enum values into a named enum of its own, PostgreSQL to MySQL copies a named enum's values into each column using it; one undo step. (#431)
+- [x] DB-14.1 The dialect badge in the status bar is a menu (PostgreSQL, MySQL, and MariaDB in the real editor, DB-02.1); switching the diagram's dialect maps every column type to the other dialect's nearest type (unknown types kept) and known default functions (`now()`, `CURRENT_TIMESTAMP`); MySQL to PostgreSQL turns each column's enum values into a named enum of its own, PostgreSQL to MySQL copies a named enum's values into each column using it; one undo step. (#431)
 - [x] DB-14.2 After a switch, every column whose type had no exact match in the other dialect is listed in the Issues panel with its old and new type, and the core's `dialect.change` does the conversion (with a conformance check). (#431)
 
 ## DB-15 SQL Server as a diagram dialect
