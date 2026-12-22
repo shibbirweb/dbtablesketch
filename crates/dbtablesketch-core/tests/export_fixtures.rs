@@ -1,5 +1,7 @@
 //! The shared export fixtures (`packages/core-protocol/fixtures/export/`): for each `<case>.json`
-//! the Rust core opens `<case>.dbts.json` from the valid file format fixtures, sends each entry's
+//! the Rust core opens `<case>.dbts.json` from the valid file format fixtures (for
+//! `online-shop-<dialect>` the online shop fixture in that dialect, for `markdown-hard-text` the
+//! file in `diagrams/`), sends each entry's
 //! `export` request and must answer with exactly its `filename`, `mime` and text, byte for byte.
 //! Each `sql-import/<fixture>.json` does the same with the diagram a SQL import fixture opens as.
 //! The TypeScript core's test (`ts-core/export/export-fixtures.test.ts`) writes and checks the
@@ -132,17 +134,40 @@ fn check_case(core: &mut Core, case_name: &str, formats: &[&str]) -> usize {
     checked
 }
 
+/// The file a case's diagram is in, from the repository root.
+fn diagram_path(case_name: &str) -> String {
+    if case_name == "markdown-hard-text" {
+        return "packages/core-protocol/fixtures/export/diagrams/markdown-hard-text.dbts.json"
+            .to_owned();
+    }
+    match case_name.strip_prefix("online-shop-") {
+        Some(dialect) => {
+            format!("packages/core-protocol/fixtures/online-shop/{dialect}.dbts.json")
+        }
+        None => format!("packages/file-format/fixtures/valid/{case_name}.dbts.json"),
+    }
+}
+
 /// Every entry of every case (the formats in `formats`) gives the TypeScript core's answer.
 fn check_exports(formats: &[&str]) -> usize {
     case_names()
         .iter()
         .map(|case_name| {
-            let mut core = core_with_file(&format!(
-                "packages/file-format/fixtures/valid/{case_name}.dbts.json"
-            ));
+            let mut core = core_with_file(&diagram_path(case_name));
             check_case(&mut core, case_name, formats)
         })
         .sum()
+}
+
+// AC: EX-10.1
+// AC: EX-10.2
+// AC: EX-10.3
+// AC: EX-10.4
+// AC: EX-10.5
+#[test]
+fn markdown_for_ai_gives_the_typescript_bytes_on_every_shared_case() {
+    let checked = check_exports(&["markdown_ai"]);
+    assert_eq!(checked, 16, "every Markdown for AI export");
 }
 
 /// The paths of the SQL import fixtures the core exports as SQL, such as

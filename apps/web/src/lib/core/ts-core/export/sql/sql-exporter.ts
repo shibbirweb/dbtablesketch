@@ -8,6 +8,7 @@
 import type { Dialect } from "@dbtablesketch/core-protocol";
 
 import { CoreFailure } from "../../core-failure";
+import { dialectDisplayNames } from "../dialect-display-names";
 import { exportFileName } from "../export-file-name";
 import type { Exporter } from "../exporter";
 import { mariadbDialect } from "./mariadb-dialect";
@@ -46,15 +47,6 @@ function booleanOption(options: Record<string, unknown>, name: string, fallback:
   }
   return value;
 }
-
-/** The dialect's name as the messages write it. */
-const dialectDisplayNames: Record<Dialect, string> = {
-  mysql: "MySQL",
-  mariadb: "MariaDB",
-  postgresql: "PostgreSQL",
-  sqlserver: "SQL Server",
-  sqlite: "SQLite",
-};
 
 export const sqlExporter: Exporter = {
   format: "sql",

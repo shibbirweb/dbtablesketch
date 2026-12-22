@@ -5,6 +5,8 @@ import type { Diagram, ExportFormat } from "@dbtablesketch/core-protocol";
 export type ExportInput = {
   /** The diagram with only the objects in the scope (EX-01.2). */
   document: Diagram;
+  /** The diagram before the cut, for what a scope names outside itself (EX-10.5). */
+  wholeDocument: Diagram;
   options: Record<string, unknown>;
 };
 

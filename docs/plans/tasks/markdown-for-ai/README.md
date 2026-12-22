@@ -66,7 +66,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 The online shop in each dialect
-- [ ] Part 2 The Markdown writer
+- [x] Part 2 The Markdown writer
 - [ ] Part 3 Markdown in the dialog
 
 ## Decisions
@@ -76,12 +76,16 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D3 (2026-12-23, adviser): parts 1 and 3 on Sonnet, part 2 on Opus. Reason: a fixture and a line in a registry are mechanical; two writers that agree byte for byte are not.
 - D4 (2026-12-23, adviser): "each dialect" in EX-10.4 is MySQL, MariaDB, PostgreSQL and SQLite now; SQL Server's golden file comes with SQL Server (DB-15). Reason: it has no type catalog yet, so no online shop.
 - D5 (2026-12-23, adviser): types, defaults and SQL stand in code spans, names and comments as escaped text; auto increment is written in the Default column. Reason: `text[]` and `now()` stay readable and are never taken for Markdown, and a counting column has no other default.
+- D6 (2026-12-23, part 2): the Key column marks no `FK` for a many to many relationship, a group without a shown table and a note without text are left out, and an enum without values says "(no values)". Reason: SQL export makes no foreign key of a many to many either, and the rest would be empty lines.
+- D7 (2026-12-23, part 2): beside the escapes the part lists, `~`, `&` before a reference such as `&amp;`, a `#` at the end of a line, and `=`, `|` and `:` at its start get a backslash; in a cell, SQL with `\|` in it is escaped text, not a code span. Reason: Markdown reads each of them as its own, and a table cannot hold `\|` inside a code span.
 
 ## Handoff
 
-- Done: part 1. `packages/core-protocol/fixtures/online-shop/{postgresql,mysql,mariadb,sqlite}.dbts.json` (and its README), written by `apps/web/src/lib/core/ts-core/online-shop-fixtures.test.ts` (`WRITE_ONLINE_SHOP_FIXTURES=1`) and read by `crates/dbtablesketch-core/tests/online_shop_fixtures.rs`; both tests pass. The folder is in `.prettierignore`.
-- For part 2: PostgreSQL has 3 named enums, and `coupon_kind` has no values (the writer must take an empty enum). So `coupons.kind` is `text` with no check in SQLite, which has 3 column checks, and the shop has no table checks and no named schemas, so cover those with a case of your own.
-- Left: parts 2 and 3.
-- Decisions: D1 to D5.
-- Files: this folder and the ones under Done.
+- Done: parts 1 and 2. Both cores answer `export` with `markdown_ai`: `apps/web/src/lib/core/ts-core/export/markdown-ai-exporter.ts` and `crates/dbtablesketch-core/src/export/markdown_ai_exporter.rs`, last in both registries, so `hello` lists `export:markdown_ai`. `ExportInput` has `wholeDocument` / `whole_document`.
+- Golden files in `packages/core-protocol/fixtures/export/`: `online-shop-<dialect>.json`, `markdown-hard-text.json` (its diagram in `diagrams/`, from `markdown-ai-hard-cases.ts`) and new entries in `blog`, `empty` and `every-field`; the earlier entries are unchanged. 16 Markdown exports, the same bytes in both cores.
+- Tests: `markdown-ai.test.ts` (EX-10.1 to EX-10.5, read back with `mdast-util-from-markdown` and its table extension, which the website had already; now dev dependencies of `apps/web`), `tests/export_fixtures.rs` and two unit tests in the Rust writer.
+- `core.wasm` is 342,258 of 360,000 bytes gzip (333,878 before), so 17,742 are left for the DBML parser.
+- For part 3: `export-formats.ts` still has `isDownloadableInPreview: false` for `markdownForAi`. The file name is made from the diagram's name like every export's: `Shop: every field` gives `Shop- every field-for-ai.md`. No CHANGELOG line yet.
+- Left: part 3.
+- Decisions: D1 to D7.
 - Open questions: none.

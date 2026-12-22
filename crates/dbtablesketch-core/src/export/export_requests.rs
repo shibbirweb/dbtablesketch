@@ -44,6 +44,7 @@ fn export_request(
     let scoped = scoped_document(document, payload.get("scope"))?;
     let output = exporter.write(&ExportInput {
         document: &scoped,
+        whole_document: document,
         options,
     })?;
     Ok(json!({

@@ -312,7 +312,7 @@ fn export_file_names_swap_the_extension() {
 }
 
 #[test]
-fn hello_lists_the_export_request_sql_json_and_dbml() {
+fn hello_lists_the_export_request_and_every_format() {
     let mut session = ExportSession::without_document();
     let hello = session.send("hello", json!({}));
     let capabilities = hello["result"]["capabilities"]
@@ -332,8 +332,9 @@ fn hello_lists_the_export_request_sql_json_and_dbml() {
         [
             &json!("export:sql"),
             &json!("export:json"),
-            &json!("export:dbml")
+            &json!("export:dbml"),
+            &json!("export:markdown_ai")
         ]
     );
-    assert_eq!(capabilities.last(), Some(&json!("export:dbml")));
+    assert_eq!(capabilities.last(), Some(&json!("export:markdown_ai")));
 }
