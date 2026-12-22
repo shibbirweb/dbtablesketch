@@ -101,6 +101,10 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - D20 (2026-12-23, adviser, the owner may change): a sticky note's DBML color is not used; the note is yellow. Reason: our notes have 8 named colors that follow the theme, and a hex color is none of them; the text keeps it.
 - D21 (2026-12-23, part 4): two links are the same when they link the same pairs of columns, whatever their operator and the order of the pairs. Reason: `a.x > b.y` and `a.x - b.y` lie on top of each other just as two equal ones do; `(x, y) > (x, y)` and `(y, x) > (y, x)` are one foreign key.
 - D22 (2026-12-23, part 4): a value of a record reads as a column's default does, and one that cannot be read (a color, a number too large, a string without its end) is null. Reason: one reading of values for both; part 5 can report it.
+- D23 (2026-12-23, adviser): while a text has a syntax problem, "no table" and "no column" are held back. Reason: one missing quote would otherwise bring an error at every relationship to that table, and the real one would be lost among them.
+- D24 (2026-12-23, adviser): a setting nobody knows is an error without a value (`shiny`) and a notice with one (`owner: 'data-team'`). Reason: the second is DBML's custom property, which is Phase 5.
+- D25 (2026-12-23, adviser): what the diagram silently changes (a table in a second group, a link written twice, a sticky note's color, another dialect) is a notice. Reason: the text is valid, so it is no error, but the person should know why the diagram shows something else.
+- D26 (2026-12-23, adviser): a default that is a bare word is an error, though the model could hold it as text. Reason: DBML does not allow it, and whether `now` means a text or SQL is a guess.
 
 ## Handoff
 
@@ -132,6 +136,6 @@ None: the output is the code, its fixtures (`crates/dbtablesketch-core/src/dbml/
 - For the edits of CM-04.2: a node on its own lines ends before the line end, and before the `\r` (with the spaces in front of it) of a Windows one. Its indentation stands before it, in the parent.
 - A line is what stands between `Newline` tokens, so a comment or a string over several lines does not end it. A byte order mark at the start of the text is skipped like a space.
 - `fixture_texts()` gives paths of the system it runs on: compare file names with `Path::ends_with`, since Windows separates them with a backslash.
-- Decisions: D1 to D22. Beyond the Code section: an enum's header `note` becomes its `comment`, and Windows line ends in a `'''` text become plain ones.
+- Decisions: D1 to D26 (D23 to D26 are for part 5). Beyond the Code section: an enum's header `note` becomes its `comment`, and Windows line ends in a `'''` text become plain ones.
 - Files: `crates/dbtablesketch-core/src/dbml/` (`mapping/`, `syntax_view.rs`, `mapping_tests.rs`, `mapping_link_tests.rs`, `fixtures/documents/`, `fixtures/README.md`), `operations/mod.rs` (exports `DEFAULT_NOTE_COLOR`).
 - Open questions: none.
