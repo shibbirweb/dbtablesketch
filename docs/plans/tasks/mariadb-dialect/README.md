@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/mariadb-dialect` | 2026-12-22 |
 | Branch | `feat/mariadb-dialect` from `origin/develop` at `06555d4d`; each part pulls it first | 2026-12-22 |
 | Commits | `<type>:[#237] summary` | 2026-12-22 |
-| Pull request | PULL_REQUEST (draft; part 4 marks it ready) | 2026-12-22 |
+| Pull request | #864 (draft; part 4 marks it ready) | 2026-12-22 |
 | CI | every part | 2026-12-22 |
 | Issues | #51 (DB-02), #237 (DB-11); part sub-issues #860 to #863 under #237 (label `part`) | 2026-12-22 |
 | Criteria | DB-02.1 to DB-02.4, DB-11.1 to DB-11.4 (tests name them; the adviser ticks them at the fold) | 2026-12-22 |
