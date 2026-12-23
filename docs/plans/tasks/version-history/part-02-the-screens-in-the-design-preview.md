@@ -15,6 +15,8 @@ Every screen of version history but the version's page works in the design previ
 - `version-storage.ts` has `VersionSummary`, `versionProblems` and the two length limits.
 - The design preview has no core: its document is `preview-diagram.svelte.ts` with an undo history of its own, and its saving is `preview-saving.svelte.ts`, which saves nothing.
 - Dialogs both pages share are in `apps/web/src/lib/features/canvas-ui/` and `features/diagrams/` (`rename-diagram-dialog.svelte`, `delete-diagram-dialog.svelte` are the nearest patterns); times are worded in `saved-time.ts`.
+- Part 1 mounts `history-panel.svelte` only while the History tab is open and gives it no props, on both pages, through `loadHistoryPanel()`. The versions and the open dialog live outside it. Until part 3 the real editor passes nothing, and its panel shows only "No versions yet.", without a button that does nothing.
+- The first load is at 207,381 of 210,000 bytes: the dialogs, the list and their words are loaded with the panel.
 - The preview is the owner's reference: this part adds to it and changes nothing that is there.
 
 ## Code

@@ -88,6 +88,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Handoff
 
 - Done: part 1. The right panel has Issues and History tabs on both pages (`right-panel.svelte`), remembered as `rightPanelTab` in `LayoutState`; `showRightPanelTab(tab)` opens the panel at a tab, and `file.versionHistory` (File menu, both palettes) opens History. History shows only "No versions yet."
+- Checked by the adviser on 2026-12-23: every check on `1003c9ab` passed.
 - Left: parts 2 to 6.
 - For part 2: fill `features/version-history/history-panel.svelte`. Both pages render it without props in the `historyTab` snippet, through `loadHistoryPanel()` (`load-history-panel.ts`), which `app-prefetch.ts` also calls; give new lazy dialogs a loader there too. It is mounted only while its tab is open, so state that must outlive a tab change belongs outside it. Its words are in `editorMessages.versionHistory`.
 - Tests: the panel is `complementary` "Right panel" (region `right-panel`), its contents are the tabpanels "Issues" and "History", the toggle is "Toggle the right panel". New specs: `tests/e2e/right-panel-tabs.spec.ts`, `tests/server/version-right-panel.spec.ts`; a new item in the File menu needs a line in `shell-menu-bar.spec.ts`.
