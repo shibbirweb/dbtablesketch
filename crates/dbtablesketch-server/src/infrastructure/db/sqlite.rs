@@ -10,8 +10,9 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use time::OffsetDateTime;
 
 use super::{
-    DatabaseError, DiagramListRow, VersionListRow, is_unique_violation, migration_error, read_time,
-    sort_newest_first, stored_time, version_list_entries,
+    DatabaseError, DiagramListRow, StoredVersionRow, VersionListRow, is_unique_violation,
+    migration_error, read_time, sort_newest_first, stored_time, stored_version,
+    version_list_entries,
 };
 use crate::config::Settings;
 use crate::error::AppError;
@@ -26,7 +27,7 @@ use crate::features::diagrams::repository::{
 use crate::features::health::HealthCheck;
 use crate::features::instance::repository::InstanceSettingsRepository;
 use crate::features::versions::repository::{
-    NewVersion, TagOutcome, VersionListEntry, VersionRepository,
+    NewVersion, StoredVersion, TagOutcome, VersionListEntry, VersionRepository,
 };
 
 /// The app database's file in the data folder when no database setting is given (decision D6).
@@ -794,15 +795,19 @@ impl VersionRepository for SqliteDatabase {
         Ok(owned_diagram.map(|_| Vec::new()))
     }
 
-    async fn find_document(
+    async fn find(
         &self,
         owner_user_id: &str,
         diagram_id: &str,
         version_id: &str,
-    ) -> Result<Option<String>, AppError> {
-        sqlx::query_scalar::<_, String>(
-            "SELECT diagram_versions.document FROM diagram_versions \
+    ) -> Result<Option<StoredVersion>, AppError> {
+        let row = sqlx::query_as::<_, StoredVersionRow>(
+            "SELECT diagram_versions.id, diagram_versions.name, diagram_versions.note, \
+             diagram_versions.revision, diagram_versions.created_at, users.name, \
+             diagram_versions.document \
+             FROM diagram_versions \
              JOIN diagrams ON diagrams.id = diagram_versions.diagram_id \
+             LEFT JOIN users ON users.id = diagram_versions.author_user_id \
              WHERE diagram_versions.id = ? AND diagrams.id = ? AND diagrams.owner_user_id = ?",
         )
         .bind(version_id)
@@ -810,7 +815,8 @@ impl VersionRepository for SqliteDatabase {
         .bind(owner_user_id)
         .fetch_optional(&self.readers)
         .await
-        .map_err(AppError::internal)
+        .map_err(AppError::internal)?;
+        row.map(stored_version).transpose()
     }
 
     async fn delete(

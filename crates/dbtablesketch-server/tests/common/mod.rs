@@ -39,7 +39,7 @@ use dbtablesketch_server::features::update_check::offer::PublishedRelease;
 use dbtablesketch_server::features::update_check::service::UpdateCheckState;
 use dbtablesketch_server::features::update_check::source::{ReleaseSource, ReleaseSourceProblem};
 use dbtablesketch_server::features::versions::repository::{
-    NewVersion, TagOutcome, VersionListEntry, VersionRepository,
+    NewVersion, StoredVersion, TagOutcome, VersionListEntry, VersionRepository,
 };
 use dbtablesketch_server::state::AppState;
 use rust_embed::RustEmbed;
@@ -396,12 +396,12 @@ impl VersionRepository for NoVersionRepository {
         Ok(None)
     }
 
-    async fn find_document(
+    async fn find(
         &self,
         _owner_user_id: &str,
         _diagram_id: &str,
         _version_id: &str,
-    ) -> Result<Option<String>, AppError> {
+    ) -> Result<Option<StoredVersion>, AppError> {
         Ok(None)
     }
 

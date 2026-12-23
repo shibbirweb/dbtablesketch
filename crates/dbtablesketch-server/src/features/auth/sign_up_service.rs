@@ -6,10 +6,9 @@ use std::sync::Arc;
 
 use axum::extract::FromRef;
 
-use super::clock::Clock;
+use super::clock::{Clock, uuid_v7_at};
 use super::password::{PasswordHasher, password_field_error};
 use super::session_service::seconds_until;
-use super::setup_service::user_id_at;
 use super::sign_in_limit::SignInLimiter;
 use crate::error::AppError;
 use crate::features::accounts::repository::{MEMBER_ROLE, NewUser, User, UserRepository};
@@ -112,7 +111,7 @@ impl SignUpService {
             .map_err(AppError::internal)??;
         let created_at = self.clock.now();
         let new_user = NewUser {
-            id: user_id_at(created_at),
+            id: uuid_v7_at(created_at),
             name: name.trim().to_owned(),
             email: email.trim().to_owned(),
             password_hash,

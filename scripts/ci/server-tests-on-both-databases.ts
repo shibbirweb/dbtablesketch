@@ -51,6 +51,7 @@ export const databaseTestFiles = [
   "sign_up",
   "update_check_api",
   "update_check_daily",
+  "version_api",
   "version_repository",
 ];
 

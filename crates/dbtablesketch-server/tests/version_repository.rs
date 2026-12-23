@@ -155,9 +155,10 @@ async fn listed_version_ids(database: &TestDatabase) -> Vec<String> {
 /// The document of the owner's version `number`.
 async fn find_version_document(database: &TestDatabase, number: i64) -> Option<String> {
     versions(database)
-        .find_document(OWNER_USER_ID, DIAGRAM_ID, &version_id(number))
+        .find(OWNER_USER_ID, DIAGRAM_ID, &version_id(number))
         .await
         .expect("the version is read")
+        .map(|version| version.document)
 }
 
 /// How many versions are stored, of every diagram.
@@ -261,6 +262,15 @@ async fn vh_02_2_the_list_has_every_field_newest_first_and_the_higher_id_first_o
             author_name: Some("Ada Lovelace".to_owned()),
         }
     );
+
+    // One version is found with the same fields, and its document.
+    let found = versions(&database)
+        .find(OWNER_USER_ID, DIAGRAM_ID, &version_id(1))
+        .await
+        .expect("the version is read")
+        .expect("the version is stored");
+    assert_eq!(found.entry, list_versions(&database).await[0]);
+    assert_eq!(found.document, document_text(2));
 }
 
 #[tokio::test]
@@ -325,11 +335,11 @@ async fn vh_02_2_another_users_or_an_unknown_diagram_is_missing_to_every_method(
             .await
             .expect("the list is read");
         assert_eq!(listed, None);
-        let document = repository
-            .find_document(user_id, diagram_id, &version_id(1))
+        let version = repository
+            .find(user_id, diagram_id, &version_id(1))
             .await
             .expect("the find runs");
-        assert_eq!(document, None);
+        assert_eq!(version, None);
         let is_deleted = repository
             .delete(user_id, diagram_id, &version_id(1))
             .await
@@ -345,8 +355,8 @@ async fn a_version_of_another_diagram_is_missing_to_find_and_delete() {
     tag_version(&database, new_version(1, 1, fixed_now())).await;
     let repository = versions(&database);
 
-    let document = repository
-        .find_document(OWNER_USER_ID, SECOND_DIAGRAM_ID, &version_id(1))
+    let version = repository
+        .find(OWNER_USER_ID, SECOND_DIAGRAM_ID, &version_id(1))
         .await
         .expect("the find runs");
     let is_deleted = repository
@@ -358,7 +368,7 @@ async fn a_version_of_another_diagram_is_missing_to_find_and_delete() {
         .await
         .expect("the list is read");
 
-    assert_eq!(document, None);
+    assert_eq!(version, None);
     assert!(!is_deleted);
     assert_eq!(second_list, Some(Vec::new()));
     assert_eq!(listed_version_ids(&database).await, [version_id(1)]);

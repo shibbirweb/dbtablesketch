@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Versions in the database (2026-12-23)
-- [ ] Part 2 Versions API
+- [x] Part 2 Versions API (2026-12-23)
 - [ ] Part 3 Versions in the web app
 
 ## Decisions
@@ -83,10 +83,16 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 1. Migration `0008_diagram_versions.sql` for both databases, the port `VersionRepository` (`tag`, `list`, `find_document`, `delete`) with its SQLite and PostgreSQL adapters, and `AppState.versions`. 10 tests in `tests/version_repository.rs` and one in `tests/migrations.rs` (a database from before migration 8 keeps its diagrams).
-- For part 2: the service makes the version's UUIDv7 and takes `created_at` from the `Clock` port; the repository checks neither the name nor the note. `tag` answers `TagOutcome` without the stored entry, so the 201 is built from the `NewVersion` and the signed-in user's name. `list` answers `None` for a diagram that is not the owner's, `find_document` and `delete` answer `None` and `false`. `author_name` is `None` only when the author's account is gone. The router tests over fakes have `NoVersionRepository` in `tests/common/mod.rs`. A new test file that opens a database goes in `databaseTestFiles` of `scripts/ci/server-tests-on-both-databases.ts`.
-- For part 3: this worktree has no WebAssembly modules yet, so `bun run check` stops on two missing modules in `apps/web/src/lib/core/`, and the script tests that build the app fail; run `bun run build:wasm` first, then `cargo clean`.
-- Left: parts 2 and 3.
-- Decisions: D1 to D7 (D7 is for part 2).
-- Files: `crates/dbtablesketch-server/src/features/versions/repository.rs`, `src/infrastructure/db/`, `tests/version_repository.rs`.
+- Done: parts 1 and 2. Part 1: migration `0008_diagram_versions.sql`, the port `VersionRepository` with both adapters, `AppState.versions`. Part 2: the four endpoints under `/api/diagrams/{diagram_id}/versions` in `features/versions/` (`routes.rs`, `handlers.rs`, `service.rs`, `dto.rs`), the error `invalid_version`, 13 tests in `tests/version_api.rs`, and the four routes in the signed-out list of `tests/guards.rs`. The port's `find_document` is now `find` and answers `StoredVersion` (the list's fields and the document).
+- For part 3, the wire:
+  - A version is `{ version_id, name, note, revision, created_at, author }`; `note` is `""` without one, `author` is null when that account is gone. The list is a plain array, newest first. Reading one version adds `document`, a JSON value and not text.
+  - `POST` takes `{ name, note?, revision }` and answers 201 with the version, its name trimmed.
+  - Errors: 422 `invalid_version` with `fields` (`name_required`, `name_too_long`, `note_too_long`), 409 `revision_conflict` with `revision`, 400 `invalid_json` (a missing `revision` too), 413 `body_too_large` over 64 KiB.
+  - 404 `not_found` says "No diagram has this id." for tagging and listing, "No version has this id." for reading and deleting one version. The code is the same, so the client tells them apart by the request.
+  - Lengths count Unicode code points (`[...text].length`, not `text.length`).
+- For part 3, the worktree: it has no WebAssembly modules yet, so `bun run check` stops on two missing modules in `apps/web/src/lib/core/`, and the script tests that build the app fail; run `bun run build:wasm` first, then `cargo clean`. Part 2 ran Prettier, ESLint and `tsc` on the scripts only, and left the full check to CI.
+- Changed beside the Code section: `user_id_at` moved from `auth/setup_service.rs` to `auth/clock.rs` as `uuid_v7_at`, since versions make their ids the same way. No plan doc lists the diagram endpoints one by one (D23 in `04-decisions.md` already names the versions paths), so none changed; the error codes are listed at the top of `error.rs`.
+- Left: part 3.
+- Decisions: D1 to D7, none new.
+- Files: `crates/dbtablesketch-server/src/features/versions/`, `src/error.rs`, `tests/version_api.rs`.
 - Open questions: none.

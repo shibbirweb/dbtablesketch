@@ -55,6 +55,15 @@ pub struct VersionListEntry {
     pub author_name: Option<String>,
 }
 
+/// One stored version with its document.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StoredVersion {
+    /// The version as the list shows it.
+    pub entry: VersionListEntry,
+    /// The document exactly as it was tagged.
+    pub document: String,
+}
+
 /// Where tagged versions are stored. Every method takes the diagram's owner, and another user's
 /// diagram answers exactly as a missing one. A stored version is never changed.
 #[async_trait]
@@ -75,14 +84,14 @@ pub trait VersionRepository: Send + Sync {
         diagram_id: &str,
     ) -> Result<Option<Vec<VersionListEntry>>, AppError>;
 
-    /// The version's document exactly as it was tagged; `None` when the owner's diagram has no
+    /// The version with its document exactly as it was tagged; `None` when the owner's diagram has no
     /// version with this id.
-    async fn find_document(
+    async fn find(
         &self,
         owner_user_id: &str,
         diagram_id: &str,
         version_id: &str,
-    ) -> Result<Option<String>, AppError>;
+    ) -> Result<Option<StoredVersion>, AppError>;
 
     /// Deletes one version; `false` when the owner's diagram has no version with this id.
     async fn delete(

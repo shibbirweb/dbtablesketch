@@ -25,7 +25,7 @@ use crate::features::auth::repository::{SessionRepository, SetupState};
 use crate::features::diagrams::repository::{DiagramListEntry, DiagramRepository};
 use crate::features::health::HealthCheck;
 use crate::features::instance::repository::InstanceSettingsRepository;
-use crate::features::versions::repository::{VersionListEntry, VersionRepository};
+use crate::features::versions::repository::{StoredVersion, VersionListEntry, VersionRepository};
 
 /// The open app database as the rest of the server sees it: its ports, whichever database is
 /// behind them, and a way to close its connections. `AppState` is built from it, so handlers and
@@ -162,21 +162,39 @@ fn sort_newest_first(entries: &mut [DiagramListEntry]) {
 /// `revision`, `created_at` and the author's name (`NULL` once their account is deleted).
 type VersionListRow = (String, String, String, i64, String, Option<String>);
 
+/// A row of one version as both adapters select it: [`VersionListRow`]'s columns, then `document`.
+type StoredVersionRow = (String, String, String, i64, String, Option<String>, String);
+
+/// A version of the list from its row.
+fn version_list_entry(
+    (id, name, note, revision, created_at, author_name): VersionListRow,
+) -> Result<VersionListEntry, AppError> {
+    Ok(VersionListEntry {
+        id,
+        name,
+        note,
+        revision,
+        created_at: read_time(&created_at)?,
+        author_name,
+    })
+}
+
+/// A version with its document from its row.
+fn stored_version(
+    (id, name, note, revision, created_at, author_name, document): StoredVersionRow,
+) -> Result<StoredVersion, AppError> {
+    Ok(StoredVersion {
+        entry: version_list_entry((id, name, note, revision, created_at, author_name))?,
+        document,
+    })
+}
+
 /// The version list from its rows, newest `created_at` first, the higher id first on a tie. Sorted
 /// on the read times, as [`sort_newest_first`] does.
 fn version_list_entries(rows: Vec<VersionListRow>) -> Result<Vec<VersionListEntry>, AppError> {
     let mut entries = rows
         .into_iter()
-        .map(|(id, name, note, revision, created_at, author_name)| {
-            Ok(VersionListEntry {
-                id,
-                name,
-                note,
-                revision,
-                created_at: read_time(&created_at)?,
-                author_name,
-            })
-        })
+        .map(version_list_entry)
         .collect::<Result<Vec<_>, AppError>>()?;
     entries.sort_by(|first, second| {
         second
