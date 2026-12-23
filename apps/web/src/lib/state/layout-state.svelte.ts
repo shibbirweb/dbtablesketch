@@ -136,7 +136,14 @@ export class LayoutState {
   isPresenting = $state(false);
   presentation = new PresentationDrawing();
 
-  constructor() {
+  readonly #isRemembered: boolean;
+
+  /**
+   * `isRemembered: false` starts with the layout this browser remembers and leaves it as it is,
+   * for a page that writes nothing (a version's page, VH-03.2).
+   */
+  constructor({ isRemembered = true }: { isRemembered?: boolean } = {}) {
+    this.#isRemembered = isRemembered;
     const rememberedLayout = readRememberedLayout();
     this.leftPanelTab = rememberedLayout.leftPanelTab ?? "tables";
     this.leftPanelWidth = clampPanelWidth(rememberedLayout.leftPanelWidth ?? leftPanelDefaultWidth);
@@ -338,6 +345,9 @@ export class LayoutState {
   }
 
   protected rememberLayout() {
+    if (!this.#isRemembered) {
+      return;
+    }
     const layout: RememberedLayout = {
       leftPanelTab: this.leftPanelTab,
       leftPanelWidth: this.leftPanelWidth,

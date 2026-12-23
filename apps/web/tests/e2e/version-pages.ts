@@ -9,6 +9,7 @@ import {
   storeNames,
 } from "../../src/lib/storage/browser-database.ts";
 
+import { boxOf, card, clickHeader, emptyCanvasPoint, header } from "./canvas-behavior-pages";
 import { chooseFileMenuItem } from "./diagram-files";
 
 export const historyTab = (page: Page) => page.getByRole("tabpanel", { name: "History" });
@@ -44,13 +45,204 @@ export async function tagVersion(page: Page, versionName: string, note = ""): Pr
 export async function deleteVersion(page: Page, versionName: string): Promise<void> {
   await versionRow(page, versionName).press("Shift+F10");
   // What does not work yet, such as Restore, is not offered.
-  await expect(page.getByRole("menuitem")).toHaveText(["Delete version"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["Open preview", "Delete version"]);
   await page.getByRole("menuitem", { name: "Delete version" }).click();
   await page
     .getByRole("dialog", { name: `Delete version "${versionName}"?` })
     .getByRole("button", { name: "Delete version", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
+/** Open preview in the version's menu (VH-03.1); returns the new tab, with its canvas drawn. */
+export async function openVersionPreview(page: Page, versionName: string): Promise<Page> {
+  await versionRow(page, versionName).press("Shift+F10");
+  const opening = page.context().waitForEvent("page");
+  await page.getByRole("menuitem", { name: "Open preview" }).click();
+  const versionPage = await opening;
+  await expectVersionPage(versionPage, versionName);
+  return versionPage;
+}
+
+export const versionBar = (versionPage: Page) => versionPage.getByRole("banner");
+export const drawnTables = (versionPage: Page) => versionPage.locator("[data-table-node]");
+const selectedNodes = (versionPage: Page) => versionPage.locator(".svelte-flow__node.selected");
+
+export async function expectVersionPage(versionPage: Page, versionName: string): Promise<void> {
+  await expect(versionPage.getByTestId("version-title")).toHaveText(
+    new RegExp(`^Version ${versionName}, tagged .*\\d`),
+  );
+  await expect(drawnTables(versionPage).first()).toBeVisible();
+  await expect(versionPage.getByTestId("drawing-progress")).toHaveCount(0);
+}
+
+/** Pan, zoom, fit, the minimap and selection work on a version's page (VH-03.1). */
+export async function expectVersionCanBeLookedAt(
+  versionPage: Page,
+  tableId: string,
+): Promise<void> {
+  // The view moves at once, without a glide to wait for.
+  await versionPage.emulateMedia({ reducedMotion: "reduce" });
+  const zoomLevel = versionPage.getByTestId("zoom-level");
+  const table = card(versionPage, tableId);
+  const controls = versionPage.getByRole("toolbar", { name: "Canvas controls" });
+  await controls.getByRole("button", { name: "Fit to view" }).click();
+  await clickHeader(versionPage, tableId);
+  await expect(selectedNodes(versionPage)).toHaveCount(1);
+  await versionPage.keyboard.press("Escape");
+  await expect(selectedNodes(versionPage)).toHaveCount(0);
+
+  await versionPage.keyboard.press("ControlOrMeta+0");
+  await expect(zoomLevel).toContainText("100%");
+  await versionPage.keyboard.press("-");
+  await expect(zoomLevel).toContainText("90%");
+
+  await expect(versionPage.locator("[data-minimap]")).toBeVisible();
+  await versionPage.keyboard.press("Alt+m");
+  await expect(versionPage.locator("[data-minimap]")).toHaveCount(0);
+
+  await versionPage.keyboard.press("Shift+1");
+  await expect(zoomLevel).not.toContainText("90%");
+  const before = await boxOf(table);
+  const start = await emptyCanvasPoint(versionPage);
+  await versionPage.mouse.move(start.x, start.y);
+  await versionPage.mouse.down();
+  await versionPage.mouse.move(start.x + 60, start.y + 40, { steps: 5 });
+  await versionPage.mouse.up();
+  await expect.poll(async () => Math.round((await boxOf(table)).x - before.x)).toBe(60);
+}
+
+/** Where the second table is from the first, in screen pixels at the zoom they are drawn at. */
+async function tableOffset(versionPage: Page, tableIds: [string, string]) {
+  const [first, second] = [
+    await boxOf(card(versionPage, tableIds[0])),
+    await boxOf(card(versionPage, tableIds[1])),
+  ];
+  return { x: Math.round(second.x - first.x), y: Math.round(second.y - first.y) };
+}
+
+/**
+ * Everything that edits in the editor does nothing on a version's page (VH-03.1): dragging a
+ * table, Delete, undo, the add keys, paste, save, a double-click and a right-click.
+ */
+export async function expectVersionCannotBeEdited(
+  versionPage: Page,
+  tableIds: [string, string],
+): Promise<void> {
+  await versionPage.emulateMedia({ reducedMotion: "reduce" });
+  for (const editingRole of ["navigation", "textbox", "searchbox"] as const) {
+    await expect(versionPage.getByRole(editingRole)).toHaveCount(0);
+  }
+  await expect(versionPage.getByRole("toolbar", { name: "Canvas tools" })).toHaveCount(0);
+  await expect(versionPage.getByRole("button", { name: "Undo" })).toHaveCount(0);
+
+  await versionPage.keyboard.press("Shift+1");
+  const tableCount = await drawnTables(versionPage).count();
+  const zoomLevel = await versionPage.getByTestId("zoom-level").textContent();
+  const offset = await tableOffset(versionPage, tableIds);
+  const headerBox = await boxOf(header(versionPage, tableIds[1]));
+  const grip = { x: headerBox.x + 40, y: headerBox.y + headerBox.height / 2 };
+  await versionPage.mouse.move(grip.x, grip.y);
+  await versionPage.mouse.down();
+  await versionPage.mouse.move(grip.x + 80, grip.y + 60, { steps: 6 });
+  await versionPage.mouse.up();
+  expect(await tableOffset(versionPage, tableIds)).toEqual(offset);
+
+  await clickHeader(versionPage, tableIds[1]);
+  await expect(selectedNodes(versionPage)).toHaveCount(1);
+  for (const key of [
+    "Delete",
+    "Backspace",
+    "ControlOrMeta+z",
+    "ControlOrMeta+Shift+z",
+    "ArrowRight",
+    "ControlOrMeta+d",
+    "ControlOrMeta+v",
+    "ControlOrMeta+g",
+    "ControlOrMeta+s",
+    "t",
+    "n",
+    "F2",
+  ]) {
+    await versionPage.keyboard.press(key);
+  }
+  await header(versionPage, tableIds[1]).dblclick({ position: { x: 40, y: 12 } });
+  const emptyPoint = await emptyCanvasPoint(versionPage);
+  await versionPage.mouse.dblclick(emptyPoint.x, emptyPoint.y);
+  await versionPage.mouse.click(emptyPoint.x, emptyPoint.y, { button: "right" });
+  await expect(versionPage.getByRole("menu")).toHaveCount(0);
+  await expect(versionPage.getByRole("dialog")).toHaveCount(0);
+  await expect(versionPage.getByRole("textbox")).toHaveCount(0);
+  await expect(versionPage.locator("[data-note-node] textarea")).toHaveCount(0);
+
+  await expect(versionPage.getByTestId("zoom-level")).toHaveText(zoomLevel ?? "");
+  await expect(drawnTables(versionPage)).toHaveCount(tableCount);
+  expect(await tableOffset(versionPage, tableIds)).toEqual(offset);
+}
+
+/**
+ * Everything this browser stores for the app, as text: local storage and every object store with
+ * its keys, documents decoded.
+ */
+export async function readWholeBrowserStorage(page: Page): Promise<string> {
+  return page.evaluate(
+    async ({ databaseName, databaseVersion }) => {
+      const resultOf = <Result>(request: IDBRequest<Result>) =>
+        new Promise<Result>((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await resultOf(indexedDB.open(databaseName, databaseVersion));
+      const stores: Record<string, unknown> = {};
+      for (const storeName of [...database.objectStoreNames].sort()) {
+        const store = database.transaction(storeName).objectStore(storeName);
+        const [keys, records] = await Promise.all([
+          resultOf(store.getAllKeys()),
+          resultOf(store.getAll()),
+        ]);
+        stores[storeName] = keys.map((key, position) => {
+          const record: unknown = records[position];
+          return [key, record instanceof ArrayBuffer ? new TextDecoder().decode(record) : record];
+        });
+      }
+      database.close();
+      return JSON.stringify({ local: Object.entries(localStorage).sort(), stores }, null, 2);
+    },
+    { databaseName: browserDatabaseName, databaseVersion: browserDatabaseVersion },
+  );
+}
+
+/** Puts another document in a stored version, such as one a newer app wrote. */
+export async function replaceVersionDocument(
+  page: Page,
+  versionId: string,
+  documentText: string,
+): Promise<void> {
+  await page.evaluate(
+    async ({ databaseName, databaseVersion, storeName, versionId, documentText }) => {
+      const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(databaseName, databaseVersion);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const transaction = database.transaction(storeName, "readwrite");
+      transaction
+        .objectStore(storeName)
+        .put(new TextEncoder().encode(documentText).buffer, versionId);
+      await new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+      database.close();
+    },
+    {
+      databaseName: browserDatabaseName,
+      databaseVersion: browserDatabaseVersion,
+      storeName: storeNames.versionDocuments,
+      versionId,
+      documentText,
+    },
+  );
 }
 
 export type StoredVersion = {

@@ -67,3 +67,8 @@ export function sampleDiagramName(diagramId: string): string | undefined {
 export const loadPreviewEditor = __HAS_DESIGN_PREVIEW__
   ? () => import("#lib/features/design-preview/preview-editor.svelte")
   : undefined;
+
+/** Loads what the samples' version pages show (VH-03); undefined in a build without the preview. */
+export const loadPreviewVersionPages = __HAS_DESIGN_PREVIEW__
+  ? () => import("#lib/features/design-preview/preview-version-pages.ts")
+  : undefined;

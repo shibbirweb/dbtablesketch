@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { openSample } from "./canvas-behavior-pages";
 import { goOfflineAfterPrefetch } from "./offline-pages";
+import { expectVersionPage, versionBar } from "./version-pages";
 
 const history = (page: Page) => page.getByRole("tabpanel", { name: "History" });
 const versionList = (page: Page) => history(page).getByRole("list", { name: "Versions" });
@@ -142,9 +143,13 @@ test.describe("version history on the design preview", () => {
     await expect(page.getByRole("menu")).toHaveCount(0);
     await expect(oldest).toBeFocused();
 
-    // A version's page is not built yet; the preview says so.
+    // Enter opens the version's page in a new tab (VH-03.1), here on the sample as it ships.
+    const opening = page.context().waitForEvent("page");
     await page.keyboard.press("Enter");
-    await expect(page.getByText("Not built yet")).toBeVisible();
+    const versionPage = await opening;
+    await expect(versionPage).toHaveURL(/\/d\/online-shop\/versions\/first-draft$/);
+    await expectVersionPage(versionPage, "First draft");
+    await expect(versionBar(versionPage).getByRole("link", { name: "Restore" })).toBeVisible();
   });
 
   test("VH-02.3 a version's menu opens from its button and a right-click, and Delete version asks first", async ({

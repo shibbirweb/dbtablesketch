@@ -342,6 +342,17 @@ export const editorMessages = {
     /** The undo step's name. */
     restoreStep: "Restore version",
     restored: (versionName: string) => `Restored "${versionName}"`,
+    /** A version's own page (VH-03). */
+    versionBar: "Version",
+    versionTitle: (versionName: string, taggedTime: string) =>
+      `Version ${versionName}, tagged ${taggedTime}`,
+    newerVersion: "This version was tagged by a newer app.",
+    versionNotFoundTitle: "This version is not in this browser",
+    versionNotFoundText:
+      "It may have been deleted, tagged in another browser, or the link may be wrong.",
+    versionNotFoundOnServerTitle: "This version is not on this server",
+    versionNotFoundOnServerText: "It may have been deleted, or the link may be wrong.",
+    versionNotOpenedTitle: "The version could not be opened",
     /** What the design preview starts with. */
     previewVersions: {
       draft: { name: "First draft", note: "" },

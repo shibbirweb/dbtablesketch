@@ -13,6 +13,7 @@ import {
   saveInBrowser,
   withoutFileSystemAccess,
 } from "./diagram-files";
+import { expectVersionPage } from "./version-pages";
 
 const colorSchemes = ["light", "dark"] as const;
 
@@ -235,6 +236,16 @@ test.describe("axe on every screen", () => {
     // A message that is fading is not checked.
     await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 15_000 });
     await inBothThemes(page, () => expectNoAxeViolations(page, "the empty History tab"));
+  });
+
+  test("TH-04.4 a version's page, and one that is not there", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop/versions/first-draft`);
+    await expectVersionPage(page, "First draft");
+    await inBothThemes(page, () => expectNoAxeViolations(page, "a version's page"));
+
+    await page.goto(`${basePath}/d/online-shop/versions/no-such-version`);
+    await expect(page.getByTestId("editor-problem")).toBeVisible();
+    await inBothThemes(page, () => expectNoAxeViolations(page, "a version that is not there"));
   });
 
   // The preview links columns inline in the Tables list.

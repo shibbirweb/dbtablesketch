@@ -115,6 +115,7 @@
     loadVersionDialogs,
     loadVersionHistoryState,
   } from "#lib/features/version-history/load-history-panel.ts";
+  import { openVersionPage } from "#lib/features/version-history/version-addresses.ts";
   import type { VersionDialog } from "#lib/features/version-history/version-dialog.ts";
   import type { VersionHistoryState } from "#lib/features/version-history/version-history-state.svelte.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
@@ -140,6 +141,7 @@
 
   import { CoreCrashRecovery } from "./core-crash-recovery.ts";
   import DialectMenu from "./dialect-menu.svelte";
+  import EditorStatePage from "./editor-state-page.svelte";
   import EditorStatusBar from "./editor-status-bar.svelte";
   import EditorTopBar from "./editor-top-bar.svelte";
   import LeftPanel from "./left-panel.svelte";
@@ -710,6 +712,20 @@
         type: match.column_type ?? "",
       }));
   };
+
+  /** What the page says in place of the editor when the diagram could not be opened. */
+  const openingProblem = $derived.by(() => {
+    if (controller.status === "loading") {
+      return null;
+    }
+    const labels = messages.editorStates;
+    if (controller.status !== "not_found") {
+      return { title: labels.failedTitle, text: controller.loadProblem };
+    }
+    return isServerMode
+      ? { title: labels.notFoundOnServerTitle, text: labels.notFoundOnServerText }
+      : { title: labels.notFoundTitle, text: labels.notFoundText };
+  });
 
   const diagramName = $derived(
     controller.status === "ready" ? controller.diagramName : messages.editorTitle(diagramId),
@@ -1351,43 +1367,19 @@
 <FileDropTarget onFile={importDroppedFile} dropMessage={editorMessages.importDialog.dropToImport} />
 
 {#if controller.status !== "ready"}
-  <main class="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
-    {#if controller.status === "loading"}
-      <p class="text-muted-foreground" role="status">{messages.editorStates.loading}</p>
-    {:else}
-      <h1 class="text-xl font-semibold" data-testid="editor-problem">
-        {controller.status !== "not_found"
-          ? messages.editorStates.failedTitle
-          : isServerMode
-            ? messages.editorStates.notFoundOnServerTitle
-            : messages.editorStates.notFoundTitle}
-      </h1>
-      <p class="max-w-md text-sm text-muted-foreground">
-        {controller.status !== "not_found"
-          ? controller.loadProblem
-          : isServerMode
-            ? messages.editorStates.notFoundOnServerText
-            : messages.editorStates.notFoundText}
+  <EditorStatePage problem={openingProblem}>
+    {#if controller.recoveryDraft}
+      <p class="max-w-md text-sm" data-testid="recovery-offer">
+        {messages.recovery.foundWithoutSave}
       </p>
-      {#if controller.recoveryDraft}
-        <p class="max-w-md text-sm" data-testid="recovery-offer">
-          {messages.recovery.foundWithoutSave}
-        </p>
-        <div class="flex gap-2">
-          <Button onclick={restoreRecoveredChanges}>{messages.recovery.restore}</Button>
-          <Button variant="outline" onclick={() => controller.discardRecoveryDraft()}>
-            {messages.recovery.discard}
-          </Button>
-        </div>
-      {/if}
-      <a
-        href={resolve("/")}
-        class="text-sm text-blueprint underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
-      >
-        {messages.editorStates.backToList}
-      </a>
+      <div class="flex gap-2">
+        <Button onclick={restoreRecoveredChanges}>{messages.recovery.restore}</Button>
+        <Button variant="outline" onclick={() => controller.discardRecoveryDraft()}>
+          {messages.recovery.discard}
+        </Button>
+      </div>
     {/if}
-  </main>
+  </EditorStatePage>
 {:else}
   <div class="flex h-dvh flex-col overflow-hidden">
     {#if !layout.isPresenting}
@@ -1489,6 +1481,13 @@
                 problem={versionHistory?.problem}
                 readOnlyReason={versionsReadOnlyReason()}
                 onTag={() => openVersionDialog({ kind: "tag" })}
+                onOpenPreview={(version) =>
+                  openVersionPage(
+                    resolve("/d/[id]/versions/[versionId]", {
+                      id: diagramId,
+                      versionId: version.id,
+                    }),
+                  )}
                 onDelete={(version) => openVersionDialog({ kind: "delete", version })}
               />
             {/await}

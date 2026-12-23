@@ -54,6 +54,7 @@
     loadHistoryPanel,
     loadVersionDialogs,
   } from "#lib/features/version-history/load-history-panel.ts";
+  import { openVersionPage } from "#lib/features/version-history/version-addresses.ts";
   import type { VersionDialog } from "#lib/features/version-history/version-dialog.ts";
   import { focusCanvasRegionFromInside } from "#lib/features/shell/focus-outside-region.ts";
   import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
@@ -977,11 +978,13 @@
         {/snippet}
         {#snippet historyTab()}
           {#await loadHistoryPanel() then { default: HistoryPanel }}
-            <!-- A version's page is not built yet, so Open preview says so. -->
             <HistoryPanel
               versions={versions.versions}
               onTag={() => openVersionDialog({ kind: "tag" })}
-              onOpenPreview={() => toast(messages.notBuiltYet)}
+              onOpenPreview={(version) =>
+                openVersionPage(
+                  resolve("/d/[id]/versions/[versionId]", { id: diagramId, versionId: version.id }),
+                )}
               onRestore={(version) => openVersionDialog({ kind: "restore", version })}
               onDelete={(version) => openVersionDialog({ kind: "delete", version })}
             />

@@ -57,14 +57,15 @@ export class ViewportState {
   /** The canvas size in screen pixels. */
   width = $state(0);
   height = $state(0);
-  readonly #diagramId: string;
+  readonly #diagramId: string | null;
   #driver: ViewportDriver | null = null;
   #saveTimer: ReturnType<typeof setTimeout> | null = null;
   /** Where a glide is heading, so a key pressed during it steps on from there. */
   #glideTarget: Viewport | null = null;
   #glideTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(diagramId: string) {
+  /** Without a diagram id the view is not saved: every opening fits the diagram (VH-03.2). */
+  constructor(diagramId: string | null) {
     this.#diagramId = diagramId;
   }
 
@@ -74,6 +75,9 @@ export class ViewportState {
 
   /** The viewport saved for this diagram, or null the first time it is opened. */
   restore(): Viewport | null {
+    if (this.#diagramId === null) {
+      return null;
+    }
     try {
       const saved = JSON.parse(
         localStorage.getItem(storageKey(this.#diagramId)) ?? "null",
@@ -92,6 +96,9 @@ export class ViewportState {
     this.x = viewport.x;
     this.y = viewport.y;
     this.zoom = viewport.zoom;
+    if (this.#diagramId === null) {
+      return;
+    }
     if (this.#saveTimer) {
       clearTimeout(this.#saveTimer);
     }
@@ -218,6 +225,9 @@ export class ViewportState {
   }
 
   #save(): void {
+    if (this.#diagramId === null) {
+      return;
+    }
     try {
       localStorage.setItem(
         storageKey(this.#diagramId),
