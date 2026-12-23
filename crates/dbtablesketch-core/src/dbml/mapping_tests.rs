@@ -233,6 +233,21 @@ fn bare_and_quoted_types_read_alike() {
     }
 }
 
+// AC: DB-15.2
+#[test]
+fn max_is_read_in_lower_case_where_the_type_takes_it() {
+    for type_text in ["nvarchar(MAX)", "NVARCHAR(Max)", "\"nvarchar(MAX)\""] {
+        let column = column_in(&format!("a {type_text}"), Dialect::Sqlserver);
+        let expected = named("nvarchar", vec![word("max")], 0);
+        assert_eq!(column.column_type, expected, "{type_text}");
+    }
+    // `nchar` takes no word, and neither does PostgreSQL's `varchar`.
+    let column = column_in("a nchar(MAX)", Dialect::Sqlserver);
+    assert_eq!(column.column_type, named("nchar", vec![word("MAX")], 0));
+    let column = column_in("a varchar(MAX)", Dialect::Postgresql);
+    assert_eq!(column.column_type, named("varchar", vec![word("MAX")], 0));
+}
+
 #[test]
 fn enum_and_set_keep_their_values() {
     let cases = [

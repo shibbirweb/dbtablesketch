@@ -16,7 +16,13 @@ const sqlite: ProductDatabase = { id: "sqlite", name: "SQLite" };
 const sqlserver: ProductDatabase = { id: "sqlserver", name: "SQL Server" };
 
 /** The databases a new diagram is drawn for, and the status bar switches a diagram between. */
-export const designDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql, sqlite];
+export const designDatabases: readonly ProductDatabase[] = [
+  mysql,
+  mariadb,
+  postgresql,
+  sqlite,
+  sqlserver,
+];
 
 /** The databases whose SQL dumps the importer reads. */
 export const sqlImportDatabases: readonly ProductDatabase[] = [
@@ -28,12 +34,15 @@ export const sqlImportDatabases: readonly ProductDatabase[] = [
 ];
 
 /** The databases SQL export writes. */
-export const sqlExportDatabases: readonly ProductDatabase[] = [mysql, mariadb, postgresql, sqlite];
+export const sqlExportDatabases: readonly ProductDatabase[] = [
+  mysql,
+  mariadb,
+  postgresql,
+  sqlite,
+  sqlserver,
+];
 
-/**
- * Every database the editor works with today: drawn for, imported or exported. SQL Server is only
- * imported so far.
- */
+/** Every database the editor works with today: drawn for, imported or exported. */
 export const supportedDatabases: readonly ProductDatabase[] = [
   mysql,
   mariadb,

@@ -151,6 +151,7 @@ impl WrittenType {
                 self.name_parts.join(".")
             }
         };
+        let dialect = type_names.dialect;
         let (name, unsigned) = type_names.read(written_name);
         let has_values = name.eq_ignore_ascii_case("enum") || name.eq_ignore_ascii_case("set");
         let (params, values) = if has_values && !self.arguments.is_empty() {
@@ -164,10 +165,18 @@ impl WrittenType {
             let params = self
                 .arguments
                 .into_iter()
-                .map(|argument| match number_value(&argument.written) {
-                    Some(number) => TypeParameter::Number(number),
-                    None => TypeParameter::Text(argument.written),
-                })
+                .enumerate()
+                .map(
+                    |(position, argument)| match number_value(&argument.written) {
+                        Some(number) => TypeParameter::Number(number),
+                        None => {
+                            let words = find_catalog_type(dialect, &name)
+                                .and_then(|known| known.params.get(position))
+                                .map_or(&[][..], |param| param.words);
+                            TypeParameter::Text(known_word(argument.written, words))
+                        }
+                    },
+                )
                 .collect();
             (params, None)
         };
@@ -181,6 +190,15 @@ impl WrittenType {
             unsigned,
         }
     }
+}
+
+/// The argument in the catalog's letter case when it is one of the parameter's `words`
+/// (`nvarchar(MAX)` holds `max`, DB-15.2), else as it is written.
+fn known_word(written: String, words: &[&str]) -> String {
+    words
+        .iter()
+        .find(|word| word.eq_ignore_ascii_case(&written))
+        .map_or(written, |word| (*word).to_owned())
 }
 
 fn joined_words(text: &str) -> String {

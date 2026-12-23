@@ -1,4 +1,5 @@
-// New diagram on the server build's start page, the launchpad (DM-07.1 to DM-07.6, DB-02.1, DB-10.1): the name, the
+// New diagram on the server build's start page, the launchpad (DM-07.1 to DM-07.6, DB-02.1, DB-10.1,
+// DB-15.1): the name, the
 // dialect and how to start; Create with Empty creates the diagram on the server before the editor
 // opens, Import SQL then opens the Import dialog, Open a file creates a file's document as it is,
 // a file dropped on the page opens the launchpad with it, and a failed create keeps the dialog
@@ -192,6 +193,25 @@ test("DB-10.1 the launchpad creates a SQLite diagram on the server", async ({ pa
   await expect(page.getByTestId("editor-title")).toHaveText("Library");
   await expect(page.getByTestId("status-bar")).toContainText("SQLite");
   expect((await storedDocument(page, diagramId)).document.dialect).toBe("sqlite");
+});
+
+test("DB-15.1 the launchpad creates a SQL Server diagram on the server", async ({
+  page,
+  server,
+}) => {
+  await openTheStartPage(page);
+  const launchpad = await openTheLaunchpad(page);
+  await launchpad.getByRole("textbox", { name: "Name" }).fill("Library");
+  await launchpad.getByRole("radio", { name: "SQL Server" }).check();
+
+  const diagramId = await createdDiagramId(page, () =>
+    launchpad.getByRole("button", { name: "Create" }).click(),
+  );
+
+  await expect(page).toHaveURL(`${server.origin}/d/${diagramId}`);
+  await expect(page.getByTestId("editor-title")).toHaveText("Library");
+  await expect(page.getByTestId("status-bar")).toContainText("SQL Server");
+  expect((await storedDocument(page, diagramId)).document.dialect).toBe("sqlserver");
 });
 
 test("DM-07.6 a failed create keeps the dialog open with the reason and the values", async ({

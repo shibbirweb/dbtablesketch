@@ -14,6 +14,7 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import type { LinkEnd } from "#lib/features/canvas/relationship-kinds.ts";
+import { templateColumns, templateRulesOf } from "#lib/features/tables-panel/column-templates.ts";
 import { keyTypeOperations, type ColumnKeyType } from "#lib/features/tables-panel/column-keys.ts";
 import { stopCountingOperations } from "#lib/features/tables-panel/sqlite-rules.ts";
 import { messages } from "#lib/i18n/en.ts";
@@ -72,12 +73,16 @@ function linkEndOf(table: Table, column: Column): LinkEnd {
 /**
  * A first column `id` (or `<table>_id` when a column `id` exists), primary and not null; the
  * primary key comes off any other column, as the design preview's `addPrimaryKey` does. Its type
- * is `uuid` (D6), except on SQLite, which the preview does not have: there it is an `integer`
- * that counts up, as the id template's, and a column losing the key stops counting (D19).
+ * is `uuid` (D6), except on SQLite and SQL Server, which the preview does not have: there it is
+ * the id template's whole number that counts up. On SQLite a column losing the key stops counting
+ * (D19).
  */
 export function primaryKeyColumnName(table: Table): string {
   return table.columns.some((column) => column.name === "id") ? `${table.name}_id` : "id";
 }
+
+/** Dialects whose added key is the id template's counting column (D32). */
+const dialectsWithCountingKey: readonly (Dialect | "")[] = ["sqlite", "sqlserver"];
 
 /** The operations of "Add an id primary key", as one batch. */
 export function primaryKeyOperations(
@@ -85,11 +90,13 @@ export function primaryKeyOperations(
   newColumnId: Id,
   dialect: Dialect | "",
 ): Operation[] {
-  const isSqlite = dialect === "sqlite";
+  const countingType = dialectsWithCountingKey.includes(dialect)
+    ? templateColumns("id", templateRulesOf(dialect))[0]?.type
+    : undefined;
   const operations: Operation[] = table.columns
     .filter((column) => column.primary_key)
     .map((column) => ({ op: "column.update", id: column.id, set: { primary_key: false } }));
-  if (isSqlite) {
+  if (dialect === "sqlite") {
     operations.push(...stopCountingOperations(table, operations));
   }
   operations.push({
@@ -99,10 +106,10 @@ export function primaryKeyOperations(
     column: {
       id: newColumnId,
       name: primaryKeyColumnName(table),
-      type: { name: isSqlite ? "integer" : "uuid", params: [], array_dims: 0 },
+      type: { name: countingType ?? "uuid", params: [], array_dims: 0 },
       primary_key: true,
       nullable: false,
-      ...(isSqlite ? { auto_increment: true } : {}),
+      ...(countingType ? { auto_increment: true } : {}),
     },
   });
   return operations;

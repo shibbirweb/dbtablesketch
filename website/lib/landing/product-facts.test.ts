@@ -28,23 +28,29 @@ function idsOf(entries: readonly { id: string }[]): string[] {
   return entries.map((entry) => entry.id).sort();
 }
 
+/**
+ * The databases the editor writes SQL for, by the dialects of the registry's SQL formats: a format's
+ * own id is not always its dialect's (`sqlServer` writes `sqlserver`).
+ */
+function writtenSqlDatabaseIds(): string[] {
+  return exportRegistry
+    .filter((format) => format.category === "sql")
+    .flatMap((format) => sqlFormatDialects[format.id] ?? [])
+    .sort();
+}
+
 test("WS-02.3 a new diagram is drawn for the databases the status bar switches between", () => {
   // The New diagram dialog's list (create-new-diagram.ts) loads storage modules the website
   // cannot type-check, so the status bar's list stands for it; both are MySQL, MariaDB,
-  // PostgreSQL and SQLite.
+  // PostgreSQL, SQLite and SQL Server.
   expect(idsOf(designDatabases)).toEqual([...switchableDialects].sort());
 });
 
 test("WS-02.3 the databases are every one the editor draws for, imports or exports", () => {
-  const writtenSqlIds = exportRegistry
-    .filter(
-      (format) => format.category === "sql" && (sqlFormatDialects[format.id] ?? []).length > 0,
-    )
-    .map((format) => format.id);
   const workingIds = new Set([
     ...switchableDialects,
     ...Object.keys(flavorOfDialect),
-    ...writtenSqlIds,
+    ...writtenSqlDatabaseIds(),
   ]);
   expect(idsOf(supportedDatabases)).toEqual([...workingIds].sort());
   const dialectNames: Record<string, string> = messages.dialectNames;
@@ -62,12 +68,7 @@ test("WS-02.3 the import formats are the importer registry's formats", () => {
 });
 
 test("WS-02.3 SQL export writes the registry's SQL formats the editor can write", () => {
-  const writtenSqlIds = exportRegistry
-    .filter(
-      (format) => format.category === "sql" && (sqlFormatDialects[format.id] ?? []).length > 0,
-    )
-    .map((format) => format.id);
-  expect(idsOf(sqlExportDatabases)).toEqual(writtenSqlIds.sort());
+  expect(idsOf(sqlExportDatabases)).toEqual(writtenSqlDatabaseIds());
 });
 
 test("WS-02.3 the export formats are what the real editor writes, SQL counted once", () => {
@@ -102,7 +103,7 @@ test("WS-02.3 names read as a sentence", () => {
   expect(namesInSentence(sqlImportDatabases)).toBe(
     "MySQL, MariaDB, PostgreSQL, SQLite or SQL Server",
   );
-  expect(namesInSentence(designDatabases)).toBe("MySQL, MariaDB, PostgreSQL or SQLite");
+  expect(namesInSentence(designDatabases)).toBe("MySQL, MariaDB, PostgreSQL, SQLite or SQL Server");
   expect(namesInSentence(supportedDatabases, "and")).toBe(
     "MySQL, MariaDB, PostgreSQL, SQLite and SQL Server",
   );
