@@ -84,6 +84,9 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D4 (2026-12-23, adviser): `json` and `vector` are in the catalog as search only types that name SQL Server 2025, and conversions to SQL Server use `nvarchar(max)` for JSON. Reason: the documentation lists them, but the server of DB-15.7 is 2022, which has neither.
 - D5 (2026-12-23, adviser): the container of part 4 waits for the owner. Reason: starting it accepts Microsoft's license terms (`ACCEPT_EULA=Y`), which is the owner's to accept. Parts 1 to 3 do not need it.
 - D6 (2026-12-23, adviser): part 4 also takes `enum()` without values and `SET NULL` on a column that is never null out of the MySQL and MariaDB export. Reason: both refuse them (`archive/laravel-migrations/`, D25 and D26), and it is the same writer.
+- D7 (2026-12-23, adviser): text goes to SQL Server as `nvarchar`, not `varchar`. Reason: the other databases hold every language in `varchar`; SQL Server's holds one code page and counts bytes. The owner may change it.
+- D8 (2026-12-23, adviser): the current time becomes `sysdatetime()`, and `sysdatetimeoffset()` on a column with a time zone. Reason: DB-15.9 names the first, and only the second keeps the zone.
+- D9 (2026-12-23, adviser): the rule for two cascading paths is an error, for SQL Server only. Reason: the server refuses the table (DB-15.8); the others take it.
 
 ## Handoff
 
@@ -97,6 +100,6 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - Sizes (gzip): `core.wasm` 350,451, `import.wasm` 741,036, both 1,091,487. The first load was not measured locally; CI checks its budget.
 - Building the modules locally needs the pinned `wasm-bindgen` on `PATH` (`~/prefetch/dbtablesketch/wasm-bindgen/`), then `bun run build:wasm` in `apps/web`; without them 23 test files fail.
 - Left: parts 2 to 5. The adviser writes the Code sections of parts 2 to 5 just before each starts.
-- Decisions: D1 to D6, none new.
+- Decisions: D1 to D9 (D7 to D9 are for part 2).
 - Files: the two catalogs, `catalog-type.ts`, `catalog_type.rs`, both registries and `warning-rules`, their tests, the fixtures above, `06-data-model.md`.
 - Open questions: may CI run Microsoft's SQL Server container (D5)? Asked by the adviser.
