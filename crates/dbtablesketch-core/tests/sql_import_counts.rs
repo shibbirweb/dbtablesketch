@@ -1,4 +1,4 @@
-//! The counts of CR-03.5 on the 19 SQL fixtures (tables, columns, relationships and indexes, from
+//! The counts of CR-03.5 on the 25 SQL fixtures (tables, columns, relationships and indexes, from
 //! spike #306's catalog, which the TypeScript importer gives too). sqlparser is pinned exactly
 //! (CR-03.12), so a change here after an upgrade means the new version reads a dump differently:
 //! look at what changed before moving the pin. This test reads only the SQL files, not the
@@ -39,7 +39,7 @@ const fn counts(
 }
 
 /// Each fixture (under `ts-core/import/sql/fixtures/`) with its counts.
-const EXPECTED_COUNTS: [(&str, ImportCounts); 19] = [
+const EXPECTED_COUNTS: [(&str, ImportCounts); 25] = [
     ("shop-mysql.sql", counts(3, 17, 2, 3)),
     ("shop-postgresql.sql", counts(3, 15, 2, 4)),
     ("hosted-dumps/planetscale.sql", counts(4, 18, 3, 3)),
@@ -68,6 +68,21 @@ const EXPECTED_COUNTS: [(&str, ImportCounts); 19] = [
         counts(3, 27, 2, 2),
     ),
     ("sqlserver-scripts/azure-sql.sql", counts(2, 10, 1, 1)),
+    (
+        "dump-commands/show-create-table-mysql.sql",
+        counts(11, 66, 5, 10),
+    ),
+    ("dump-commands/laravel-mysql.sql", counts(18, 149, 13, 29)),
+    (
+        "dump-commands/laravel-postgresql.sql",
+        counts(22, 166, 7, 10),
+    ),
+    ("dump-commands/prisma-mysql.sql", counts(6, 28, 7, 5)),
+    ("dump-commands/prisma-postgresql.sql", counts(6, 28, 7, 5)),
+    (
+        "dump-commands/rails-postgresql.sql",
+        counts(19, 154, 12, 29),
+    ),
 ];
 
 /// A clock that never moves, so one slice reads the whole input.

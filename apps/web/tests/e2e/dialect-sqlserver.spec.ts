@@ -10,6 +10,7 @@ import { basePath } from "../../playwright.config";
 
 import { openDiagramFile, tableNode } from "./canvas-diagrams";
 import { blogFileText } from "./diagram-files";
+import { backButton, backToOptions, pasteAndGoNext, showReview } from "./import-dialog-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -182,21 +183,21 @@ test("DB-15.6 the import dialog shows SQL Server for a script with GO lines, and
   });
   await page.keyboard.press("ControlOrMeta+i");
   const dialog = page.getByRole("dialog", { name: "Import" });
-  const pasteField = dialog.getByLabel("SQL, DBML, schema.rb or diagram file");
-  await pasteField.fill(sqlserverScript);
-  await dialog.getByRole("button", { name: "Read" }).click();
-  await expect(dialog.locator("[data-import-counts]")).toHaveText(/^2 tables, 4 columns/);
-
+  await pasteAndGoNext(dialog, sqlserverScript);
   const dialectSelect = dialog.getByRole("combobox", { name: /^SQL dialect/ });
   await expect(dialectSelect).toHaveValue("sqlserver");
   await expect(dialectSelect.locator("option:checked")).toHaveText("SQL Server");
+  await showReview(dialog);
+  await expect(dialog.locator("[data-import-counts]")).toHaveText(/^2 tables, 4 columns/);
 
-  await pasteField.fill(railsSchema);
-  await dialog.getByRole("button", { name: "Read" }).click();
-  await expect(dialog.locator("[data-import-counts]")).toHaveText(/^1 table, 2 columns/);
+  await backToOptions(dialog);
+  await backButton(dialog).click();
+  await pasteAndGoNext(dialog, railsSchema);
   const databaseSelect = dialog.getByRole("combobox", { name: /^Database/ });
   await expect(databaseSelect).toBeVisible();
   await expect(databaseSelect.locator('option[value="sqlserver"]')).toHaveCount(0);
+  await showReview(dialog);
+  await expect(dialog.locator("[data-import-counts]")).toHaveText(/^1 table, 2 columns/);
 });
 
 test("DB-15.7 the SQL export downloads a file with names in brackets", async ({ page }) => {

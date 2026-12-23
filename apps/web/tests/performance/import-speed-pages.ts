@@ -1,8 +1,16 @@
 // The steps the import speed checks share (import-speed.spec.ts, import-dbml-speed.spec.ts): one
 // import through the real editor's dialog, with its long tasks and its time in the page's clock.
+import { basename } from "node:path";
+
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { openSample, tableCount } from "../e2e/canvas-behavior-pages";
+import { nextButton } from "../e2e/import-dialog-pages";
+
+/** The step the import dialog's indicator marks as the open one. */
+const openStepSelector = '[data-import-dialog] [aria-current="step"]';
+
+const escapeForPattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Keeps the duration of every main-thread task over 50 ms between start and stop, in the page. */
 function installLongTaskRecorder() {
@@ -123,12 +131,26 @@ export async function importOnce(
   const fileChooser = page.waitForEvent("filechooser");
   await dialog.getByRole("button", { name: "Choose file" }).click();
   await (await fileChooser).setFiles(filePath);
+  const fileNameShownAt = await timeWhenTextShows(
+    page,
+    "[data-import-file-name]",
+    new RegExp(`^\\s*${escapeForPattern(basename(filePath))}\\s*$`),
+  );
+  const fileChosenAt = await readEventTime(page, "fileChosen");
+
+  await recordEventTime(nextButton(dialog), "click", "readClicked");
+  await nextButton(dialog).click();
+  const optionsShownAt = await timeWhenTextShows(page, openStepSelector, /Options/);
+  const readClickedAt = await readEventTime(page, "readClicked");
+
+  await recordEventTime(nextButton(dialog), "click", "reviewClicked");
+  await nextButton(dialog).click();
   const countsShownAt = await timeWhenTextShows(
     page,
     "[data-import-counts]",
     new RegExp(`(^|\\D)${importedTableCount} tables`),
   );
-  const fileChosenAt = await readEventTime(page, "fileChosen");
+  const reviewClickedAt = await readEventTime(page, "reviewClicked");
 
   const importButton = dialog.getByRole("button", { name: "Import", exact: true });
   await recordEventTime(importButton, "click", "importClicked");
@@ -144,7 +166,12 @@ export async function importOnce(
   const longTasks = await page.evaluate(() =>
     (window as unknown as { longTaskRecorder: LongTaskRecorder }).longTaskRecorder.stop(),
   );
-  const countsMilliseconds = countsShownAt - fileChosenAt;
+  // What the app takes for each step, without the time between a step and the next click.
+  const countsMilliseconds =
+    fileNameShownAt -
+    fileChosenAt +
+    (optionsShownAt - readClickedAt) +
+    (countsShownAt - reviewClickedAt);
   const applyMilliseconds = tablesCountedAt - importClickedAt;
   return {
     longTasks,

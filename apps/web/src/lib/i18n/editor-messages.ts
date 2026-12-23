@@ -234,21 +234,94 @@ export const editorMessages = {
   importDialog: {
     title: "Import",
     description:
-      "Paste or upload SQL, DBML, a Rails schema.rb or a diagram file. Nothing changes until Import.",
-    sourceStep: "1. Source",
-    formatStep: "2. Format",
-    contentsStep: "3. What will be imported",
-    conflictsStep: "4. Name clashes",
+      "Bring in SQL, DBML, a Rails schema.rb or a diagram file. Nothing changes until Import.",
+    steps: "Steps",
+    stepNames: { source: "Source", options: "Options", review: "Review" },
+    stepAnnouncement: (stepNumber: number, stepTotal: number, stepName: string) =>
+      `Step ${stepNumber} of ${stepTotal}: ${stepName}`,
+    next: "Next",
+    back: "Back",
+    formatHeading: "Format",
+    contentsHeading: "What will be imported",
+    conflictsHeading: "Name clashes",
+    log: "Import log",
     paste: "Paste text",
     pasteDetail: "SQL, DBML, schema.rb or .dbts.json",
     upload: "Upload a file",
     uploadDetail: ".sql, .dbml, .rb or .json",
     pasteLabel: "SQL, DBML, schema.rb or diagram file",
     pastePlaceholder: "CREATE TABLE ...",
-    read: "Read",
     reading: "Reading...",
     chooseFile: "Choose file",
     noFileChosen: "No file chosen",
+    github: {
+      name: "GitHub",
+      detail: "A public repository or a file in one",
+      addressLabel: "Repository or file address",
+      addressPlaceholder: "https://github.com/owner/repository",
+      addressHint:
+        "In a repository, the schema file of Rails or Laravel is looked for. Your browser asks GitHub for it, without signing in.",
+      fetching: "Asking GitHub...",
+      filesFound: (fileCount: number) => `${fileCount} schema files found. Pick one.`,
+      schemaFiles: {
+        "db/schema.rb": "Rails",
+        "db/structure.sql": "Rails, SQL",
+        "database/schema/mysql-schema.sql": "Laravel, MySQL",
+        "database/schema/pgsql-schema.sql": "Laravel, PostgreSQL",
+      },
+      /** Where a fetched file came from, on Options and Review (IM-16.4). */
+      fetchedFrom: (repositoryName: string, branch: string | null, path: string) =>
+        `${repositoryName}, ${branch === null ? "default branch" : `branch ${branch}`}: ${path}`,
+      fetchedFromBranchAndPath: (repositoryName: string, branchAndPath: string) =>
+        `${repositoryName}, branch and path ${branchAndPath}`,
+      unknownAddress: "Enter a GitHub repository or file address",
+      problems: {
+        file_not_found:
+          "GitHub has no such file. Check the address; a private repository cannot be read either.",
+        schema_not_found:
+          "No schema file was found: db/schema.rb, db/structure.sql, database/schema/mysql-schema.sql or database/schema/pgsql-schema.sql. Enter the address of the file itself, or check the repository: a missing or private one cannot be read.",
+        refused:
+          "GitHub refused the request, or has had too many from your network. Try again in a few minutes.",
+        unavailable: "GitHub answered with an error. Try again in a few minutes.",
+        unreachable: "GitHub could not be reached. Check your network connection and try again.",
+        too_large: "The file is over the 10 MB import limit",
+        too_slow: "GitHub took too long to send the file. Try again, or download it and upload it.",
+      },
+    },
+    schemaHelp: {
+      title: "How to get your schema",
+      copy: "Copy",
+      copied: "Copied",
+      copyByHand: "The browser did not allow copying. The command is selected: copy it by hand.",
+      sources: {
+        mysqldump: { name: "mysqldump", detail: "Prints every table without its rows." },
+        "mariadb-dump": { name: "mariadb-dump", detail: "Prints every table without its rows." },
+        "show-create-table": {
+          name: "SHOW CREATE TABLE",
+          detail: "Run it for each table and end each statement you paste with a semicolon.",
+        },
+        "pg-dump": { name: "pg_dump", detail: "Prints every table without its rows." },
+        "sqlserver-generate-scripts": {
+          name: "SQL Server Management Studio",
+          detail:
+            "Right-click the database, choose Tasks > Generate Scripts, and under Advanced set Types of data to script to Schema only.",
+        },
+        "sqlite-schema": { name: "sqlite3", detail: "Prints the statements that made the file." },
+        "laravel-schema-dump": {
+          name: "Laravel",
+          detail: "Writes an SQL file in database/schema.",
+        },
+        "prisma-migrate-diff": {
+          name: "Prisma",
+          detail:
+            "For Prisma 7. In Prisma 6 and older, write --to-schema-datamodel in place of --to-schema.",
+        },
+        "rails-schema-dump": {
+          name: "Rails",
+          detail: "Writes db/schema.rb, or db/structure.sql with schema_format = :sql.",
+        },
+      },
+    },
     dropToImport: "Drop the file to import it",
     readOnlyDiagram: "This diagram is read-only, so nothing can be imported into it.",
     format: "Format",

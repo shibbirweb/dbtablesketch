@@ -1,7 +1,7 @@
 # SQL import fixtures
 
 Shared import results for the SQL importer (CR-03.5, CR-03.6): what the
-TypeScript importer gives back for each of the 19 SQL fixtures in
+TypeScript importer gives back for each of the 25 SQL fixtures in
 `apps/web/src/lib/core/ts-core/import/sql/fixtures/`. Both cores must
 read every fixture into exactly this.
 

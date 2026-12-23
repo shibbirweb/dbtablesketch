@@ -8,6 +8,7 @@ import { basePath } from "../../playwright.config";
 
 import { card, openSample, sides, waitUntilStill } from "./canvas-behavior-pages";
 import { readFixture } from "./design-parity-pages";
+import { pasteAndGoNext, showReview } from "./import-dialog-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -155,12 +156,12 @@ for (const side of sides) {
     await openSample(page, side);
     await page.keyboard.press("ControlOrMeta+i");
     const dialog = page.getByRole("dialog", { name: "Import" });
-    await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(mariadbDumpSql);
-    await dialog.getByRole("button", { name: "Read" }).click();
-    await expect(dialog.locator("[data-import-counts]")).toHaveText(/^1 table, 2 columns/);
-
+    await pasteAndGoNext(dialog, mariadbDumpSql);
     const dialectSelect = dialog.getByRole("combobox", { name: /^SQL dialect/ });
     await expect(dialectSelect).toHaveValue("mariadb");
     await expect(dialectSelect.locator("option:checked")).toHaveText("MariaDB");
+
+    await showReview(dialog);
+    await expect(dialog.locator("[data-import-counts]")).toHaveText(/^1 table, 2 columns/);
   });
 }

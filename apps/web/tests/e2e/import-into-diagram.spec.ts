@@ -14,6 +14,7 @@ import {
   importReading,
   readPastedSql,
   readUploadedFile,
+  showReview,
   relationshipsInStatusBar,
   searchTablesList,
   tableNamed,
@@ -142,6 +143,7 @@ for (const side of sides) {
       const tablesBefore = await tablesInStatusBar(page);
       const relationshipsBefore = await relationshipsInStatusBar(page);
       const dialog = await readPastedSql(page, giftCardsSql);
+      await showReview(dialog);
 
       await expect(dialog.locator("[data-import-counts]")).toHaveText(
         "1 table, 3 columns, 1 relationship, 0 indexes",
@@ -214,10 +216,12 @@ for (const side of sides) {
         page,
         giftCardsFile({ group: "Gifts", enum: "gift_card_state" }),
       );
+      await expect(dialog.getByRole("combobox", { name: /^Format/ })).toBeVisible();
+      await expect(dialog.getByRole("radio", { name: /^Keep both/ })).toHaveCount(0);
+      await showReview(dialog);
       await expect(dialog.locator("[data-import-counts]")).toHaveText(
         "2 tables, 4 columns, 1 relationship, 1 index, 1 group, 1 note",
       );
-      await expect(dialog.getByRole("radio", { name: /^Keep both/ })).toHaveCount(0);
 
       await importReading(dialog);
 
@@ -298,6 +302,7 @@ test("IM-11.4 a MySQL diagram file takes the types of the PostgreSQL diagram it 
     name: "gift-cards.dbts.json",
     text: JSON.stringify(diagram),
   });
+  await showReview(dialog);
   await expect(dialog.locator("[data-import-log]").getByRole("listitem")).toHaveText([
     "gift_cards.email changed from year to smallint, the nearest PostgreSQL type",
   ]);

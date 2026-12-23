@@ -13,7 +13,22 @@ import {
   saveInBrowser,
   withoutFileSystemAccess,
 } from "./diagram-files";
+import { expectStep, importDialog, pasteAndGoNext, showReview } from "./import-dialog-pages";
+import { answerGithub, enterGithubAddress } from "./import-github-pages";
 import { expectVersionPage } from "./version-pages";
+
+/** DBML with a `[` that is never closed, so it cannot be read. */
+const dbmlWithAnError = `Table gift_cards {
+  id bigint [pk]
+  code varchar(40) [not null
+}
+`;
+
+/** A table named like the online shop's `orders`, and more skipped views than the log shows. */
+const sqlWithAClashAndALongLog = [
+  "CREATE TABLE orders (id bigint PRIMARY KEY);",
+  ...Array.from({ length: 40 }, (_, index) => `CREATE VIEW view_${index} AS SELECT 1;`),
+].join("\n");
 
 const colorSchemes = ["light", "dark"] as const;
 
@@ -170,6 +185,45 @@ test.describe("axe on every screen", () => {
   }
 
   for (const side of sides) {
+    test(`TH-04.4 IM-14.1 the import dialog on each step (${side})`, async ({ page }) => {
+      // Ten scans of about three seconds each on CI.
+      test.setTimeout(120_000);
+      await openSample(page, side);
+      await inBothThemes(page, async () => {
+        await page.keyboard.press("ControlOrMeta+i");
+        const dialog = importDialog(page);
+        await expectStep(dialog, "Source");
+        await expectNoAxeViolations(page, `the import dialog on Source, ${side}`);
+        await dialog.getByRole("button", { name: "How to get your schema" }).click();
+        await expect(dialog.locator("[data-schema-command]").first()).toBeVisible();
+        await expectNoAxeViolations(page, `the import dialog with the schema help, ${side}`);
+        await pasteAndGoNext(dialog, dbmlWithAnError);
+        await expect(dialog.getByRole("alert")).toBeVisible();
+        await expectNoAxeViolations(page, `the import dialog with a problem, ${side}`);
+        await pasteAndGoNext(dialog, sqlWithAClashAndALongLog);
+        await expect(dialog.getByRole("radio", { name: /^Keep both/ })).toBeVisible();
+        await expectNoAxeViolations(page, `the import dialog on Options, ${side}`);
+        await showReview(dialog);
+        await expectNoAxeViolations(page, `the import dialog on Review, ${side}`);
+        await page.keyboard.press("Escape");
+        await expect(dialog).toHaveCount(0);
+      });
+    });
+
+    test(`TH-04.4 IM-16.2 the import dialog with files on GitHub (${side})`, async ({ page }) => {
+      await answerGithub(page, {}, { otherStatus: 200 });
+      await openSample(page, side);
+      await inBothThemes(page, async () => {
+        await page.keyboard.press("ControlOrMeta+i");
+        const dialog = importDialog(page);
+        await enterGithubAddress(dialog, "https://github.com/octocat/shop");
+        await expect(dialog.getByText("4 schema files found. Pick one.")).toBeVisible();
+        await expectNoAxeViolations(page, `the import dialog with files on GitHub, ${side}`);
+        await page.keyboard.press("Escape");
+        await expect(dialog).toHaveCount(0);
+      });
+    });
+
     test(`TH-04.4 the Diagram settings dialog (${side})`, async ({ page }) => {
       await openSample(page, side);
       await inBothThemes(page, () =>

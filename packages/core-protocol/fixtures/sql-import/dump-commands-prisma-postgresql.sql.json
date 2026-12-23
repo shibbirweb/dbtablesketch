@@ -1,0 +1,973 @@
+{
+ "dialect": "postgresql",
+ "payload": {
+  "format": "dbtablesketch-clipboard",
+  "format_version": 1,
+  "dialect": "postgresql",
+  "schema": {
+   "schemas": [],
+   "enums": [
+    {
+     "id": "sql-import-1",
+     "schema_id": null,
+     "name": "Role",
+     "values": [
+      {
+       "name": "STUDENT",
+       "comment": ""
+      },
+      {
+       "name": "TEACHER",
+       "comment": ""
+      },
+      {
+       "name": "ADMIN",
+       "comment": ""
+      }
+     ],
+     "comment": ""
+    },
+    {
+     "id": "sql-import-2",
+     "schema_id": null,
+     "name": "enrollment_status",
+     "values": [
+      {
+       "name": "ACTIVE",
+       "comment": ""
+      },
+      {
+       "name": "COMPLETED",
+       "comment": ""
+      }
+     ],
+     "comment": ""
+    }
+   ],
+   "tables": [
+    {
+     "id": "sql-import-3",
+     "schema_id": null,
+     "name": "User",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-4",
+       "name": "id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": true,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-5",
+       "name": "email",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": true,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-6",
+       "name": "displayName",
+       "type": {
+        "name": "varchar",
+        "params": [
+         120
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-7",
+       "name": "role",
+       "type": {
+        "enum_id": "sql-import-1",
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "string",
+        "value": "STUDENT"
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-8",
+       "name": "settings",
+       "type": {
+        "name": "jsonb",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-9",
+       "name": "createdAt",
+       "type": {
+        "name": "timestamp",
+        "params": [
+         3
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "expression",
+        "value": "CURRENT_TIMESTAMP"
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-10",
+       "name": "updatedAt",
+       "type": {
+        "name": "timestamp",
+        "params": [
+         3
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-11",
+       "name": "mentorId",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-39",
+       "name": "User_role_createdAt_idx",
+       "kind": "index",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-7",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-9",
+         "order": "desc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-12",
+     "schema_id": null,
+     "name": "Course",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-13",
+       "name": "id",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-14",
+       "name": "slug",
+       "type": {
+        "name": "varchar",
+        "params": [
+         80
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": true,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-15",
+       "name": "title",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-16",
+       "name": "description",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-17",
+       "name": "price",
+       "type": {
+        "name": "decimal",
+        "params": [
+         10,
+         2
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "number",
+        "value": 0
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-18",
+       "name": "isPublished",
+       "type": {
+        "name": "boolean",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "boolean",
+        "value": false
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-19",
+       "name": "teacherId",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-20",
+     "schema_id": null,
+     "name": "lessons",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-21",
+       "name": "id",
+       "type": {
+        "name": "bigint",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": true,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-22",
+       "name": "courseId",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-23",
+       "name": "position",
+       "type": {
+        "name": "smallint",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-24",
+       "name": "title",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-40",
+       "name": "lessons_courseId_position_key",
+       "kind": "unique",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-22",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-23",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-25",
+     "schema_id": null,
+     "name": "Tag",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-26",
+       "name": "id",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": true,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-27",
+       "name": "label",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": true,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-28",
+     "schema_id": null,
+     "name": "Enrollment",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-29",
+       "name": "userId",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-30",
+       "name": "courseId",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-31",
+       "name": "status",
+       "type": {
+        "enum_id": "sql-import-2",
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "string",
+        "value": "ACTIVE"
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-32",
+       "name": "progress",
+       "type": {
+        "name": "double precision",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "number",
+        "value": 0
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-33",
+       "name": "enrolled_at",
+       "type": {
+        "name": "timestamp",
+        "params": [
+         3
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "expression",
+        "value": "CURRENT_TIMESTAMP"
+       },
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-34",
+       "name": "Enrollment_pkey",
+       "kind": "primary",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-29",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-30",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-35",
+     "schema_id": null,
+     "name": "_CourseToTag",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-36",
+       "name": "A",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-37",
+       "name": "B",
+       "type": {
+        "name": "integer",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-38",
+       "name": "_CourseToTag_AB_pkey",
+       "kind": "primary",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-36",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-37",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-41",
+       "name": "_CourseToTag_B_index",
+       "kind": "index",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-37",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    }
+   ],
+   "relationships": [
+    {
+     "id": "sql-import-42",
+     "name": "User_mentorId_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-3",
+      "column_ids": [
+       "sql-import-11"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-3",
+      "column_ids": [
+       "sql-import-4"
+      ]
+     },
+     "from_optional": true,
+     "to_optional": false,
+     "on_delete": "set_null",
+     "on_update": "cascade",
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-43",
+     "name": "Course_teacherId_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-12",
+      "column_ids": [
+       "sql-import-19"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-3",
+      "column_ids": [
+       "sql-import-4"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": "restrict",
+     "on_update": "cascade",
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-44",
+     "name": "lessons_courseId_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-20",
+      "column_ids": [
+       "sql-import-22"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-12",
+      "column_ids": [
+       "sql-import-13"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": "cascade",
+     "on_update": "cascade",
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-45",
+     "name": "Enrollment_userId_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-28",
+      "column_ids": [
+       "sql-import-29"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-3",
+      "column_ids": [
+       "sql-import-4"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": "cascade",
+     "on_update": "cascade",
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-46",
+     "name": "Enrollment_courseId_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-28",
+      "column_ids": [
+       "sql-import-30"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-12",
+      "column_ids": [
+       "sql-import-13"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": "cascade",
+     "on_update": "cascade",
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-47",
+     "name": "_CourseToTag_A_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-35",
+      "column_ids": [
+       "sql-import-36"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-12",
+      "column_ids": [
+       "sql-import-13"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": "cascade",
+     "on_update": "cascade",
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-48",
+     "name": "_CourseToTag_B_fkey",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-35",
+      "column_ids": [
+       "sql-import-37"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-25",
+      "column_ids": [
+       "sql-import-26"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": "cascade",
+     "on_update": "cascade",
+     "color": null,
+     "comment": ""
+    }
+   ],
+   "groups": [],
+   "notes": []
+  },
+  "layout": {
+   "tables": {
+    "sql-import-3": {
+     "x": 0,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-12": {
+     "x": 320,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-20": {
+     "x": 640,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-25": {
+     "x": 0,
+     "y": 322,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-28": {
+     "x": 320,
+     "y": 322,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-35": {
+     "x": 640,
+     "y": 322,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    }
+   },
+   "groups": {},
+   "notes": {},
+   "relationships": {}
+  }
+ },
+ "warnings": [],
+ "skipped": [],
+ "outside_foreign_keys": []
+}

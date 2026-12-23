@@ -12,6 +12,14 @@ import {
   readNewTablesSql,
   recordWasmResponses,
 } from "./core-wasm-pages";
+import {
+  chooseUploadedFile,
+  expectStep,
+  importButton,
+  importReading,
+  nextButton,
+  showReview,
+} from "./import-dialog-pages";
 
 /** Three tables; the middle one's default is a chain of 100,000 `1 +` terms. */
 const deeplyNestedSql = `CREATE TABLE loyalty_members (id int PRIMARY KEY);
@@ -25,18 +33,13 @@ const manyTablesSql = Array.from(
   (_, index) => `CREATE TABLE archive_${index} (id int PRIMARY KEY, name varchar(40));`,
 ).join("\n");
 
-/** Opens the import dialog and uploads `sqlText` as a file, which the dialog reads at once. */
+/** Opens the import dialog, uploads `sqlText` as a file and chooses Next to read it. */
 async function uploadSql(page: Page, fileName: string, sqlText: string) {
   await page.keyboard.press("ControlOrMeta+i");
   const dialog = page.getByRole("dialog", { name: "Import" });
   await expect(dialog).toBeVisible();
-  await dialog.getByText("Upload a file", { exact: true }).click();
-  const fileChooser = page.waitForEvent("filechooser");
-  await dialog.getByRole("button", { name: "Choose file" }).click();
-  await (
-    await fileChooser
-  ).setFiles({ name: fileName, mimeType: "application/sql", buffer: Buffer.from(sqlText) });
-  await expect(dialog.locator("[data-import-file-name]")).toHaveText(fileName);
+  await chooseUploadedFile(page, dialog, { name: fileName, content: sqlText });
+  await nextButton(dialog).click();
   return dialog;
 }
 
@@ -58,6 +61,7 @@ test.describe("import recovery on the WebAssembly core", () => {
     const pageLoads = countPageLoads(page);
 
     const dialog = await uploadSql(page, "loyalty.sql", deeplyNestedSql);
+    await showReview(dialog);
     await expect(dialog.locator("[data-import-counts]")).toHaveText(
       "2 tables, 2 columns, 0 relationships, 0 indexes",
     );
@@ -70,14 +74,13 @@ test.describe("import recovery on the WebAssembly core", () => {
     // Nothing changes until Import.
     await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${tableTotal} tables`));
 
-    await dialog.getByRole("button", { name: "Import", exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await importReading(dialog);
     await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${tableTotal + 2} tables`));
 
     const nextDialog = await readNewTablesSql(page);
+    await showReview(nextDialog);
     await expect(nextDialog.locator("[data-import-counts]")).toHaveText(newTablesCounts);
-    await nextDialog.getByRole("button", { name: "Import", exact: true }).click();
-    await expect(nextDialog).toBeHidden();
+    await importReading(nextDialog);
     await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${tableTotal + 4} tables`));
 
     expect(pageLoads()).toBe(0);
@@ -102,7 +105,8 @@ test.describe("import recovery on the WebAssembly core", () => {
     await expect(dialog.locator("[data-import-problem]")).toContainText(
       "The import took too long and was stopped.",
     );
-    await expect(dialog.getByRole("button", { name: "Import", exact: true })).toBeDisabled();
+    await expectStep(dialog, "Source");
+    await expect(importButton(dialog)).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${tableTotal} tables`));
@@ -111,9 +115,9 @@ test.describe("import recovery on the WebAssembly core", () => {
       delete (window as unknown as { importTimeLimitForTests?: number }).importTimeLimitForTests;
     });
     const nextDialog = await readNewTablesSql(page);
+    await showReview(nextDialog);
     await expect(nextDialog.locator("[data-import-counts]")).toHaveText(newTablesCounts);
-    await nextDialog.getByRole("button", { name: "Import", exact: true }).click();
-    await expect(nextDialog).toBeHidden();
+    await importReading(nextDialog);
     await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${tableTotal + 2} tables`));
     expect(pageLoads()).toBe(0);
   });
