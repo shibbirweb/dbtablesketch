@@ -17,9 +17,9 @@ Phase 0.
 Phase 0.
 
 - [x] DR-02.1 Every job in `ci.yml` reports on every pull request, as a fast no-op when its area did not change. (#314)
-- [x] DR-02.2 The `passed` gate job fails when any other job fails; on a pull request it passes without the macOS Rust job only when GitHub had no macOS runner for it. (#314)
+- [x] DR-02.2 The `passed` gate job fails when any other job fails. (#314)
 - [x] DR-02.3 `scripts/ci/workflow-gates.test.ts` fails for a workflow with a path-filtered trigger, a missing gate, or a job its gate does not wait for. (#314)
-- [x] DR-02.4 Rust jobs run on Linux, macOS and Windows (macOS on `develop` after the merge, not on pull requests, since 2026-12-24); clippy warnings fail the build. (#314)
+- [x] DR-02.4 Rust jobs run on Linux, macOS and Windows (macOS only on `main`, before a stable release, since 2026-12-24); clippy warnings fail the build. (#314)
 - [x] DR-02.5 The `pr` job fails when a pull request title or any of its commit messages does not follow the commit format, or when a commit message, the title or the description carries a co-author trailer or AI attribution. (#314)
 - [x] DR-02.6 The license check fails when an installed JavaScript package has a license outside the AGPL-compatible allow list and is not listed as an exception with a reason. (#314)
 
@@ -50,10 +50,10 @@ Phase 1b. Plan: [08-releases.md](../08-releases.md#workflows) (`release.yml`) an
 - [x] DR-05.3 The version must match the tag: the workflow stops before building when the tag's version differs from the version in the repository files (`scripts/version.ts`), and a smoke test fails when `dbtablesketch --version` prints anything but the tag's version. (#790)
 - [x] DR-05.4 A `SHA256SUMS` asset holds one `<sha256>  <file name>` line for every other asset, in the format `sha256sum -c` reads; after the upload a verify job downloads every asset from the release and `sha256sum -c SHA256SUMS` passes. (#790)
 - [x] DR-05.5 Every archive and the Docker image carry a GitHub build provenance attestation, and the verify job's `gh attestation verify` passes for one archive and for the image. (#790)
-- [x] DR-05.6 A `release-manifest.json` asset, written by DR-05.1's script and checked against its JSON schema, lists the version, the channel (`beta` or `stable`), the release date, the Docker image with its channel tag, and each archive's target, OS, architecture, file name, size and SHA-256; the verify job checks that every file it names is in the release with that size and the hash `SHA256SUMS` gives. (#790)
+- [x] DR-05.6 A `release-manifest.json` asset, written by DR-05.1's script and checked against its JSON schema, lists the version, the channel (`beta` or `stable`), the release date, the Docker image with its channel tag, and each archive's target, OS, architecture, file name, size and SHA-256; the verify job checks that every file it names is in the release with that size and the hash `SHA256SUMS` gives. Since 2026-12-24 a beta may come without the two macOS archives, which a run by hand for its tag adds; a stable release has all five. (#790)
 - [x] DR-05.7 Publish beta calls `release.yml` for its new pre-release and Publish stable for its new release; the run attaches the archives, `SHA256SUMS` and `release-manifest.json` to that release and pushes the image tags of SV-02.2, all built from the tag's commit. (#790)
 - [x] DR-05.8 Nothing is published from a failed build: the upload and image push jobs need every build and smoke test job (a workflow test reads `release.yml`), and a run by hand for an existing tag rebuilds and replaces the assets of the same names without creating another release. (#790)
-- [x] DR-05.9 Pull requests that change `release.yml` or its scripts run it as a dry run that builds and smoke-tests every target but the two macOS ones (since 2026-12-24; a release, and a run by hand, build them) and publishes nothing (no upload, no registry login; a workflow test checks that only the publish jobs log in). (#790)
+- [x] DR-05.9 Pull requests that change `release.yml` or its scripts run it as a dry run that builds and smoke-tests every target but the two macOS ones (since 2026-12-24; a stable release, and a run by hand, build them) and publishes nothing (no upload, no registry login; a workflow test checks that only the publish jobs log in). (#790)
 
 Later: code signing and macOS notarization, decided with the extra install channels (Homebrew, Scoop, `.deb`, `.rpm`) before 1.0 (`08-releases.md`, What each channel publishes).
 

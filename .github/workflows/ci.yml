@@ -145,19 +145,19 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
-  # macOS has a job of its own, since GitHub sometimes has no Mac free and cancels the job after
-  # 15 minutes. On a pull request the gate then lets it pass and it runs on develop after the
-  # merge; a macOS failure always fails the gate, and so does a missing Mac on develop and main.
+  # macOS has a job of its own, since GitHub is often short of Macs and nothing before a stable
+  # release may wait for one (owner, 2026-12-24): it runs the tests only on main, where a failure or
+  # a missing Mac holds the stable release back, and reports from Ubuntu everywhere else.
   # It is not a required check itself (scripts/ci/sync-required-checks.ts).
   rust-macos:
     name: rust (macos-latest)
     needs: changes
-    runs-on: ${{ needs.changes.outputs.rust == 'true' && github.event_name != 'pull_request' && 'macos-latest' || 'ubuntu-latest' }}
+    runs-on: ${{ needs.changes.outputs.rust == 'true' && github.ref == 'refs/heads/main' && 'macos-latest' || 'ubuntu-latest' }}
     env:
-      RUNS_ON_MACOS: ${{ needs.changes.outputs.rust == 'true' && github.event_name != 'pull_request' }}
+      RUNS_ON_MACOS: ${{ needs.changes.outputs.rust == 'true' && github.ref == 'refs/heads/main' }}
     steps:
       - if: env.RUNS_ON_MACOS != 'true'
-        run: echo "No Rust changes, or a pull request, which does not wait for a Mac; develop runs the tests on macOS."
+        run: echo "No Rust changes, or not on main, since only a stable release waits for a Mac."
       - if: env.RUNS_ON_MACOS == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - if: env.RUNS_ON_MACOS == 'true'
@@ -744,8 +744,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # The gate asks whether the macOS job ever got a runner.
-      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -754,4 +752,3 @@ jobs:
       - run: bun scripts/ci/gate.ts
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
-          GH_TOKEN: ${{ github.token }}

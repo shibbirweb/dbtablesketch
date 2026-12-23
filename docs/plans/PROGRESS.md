@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 241 features accepted, 631 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
+| **Feature acceptance** | 0 / 241 features accepted, 645 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -247,10 +247,27 @@ in [HISTORY.md](HISTORY.md).
 - Phase 2 building (owner, 2026-12-22 and 2026-12-23: "keep going until
   the milestone is done"), independent tasks in at most two worktrees
   (owner, 2026-12-23). In work: comparing versions (#956 for
-  #157, `tasks/compare-versions/` on its branch, five parts). Next: the
-  import dialog in three steps with its help and GitHub (IM-14, IM-08,
-  IM-16). Pull requests run no Mac job any more (owner, 2026-12-24):
+  #157, `tasks/compare-versions/` on its branch, five parts). Next:
+  links and tools pages (PG-04, IM-12, TL-01). Pull requests run no Mac job any more (owner, 2026-12-24):
   `develop` tests macOS when GitHub has a Mac, a release builds for it.
+- The owner answered every open question up to 1.0.0 (2026-12-24), so
+  nothing below waits for them: SQL Server's container is accepted, in CI
+  only (DB-15.7, EX-03.4, EX-04.4 can be built); the adviser publishes the
+  first beta now, one after each milestone and 1.0.0; size budgets may be
+  raised as needed, as little as possible, speed budgets not; three changes
+  to the design preview (undo messages above the canvas controls, `int
+  unsigned` for the MySQL id key, AdonisJS 7 and 6); new screens are
+  designed, shown in the preview and built at once; D8 decided; no extra
+  install channels for 1.0.0.
+- The first beta, `0.1.0-beta.1`, is in work: `develop` and betas no longer
+  need a Mac (owner, 2026-12-24, on `fix/beta-without-macos` for #276),
+  then Prepare release, first dry. Once a Mac is free, `release.yml` by hand
+  for the tag adds the macOS files. **Before 1.0.0 macOS must pass.**
+- The import dialog in three steps merged and folded (#961 for #134, #128
+  and #857, part issues #958 to #960; plan in
+  `archive/import-dialog-steps/`, choices in its D1 to D4 and on). Prisma 8
+  (2026-12-22) has no `migrate diff`: the help's entry needs another look
+  once its replacement is documented.
 - Version history merged and folded (#950 for #153 to #156 and #97, part
   issues #944 to #949; plan in `archive/version-history/`, choices in its
   D1 to D21): File > Tag a version, the History tab, a read-only page for
@@ -577,3 +594,9 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   comparison branch (#956). The server's binary had no release settings:
   link-time optimization and no symbols make it smaller, so no budget is
   raised.
+- 2026-12-24: GitHub had no Mac for days, and `develop`'s gate and every
+  release waited for one. Now only `main` and a stable release do (#276),
+  so the first beta can go out. The owner answered every open question up
+  to 1.0.0 and wants no stop before it.
+- 2026-12-24: The import dialog in three steps merged (#961, three parts): 14
+  criteria ticked, 645 / 843; the plan archived.

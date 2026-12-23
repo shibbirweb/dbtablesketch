@@ -216,11 +216,9 @@ recommendation and is confirmed when Phase 3 is planned.
 
 ## D8. AI provider
 
-Recommendation: a provider trait in the backend with OpenAI-compatible and
-Anthropic implementations; instance admin configures endpoint and key. Off
-by default.
-
-Status: open
+Decided 2026-12-24 (owner): a provider trait in the backend with
+OpenAI-compatible and Anthropic implementations; the instance admin
+configures the endpoint and key. Off by default. Tests use a fake provider.
 
 ## D9. Project name
 

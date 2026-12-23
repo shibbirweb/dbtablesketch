@@ -11,6 +11,7 @@ import {
   type BinaryReleaseRunContext,
   binaryReleasePlan,
   buildMatrix,
+  hasMacosBuildsFor,
   manifestChannelFor,
   manifestProblems,
   packArchive,
@@ -344,6 +345,15 @@ describe("the plan", () => {
     expect(new Set(idle.map((entry) => entry.runner))).toEqual(new Set(["ubuntu-latest"]));
   });
 
+  test("DR-05.9 a beta and a pull request build without macOS, a stable and a run by hand with it", () => {
+    const hasMacosBuilds = (eventName: string, calledChannel = "") =>
+      hasMacosBuildsFor({ eventName, calledChannel });
+    expect(hasMacosBuilds("workflow_run", "beta")).toBe(false);
+    expect(hasMacosBuilds("pull_request")).toBe(false);
+    expect(hasMacosBuilds("workflow_run", "stable")).toBe(true);
+    expect(hasMacosBuilds("workflow_dispatch")).toBe(true);
+  });
+
   test("DR-05.9 without macOS builds the two macOS jobs only report, on ubuntu-latest", () => {
     const jobs = buildMatrix(true, false).include;
     expect(jobs.map((entry) => entry.target)).toEqual(
@@ -457,6 +467,18 @@ describe("the release manifest", () => {
     expect(manifestProblems({ ...valid, archives: valid.archives.slice(1) }).join("\n")).toContain(
       "/archives",
     );
+    const withoutMacos = valid.archives.filter((record) => record.os !== "macos");
+    expect(manifestProblems({ ...valid, archives: withoutMacos })).toEqual([]);
+    const stableWithoutMacos = releaseManifest({
+      version: "1.4.2",
+      channel: "stable",
+      releaseDate: "2026-12-17",
+      archives: archiveRecords("1.4.2").filter((record) => record.os !== "macos"),
+    });
+    expect(manifestProblems(stableWithoutMacos)).toEqual([
+      "/archives lists x86_64-apple-darwin 0 times instead of once",
+      "/archives lists aarch64-apple-darwin 0 times instead of once",
+    ]);
     expect(manifestProblems({ ...valid, release_date: "17 December 2026" }).join("\n")).toContain(
       "/release_date",
     );
@@ -513,6 +535,21 @@ describe("the release manifest", () => {
     ).toThrow("has no dbtablesketch-1.4.2-x86_64-apple-darwin.tar.gz");
   });
 
+  test("DR-05.6 a beta's manifest leaves out macOS archives that were not built, and no others", () => {
+    const folder = newFolder("manifest-without-macos");
+    const version = "0.2.0-beta.3";
+    for (const releaseTarget of releaseTargets.filter((candidate) => candidate.os !== "macos")) {
+      writeFileSync(join(folder, archiveFileName(version, releaseTarget)), releaseTarget.target);
+    }
+    const write = () =>
+      writeReleaseManifest({ folder, version, channel: "beta", releaseDate: "2026-12-24" });
+    const manifest = JSON.parse(readFileSync(write(), "utf8")) as { archives: ArchiveRecord[] };
+    expect(manifest.archives.map((record) => record.os)).toEqual(["linux", "linux", "windows"]);
+
+    rmSync(join(folder, archiveFileName(version, releaseTargetNamed("x86_64-pc-windows-msvc"))));
+    expect(write).toThrow("has no dbtablesketch-0.2.0-beta.3-x86_64-pc-windows-msvc.zip");
+  });
+
   test("DR-05.6 the schema's targets are the release targets", () => {
     const schema = JSON.parse(
       readFileSync(join(import.meta.dir, "schemas", "release-manifest.schema.json"), "utf8"),
@@ -524,7 +561,9 @@ describe("the release manifest", () => {
     expect(schema.properties.archives.items.properties.target.enum).toEqual(
       releaseTargets.map((releaseTarget) => releaseTarget.target),
     );
-    expect(schema.properties.archives.minItems).toBe(releaseTargets.length);
+    expect(schema.properties.archives.minItems).toBe(
+      releaseTargets.filter((releaseTarget) => releaseTarget.os !== "macos").length,
+    );
   });
 });
 
