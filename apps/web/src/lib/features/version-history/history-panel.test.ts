@@ -72,7 +72,10 @@ describe("the History tab", () => {
     const newestRow = openingTag(body, "version-row-second");
     expect(newestRow).toContain('tabindex="0"');
     const newestTime = describeTaggedTime("2026-12-23T13:01:00.000Z");
-    expect(newestRow).toContain(`aria-label="Reviewed, tagged ${newestTime}"`);
+    // The row's name is its one sentence; its visible texts are hidden from screen readers.
+    expect(newestRow).not.toContain("aria-label");
+    expect(newestRow).toContain('aria-describedby="version-note-second version-author-second"');
+    expect(body).toContain(`<span class="sr-only">Reviewed, tagged ${newestTime}</span>`);
     expect(openingTag(body, "version-row-first")).toContain('tabindex="-1"');
     // No other button of the list, such as a version's menu, is a Tab stop.
     const buttons = body.match(/<button[^>]*>/g) ?? [];

@@ -98,6 +98,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Tests: `version-history-preview.spec.ts`, a History test in `axe-every-screen.spec.ts`, and Vitest in `features/version-history/` and `design-preview/preview-versions.svelte.test.ts`.
 - Sizes (gzip): first load 204,339 of 210,000 (D8); total 513,367 of 580,000; `core.wasm` 395,981 of 400,000 (no Rust change). Never run `bun test ./scripts` while a build is being measured: its tests write the same `build` folder.
 - This worktree has its WebAssembly modules built (`apps/web/src/lib/core/wasm-modules/`, ignored by git); build them again only after a Rust change.
+- A version's row is named by a hidden sentence, not an `aria-label`: axe's `label-content-name-mismatch` runs here and refuses a label that leaves out visible text.
 - Decisions: D1 to D9.
 - Files: `apps/web/src/lib/features/version-history/`, `apps/web/src/lib/features/design-preview/preview-versions.svelte.ts`, `preview-editor.svelte`, `apps/web/src/lib/i18n/editor-messages.ts` and `apps/web/vite.config.ts`.
 - Open questions: none.

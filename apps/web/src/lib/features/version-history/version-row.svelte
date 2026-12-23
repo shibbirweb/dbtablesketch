@@ -46,6 +46,13 @@
 
   const taggedTime = $derived(describeTaggedTime(version.taggedAt));
   const noteId = $derived(`version-note-${version.id}`);
+  const authorId = $derived(`version-author-${version.id}`);
+  /** The elements that describe the row to a screen reader: its note and its author, if any. */
+  const descriptionIds = $derived(
+    [version.note === "" ? null : noteId, version.author === null ? null : authorId]
+      .filter((elementId) => elementId !== null)
+      .join(" "),
+  );
 
   function changeMenuOpen(isOpen: boolean) {
     if (isOpen) {
@@ -100,29 +107,33 @@
     id="version-row-{version.id}"
     tabindex={isTabStop ? 0 : -1}
     data-version-tab-stop={isTabStop ? "" : undefined}
-    aria-label={labels.versionRow(version.name, taggedTime)}
-    aria-describedby={version.note === "" ? undefined : noteId}
+    aria-describedby={descriptionIds === "" ? undefined : descriptionIds}
     class="flex w-full flex-col gap-0.5 rounded-md py-2 pr-9 pl-2.5 text-left hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     onfocus={onActivate}
     onclick={() => onOpenPreview?.(version)}
     onkeydown={handleKey}
     oncontextmenu={openMenuAtPointer}
   >
-    <span class="text-sm font-medium wrap-anywhere" data-version-name>{version.name}</span>
-    {#if version.note !== ""}
-      <span
-        id={noteId}
-        class="text-xs wrap-anywhere whitespace-pre-line text-muted-foreground"
-        data-version-note
-      >
-        {version.note}
-      </span>
-    {/if}
-    <span class="text-xs wrap-anywhere text-muted-foreground">
-      <time datetime={version.taggedAt}>{taggedTime}</time>
-      {#if version.author !== null}
-        · <span data-version-author>{version.author}</span>
+    <!-- Screen readers hear this one sentence, then the note and the author as the description; the visible texts
+         are hidden from them, as on a dashboard card. -->
+    <span class="sr-only">{labels.versionRow(version.name, taggedTime)}</span>
+    <span class="flex w-full flex-col gap-0.5" aria-hidden="true">
+      <span class="text-sm font-medium wrap-anywhere" data-version-name>{version.name}</span>
+      {#if version.note !== ""}
+        <span
+          id={noteId}
+          class="text-xs wrap-anywhere whitespace-pre-line text-muted-foreground"
+          data-version-note
+        >
+          {version.note}
+        </span>
       {/if}
+      <span class="text-xs wrap-anywhere text-muted-foreground">
+        <time datetime={version.taggedAt}>{taggedTime}</time>
+        {#if version.author !== null}
+          · <span id={authorId} data-version-author>{version.author}</span>
+        {/if}
+      </span>
     </span>
   </button>
   <div class="absolute top-1.5 right-1.5">
