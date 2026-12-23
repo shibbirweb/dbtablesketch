@@ -1,37 +1,21 @@
 // The columns of the Laravel migrations (EX-03.2): the shared fixture both cores must match, with a
 // case for every type of each dialect's catalog, and the PHP they are written in.
-import type { Column, Enum, Table } from "@dbtablesketch/core-protocol";
+import type { Enum } from "@dbtablesketch/core-protocol";
 import { expect, test } from "vitest";
 
 import { typeCatalog } from "../../type-catalog";
 import { checkExportFilesFixture } from "../export-files-fixtures";
+import {
+  caseDialects as dialects,
+  tableOf,
+  type CaseType,
+  type ColumnCase,
+  type LaravelDialectName,
+  type StatementCase,
+} from "./laravel-column-cases";
 import { laravelDialectFor, type LaravelDialect } from "./laravel-column-types";
 import { columnStatement, isForeignIdColumn, timestampsStatement } from "./laravel-columns";
 import { phpCommentLines, phpText, phpValue } from "./php-text";
-
-const dialects = ["mysql", "mariadb", "postgresql", "sqlite"] as const;
-type LaravelDialectName = (typeof dialects)[number];
-
-/** A column as the fixture writes it: only what differs from a plain `integer` one. */
-type ColumnCase = Partial<Omit<Column, "id" | "type">> & {
-  type: { enum_id: string; array_dims: number } | CaseType;
-};
-type CaseType = {
-  name: string;
-  params?: (number | string)[];
-  array_dims?: number;
-  values?: string[];
-};
-
-/** The first column is the one written; the others are there for the table's key. */
-type StatementCase = {
-  name: string;
-  dialect: LaravelDialectName;
-  columns: ColumnCase[];
-  enum_values?: string[];
-  enum_type_name?: string;
-  checks?: string[];
-};
 
 function laravelDialect(dialect: LaravelDialectName): LaravelDialect {
   const laravel = laravelDialectFor(dialect);
@@ -39,36 +23,6 @@ function laravelDialect(dialect: LaravelDialectName): LaravelDialect {
     throw new Error(`${dialect} has no Laravel columns`);
   }
   return laravel;
-}
-
-function tableOf(columns: ColumnCase[]): Table {
-  return {
-    id: "table",
-    schema_id: null,
-    name: "products",
-    alias: null,
-    comment: "",
-    color: null,
-    group_id: null,
-    columns: columns.map((column, position) => ({
-      name: "value",
-      nullable: false,
-      primary_key: false,
-      unique: false,
-      auto_increment: false,
-      identity: null,
-      unsigned: false,
-      default: null,
-      checks: [],
-      comment: "",
-      ...column,
-      id: `column_${position}`,
-      type: "enum_id" in column.type ? column.type : { params: [], array_dims: 0, ...column.type },
-    })),
-    indexes: [],
-    checks: [],
-    records: null,
-  };
 }
 
 function statementOf(statementCase: StatementCase) {

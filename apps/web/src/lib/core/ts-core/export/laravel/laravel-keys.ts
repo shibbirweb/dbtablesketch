@@ -59,7 +59,11 @@ export function phpNames(names: readonly string[]): string {
 }
 
 /** The name Laravel gives a key without one. */
-function impliedName(tableName: string, columnNames: readonly string[], suffix: string): string {
+export function impliedName(
+  tableName: string,
+  columnNames: readonly string[],
+  suffix: string,
+): string {
   return [tableName, ...columnNames, suffix]
     .join("_")
     .replace(/[A-Z]/g, (letter) => letter.toLowerCase())

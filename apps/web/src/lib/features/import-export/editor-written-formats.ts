@@ -18,4 +18,5 @@ export const coreWrittenFormats: Record<string, CoreExportFormat> = {
   dbml: "dbml",
   markdownForAi: "markdown_ai",
   laravelMigrations: "laravel",
+  laravelBlueprint: "laravel_blueprint",
 };

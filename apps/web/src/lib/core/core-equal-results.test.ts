@@ -120,6 +120,26 @@ describe("the TypeScript core and the WebAssembly core", () => {
     });
   }
 
+  for (const { name, file, scope } of [
+    { name: "the online shop", file: onlineShopFile, scope: "all" as const },
+    { name: "two of its tables", file: onlineShopFile, scope: { ids: ["orders", "order_items"] } },
+    { name: "the hard cases", file: laravelHardCasesFile, scope: "all" as const },
+  ]) {
+    test(`EX-04.1 EX-04.2 ${name} as a Laravel Blueprint draft is the same text byte for byte`, async () => {
+      const cores = await bothCoresWith(file);
+      const [typescriptExport, wasmExport] = await Promise.all(
+        [cores.typescript, cores.wasm].map((client) =>
+          client.request("export", { format: "laravel_blueprint", scope, options: {} }),
+        ),
+      );
+      expect(wasmExport!.filename).toBe("draft.yaml");
+      expect(wasmExport!.mime).toBe("application/yaml");
+      const wasmText = decoder.decode(wasmExport!.bytes);
+      expect(wasmText).toContain("models:\n");
+      expect(wasmText).toBe(decoder.decode(typescriptExport!.bytes));
+    });
+  }
+
   test("EX-03.1 a wrong scope fails a Laravel export with the same error", async () => {
     const cores = await bothCoresWith(onlineShopFile);
     const problems = await Promise.all(

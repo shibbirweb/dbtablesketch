@@ -613,7 +613,8 @@ jobs:
   # feeds the exported SQL to the container's own client with docker exec. SQLite runs in the
   # runner's own `sqlite3`, without a container. EX-03.5: the exported Laravel migrations then run
   # and roll back on the same database, in the Laravel app of apps/web/tests/laravel with the
-  # runner's own PHP, which reaches the container by its port.
+  # runner's own PHP, which reaches the container by its port. EX-04.5: Blueprint then builds the
+  # exported drafts in the same app, and the migrations it writes run on the same database.
   sql:
     name: sql (${{ matrix.database.name }})
     needs: changes
@@ -700,6 +701,15 @@ jobs:
         name: Exported Laravel migrations run on ${{ matrix.database.name }}
         working-directory: apps/web
         run: bunx --bun vitest run --silent=false src/lib/core/ts-core/export/laravel-on-databases.test.ts
+        env:
+          SQL_DATABASE_CONTAINER: ${{ job.services.database.id }}
+          SQL_DATABASE_DIALECT: ${{ matrix.database.dialect }}
+          SQL_DATABASE_NAME: ${{ matrix.database.name }}
+          SQL_DATABASE_PORT: ${{ job.services.database.ports[matrix.database.port] }}
+      - if: needs.changes.outputs.js == 'true'
+        name: Exported Laravel Blueprint drafts build and migrate on ${{ matrix.database.name }}
+        working-directory: apps/web
+        run: bunx --bun vitest run --silent=false src/lib/core/ts-core/export/blueprint-on-databases.test.ts
         env:
           SQL_DATABASE_CONTAINER: ${{ job.services.database.id }}
           SQL_DATABASE_DIALECT: ${{ matrix.database.dialect }}
