@@ -7,6 +7,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { tableCount } from "../e2e/canvas-behavior-pages";
 import { tableNode } from "../e2e/canvas-diagrams";
+import { importReading, pasteAndGoNext } from "../e2e/import-dialog-pages";
 import { admin, signedInUser } from "../server/account-steps";
 
 const diagramName = "Docker smoke";
@@ -77,7 +78,7 @@ async function addCustomersTable(page: Page): Promise<void> {
   await expect(tableNode(page, "customers")).toBeVisible();
 }
 
-/** File > Import, the pasted SQL, Read and Import (the steps of PG-10.2's import test). */
+/** File > Import, the pasted SQL, the three steps and Import (the steps of PG-10.2's import test). */
 async function importOrdersSql(page: Page): Promise<void> {
   await page
     .getByRole("navigation", { name: "Menu" })
@@ -86,11 +87,8 @@ async function importOrdersSql(page: Page): Promise<void> {
   await page.getByRole("menuitem", { name: /^Import/ }).click();
   const dialog = page.getByRole("dialog", { name: "Import" });
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(ordersSql);
-  await dialog.getByRole("button", { name: "Read" }).click();
-  await expect(dialog.locator("[data-import-counts]")).toBeVisible();
-  await dialog.getByRole("button", { name: "Import", exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await pasteAndGoNext(dialog, ordersSql);
+  await importReading(dialog);
   await expect(page.getByText("Imported 1 table")).toBeVisible();
   await expect(tableNode(page, "orders")).toBeVisible();
 }

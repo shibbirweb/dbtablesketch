@@ -51,28 +51,39 @@ export async function showTablesList(page: Page) {
   await expect(tablesList(page)).toBeVisible();
 }
 
-/** Opens the import dialog with Mod+I, pastes the text and chooses Read, whatever comes of it. */
-export async function choosePastedText(page: Page, text: string) {
-  await page.keyboard.press("ControlOrMeta+i");
-  const dialog = importDialog(page);
-  await expect(dialog).toBeVisible();
-  await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(text);
-  await dialog.getByRole("button", { name: "Read" }).click();
-  return dialog;
+export type ImportStepName = "Source" | "Options" | "Review";
+
+export const nextButton = (dialog: Locator) =>
+  dialog.getByRole("button", { name: "Next", exact: true });
+
+export const backButton = (dialog: Locator) =>
+  dialog.getByRole("button", { name: "Back", exact: true });
+
+/** The Source step's text field. */
+export const pasteField = (dialog: Locator) =>
+  dialog.getByLabel("SQL, DBML, schema.rb or diagram file");
+
+/** The step the indicator marks as the open one. */
+export const openStep = (dialog: Locator) =>
+  dialog.getByRole("list", { name: "Steps" }).locator('[aria-current="step"]');
+
+export async function expectStep(dialog: Locator, stepName: ImportStepName) {
+  await expect(openStep(dialog)).toHaveCount(1);
+  await expect(openStep(dialog)).toContainText(stepName);
 }
 
-/** Opens the import dialog with Mod+I, pastes the SQL and waits until it is read. */
-export async function readPastedSql(page: Page, sql: string) {
-  const dialog = await choosePastedText(page, sql);
-  await expect(dialog.locator("[data-import-counts]")).toBeVisible();
-  return dialog;
+/** Pastes the text on the Source step and chooses Next, whatever comes of it. */
+export async function pasteAndGoNext(dialog: Locator, text: string) {
+  await pasteField(dialog).fill(text);
+  await nextButton(dialog).click();
 }
 
-/** Opens the import dialog with Mod+I, uploads a file and waits until it is read. */
-export async function readUploadedFile(page: Page, file: { name: string; text: string }) {
-  await page.keyboard.press("ControlOrMeta+i");
-  const dialog = importDialog(page);
-  await expect(dialog).toBeVisible();
+/** Chooses a file on the Source step and waits until its name shows; Next reads it. */
+export async function chooseUploadedFile(
+  page: Page,
+  dialog: Locator,
+  file: { name: string; content: string | Buffer },
+) {
   await dialog.getByText("Upload a file", { exact: true }).click();
   const fileChooser = page.waitForEvent("filechooser");
   await dialog.getByRole("button", { name: "Choose file" }).click();
@@ -80,15 +91,58 @@ export async function readUploadedFile(page: Page, file: { name: string; text: s
     await fileChooser
   ).setFiles({
     name: file.name,
-    mimeType: "application/json",
-    buffer: Buffer.from(file.text),
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(file.content),
   });
+  await expect(dialog.locator("[data-import-file-name]")).toHaveText(file.name);
+}
+
+/** Goes on from Options, once the input is read, to the counts and the log on Review. */
+export async function showReview(dialog: Locator) {
+  await expect(openStep(dialog)).toContainText(/Options|Review/);
+  if (((await openStep(dialog).textContent()) ?? "").includes("Options")) {
+    await nextButton(dialog).click();
+  }
+  await expectStep(dialog, "Review");
   await expect(dialog.locator("[data-import-counts]")).toBeVisible();
+}
+
+/** Goes back from Review to the format, the dialect and the name clashes. */
+export async function backToOptions(dialog: Locator) {
+  await backButton(dialog).click();
+  await expectStep(dialog, "Options");
+}
+
+/** Opens the import dialog with Mod+I, pastes the text and chooses Next, whatever comes of it. */
+export async function choosePastedText(page: Page, text: string) {
+  await page.keyboard.press("ControlOrMeta+i");
+  const dialog = importDialog(page);
+  await expect(dialog).toBeVisible();
+  await pasteAndGoNext(dialog, text);
   return dialog;
 }
 
-/** Imports what the dialog has read. */
+/** Opens the import dialog with Mod+I and reads the pasted SQL, which opens Options. */
+export async function readPastedSql(page: Page, sql: string) {
+  const dialog = await choosePastedText(page, sql);
+  await expectStep(dialog, "Options");
+  return dialog;
+}
+
+/** Opens the import dialog with Mod+I and reads an uploaded file, which opens Options. */
+export async function readUploadedFile(page: Page, file: { name: string; text: string }) {
+  await page.keyboard.press("ControlOrMeta+i");
+  const dialog = importDialog(page);
+  await expect(dialog).toBeVisible();
+  await chooseUploadedFile(page, dialog, { name: file.name, content: file.text });
+  await nextButton(dialog).click();
+  await expectStep(dialog, "Options");
+  return dialog;
+}
+
+/** Imports what the dialog has read, from Options or Review. */
 export async function importReading(dialog: Locator) {
+  await showReview(dialog);
   await importButton(dialog).click();
   await expect(dialog).toBeHidden();
 }

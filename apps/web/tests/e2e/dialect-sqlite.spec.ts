@@ -10,6 +10,7 @@ import { basePath } from "../../playwright.config";
 
 import { openDiagramFile, tableNode } from "./canvas-diagrams";
 import { blogFileText } from "./diagram-files";
+import { pasteAndGoNext, showReview } from "./import-dialog-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -217,11 +218,11 @@ test("DB-10.7 the import dialog shows SQLite as the dialect of a .schema output"
   await openSqliteBlog(page);
   await page.keyboard.press("ControlOrMeta+i");
   const dialog = page.getByRole("dialog", { name: "Import" });
-  await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(sqliteSchemaSql);
-  await dialog.getByRole("button", { name: "Read" }).click();
-  await expect(dialog.locator("[data-import-counts]")).toHaveText(/^2 tables, 4 columns/);
-
+  await pasteAndGoNext(dialog, sqliteSchemaSql);
   const dialectSelect = dialog.getByRole("combobox", { name: /^SQL dialect/ });
   await expect(dialectSelect).toHaveValue("sqlite");
   await expect(dialectSelect.locator("option:checked")).toHaveText("SQLite");
+
+  await showReview(dialog);
+  await expect(dialog.locator("[data-import-counts]")).toHaveText(/^2 tables, 4 columns/);
 });

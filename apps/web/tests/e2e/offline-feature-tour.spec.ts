@@ -26,6 +26,7 @@ import {
   saveInBrowser,
   shopSqlText,
 } from "./diagram-files";
+import { importReading, pasteAndGoNext } from "./import-dialog-pages";
 import { goOfflineAfterPrefetch } from "./offline-pages";
 
 // The blog fixture's tables and columns (packages/file-format/fixtures/valid/blog.dbts.json).
@@ -164,14 +165,9 @@ test.describe("offline feature tour", () => {
     await page.getByRole("menuitem", { name: /^Import/ }).click();
     const dialog = page.getByRole("dialog", { name: "Import" });
     await expect(dialog).toBeVisible();
-    await dialog
-      .getByLabel("SQL, DBML, schema.rb or diagram file")
-      .fill("CREATE TABLE gift_cards (id bigint PRIMARY KEY);");
-    await dialog.getByRole("button", { name: "Read" }).click();
-    await expect(dialog.locator("[data-import-counts]")).toBeVisible();
-    await dialog.getByRole("button", { name: "Import", exact: true }).click();
+    await pasteAndGoNext(dialog, "CREATE TABLE gift_cards (id bigint PRIMARY KEY);");
+    await importReading(dialog);
 
-    await expect(dialog).toBeHidden();
     await expect(page.getByText("Imported 1 table")).toBeVisible();
     await expectTablesInStatusBar(page, onlineShopTableTotal + 1);
 

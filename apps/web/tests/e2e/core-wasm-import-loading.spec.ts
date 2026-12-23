@@ -12,6 +12,7 @@ import {
   readNewTablesSql,
   recordWasmResponses,
 } from "./core-wasm-pages";
+import { expectStep, importReading, showReview } from "./import-dialog-pages";
 
 /** Whether a URL is the import module's. */
 const isImportModuleUrl = (url: string) => moduleUrlPattern("import").test(new URL(url).pathname);
@@ -79,6 +80,7 @@ test.describe("loading import.wasm", () => {
 
     // The first import uses the module fetched at idle and fetches nothing more.
     const dialog = await readNewTablesSql(page);
+    await showReview(dialog);
     await expect(dialog.locator("[data-import-counts]")).toHaveText(newTablesCounts);
     expect(importResponses.count()).toBe(1);
     expect(priorities).toHaveLength(1);
@@ -102,12 +104,12 @@ test.describe("loading import.wasm", () => {
     expect(importResponses.count()).toBe(0);
 
     const dialog = await readNewTablesSql(page);
+    await showReview(dialog);
     await expect(dialog.locator("[data-import-counts]")).toHaveText(newTablesCounts);
     await expectModuleLoaded(importResponses.wasmResponses, "import");
     expect(importResponses.count()).toBe(1);
 
-    await dialog.getByRole("button", { name: "Import", exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await importReading(dialog);
     await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${tableTotal + 2} tables`));
   });
 
@@ -132,12 +134,14 @@ test.describe("loading import.wasm", () => {
     const dialog = await readNewTablesSql(page);
     // The module's response is held (fetched at idle or by the import), so the import waits.
     await expect.poll(() => moduleRequests).toBe(1);
+    await expect(dialog.getByRole("status")).toHaveText("Reading...");
+    await expectStep(dialog, "Source");
     await expect(dialog.locator("[data-import-counts]")).toBeHidden();
 
     releaseModule();
+    await showReview(dialog);
     await expect(dialog.locator("[data-import-counts]")).toHaveText(newTablesCounts);
-    await dialog.getByRole("button", { name: "Import", exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await importReading(dialog);
     await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${tableTotal + 2} tables`));
     expect(moduleRequests).toBe(1);
   });

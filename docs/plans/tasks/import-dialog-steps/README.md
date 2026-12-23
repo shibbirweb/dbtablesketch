@@ -77,9 +77,11 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 3.
-- For part 1: start from this README and the part's Code section.
+- Done: part 1 is written and pushed; it is ticked once CI on its commit passes.
+- What the dialog is now: `ImportFlow` (`import-flow.svelte.ts`) has `step`, `goNext()`, `goBack()`, `canGoNext`, `chooseSource()`, `chooseFile()` (keeps the file, Next reads it) and `stepProblem` (the message of the open step). What Source holds is an `ImportInput`, a text or `{ name, bytes }`; the same value is never detected twice, a changed one is. `import-dialog.svelte` holds the frame, the focus and the footer; the steps are `import-source-step.svelte`, `import-options-step.svelte` and `import-review-step.svelte`, with `import-step-indicator.svelte` and `import-choice.svelte` (the radio card Source and Options share, a file the plan did not name).
+- For part 2: the help goes on Source, below the input, inside `import-source-step.svelte`; the text field takes the free height (`flex-1`, at least 10rem) and the step scrolls.
+- For part 3: a GitHub source is a new `ImportSourceKind`, its fetched file an `ImportInput` with its own name; its address field is a one-line field, so Enter goes on through the dialog's form.
+- Tests: `import-steps.spec.ts` (both pages) and the steps in `import-dialog-pages.ts` (`pasteAndGoNext`, `chooseUploadedFile`, `expectStep`, `showReview`, `backToOptions`, `importReading` from Options or Review). The import speed test adds up the app's own time for each step: choosing the file, reading it, showing the counts.
+- Left: parts 2 and 3.
 - Decisions: D1 to D3.
-- Files: none yet.
 - Open questions: none.
