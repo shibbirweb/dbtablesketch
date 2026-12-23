@@ -110,5 +110,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - Local builds need `WASM_BINDGEN` set to the pinned program; without a fresh `bun run build:wasm` the unit tests read DBML with an old module.
 - Decisions: D1 to D16 (D15 and D16 are part 4's).
 - Files: `crates/dbtablesketch-core/src/import/` (`dbml_parse.rs`, `dbml_layout.rs`, `dbml_importer.rs`, `dbml_importer_tests.rs`), `src/dbml/diagnostics/` (`first_syntax_error` in `mod.rs`, `reading_log.rs`), `src/dbml/mapping/mod.rs`, `src/tools/tidy_layout.rs`, `tests/dbml_import.rs`, `packages/core-protocol/fixtures/dbml-import/`, `crates/dbtablesketch-wasm/tests/wasm-core.test.ts`, `apps/web/tests/performance/`, `performance-budgets.json`. Part 4: the files above, `import-dialog.svelte`, `import-module-host.ts` (`dbmlLoadFailureMessage`), `tests/e2e/import-dbml.spec.ts`, `website/lib/landing/product-facts.ts`.
-- Left: part 4 is built; it is ticked once its end-to-end tests pass in CI and the pull request is ready.
+- CI on `f82a4a38`: every new end-to-end test passed, on both pages and on the server build. `website build` failed on one landing page test that said the page never names DBML; it now says the page names DBML import and not code mode.
+- First load in CI: 207,167 of 210,000. The modules keep part 3's sizes, since no Rust changed.
+- Left: part 4 is built; it is ticked once CI passes on that fix and the pull request is ready.
 - Open questions: none.

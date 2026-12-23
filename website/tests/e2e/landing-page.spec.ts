@@ -259,9 +259,10 @@ test.describe("Landing page", () => {
       await expect(sqlDump).toContainText(database.name);
     }
 
+    // DBML is imported (IM-09); writing it next to the canvas, code mode, is not built yet.
     const sectionText = (await twoWays.innerText()).toLowerCase();
+    expect(sectionText).toContain("drop a sql dump, dbml or a rails schema.rb");
     expect(sectionText).not.toContain("code mode");
-    expect(sectionText).not.toContain("dbml");
   });
 
   test("WS-02.1 works with lists the databases as text badges", async ({ page }) => {
