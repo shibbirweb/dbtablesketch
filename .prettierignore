@@ -50,7 +50,7 @@ packages/core-protocol/fixtures/sql-import/
 # Export answers, written by export-fixtures.test.ts exactly as the export request returns them.
 packages/core-protocol/fixtures/export/
 
-# Zips and table orders, written by zip-file.test.ts and table-order.test.ts as JSON.stringify gives them.
+# Zips, table orders and Laravel migrations, written by the tests as JSON.stringify gives them.
 packages/core-protocol/fixtures/export-files/
 
 # Schemas of the DBML fixtures, written by the Rust core's mapping_tests.rs as serde_json prints them.

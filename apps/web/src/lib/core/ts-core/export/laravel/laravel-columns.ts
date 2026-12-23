@@ -23,6 +23,8 @@ export type LaravelColumnContext = {
   enumTypeName?: string | undefined;
   /** Check clauses (`CHECK (...)`) that have to stand in the column (SQLite). */
   checks?: readonly string[];
+  /** What the column's keys add after its modifiers, `->primary()` or `->unique()`. */
+  keyModifiers?: string;
 };
 
 export type LaravelColumn = {
@@ -274,7 +276,10 @@ export function columnStatement(
     ? ` ${phpCommentLines(start.comment.replace(/[\r\n]+/g, " ")).join("")}`
     : "";
   return {
-    lines: [...columnCommentLines(column, context), `${start.text}${modifiers};${comment}`],
+    lines: [
+      ...columnCommentLines(column, context),
+      `${start.text}${modifiers}${context.keyModifiers ?? ""};${comment}`,
+    ],
     isPrimaryKey: start.isPrimaryKey,
   };
 }
@@ -297,6 +302,7 @@ export function timestampsStatement(
     column.type.values === undefined &&
     catalogTypeName(laravel, column.type.name) === laravel.timestamps.typeName &&
     column.nullable &&
+    !column.unique &&
     !primaryKey.includes(column.id) &&
     column.default === null &&
     column.comment === "" &&

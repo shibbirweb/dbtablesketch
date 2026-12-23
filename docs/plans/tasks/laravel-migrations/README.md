@@ -70,7 +70,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Exports of many files (2026-12-23)
 - [x] Part 2 Columns (2026-12-23)
-- [ ] Part 3 The migration files
+- [x] Part 3 The migration files (2026-12-23; `core.wasm` is over its budget, left red for the adviser, see Handoff)
 - [ ] Part 4 Run in Laravel
 - [ ] Part 5 Laravel in the dialog
 
@@ -89,53 +89,59 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D11 (2026-12-23, part 2): a counting PostgreSQL integer that is not the whole key is written with `->generatedAs()`, not `->autoIncrement()`. Reason: it makes the identity the SQL export writes, and never a primary key.
 - D12 (2026-12-23, adviser): PostgreSQL's schemas and enum types are made in a migration of their own before the tables. Reason: several tables may use one type, and rolling back drops it only after all of them.
 - D13 (2026-12-23, adviser): on SQLite the foreign keys of a cycle stay in their table's file. Reason: SQLite takes a key to a table that does not exist yet, and adding one later makes Laravel build the table again and lose its checks.
+- D14 (2026-12-23, part 3): PostgreSQL's name of a primary key is given by `ALTER TABLE ... RENAME CONSTRAINT <table>_pkey TO <name>` after the table. Reason: `primary()` ignores the name, and this keeps `id()` readable.
+- D15 (2026-12-23, part 3): a foreign key to its own table stands in a `Schema::table` after the table, unless it names a counting key or the database is SQLite. Reason: Laravel adds `->primary()` and `->unique()` after the foreign keys, so PostgreSQL would find no key to reference.
+- D16 (2026-12-23, part 3): a MySQL or MariaDB table whose counting column has a key other than the first of the primary one is written as SQL. Reason: the database takes the column only with its key, and Laravel adds that key later.
+- D17 (2026-12-23, part 3): a MySQL index with a comment is a `DB::statement`. Reason: Blueprint has no comment for an index, and the SQL export keeps it.
+- D18 (2026-12-23, part 3): a single index or foreign key with a name Laravel splits is a `DB::statement`; the whole table is SQL only when its own name or a column's is split, or on SQLite a foreign key's. Reason: the rest of the table stays readable.
 
 ## Handoff
 
-- Done: part 2. `columnStatement(table, column, context)` (`column_statement`) gives a column's
-  `lines` and `isPrimaryKey`; `timestampsStatement`, `isForeignIdColumn`, `columnModifiers` and
-  `columnCommentLines` are there for part 3. Nothing is registered as an exporter yet. The 371
-  statements of the fixture are the same in both cores, and Laravel 13.49.0's own grammars made
-  the expected type of each; the SQLite ones also ran in a SQLite database. MySQL, MariaDB and
-  PostgreSQL were only compiled to SQL here, not run in a database: part 4 does that.
-- For part 3:
-  - `lines` are comment lines, then the statement. Indent only the start of each element: a line
-    break inside one is part of a PHP string (a comment of several lines).
-  - The caller gives the context: `laravelDialectFor(dialect)`, the named enum, the enum type's
-    name as SQL writes it (`shop."Status"`, for an inline enum `<table>_<column>`) and, on SQLite
-    only, the check clauses, with those that keep an enum's values. On PostgreSQL an inline `set`
-    is `text`, and its check is the caller's too.
-  - `isPrimaryKey` means Laravel makes the column the key, unless the table has a `primary()`.
-    Write `primary()` for every other key, for a key of several columns, and on PostgreSQL for a
-    key with a name of its own. A counting MySQL column next to another key needs that `primary()`
-    as well, and its own index. In a MySQL table without a key Laravel makes it the key.
-  - `foreignId()`: `$table->foreignId('x')` and then `columnModifiers(...)`, with
-    `columnCommentLines(...)` above it.
-  - A file needs `use Illuminate\Support\Facades\DB;` when a line has `DB::raw`.
-  - `primaryKeyColumnIds(table)` (`export/primary-key.ts`, `export/primary_key.rs`) was taken out
-    of the SQL writer, which uses it too.
-  - From part 1: `tablesByDependency(document)` gives `tables` and `lateForeignKeys` (in the
-    document's order; a key to its own table is never late). An exporter gives several files as a
-    list of `{ path, text }`, and has the time in `exportedAt`; the parts of a UTC date are in
-    Rust's `timestamps::civil_date_from_days`.
-- For part 4, what the migrated schema writes differently from the diagram: PostgreSQL's
-  `timestamp(6)` for `timestamp` (D9); on SQLite `integer` for `int` and `bigint`, `numeric` for
-  `decimal`, `double` for `real`, and no lengths (D7: the same affinity).
-- Laravel splits a column name at a `.`, at ` as ` and at `->`, in every method, so such a name
-  gives another column. Nothing handles it yet.
-- Left: parts 3 to 5. The adviser writes the Code section of each just before it starts.
-- Decisions: D1 to D13 (D9 to D11 are part 2's; D12 and D13 are for part 3).
-- Files: `ts-core/export/laravel/` `php-text.ts`, `laravel-column-types.ts` (one list of methods
-  per dialect), `laravel-columns.ts`, `laravel-columns.test.ts`;
-  `crates/dbtablesketch-core/src/export/laravel/` `php_text.rs`, `column_types.rs`, `columns.rs`;
-  `crates/dbtablesketch-core/tests/laravel_columns_fixtures.rs`;
-  `packages/core-protocol/fixtures/export-files/laravel-columns.json`.
-- A Laravel 13.49.0 app is in `~/prefetch/dbtablesketch/laravel-migrations/app`;
-  `php ~/prefetch/dbtablesketch/laravel-migrations/compile-columns.php <app> <fixture>` prints the
-  SQL Laravel makes of each statement.
-- Size: `core.wasm` 343,929 of 360,000 bytes gzip (343,905 after part 1; the new code is not in
-  it until part 3 registers the exporter), both modules 1,020,699 of 1,100,000, built locally.
-- Local setup: this worktree has `apps/web/src/lib/core/wasm-modules/` (git-ignored). When
-  Rust changes, build it again, or 13 tests that run the WASM core fail or test old code:
+- Done: part 3. The exporter `laravel` is registered in both cores and gives the same files byte
+  for byte: the online shop and the hard cases in four dialects, and two tables of the MySQL shop
+  (EX-03.6). `php -l` reads every golden file. The hard cases of SQLite ran in Laravel 13.49.0
+  with `migrate` and `migrate:rollback`, which left only `migrations`. **MySQL, MariaDB and
+  PostgreSQL files have not run on a database**: part 4 is their first run.
+- **Over budget, for the adviser:** `core.wasm` is 381,607 bytes gzip of 360,000 (343,929 after
+  part 2), both modules 1,058,602 of 1,100,000, built locally. The budget is not raised and its
+  check stays red. The 37,678 bytes are this exporter with part 2's columns, which were in no
+  module before. No one function stands out in the build's names, so a few edits will not
+  save the 21,607 bytes.
+- For part 4:
+  - **`archived_orders` of the online shop has no columns**, so its file has an empty
+    `Schema::create`. Laravel then sends `create table "archived_orders" ()`: SQLite refuses it
+    (seen: `near ")": syntax error`), MySQL and MariaDB should too, and PostgreSQL should take it
+    (both not run). The run has to leave that file out there, or the exporter has to change.
+  - The golden files are lists of `{ path, text }` in `fixtures/export-files/laravel-*.json`; the
+    hard cases' diagrams are in `diagrams/` next to them. All are exported at 2026-12-23 23:59:58
+    UTC, so the names pass midnight.
+  - Rolling back leaves PostgreSQL's schema `library`, on purpose (D12).
+  - What differs from the diagram, next to part 2's list: PostgreSQL `timestamp(6)` for `timestamp`
+    (D9), on SQLite types by affinity and no lengths (D7); a unique column's key is
+    `<table>_<column>_unique`; unnamed foreign keys have Laravel's names; on PostgreSQL
+    `unique()` makes a constraint, not only an index; on SQLite unique keys are separate indexes,
+    primary and foreign keys have no names, and the table's checks stand on its last column.
+- Not handled: a `?` outside quotes in a check, an index expression or a default (PostgreSQL's
+  `jsonb` operators) is a placeholder to PDO, so that statement fails.
+- The SQL writer (`write-sql.ts`, `write_sql.rs`) is now taken by the statement: `SqlWriter` is
+  public with `tableStatementList`, `schemaStatements`, `enumTypeStatements`,
+  `dropTypeStatements`, `indexName`, `addIndexStatement`, `checkClause`, `valuesChecks`,
+  `columnContext` and `foreignKeyClause`. The SQL fixtures did not change. EX-05 can use it.
+- For part 5: `export.test.ts` now takes `adonis` as the format no core writes;
+  `editor-export-source.test.ts` still says the editor cannot write `laravelMigrations`.
+- Left: parts 4 and 5. The adviser writes the Code section of each just before it starts.
+- Decisions: D1 to D18 (D14 to D18 are part 3's).
+- Files: `ts-core/export/laravel/` `laravel-exporter.ts` (the files and tables), `laravel-keys.ts`
+  (names, indexes, foreign keys), `migration-file.ts` (one PHP file, file names),
+  `laravel-hard-cases.ts`, `laravel-exporter.test.ts`;
+  `crates/dbtablesketch-core/src/export/laravel/` `laravel_exporter.rs`, `migration_writer.rs`,
+  `keys.rs`, `migration_file.rs`; `crates/dbtablesketch-core/tests/laravel_migrations_fixtures.rs`.
+- A Laravel 13.49.0 app is in `~/prefetch/dbtablesketch/laravel-migrations/app`.
+  `bun ~/prefetch/dbtablesketch/laravel-migrations/scripts/unpack.ts <golden.json> <folder>` writes
+  the files, then in the app `php artisan migrate --realpath --path=<folder>/database/migrations`.
+- Local setup: this worktree has `apps/web/src/lib/core/wasm-modules/` (git-ignored), built from
+  this part's Rust. When Rust changes, build it again, or 13 tests that run the WASM core fail or
+  test old code:
   `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/dbml-rs-spike/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`.
-- Open questions: none.
+  Never run cargo next to the web tests: `core-worker.test.ts` then passes its 30 seconds.
+- Open questions: how to fit `core.wasm` (a module of its own for exports, or a higher budget).

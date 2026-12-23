@@ -348,6 +348,44 @@ pub struct LaravelDialect {
     pub timestamps_type_name: &'static str,
     /// The arguments of `timestamps()`.
     pub timestamps_arguments: &'static str,
+    /// How Laravel makes an index of a method (`btree`, `gin`), given in lower case.
+    pub index_method: fn(&str) -> LaravelIndexMethod<'_>,
+}
+
+/// The Blueprint method that makes an index, with its algorithm when it takes one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LaravelIndexMethod<'method> {
+    /// `index`, `fullText` or `spatialIndex`.
+    pub method: &'static str,
+    /// The method the database is told to use.
+    pub algorithm: Option<&'method str>,
+}
+
+/// The method of an index that is neither a full text nor a spatial one.
+pub const INDEX_METHOD: &str = "index";
+
+fn mysql_index_method(method: &str) -> LaravelIndexMethod<'_> {
+    let (method, algorithm) = match method {
+        "fulltext" => ("fullText", None),
+        "spatial" => ("spatialIndex", None),
+        "btree" | "hash" => (INDEX_METHOD, Some(method)),
+        _ => (INDEX_METHOD, None),
+    };
+    LaravelIndexMethod { method, algorithm }
+}
+
+fn postgresql_index_method(method: &str) -> LaravelIndexMethod<'_> {
+    LaravelIndexMethod {
+        method: INDEX_METHOD,
+        algorithm: Some(method).filter(|method| !method.is_empty()),
+    }
+}
+
+fn sqlite_index_method(_method: &str) -> LaravelIndexMethod<'_> {
+    LaravelIndexMethod {
+        method: INDEX_METHOD,
+        algorithm: None,
+    }
 }
 
 /// A type as it is written, or `None` for a named enum.
@@ -456,6 +494,7 @@ const MYSQL: LaravelDialect = LaravelDialect {
     is_default_number_raw: |type_name| type_name == "bit",
     timestamps_type_name: "timestamp",
     timestamps_arguments: "",
+    index_method: mysql_index_method,
 };
 
 /// The dialects whose migrations can be written.
@@ -482,6 +521,7 @@ pub static LARAVEL_DIALECTS: &[LaravelDialect] = &[
         is_default_number_raw: |_| false,
         timestamps_type_name: "timestamp",
         timestamps_arguments: "6",
+        index_method: postgresql_index_method,
     },
     LaravelDialect {
         dialect: Dialect::Sqlite,
@@ -497,6 +537,7 @@ pub static LARAVEL_DIALECTS: &[LaravelDialect] = &[
         is_default_number_raw: |type_name| sqlite_affinity(type_name) == SqliteAffinity::Blob,
         timestamps_type_name: "datetime",
         timestamps_arguments: "",
+        index_method: sqlite_index_method,
     },
 ];
 

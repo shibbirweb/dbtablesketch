@@ -336,10 +336,11 @@ fn hello_lists_the_export_request_and_every_format() {
             &json!("export:sql"),
             &json!("export:json"),
             &json!("export:dbml"),
-            &json!("export:markdown_ai")
+            &json!("export:markdown_ai"),
+            &json!("export:laravel")
         ]
     );
-    assert_eq!(capabilities.last(), Some(&json!("export:markdown_ai")));
+    assert_eq!(capabilities.last(), Some(&json!("export:laravel")));
 }
 
 /// A diagram of `table_count` tables, each with two foreign keys and a group of its own.

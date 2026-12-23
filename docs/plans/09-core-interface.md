@@ -484,6 +484,26 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   keys to tables still remaining are late: they are added once every table
   exists. A foreign key to its own table is never late, and a many-to-many
   relationship is no foreign key
+- `laravel` writes Laravel 13 migrations (`<diagram>-laravel-migrations.zip`,
+  EX-03; no options; added 2026-12-23) for MySQL, MariaDB, PostgreSQL and
+  SQLite; other dialects fail with `unsupported`. The files are
+  `database/migrations/<Y_m_d_His>_<what>.php`, one second apart from the
+  export's time in UTC: `create_schemas_and_types` (PostgreSQL, when there
+  are any), a `create_<table>_table` per table in the order above, and
+  `add_foreign_keys` for late foreign keys. SQLite has no last file: its
+  foreign keys may name a table that comes later. In a file name everything
+  but small letters, digits and `_` is `_`, and a name used twice gets `_2`
+- What Blueprint cannot write is a `DB::statement` with the SQL of the `sql`
+  format: checks (on SQLite inside a raw column), enum types, an index with
+  both a method and an order, length or expression, a MySQL index with a
+  comment, and PostgreSQL's name of a primary key. A whole table is SQL when
+  Laravel would split one of its names (at `.`, `->` or ` as `), or when a
+  counting MySQL column has a key other than the primary one. A foreign key
+  to its own table follows the table when the key it names is added late
+- Indexes keep the names of the `sql` format. A unique column or a foreign
+  key without a name gets Laravel's own, shortened like the others, with
+  `_2` when it is taken. A foreign key to a table outside the scope is a
+  comment at the top of its file; sample rows are not written
 - `json` writes the `.dbts.json` file of the scope, as `serialize` does;
   a read-only diagram (newer `format_version`) refuses it with
   `unsupported`, since its unknown fields would be lost. Other formats
@@ -500,8 +520,8 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   foreign key to a table outside the scope keeps its target with "(not in
   this export)", and a group is listed when it holds a table of the scope,
   chosen itself or not (added 2026-12-23)
-- Both cores write `sql`, `json`, `dbml` and `markdown_ai`; the framework
-  formats are Phase 2 (`03-feature-scope.md`) and fail with `unsupported`
+- Both cores write `sql`, `json`, `dbml`, `markdown_ai` and `laravel`; the
+  other framework formats are Phase 2 (`03-feature-scope.md`) and fail with `unsupported`
   until then. Images (PNG, JPG, WebP, SVG) and the docs PDF are rendered by
 the UI, not the core: the UI fetches the scope with `render.get` at the
 `full` level and draws it with its own SVG renderer. They are never taken

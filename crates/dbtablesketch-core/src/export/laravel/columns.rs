@@ -6,7 +6,7 @@
 use super::column_types::{KeptType, LaravelDialect, TypeMethod};
 use super::php_text::{php_comment_lines, php_text};
 use crate::export::primary_key::primary_key_column_ids;
-use crate::export::sql::SqlColumnContext;
+use crate::export::sql::{SqlColumnContext, on_one_line};
 use crate::file_format::javascript_number_text;
 use crate::model::{Column, ColumnDefault, ColumnType, Enum, Table, TypeParameter};
 use crate::type_catalog::{TypeAttribute, find_catalog_type};
@@ -22,6 +22,8 @@ pub struct LaravelColumnContext<'context> {
     pub enum_type_name: Option<&'context str>,
     /// Check clauses (`CHECK (...)`) that have to stand in the column (SQLite).
     pub checks: &'context [String],
+    /// What the column's keys add after its modifiers, `->primary()` or `->unique()`.
+    pub key_modifiers: &'context str,
 }
 
 /// A column as a migration writes it.
@@ -396,22 +398,6 @@ pub fn column_comment_lines(column: &Column, laravel: &LaravelDialect) -> Vec<St
     php_comment_lines(&column.comment)
 }
 
-/// A comment's text on one line: every run of line breaks becomes a space.
-fn on_one_line(text: &str) -> String {
-    let mut line = String::with_capacity(text.len());
-    let mut is_after_break = false;
-    for character in text.chars() {
-        let is_break = matches!(character, '\r' | '\n');
-        if !is_break {
-            line.push(character);
-        } else if !is_after_break {
-            line.push(' ');
-        }
-        is_after_break = is_break;
-    }
-    line
-}
-
 /// The column's statement, with the comment lines above it.
 pub fn column_statement(
     table: &Table,
@@ -429,7 +415,10 @@ pub fn column_statement(
         )
     };
     let mut lines = column_comment_lines(column, context.laravel);
-    lines.push(format!("{}{modifiers};{comment}", start.text));
+    lines.push(format!(
+        "{}{modifiers}{};{comment}",
+        start.text, context.key_modifiers
+    ));
     LaravelColumn {
         lines,
         is_primary_key: start.is_primary_key,
@@ -461,6 +450,7 @@ pub fn timestamps_statement(
                         && laravel.catalog_type_name(type_name) == laravel.timestamps_type_name
             )
             && column.nullable
+            && !column.unique
             && !primary_key.contains(&column.id)
             && column.default.is_none()
             && column.comment.is_empty()

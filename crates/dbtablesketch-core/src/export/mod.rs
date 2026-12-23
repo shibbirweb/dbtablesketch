@@ -27,6 +27,7 @@ pub use export_file_name::export_file_name;
 pub use export_requests::EXPORT_REQUESTS;
 pub use export_scope::scoped_document;
 pub use json_exporter::JsonExporter;
+pub use laravel::LaravelExporter;
 pub use markdown_ai_exporter::MarkdownAiExporter;
 pub use sql::SqlExporter;
 
@@ -89,6 +90,7 @@ pub static EXPORTERS: &[&dyn Exporter] = &[
     &JsonExporter,
     &DbmlExporter,
     &MarkdownAiExporter,
+    &LaravelExporter,
 ];
 
 /// The exporter for a format name, if this core has one.

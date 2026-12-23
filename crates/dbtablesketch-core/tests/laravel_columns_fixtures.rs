@@ -97,6 +97,7 @@ fn columns_are_the_typescript_statements_on_every_shared_case() {
             named_enum: named_enum.as_ref(),
             enum_type_name: case.get("enum_type_name").and_then(Value::as_str),
             checks: &checks,
+            key_modifiers: "",
         };
         let written = column_statement(&table, &table.columns[0], &context);
         assert_eq!(json!(written.lines), case["lines"], "{}", case["name"]);

@@ -230,7 +230,15 @@ const sqliteMethods: readonly TypeMethod[] = [
   typeMethod("datetime", "dateTime", noParams, { takesCurrentTime: true }),
 ];
 
-/** What differs between the dialects in a migration's columns. */
+/** The Blueprint method that makes an index, with its algorithm when it takes one. */
+export type LaravelIndexMethod = {
+  method: "index" | "fullText" | "spatialIndex";
+  algorithm: string | null;
+};
+
+const plainIndex: LaravelIndexMethod = { method: "index", algorithm: null };
+
+/** What differs between the dialects in a migration's columns and indexes. */
 export type LaravelDialect = {
   dialect: Dialect;
   sql: SqlDialect;
@@ -253,6 +261,8 @@ export type LaravelDialect = {
   isDefaultNumberRaw: (typeName: string) => boolean;
   /** The type of the columns `timestamps()` makes, and its arguments. */
   timestamps: { typeName: string; methodArguments: string };
+  /** How Laravel makes an index of a method (`btree`, `gin`), given in lower case. */
+  indexMethod: (method: string) => LaravelIndexMethod;
 };
 
 /** The type as it is written, unless the column has a named enum, which `enumType` answers. */
@@ -285,6 +295,19 @@ const mysql: LaravelDialect = {
   isDefaultTextRaw: needsMysqlEscape,
   isDefaultNumberRaw: (typeName) => typeName === "bit",
   timestamps: { typeName: "timestamp", methodArguments: "" },
+  indexMethod(method) {
+    switch (method) {
+      case "fulltext":
+        return { method: "fullText", algorithm: null };
+      case "spatial":
+        return { method: "spatialIndex", algorithm: null };
+      case "btree":
+      case "hash":
+        return { method: "index", algorithm: method };
+      default:
+        return plainIndex;
+    }
+  },
 };
 
 export const laravelDialects: readonly LaravelDialect[] = [
@@ -318,6 +341,7 @@ export const laravelDialects: readonly LaravelDialect[] = [
     isDefaultTextRaw: () => false,
     isDefaultNumberRaw: () => false,
     timestamps: { typeName: "timestamp", methodArguments: "6" },
+    indexMethod: (method) => ({ method: "index", algorithm: method === "" ? null : method }),
   },
   {
     dialect: "sqlite",
@@ -335,6 +359,7 @@ export const laravelDialects: readonly LaravelDialect[] = [
     isDefaultTextRaw: () => false,
     isDefaultNumberRaw: (typeName) => sqliteAffinity(typeName) === "blob",
     timestamps: { typeName: "datetime", methodArguments: "" },
+    indexMethod: () => plainIndex,
   },
 ];
 

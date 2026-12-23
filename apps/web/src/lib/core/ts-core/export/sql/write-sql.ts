@@ -20,7 +20,7 @@ import type {
 
 import { generatedIndexName, shortenedName } from "../../index-names";
 import { primaryKeyColumnIds } from "../primary-key";
-import type { SqlDialect } from "./sql-dialect";
+import type { SqlColumnContext, SqlDialect } from "./sql-dialect";
 
 /** The export dialog's SQL options (09-core-interface.md, Export). */
 export type SqlWriteOptions = {
@@ -30,7 +30,8 @@ export type SqlWriteOptions = {
   wrapInTransaction: boolean;
 };
 
-const referentialActionWords = {
+/** The SQL words of a referential action. */
+export const referentialActionWords = {
   cascade: "CASCADE",
   restrict: "RESTRICT",
   set_null: "SET NULL",
@@ -41,16 +42,20 @@ const referentialActionWords = {
 /** One line of a `CREATE TABLE`, with the comment that goes above it as `--` lines. */
 type DefinitionLine = { text: string; comment: string };
 
-class SqlWriter {
+/** A statement with its `;`, or one `--` line. */
+export type TableStatement = { text: string; isComment: boolean };
+
+/** Writes a diagram's SQL, whole or by the statement (the Laravel migrations take them one by one). */
+export class SqlWriter {
   private readonly schemaNames: Map<Id, string>;
   private readonly enums: Map<Id, Enum>;
-  private readonly tables: Map<Id, Table>;
+  readonly tables: Map<Id, Table>;
   /** The names of the `CREATE INDEX` statements where index names are global, by index. */
   private readonly globalIndexNames: Map<Index, string>;
 
   constructor(
     private readonly document: Diagram,
-    private readonly sql: SqlDialect,
+    readonly sql: SqlDialect,
   ) {
     const schema = document.schema;
     this.schemaNames = new Map(schema.schemas.map((namespace) => [namespace.id, namespace.name]));
@@ -84,6 +89,11 @@ class SqlWriter {
     return names;
   }
 
+  /** The name an index has in the script, numbered where names are global and it is taken. */
+  indexName(table: Table, index: Index): string {
+    return this.globalIndexNames.get(index) ?? this.writtenIndexName(table, index);
+  }
+
   /** An index without a name gets the generated one, cut to the dialect's limit (IX-05). */
   private writtenIndexName(table: Table, index: Index): string {
     return (
@@ -91,16 +101,23 @@ class SqlWriter {
     );
   }
 
-  private isUniqueKeyInTable(index: Index): boolean {
+  isUniqueKeyInTable(index: Index): boolean {
     return this.sql.uniqueKeysInTable && index.kind === "unique" && !hasExpressionPart(index);
   }
 
+  /** The name of a schema, where the dialect has schemas. */
+  schemaName(schemaId: Id | null): string | undefined {
+    return schemaId && this.sql.hasSchemas ? this.schemaNames.get(schemaId) : undefined;
+  }
+
   private qualifiedName(schemaId: Id | null, name: string): string {
-    const schemaName = schemaId ? this.schemaNames.get(schemaId) : undefined;
+    const schemaName = this.schemaName(schemaId);
     const quoted = this.sql.quoteName(name);
-    return schemaName && this.sql.hasSchemas
-      ? `${this.sql.quoteName(schemaName)}.${quoted}`
-      : quoted;
+    return schemaName ? `${this.sql.quoteName(schemaName)}.${quoted}` : quoted;
+  }
+
+  tableName(table: Table): string {
+    return this.qualifiedName(table.schema_id, table.name);
   }
 
   private columnNames(table: Table, columnIds: Id[]): string {
@@ -131,30 +148,11 @@ class SqlWriter {
     if (dropStatements !== null) {
       blocks.push(dropStatements);
     }
-    if (this.sql.hasSchemas && this.document.schema.schemas.length > 0) {
-      blocks.push(
-        this.document.schema.schemas
-          .map((namespace) => `CREATE SCHEMA IF NOT EXISTS ${this.sql.quoteName(namespace.name)};`)
-          .join("\n"),
-      );
+    const schemas = this.schemaStatements();
+    if (schemas.length > 0) {
+      blocks.push(schemas.join("\n"));
     }
-    if (this.sql.hasEnumTypes) {
-      for (const namedEnum of this.document.schema.enums) {
-        const values = namedEnum.values.map((value) => this.sql.quoteText(value.name)).join(", ");
-        blocks.push(`CREATE TYPE ${this.enumTypeName(namedEnum)} AS ENUM (${values});`);
-      }
-      // An enum column with its own values gets a type of its own, named after it (CO-09.2).
-      for (const table of this.document.schema.tables) {
-        for (const column of table.columns) {
-          if (isInlineEnum(column)) {
-            const values = column.type.values.map((value) => this.sql.quoteText(value)).join(", ");
-            blocks.push(
-              `CREATE TYPE ${this.inlineEnumTypeName(table, column)} AS ENUM (${values});`,
-            );
-          }
-        }
-      }
-    }
+    blocks.push(...this.enumTypeStatements());
     for (const table of this.document.schema.tables) {
       blocks.push(this.tableStatements(table));
     }
@@ -174,32 +172,55 @@ class SqlWriter {
     return `${blocks.join("\n\n")}\n`;
   }
 
+  schemaStatements(): string[] {
+    return this.sql.hasSchemas
+      ? this.document.schema.schemas.map(
+          (namespace) => `CREATE SCHEMA IF NOT EXISTS ${this.sql.quoteName(namespace.name)};`,
+        )
+      : [];
+  }
+
+  /** The types of the named enums, then those of the enum columns with their own values (CO-09.2). */
+  private enumTypes(): { name: string; values: string[] }[] {
+    if (!this.sql.hasEnumTypes) {
+      return [];
+    }
+    return [
+      ...this.document.schema.enums.map((namedEnum) => ({
+        name: this.enumTypeName(namedEnum),
+        values: namedEnum.values.map((value) => value.name),
+      })),
+      ...this.document.schema.tables.flatMap((table) =>
+        table.columns.filter(isInlineEnum).map((column) => ({
+          name: this.inlineEnumTypeName(table, column),
+          values: column.type.values,
+        })),
+      ),
+    ];
+  }
+
+  enumTypeStatements(): string[] {
+    return this.enumTypes().map(({ name, values }) => {
+      const writtenValues = values.map((value) => this.sql.quoteText(value)).join(", ");
+      return `CREATE TYPE ${name} AS ENUM (${writtenValues});`;
+    });
+  }
+
+  dropTypeStatements(): string[] {
+    return this.enumTypes()
+      .map(({ name }) => this.sql.dropType(name))
+      .filter((statement) => statement !== null);
+  }
+
   /** The tables in reverse document order, then every enum type the script creates. */
   private dropStatements(): string | null {
     const tables = this.document.schema.tables;
     const statements: string[] = [];
     if (tables.length > 0) {
-      const tableNames = [...tables]
-        .reverse()
-        .map((table) => this.qualifiedName(table.schema_id, table.name));
+      const tableNames = [...tables].reverse().map((table) => this.tableName(table));
       statements.push(this.sql.dropTables(tableNames));
     }
-    if (this.sql.hasEnumTypes) {
-      const typeNames = [
-        ...this.document.schema.enums.map((namedEnum) => this.enumTypeName(namedEnum)),
-        ...tables.flatMap((table) =>
-          table.columns
-            .filter((column) => isInlineEnum(column))
-            .map((column) => this.inlineEnumTypeName(table, column)),
-        ),
-      ];
-      for (const typeName of typeNames) {
-        const dropType = this.sql.dropType(typeName);
-        if (dropType !== null) {
-          statements.push(dropType);
-        }
-      }
-    }
+    statements.push(...this.dropTypeStatements());
     return statements.length > 0 ? statements.join("\n") : null;
   }
 
@@ -212,7 +233,14 @@ class SqlWriter {
   }
 
   private tableStatements(table: Table): string {
-    const tableName = this.qualifiedName(table.schema_id, table.name);
+    return this.tableStatementList(table)
+      .map(({ text }) => text)
+      .join("\n");
+  }
+
+  /** The `CREATE TABLE` with what goes around it: comments and the indexes outside of it. */
+  tableStatementList(table: Table): TableStatement[] {
+    const tableName = this.tableName(table);
     const primaryKey = primaryKeyColumnIds(table);
     const keyColumn =
       primaryKey.length === 1
@@ -236,8 +264,10 @@ class SqlWriter {
     for (const check of [...checksOutsideColumns, ...table.checks]) {
       addLine(this.checkClause(check));
     }
-    const separateIndexes: string[] = [];
-    const leftOutIndexes: string[] = [];
+    const statement = (text: string): TableStatement => ({ text, isComment: false });
+    const commentLine = (text: string): TableStatement => ({ text, isComment: true });
+    const separateIndexes: TableStatement[] = [];
+    const leftOutIndexes: TableStatement[] = [];
     for (const index of table.indexes) {
       if (index.kind === "primary") {
         continue;
@@ -247,19 +277,15 @@ class SqlWriter {
         addLine(`${this.constraintName(index.name)}UNIQUE (${parts})`, index.comment);
         continue;
       }
-      const named = {
-        ...index,
-        name: this.globalIndexNames.get(index) ?? this.writtenIndexName(table, index),
-      };
-      if (!this.sql.hasExpressionIndexes && hasExpressionPart(index)) {
-        const line = `-- Index ${named.name} on ${table.name} is on an expression, which MariaDB does not index, so it is not written`;
-        leftOutIndexes.push(line.replace(/[\r\n]+/g, " "));
+      const named = { ...index, name: this.indexName(table, index) };
+      if (this.isLeftOut(index)) {
+        leftOutIndexes.push(commentLine(`-- ${this.leftOutIndexText(table, index)}`));
       } else if (this.sql.inlineIndex) {
         addLine(this.sql.inlineIndex(named, parts));
       } else {
         separateIndexes.push(
-          ...this.commentLinesOf(index.comment),
-          this.sql.createIndex(named, tableName, parts),
+          ...this.commentLinesOf(index.comment).map(commentLine),
+          statement(this.sql.createIndex(named, tableName, parts)),
         );
       }
     }
@@ -277,24 +303,52 @@ class SqlWriter {
       `  ${text}${position < lines.length - 1 ? "," : ""}`,
     ]);
     const statements = [
-      ...this.commentLinesOf(table.comment),
-      `CREATE TABLE ${tableName} (\n${definitions.join("\n")}\n)${this.sql.tableOptions(table)};`,
+      ...this.commentLinesOf(table.comment).map(commentLine),
+      statement(
+        `CREATE TABLE ${tableName} (\n${definitions.join("\n")}\n)${this.sql.tableOptions(table)};`,
+      ),
       ...separateIndexes,
       ...leftOutIndexes,
     ];
     if (!this.sql.commentsInline && !this.sql.commentLines) {
       if (table.comment) {
-        statements.push(`COMMENT ON TABLE ${tableName} IS ${this.sql.quoteText(table.comment)};`);
+        statements.push(
+          statement(`COMMENT ON TABLE ${tableName} IS ${this.sql.quoteText(table.comment)};`),
+        );
       }
       for (const column of table.columns) {
         if (column.comment) {
           statements.push(
-            `COMMENT ON COLUMN ${tableName}.${this.sql.quoteName(column.name)} IS ${this.sql.quoteText(column.comment)};`,
+            statement(
+              `COMMENT ON COLUMN ${tableName}.${this.sql.quoteName(column.name)} IS ${this.sql.quoteText(column.comment)};`,
+            ),
           );
         }
       }
     }
-    return statements.join("\n");
+    return statements;
+  }
+
+  /** Whether the dialect cannot have the index at all (MariaDB, on an expression). */
+  isLeftOut(index: Index): boolean {
+    return !this.sql.hasExpressionIndexes && hasExpressionPart(index);
+  }
+
+  /** Why an index is not written, on one line. */
+  leftOutIndexText(table: Table, index: Index): string {
+    return `Index ${this.indexName(table, index)} on ${table.name} is on an expression, which MariaDB does not index, so it is not written`.replace(
+      /[\r\n]+/g,
+      " ",
+    );
+  }
+
+  /** A statement that adds an index with this name to a table that exists. */
+  addIndexStatement(table: Table, index: Index, name: string): string {
+    const named = { ...index, name };
+    const parts = this.indexParts(table, index);
+    return this.sql.inlineIndex
+      ? `ALTER TABLE ${this.tableName(table)} ADD ${this.sql.inlineIndex(named, parts)};`
+      : this.sql.createIndex(named, this.tableName(table), parts);
   }
 
   /** A comment as `--` lines, one per line of its text; none where comments are written as SQL. */
@@ -305,7 +359,8 @@ class SqlWriter {
     return comment.split(/\r\n|\r|\n/).map((line) => (line === "" ? "--" : `-- ${line}`));
   }
 
-  private indexParts(table: Table, index: Index): string {
+  /** What stands between the parentheses of an index. */
+  indexParts(table: Table, index: Index): string {
     return index.parts
       .map((part) => {
         const order = part.order === "desc" ? " DESC" : "";
@@ -324,7 +379,7 @@ class SqlWriter {
     return name ? `CONSTRAINT ${this.sql.quoteName(name)} ` : "";
   }
 
-  private checkClause(check: Check): string {
+  checkClause(check: Check): string {
     return `${this.constraintName(check.name)}CHECK (${check.expression})`;
   }
 
@@ -348,6 +403,33 @@ class SqlWriter {
     return isInlineEnum(column) ? column.type.values : [];
   }
 
+  /** The checks that keep a column to its values, where its type does not. */
+  valuesChecks(column: Column): string[] {
+    // A dialect without inline enums gets a check that keeps the values.
+    const ownValues =
+      "name" in column.type && this.sql.hasEnumTypes && !isInlineEnum(column)
+        ? column.type.values
+        : undefined;
+    const enumValues = this.sql.valuesBecomeChecks ? this.enumValues(column) : [];
+    return [
+      ...(ownValues ? [this.valuesCheck(column, ownValues)] : []),
+      ...(enumValues.length > 0 ? [this.valuesCheck(column, enumValues)] : []),
+    ];
+  }
+
+  /** The enum of a column and the name of its enum type, where it has them. */
+  columnContext(table: Table, column: Column): SqlColumnContext {
+    const namedEnum = "enum_id" in column.type ? this.enums.get(column.type.enum_id) : undefined;
+    if (namedEnum) {
+      return { namedEnum, enumTypeName: this.enumTypeName(namedEnum) };
+    }
+    const hasOwnEnumType = this.sql.hasEnumTypes && isInlineEnum(column);
+    return {
+      namedEnum,
+      enumTypeName: hasOwnEnumType ? this.inlineEnumTypeName(table, column) : undefined,
+    };
+  }
+
   /** Whether the column's definition holds its checks; if not, they become table lines. */
   private writesOwnChecks(column: Column): boolean {
     return (
@@ -362,16 +444,9 @@ class SqlWriter {
       const checks = column.checks.map((check) => this.checkClause(check));
       return [this.sql.quoteName(column.name), keyInColumn, ...checks].join(" ");
     }
-    const namedEnum = "enum_id" in column.type ? this.enums.get(column.type.enum_id) : undefined;
-    const hasOwnEnumType = this.sql.hasEnumTypes && isInlineEnum(column);
-    const enumTypeName = namedEnum
-      ? this.enumTypeName(namedEnum)
-      : hasOwnEnumType
-        ? this.inlineEnumTypeName(table, column)
-        : undefined;
     const words = [
       this.sql.quoteName(column.name),
-      this.sql.columnType(column, { namedEnum, enumTypeName }),
+      this.sql.columnType(column, this.columnContext(table, column)),
     ];
     const counter = column.auto_increment ? this.sql.autoIncrement(column) : null;
     if (!column.nullable) {
@@ -392,14 +467,7 @@ class SqlWriter {
     if (!this.sql.takesOneUnnamedColumnCheck) {
       words.push(...checks);
     }
-    // A dialect without inline enums gets a check that keeps the values.
-    if ("name" in column.type && column.type.values && this.sql.hasEnumTypes && !hasOwnEnumType) {
-      words.push(this.valuesCheck(column, column.type.values));
-    }
-    const enumValues = this.sql.valuesBecomeChecks ? this.enumValues(column) : [];
-    if (enumValues.length > 0) {
-      words.push(this.valuesCheck(column, enumValues));
-    }
+    words.push(...this.valuesChecks(column));
     if (column.comment && this.sql.commentsInline) {
       words.push(`COMMENT ${this.sql.quoteText(column.comment)}`);
     }
@@ -437,7 +505,7 @@ class SqlWriter {
   }
 
   /** `[CONSTRAINT n ]FOREIGN KEY (...) REFERENCES ...`, or null when no key can be written. */
-  private foreignKeyClause(relationship: Relationship): string | null {
+  foreignKeyClause(relationship: Relationship): string | null {
     const from = this.tables.get(relationship.from.table_id);
     const to = this.tables.get(relationship.to.table_id);
     if (!from || !to || relationship.kind === "many_to_many") {
@@ -465,13 +533,18 @@ class SqlWriter {
       return null;
     }
     if (relationship.kind === "many_to_many") {
-      return `-- ${from.name} and ${to.name} are many-to-many: that needs a join table, so no foreign key is written`;
+      return `-- ${manyToManyText(from, to)}`;
     }
     if (this.sql.foreignKeysInTable) {
       return null;
     }
-    return `ALTER TABLE ${this.qualifiedName(from.schema_id, from.name)} ADD ${this.foreignKeyClause(relationship)};`;
+    return `ALTER TABLE ${this.tableName(from)} ADD ${this.foreignKeyClause(relationship)};`;
   }
+}
+
+/** Why a many-to-many relationship has no foreign key. */
+export function manyToManyText(from: Table, to: Table): string {
+  return `${from.name} and ${to.name} are many-to-many: that needs a join table, so no foreign key is written`;
 }
 
 function hasExpressionPart(index: Index): boolean {

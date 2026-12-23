@@ -5,6 +5,7 @@ import type { ExportFormat } from "@dbtablesketch/core-protocol";
 import { dbmlExporter } from "./dbml-exporter";
 import type { Exporter } from "./exporter";
 import { jsonExporter } from "./json-exporter";
+import { laravelExporter } from "./laravel/laravel-exporter";
 import { markdownAiExporter } from "./markdown-ai-exporter";
 import { sqlExporter } from "./sql/sql-exporter";
 
@@ -13,6 +14,7 @@ export const exporters: readonly Exporter[] = [
   jsonExporter,
   dbmlExporter,
   markdownAiExporter,
+  laravelExporter,
 ];
 
 export function exporterFor(format: ExportFormat): Exporter | undefined {
