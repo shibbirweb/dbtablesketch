@@ -91,6 +91,9 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D11 (2026-12-23, part 2): `set_null` and `set_default` count as `cascade` does, and only no action ends a path. Reason: Microsoft's Cascading Referential Integrity Constraints (SQL Server 2008 R2) says a branch ends where NO ACTION is specified or the default, and error 1785's page speaks of all cascading actions.
 - D12 (2026-12-23, part 2): a bare `decimal` of MySQL and MariaDB becomes `decimal(10,0)`, exact, and only PostgreSQL's and SQLite's become `decimal(38,10)`. Reason: MySQL's holds 10 digits and no decimals. SQL Server's own bare `decimal` becomes `decimal(18,0)`, and its bare `nvarchar` or `varchar` a `varchar(1)`, for the same reason.
 - D13 (2026-12-23, part 2): the check of an enum's values quotes the words SQL Server reserves (`plan`, `user`, `file`). Reason: its list has many that SQLite's lacks, and `plan IN (...)` is refused.
+- D14 (2026-12-23, adviser): an imported `IDENTITY` sets `auto_increment` and keeps seed and increment in `identity`. Reason: the editor knows the first today, and CO-07 will show the second.
+- D15 (2026-12-23, adviser): a column of a type the script makes itself gets the type behind it. Reason: the model has no named types but enums, and an unknown name would be an issue on every such column.
+- D16 (2026-12-23, adviser): AdventureWorks' script goes in as a fixture, unchanged, with Microsoft's license. Reason: it is a real script with every form DB-15.4 names but the output of Generate Scripts.
 
 ## Handoff
 
@@ -106,6 +109,6 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - Sizes (gzip), with `develop` merged in: `core.wasm` 385,105 (budget 400,000), `import.wasm` 741,496, both 1,126,601 (budget 1,220,000). This part added about 20,000 to `core.wasm` (350,451 to 370,615) and the merge about 14,500. **Only 14,895 are left**, and part 4's writer goes into `core.wasm`: the adviser plans for that in part 4's Code section. The first load was not measured locally; CI checks its budget.
 - Building the modules locally needs the pinned `wasm-bindgen` on `PATH` (`~/prefetch/dbtablesketch/wasm-bindgen/`), then `bun run build:wasm` in `apps/web`; without them 23 test files fail.
 - Left: parts 3 to 5. The adviser writes the Code section of each just before it starts.
-- Decisions: D10 to D13.
+- Decisions: D1 to D16 (D14 to D16 are for part 3).
 - Files: the lists above, `change-dialect.ts`, `values-check.ts`, `sqlserver-reserved-words.ts`, `validation/cascade-tree.ts` and `error-rules.ts` with their Rust twins, `fixtures/issues/sqlserver-cascades`, `06-data-model.md`, `09-core-interface.md`.
 - Open questions: may CI run Microsoft's SQL Server container (D5)? Asked by the adviser.
