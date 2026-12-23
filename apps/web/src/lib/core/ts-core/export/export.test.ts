@@ -345,7 +345,7 @@ describe("SQL export", () => {
         /ALTER TABLE `products` ADD FOREIGN KEY .* REFERENCES `categories` \(`id`\);/,
       );
     }
-    // PostgreSQL and SQLite take both, so nothing is left out.
+    // PostgreSQL and SQLite take the enum and the SET NULL.
     for (const dialect of ["postgresql", "sqlite"]) {
       const shopFile = new URL(
         `../../../../../../../packages/core-protocol/fixtures/online-shop/${dialect}.dbts.json`,
@@ -356,6 +356,27 @@ describe("SQL export", () => {
       expect(text).toContain("ON DELETE SET NULL");
       expect(text).not.toMatch(/^-- The (column|foreign key)/m);
     }
+    client.close();
+  });
+
+  test("EX-02.2 SQLite gets a line in place of a table without columns, which PostgreSQL still gets", async () => {
+    const client = startCore();
+    const exportedShop = async (dialect: string) => {
+      const shopFile = new URL(
+        `../../../../../../../packages/core-protocol/fixtures/online-shop/${dialect}.dbts.json`,
+        import.meta.url,
+      );
+      await client.request("open", { bytes: bytesOf(readFileSync(shopFile, "utf8")) });
+      return (await exportText(client, "sql")).text;
+    };
+    const sqliteText = await exportedShop("sqlite");
+    expect(sqliteText).toContain(
+      "\n\n-- The table archived_orders has no columns, which SQLite refuses, so it is not created\n",
+    );
+    expect(sqliteText).not.toContain('CREATE TABLE "archived_orders"');
+    const postgresqlText = await exportedShop("postgresql");
+    expect(postgresqlText).toContain("CREATE TABLE archived_orders (");
+    expect(postgresqlText).not.toContain("-- The table");
     client.close();
   });
 

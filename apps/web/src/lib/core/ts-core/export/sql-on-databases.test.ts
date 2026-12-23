@@ -50,7 +50,10 @@ const criterionOfDialect: Partial<Record<TestedDialect, string>> = {
 /** The dialects that run DDL in a transaction, so "every option" has one. */
 const transactionalDialects: readonly TestedDialect[] = ["postgresql", "sqlite", "sqlserver"];
 
-/** The online shop in a dialect, with an enum without values and a SET NULL MySQL refuses (EX-02.2). */
+/**
+ * The online shop in a dialect, with what some databases refuse: an enum without values, a table
+ * without columns and a SET NULL on a column that is never null (EX-02.2).
+ */
 function onlineShop(dialect: TestedDialect): ArrayBuffer {
   const file = new URL(
     `../../../../../../../packages/core-protocol/fixtures/online-shop/${dialect}.dbts.json`,
@@ -82,6 +85,7 @@ const exportFixtures: ExportFixture[] = [
   },
   { slug: "online_shop_mysql", dialect: "mysql", source: onlineShop("mysql") },
   { slug: "online_shop_mariadb", dialect: "mariadb", source: onlineShop("mariadb") },
+  { slug: "online_shop_sqlite", dialect: "sqlite", source: onlineShop("sqlite") },
   // CI has no SQL Server yet, so these are skipped there.
   { slug: "online_shop_sqlserver", dialect: "sqlserver", source: onlineShop("sqlserver") },
   { slug: "adventureworks_sqlserver", dialect: "sqlserver", source: adventureworksScript },

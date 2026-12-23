@@ -201,11 +201,37 @@ fn dbml_export_gives_the_typescript_bytes_on_every_shared_case() {
 
 // AC: CR-03.7
 // AC: DB-15.7 (the case `sqlserver-hard-cases`)
-// AC: EX-02.2 (the cases `online-shop-mysql` and `online-shop-mariadb`)
+// AC: EX-02.2 (the cases `online-shop-mysql`, `online-shop-mariadb` and `online-shop-sqlite`)
 #[test]
 fn sql_export_gives_the_typescript_bytes_on_every_file_format_fixture() {
     let checked = check_exports(&["sql"]);
     assert!(checked >= 17, "only {checked} SQL exports were checked");
+}
+
+/// The online shop's SQL with the default options, as the Rust core writes it.
+fn online_shop_sql(dialect: &str) -> String {
+    let mut core = core_with_file(&diagram_path(&format!("online-shop-{dialect}")));
+    let request = json!({
+        "v": 1, "id": 2, "type": "export",
+        "payload": { "format": "sql", "scope": "all", "options": {} },
+    });
+    let messages = core.handle_message(&request, &mut FixedEnvironment::new());
+    let response = messages.last().expect("a response to export");
+    let bytes = Bytes::from_json(&response["result"]["bytes"]).expect("the export's bytes");
+    String::from_utf8(bytes.0).expect("an export is UTF-8")
+}
+
+// AC: EX-02.2
+#[test]
+fn sqlite_gets_a_line_in_place_of_a_table_without_columns_and_postgresql_the_table() {
+    let sqlite = online_shop_sql("sqlite");
+    assert!(sqlite.contains(
+        "\n\n-- The table archived_orders has no columns, which SQLite refuses, so it is not created\n"
+    ));
+    assert!(!sqlite.contains("CREATE TABLE \"archived_orders\""));
+    let postgresql = online_shop_sql("postgresql");
+    assert!(postgresql.contains("CREATE TABLE archived_orders ("));
+    assert!(!postgresql.contains("-- The table"));
 }
 
 // AC: CR-03.7
