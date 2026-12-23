@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 Source, Options and Review (2026-12-24)
 - [x] Part 2 How to get your schema (2026-12-24)
-- [ ] Part 3 Import from GitHub
+- [x] Part 3 Import from GitHub (2026-12-24)
 
 ## Decisions
 
@@ -80,18 +80,14 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 3's code and tests are pushed; its CI is not read yet, so the part is not ticked.
-- Done: part 2. CI on `d7a929fb` passed every check but two older tests (CR-04.6, IM-09.7), which expect one `role="status"` in the dialog; the commit that ticks this part makes the help's announcement a plain `aria-live` region, as the step announcement is.
-- Sizes on CI, gzip: first load 206,554 of 210,000, all JavaScript 532,847 of 580,000; `core.wasm` 397,135 of 400,000, `import.wasm` 818,341 of 820,000, `dbml.wasm` 175,231 of 177,955.
-- What it built: Source has "How to get your schema" below the input (`schema-help.svelte`, its list in `schema-commands.ts`): nine sources, the open diagram's database first, Copy on the eight that are commands. All six new fixtures import in both cores without a fault, so no Rust source changed, only its tests' counts.
-- What the dialog has now: `ImportDialog` takes `diagramDialect` (both pages pass it); `ImportFlow.isSchemaHelpOpen` keeps the help open or closed over the steps and starts over when the dialog closes.
-- The commands name what they need as `<database>`, `<table>` and `<file>`, as IM-08.1 does for `sqlite3 <file> .schema`.
-- Fixtures: `ts-core/import/sql/fixtures/dump-commands/`, its README has each source, commit and license. All are real output: haxelib (`SHOW CREATE TABLE`), laravel.io and jonnybarnes.uk (Laravel), rubytoolbox (Rails, PostgreSQL), and Prisma 7.10.1 run on a schema of our own, which needs no database. The shared SQL fixtures are 25 now.
-- Not run locally: three typecheck errors need the WebAssembly modules, which this worktree has not built; CI's `js` job has them.
-- For part 3: a GitHub source is a new `ImportSourceKind`, its fetched file an `ImportInput` with its own name; its address field is a one-line field, so Enter goes on through the dialog's form. The help stays below whichever source is chosen.
-- `develop` is merged up to `3b6e0f50` (#957, with the fix for the slow `CR-02.1` test).
-- Checked by the adviser on 2026-12-24: every check on `833701a0` passed, and each fixture's license allows keeping it.
-- Left: part 3.
-- Decisions: D1 to D4.
-- Files: `apps/web/src/lib/features/canvas-ui/import-dialog/`, `apps/web/src/lib/i18n/editor-messages.ts`, `apps/web/src/lib/core/ts-core/import/dump-commands.test.ts`, `apps/web/tests/e2e/import-schema-help.spec.ts`, `packages/core-protocol/fixtures/`.
+- Done: part 3, the last. CI on `447f2783` passed every check but two: `website build` (a landing page test wants "drop a SQL dump, DBML or a Rails schema.rb" in one piece) and `e2e (app 1/5)` (the accessibility test of the import dialog went over its 30 seconds with the GitHub step in it). The commit that ticks this part puts the sentence back in one piece and gives the GitHub step a test of its own; read its check runs before merging.
+- Sizes on CI, gzip: first load 206,569 of 210,000, all JavaScript 536,171 of 580,000; `core.wasm` 397,135 of 400,000, `import.wasm` 818,341 of 820,000, `dbml.wasm` 175,231 of 177,955.
+- What it built: GitHub is the third source of the import dialog. `github-address.ts` reads the address, `github-schema-files.ts` finds and fetches (HEAD for the four paths at once, then GET for the file), and `ImportFlow` fetches on Next. Another address, another source or closing stops the fetch.
+- Asked of GitHub by hand on 2026-12-24: it sends `access-control-allow-origin: *` and a `content-length` (of the compressed body), answers 404 for a missing file and for a missing repository, and serves a renamed repository without a redirect. That a private repository answers 404 too was not tried.
+- Limits: a repository where nothing is found cannot be told from a missing one, so one message says both. A refusal that GitHub sends without its CORS header shows as "could not be reached".
+- Tests: Vitest beside each file; `apps/web/tests/e2e/import-github.spec.ts` on both pages, `apps/web/tests/server/import-github.spec.ts` on the server build, `axe-every-screen.spec.ts`, and the website's facts and landing page. The test answers every GitHub address.
+- Not run locally: three typecheck errors need the WebAssembly modules, which this worktree has not built; CI's `js` job passed.
+- Left for the adviser at the fold: reword IM-08.1 (D4) and PG-10.2, whose "never calls a server other than its own static files" now has an exception the user starts.
+- Decisions: D1 to D6.
+- Files: `apps/web/src/lib/features/import-export/`, `apps/web/src/lib/features/canvas-ui/import-dialog/`, `apps/web/src/lib/i18n/editor-messages.ts`, `website/lib/landing/product-facts.ts`, `website/components/landing/`, `CHANGELOG.md`.
 - Open questions: none.
