@@ -83,6 +83,9 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D4 (2026-12-23, adviser): a call we do not know is skipped with its whole block; Ruby whose shape cannot be read refuses the file. Reason: the first loses one thing and says so (IM-10.6), after the second nothing read can be trusted (IM-10.7).
 - D5 (2026-12-23, part 1): when a `do` lacks its `end`, the one named is the first whose `end` stands further left than its own line, otherwise the innermost one open. Reason: a table without its `end` takes the schema's, and naming the schema's `do` on line 1 would send people to the wrong place.
 - D6 (2026-12-23, part 1): a call with a condition after it (`t.string "a" if x`) is given as the call, its condition left out. Reason: the plan's call has no place for it, and Rails never writes one.
+- D7 (2026-12-23, adviser): the types are what Rails itself makes on each database, read from its source. Reason: the diagram should show the schema the application has.
+- D8 (2026-12-23, adviser): `string` has no length on PostgreSQL and 255 on MySQL, as Rails has it. Reason: D7; the owner may prefer a length everywhere.
+- D9 (2026-12-23, adviser): only regular nouns, Rails' irregular words and its uncountable ones are made plural. Reason: an application's own inflections are not in the file; `schema.rb` itself writes `add_foreign_key` with table names, so this matters only for hand-written files.
 
 ## Handoff
 
@@ -92,7 +95,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - Mastodon's file, read by hand in both cores with equal results: 123 `create_table`, 166 `add_foreign_key`, 230 `t.index`, 2 `add_index`, 2 `create_view`, 1 `enable_extension`, 959 columns (283 datetime, 210 bigint, 210 string, 95 integer, 93 boolean, 42 text, 7 jsonb, 5 inet, 5 float, 4 json, 3 date, 1 decimal, 1 binary), no `unknown` value.
 - Sizes (gzip, built on the laptop): `core.wasm` 363,994, `import.wasm` 740,650, both 1,104,644. Nothing calls the reader yet, so the linker leaves it out; part 3 will show what it adds.
 - Left: parts 2 to 4. The adviser writes the Code sections of parts 2 to 4 just before each starts.
-- Decisions: D5 and D6 are new.
+- Decisions: D1 to D9 (D7 to D9 are for part 2).
 - Files: `apps/web/src/lib/core/ts-core/import/rails/`, `crates/dbtablesketch-core/src/import/rails/`, `crates/dbtablesketch-core/tests/rails_calls.rs`, `packages/core-protocol/fixtures/rails-calls/` (its README says how to add a case).
 - Local checks: `bun run check` needs the wasm modules, now built in this worktree with the CLI in `~/prefetch/dbtablesketch/wasm-bindgen/` (`WASM_BINDGEN=... bun scripts/build-wasm.ts --out apps/web/src/lib/core/wasm-modules`).
 - Open questions: none.
