@@ -301,5 +301,41 @@ export const editorMessages = {
   /** The right panel's History tab (NV-04, VH-02). */
   versionHistory: {
     noVersions: "No versions yet.",
+    loading: "Loading versions...",
+    versions: "Versions",
+    versionRow: (versionName: string, taggedTime: string) => `${versionName}, tagged ${taggedTime}`,
+    versionActions: (versionName: string) => `Actions for version ${versionName}`,
+    openPreview: "Open preview",
+    restore: "Restore",
+    deleteVersion: "Delete version",
+    cancel: "Cancel",
+    tagVersion: "Tag a version",
+    tagDescription: "A named copy of the diagram as it is now, kept until you delete it.",
+    name: "Name",
+    note: "Note (optional)",
+    nameTooLong: (limit: number) => `The name can have at most ${limit} characters.`,
+    noteTooLong: (limit: number) => `The note can have at most ${limit} characters.`,
+    tag: "Tag",
+    tagging: "Tagging...",
+    tagged: (versionName: string) => `Tagged "${versionName}"`,
+    deleteTitle: (versionName: string) => `Delete version "${versionName}"?`,
+    deleteDescription:
+      "The version is removed for good. The diagram and its other versions stay as they are.",
+    deleted: (versionName: string) => `Deleted version "${versionName}"`,
+    restoreTitle: (versionName: string) => `Restore ${versionName}?`,
+    restoreDescription: "The diagram is replaced by this version.",
+    tagCurrentFirst: "Tag the current diagram first",
+    beforeRestoring: (versionName: string) => `Before restoring ${versionName}`,
+    /** The undo step's name. */
+    restoreStep: "Restore version",
+    restored: (versionName: string) => `Restored "${versionName}"`,
+    /** What the design preview starts with. */
+    previewVersions: {
+      draft: { name: "First draft", note: "" },
+      reviewed: {
+        name: "Reviewed with the team",
+        note: "Groups and notes added after the review, before the first release.",
+      },
+    },
   },
 };

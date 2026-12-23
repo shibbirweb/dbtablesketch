@@ -18,6 +18,7 @@ export type CommandId =
   | "file.autosave"
   | "file.unlinkFile"
   | "file.makeCopy"
+  | "file.tagVersion"
   | "file.versionHistory"
   | "file.settings"
   | "file.preferences"

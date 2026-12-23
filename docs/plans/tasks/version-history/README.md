@@ -70,7 +70,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Issues and History tabs (2026-12-23)
-- [ ] Part 2 The screens in the design preview
+- [x] Part 2 The screens in the design preview (2026-12-23)
 - [ ] Part 3 Tag and list versions
 - [ ] Part 4 Replace the document in the core
 - [ ] Part 5 The page of a version
@@ -84,16 +84,20 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D4 (2026-12-23, adviser): restoring is an operation of the core, `document.replace` with the version's text, sent through `apply`. Reason: undo, redo, labels, events and the read-only refusal then work as for every other edit, and the reader already upgrades older formats.
 - D5 (2026-12-23, adviser): Restore on a version's page goes to the editor, `/d/<id>?restore=<version id>`, which asks the question there. Reason: only the editor holds the open document, its lock and its save.
 - D6 (2026-12-23, adviser): the design preview's Open preview opens `/d/online-shop/versions/<version id>`, which shows the sample as it ships under the version's bar. Reason: the preview saves nothing, and the bar is what the owner looks at.
+- D7 (2026-12-23, part 2): the version Restore tags first is named "Before restoring <name>" cut to 100 characters with "..." (`beforeRestoringName`). Reason: a name may have 100 characters itself, and a longer one is refused by both storages.
+- D8 (2026-12-23, part 2): `apps/web/vite.config.ts` keeps the button, dialog, menu and tooltip of `packages/ui` in one chunk, `start-page-controls`. Reason: the new `import()` parts cut the shared chunks into smaller ones, which took the first load to 210,078 of 210,000 with the same code; one chunk makes it 204,339.
+- D9 (2026-12-23, part 2): component tests render to HTML with `render` from `svelte/server` in Vitest, without a new dependency; what needs a browser (focus, keys, dialogs) is tested on the preview with Playwright. Reason: the app had no component test setup, and menus and dialogs give no HTML outside a browser.
 
 ## Handoff
 
-- Done: part 1. The right panel has Issues and History tabs on both pages (`right-panel.svelte`), remembered as `rightPanelTab` in `LayoutState`; `showRightPanelTab(tab)` opens the panel at a tab, and `file.versionHistory` (File menu, both palettes) opens History. History shows only "No versions yet."
-- Checked by the adviser on 2026-12-23: every check on `1003c9ab` passed.
-- Left: parts 2 to 6.
-- For part 2: fill `features/version-history/history-panel.svelte`. Both pages render it without props in the `historyTab` snippet, through `loadHistoryPanel()` (`load-history-panel.ts`), which `app-prefetch.ts` also calls; give new lazy dialogs a loader there too. It is mounted only while its tab is open, so state that must outlive a tab change belongs outside it. Its words are in `editorMessages.versionHistory`.
-- Tests: the panel is `complementary` "Right panel" (region `right-panel`), its contents are the tabpanels "Issues" and "History", the toggle is "Toggle the right panel". New specs: `tests/e2e/right-panel-tabs.spec.ts`, `tests/server/version-right-panel.spec.ts`; a new item in the File menu needs a line in `shell-menu-bar.spec.ts`.
-- Sizes (gzip): first load 207,381 of 210,000; `core.wasm` 395,981 of 400,000 (no Rust change).
+- Done: parts 1 and 2. On the design preview File > Tag a version, the palette and the History tab open Tag a version; the tab lists the versions with a menu (Open preview, Restore, Delete version), and Restore and Delete version ask first. The preview starts with two versions, "Reviewed with the team" and "First draft" (without groups and notes), in memory (`preview-versions.svelte.ts`).
+- Left: parts 3 to 6.
+- For part 3: the real editor still renders `<HistoryPanel />` without props and shows only "No versions yet.". Give it `versions`, `isLoading`, `problem`, `canTag` and `onTag`, `onOpenPreview`, `onRestore`, `onDelete`; a button or menu item whose callback is missing is not shown, so leave out what does not work yet. Render `version-dialogs.svelte` beside the editor's other dialogs through `loadVersionDialogs()` once a dialog is first opened, as `preview-editor.svelte` does (`areVersionDialogsNeeded`, `openVersionDialog`): it takes `openDialog` (`VersionDialog` in `version-dialog.ts`), `onClose` and `onTag`, `onRestore`, `onDelete`, which return promises. A dialog is busy and cannot be closed until its promise settles, and it stays open until the editor sets `openDialog` to null, so a failure can keep it open. Register `file.tagVersion` in `editor-commands.ts` (its label is `editorMessages.versionHistory.tagVersion`); the menu bar already has its place. When the real sample can have versions, `expectHistoryShown` in `right-panel-tabs.spec.ts` still expects none there.
+- For part 5: Open preview on the design preview shows the "Not built yet" message; open `/d/online-shop/versions/<version id>` there (D6) and change the end of the VH-02.4 keys test in `version-history-preview.spec.ts`.
+- For part 6: the restore question gives `isCurrentTaggedFirst`; use `beforeRestoringName` for the name (D7). Neither the row's menu nor the question can be disabled for a version of a newer app yet (VH-04.4).
+- Tests: `version-history-preview.spec.ts`, a History test in `axe-every-screen.spec.ts`, and Vitest in `features/version-history/` and `design-preview/preview-versions.svelte.test.ts`.
+- Sizes (gzip): first load 204,339 of 210,000 (D8); total 513,367 of 580,000; `core.wasm` 395,981 of 400,000 (no Rust change). Never run `bun test ./scripts` while a build is being measured: its tests write the same `build` folder.
 - This worktree has its WebAssembly modules built (`apps/web/src/lib/core/wasm-modules/`, ignored by git); build them again only after a Rust change.
-- Decisions: D1 to D6.
-- Files: `apps/web/src/lib/features/shell/right-panel.svelte`, `apps/web/src/lib/features/version-history/`, `apps/web/src/lib/state/layout-state.svelte.ts` and the two specs above.
+- Decisions: D1 to D9.
+- Files: `apps/web/src/lib/features/version-history/`, `apps/web/src/lib/features/design-preview/preview-versions.svelte.ts`, `preview-editor.svelte`, `apps/web/src/lib/i18n/editor-messages.ts` and `apps/web/vite.config.ts`.
 - Open questions: none.

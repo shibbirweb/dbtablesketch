@@ -182,6 +182,61 @@ test.describe("axe on every screen", () => {
     });
   }
 
+  test("TH-04.4 the History tab and the version dialogs on the design preview", async ({
+    page,
+  }) => {
+    // Ten axe runs on a full editor take longer than the default 30 seconds.
+    test.setTimeout(120_000);
+    await openSample(page, "preview");
+    await openFileMenuItem(page, /^Version history/);
+    const row = page.getByRole("button", { name: /^First draft, tagged / });
+    const chooseRowItem = async (itemName: string) => {
+      await row.press("Shift+F10");
+      await page.getByRole("menuitem", { name: itemName }).click();
+    };
+    await expect(row).toBeVisible();
+    await inBothThemes(page, async () => {
+      await expectNoAxeViolations(page, "the History tab");
+      await checkDialog(
+        page,
+        "Tag a version",
+        async () => {
+          await openFileMenuItem(page, /^Tag a version/);
+          const dialog = page.getByRole("dialog", { name: "Tag a version" });
+          await dialog.getByLabel("Name").fill("a".repeat(101));
+          await dialog.getByLabel("Note").fill("n".repeat(2001));
+          await expect(dialog.getByRole("alert")).toHaveCount(2);
+        },
+        "the Tag a version dialog",
+      );
+      await checkDialog(
+        page,
+        "Restore First draft?",
+        () => chooseRowItem("Restore"),
+        "the Restore dialog",
+      );
+      await checkDialog(
+        page,
+        'Delete version "First draft"?',
+        () => chooseRowItem("Delete version"),
+        "the Delete version dialog",
+      );
+    });
+    // Without versions the tab shows its empty state.
+    for (const versionName of ["First draft", "Reviewed with the team"]) {
+      await page
+        .getByRole("button", { name: new RegExp(`^${versionName}, tagged `) })
+        .press("Shift+F10");
+      await page.getByRole("menuitem", { name: "Delete version" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Delete version" }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+    await expect(page.getByText("No versions yet.")).toBeVisible();
+    // A message that is fading is not checked.
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 15_000 });
+    await inBothThemes(page, () => expectNoAxeViolations(page, "the empty History tab"));
+  });
+
   // The preview links columns inline in the Tables list.
   test("TH-04.4 the Link column dialog", async ({ page }) => {
     await openSample(page, "real");

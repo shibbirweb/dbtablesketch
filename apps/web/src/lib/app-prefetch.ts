@@ -4,7 +4,10 @@ import { preloadCode } from "$app/navigation";
 
 import { keepWorkerScripts, prefetchCoreModule, prefetchImportModule } from "#lib/core";
 import { loadPreviewEditor } from "#lib/features/diagrams/sample-diagrams.ts";
-import { loadHistoryPanel } from "#lib/features/version-history/load-history-panel.ts";
+import {
+  loadHistoryPanel,
+  loadVersionDialogs,
+} from "#lib/features/version-history/load-history-panel.ts";
 
 export async function prefetchAppCode(): Promise<void> {
   await Promise.allSettled([
@@ -16,8 +19,9 @@ export async function prefetchAppCode(): Promise<void> {
     // `import.wasm`, unless the browser asks to save data (CR-04.5).
     prefetchImportModule(),
     loadPreviewEditor?.(),
-    // The right panel's History tab (NV-04).
+    // The right panel's History tab (NV-04) and its dialogs (VH-01, VH-02).
     loadHistoryPanel(),
+    loadVersionDialogs(),
   ]);
   // Marks the page once everything is loaded; the offline end-to-end tests wait for it.
   document.documentElement.dataset.appCodePrefetched = "true";

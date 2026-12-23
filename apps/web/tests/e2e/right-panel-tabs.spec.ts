@@ -22,9 +22,14 @@ async function chooseMenuItem(page: Page, menuName: string, itemName: string) {
   await page.getByRole("menuitem", { name: itemName }).click();
 }
 
-async function expectHistoryShown(page: Page) {
+/** The design preview starts with two versions of its own; the real sample has none. */
+async function expectHistoryShown(page: Page, side: Side) {
   await expect(historyTab(page)).toHaveAttribute("aria-selected", "true");
-  await expect(historyContent(page)).toContainText("No versions yet.");
+  if (side === "preview") {
+    await expect(historyContent(page).getByRole("list", { name: "Versions" })).toBeVisible();
+  } else {
+    await expect(historyContent(page)).toContainText("No versions yet.");
+  }
   await expect(issuesContent(page)).toHaveCount(0);
 }
 
@@ -58,14 +63,14 @@ for (const side of sides) {
       await openSample(page, side);
       await expectIssuesShown(page);
       await historyTab(page).click();
-      await expectHistoryShown(page);
+      await expectHistoryShown(page, side);
 
       await historyTab(page).press("ArrowLeft");
       await expect(issuesTab(page)).toBeFocused();
       await expectIssuesShown(page);
       await issuesTab(page).press("ArrowRight");
       await expect(historyTab(page)).toBeFocused();
-      await expectHistoryShown(page);
+      await expectHistoryShown(page, side);
     });
 
     test(`NV-04.1 the toggle and View > Toggle the right panel open it at the last tab used (${side})`, async ({
@@ -76,12 +81,12 @@ for (const side of sides) {
       await panelToggle(page).click();
       await expect(panel(page)).toHaveCount(0);
       await panelToggle(page).click();
-      await expectHistoryShown(page);
+      await expectHistoryShown(page, side);
 
       await panel(page).getByRole("button", { name: "Close the right panel" }).click();
       await expect(panel(page)).toHaveCount(0);
       await chooseMenuItem(page, "View", "Toggle the right panel");
-      await expectHistoryShown(page);
+      await expectHistoryShown(page, side);
     });
 
     test(`NV-04.1 the right panel's tab and closed state are remembered after a reload (${side})`, async ({
@@ -89,9 +94,9 @@ for (const side of sides) {
     }) => {
       await openSample(page, side);
       await historyTab(page).click();
-      await expectHistoryShown(page);
+      await expectHistoryShown(page, side);
       await reopen(page, side);
-      await expectHistoryShown(page);
+      await expectHistoryShown(page, side);
 
       await panelToggle(page).click();
       await expect(panel(page)).toHaveCount(0);
@@ -99,7 +104,7 @@ for (const side of sides) {
       await expect(panelToggle(page)).toHaveAttribute("aria-pressed", "false");
       await expect(panel(page)).toHaveCount(0);
       await panelToggle(page).click();
-      await expectHistoryShown(page);
+      await expectHistoryShown(page, side);
     });
 
     test(`NV-04.2 File > Version history and the command palette open the panel at History (${side})`, async ({
@@ -109,7 +114,7 @@ for (const side of sides) {
       await panelToggle(page).click();
       await expect(panel(page)).toHaveCount(0);
       await chooseMenuItem(page, "File", "Version history");
-      await expectHistoryShown(page);
+      await expectHistoryShown(page, side);
 
       await issuesTab(page).click();
       await expectIssuesShown(page);
@@ -119,7 +124,7 @@ for (const side of sides) {
       await expect(palette.getByRole("option").first()).toContainText("Version history");
       await page.keyboard.press("Enter");
       await expect(palette).toHaveCount(0);
-      await expectHistoryShown(page);
+      await expectHistoryShown(page, side);
     });
 
     test(`NV-04.2 the status bar's issue count and a table's warning badge open the panel at Issues (${side})`, async ({
@@ -127,7 +132,7 @@ for (const side of sides) {
     }) => {
       await openSample(page, side);
       await historyTab(page).click();
-      await expectHistoryShown(page);
+      await expectHistoryShown(page, side);
       await page
         .getByTestId("status-bar")
         .getByRole("button", { name: /^\d+ warnings?$/ })
@@ -170,7 +175,7 @@ for (const side of sides) {
           expect(await focusedRegion(page)).toBe(region);
         }
       }
-      await expectHistoryShown(page);
+      await expectHistoryShown(page, side);
     });
   });
 }
@@ -180,6 +185,6 @@ test("PG-10.2 the History tab opens with the network gone", async ({ page }) => 
   await openSample(page, "real");
   const failedRequestUrls = await goOfflineAfterPrefetch(page);
   await historyTab(page).click();
-  await expectHistoryShown(page);
+  await expectHistoryShown(page, "real");
   expect(failedRequestUrls).toEqual([]);
 });

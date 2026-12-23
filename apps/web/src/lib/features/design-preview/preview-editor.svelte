@@ -50,12 +50,17 @@
   import EditorTopBar from "#lib/features/shell/editor-top-bar.svelte";
   import LeftPanel from "#lib/features/shell/left-panel.svelte";
   import RightPanel from "#lib/features/shell/right-panel.svelte";
-  import { loadHistoryPanel } from "#lib/features/version-history/load-history-panel.ts";
+  import {
+    loadHistoryPanel,
+    loadVersionDialogs,
+  } from "#lib/features/version-history/load-history-panel.ts";
+  import type { VersionDialog } from "#lib/features/version-history/version-dialog.ts";
   import { focusCanvasRegionFromInside } from "#lib/features/shell/focus-outside-region.ts";
   import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { CoreSession } from "#lib/state/core-session.svelte.ts";
+  import type { VersionInput, VersionSummary } from "#lib/storage/version-storage.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
 
@@ -94,6 +99,7 @@
   import { providePreviewDiagram } from "./preview-diagram.svelte.ts";
   import { choosePreviewFolder } from "./preview-folder.ts";
   import { PreviewSaving } from "./preview-saving.svelte.ts";
+  import { PreviewVersions } from "./preview-versions.svelte.ts";
   import { dialectNames } from "./preview-dialects.ts";
   import { diagramIssues } from "./preview-issues.ts";
   import DialectSwitch from "./dialect-switch.svelte";
@@ -333,6 +339,36 @@
     );
   }
 
+  /** Version history (VH-01, VH-02, VH-04) on versions kept in memory. */
+  const versions = new PreviewVersions(diagram);
+  /** The dialogs are loaded when one is first opened, and then stay on the page. */
+  let areVersionDialogsNeeded = $state(false);
+
+  function openVersionDialog(dialog: VersionDialog) {
+    areVersionDialogsNeeded = true;
+    versions.openDialog = dialog;
+  }
+
+  async function tagVersion(input: VersionInput) {
+    versions.tag(input);
+    versions.openDialog = null;
+    toast(editorMessages.versionHistory.tagged(input.name));
+  }
+
+  async function restoreVersion(version: VersionSummary, isCurrentTaggedFirst: boolean) {
+    // The selected objects may not be in the version.
+    editor.select(null);
+    versions.restore(version, isCurrentTaggedFirst);
+    versions.openDialog = null;
+    toast(editorMessages.versionHistory.restored(version.name));
+  }
+
+  async function deleteVersion(version: VersionSummary) {
+    versions.remove(version);
+    versions.openDialog = null;
+    toast(editorMessages.versionHistory.deleted(version.name));
+  }
+
   // Undo feedback (feature 21): a toast says what undo or redo changed, with the opposite action.
   $effect(() => {
     const event = diagram.historyEvent;
@@ -411,6 +447,11 @@
       label: labels.makeCopy,
       isAvailable: () => true,
       run: () => void openMakeCopy(),
+    },
+    {
+      id: "file.tagVersion",
+      label: editorMessages.versionHistory.tagVersion,
+      run: () => openVersionDialog({ kind: "tag" }),
     },
     {
       // Opens the right panel at History (NV-04.2).
@@ -934,7 +975,14 @@
         {/snippet}
         {#snippet historyTab()}
           {#await loadHistoryPanel() then { default: HistoryPanel }}
-            <HistoryPanel />
+            <!-- A version's page is not built yet, so Open preview says so. -->
+            <HistoryPanel
+              versions={versions.versions}
+              onTag={() => openVersionDialog({ kind: "tag" })}
+              onOpenPreview={() => toast(messages.notBuiltYet)}
+              onRestore={(version) => openVersionDialog({ kind: "restore", version })}
+              onDelete={(version) => openVersionDialog({ kind: "delete", version })}
+            />
           {/await}
         {/snippet}
       </RightPanel>
@@ -1040,6 +1088,17 @@
     currentDiagramId={diagramId}
     onMakeCopy={makeCopyFromPreview}
   />
+  {#if areVersionDialogsNeeded}
+    {#await loadVersionDialogs() then { default: VersionDialogs }}
+      <VersionDialogs
+        openDialog={versions.openDialog}
+        onClose={() => (versions.openDialog = null)}
+        onTag={tagVersion}
+        onRestore={restoreVersion}
+        onDelete={deleteVersion}
+      />
+    {/await}
+  {/if}
   <ResetPositionsDialog />
   <DiagramSettingsDialog />
   <ShortcutsDialog />
