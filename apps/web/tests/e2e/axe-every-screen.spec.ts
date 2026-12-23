@@ -186,6 +186,8 @@ test.describe("axe on every screen", () => {
 
   for (const side of sides) {
     test(`TH-04.4 IM-14.1 the import dialog on each step (${side})`, async ({ page }) => {
+      // Ten scans of about three seconds each on CI.
+      test.setTimeout(120_000);
       await openSample(page, side);
       await inBothThemes(page, async () => {
         await page.keyboard.press("ControlOrMeta+i");
