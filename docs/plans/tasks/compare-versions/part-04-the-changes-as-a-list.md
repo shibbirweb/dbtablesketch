@@ -15,6 +15,9 @@ Compare mode shows the same changes as a list (VH-08.1, VH-08.3).
 - The list and the canvas read one `diff` answer, kept in `compare-state.svelte.ts`.
 - Long lists in the app draw only the rows near the view (`issues-window.ts`, `virtual-window.ts`); 2,000 tables are the app's size to hold.
 - A type is written by `column-type-text.ts`; enums, defaults and actions have their words in the Inspector.
+- There is no `compare-state.svelte.ts`: what is compared, its changes and the step are in `compare-mode.svelte`, from `compareSides` (`compare-marks.ts`). The list takes them as they are, so its numbers are the bar's (D8, D9).
+- A dialog or menu inside `[data-compare-mode]` does not stop Escape from leaving compare mode, except what `isMenuOrQuestionOpen` knows.
+- 2,000 tables: `diff` of two such documents is fast, but its answer can hold tens of thousands of entries. The rows are made once, and only those near the view are drawn.
 
 ## Code
 
