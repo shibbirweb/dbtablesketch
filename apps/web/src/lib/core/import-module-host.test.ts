@@ -7,14 +7,14 @@ import { describe, expect, test } from "vitest";
 
 import {
   importParseStepFrom,
-  importWorkerParserHost,
-  inWorkerImportParserHost,
+  importWorkerHost,
+  inWorkerImportModuleHost,
   isImportWorkerConnection,
   isImportWorkerReport,
   MAXIMUM_FAILED_STATEMENTS,
   messageChannelTurns,
   parseAfterWorkerStop,
-  serveImportParses,
+  serveImportModuleWork,
   timedOutFailureJson,
   type ImportParseRequest,
   type ImportParseStep,
@@ -22,7 +22,7 @@ import {
   type InWorkerParseStep,
   type StatementWatch,
   type WasmImportParserConstructor,
-} from "./import-parser-host";
+} from "./import-module-host";
 
 const parseRequest: ImportParseRequest = {
   job_id: "job-1",
@@ -125,7 +125,7 @@ describe("import parse steps", () => {
   });
 });
 
-describe("in-worker import parser host", () => {
+describe("in-worker import module host", () => {
   test("loads the module once, advances one slice per turn and ends with the finished step", async () => {
     const { Parser, made } = fakeParserModule([
       '{"working":{"done":1,"total":3}}',
@@ -134,7 +134,7 @@ describe("in-worker import parser host", () => {
     ]);
     let loads = 0;
     const turns = manualTurns();
-    const host = inWorkerImportParserHost(() => {
+    const host = inWorkerImportModuleHost(() => {
       loads += 1;
       return Promise.resolve(Parser);
     }, turns.scheduleTurn);
@@ -168,7 +168,7 @@ describe("in-worker import parser host", () => {
       '{"working":{"done":2,"total":3}}',
     ]);
     const turns = manualTurns();
-    const host = inWorkerImportParserHost(() => Promise.resolve(Parser), turns.scheduleTurn);
+    const host = inWorkerImportModuleHost(() => Promise.resolve(Parser), turns.scheduleTurn);
     const steps: InWorkerParseStep[] = [];
     const running = host.parse(parseRequest, new Uint8Array(), (step) => steps.push(step));
     await settle();
@@ -183,7 +183,7 @@ describe("in-worker import parser host", () => {
   test("a parse stopped before the module loads never starts", async () => {
     const { Parser, made } = fakeParserModule([]);
     const turns = manualTurns();
-    const host = inWorkerImportParserHost(() => Promise.resolve(Parser), turns.scheduleTurn);
+    const host = inWorkerImportModuleHost(() => Promise.resolve(Parser), turns.scheduleTurn);
     host.parse(parseRequest, new Uint8Array(), () => {}).stop();
     await settle();
     expect(made).toHaveLength(0);
@@ -193,7 +193,7 @@ describe("in-worker import parser host", () => {
     const { Parser } = fakeParserModule(['{"finished":{}}']);
     const turns = manualTurns();
     let loads = 0;
-    const host = inWorkerImportParserHost(() => {
+    const host = inWorkerImportModuleHost(() => {
       loads += 1;
       return loads === 1 ? Promise.reject(new Error("offline")) : Promise.resolve(Parser);
     }, turns.scheduleTurn);
@@ -217,7 +217,7 @@ describe("in-worker import parser host", () => {
   test("a parse that traps outside any statement ends with a crash and its parser is left alone", async () => {
     const { Parser, made } = fakeParserModule([new Error("unreachable executed")]);
     const turns = manualTurns();
-    const host = inWorkerImportParserHost(() => Promise.resolve(Parser), turns.scheduleTurn);
+    const host = inWorkerImportModuleHost(() => Promise.resolve(Parser), turns.scheduleTurn);
     const steps: InWorkerParseStep[] = [];
     host.parse(parseRequest, new Uint8Array(), (step) => steps.push(step));
     await settle();
@@ -235,7 +235,7 @@ describe("in-worker import parser host", () => {
       { statements: [3, 4], error: new RangeError("Maximum call stack size exceeded") },
     ]);
     const turns = manualTurns();
-    const host = inWorkerImportParserHost(() => Promise.resolve(Parser), turns.scheduleTurn);
+    const host = inWorkerImportModuleHost(() => Promise.resolve(Parser), turns.scheduleTurn);
     const steps: InWorkerParseStep[] = [];
     host.parse(parseRequest, new Uint8Array(), (step) => steps.push(step));
     await settle();
@@ -253,7 +253,7 @@ describe("in-worker import parser host", () => {
     ]);
     const turns = manualTurns();
     let loads = 0;
-    const host = inWorkerImportParserHost(() => {
+    const host = inWorkerImportModuleHost(() => {
       loads += 1;
       return Promise.resolve(crashing.Parser);
     }, turns.scheduleTurn);
@@ -285,7 +285,7 @@ describe("in-worker import parser host", () => {
     const turns = manualTurns();
     const announced: number[] = [];
     let advancesSeen = 0;
-    const host = inWorkerImportParserHost(
+    const host = inWorkerImportModuleHost(
       () => Promise.resolve(Parser),
       turns.scheduleTurn,
       () => announced.push(advancesSeen),
@@ -337,12 +337,12 @@ function heldModuleLoad<Module>(module: Module) {
 
 /** The core worker's host connected to an import worker's side over a real MessageChannel. */
 function connectedHosts(
-  importHost: ReturnType<typeof inWorkerImportParserHost>,
+  importHost: ReturnType<typeof inWorkerImportModuleHost>,
   reports: ImportWorkerReport[] = [],
 ) {
   const channel = new MessageChannel();
-  const coreWorkerHost = importWorkerParserHost();
-  serveImportParses(channel.port2, importHost, (report) => reports.push(report));
+  const coreWorkerHost = importWorkerHost();
+  serveImportModuleWork(channel.port2, importHost, (report) => reports.push(report));
   return { coreWorkerHost, connect: () => coreWorkerHost.connect(channel.port1), channel };
 }
 
@@ -354,14 +354,14 @@ async function until(condition: () => boolean) {
   expect(condition()).toBe(true);
 }
 
-describe("import worker parser host", () => {
+describe("import worker host", () => {
   test("CR-04.6 a parse sent before the module is ready waits for the one load, then succeeds", async () => {
     const { Parser, made } = fakeParserModule([
       '{"working":{"done":1,"total":2}}',
       '{"finished":{"format":"sql"}}',
     ]);
     const moduleLoad = heldModuleLoad(Parser);
-    const hosts = connectedHosts(inWorkerImportParserHost(moduleLoad.load, messageChannelTurns()));
+    const hosts = connectedHosts(inWorkerImportModuleHost(moduleLoad.load, messageChannelTurns()));
     hosts.connect();
     const steps: ImportParseStep[] = [];
     const secondSteps: ImportParseStep[] = [];
@@ -393,7 +393,7 @@ describe("import worker parser host", () => {
   test("CR-04.6 a parse stopped while it waits for the module never starts and reports nothing", async () => {
     const { Parser, made } = fakeParserModule(['{"finished":{}}']);
     const moduleLoad = heldModuleLoad(Parser);
-    const hosts = connectedHosts(inWorkerImportParserHost(moduleLoad.load, messageChannelTurns()));
+    const hosts = connectedHosts(inWorkerImportModuleHost(moduleLoad.load, messageChannelTurns()));
     hosts.connect();
     const steps: ImportParseStep[] = [];
 
@@ -416,7 +416,7 @@ describe("import worker parser host", () => {
   test("a parse started before the import worker is connected is sent once it is", async () => {
     const { Parser } = fakeParserModule(['{"finished":{"format":"sql"}}']);
     const hosts = connectedHosts(
-      inWorkerImportParserHost(() => Promise.resolve(Parser), messageChannelTurns()),
+      inWorkerImportModuleHost(() => Promise.resolve(Parser), messageChannelTurns()),
     );
     const steps: ImportParseStep[] = [];
     hosts.coreWorkerHost.parse(parseRequest, new Uint8Array(), (step) => steps.push(step));
@@ -436,7 +436,7 @@ describe("import worker parser host", () => {
     ]);
     const turns = manualTurns();
     const hosts = connectedHosts(
-      inWorkerImportParserHost(() => Promise.resolve(Parser), turns.scheduleTurn),
+      inWorkerImportModuleHost(() => Promise.resolve(Parser), turns.scheduleTurn),
     );
     hosts.connect();
     const steps: ImportParseStep[] = [];
@@ -468,7 +468,7 @@ describe("import worker parser host", () => {
 describe("parses after the import worker stopped", () => {
   const crash = (statementIndex: number | null) => ({
     kind: "crashed" as const,
-    parseId: 3,
+    workId: 3,
     statementIndex,
     reason: "it is nested too deeply to read here",
   });
@@ -543,7 +543,7 @@ describe("import worker reports", () => {
     const { Parser } = fakeParserModule(['{"finished":{}}', '{"finished":{}}']);
     const reports: ImportWorkerReport[] = [];
     const hosts = connectedHosts(
-      inWorkerImportParserHost(() => Promise.resolve(Parser), messageChannelTurns()),
+      inWorkerImportModuleHost(() => Promise.resolve(Parser), messageChannelTurns()),
       reports,
     );
     hosts.connect();
@@ -561,7 +561,7 @@ describe("import worker reports", () => {
     ]);
     const reports: ImportWorkerReport[] = [];
     const hosts = connectedHosts(
-      inWorkerImportParserHost(() => Promise.resolve(Parser), messageChannelTurns()),
+      inWorkerImportModuleHost(() => Promise.resolve(Parser), messageChannelTurns()),
       reports,
     );
     hosts.connect();
@@ -572,7 +572,7 @@ describe("import worker reports", () => {
     expect(reports).toEqual([
       {
         kind: "crashed",
-        parseId: 1,
+        workId: 1,
         statementIndex: 2,
         reason: "it is nested too deeply to read here",
       },
@@ -582,7 +582,7 @@ describe("import worker reports", () => {
   });
 
   test("reports are told apart from the module request", () => {
-    expect(isImportWorkerReport({ kind: "parsing" })).toBe(true);
+    expect(isImportWorkerReport({ kind: "slice-starts" })).toBe(true);
     expect(isImportWorkerReport({ kind: "idle" })).toBe(true);
     expect(isImportWorkerReport({ kind: "module-wanted" })).toBe(false);
     expect(isImportWorkerReport(null)).toBe(false);
@@ -596,7 +596,7 @@ describe("the core worker's host after a restart", () => {
     ]);
     const reports: ImportWorkerReport[] = [];
     const firstWorker = connectedHosts(
-      inWorkerImportParserHost(() => Promise.resolve(crashing.Parser), messageChannelTurns()),
+      inWorkerImportModuleHost(() => Promise.resolve(crashing.Parser), messageChannelTurns()),
       reports,
     );
     const coreWorkerHost = firstWorker.coreWorkerHost;
@@ -608,9 +608,9 @@ describe("the core worker's host after a restart", () => {
 
     const fresh = fakeParserModule(['{"finished":{"format":"sql"}}']);
     const secondChannel = new MessageChannel();
-    serveImportParses(
+    serveImportModuleWork(
       secondChannel.port2,
-      inWorkerImportParserHost(() => Promise.resolve(fresh.Parser), messageChannelTurns()),
+      inWorkerImportModuleHost(() => Promise.resolve(fresh.Parser), messageChannelTurns()),
     );
     const crashReport = reports[0] as Extract<ImportWorkerReport, { kind: "crashed" }>;
     coreWorkerHost.connect(secondChannel.port1, crashReport);
@@ -629,7 +629,7 @@ describe("the core worker's host after a restart", () => {
     const stuck = fakeParserModule(['{"working":{"done":1,"total":9}}']);
     const turns = manualTurns();
     const firstWorker = connectedHosts(
-      inWorkerImportParserHost(() => Promise.resolve(stuck.Parser), turns.scheduleTurn),
+      inWorkerImportModuleHost(() => Promise.resolve(stuck.Parser), turns.scheduleTurn),
     );
     const coreWorkerHost = firstWorker.coreWorkerHost;
     firstWorker.connect();
@@ -639,9 +639,9 @@ describe("the core worker's host after a restart", () => {
 
     const fresh = fakeParserModule(['{"finished":{"format":"sql"}}']);
     const secondChannel = new MessageChannel();
-    serveImportParses(
+    serveImportModuleWork(
       secondChannel.port2,
-      inWorkerImportParserHost(() => Promise.resolve(fresh.Parser), messageChannelTurns()),
+      inWorkerImportModuleHost(() => Promise.resolve(fresh.Parser), messageChannelTurns()),
     );
     coreWorkerHost.connect(secondChannel.port1, { kind: "timed-out" });
     expect(steps).toEqual([{ kind: "failed", failureJson: timedOutFailureJson }]);

@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 
 import type { CoreMessage, RequestMessage } from "@dbtablesketch/core-protocol";
 
-import type { ImportParseRequest, ImportParseStep, ImportParserHost } from "./import-parser-host";
+import type { ImportParseRequest, ImportParseStep, ImportModuleHost } from "./import-module-host";
 import {
   createWasmCore,
   restoreOutgoingMessages,
@@ -171,7 +171,7 @@ function fakeHost() {
     sendStep: (step: ImportParseStep) => void;
     isStopped: boolean;
   }[] = [];
-  const host: ImportParserHost = {
+  const host: ImportModuleHost = {
     parse(parseRequest, bytes, onStep) {
       const parse = { parseRequest, bytes, sendStep: onStep, isStopped: false };
       parses.push(parse);
@@ -210,7 +210,7 @@ function startAdapter(memoryBytes?: () => number) {
   const posted: CoreMessage[] = [];
   const handler = createWasmCore({
     core,
-    importParserHost: host,
+    importModuleHost: host,
     scheduleTurn: turns.scheduleTurn,
     memoryBytes,
   });

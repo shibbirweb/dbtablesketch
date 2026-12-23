@@ -4,7 +4,7 @@
 // beside it (crates/dbtablesketch-wasm/README.md): every buffer becomes `{ "$bytes": <index> }`,
 // the buffers go one after another in one byte array, and their lengths in another. A running
 // job (an import) advances one slice per event loop turn, so a `cancel` sent meanwhile reaches
-// the core between slices. Parses run in `import.wasm` through an ImportParserHost.
+// the core between slices. Parses run in `import.wasm` through an ImportModuleHost.
 import {
   PROTOCOL_VERSION,
   type CoreMessage,
@@ -16,10 +16,10 @@ import {
   failureJson,
   type ImportParseRequest,
   type ImportParseStep,
-  type ImportParserHost,
-  type RunningImportParse,
+  type ImportModuleHost,
+  type RunningModuleWork,
   type ScheduleTurn,
-} from "./import-parser-host";
+} from "./import-module-host";
 
 /** The messages one call caused, as `core.wasm` returns them (`OutgoingMessages`). */
 export type WasmOutgoingMessages = {
@@ -114,7 +114,7 @@ function readOutgoing(outgoing: WasmOutgoingMessages): CoreMessage[] {
 
 export type WasmCoreOptions = {
   core: WasmCoreInstance;
-  importParserHost: ImportParserHost;
+  importModuleHost: ImportModuleHost;
   scheduleTurn: ScheduleTurn;
   /**
    * The WebAssembly memory the core uses now, in bytes: `core.wasm`'s linear memory and the
@@ -145,21 +145,21 @@ export function withWasmMemory(
 /** The Rust core from `core.wasm` as a CoreHandler. */
 export function createWasmCore({
   core,
-  importParserHost,
+  importModuleHost,
   scheduleTurn,
   memoryBytes,
 }: WasmCoreOptions): CoreHandler {
   let post: (message: CoreMessage) => void = () => {};
   let isTurnScheduled = false;
   /** The parses running in `import.wasm`, by the request id they answer. */
-  const runningParses = new Map<number, RunningImportParse>();
+  const runningWork = new Map<number, RunningModuleWork>();
 
   const postAll = (messages: CoreMessage[]) => {
     for (const message of messages) {
       // A request that has answered (finished, failed or cancelled) needs its parse no more.
       if (!("event" in message)) {
-        runningParses.get(message.id)?.stop();
-        runningParses.delete(message.id);
+        runningWork.get(message.id)?.stop();
+        runningWork.delete(message.id);
       }
       post(message);
     }
@@ -186,7 +186,7 @@ export function createWasmCore({
     if (step.kind === "working") {
       core.deliverImportProgress(jobId, step.done, step.total);
     } else {
-      runningParses.delete(parseRequest.request_id);
+      runningWork.delete(parseRequest.request_id);
       if (step.kind === "finished") {
         core.deliverImportResult(jobId, step.parsedJson);
       } else {
@@ -208,9 +208,9 @@ export function createWasmCore({
         );
         continue;
       }
-      runningParses.set(
+      runningWork.set(
         requestId,
-        importParserHost.parse(parseRequest, bytes, (step) => deliver(parseRequest, step)),
+        importModuleHost.parse(parseRequest, bytes, (step) => deliver(parseRequest, step)),
       );
     }
   };

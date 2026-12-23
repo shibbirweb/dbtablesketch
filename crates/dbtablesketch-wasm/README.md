@@ -129,10 +129,10 @@ emits no second copy next to the workers.
 
 `wasm-core.ts` adapts `WasmCore` to the worker's messages (the bytes beside
 the JSON, one job slice per event loop turn) and runs each parse through an
-`ImportParserHost` (`import-parser-host.ts`): in the core worker
-`importWorkerParserHost` sends the parse and its bytes (copied: it keeps
+`ImportModuleHost` (`import-module-host.ts`): in the core worker
+`importWorkerHost` sends the parse and its bytes (copied: it keeps
 them to send the parse again) to the import worker, where
-`serveImportParses` runs it one slice per turn and sends back each step.
+`serveImportModuleWork` runs it one slice per turn and sends back each step.
 
 The page replaces the import worker (`import-worker-restarts.ts`) when
 `import.wasm` crashes (a stack overflow or a trap) and when a running parse

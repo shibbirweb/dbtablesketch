@@ -102,6 +102,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 ## Handoff
 
+- Part 4 in progress: the import worker's host is renamed to `ImportModuleHost` (`import-module-host.ts`), since it will run parses and exports; the exports themselves follow.
 - Done: part 3. The exporter `laravel` is registered in both cores and gives the same files byte
   for byte: the online shop and the hard cases in four dialects, and two tables of the MySQL shop
   (EX-03.6). `php -l` reads every golden file. The hard cases of SQLite ran in Laravel 13.49.0

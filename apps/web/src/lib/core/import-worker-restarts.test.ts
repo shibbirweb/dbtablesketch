@@ -3,7 +3,7 @@
 // with no new load, and the core worker gets the new port with the reason.
 import { describe, expect, test } from "vitest";
 
-import type { ImportWorkerConnection, ImportWorkerReport } from "./import-parser-host";
+import type { ImportWorkerConnection, ImportWorkerReport } from "./import-module-host";
 import { compiledModuleLoader, type ImportModuleMessage } from "./import-module-loading";
 import {
   IMPORT_TIME_LIMIT_MILLISECONDS,
@@ -134,7 +134,7 @@ describe("keeping the import worker", () => {
     kept.start(loader);
     kept.workers[0]?.report({
       kind: "crashed",
-      parseId: 2,
+      workId: 2,
       statementIndex: 1,
       reason: "it is nested too deeply to read here",
     });
@@ -145,12 +145,12 @@ describe("keeping the import worker", () => {
     expect(compiles()).toBe(1);
     expect(kept.connections[1]?.previousWorkerStop).toEqual({
       kind: "crashed",
-      parseId: 2,
+      workId: 2,
       statementIndex: 1,
       reason: "it is nested too deeply to read here",
     });
     // The old worker is no longer heard.
-    kept.workers[0]?.report({ kind: "crashed", parseId: 3, statementIndex: null, reason: "late" });
+    kept.workers[0]?.report({ kind: "crashed", workId: 3, statementIndex: null, reason: "late" });
     expect(kept.workers).toHaveLength(2);
     closePorts(kept.connections);
   });
@@ -160,8 +160,8 @@ describe("keeping the import worker", () => {
     const kept = keptWorkers({ timeLimit: 250 });
     kept.start(loader);
     expect(kept.clock.waitingLimits()).toEqual([]);
-    kept.workers[0]?.report({ kind: "parsing" });
-    kept.workers[0]?.report({ kind: "parsing" });
+    kept.workers[0]?.report({ kind: "slice-starts" });
+    kept.workers[0]?.report({ kind: "slice-starts" });
     // Each slice starts the limit again: one timer waits.
     expect(kept.clock.waitingLimits()).toEqual([250]);
     kept.clock.fireAll();
@@ -176,7 +176,7 @@ describe("keeping the import worker", () => {
     const { loader } = await loadedModule();
     const kept = keptWorkers();
     kept.start(loader);
-    kept.workers[0]?.report({ kind: "parsing" });
+    kept.workers[0]?.report({ kind: "slice-starts" });
     kept.workers[0]?.report({ kind: "idle" });
     expect(kept.clock.waitingLimits()).toEqual([]);
     expect(kept.workers).toHaveLength(1);
@@ -187,11 +187,11 @@ describe("keeping the import worker", () => {
     const { loader } = await loadedModule();
     const kept = keptWorkers();
     const keeper = kept.start(loader);
-    kept.workers[0]?.report({ kind: "parsing" });
+    kept.workers[0]?.report({ kind: "slice-starts" });
     keeper.stop();
     expect(kept.workers[0]?.isTerminated).toBe(true);
     expect(kept.clock.waitingLimits()).toEqual([]);
-    kept.workers[0]?.report({ kind: "crashed", parseId: 1, statementIndex: 0, reason: "late" });
+    kept.workers[0]?.report({ kind: "crashed", workId: 1, statementIndex: 0, reason: "late" });
     expect(kept.workers).toHaveLength(1);
     closePorts(kept.connections);
   });

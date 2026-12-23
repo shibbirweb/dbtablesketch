@@ -11,10 +11,10 @@
 import type { RequestMessage } from "@dbtablesketch/core-protocol";
 
 import {
-  importWorkerParserHost,
+  importWorkerHost,
   isImportWorkerConnection,
   messageChannelTurns,
-} from "./import-parser-host";
+} from "./import-module-host";
 import { coreModuleReceiver, isCoreModuleMessage } from "./core-module-loading";
 import { transferablesOf } from "./transferables";
 import { createWasmCore, whenCoreLoaded } from "./wasm-core";
@@ -23,7 +23,7 @@ import initCoreModule, { WasmCore } from "./wasm-modules/core/core.js";
 // The build fills in the app version (vite.config.ts); tests run this file without a build.
 const appVersion = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.0.0";
 const scheduleTurn = messageChannelTurns();
-const importParserHost = importWorkerParserHost();
+const importModuleHost = importWorkerHost();
 
 const coreModule = coreModuleReceiver();
 
@@ -31,9 +31,9 @@ async function loadCore() {
   await initCoreModule({ module_or_path: await coreModule.module });
   return createWasmCore({
     core: new WasmCore(appVersion),
-    importParserHost,
+    importModuleHost,
     scheduleTurn,
-    memoryBytes: () => WasmCore.memoryBytes() + importParserHost.importMemoryBytes(),
+    memoryBytes: () => WasmCore.memoryBytes() + importModuleHost.importMemoryBytes(),
   });
 }
 
@@ -45,7 +45,7 @@ self.addEventListener("message", (event: MessageEvent<unknown>) => {
     return;
   }
   if (isImportWorkerConnection(event.data)) {
-    importParserHost.connect(event.data.importWorkerPort, event.data.previousWorkerStop);
+    importModuleHost.connect(event.data.importWorkerPort, event.data.previousWorkerStop);
     return;
   }
   core(event.data as RequestMessage, (message) => {

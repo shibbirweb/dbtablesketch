@@ -8,11 +8,11 @@
 // a crash of `import.wasm` (CR-04.7, CR-04.8); the page then replaces it. Each step it sends the
 // core worker carries the instance's memory, for the memory panel (CR-04.11).
 import {
-  inWorkerImportParserHost,
+  inWorkerImportModuleHost,
   messageChannelTurns,
-  serveImportParses,
+  serveImportModuleWork,
   type ImportWorkerReport,
-} from "./import-parser-host";
+} from "./import-module-host";
 import {
   importModuleReceiver,
   type ImportModuleMessage,
@@ -42,16 +42,16 @@ function reportToPage(report: ImportWorkerReport) {
   self.postMessage(report);
 }
 
-const importParserHost = inWorkerImportParserHost(loadImportParser, messageChannelTurns(), () =>
-  reportToPage({ kind: "parsing" }),
+const importModuleHost = inWorkerImportModuleHost(loadImportParser, messageChannelTurns(), () =>
+  reportToPage({ kind: "slice-starts" }),
 );
 
 self.addEventListener("message", (event: MessageEvent<ImportModuleMessage>) => {
   const message = event.data;
   if (message.kind === "connect") {
-    serveImportParses(
+    serveImportModuleWork(
       message.port,
-      importParserHost,
+      importModuleHost,
       reportToPage,
       () => importMemory?.buffer.byteLength ?? 0,
     );

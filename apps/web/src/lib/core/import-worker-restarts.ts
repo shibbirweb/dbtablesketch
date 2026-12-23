@@ -16,7 +16,7 @@ import {
   type ImportWorkerConnection,
   type ImportWorkerReport,
   type ImportWorkerStop,
-} from "./import-parser-host";
+} from "./import-module-host";
 import {
   serveImportModule,
   type CompiledModuleLoader,
@@ -95,7 +95,7 @@ export function keepImportWorker({
   };
 
   const hearReport = (report: ImportWorkerReport) => {
-    if (report.kind === "parsing") {
+    if (report.kind === "slice-starts") {
       stopWatchdog();
       watchdogTimer = timers.setTimeout(() => {
         watchdogTimer = null;
@@ -106,7 +106,7 @@ export function keepImportWorker({
     } else {
       restart({
         kind: "crashed",
-        parseId: report.parseId,
+        workId: report.workId,
         statementIndex: report.statementIndex,
         reason: report.reason,
       });
