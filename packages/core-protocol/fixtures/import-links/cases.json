@@ -184,6 +184,29 @@
       ],
       "parsed_relationships": 1,
       "relationships": ["orders(user_id) > users(id) many_to_one optional"]
+    },
+    {
+      "title": "a Rails add_foreign_key",
+      "format": "rails",
+      "dialect": "postgresql",
+      "canvas": ["CREATE TABLE users (id bigint PRIMARY KEY);"],
+      "import": [
+        "ActiveRecord::Schema[8.1].define(version: 2026_12_23_000000) do",
+        "  create_table \"orders\" do |t|",
+        "    t.bigint \"user_id\", null: false",
+        "  end",
+        "  add_foreign_key \"orders\", \"users\", on_delete: :cascade",
+        "end"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 5,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": ["orders(user_id) > users(id) many_to_one required cascade"]
     }
   ],
   "IM-13.2": [

@@ -86,7 +86,7 @@ async function importOrdersSql(page: Page): Promise<void> {
   await page.getByRole("menuitem", { name: /^Import/ }).click();
   const dialog = page.getByRole("dialog", { name: "Import" });
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel("SQL or diagram file").fill(ordersSql);
+  await dialog.getByLabel("SQL, schema.rb or diagram file").fill(ordersSql);
   await dialog.getByRole("button", { name: "Read" }).click();
   await expect(dialog.locator("[data-import-counts]")).toBeVisible();
   await dialog.getByRole("button", { name: "Import", exact: true }).click();

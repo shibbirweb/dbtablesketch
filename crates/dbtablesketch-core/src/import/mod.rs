@@ -30,6 +30,7 @@ mod outside_parse;
 #[cfg(all(test, not(feature = "import")))]
 mod outside_parse_tests;
 mod parse_import;
+pub mod rails;
 pub mod sql;
 #[cfg(all(test, feature = "import"))]
 mod tests;
@@ -53,10 +54,12 @@ pub use parse_import::{
     FIRST_IMPORT_POSITION, ImportCompletion, check_import_request, check_import_size,
     start_import_parse, text_of,
 };
+pub use rails::RailsImporter;
 pub use sql::SqlImporter;
 
-/// The importers, in the order detection asks them: our JSON first, then SQL.
-pub static IMPORTERS: &[&dyn Importer] = &[&JsonImporter, &SqlImporter];
+/// The importers, in the order detection asks them: our JSON first, then Rails, whose views hold
+/// SQL, then SQL.
+pub static IMPORTERS: &[&dyn Importer] = &[&JsonImporter, &RailsImporter, &SqlImporter];
 
 /// The largest input `import.parse` reads in Phase 1 (IM-06.2), checked before parsing.
 pub const LARGEST_IMPORT_BYTES: usize = 10 * 1024 * 1024;

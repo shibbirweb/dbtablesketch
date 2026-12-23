@@ -68,6 +68,11 @@ export const importFormats: readonly ProductFormat[] = [
     detail: `Paste or drop a dump from ${namesInSentence(sqlImportDatabases)}.`,
   },
   {
+    id: "rails",
+    name: "Rails schema.rb",
+    detail: "The db/schema.rb of a Rails app, with its keys, indexes and enums.",
+  },
+  {
     id: "dbtablesketch",
     name: "JSON",
     detail: "A diagram file saved by DBTableSketch.",

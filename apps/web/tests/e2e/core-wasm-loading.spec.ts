@@ -41,7 +41,7 @@ test.describe("core on WebAssembly", () => {
     await page.keyboard.press("ControlOrMeta+i");
     const dialog = page.getByRole("dialog", { name: "Import" });
     await expect(dialog).toBeVisible();
-    await dialog.getByLabel("SQL or diagram file").fill(newTablesSql);
+    await dialog.getByLabel("SQL, schema.rb or diagram file").fill(newTablesSql);
     await dialog.getByRole("button", { name: "Read" }).click();
     await expect(dialog.locator("[data-import-counts]")).toHaveText(
       "2 tables, 4 columns, 1 relationship, 0 indexes",

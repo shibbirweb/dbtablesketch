@@ -387,6 +387,27 @@ impl SqlSchemaBuilder {
 
     /// Adds an index, or a key flag on the column for a one-column primary key or unique key.
     pub fn add_index(&mut self, table_position: usize, written: WrittenIndex, line: u64) {
+        self.place_index(table_position, written, line, true);
+    }
+
+    /// Adds an index that keeps its name: a unique one on a single column stays an index, and
+    /// only one with the same name is the same. Rails' indexes are read so.
+    pub fn add_index_as_written(
+        &mut self,
+        table_position: usize,
+        written: WrittenIndex,
+        line: u64,
+    ) {
+        self.place_index(table_position, written, line, false);
+    }
+
+    fn place_index(
+        &mut self,
+        table_position: usize,
+        written: WrittenIndex,
+        line: u64,
+        takes_flags: bool,
+    ) {
         let mut parts = Vec::new();
         let mut missing_columns = Vec::new();
         {
@@ -433,7 +454,8 @@ impl SqlSchemaBuilder {
             ] => Some((column_id.clone(), length.is_some())),
             _ => None,
         };
-        if written.kind != IndexKind::Index
+        if takes_flags
+            && written.kind != IndexKind::Index
             && let Some((column_id, has_prefix_length)) = &only_column
         {
             let table = &mut self.table_mut(table_position).table;
@@ -467,10 +489,11 @@ impl SqlSchemaBuilder {
             comment: written.comment,
         };
         let table = &mut self.table_mut(table_position).table;
-        let is_same_index = table
-            .indexes
-            .iter()
-            .any(|existing| existing.kind == index.kind && existing.parts == index.parts);
+        let is_same_index = table.indexes.iter().any(|existing| {
+            existing.kind == index.kind
+                && (takes_flags || existing.name == index.name)
+                && existing.parts == index.parts
+        });
         let is_primary = index.kind == IndexKind::Primary;
         let column_ids: Vec<Id> = index
             .parts
@@ -541,7 +564,8 @@ impl SqlSchemaBuilder {
         }
     }
 
-    fn find_enum(&mut self, name: &QualifiedName) -> Option<Id> {
+    /// The enum with this name; an unqualified name finds the first one in any schema.
+    pub fn find_enum(&mut self, name: &QualifiedName) -> Option<Id> {
         let key = self.key(name);
         let exact = self
             .enum_positions

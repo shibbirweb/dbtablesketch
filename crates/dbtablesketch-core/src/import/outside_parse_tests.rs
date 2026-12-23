@@ -374,7 +374,9 @@ fn hello_lists_the_import_requests_and_formats() {
         "import.discard",
         "import:dbtablesketch",
         "import:sql",
+        "import:rails",
         "open:sql",
+        "open:rails",
     ] {
         assert!(
             capabilities

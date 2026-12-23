@@ -1,6 +1,6 @@
 <script lang="ts">
   // The import dialog (IM-01 to IM-04, 11-ui-architecture.md, Dialogs and flows), in the export
-  // dialog's style: the source (paste or upload), the format and SQL dialect the core read it as,
+  // dialog's style: the source (paste or upload), the format and dialect the core read it as,
   // with an override, what will be imported (counts, warnings and skipped statements with their
   // lines), then the name clash choice. Nothing changes until Import. It renders an `ImportFlow`,
   // so the design preview and the real editor show the same dialog.
@@ -12,11 +12,11 @@
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
   import type { ImportFlow, ImportSourceKind } from "./import-flow.svelte.ts";
-  import type { ImportConflictChoice } from "./import-source.ts";
+  import { formatsWithDialect, type ImportConflictChoice } from "./import-source.ts";
 
   type Props = {
     flow: ImportFlow;
-    /** The SQL dialects the input can be read as; the one it was read as is always listed. */
+    /** The dialects the input can be read as; the one it was read as is always listed. */
     dialects?: readonly Dialect[];
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
@@ -25,12 +25,16 @@
   let { flow, dialects = ["mysql", "postgresql"], isOpen, onOpenChange }: Props = $props();
   const labels = editorMessages.importDialog;
 
-  const formats: InputFormat[] = ["dbtablesketch", "sql"];
+  const formats: InputFormat[] = ["dbtablesketch", "sql", "rails"];
+  /** A Rails file is never read as SQL Server's (IM-10). */
+  const formatDialects = $derived(
+    flow.format === "rails" ? dialects.filter((dialect) => dialect !== "sqlserver") : dialects,
+  );
   /** The dialects offered, with the one the input was read as when the caller leaves it out. */
   const listedDialects = $derived(
-    flow.dialect === null || dialects.includes(flow.dialect)
-      ? dialects
-      : [...dialects, flow.dialect],
+    flow.dialect === null || formatDialects.includes(flow.dialect)
+      ? formatDialects
+      : [...formatDialects, flow.dialect],
   );
 
   const sourceChoices: { value: ImportSourceKind; label: string; detail: string }[] = [
@@ -85,8 +89,9 @@
   }
 
   function chooseFormat(value: string) {
-    if (value === "dbtablesketch" || value === "sql") {
-      void flow.chooseFormat(value);
+    const chosenFormat = formats.find((format) => format === value);
+    if (chosenFormat !== undefined) {
+      void flow.chooseFormat(chosenFormat);
     }
   }
 
@@ -200,7 +205,7 @@
               bind:this={fileInput}
               type="file"
               class="hidden"
-              accept=".sql,.json"
+              accept=".sql,.rb,.json"
               tabindex="-1"
               aria-hidden="true"
               data-import-file-input
@@ -232,9 +237,9 @@
                 {/each}
               </select>
             </label>
-            {#if flow.format === "sql"}
+            {#if flow.format !== null && formatsWithDialect.includes(flow.format)}
               <label class="flex flex-wrap items-center gap-2 text-sm">
-                <span>{labels.dialect}</span>
+                <span>{flow.format === "sql" ? labels.dialect : labels.database}</span>
                 <select
                   class="h-8 rounded-md border bg-background px-2 text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                   value={flow.dialect ?? ""}

@@ -220,6 +220,23 @@ export class SqlSchemaBuilder {
 
   /** Adds an index, or a key flag on the column for a one-column primary key or unique key. */
   addIndex(imported: ImportedTable, written: WrittenIndex, line: number): void {
+    this.placeIndex(imported, written, line, true);
+  }
+
+  /**
+   * Adds an index that keeps its name: a unique one on a single column stays an index, and only one
+   * with the same name is the same. Rails' indexes are read so.
+   */
+  addIndexAsWritten(imported: ImportedTable, written: WrittenIndex, line: number): void {
+    this.placeIndex(imported, written, line, false);
+  }
+
+  private placeIndex(
+    imported: ImportedTable,
+    written: WrittenIndex,
+    line: number,
+    takesFlags: boolean,
+  ): void {
     const parts: IndexPart[] = [];
     for (const part of written.parts) {
       if ("expression" in part) {
@@ -245,7 +262,7 @@ export class SqlSchemaBuilder {
     }
     const onlyPart = parts.length === 1 ? parts[0]! : null;
     const flagColumn =
-      onlyPart && "column_id" in onlyPart && written.kind !== "index"
+      takesFlags && onlyPart && "column_id" in onlyPart && written.kind !== "index"
         ? imported.table.columns.find((column) => column.id === onlyPart.column_id)
         : undefined;
     const hasPrefixLength =
@@ -276,7 +293,9 @@ export class SqlSchemaBuilder {
     };
     const sameIndex = imported.table.indexes.some(
       (existing) =>
-        existing.kind === index.kind && JSON.stringify(existing.parts) === JSON.stringify(parts),
+        existing.kind === index.kind &&
+        (takesFlags || existing.name === index.name) &&
+        JSON.stringify(existing.parts) === JSON.stringify(parts),
     );
     if (!sameIndex) {
       imported.table.indexes.push(index);
@@ -328,7 +347,7 @@ export class SqlSchemaBuilder {
     }
   }
 
-  private findEnum(name: QualifiedName): Enum | undefined {
+  findEnum(name: QualifiedName): Enum | undefined {
     const exact = this.enums.get(this.key(name));
     if (exact || name.schema !== null) {
       return exact;

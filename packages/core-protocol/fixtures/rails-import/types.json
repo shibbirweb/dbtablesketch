@@ -1,0 +1,4823 @@
+[
+  {
+    "call": "t.primary_key \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": false,
+        "unsigned": false,
+        "auto_increment": true,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": false,
+        "unsigned": false,
+        "auto_increment": true,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": false,
+        "unsigned": false,
+        "auto_increment": true,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": false,
+        "unsigned": false,
+        "auto_increment": true,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.string \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "varchar",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "varchar",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.text \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.integer \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.bigint \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.float \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "double precision",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "float",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "float",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "float",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.decimal \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.numeric \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.boolean \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "boolean",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "boolean",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "boolean",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "boolean",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.date \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "date",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "date",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "date",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "date",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.datetime \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "timestamp",
+          "params": [6],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "datetime",
+          "params": [6],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "datetime",
+          "params": [6],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "datetime",
+          "params": [6],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.timestamp \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "timestamp",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "timestamp",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "timestamp",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "datetime",
+          "params": [6],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.timestamptz \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "timestamptz",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "datetime",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: timestamptz is not a type of MySQL; it was imported as datetime"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "datetime",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: timestamptz is not a type of MariaDB; it was imported as datetime"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "datetime",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: timestamptz is not a type of SQLite; it was imported as datetime"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.time \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "time",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "time",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "time",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "time",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.binary \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bytea",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "blob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "blob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "blob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.json \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "json",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "json",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "json",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "json",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.jsonb \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "jsonb",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "json",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: jsonb is not a type of MySQL; it was imported as json"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "json",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: jsonb is not a type of MariaDB; it was imported as json"]
+      },
+      "sqlite": {
+        "type": {
+          "name": "json",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: jsonb is not a type of SQLite; it was imported as json"]
+      }
+    }
+  },
+  {
+    "call": "t.uuid \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "uuid",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "char",
+          "params": [36],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: uuid is not a type of MySQL; it was imported as char(36)"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "uuid",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: uuid is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.serial \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": false,
+        "unsigned": false,
+        "auto_increment": true,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": false,
+        "unsigned": false,
+        "auto_increment": true,
+        "warnings": ["Column types.value: serial is not a type of MySQL; it was imported as int"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": false,
+        "unsigned": false,
+        "auto_increment": true,
+        "warnings": ["Column types.value: serial is not a type of MariaDB; it was imported as int"]
+      },
+      "sqlite": {
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: serial is not a type of SQLite; it was imported as integer"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.bigserial \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": false,
+        "unsigned": false,
+        "auto_increment": true,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": false,
+        "unsigned": false,
+        "auto_increment": true,
+        "warnings": [
+          "Column types.value: bigserial is not a type of MySQL; it was imported as bigint"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": false,
+        "unsigned": false,
+        "auto_increment": true,
+        "warnings": [
+          "Column types.value: bigserial is not a type of MariaDB; it was imported as bigint"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: bigserial is not a type of SQLite; it was imported as bigint"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.inet \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "inet",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [45],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: inet is not a type of MySQL; it was imported as varchar(45)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "inet6",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: inet is not a type of MariaDB; it was imported as inet6"]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: inet is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.cidr \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "cidr",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [45],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: cidr is not a type of MySQL; it was imported as varchar(45)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [45],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: cidr is not a type of MariaDB; it was imported as varchar(45)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: cidr is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.macaddr \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "macaddr",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [17],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: macaddr is not a type of MySQL; it was imported as varchar(17)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [17],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: macaddr is not a type of MariaDB; it was imported as varchar(17)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: macaddr is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.hstore \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "hstore",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "json",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: hstore is not a type of MySQL; it was imported as json"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "json",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: hstore is not a type of MariaDB; it was imported as json"]
+      },
+      "sqlite": {
+        "type": {
+          "name": "json",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: hstore is not a type of SQLite; it was imported as json"]
+      }
+    }
+  },
+  {
+    "call": "t.citext \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "citext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: citext is not a type of MySQL; it was imported as varchar(255)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: citext is not a type of MariaDB; it was imported as varchar(255)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: citext is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.ltree \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "ltree",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: ltree is not a type of MySQL; it was imported as varchar(255)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: ltree is not a type of MariaDB; it was imported as varchar(255)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: ltree is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.interval \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "interval",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [64],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: interval is not a type of MySQL; it was imported as varchar(64)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [64],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: interval is not a type of MariaDB; it was imported as varchar(64)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: interval is not a type of SQLite; it was imported as text"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.daterange \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "daterange",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: daterange is not a type of MySQL; it was imported as varchar(255)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: daterange is not a type of MariaDB; it was imported as varchar(255)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: daterange is not a type of SQLite; it was imported as text"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.numrange \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "numrange",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: numrange is not a type of MySQL; it was imported as varchar(255)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: numrange is not a type of MariaDB; it was imported as varchar(255)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: numrange is not a type of SQLite; it was imported as text"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.tsrange \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "tsrange",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: tsrange is not a type of MySQL; it was imported as varchar(255)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: tsrange is not a type of MariaDB; it was imported as varchar(255)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: tsrange is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.tstzrange \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "tstzrange",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: tstzrange is not a type of MySQL; it was imported as varchar(255)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: tstzrange is not a type of MariaDB; it was imported as varchar(255)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: tstzrange is not a type of SQLite; it was imported as text"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.int4range \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "int4range",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: int4range is not a type of MySQL; it was imported as varchar(255)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: int4range is not a type of MariaDB; it was imported as varchar(255)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: int4range is not a type of SQLite; it was imported as text"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.int8range \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "int8range",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: int8range is not a type of MySQL; it was imported as varchar(255)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: int8range is not a type of MariaDB; it was imported as varchar(255)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: int8range is not a type of SQLite; it was imported as text"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.tsvector \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "tsvector",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: tsvector is not a type of MySQL; it was imported as text"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: tsvector is not a type of MariaDB; it was imported as text"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: tsvector is not a type of SQLite; it was imported as text"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.xml \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "xml",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: xml is not a type of MySQL; it was imported as text"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: xml is not a type of MariaDB; it was imported as text"]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: xml is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.bit \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bit",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "bit",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "bit",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: bit is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.bit_varying \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "varbit",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: bit_varying is not a type of MySQL; it was imported as varchar(255)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: bit_varying is not a type of MariaDB; it was imported as varchar(255)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: bit_varying is not a type of SQLite; it was imported as text"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.money \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "money",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "decimal",
+          "params": [19, 2],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: money is not a type of MySQL; it was imported as decimal(19,2)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "decimal",
+          "params": [19, 2],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: money is not a type of MariaDB; it was imported as decimal(19,2)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "numeric",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: money is not a type of SQLite; it was imported as numeric"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.oid \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "oid",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": true,
+        "auto_increment": false,
+        "warnings": ["Column types.value: oid is not a type of MySQL; it was imported as int"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": true,
+        "auto_increment": false,
+        "warnings": ["Column types.value: oid is not a type of MariaDB; it was imported as int"]
+      },
+      "sqlite": {
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: oid is not a type of SQLite; it was imported as integer"]
+      }
+    }
+  },
+  {
+    "call": "t.point \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "point",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "point",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "point",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: point is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.line \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "line",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "linestring",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: line is not a type of MySQL; it was imported as linestring"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "linestring",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: line is not a type of MariaDB; it was imported as linestring"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: line is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.lseg \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "lseg",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "linestring",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: lseg is not a type of MySQL; it was imported as linestring"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "linestring",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: lseg is not a type of MariaDB; it was imported as linestring"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: lseg is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.path \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "path",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "linestring",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: path is not a type of MySQL; it was imported as linestring"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "linestring",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: path is not a type of MariaDB; it was imported as linestring"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: path is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.box \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "box",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "polygon",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: box is not a type of MySQL; it was imported as polygon"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "polygon",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: box is not a type of MariaDB; it was imported as polygon"]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: box is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.polygon \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "polygon",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "polygon",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "polygon",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: polygon is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.circle \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "circle",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "polygon",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: circle is not a type of MySQL; it was imported as polygon"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "polygon",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: circle is not a type of MariaDB; it was imported as polygon"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: circle is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.blob \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bytea",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "blob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "blob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "blob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.tinyblob \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bytea",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: tinyblob is not a type of PostgreSQL; it was imported as bytea"
+        ]
+      },
+      "mysql": {
+        "type": {
+          "name": "tinyblob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "tinyblob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "blob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: tinyblob is not a type of SQLite; it was imported as blob"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.mediumblob \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bytea",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: mediumblob is not a type of PostgreSQL; it was imported as bytea"
+        ]
+      },
+      "mysql": {
+        "type": {
+          "name": "mediumblob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "mediumblob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "blob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: mediumblob is not a type of SQLite; it was imported as blob"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.longblob \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bytea",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: longblob is not a type of PostgreSQL; it was imported as bytea"
+        ]
+      },
+      "mysql": {
+        "type": {
+          "name": "longblob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "longblob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "blob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: longblob is not a type of SQLite; it was imported as blob"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.tinytext \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: tinytext is not a type of PostgreSQL; it was imported as text"
+        ]
+      },
+      "mysql": {
+        "type": {
+          "name": "tinytext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "tinytext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: tinytext is not a type of SQLite; it was imported as text"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.mediumtext \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: mediumtext is not a type of PostgreSQL; it was imported as text"
+        ]
+      },
+      "mysql": {
+        "type": {
+          "name": "mediumtext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "mediumtext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: mediumtext is not a type of SQLite; it was imported as text"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.longtext \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: longtext is not a type of PostgreSQL; it was imported as text"
+        ]
+      },
+      "mysql": {
+        "type": {
+          "name": "longtext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "longtext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: longtext is not a type of SQLite; it was imported as text"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.unsigned_integer \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: unsigned_integer is not a type of PostgreSQL; it was imported as integer"
+        ]
+      },
+      "mysql": {
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": true,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": true,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: unsigned_integer is not a type of SQLite; it was imported as integer"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.unsigned_bigint \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: unsigned_bigint is not a type of PostgreSQL; it was imported as bigint"
+        ]
+      },
+      "mysql": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": true,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": true,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: unsigned_bigint is not a type of SQLite; it was imported as bigint"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.unsigned_float \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "double precision",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: unsigned_float is not a type of PostgreSQL; it was imported as double precision"
+        ]
+      },
+      "mysql": {
+        "type": {
+          "name": "float",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": true,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "float",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": true,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "float",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: unsigned_float is not a type of SQLite; it was imported as float"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.unsigned_decimal \"value\"",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: unsigned_decimal is not a type of PostgreSQL; it was imported as decimal"
+        ]
+      },
+      "mysql": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": true,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": true,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: unsigned_decimal is not a type of SQLite; it was imported as decimal"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.string \"value\", limit: 50",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "varchar",
+          "params": [50],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [50],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [50],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "varchar",
+          "params": [50],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.text \"value\", limit: 255",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "tinytext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "tinytext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.text \"value\", limit: 65535",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [65535],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.text \"value\", limit: 65536",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "mediumtext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "mediumtext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [65536],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.text \"value\", limit: 16777216",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "longtext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "longtext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [16777216],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.text \"value\", limit: 4294967296",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option limit was not understood and is left out"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option limit was not understood and is left out"]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [4294967296],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.text \"value\", size: :medium",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "mediumtext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "mediumtext",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.text \"value\", size: :huge",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option size was not understood and is left out"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option size was not understood and is left out"]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.blob \"value\", size: :long",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bytea",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "longblob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "longblob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "blob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.binary \"value\", limit: 16",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bytea",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varbinary",
+          "params": [16],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "varbinary",
+          "params": [16],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "blob",
+          "params": [16],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.binary \"value\", limit: 4095",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bytea",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varbinary",
+          "params": [4095],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "varbinary",
+          "params": [4095],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "blob",
+          "params": [4095],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.binary \"value\", limit: 4096",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bytea",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "blob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "blob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "blob",
+          "params": [4096],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.binary \"value\", limit: 65536",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bytea",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "mediumblob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "mediumblob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "blob",
+          "params": [65536],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.binary \"value\", size: :tiny",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bytea",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "tinyblob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "tinyblob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "blob",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.integer \"value\", limit: 1",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "smallint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "tinyint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "tinyint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "integer",
+          "params": [1],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.integer \"value\", limit: 2",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "smallint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "smallint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "smallint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "integer",
+          "params": [2],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.integer \"value\", limit: 3",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "mediumint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "mediumint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "integer",
+          "params": [3],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.integer \"value\", limit: 4",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "integer",
+          "params": [4],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.integer \"value\", limit: 5",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "integer",
+          "params": [5],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.integer \"value\", limit: 8",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "bigint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "integer",
+          "params": [8],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.integer \"value\", limit: 9",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option limit was not understood and is left out"]
+      },
+      "mysql": {
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option limit was not understood and is left out"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option limit was not understood and is left out"]
+      },
+      "sqlite": {
+        "type": {
+          "name": "integer",
+          "params": [9],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.unsigned_integer \"value\", limit: 2",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "smallint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: unsigned_integer is not a type of PostgreSQL; it was imported as smallint"
+        ]
+      },
+      "mysql": {
+        "type": {
+          "name": "smallint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": true,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "smallint",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": true,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: unsigned_integer is not a type of SQLite; it was imported as integer"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.float \"value\", limit: 24",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "real",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "float",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "float",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "float",
+          "params": [24],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.float \"value\", limit: 25",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "double precision",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "double",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "double",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "float",
+          "params": [25],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.float \"value\", limit: 54",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "double precision",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option limit was not understood and is left out"]
+      },
+      "mysql": {
+        "type": {
+          "name": "float",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option limit was not understood and is left out"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "float",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option limit was not understood and is left out"]
+      },
+      "sqlite": {
+        "type": {
+          "name": "float",
+          "params": [54],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.decimal \"value\", precision: 10, scale: 2",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "decimal",
+          "params": [10, 2],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "decimal",
+          "params": [10, 2],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "decimal",
+          "params": [10, 2],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "decimal",
+          "params": [10, 2],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.decimal \"value\", precision: 10",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "decimal",
+          "params": [10],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "decimal",
+          "params": [10],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "decimal",
+          "params": [10],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "decimal",
+          "params": [10],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.decimal \"value\", scale: 2",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option scale was not understood and is left out"]
+      },
+      "mysql": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option scale was not understood and is left out"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option scale was not understood and is left out"]
+      },
+      "sqlite": {
+        "type": {
+          "name": "decimal",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option scale was not understood and is left out"]
+      }
+    }
+  },
+  {
+    "call": "t.numeric \"value\", precision: 5, scale: 0",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "decimal",
+          "params": [5, 0],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "decimal",
+          "params": [5, 0],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "decimal",
+          "params": [5, 0],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "decimal",
+          "params": [5, 0],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.datetime \"value\", precision: nil",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "timestamp",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "datetime",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "datetime",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "datetime",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.datetime \"value\", precision: 3",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "timestamp",
+          "params": [3],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "datetime",
+          "params": [3],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "datetime",
+          "params": [3],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "datetime",
+          "params": [3],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.datetime \"value\", precision: 7",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "timestamp",
+          "params": [6],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option precision was not understood and is left out"]
+      },
+      "mysql": {
+        "type": {
+          "name": "datetime",
+          "params": [6],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option precision was not understood and is left out"]
+      },
+      "mariadb": {
+        "type": {
+          "name": "datetime",
+          "params": [6],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option precision was not understood and is left out"]
+      },
+      "sqlite": {
+        "type": {
+          "name": "datetime",
+          "params": [6],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: the option precision was not understood and is left out"]
+      }
+    }
+  },
+  {
+    "call": "t.timestamp \"value\", precision: 6",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "timestamp",
+          "params": [6],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "timestamp",
+          "params": [6],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "timestamp",
+          "params": [6],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "datetime",
+          "params": [6],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.timestamptz \"value\", precision: 3",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "timestamptz",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "datetime",
+          "params": [3],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: timestamptz is not a type of MySQL; it was imported as datetime(3)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "datetime",
+          "params": [3],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: timestamptz is not a type of MariaDB; it was imported as datetime(3)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "datetime",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: timestamptz is not a type of SQLite; it was imported as datetime"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.time \"value\", precision: 0",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "time",
+          "params": [0],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "time",
+          "params": [0],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "time",
+          "params": [0],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "time",
+          "params": [0],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      }
+    }
+  },
+  {
+    "call": "t.interval \"value\", precision: 3",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "interval",
+          "params": [3],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [64],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: interval is not a type of MySQL; it was imported as varchar(64)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [64],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: interval is not a type of MariaDB; it was imported as varchar(64)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: interval is not a type of SQLite; it was imported as text"
+        ]
+      }
+    }
+  },
+  {
+    "call": "t.bit \"value\", limit: 8",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "bit",
+          "params": [8],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "bit",
+          "params": [8],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mariadb": {
+        "type": {
+          "name": "bit",
+          "params": [8],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": ["Column types.value: bit is not a type of SQLite; it was imported as text"]
+      }
+    }
+  },
+  {
+    "call": "t.bit_varying \"value\", limit: 8",
+    "results": {
+      "postgresql": {
+        "type": {
+          "name": "varbit",
+          "params": [8],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": []
+      },
+      "mysql": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: bit_varying is not a type of MySQL; it was imported as varchar(255)"
+        ]
+      },
+      "mariadb": {
+        "type": {
+          "name": "varchar",
+          "params": [255],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: bit_varying is not a type of MariaDB; it was imported as varchar(255)"
+        ]
+      },
+      "sqlite": {
+        "type": {
+          "name": "text",
+          "params": [],
+          "array_dims": 0
+        },
+        "nullable": true,
+        "unsigned": false,
+        "auto_increment": false,
+        "warnings": [
+          "Column types.value: bit_varying is not a type of SQLite; it was imported as text"
+        ]
+      }
+    }
+  }
+]

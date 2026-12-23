@@ -39,7 +39,7 @@ export function HeroSection({ shownRelease }: { shownRelease: ShownRelease | nul
           </h1>
           <p className="max-w-xl text-lg text-fd-muted-foreground">
             An open source database diagram tool. Draw tables and relationships for{" "}
-            {namesInSentence(designDatabases)}, import a SQL dump from{" "}
+            {namesInSentence(designDatabases)}, import a Rails schema.rb or a SQL dump from{" "}
             {namesInSentence(sqlImportDatabases)}, and export {namesInSentence(exportFormats)}. Your
             diagrams are saved in this browser or in files on your device, and it all runs in your
             browser.

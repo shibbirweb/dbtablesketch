@@ -174,12 +174,12 @@ fn a_statement_sqlparser_cannot_tokenize_fails_alone() {
 }
 
 #[test]
-fn the_sql_importer_is_in_the_registry_after_json() {
+fn the_sql_importer_is_in_the_registry_after_json_and_rails() {
     let formats: Vec<&str> = crate::import::IMPORTERS
         .iter()
         .map(|importer| importer.format())
         .collect();
-    assert_eq!(formats, vec!["dbtablesketch", "sql"]);
+    assert_eq!(formats, vec!["dbtablesketch", "rails", "sql"]);
     assert_eq!(
         detect_importer("CREATE TABLE a (id int);").map(|importer| importer.format()),
         Some("sql")

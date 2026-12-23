@@ -98,7 +98,9 @@ mod tests {
             "import.parse",
             "import:dbtablesketch",
             "import:sql",
+            "import:rails",
             "open:sql",
+            "open:rails",
         ] {
             assert!(
                 capabilities.iter().any(|capability| capability == expected),
