@@ -1,11 +1,11 @@
-// The IndexedDB database of static mode (PG-08): saved diagrams, recovery drafts and file links. One database
-// per site, opened once per page. The store names and version are exported so end-to-end tests
-// can put diagrams into storage the same way the app does.
+// The IndexedDB database of static mode (PG-08): saved diagrams, recovery drafts, file links
+// and tagged versions. One database per site, opened once per page. The store names and version
+// are exported so end-to-end tests can put diagrams into storage the same way the app does.
 import { StorageError, toStorageError } from "./storage-adapter.ts";
 
 export const browserDatabaseName = "dbtablesketch";
 /** Raise by one with an upgrade step in `upgradeBrowserDatabase` whenever the stores change. */
-export const browserDatabaseVersion = 2;
+export const browserDatabaseVersion = 3;
 
 export const storeNames = {
   /** DiagramSummary records, keyed by `id`. */
@@ -16,7 +16,14 @@ export const storeNames = {
   recoveryDrafts: "recoveryDrafts",
   /** FileLink records, keyed by `diagramId` (PG-09.5). */
   fileLinks: "fileLinks",
+  /** VersionSummary records with their `diagramId`, keyed by `id` (VH-01.4). */
+  diagramVersions: "diagramVersions",
+  /** The bytes of each tagged version (an ArrayBuffer), keyed by the version id. */
+  versionDocuments: "versionDocuments",
 } as const;
+
+/** The index of `diagramVersions` that finds a diagram's versions. */
+export const versionsByDiagramIndex = "diagramId";
 
 function upgradeBrowserDatabase(database: IDBDatabase, oldVersion: number): void {
   if (oldVersion < 1) {
@@ -26,6 +33,12 @@ function upgradeBrowserDatabase(database: IDBDatabase, oldVersion: number): void
   }
   if (oldVersion < 2) {
     database.createObjectStore(storeNames.fileLinks, { keyPath: "diagramId" });
+  }
+  if (oldVersion < 3) {
+    database
+      .createObjectStore(storeNames.diagramVersions, { keyPath: "id" })
+      .createIndex(versionsByDiagramIndex, "diagramId");
+    database.createObjectStore(storeNames.versionDocuments);
   }
 }
 
@@ -45,6 +58,15 @@ export function transactionDone(transaction: IDBTransaction): Promise<void> {
     transaction.onabort = () =>
       reject(transaction.error ?? new DOMException("The transaction was aborted", "AbortError"));
   });
+}
+
+/** Undoes a transaction, or does nothing when it has already finished. */
+export function abortQuietly(transaction: IDBTransaction): void {
+  try {
+    transaction.abort();
+  } catch {
+    // Already finished or aborted.
+  }
 }
 
 /**

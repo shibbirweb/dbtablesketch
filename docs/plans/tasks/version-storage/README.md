@@ -85,16 +85,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 and 2. Part 1: migration `0008_diagram_versions.sql`, the port `VersionRepository` with both adapters, `AppState.versions`. Part 2: the four endpoints under `/api/diagrams/{diagram_id}/versions` in `features/versions/` (`routes.rs`, `handlers.rs`, `service.rs`, `dto.rs`), the error `invalid_version`, 13 tests in `tests/version_api.rs`, and the four routes in the signed-out list of `tests/guards.rs`. The port's `find_document` is now `find` and answers `StoredVersion` (the list's fields and the document).
-- For part 3, the wire:
-  - A version is `{ version_id, name, note, revision, created_at, author }`; `note` is `""` without one, `author` is null when that account is gone. The list is a plain array, newest first. Reading one version adds `document`, a JSON value and not text.
-  - `POST` takes `{ name, note?, revision }` and answers 201 with the version, its name trimmed.
-  - Errors: 422 `invalid_version` with `fields` (`name_required`, `name_too_long`, `note_too_long`), 409 `revision_conflict` with `revision`, 400 `invalid_json` (a missing `revision` too), 413 `body_too_large` over 64 KiB.
-  - 404 `not_found` says "No diagram has this id." for tagging and listing, "No version has this id." for reading and deleting one version. The code is the same, so the client tells them apart by the request.
-  - Lengths count Unicode code points (`[...text].length`, not `text.length`).
-- For part 3, the worktree: it has no WebAssembly modules yet, so `bun run check` stops on two missing modules in `apps/web/src/lib/core/`, and the script tests that build the app fail; run `bun run build:wasm` first, then `cargo clean`. Part 2 ran Prettier, ESLint and `tsc` on the scripts only, and left the full check to CI.
-- Changed beside the Code section: `user_id_at` moved from `auth/setup_service.rs` to `auth/clock.rs` as `uuid_v7_at`, since versions make their ids the same way. No plan doc lists the diagram endpoints one by one (D23 in `04-decisions.md` already names the versions paths), so none changed; the error codes are listed at the top of `error.rs`.
-- Left: part 3.
-- Decisions: D1 to D9 (D8 and D9 are for part 3).
-- Files: `crates/dbtablesketch-server/src/features/versions/`, `src/error.rs`, `tests/version_api.rs`.
+- Done: parts 1 and 2 (the server), and part 3's code. In `apps/web/src/lib/storage/`: the port `VersionStorage` with `versionProblems` (`version-storage.ts`), `BrowserVersions` over IndexedDB version 3 (stores `diagramVersions` and `versionDocuments`), `ServerVersions` over the API, and `ServerRequests` (`server-request.ts`), which `ServerStorage` uses too. `BrowserStorage.remove` deletes a diagram's versions. `09-core-interface.md`, Persistence, has the port.
+- Tests: `version-storage.test.ts` runs one list on both adapters; `browser-versions.test.ts` and `server-versions.test.ts` hold what only one does. `server-storage.test.ts` is unchanged.
+- For the History panel (VH-02): load an adapter with `import()` when the panel opens (D9). `BrowserVersions` needs the connection `createBrowserAppStorage` shares, which `AppStorage` does not expose yet; `ServerVersions` needs the app's `ServerStorage` for `revisionOf`. `list` of a diagram never saved is `not_found`, not an empty list, in both.
+- Left: CI on the head commit, the first load's size, the pull request ready.
+- Decisions: D1 to D9.
 - Open questions: none.

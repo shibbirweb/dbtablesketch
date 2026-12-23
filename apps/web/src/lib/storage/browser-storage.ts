@@ -2,10 +2,12 @@
 // browser's IndexedDB (PG-08). A diagram is two records written in one transaction: its summary,
 // which the list reads without loading any document, and its bytes.
 import {
+  abortQuietly,
   requestResult,
   sharedDatabaseConnection,
   storeNames,
   transactionDone,
+  versionsByDiagramIndex,
 } from "./browser-database.ts";
 import { renameDiagramDocument } from "./diagram-document.ts";
 import {
@@ -131,25 +133,29 @@ export class BrowserStorage implements StorageAdapter {
           storeNames.diagramDocuments,
           storeNames.recoveryDrafts,
           storeNames.fileLinks,
+          storeNames.diagramVersions,
+          storeNames.versionDocuments,
         ],
         "readwrite",
       );
       const written = transactionDone(transaction);
+      // Keep the rejection handled while the versions are looked up; it is awaited at the end.
+      written.catch(() => undefined);
       transaction.objectStore(storeNames.diagramSummaries).delete(diagramId);
       transaction.objectStore(storeNames.diagramDocuments).delete(diagramId);
       transaction.objectStore(storeNames.recoveryDrafts).delete(diagramId);
       transaction.objectStore(storeNames.fileLinks).delete(diagramId);
+      const versions = transaction.objectStore(storeNames.diagramVersions);
+      const versionIds = await requestResult(
+        versions.index(versionsByDiagramIndex).getAllKeys(diagramId),
+      );
+      for (const versionId of versionIds) {
+        versions.delete(versionId);
+        transaction.objectStore(storeNames.versionDocuments).delete(versionId);
+      }
       await written;
     } catch (error) {
       throw toStorageError(error, "The diagram could not be deleted.");
     }
-  }
-}
-
-function abortQuietly(transaction: IDBTransaction): void {
-  try {
-    transaction.abort();
-  } catch {
-    // Already finished or aborted.
   }
 }
