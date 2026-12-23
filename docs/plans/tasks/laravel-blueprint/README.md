@@ -92,7 +92,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 ## Handoff
 
-- Part 3 is under way: the test and the CI step stand, and all ten golden files build, migrate and compare on MySQL 8.4, MariaDB 12.3, PostgreSQL 19 and SQLite on the laptop, without a change of the exporter. Left: CI, and the golden file spoiled on purpose.
+- Part 3 is under way: the test and the CI step stand, and all ten golden files build, migrate and compare on MySQL 8.4, MariaDB 12.3, PostgreSQL 19 and SQLite on the laptop, without a change of the exporter. The online shop's four golden files are spoiled on purpose (`e_mail`) in the newest commit, to see CI refuse them: take that commit back.
 - Done: part 2. The draft has its foreign keys, relationships, indexes, comments and scope in both cores, with ten golden files (`blueprint-*.json` in `fixtures/export-files/`, each `{ filename, mime, content }`): the online shop and the Laravel hard cases in four dialects, `blueprint-hard-cases-postgresql`, and two tables of the PostgreSQL shop.
 - Checked on the laptop with Blueprint 2.13.0: every golden file builds, and `php -l` reads its migrations, models and factories; the SQLite migrations ran on SQLite, and the others' SQL was only read. 1,280 random drafts (`scripts/stress.sh <count> <seed>`) had each key in the SQL and each relationship's columns right or named in a comment, except one case below; 1,120 random diagrams gave the same text in both cores.
 - Left: part 3, then part 4.
