@@ -200,15 +200,31 @@ test("VH-08.1 with 2,000 changed tables few rows are in the page, and showing th
       const { longTasks } = window as unknown as { longTasks: number[] };
       return longTasks.splice(0);
     });
+  // Where the time went, for the message of a failure.
+  const browserSession = await page.context().newCDPSession(page);
+  await browserSession.send("Performance.enable");
+  const readDurations = async () => {
+    const { metrics } = await browserSession.send("Performance.getMetrics");
+    return ["RecalcStyleDuration", "LayoutDuration", "ScriptDuration"].map((metricName) => ({
+      metricName,
+      seconds: metrics.find(({ name }) => name === metricName)?.value ?? 0,
+    }));
+  };
   // A shared runner can stop any task for a while, so one of the tries has to be free of them.
   await expect(async () => {
     await compareView(page, "Canvas").click();
     await page.waitForTimeout(500);
     await takeLongTasks();
+    const durationsBefore = await readDurations();
     await compareView(page, "List").click();
     await expect(listRow(page, "table_0001").first()).toBeVisible();
     await page.waitForTimeout(300);
-    expect(await takeLongTasks()).toEqual([]);
+    const longTasks = await takeLongTasks();
+    const spent = (await readDurations()).map(
+      ({ metricName, seconds }, position) =>
+        `${metricName} ${Math.round((seconds - durationsBefore[position]!.seconds) * 1000)} ms`,
+    );
+    expect(longTasks, spent.join(", ")).toEqual([]);
   }).toPass({ timeout: 60_000 });
 
   const rowsInPage = () => changeList(page).locator("tr[data-row-key]").count();

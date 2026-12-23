@@ -157,8 +157,14 @@
   />
   <main class="relative flex min-h-0 min-w-0 flex-1">
     {#if comparison}
-      <!-- Covered by the list, not taken away, so its view is still there after it. -->
-      <div class="isolate flex min-h-0 min-w-0 flex-1" inert={view === "list"}>
+      <!-- Covered by the list, not taken away, so its view is still there after it. The browser skips
+           what is hidden this way, or `inert` would restyle every drawn table in one long task. -->
+      <div
+        class="isolate flex min-h-0 min-w-0 flex-1 {view === 'list'
+          ? '[content-visibility:hidden]'
+          : ''}"
+        inert={view === "list"}
+      >
         <ReadOnlyCanvas
           bind:this={canvas}
           {session}

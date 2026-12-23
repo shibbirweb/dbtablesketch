@@ -58,9 +58,12 @@ async function openRealComparison(page: Page): Promise<void> {
   await page.goto(`${basePath}/d/${shopId}?compare=${version?.id}`);
 }
 
-/** The screen is still: its canvas drawn, its fonts loaded, the pointer away and no toast. */
+/** The screen is still: its canvas or list drawn, its fonts loaded, the pointer away and no toast. */
 async function settle(page: Page): Promise<void> {
-  await expectComparison(page, "First draft");
+  // The canvas is not visible below the list.
+  if ((await changeList(page).count()) === 0) {
+    await expectComparison(page, "First draft");
+  }
   await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
   await page.mouse.move(0, 0);
   await page.evaluate(async () => {

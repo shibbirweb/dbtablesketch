@@ -29,15 +29,15 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 
 ## Base
 
-| What | Value | Checked |
-|---|---|---|
-| Worktree | `worktrees/compare-versions` | 2026-12-24 |
-| Branch | `feat/compare-versions` from `origin/develop` at `3c898633`; each part pulls it first | 2026-12-24 |
-| Commits | `<type>:[#157] summary` | 2026-12-24 |
-| Pull request | #956 (draft; part 5 marks it ready) | 2026-12-24 |
-| CI | every part | 2026-12-24 |
-| Issues | #157 (VH-05), with #160 (VH-08); part sub-issues #951 to #955 (label `part`) | 2026-12-24 |
-| Criteria | VH-05.1 to VH-05.4, VH-08.1 to VH-08.3, VH-02.3, VH-03.1 (tests name them; the adviser ticks them at the fold) | 2026-12-24 |
+| What         | Value                                                                                                          | Checked    |
+| ------------ | -------------------------------------------------------------------------------------------------------------- | ---------- |
+| Worktree     | `worktrees/compare-versions`                                                                                   | 2026-12-24 |
+| Branch       | `feat/compare-versions` from `origin/develop` at `3c898633`; each part pulls it first                          | 2026-12-24 |
+| Commits      | `<type>:[#157] summary`                                                                                        | 2026-12-24 |
+| Pull request | #956 (draft; part 5 marks it ready)                                                                            | 2026-12-24 |
+| CI           | every part                                                                                                     | 2026-12-24 |
+| Issues       | #157 (VH-05), with #160 (VH-08); part sub-issues #951 to #955 (label `part`)                                   | 2026-12-24 |
+| Criteria     | VH-05.1 to VH-05.4, VH-08.1 to VH-08.3, VH-02.3, VH-03.1 (tests name them; the adviser ticks them at the fold) | 2026-12-24 |
 
 ## Rules for every part
 
@@ -56,13 +56,13 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Parts
 
-| Part | File | Model | Issue | Output |
-|---|---|---|---|---|
-| 1 | `part-01-the-difference-of-two-documents.md` | opus | #951 | `diff` in both cores, on fixture pairs with their expected answer (VH-05.1) |
-| 2 | `part-02-compare-mode-in-the-design-preview.md` | opus | #952 | The colors, the legend and the bar, drawn on the online shop pair from shared components (VH-05.2) |
-| 3 | `part-03-compare-mode-in-the-editor.md` | opus | #953 | Compare with current from the version's menu and page, stepping, leaving (VH-05.2 to VH-05.4, VH-02.3, VH-03.1) |
-| 4 | `part-04-the-changes-as-a-list.md` | opus | #954 | Canvas and List, two columns, Show unchanged (VH-08.1, VH-08.3) |
-| 5 | `part-05-choosing-both-sides.md` | opus | #955 | Two selectors and Swap; CHANGELOG and the pull request ready (VH-08.2) |
+| Part | File                                            | Model | Issue | Output                                                                                                          |
+| ---- | ----------------------------------------------- | ----- | ----- | --------------------------------------------------------------------------------------------------------------- |
+| 1    | `part-01-the-difference-of-two-documents.md`    | opus  | #951  | `diff` in both cores, on fixture pairs with their expected answer (VH-05.1)                                     |
+| 2    | `part-02-compare-mode-in-the-design-preview.md` | opus  | #952  | The colors, the legend and the bar, drawn on the online shop pair from shared components (VH-05.2)              |
+| 3    | `part-03-compare-mode-in-the-editor.md`         | opus  | #953  | Compare with current from the version's menu and page, stepping, leaving (VH-05.2 to VH-05.4, VH-02.3, VH-03.1) |
+| 4    | `part-04-the-changes-as-a-list.md`              | opus  | #954  | Canvas and List, two columns, Show unchanged (VH-08.1, VH-08.3)                                                 |
+| 5    | `part-05-choosing-both-sides.md`                | opus  | #955  | Two selectors and Swap; CHANGELOG and the pull request ready (VH-08.2)                                          |
 
 ## Status
 
@@ -101,7 +101,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - The editor stays mounted behind compare mode, `invisible` and `inert`: Svelte Flow sets `visibility: visible` on its nodes, so `invisible` alone does not hide them from the keyboard. Its canvas, F6 (`editorRegions`), shortcuts, paste and file drops (`isIgnored` on `FileDropTarget`) do nothing while it is there; the design preview does the same. Compare mode comes first on the page, before the editor. Tests must look inside `comparedCanvas(page)`, since the editor's nodes are still in the page.
 - Questions of the editor behind (revision conflict, leaving with unsaved changes) open over compare mode, and Escape then answers only them (`isMenuOrQuestionOpen` in `compare-mode.svelte`). A dialog part 4 or 5 adds inside `[data-compare-mode]` does not count as one there: Escape would leave compare mode.
 - The list (part 4), in `compare/`: `change-list-rows.ts` makes the rows from `Comparison.changes` and the window of rows drawn; `change-words.ts` says what a cell and a changed field read, for drawn rows only (`fieldWords` is typed so that a compared field without words does not compile); `change-list.svelte` draws them. Words are in `i18n/compare-list-messages.ts`, outside the first load. `Comparison` now also has `base`, `other` and `drawnIdOf`.
-- `compare-mode.svelte` holds `view`, `isUnchangedShown`, the list's scroll position and the place the canvas goes to when it is shown again. The canvas stays mounted below the list, `inert`, with `isCovered` on `ReadOnlyCanvas` (only F6 and Ctrl/Cmd+S work then).
+- `compare-mode.svelte` holds `view`, `isUnchangedShown`, the list's scroll position and the place the canvas goes to when it is shown again. The canvas stays mounted below the list, `inert` and `content-visibility: hidden` (with `inert` alone showing the list of 2,000 tables was a task of 90 ms and more), so Playwright does not see its nodes as visible then, with `isCovered` on `ReadOnlyCanvas` (only F6 and Ctrl/Cmd+S work then).
 - For part 5: the list's column headings are `baseName` and `otherName`, as the bar's title. The list takes one `comparison` for as long as it is on the page, so after Swap or another side give `ChangeList` and `ReadOnlyCanvas` a new key, and set `changeIndex` and `placeToShow` to null.
 - How marks are drawn: `CanvasState.changeMarks` puts `data-change` on the shared card, row, line, group and note; the look is in `canvas-ui/change-marks.css`, loaded with compare mode only; the colors are `--change-added`, `--change-changed` and `--change-removed` in `theme.css`.
 - The drawn document is `documentOfBothSides`, imported from `@dbtablesketch/file-format/both-sides` (and `knownDiagramParts` from `/known-parts`): through the package's index they would be in the first load.
