@@ -269,10 +269,16 @@ fn an_empty_diagram_takes_the_import_near_the_top_left() {
 
 #[test]
 fn another_dialect_is_the_first_warning_and_discard_forgets_the_import() {
-    let mut session = ImportSession::new("postgresql");
-    let bytes = session.file_bytes();
-    session.call("new", json!({ "name": "Shop", "dialect": "mysql" }));
-    let parsed = session.call("import.parse", json!({ "bytes": bytes }));
+    // SQL keeps its types as written; our own files are converted (IM-11.4).
+    let mut session = ImportSession::new("mysql");
+    let parsed = session.call(
+        "import.parse",
+        json!({
+            "bytes": { "$bytes": b"CREATE TABLE coupons (id uuid);" },
+            "format": "sql",
+            "dialect": "postgresql",
+        }),
+    );
     assert_eq!(
         parsed["result"]["warnings"],
         json!([{

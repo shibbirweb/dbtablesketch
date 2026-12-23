@@ -196,47 +196,49 @@ fn ordered_columns(
     for item_id in by_start_order {
         ordered[column_of(item_id)].push(item_id);
     }
-    let rows_of = |ordered: &[Vec<usize>]| {
-        let mut rows: HashMap<usize, f64> = HashMap::new();
-        for column in ordered {
-            let last_row = column.len().saturating_sub(1).max(1) as f64;
-            for (row, &item_id) in column.iter().enumerate() {
-                rows.insert(item_id, row as f64 / last_row);
-            }
+    let set_rows = |rows: &mut HashMap<usize, f64>, column: &[usize]| {
+        let last_row = column.len().saturating_sub(1).max(1) as f64;
+        for (row, &item_id) in column.iter().enumerate() {
+            rows.insert(item_id, row as f64 / last_row);
         }
-        rows
     };
-    let sweep = |ordered: &mut Vec<Vec<usize>>, column_indexes: &[usize], neighbour_offset: i64| {
-        for &column_index in column_indexes {
-            let rows = rows_of(ordered);
-            let neighbour_column = column_index as i64 + neighbour_offset;
-            let row_of = |item_id: usize| rows.get(&item_id).copied().unwrap_or(0.0);
-            let weight = |item_id: usize| {
-                let mut sum = 0.0;
-                let mut count = 0usize;
-                for &linked_id in links.get(&item_id).into_iter().flatten() {
-                    if column_of(linked_id) as i64 == neighbour_column {
-                        sum += row_of(linked_id);
-                        count += 1;
+    let mut rows: HashMap<usize, f64> = HashMap::with_capacity(item_ids.len());
+    for column in &ordered {
+        set_rows(&mut rows, column);
+    }
+    // Sorting a column changes its own rows only, so a sweep over many columns stays linear.
+    let mut sweep =
+        |ordered: &mut Vec<Vec<usize>>, column_indexes: &[usize], neighbour_offset: i64| {
+            for &column_index in column_indexes {
+                let neighbour_column = column_index as i64 + neighbour_offset;
+                let row_of = |item_id: usize| rows.get(&item_id).copied().unwrap_or(0.0);
+                let weight = |item_id: usize| {
+                    let mut sum = 0.0;
+                    let mut count = 0usize;
+                    for &linked_id in links.get(&item_id).into_iter().flatten() {
+                        if column_of(linked_id) as i64 == neighbour_column {
+                            sum += row_of(linked_id);
+                            count += 1;
+                        }
                     }
-                }
-                if count == 0 {
-                    row_of(item_id)
-                } else {
-                    sum / count as f64
-                }
-            };
-            let column = &mut ordered[column_index];
-            let weights: HashMap<usize, f64> = column
-                .iter()
-                .map(|&item_id| (item_id, weight(item_id)))
-                .collect();
-            let weight_of = |item_id: &usize| weights.get(item_id).copied().unwrap_or(0.0);
-            column.sort_by(|first, second| {
-                javascript_comparison(weight_of(first) - weight_of(second))
-            });
-        }
-    };
+                    if count == 0 {
+                        row_of(item_id)
+                    } else {
+                        sum / count as f64
+                    }
+                };
+                let column = &mut ordered[column_index];
+                let weights: HashMap<usize, f64> = column
+                    .iter()
+                    .map(|&item_id| (item_id, weight(item_id)))
+                    .collect();
+                let weight_of = |item_id: &usize| weights.get(item_id).copied().unwrap_or(0.0);
+                column.sort_by(|first, second| {
+                    javascript_comparison(weight_of(first) - weight_of(second))
+                });
+                set_rows(&mut rows, column);
+            }
+        };
     let indexes: Vec<usize> = (0..column_count).collect();
     sweep(&mut ordered, &indexes[1..], -1);
     let backwards: Vec<usize> = indexes[..column_count - 1].iter().rev().copied().collect();
@@ -354,15 +356,19 @@ pub fn tidy_layout(input: &LayoutInput<'_>) -> LayoutResult {
         .collect();
     let mut inside_positions = vec![Point::default(); tables.len()];
     let mut block_sizes = vec![Size::default(); block_members.len()];
+    let mut links_inside: Vec<Vec<(usize, usize)>> = vec![Vec::new(); block_members.len()];
+    for &(from, to) in &linked_tables {
+        if block_of_table[from] == block_of_table[to] {
+            links_inside[block_of_table[from]].push((from, to));
+        }
+    }
     for (block, members) in block_members.iter().enumerate() {
         let mut references = Links::new();
         let mut links = Links::new();
-        for &(from, to) in &linked_tables {
-            if block_of_table[from] == block && block_of_table[to] == block {
-                add_link(&mut references, from, to);
-                add_link(&mut links, from, to);
-                add_link(&mut links, to, from);
-            }
+        for &(from, to) in &links_inside[block] {
+            add_link(&mut references, from, to);
+            add_link(&mut links, from, to);
+            add_link(&mut links, to, from);
         }
         let ordered = ordered_columns(
             members,

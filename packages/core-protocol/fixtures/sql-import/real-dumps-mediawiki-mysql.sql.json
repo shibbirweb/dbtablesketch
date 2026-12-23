@@ -11976,5 +11976,6 @@
   }
  },
  "warnings": [],
- "skipped": []
+ "skipped": [],
+ "outside_foreign_keys": []
 }

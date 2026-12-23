@@ -11,10 +11,13 @@ import { checkSettings, newDiagram } from "../defaults";
 import { isDialect } from "../field-checks";
 import { newUuidV7 } from "../ids";
 import { detectImporter } from "../import";
+import { layOutImport } from "../import/import-placement";
+import { linksToDiagram } from "../import/links-to-diagram";
 import {
   checkImportRequest,
   firstImportPosition,
   parseImport,
+  sortedByLine,
   textOf,
 } from "../import/parse-import";
 import { runOperations } from "../run-operations";
@@ -62,17 +65,21 @@ async function openImported(
     now: now.toISOString(),
     appVersion: state.options.appVersion,
   });
+  const laidOut = layOutImport(parsed, state.view, null);
+  const outsideWarnings = linksToDiagram(document, parsed).warnings;
   runOperations(
     document,
-    [{ op: "objects.paste", json: JSON.stringify(parsed.payload), position: firstImportPosition }],
+    [{ op: "objects.paste", json: JSON.stringify(laidOut.payload), position: firstImportPosition }],
     state.makeId,
   );
   state.replaceDocument({ document, readOnly: false });
+  // The new diagram has no other tables, so every foreign key to one is a warning (IM-13.2).
+  const warnings = sortedByLine([...parsed.warnings, ...outsideWarnings]);
   const lineText = (line: number | null) => (line === null ? "" : `Line ${line}: `);
   return {
     document_id: document.id,
     warnings: [
-      ...parsed.warnings.map((warning) => `${lineText(warning.line)}${warning.message}`),
+      ...warnings.map((warning) => `${lineText(warning.line)}${warning.message}`),
       ...parsed.skipped.map((skipped) => `${lineText(skipped.line)}skipped ${skipped.statement}`),
     ],
     read_only: false,

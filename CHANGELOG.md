@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- File > Import knows the diagram it goes into: a foreign key to a table that is not in the import but is on the canvas becomes a relationship to it, and the import log lists it. A `.dbts.json` file brings its groups, enums and notes with their layout, its column types are changed to the diagram's database with each inexact one listed, and Keep both or Override also covers groups and enums whose names are taken.
 - File > Export has Laravel migrations: it downloads `<diagram>-laravel-migrations.zip`, with one migration per table for Laravel 13, with keys, indexes, foreign keys and checks, for MySQL, MariaDB, PostgreSQL and SQLite diagrams, for the whole diagram, the selected tables or one group.
 - File > Export has Markdown for AI: it downloads the schema as `<diagram>-for-ai.md`, a Markdown file made to be pasted into an AI assistant, with the tables and their columns, keys, indexes and checks, the relationships, enums, groups and notes, for the whole diagram, the selected tables or one group.
 - SQLite is a database of its own: pick it for a new diagram, with a link to `/app/?driver=sqlite` or from the status bar, with its types and the affinity of each in the type picker, and any other type name kept as you type it. The output of `.schema` and dumps from `sqlite3` are recognized and imported as SQLite, SQL export writes the SQL SQLite accepts, and a diagram can be switched to SQLite and from it to the other databases.
@@ -63,6 +64,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Changed
 
+- Imported SQL tables are laid out by their relationships, as Reset all positions does, and stand as one block beside the tables they link to, on a side with free space, or to the right of the diagram; the first import into an empty diagram is shown whole.
 - The DBML export and copied DBML now hold everything DBML can say about your tables: checks, sample rows, the optional sides of relationships, descending index columns, unsigned types, and the comments of relationships, enums and groups with the groups' colors. Notes and comments over several lines keep their indentation and blank lines.
 - SQL export writes the diagram's own database only: switch a MySQL diagram to MariaDB in the status bar before you export it for MariaDB, and the other way round, so its types are converted too.
 - Tables keep every row at every zoom, so zooming out no longer hides columns; switch on Optimized view in Preferences to hide them on very large diagrams.

@@ -558,5 +558,6 @@
    "line": 86,
    "statement": "CREATE DEFINER=`root`@`localhost` PROCEDURE `close_customer`(IN customer_id INT) BEGIN UPDATE cus..."
   }
- ]
+ ],
+ "outside_foreign_keys": []
 }

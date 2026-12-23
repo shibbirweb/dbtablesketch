@@ -84,13 +84,15 @@ type CopyIntoOptions = {
   targetDiagramId: string;
   /** What happens to a table whose name the saved diagram already uses (IM-03). */
   onConflict: ImportConflictChoice;
+  /** The grid the added objects are placed on; whole units when null. */
+  gridStep: number | null;
   /** The current time as ISO 8601, used as the saved diagram's saved time. */
   now: () => string;
 };
 
 /** Adds the open diagram's tables, groups and notes into another saved diagram (DM-04.2). */
 export async function copyIntoDiagram(options: CopyIntoOptions): Promise<DiagramSummary> {
-  const { source, startSession, storage, targetDiagramId, onConflict, now } = options;
+  const { source, startSession, storage, targetDiagramId, onConflict, gridStep, now } = options;
   const sourceBytes = await source.serialize({ markSaved: false });
   const savedSummaries = await storage.list();
   const targetBytes = await storage.load(targetDiagramId);
@@ -99,7 +101,7 @@ export async function copyIntoDiagram(options: CopyIntoOptions): Promise<Diagram
   try {
     await target.open(targetBytes);
     const reading = await target.parseImport(sourceBytes, "dbtablesketch");
-    await target.applyImport(reading.import_id, onConflict);
+    await target.applyImport(reading.import_id, onConflict, gridStep);
     const summary = await target.summary();
     const bytes = await target.serialize();
     const savedSummary = savedSummaries.find((saved) => saved.id === targetDiagramId);

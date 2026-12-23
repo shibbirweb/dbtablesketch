@@ -9,6 +9,20 @@ use crate::editing::apply_as_one_step;
 use crate::protocol::{CoreFailure, ErrorCode};
 use crate::session::CoreState;
 
+/// A request's `snap_step`: a number above 0, or `None` when it is null or left out.
+pub(crate) fn require_snap_step(payload: &Map<String, Value>) -> Result<Option<f64>, CoreFailure> {
+    match payload.get("snap_step") {
+        None | Some(Value::Null) => Ok(None),
+        Some(step) => match step.as_f64() {
+            Some(step) if step > 0.0 => Ok(Some(step)),
+            _ => Err(CoreFailure::new(
+                ErrorCode::InvalidRequest,
+                "snap_step must be a number above 0 or null",
+            )),
+        },
+    }
+}
+
 pub(super) fn layout_auto_request(
     payload: &Map<String, Value>,
     state: &mut CoreState,
@@ -27,18 +41,7 @@ pub(super) fn layout_auto_request(
             "layout.auto needs a label for the undo history",
         ));
     };
-    let snap_step = match payload.get("snap_step") {
-        None | Some(Value::Null) => None,
-        Some(step) => match step.as_f64() {
-            Some(step) if step > 0.0 => Some(step),
-            _ => {
-                return Err(CoreFailure::new(
-                    ErrorCode::InvalidRequest,
-                    "snap_step must be a number above 0 or null",
-                ));
-            }
-        },
-    };
+    let snap_step = require_snap_step(payload)?;
     let document = state.require_editable_document("layout.auto")?;
     let operations = auto_layout_operations(document, state.view, snap_step);
     if !operations.is_empty() {

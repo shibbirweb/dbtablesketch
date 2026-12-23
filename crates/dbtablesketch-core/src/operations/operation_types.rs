@@ -1253,4 +1253,15 @@ pub struct ObjectsPasteOperation {
     #[serde(default)]
     #[cfg_attr(feature = "typescript", ts(optional))]
     pub name_copies: Option<bool>,
+    /// Whether an enum or group whose name is taken gets a copy's name too, as tables do (Keep
+    /// both of our own files, IM-11.2). Without it an enum joins the one with its name and a
+    /// group keeps its name.
+    #[serde(default)]
+    #[cfg_attr(feature = "typescript", ts(optional))]
+    pub renames_clashes: Option<bool>,
+    /// Relationships from pasted tables to tables already in the diagram (an import's foreign
+    /// keys, IM-13): `from` has the payload's ids, `to` the diagram's. A clipboard paste has none.
+    #[serde(default)]
+    #[cfg_attr(feature = "typescript", ts(optional))]
+    pub links_to_diagram: Option<Vec<NewRelationship>>,
 }

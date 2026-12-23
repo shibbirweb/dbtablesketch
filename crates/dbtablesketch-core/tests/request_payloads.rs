@@ -595,6 +595,8 @@ fn a_payload_or_answer_the_types_do_not_describe_is_refused() {
                 "warnings": [{ "message": "no line" }],
                 "skipped": [],
                 "conflicts": [],
+                "conflicting_groups": [],
+                "conflicting_enums": [],
             }))
             .is_err(),
             "a warning without its line",

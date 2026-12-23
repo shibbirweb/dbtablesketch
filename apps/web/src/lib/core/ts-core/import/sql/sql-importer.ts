@@ -174,6 +174,7 @@ export const sqlImporter: Importer = {
       payload: builder.build(dialect),
       warnings: builder.warnings,
       skipped: builder.skipped,
+      outside_foreign_keys: builder.outsideForeignKeys,
     };
   },
 };

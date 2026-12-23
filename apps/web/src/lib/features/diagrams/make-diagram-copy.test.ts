@@ -181,6 +181,7 @@ describe("copyIntoDiagram", () => {
       storage,
       targetDiagramId: ordersId,
       onConflict: "keep_both",
+      gridStep: null,
       now,
     });
 
@@ -214,6 +215,7 @@ describe("copyIntoDiagram", () => {
       storage: keepBothStorage,
       targetDiagramId: keepBothId,
       onConflict: "keep_both",
+      gridStep: null,
       now,
     });
     const keptBoth = diagramOf(await keepBothStorage.load(keepBothId));
@@ -232,6 +234,7 @@ describe("copyIntoDiagram", () => {
       storage: overrideStorage,
       targetDiagramId: overrideId,
       onConflict: "override",
+      gridStep: null,
       now,
     });
     const overridden = diagramOf(await overrideStorage.load(overrideId));
@@ -255,6 +258,7 @@ describe("copyIntoDiagram", () => {
       storage,
       targetDiagramId: ordersId,
       onConflict: "keep_both",
+      gridStep: null,
       now,
     });
 
@@ -290,6 +294,7 @@ describe("copyIntoDiagram", () => {
       storage,
       targetDiagramId: ordersId,
       onConflict: "keep_both",
+      gridStep: null,
       now,
     });
 

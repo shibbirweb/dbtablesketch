@@ -42,7 +42,7 @@ pub fn upgrade_step_problems(steps: &[&dyn UpgradeStep]) -> Vec<String> {
 
 /// The `format_version` of a parsed file, when it is a whole number of 0 or more (as the
 /// TypeScript reader accepts it, so `5.0` counts as 5).
-pub(super) fn format_version_of(document: &Value) -> Option<u64> {
+pub(crate) fn format_version_of(document: &Value) -> Option<u64> {
     let version = document.get("format_version")?;
     if let Some(whole_number) = version.as_u64() {
         return Some(whole_number);

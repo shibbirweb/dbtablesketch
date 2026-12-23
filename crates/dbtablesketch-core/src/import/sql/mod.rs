@@ -36,6 +36,7 @@ mod token_reader;
 use super::Importer;
 #[cfg(feature = "import")]
 use super::{ImportInput, ImportParse};
+use crate::model::Dialect;
 
 pub use dialect_detection::{detect_sql_dialect, looks_like_sql};
 #[cfg(feature = "import")]
@@ -47,7 +48,7 @@ pub use index_on_only_pre_pass::drop_index_on_only;
 #[cfg(feature = "import")]
 pub use source_text::statement_summary_of;
 #[cfg(feature = "import")]
-pub use sql_parse::{ParsedStatement, flavor_of_dialect, parse_statement};
+pub use sql_parse::{ParsedStatement, parse_statement};
 #[cfg(feature = "import")]
 pub use statement_splitter::{SqlStatement, split_statements};
 
@@ -60,6 +61,32 @@ pub enum SqlFlavor {
     PostgreSql,
     /// SQLite.
     Sqlite,
+}
+
+impl SqlFlavor {
+    /// The name of the schema that is the diagram's own (none), if the flavor has one.
+    fn default_schema_name(self) -> Option<&'static str> {
+        match self {
+            Self::MySql => None,
+            Self::PostgreSql => Some("public"),
+            Self::Sqlite => Some("main"),
+        }
+    }
+
+    /// Whether a written schema name is the default schema, which the diagram leaves out.
+    pub fn is_default_schema(self, schema_name: &str) -> bool {
+        self.default_schema_name() == Some(schema_name.to_lowercase().as_str())
+    }
+}
+
+/// The flavor a dialect is read with, `None` for a dialect the SQL importer does not read yet.
+pub fn flavor_of_dialect(dialect: Dialect) -> Option<SqlFlavor> {
+    match dialect {
+        Dialect::Mysql | Dialect::Mariadb => Some(SqlFlavor::MySql),
+        Dialect::Postgresql => Some(SqlFlavor::PostgreSql),
+        Dialect::Sqlite => Some(SqlFlavor::Sqlite),
+        Dialect::Sqlserver => None,
+    }
 }
 
 /// The SQL importer, format `sql`.
