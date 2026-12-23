@@ -15,8 +15,11 @@ use super::keys::{
     foreign_key_call, foreign_key_sql, index_statements, is_foreign_key, is_foreign_key_writable,
     is_split_name, is_split_table, own_name, php_names, table_reference,
 };
-use super::migration_file::{Migration, PhpBlock, database_statement, schema_call};
+use super::migration_file::{
+    Migration, PhpBlock, database_statement, has_placeholder, schema_call,
+};
 use super::php_text::{php_comment_lines, php_text};
+use super::refused_by_database::{is_refused_enum, refused_actions};
 use crate::export::primary_key::primary_key_column_ids;
 use crate::export::sql::{SqlWriter, many_to_many_text, on_one_line};
 use crate::export::table_order::tables_by_dependency;
@@ -260,45 +263,98 @@ impl<'document> MigrationWriter<'document> {
             format!("Schema::dropIfExists({name});")
         };
         let mut comments = self.header_comments();
+        comments.extend(self.enum_comments(table));
         comments.extend(self.relationship_comments(table));
         Migration {
             name: format!("create_{}_table", table.name),
             comments,
-            up: match self.reason_for_sql(table, &foreign_keys) {
-                Some(reason) => self.table_in_sql(table, reason, &foreign_keys),
-                None => self.table_in_blueprint(table, &foreign_keys),
-            },
+            up: self.table_blocks(table, &foreign_keys),
             down: vec![vec![drop]],
         }
     }
 
-    /// The relationships of the table that its file has no foreign key for, and why.
+    fn table_blocks(
+        &self,
+        table: &'document Table,
+        foreign_keys: &[ForeignKey<'document>],
+    ) -> Vec<PhpBlock> {
+        if table.columns.is_empty() && !self.context.laravel.takes_tables_without_columns {
+            return vec![vec![format!(
+                "// This table has no columns, which {} does not take, so nothing is created",
+                self.document.dialect.display_name()
+            )]];
+        }
+        match self.reason_for_sql(table, foreign_keys) {
+            Some(reason) => self.table_in_sql(table, reason, foreign_keys),
+            None => self.table_in_blueprint(table, foreign_keys),
+        }
+    }
+
+    /// The columns whose enum the database refuses, which are texts.
+    fn enum_comments(&self, table: &Table) -> Vec<String> {
+        let enums = &self.whole_document.schema.enums;
+        let Some(whole_table) = self.whole_tables.get(table.id.as_str()) else {
+            return Vec::new();
+        };
+        whole_table
+            .columns
+            .iter()
+            .filter(|column| is_refused_enum(column, enums, self.context.laravel))
+            .map(|column| {
+                on_one_line(&format!(
+                    "The column {} is an enum without values, which {} refuses, so it is a varchar(255)",
+                    column.name,
+                    self.document.dialect.display_name()
+                ))
+            })
+            .collect()
+    }
+
+    /// What the table's file says of its relationships otherwise than the diagram, and why.
     fn relationship_comments(&self, table: &Table) -> Vec<String> {
-        let comment_of = |relationship: &Relationship| {
-            let to = *self.whole_tables.get(relationship.to.table_id.as_str())?;
-            let is_exported = self.context.writer.tables.contains_key(to.id.as_str());
-            if is_foreign_key(relationship) == is_exported {
-                return None;
+        let mut comments = Vec::new();
+        for relationship in &self.whole_document.schema.relationships {
+            if relationship.from.table_id != table.id {
+                continue;
             }
-            if is_exported {
-                return Some(on_one_line(&many_to_many_text(table, to)));
+            let Some(to) = self.whole_tables.get(relationship.to.table_id.as_str()) else {
+                continue;
+            };
+            let is_exported = self.context.writer.tables.contains_key(to.id.as_str());
+            if !is_foreign_key(relationship) {
+                if is_exported {
+                    comments.push(on_one_line(&many_to_many_text(table, to)));
+                }
+                continue;
             }
             let name = own_name(relationship).map_or_else(String::new, |name| format!(" {name}"));
-            Some(on_one_line(&format!(
-                "The foreign key{name} ({}) to {} ({}) is left out, since {} is not in this export",
+            let foreign_key = format!(
+                "The foreign key{name} ({}) to {} ({})",
                 column_names_of(table, &relationship.from.column_ids).join(", "),
                 to.name,
-                column_names_of(to, &relationship.to.column_ids).join(", "),
-                to.name
-            )))
-        };
-        self.whole_document
-            .schema
-            .relationships
-            .iter()
-            .filter(|relationship| relationship.from.table_id == table.id)
-            .filter_map(comment_of)
-            .collect()
+                column_names_of(to, &relationship.to.column_ids).join(", ")
+            );
+            if !is_exported {
+                comments.push(on_one_line(&format!(
+                    "{foreign_key} is left out, since {} is not in this export",
+                    to.name
+                )));
+                continue;
+            }
+            let refused = refused_actions(relationship, table, self.context.laravel);
+            for (is_refused, words) in [
+                (refused.on_delete, "ON DELETE"),
+                (refused.on_update, "ON UPDATE"),
+            ] {
+                if is_refused {
+                    comments.push(on_one_line(&format!(
+                        "{foreign_key} has no {words} SET NULL, which {} refuses on a column that is never null",
+                        self.document.dialect.display_name()
+                    )));
+                }
+            }
+        }
+        comments
     }
 
     /// Why the whole table has to be written as SQL, or `None` when Blueprint makes it.
@@ -320,6 +376,11 @@ impl<'document> MigrationWriter<'document> {
         if is_split {
             return Some(
                 "Laravel splits names at \".\", \"->\" and \" as \", so this table is written as SQL",
+            );
+        }
+        if self.has_placeholder_in_table(table) {
+            return Some(
+                "PDO takes a \"?\" for a value to fill in, so this table is written as SQL",
             );
         }
         if laravel.has_identity || laravel.counts_only_as_key {
@@ -344,6 +405,24 @@ impl<'document> MigrationWriter<'document> {
         is_counting_outside_key.then_some(
             "A counting column needs its key at once, which Laravel adds later, so this table is written as SQL",
         )
+    }
+
+    /// Whether Blueprint would send a `?` in a column's default, or in a check that has to stand
+    /// there.
+    fn has_placeholder_in_table(&self, table: &Table) -> bool {
+        let sql = self.context.laravel.sql;
+        let has_one_in_default = |column: &Column| {
+            column
+                .default
+                .as_ref()
+                .is_some_and(|value| has_placeholder(&sql.default_value(value)))
+        };
+        let column_checks = table.columns.iter().flat_map(|column| &column.checks);
+        table.columns.iter().any(has_one_in_default)
+            || (sql.foreign_keys_in_table()
+                && column_checks
+                    .chain(&table.checks)
+                    .any(|check| has_placeholder(&check.expression)))
     }
 
     fn table_in_sql(

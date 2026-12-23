@@ -73,7 +73,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - [x] Part 2 Columns (2026-12-23)
 - [x] Part 3 The migration files (2026-12-23; `core.wasm` is over its budget, left red for the adviser, see Handoff)
 - [x] Part 4 Framework exports in the second module (2026-12-23; `core.wasm` is under its budget again)
-- [ ] Part 5 Run in Laravel
+- [x] Part 5 Run in Laravel (2026-12-23)
 - [ ] Part 6 Laravel in the dialog
 
 ## Decisions
@@ -102,56 +102,58 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D22 (2026-12-23, part 4): an export in the import worker takes one turn of its own, so parses and exports start in the order they come and an export goes between the slices of a parse that is running. Reason: waiting for the whole parse could take seconds, and it needs no queue.
 - D23 (2026-12-23, part 4): when the page stops the import worker for the time limit, it says whether a parse or an export ran; only that kind fails, the other is sent again. Reason: an export never ends a parse.
 - D24 (2026-12-23, adviser): the migrations run in the `sql` job, not in a job of their own. Reason: it has the one list of database versions and starts them already.
+- D25 (2026-12-23, part 5): MySQL and MariaDB get no `SET NULL` action on a foreign key whose column is never null, and the table's file says so. Reason: they refuse such a key (the online shop's `products.category_id`), which stops every migration after it; without the action the other row cannot be deleted, which is what the action comes to elsewhere.
+- D26 (2026-12-23, part 5): an enum or set without values is a `varchar(255)` on MySQL and MariaDB, and the table's file says so. Reason: they refuse `enum()` (the online shop's `coupons.kind`); a varchar may have a key and a default.
+- D27 (2026-12-23, part 5): an index with a `?` is a `DB::unprepared` of its own, not a reason to write the whole table as SQL, which only a default or a SQLite check with one is. Reason: as D18, the rest of the table stays readable.
 
 ## Handoff
 
-- Done: part 4. In the browser `core.wasm` lists and checks `export` with `laravel`, then hands the
-  request and the open document to the import worker, where `WasmExportWriter` in `import.wasm`
-  writes it. Through both built modules all nine golden exports are the golden files' zip byte for
-  byte, and in real workers the zips equal the TypeScript core's. The native core (harness, tests)
-  still writes them itself; the server is built without the exporters, as without the parsers.
-- **Sizes** (gzip, built locally): `core.wasm` 349,562 of 360,000 (381,607 before; 343,929 after
-  part 2), `import.wasm` 738,941 of 750,000, both 1,088,503 of 1,100,000. No budget changed.
-  **`import.wasm` and the total have about 11,000 bytes left**, which Blueprint (EX-04) and
-  AdonisJS (EX-05) may pass. `import.wasm` reads the document through a JSON value
-  (`read_written_document`): reading it straight from the bytes cost 30,000 more.
-- A new framework format: its exporter in `FRAMEWORK_EXPORTERS` and its name in
-  `FRAMEWORK_EXPORT_FORMATS` (`export/mod.rs`); nothing in the wasm crate or the web app changes.
-- What the page can notice: such an export now sends `progress` events (0 of 1, then 1 of 1) and
-  can be cancelled. When the module cannot load, the message is "The export module could not load:
-  <reason>".
-- For part 5 (running the files). **MySQL, MariaDB and PostgreSQL files have not run on a
-  database**: part 5 is their first run. SQLite's hard cases ran in Laravel 13.49.0 with `migrate`
-  and `migrate:rollback`, which left only `migrations`; `php -l` reads every golden file.
-  - D20 and D21 are not built yet. `archived_orders` of the online shop has no columns, so its file
-    has an empty `Schema::create`: SQLite refuses it (seen: `near ")": syntax error`), MySQL and
-    MariaDB should too, PostgreSQL should take it (not run). A `?` outside quotes in a check, an
-    index expression or a default is a placeholder to PDO, so that statement fails.
-  - The golden files are lists of `{ path, text }` in
-    `packages/core-protocol/fixtures/export-files/laravel-*.json`; the hard cases' diagrams are in
-    `diagrams/` next to them. All are exported at 2026-12-23 23:59:58 UTC, so the names pass midnight.
-  - Rolling back leaves PostgreSQL's schema `library`, on purpose (D12).
-  - What differs from the diagram: PostgreSQL `timestamp(6)` for `timestamp` (D9), on SQLite types
-    by affinity and no lengths (D7); a unique column's key is `<table>_<column>_unique`; unnamed
-    foreign keys have Laravel's names; on PostgreSQL `unique()` makes a constraint, not only an
-    index; on SQLite unique keys are separate indexes, primary and foreign keys have no names, and
-    the table's checks stand on its last column.
-  - A Laravel 13.49.0 app is in `~/prefetch/dbtablesketch/laravel-migrations/app`.
-    `bun ~/prefetch/dbtablesketch/laravel-migrations/scripts/unpack.ts <golden.json> <folder>` writes
-    the files, then in the app `php artisan migrate --realpath --path=<folder>/database/migrations`.
+- Done: part 5. The `sql` job of CI runs the nine golden files with `php artisan migrate` in a
+  Laravel 13.49.0 app (`apps/web/tests/laravel/`, see its README) on MySQL 8.4, MariaDB 12.3,
+  PostgreSQL 15 and 19 and SQLite, imports the dump, compares it with the diagram and rolls back.
+  They all pass here too, on containers of each.
+- **Faults the databases found**, fixed in both cores with the golden files written again:
+  - MySQL and MariaDB refuse `ON DELETE SET NULL` on a column that is never null (D25).
+  - MySQL and MariaDB refuse an enum without values (D26).
+  - D20 and D21 are built. The PostgreSQL hard cases have a `jsonb` column with a `?` in a check and
+    in an index.
+- How the comparison works: `schemaOutline` (`laravel/schema-outline.ts`) writes a diagram by names
+  and in one spelling; `asLaravelMakesIt` (`laravel/as-laravel-makes-it.ts`) holds every difference
+  that is on purpose, each with its reason. A dropped action and a lost `nullable()` in a golden
+  file made the test fail (tried).
+- What the comparison cannot see: the name of a unique key of one column, and a second unique key of
+  the same column, since the importer keeps a flag; the exact types on SQLite, compared by affinity;
+  comments on indexes other than MySQL's and MariaDB's.
+- **Not solved, seen in MySQL's dump:** a table written as SQL gets the database's own collation,
+  Blueprint's tables get the one of Laravel's settings (`utf8mb4_unicode_ci`). A foreign key of a
+  text column between two such tables should fail on MySQL; no golden file has one (not run).
+- **The SQL export has the faults of D25 and D26 too** (`enum()`, `SET NULL` on a column that is never
+  null): it was not changed, since it is not this task's. For the adviser to plan.
+- **Sizes** (gzip, built locally): `core.wasm` 349,562 of 360,000 (as before), `import.wasm` 740,235
+  of 750,000 (738,941 before), both 1,089,797 of 1,100,000. No budget changed. **About 10,000 bytes
+  are left** for Blueprint (EX-04) and AdonisJS (EX-05).
 - For part 6: `export.test.ts` takes `adonis` as the format no core writes;
   `editor-export-source.test.ts` still says the editor cannot write `laravelMigrations`. In the app
   the export needs `import.wasm`, which loads when the app is idle or when the export asks for it.
-- For EX-05: the SQL writer (`write-sql.ts`, `write_sql.rs`) can be taken by the statement
-  (`SqlWriter`: `tableStatementList`, `addIndexStatement`, `foreignKeyClause` and the like).
-- Left: parts 5 and 6. The adviser writes their Code sections just before each starts.
-- Decisions: D1 to D24 (D22 and D23 are part 4's, D24 is for part 5).
-- Files: `crates/dbtablesketch-core/src/export/` `outside_export.rs`, `outside_export_tests.rs`,
-  `export_requests.rs` (`write_export`), `mod.rs`; `src/core.rs` (`take_export_request`,
-  `deliver_export_*`), `src/jobs.rs`; `crates/dbtablesketch-wasm/src/export_writer.rs`, `lib.rs`;
-  `apps/web/src/lib/core/` `import-module-host.ts` (was `import-parser-host.ts`), `wasm-core.ts`,
-  `import-worker.ts`, `import-worker-restarts.ts`. The exporter itself is in
-  `ts-core/export/laravel/` and `crates/dbtablesketch-core/src/export/laravel/`.
+  Such an export sends `progress` events (0 of 1, then 1 of 1) and can be cancelled. When the module
+  cannot load, the message is "The export module could not load: <reason>".
+- For EX-04 and EX-05:
+  - A new framework format: its exporter in `FRAMEWORK_EXPORTERS` and its name in
+    `FRAMEWORK_EXPORT_FORMATS` (`export/mod.rs`); nothing in the wasm crate or the web app changes.
+  - The database of the job and its client are in `ts-core/export/database-under-test.ts`, for their
+    tests too; the containers have a port now (`SQL_DATABASE_PORT`).
+  - `refused-by-database.ts` (`refused_by_database.rs`) gives the diagram without what its database
+    refuses; it needs only two fields of the Laravel dialect.
+  - The SQL writer (`write-sql.ts`, `write_sql.rs`) can be taken by the statement (`SqlWriter`:
+    `tableStatementList`, `addIndexStatement`, `foreignKeyClause` and the like).
+- Left: part 6. The adviser writes its Code section just before it starts.
+- Decisions: D1 to D27 (D25 to D27 are part 5's).
+- Files: `apps/web/tests/laravel/`; `apps/web/src/lib/core/ts-core/export/`
+  `laravel-on-databases.test.ts`, `database-under-test.ts`, `sql-on-databases.test.ts`, and in
+  `laravel/` `refused-by-database.ts`, `as-laravel-makes-it.ts`, `schema-outline.ts`,
+  `laravel-exporter.ts`, `laravel-keys.ts`, `migration-file.ts`;
+  `crates/dbtablesketch-core/src/export/laravel/` `refused_by_database.rs`, `migration_writer.rs`,
+  `migration_file.rs`, `keys.rs`; `.github/workflows/ci.yml` (`sql`).
 - Local setup: this worktree has `apps/web/src/lib/core/wasm-modules/` (git-ignored), built from
   this part's Rust. When Rust changes, build it again, or the tests that run the WASM core fail or
   test old code:

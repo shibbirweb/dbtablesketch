@@ -184,6 +184,15 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
         { default: { kind: "string", value: "it's out" } },
       ),
       reference("copies.last_person_who_was_seen_with_this_copy_in_their_hands_id"),
+      // PostgreSQL's `?` asks whether a key is there, and PDO takes one for a value to fill in.
+      ...(dialect === "postgresql"
+        ? [
+            columnOf("copies.labels", typeOf("jsonb"), {
+              nullable: true,
+              checks: [checkOf("k-labels", "copies_not_lost", "NOT labels ? 'lost?'")],
+            }),
+          ]
+        : []),
     ],
     indexes: [
       indexOf("i-status", {
@@ -196,6 +205,14 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
         kind: "unique",
         parts: [ascending("copies.room"), ascending("copies.shelf_number")],
       }),
+      ...(dialect === "postgresql"
+        ? [
+            indexOf("i-rare", {
+              name: "copies_rare",
+              parts: [{ expression: "labels ? 'rare'", order: "asc" as const }],
+            }),
+          ]
+        : []),
     ],
   });
 

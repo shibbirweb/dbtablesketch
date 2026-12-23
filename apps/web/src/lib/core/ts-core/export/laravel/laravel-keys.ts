@@ -5,7 +5,7 @@ import type { Column, Diagram, Id, Index, Relationship, Table } from "@dbtablesk
 import { shortenedName } from "../../index-names";
 import { referentialActionWords, type SqlWriter } from "../sql/write-sql";
 import type { LaravelDialect } from "./laravel-column-types";
-import { databaseStatement, freeName } from "./migration-file";
+import { databaseStatement, freeName, hasPlaceholder } from "./migration-file";
 import { phpCommentLines, phpText, phpValue } from "./php-text";
 
 /** The name of a unique column or a foreign key; an implied one is what Laravel makes itself. */
@@ -185,9 +185,10 @@ export function indexStatements(
       const call = `$table->${isUnique ? "unique" : method}(${callArguments.join(", ")});`;
       return { inTable: [...comments, call], after: [] };
     }
-    if (!isUnique && method === "index" && algorithm === null) {
-      const parts = phpText(writer.indexParts(table, index));
-      return { inTable: [...comments, `$table->rawIndex(${parts}, ${phpText(name)});`], after: [] };
+    const parts = writer.indexParts(table, index);
+    if (!isUnique && method === "index" && algorithm === null && !hasPlaceholder(parts)) {
+      const call = `$table->rawIndex(${phpText(parts)}, ${phpText(name)});`;
+      return { inTable: [...comments, call], after: [] };
     }
   }
   const statement = databaseStatement(writer.addIndexStatement(table, index, name));

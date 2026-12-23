@@ -23,6 +23,7 @@ import { columnOf, indexOf, relationshipOf, tableOf, typeOf } from "../sqlite-ha
 import { zipOf } from "../zip-file";
 import { laravelExporter } from "./laravel-exporter";
 import { laravelHardCaseDialects, laravelHardCases } from "./laravel-hard-cases";
+import { databaseStatement } from "./migration-file";
 
 /** 2026-12-23 23:59:58 UTC, so the files' times pass midnight. */
 const exportedAt = Date.UTC(2026, 11, 23, 23, 59, 58);
@@ -108,7 +109,7 @@ describe("golden files", () => {
   }
 
   const hasPhp = spawnSync("php", ["--version"]).status === 0;
-  // Skipped where there is no `php`; CI's Laravel job runs the files themselves (EX-03.5).
+  // Skipped where there is no `php`; CI's `sql` job runs the files themselves (EX-03.5).
   test.skipIf(!hasPhp)("EX-03.4 PHP reads every golden file without errors", () => {
     const folder = mkdtempSync(join(tmpdir(), "laravel-migrations-"));
     try {
@@ -146,9 +147,12 @@ describe("the files", () => {
     for (const { from, to } of relationships) {
       expect(placeOf(from.table_id)).toBeGreaterThan(placeOf(to.table_id));
     }
-    for (const { text } of files) {
+    const placeWithoutColumns = placeOf(tables.find(({ columns }) => columns.length === 0)!.id);
+    for (const [place, { text }] of files.entries()) {
       expect(text).toContain("return new class extends Migration\n{");
-      expect(text).toMatch(/public function up\(\): void\n[^}]*Schema::create\(/);
+      if (place !== placeWithoutColumns) {
+        expect(text).toMatch(/public function up\(\): void\n[^}]*Schema::create\(/);
+      }
       expect(text).toMatch(/public function down\(\): void\n[^}]*Schema::dropIfExists\(/);
     }
   });
@@ -184,6 +188,137 @@ describe("the files", () => {
   test("EX-03.1 a dialect without Laravel columns is refused, and no tables give no files", () => {
     expect(migrationsOf(diagramWith("mysql", {}))).toEqual([]);
     expect(() => migrationsOf(diagramWith("sqlserver", {}))).toThrow(/not sqlserver/);
+  });
+});
+
+describe("what a database or PDO does not take", () => {
+  test("EX-03.1 a table without columns is made only where the database takes one", () => {
+    for (const [dialect, displayName] of [
+      ["mysql", "MySQL"],
+      ["mariadb", "MariaDB"],
+      ["sqlite", "SQLite"],
+    ] as const) {
+      const [file] = migrationsOf(diagramWith(dialect, { tables: [tableOf("empty", {})] }));
+      expect(file!.text).toContain(
+        `// This table has no columns, which ${displayName} does not take, so nothing is created\n`,
+      );
+      expect(file!.text).not.toContain("Schema::create");
+      expect(file!.text).toContain("Schema::dropIfExists('empty');");
+    }
+    const [file] = migrationsOf(diagramWith("postgresql", { tables: [tableOf("empty", {})] }));
+    expect(file!.text).toContain("Schema::create('empty'");
+  });
+
+  test("EX-03.3 MySQL gets no SET NULL on a column that is never null, and a comment says so", () => {
+    const withActions = (dialect: Diagram["dialect"]) =>
+      fileText(
+        migrationsOf(
+          diagramWith(dialect, {
+            tables: [
+              tableOf("a", {
+                columns: [columnOf("a.id", typeOf("int"), { primary_key: true })],
+              }),
+              tableOf("b", {
+                columns: [
+                  columnOf("b.a_id", typeOf("int"), { primary_key: true, nullable: true }),
+                  columnOf("b.other_id", typeOf("int"), { nullable: true }),
+                ],
+              }),
+            ],
+            relationships: [
+              relationshipOf("r-1", ["b.a_id"], ["a.id"], {
+                on_delete: "cascade",
+                on_update: "set_null",
+              }),
+              relationshipOf("r-2", ["b.other_id"], ["a.id"], { on_delete: "set_null" }),
+            ],
+          }),
+        ),
+        "create_b_table",
+      );
+    for (const [dialect, displayName] of [
+      ["mysql", "MySQL"],
+      ["mariadb", "MariaDB"],
+    ] as const) {
+      const text = withActions(dialect);
+      expect(text).toContain(
+        `// The foreign key (a_id) to a (id) has no ON UPDATE SET NULL, which ${displayName} refuses on a column that is never null\n`,
+      );
+      expect(text).toContain(
+        "$table->foreign('a_id')->references('id')->on('a')->onDelete('cascade');",
+      );
+      expect(text).toContain("->on('a')->onDelete('set null');");
+      expect(text.match(/refuses/g)).toHaveLength(1);
+    }
+    for (const dialect of ["postgresql", "sqlite"] as const) {
+      expect(withActions(dialect)).toContain("->onDelete('cascade')->onUpdate('set null');");
+      expect(withActions(dialect)).not.toContain("refuses");
+    }
+  });
+
+  test("EX-03.2 an enum without values is a varchar where the database refuses it", () => {
+    const withEnums = (dialect: Diagram["dialect"]) =>
+      fileText(
+        migrationsOf(
+          diagramWith(dialect, {
+            enums: [{ id: "e", schema_id: null, name: "kind", values: [], comment: "" }],
+            tables: [
+              tableOf("a", {
+                columns: [
+                  columnOf("a.named", { enum_id: "e", array_dims: 0 }),
+                  columnOf("a.own", typeOf("enum", [], [])),
+                  columnOf("a.many", typeOf("enum", [], ["b"])),
+                ],
+              }),
+            ],
+          }),
+        ),
+        "create_a_table",
+      );
+    const mysql = withEnums("mysql");
+    expect(mysql).toContain("$table->string('named', 255);");
+    expect(mysql).toContain("$table->string('own', 255);");
+    expect(mysql).toContain("$table->enum('many', ['b']);");
+    expect(mysql).toContain(
+      "// The column named is an enum without values, which MySQL refuses, so it is a varchar(255)\n" +
+        "// The column own is an enum without values, which MySQL refuses, so it is a varchar(255)\n",
+    );
+    for (const dialect of ["postgresql", "sqlite"] as const) {
+      expect(withEnums(dialect)).not.toContain("refuses");
+    }
+  });
+
+  test("EX-03.3 SQL with a ? outside its quotes runs unprepared", () => {
+    const copies = fileText(migrationsOf(laravelHardCases("postgresql")), "create_copies_table");
+    expect(copies).toContain(
+      "DB::unprepared('ALTER TABLE copies ADD CONSTRAINT copies_not_lost CHECK (NOT labels ? \\'lost?\\')');",
+    );
+    expect(copies).toContain(
+      "DB::unprepared('CREATE INDEX copies_rare ON copies ((labels ? \\'rare\\'))');",
+    );
+    expect(databaseStatement("COMMENT ON TABLE a IS 'why?';")).toBe(
+      "DB::statement('COMMENT ON TABLE a IS \\'why?\\'');",
+    );
+  });
+
+  test("EX-03.3 a table with a ? in a default is written as SQL", () => {
+    const isRare = columnOf("copies.is_rare", typeOf("boolean"), {
+      default: { kind: "expression", value: `'{"rare": 1}'::jsonb ? 'rare'` },
+    });
+    const title = columnOf("copies.title", typeOf("text"), {
+      default: { kind: "string", value: "why?" },
+    });
+    const [rare] = migrationsOf(
+      diagramWith("postgresql", { tables: [tableOf("copies", { columns: [isRare] })] }),
+    );
+    expect(rare!.text).toContain(
+      '// PDO takes a "?" for a value to fill in, so this table is written as SQL\n',
+    );
+    expect(rare!.text).toContain("DB::unprepared('CREATE TABLE copies (");
+    const [quoted] = migrationsOf(
+      diagramWith("postgresql", { tables: [tableOf("copies", { columns: [title] })] }),
+    );
+    expect(quoted!.text).toContain("->default('why?')");
   });
 });
 

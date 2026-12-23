@@ -35,9 +35,18 @@ export function schemaCall(
   ];
 }
 
-/** `DB::statement('...');` for one SQL statement, without the `;` it may end with. */
+/** Whether PDO finds a `?` to fill in with a value: one that is outside of the SQL's quotes. */
+export function hasPlaceholder(sql: string): boolean {
+  return sql.replace(/'[^']*'|"[^"]*"|`[^`]*`/g, "").includes("?");
+}
+
+/**
+ * `DB::statement('...');` for one SQL statement, without the `;` it may end with. SQL that PDO would
+ * find a placeholder in runs with `DB::unprepared`, which reads none.
+ */
 export function databaseStatement(sql: string): string {
-  return `DB::statement(${phpText(sql.replace(/;$/, ""))});`;
+  const method = hasPlaceholder(sql) ? "unprepared" : "statement";
+  return `DB::${method}(${phpText(sql.replace(/;$/, ""))});`;
 }
 
 function methodLines(comment: string, name: string, blocks: readonly PhpBlock[]): string[] {

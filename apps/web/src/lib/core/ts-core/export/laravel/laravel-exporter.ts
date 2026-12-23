@@ -38,12 +38,14 @@ import {
 } from "./laravel-keys";
 import {
   databaseStatement,
+  hasPlaceholder,
   migrationFiles,
   schemaCall,
   type Migration,
   type PhpBlock,
 } from "./migration-file";
 import { phpCommentLines, phpText } from "./php-text";
+import { documentWithoutRefused, isRefusedEnum, refusedActions } from "./refused-by-database";
 
 /** A foreign key of the export with the table it names. */
 type ForeignKey = { relationship: Relationship; to: Table };
@@ -198,22 +200,48 @@ class MigrationWriter {
         ? [{ relationship, to }]
         : [];
     });
-    const reason = this.reasonForSql(table, foreignKeys);
     const drop = isSplitTable(table, writer)
       ? databaseStatement(`DROP TABLE IF EXISTS ${writer.tableName(table)}`)
       : `Schema::dropIfExists(${phpText(tableReference(table, writer))});`;
     return {
       name: `create_${table.name}_table`,
-      comments: [...this.headerComments(), ...this.relationshipComments(table)],
-      up:
-        reason === null
-          ? this.tableInBlueprint(table, foreignKeys)
-          : [[`// ${reason}`, ...this.tableInSql(table)], this.sqlForeignKeys(table, foreignKeys)],
+      comments: [
+        ...this.headerComments(),
+        ...this.enumComments(table),
+        ...this.relationshipComments(table),
+      ],
+      up: this.tableBlocks(table, foreignKeys),
       down: [[drop]],
     };
   }
 
-  /** The relationships of the table that its file has no foreign key for, and why. */
+  private tableBlocks(table: Table, foreignKeys: readonly ForeignKey[]): PhpBlock[] {
+    if (table.columns.length === 0 && !this.laravel.takesTablesWithoutColumns) {
+      const dialectName = dialectDisplayNames[this.document.dialect];
+      return [
+        [`// This table has no columns, which ${dialectName} does not take, so nothing is created`],
+      ];
+    }
+    const reason = this.reasonForSql(table, foreignKeys);
+    return reason === null
+      ? this.tableInBlueprint(table, foreignKeys)
+      : [[`// ${reason}`, ...this.tableInSql(table)], this.sqlForeignKeys(table, foreignKeys)];
+  }
+
+  /** The columns whose enum the database refuses, which are texts. */
+  private enumComments({ id }: Table): string[] {
+    const { enums } = this.wholeDocument.schema;
+    const columns = this.wholeTables.get(id)?.columns ?? [];
+    return columns
+      .filter((column) => isRefusedEnum(column, enums, this.laravel))
+      .map(({ name }) =>
+        onOneLine(
+          `The column ${name} is an enum without values, which ${dialectDisplayNames[this.document.dialect]} refuses, so it is a varchar(255)`,
+        ),
+      );
+  }
+
+  /** What the table's file says of its relationships otherwise than the diagram, and why. */
   private relationshipComments(table: Table): string[] {
     const { writer } = this.context;
     return this.wholeDocument.schema.relationships.flatMap((relationship) => {
@@ -225,17 +253,19 @@ class MigrationWriter {
       if (!isForeignKey(relationship)) {
         return isExported ? [onOneLine(manyToManyText(table, to))] : [];
       }
-      if (isExported) {
-        return [];
-      }
       const name = relationship.name ? ` ${relationship.name}` : "";
       const fromColumns = columnNamesOf(table, relationship.from.column_ids).join(", ");
       const toColumns = columnNamesOf(to, relationship.to.column_ids).join(", ");
-      return [
+      const foreignKey = `The foreign key${name} (${fromColumns}) to ${to.name} (${toColumns})`;
+      if (!isExported) {
+        return [onOneLine(`${foreignKey} is left out, since ${to.name} is not in this export`)];
+      }
+      const dialectName = dialectDisplayNames[this.document.dialect];
+      return refusedActions(relationship, table, this.laravel).map((action) =>
         onOneLine(
-          `The foreign key${name} (${fromColumns}) to ${to.name} (${toColumns}) is left out, since ${to.name} is not in this export`,
+          `${foreignKey} has no ${action === "on_delete" ? "ON DELETE" : "ON UPDATE"} SET NULL, which ${dialectName} refuses on a column that is never null`,
         ),
-      ];
+      );
     });
   }
 
@@ -248,6 +278,9 @@ class MigrationWriter {
       (sql.foreignKeysInTable && !foreignKeys.every((foreignKey) => this.isWritable(foreignKey)));
     if (isSplit) {
       return 'Laravel splits names at ".", "->" and " as ", so this table is written as SQL';
+    }
+    if (this.hasPlaceholderInTable(table)) {
+      return 'PDO takes a "?" for a value to fill in, so this table is written as SQL';
     }
     if (this.laravel.hasIdentity || this.laravel.countsOnlyAsKey) {
       return null;
@@ -266,6 +299,18 @@ class MigrationWriter {
     return isCountingOutsideKey
       ? "A counting column needs its key at once, which Laravel adds later, so this table is written as SQL"
       : null;
+  }
+
+  /** Whether Blueprint would send a `?` in a column's default, or in a check that has to stand there. */
+  private hasPlaceholderInTable(table: Table): boolean {
+    const { sql } = this.laravel;
+    const defaults = table.columns.flatMap((column) =>
+      column.default ? [sql.defaultValue(column.default)] : [],
+    );
+    const checks = sql.foreignKeysInTable
+      ? [...table.columns.flatMap((column) => column.checks), ...table.checks]
+      : [];
+    return [...defaults, ...checks.map(({ expression }) => expression)].some(hasPlaceholder);
   }
 
   private tableInSql(table: Table): string[] {
@@ -524,7 +569,11 @@ export const laravelExporter: Exporter = {
         { dialect },
       );
     }
-    const migrations = new MigrationWriter(document, wholeDocument, laravel).migrations();
+    const migrations = new MigrationWriter(
+      documentWithoutRefused(document, laravel),
+      wholeDocument,
+      laravel,
+    ).migrations();
     return {
       filename: exportFileName(document.name, "-laravel-migrations.zip"),
       mime: zipMimeType,

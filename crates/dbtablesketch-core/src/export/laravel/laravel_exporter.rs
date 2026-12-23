@@ -6,6 +6,7 @@ use serde_json::{Map, json};
 use super::column_types::laravel_dialect_for;
 use super::migration_file::migration_files;
 use super::migration_writer::MigrationWriter;
+use super::refused_by_database::document_without_refused;
 use crate::export::zip_file::ZIP_MIME_TYPE;
 use crate::export::{ExportContent, ExportInput, ExportOutput, Exporter, export_file_name};
 use crate::protocol::{CoreFailure, ErrorCode};
@@ -32,7 +33,9 @@ impl Exporter for LaravelExporter {
                 Map::from_iter([("dialect".to_owned(), dialect_name)]),
             )
         })?;
-        let migrations = MigrationWriter::new(document, input.whole_document, laravel).migrations();
+        let taken_document = document_without_refused(document, laravel);
+        let migrations =
+            MigrationWriter::new(&taken_document, input.whole_document, laravel).migrations();
         Ok(ExportOutput {
             filename: export_file_name(&document.name, "-laravel-migrations.zip"),
             mime: ZIP_MIME_TYPE.to_owned(),

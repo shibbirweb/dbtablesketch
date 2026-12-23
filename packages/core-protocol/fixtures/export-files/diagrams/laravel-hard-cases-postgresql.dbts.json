@@ -145,6 +145,30 @@
             "default": null,
             "checks": [],
             "comment": ""
+          },
+          {
+            "id": "copies.labels",
+            "name": "labels",
+            "type": {
+              "name": "jsonb",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [
+              {
+                "id": "k-labels",
+                "name": "copies_not_lost",
+                "expression": "NOT labels ? 'lost?'"
+              }
+            ],
+            "comment": ""
           }
         ],
         "indexes": [
@@ -173,6 +197,19 @@
               },
               {
                 "column_id": "copies.shelf_number",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-rare",
+            "name": "copies_rare",
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "expression": "labels ? 'rare'",
                 "order": "asc"
               }
             ],

@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::column_types::{INDEX_METHOD, LaravelDialect};
-use super::migration_file::{database_statement, free_name};
+use super::migration_file::{database_statement, free_name, has_placeholder};
 use super::php_text::{php_comment_lines, php_text, php_text_list};
 use crate::export::sql::{SqlWriter, referential_action_words};
 use crate::index_names::shortened_name;
@@ -297,8 +297,14 @@ pub(super) fn index_statements(
                 php_text(&name)
             ))
         } else if !is_unique && is_plain_method && made_by.algorithm.is_none() {
-            let parts = php_text(&writer.index_parts(table, index));
-            Some(format!("$table->rawIndex({parts}, {});", php_text(&name)))
+            let parts = writer.index_parts(table, index);
+            (!has_placeholder(&parts)).then(|| {
+                format!(
+                    "$table->rawIndex({}, {});",
+                    php_text(&parts),
+                    php_text(&name)
+                )
+            })
         } else {
             None
         };

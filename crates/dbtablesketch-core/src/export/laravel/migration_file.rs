@@ -42,10 +42,31 @@ pub(super) fn schema_call(method: &str, table_name: &str, lines: &[String]) -> P
     call
 }
 
-/// `DB::statement('...');` for one SQL statement, without the `;` it may end with.
+/// Whether PDO finds a `?` to fill in with a value: one that is outside of the SQL's quotes.
+pub(super) fn has_placeholder(sql: &str) -> bool {
+    let mut rest = sql;
+    while let Some(place) = rest.find(['?', '\'', '"', '`']) {
+        let (found, after) = rest[place..].split_at(1);
+        if found == "?" {
+            return true;
+        }
+        rest = after
+            .split_once(found)
+            .map_or(after, |(_, outside)| outside);
+    }
+    false
+}
+
+/// `DB::statement('...');` for one SQL statement, without the `;` it may end with. SQL that PDO
+/// would find a placeholder in runs with `DB::unprepared`, which reads none.
 pub(super) fn database_statement(sql: &str) -> String {
+    let method = if has_placeholder(sql) {
+        "unprepared"
+    } else {
+        "statement"
+    };
     format!(
-        "DB::statement({});",
+        "DB::{method}({});",
         php_text(sql.strip_suffix(';').unwrap_or(sql))
     )
 }
@@ -158,4 +179,24 @@ pub(super) fn free_name(wanted_name: &str, taken_names: &mut HashSet<String>) ->
         number += 1;
     }
     name
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // AC: EX-03.3
+    #[test]
+    fn sql_with_a_placeholder_runs_unprepared() {
+        assert_eq!(
+            database_statement("CHECK (labels ? 'rare');"),
+            "DB::unprepared('CHECK (labels ? \\'rare\\')');"
+        );
+        for quoted in ["'why?'", "\"why?\"", "`why?`", "'it''s?' \"a'?\""] {
+            assert!(!has_placeholder(quoted), "{quoted}");
+        }
+        for open in ["'why' ?", "it's ?", "`a`?`b`"] {
+            assert!(has_placeholder(open), "{open}");
+        }
+    }
 }
