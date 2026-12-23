@@ -5,7 +5,7 @@
 //! - `import.wasm` with `import` (the import parsers) exports only `WasmImportParser`
 //!   (`import_parser.rs`);
 //! - `dbml.wasm` with `dbml-import` (the DBML parser) exports only `WasmImportParser`;
-//! - `export.wasm` with `export` (the framework exports) exports only `WasmExportWriter`
+//! - `export.wasm` with `export` (SQL, Markdown for AI, Laravel, Blueprint) exports only `WasmExportWriter`
 //!   (`export_writer.rs`).
 //!
 //! The last three run in their own import worker (D1 of the rust-core-wasm plan).
@@ -25,7 +25,7 @@
 //! - `deliverImportProgress(jobId, done, total)`, `deliverImportResult(jobId, parsedJson)` and
 //!   `deliverImportFailure(jobId, failureJson)`: a parse's steps from `import.wasm`, which the
 //!   next `runPendingWork` calls turn into `progress` events and the request's answer.
-//! - `takeExportRequest()`: the next framework export to write in `export.wasm`, an
+//! - `takeExportRequest()`: the next export to write in `export.wasm`, an
 //!   `OutsideExport` with `requestJson` (`{ job_id, request_id, format, scope, options,
 //!   exported_at }`) and `documentBytes`, or undefined.
 //! - `deliverExportResult(jobId, filename, mime, bytes)` and `deliverExportFailure(jobId,
@@ -105,7 +105,7 @@ impl OutgoingMessages {
     }
 }
 
-/// A framework export for the worker to have written in `export.wasm`.
+/// An export for the worker to have written in `export.wasm`.
 #[cfg(not(feature = "outside-module"))]
 #[wasm_bindgen]
 #[derive(Debug)]
@@ -222,7 +222,7 @@ impl WasmCore {
             .deliver_import_failure(job_id, failure_from(failure_json))
     }
 
-    /// The next framework export the worker must have written in `export.wasm`, each given out
+    /// The next export the worker must have written in `export.wasm`, each given out
     /// once; undefined when there is none. Ask after every `handleMessage`.
     #[wasm_bindgen(js_name = takeExportRequest)]
     pub fn take_export_request(&mut self) -> Option<OutsideExport> {

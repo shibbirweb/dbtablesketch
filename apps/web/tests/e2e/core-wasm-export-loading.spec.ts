@@ -1,6 +1,7 @@
-// When `export.wasm`, which writes the framework exports, loads (D4 of the export module plan): at
-// idle after `import.wasm`, only when such an export starts under Save-Data, again after a failed
-// load, and without an import and an export waiting for each other's module.
+// When `export.wasm`, which writes SQL, Markdown for AI and the framework exports, loads (D4 of the
+// export module plan): at idle after `import.wasm`, only when such an export starts under
+// Save-Data, again after a failed load, and without an import and an export waiting for each
+// other's module.
 import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
@@ -68,6 +69,23 @@ async function downloadDraft(page: Page) {
   expect(readFileSync(await download.path(), "utf8")).toContain("  OrderItem:\n");
 }
 
+/** Downloads the online shop as SQL, then as Markdown for AI, and checks both files. */
+async function downloadSqlAndMarkdown(page: Page) {
+  for (const { formatName, fileName, part } of [
+    { formatName: "PostgreSQL", fileName: /\.sql$/, part: "CREATE TABLE order_items (" },
+    { formatName: "Markdown for AI", fileName: /-for-ai\.md$/, part: "\n### order_items\n" },
+  ]) {
+    await page.keyboard.press("ControlOrMeta+e");
+    await exportDialog(page).getByText(formatName, { exact: true }).click();
+    const downloadPromise = page.waitForEvent("download");
+    await clickDownload(page);
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(fileName);
+    expect(readFileSync(await download.path(), "utf8")).toContain(part);
+    await expect(exportDialog(page)).toBeHidden();
+  }
+}
+
 test.describe("loading export.wasm", () => {
   test("export.wasm is fetched once at idle, after import.wasm, and an export fetches nothing more", async ({
     page,
@@ -91,7 +109,7 @@ test.describe("loading export.wasm", () => {
     expect(exportModule.requests()).toBe(1);
   });
 
-  test("with Save-Data on, export.wasm is fetched only when a framework export starts", async ({
+  test("with Save-Data on, export.wasm is fetched only when an export it writes starts", async ({
     page,
   }) => {
     await turnOnSaveData(page);
@@ -102,6 +120,20 @@ test.describe("loading export.wasm", () => {
 
     await chooseBlueprint(page);
     await downloadDraft(page);
+    await expectModuleLoaded(exportResponses.wasmResponses, "export");
+    expect(exportResponses.count()).toBe(1);
+  });
+
+  test("with Save-Data on, a SQL export fetches export.wasm and a Markdown export after it does not", async ({
+    page,
+  }) => {
+    await turnOnSaveData(page);
+    const exportResponses = exportModuleResponses(page);
+    await openOnlineShopOnWasmCore(page);
+    await expect(page.locator("html")).toHaveAttribute("data-app-code-prefetched", "true");
+    expect(exportResponses.count()).toBe(0);
+
+    await downloadSqlAndMarkdown(page);
     await expectModuleLoaded(exportResponses.wasmResponses, "export");
     expect(exportResponses.count()).toBe(1);
   });
@@ -160,6 +192,15 @@ test.describe("loading export.wasm", () => {
     const failedRequestUrls = await goOfflineAfterPrefetch(page);
     await chooseBlueprint(page);
     await downloadDraft(page);
+    expect(failedRequestUrls).toEqual([]);
+  });
+
+  test("PG-10.2 with the network gone after load, SQL and Markdown for AI still download", async ({
+    page,
+  }) => {
+    await openOnlineShopOnWasmCore(page);
+    const failedRequestUrls = await goOfflineAfterPrefetch(page);
+    await downloadSqlAndMarkdown(page);
     expect(failedRequestUrls).toEqual([]);
   });
 });

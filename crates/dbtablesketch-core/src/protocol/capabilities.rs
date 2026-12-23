@@ -5,7 +5,7 @@
 //! really implements, or answers with another module (`import.wasm`, `dbml.wasm`, `export.wasm`).
 
 use crate::core::supported_request_types;
-use crate::export::export_formats;
+use crate::export::EXPORT_FORMATS;
 use crate::operations::OPERATIONS;
 
 /// The formats `open` reads: our own, and the formats it reads through the importer registry
@@ -47,7 +47,11 @@ pub fn core_capabilities() -> Vec<String> {
         .chain(open_formats)
         .chain(serialize_formats)
         .chain(import_formats())
-        .chain(export_formats().map(|format| format!("export:{format}")))
+        .chain(
+            EXPORT_FORMATS
+                .iter()
+                .map(|format| format!("export:{format}")),
+        )
         .collect()
 }
 

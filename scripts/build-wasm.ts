@@ -4,7 +4,7 @@
 // - `core`: without a feature, the document and every request (`WasmCore`);
 // - `import`: with the `import` feature, only the import parsers (`WasmImportParser`);
 // - `dbml`: with the `dbml-import` feature, only the DBML import parser (`WasmImportParser`);
-// - `export`: with the `export` feature, only the framework exports (`WasmExportWriter`).
+// - `export`: with the `export` feature, every export but our own file and DBML (`WasmExportWriter`).
 //
 // The panic messages of the crates name their files without the folder cargo keeps them in, so
 // the modules are smaller and the same on every machine.

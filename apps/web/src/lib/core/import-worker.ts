@@ -1,6 +1,6 @@
 // The import worker (D1, D16 of the rust-core-wasm plan): holds the `import.wasm` instance, one of
-// `dbml.wasm` once a DBML text is read and one of `export.wasm` once a framework export is asked
-// for, and runs the parses and framework exports the core
+// `dbml.wasm` once a DBML text is read and one of `export.wasm` once an export it writes
+// is asked for, and runs the parses and exports the core
 // worker sends over a MessagePort, a parse one slice per event loop turn, so one that never
 // returns can be stopped by terminating this worker without touching the core worker (part 6). The
 // page starts it next to the WebAssembly core worker, hands it one end of the port and posts it the

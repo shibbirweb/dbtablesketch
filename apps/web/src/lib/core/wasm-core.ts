@@ -4,8 +4,8 @@
 // beside it (crates/dbtablesketch-wasm/README.md): every buffer becomes `{ "$bytes": <index> }`,
 // the buffers go one after another in one byte array, and their lengths in another. A running
 // job (an import) advances one slice per event loop turn, so a `cancel` sent meanwhile reaches
-// the core between slices. Parses and framework exports
-// (Laravel migrations) run in `import.wasm` and `export.wasm` through an ImportModuleHost.
+// the core between slices. Parses run in `import.wasm` and the
+// exports it does not write in `export.wasm`, both through an ImportModuleHost.
 import {
   PROTOCOL_VERSION,
   type CoreMessage,

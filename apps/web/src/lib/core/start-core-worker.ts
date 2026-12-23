@@ -73,8 +73,8 @@ export async function prefetchImportModule(): Promise<void> {
 }
 
 /**
- * Fetches and compiles `export.wasm` ahead of the first framework export, called once
- * `import.wasm` has been fetched (app-prefetch.ts), so such an export works with the network gone
+ * Fetches and compiles `export.wasm` ahead of the first export it writes, called once
+ * `import.wasm` has been fetched (app-prefetch.ts), so SQL and the others work with the network gone
  * (PG-10.2). As with `import.wasm`, nothing happens when the browser asks to save data.
  */
 export async function prefetchExportModule(): Promise<void> {

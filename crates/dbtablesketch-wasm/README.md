@@ -13,10 +13,10 @@ decisions D10 and D11). One crate, built four times:
 - `dbml`: with the `dbml-import` feature, the DBML parser alone. It runs in
   the same import worker, beside `import`, and is fetched only when a DBML
   text is read. Exports only `WasmImportParser`.
-- `export`: with the `export` feature, the framework exports (Laravel
-  migrations and Laravel Blueprint). It runs in the same import worker and
-  is fetched at idle after `import`, or on such an export. Exports only
-  `WasmExportWriter`.
+- `export`: with the `export` feature, every export but our own file and
+  DBML, which `core` writes: SQL, Markdown for AI, Laravel migrations and
+  Laravel Blueprint. It runs in the same import worker and is fetched at
+  idle after `import`, or on such an export. Exports only `WasmExportWriter`.
 
 `WasmCore` has the same entry points as `dbtablesketch_core::Core`, through
 `wasm-bindgen`: `new WasmCore(appVersion)`, `handleMessage(messageJson,
@@ -55,7 +55,8 @@ parser:
    a parse in process sends. A step for a job that was cancelled or has
    answered is dropped (the call returns false).
 
-A framework export crosses `core` and `export`:
+An export of any other format than our own file and DBML crosses `core`
+and `export`:
 
 1. `export` of such a format in `core` checks the format, the options and
    the scope, sends one `progress` event and waits.
@@ -157,7 +158,7 @@ asks the page for it when the first parse with the format `dbml` arrives,
 and a restarted worker gets the module the page kept.
 
 `export.wasm` is fetched at idle too, once `import.wasm` has loaded
-(`prefetchExportModule`), and under Save-Data only when a framework export
+(`prefetchExportModule`), and under Save-Data only when such an export
 asks for it. The import worker instantiates it at the first such export. A
 load that fails is tried again by the next export, and a parse and an export
 never wait for each other's module.
@@ -168,7 +169,7 @@ the JSON, one job slice per event loop turn) and runs each parse through an
 `importWorkerHost` sends the parse and its bytes (copied: it keeps
 them to send the parse again) to the import worker, where
 `serveImportModuleWork` runs it one slice per turn and sends back each step.
-A framework export goes through the same host in one turn of its own.
+Such an export goes through the same host in one turn of its own.
 
 The page replaces the import worker (`import-worker-restarts.ts`) when
 a module crashes (a stack overflow or a trap) and when a running parse

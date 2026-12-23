@@ -1,20 +1,21 @@
 //! The `export` request (`09-core-interface.md`, Export; `export-requests.ts`): the scope is cut
 //! first (EX-01.2), then the format's exporter writes it. Read-only diagrams export too
 //! (CR-06.3). The output travels as bytes: a text as UTF-8, several files as one zip. Without the
-//! `framework-exports` feature a framework format is checked here and written outside the core
-//! (`outside_export.rs`).
+//! `file-exports` feature only our own file and DBML are written here; an export of another format
+//! is checked here and written outside the core (`outside_export.rs`).
 
 use serde_json::{Map, Value, json};
 
-#[cfg(not(feature = "framework-exports"))]
+#[cfg(not(feature = "file-exports"))]
 use super::outside_export::start_outside_export;
+#[cfg(feature = "file-exports")]
 use super::zip_file::{ZIP_MIME_TYPE, zip_of};
 use super::{
-    ExportContent, ExportInput, ExportOutput, Exporter, export_formats, exporter_for,
+    EXPORT_FORMATS, ExportContent, ExportInput, ExportOutput, Exporter, exporter_for,
     scoped_document,
 };
 use crate::core::{CoreEnvironment, RequestHandler};
-#[cfg(not(feature = "framework-exports"))]
+#[cfg(not(feature = "file-exports"))]
 use crate::file_format::write_document;
 use crate::model::Diagram;
 use crate::protocol::{Bytes, CoreFailure, ErrorCode, javascript_text};
@@ -72,7 +73,7 @@ fn export_request(
     let format = payload.get("format");
     let Some(format_name) = format
         .and_then(Value::as_str)
-        .filter(|name| export_formats().any(|known| known == *name))
+        .filter(|name| EXPORT_FORMATS.contains(name))
     else {
         let mut details = Map::new();
         if let Some(format) = format {
@@ -101,8 +102,8 @@ fn export_request(
         return write_export(exporter, document, scope, options, exported_at)
             .map(WrittenExport::into_json);
     }
-    // Only a framework format has no exporter here, and only in a build without them.
-    #[cfg(not(feature = "framework-exports"))]
+    // Every build knows every format; one without its exporter leaves it to `export.wasm`.
+    #[cfg(not(feature = "file-exports"))]
     {
         // The scope is checked now, so a wrong one fails at once without starting a job.
         scoped_document(document, scope)?;
@@ -116,7 +117,7 @@ fn export_request(
         start_outside_export(state, request, document_bytes, environment);
         Ok(Value::Null)
     }
-    #[cfg(feature = "framework-exports")]
+    #[cfg(feature = "file-exports")]
     Err(CoreFailure::new(
         ErrorCode::Internal,
         format!("The {format_name} exporter is missing"),
@@ -124,9 +125,14 @@ fn export_request(
 }
 
 /// The bytes of the exporter's text, or of a zip of its files.
+#[cfg_attr(
+    not(feature = "file-exports"),
+    expect(unused_variables, reason = "only a zip is dated")
+)]
 fn written_export(output: ExportOutput, exported_at: u64) -> Result<WrittenExport, CoreFailure> {
     let (mime, bytes) = match output.content {
         ExportContent::Text(text) => (output.mime, text.into_bytes()),
+        #[cfg(feature = "file-exports")]
         ExportContent::Files(files) => (ZIP_MIME_TYPE.to_owned(), zip_of(&files, exported_at)?),
     };
     Ok(WrittenExport {
@@ -136,7 +142,7 @@ fn written_export(output: ExportOutput, exported_at: u64) -> Result<WrittenExpor
     })
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "file-exports"))]
 mod tests {
     use super::*;
     use crate::export::ExportedFile;

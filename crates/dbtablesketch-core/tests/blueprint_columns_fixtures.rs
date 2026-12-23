@@ -1,7 +1,7 @@
 //! The names and columns of the Laravel Blueprint drafts (EX-04.1, EX-04.2) on the shared fixture
 //! the TypeScript core's test writes (`ts-core/export/blueprint/blueprint-columns.test.ts`): the
 //! same models, definitions and omissions, with a case for every type of each dialect's catalog.
-#![cfg(feature = "framework-exports")]
+#![cfg(feature = "file-exports")]
 
 mod laravel_column_cases;
 

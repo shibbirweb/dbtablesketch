@@ -2,14 +2,15 @@
 // generated `--target web` glue: `core` answers every request and keeps the import sessions, and
 // `import` exports only the parser (D1 of the rust-core-wasm plan, D11), so an import runs across
 // both: `core` hands out a parse request, `import` parses the bytes, `core` takes its steps. A
-// framework export goes the same way through `export`, which exports only the export writer.
+// export of any other format than our own file and DBML goes the same way through `export`, which
+// exports only the export writer.
 //
 //     bun scripts/build-wasm.ts
 //     bun test crates/dbtablesketch-wasm/tests/
 //
 // DBTABLESKETCH_WASM_MODULES names another output folder (`bun scripts/build-wasm.ts --out`).
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import type { ExportedFile } from "../../../apps/web/src/lib/core/ts-core/export/exporter";
@@ -572,14 +573,16 @@ function coreWithDiagram(coreGlue: CoreModuleGlue, diagramPath: string): WasmCor
   return core;
 }
 
-/** Sends a framework export and returns the one request `core` hands out for it. */
-function startFrameworkExport(core: WasmCore, id: number, scope: unknown, format = "laravel") {
+/** Sends an export `core` does not write and returns the one request it hands out for it. */
+function startOutsideExport(
+  core: WasmCore,
+  id: number,
+  scope: unknown,
+  format = "laravel",
+  options: Record<string, unknown> = {},
+) {
   const started = parseMessages(
-    core.handleMessage(
-      request(id, "export", { format, scope, options: {} }),
-      noBytes,
-      noByteLengths,
-    ),
+    core.handleMessage(request(id, "export", { format, scope, options }), noBytes, noByteLengths),
   );
   expect(started.map((message) => message.event)).toEqual(["progress"]);
   expect(core.hasPendingWork()).toBe(false);
@@ -627,7 +630,7 @@ for (const { diagram, golden, scope } of goldenExports) {
     const coreGlue = await loadModule("core");
     const exportGlue = await loadModule("export");
     const core = coreWithDiagram(coreGlue, diagram);
-    const { exportRequest, documentBytes } = startFrameworkExport(core, 2, scope);
+    const { exportRequest, documentBytes } = startOutsideExport(core, 2, scope);
     expect(Math.abs(exportRequest.exported_at - Date.now())).toBeLessThan(60_000);
 
     const answer = exportGlue.WasmExportWriter.write(
@@ -677,7 +680,7 @@ for (const { diagram, golden, scope } of goldenDrafts) {
     const coreGlue = await loadModule("core");
     const exportGlue = await loadModule("export");
     const core = coreWithDiagram(coreGlue, diagram);
-    const { exportRequest, documentBytes } = startFrameworkExport(
+    const { exportRequest, documentBytes } = startOutsideExport(
       core,
       2,
       scope,
@@ -708,7 +711,7 @@ test("EX-03.1 an unknown object in the scope fails in core.wasm at once, and exp
   expect(refused.error).toMatchObject({ code: "not_found", details: { id: "missing" } });
   expect(core.takeExportRequest()).toBeUndefined();
 
-  const { exportRequest, documentBytes } = startFrameworkExport(core, 3, "all");
+  const { exportRequest, documentBytes } = startOutsideExport(core, 3, "all");
   const answer = exportGlue.WasmExportWriter.write(
     JSON.stringify({ ...exportRequest, format: "rails" }),
     documentBytes,
@@ -722,6 +725,268 @@ test("EX-03.1 an unknown object in the scope fails in core.wasm at once, and exp
     details: { format: "rails" },
   });
   core.free();
+});
+
+/** The answer of an export through both modules: the file's name, media type and bytes, or its error. */
+type ExportEnd =
+  | { filename: string; mime: string; bytes: Uint8Array }
+  | { error: Record<string, unknown> | undefined };
+
+/** Sends an export and has `export.wasm` write it when `core.wasm` hands it out. */
+function exportThroughModules(
+  core: WasmCore,
+  exportGlue: ExportModuleGlue,
+  id: number,
+  payload: Record<string, unknown>,
+): ExportEnd {
+  let outgoing = core.handleMessage(request(id, "export", payload), noBytes, noByteLengths);
+  const outsideExport = core.takeExportRequest();
+  if (outsideExport) {
+    const { job_id: jobId } = JSON.parse(outsideExport.requestJson) as { job_id: string };
+    const answer = exportGlue.WasmExportWriter.write(
+      outsideExport.requestJson,
+      outsideExport.documentBytes,
+    );
+    outsideExport.free();
+    const isDelivered =
+      answer.failureJson === undefined
+        ? core.deliverExportResult(jobId, answer.filename, answer.mime, answer.bytes)
+        : core.deliverExportFailure(jobId, answer.failureJson);
+    answer.free();
+    expect(isDelivered).toBe(true);
+    outgoing = core.runPendingWork();
+  }
+  const response = parseMessages(outgoing).find((message) => message.id === id);
+  if (!response?.ok) {
+    return { error: response?.error };
+  }
+  return {
+    filename: response.result?.filename as string,
+    mime: response.result?.mime as string,
+    bytes: outgoing.bytes,
+  };
+}
+
+/** One entry of `fixtures/export/`: a request and the answer both native cores give. */
+type ExportEntry = {
+  format: string;
+  scope: unknown;
+  options: Record<string, unknown>;
+  filename: string;
+  mime: string;
+  text: string;
+};
+
+/** The file a case of `fixtures/export/` exports, from the repository root. */
+function exportCaseDiagram(caseName: string): string {
+  if (["markdown-hard-text", "sqlserver-hard-cases"].includes(caseName)) {
+    return `packages/core-protocol/fixtures/export/diagrams/${caseName}.dbts.json`;
+  }
+  return caseName.startsWith("online-shop-")
+    ? `packages/core-protocol/fixtures/online-shop/${caseName.slice("online-shop-".length)}.dbts.json`
+    : `packages/file-format/fixtures/valid/${caseName}.dbts.json`;
+}
+
+const jsonFilesIn = (folder: string) =>
+  readdirSync(folder)
+    .filter((fileName) => fileName.endsWith(".json"))
+    .sort();
+
+/** The SQL import fixtures by path, whose diagrams `fixtures/export/sql-import/` exports. */
+const sqlImportPaths = Object.keys(
+  JSON.parse(
+    readFileSync(join(fixturesFolder, "sql-statements", "statement-lines.json"), "utf8"),
+  ) as Record<string, unknown>,
+);
+
+const exportCases = [
+  ...jsonFilesIn(join(fixturesFolder, "export")).map((fileName) => ({
+    fixture: fileName,
+    diagram: exportCaseDiagram(fileName.slice(0, -".json".length)),
+  })),
+  ...sqlImportPaths.map((sqlPath) => ({
+    fixture: `sql-import/${sqlPath.replaceAll("/", "-")}.json`,
+    diagram: `apps/web/src/lib/core/ts-core/import/sql/fixtures/${sqlPath}`,
+  })),
+];
+
+test("the export fixtures are all in the cases below", () => {
+  const sqlImportFixtures = jsonFilesIn(join(fixturesFolder, "export", "sql-import"));
+  expect(sqlImportFixtures.length).toBe(25);
+  const checked = exportCases.map(({ fixture }) => fixture);
+  expect(checked).toEqual(
+    expect.arrayContaining(sqlImportFixtures.map((fileName) => `sql-import/${fileName}`)),
+  );
+  expect(checked.length).toBe(sqlImportFixtures.length + 10);
+});
+
+for (const { fixture, diagram } of exportCases) {
+  test(`EX-02.1 EX-10.4 every export of ${fixture} comes out of the modules byte for byte`, async () => {
+    const coreGlue = await loadModule("core");
+    const exportGlue = await loadModule("export");
+    const core = new coreGlue.WasmCore("0.0.0");
+    const opened = call(
+      core,
+      1,
+      "open",
+      { bytes: { $bytes: 0 } },
+      [readFileSync(join(repositoryRoot, diagram))],
+      await loadModule("import"),
+    );
+    expect(opened.ok).toBe(true);
+    const entries = JSON.parse(
+      readFileSync(join(fixturesFolder, "export", fixture), "utf8"),
+    ) as ExportEntry[];
+    expect(entries.length).toBeGreaterThan(0);
+    for (const [index, { format, scope, options, filename, mime, text }] of entries.entries()) {
+      const place = `entry ${index} (${format})`;
+      const written = exportThroughModules(core, exportGlue, index + 2, { format, scope, options });
+      if ("error" in written) {
+        throw new Error(`${place}: ${JSON.stringify(written.error)}`);
+      }
+      expect(written.filename, place).toBe(filename);
+      expect(written.mime, place).toBe(mime);
+      expect(Buffer.from(written.bytes).equals(Buffer.from(text)), place).toBe(true);
+    }
+    core.free();
+  });
+}
+
+test("a read-only diagram of a newer version exports as SQL and Markdown, and json refuses it", async () => {
+  const coreGlue = await loadModule("core");
+  const exportGlue = await loadModule("export");
+  const core = new coreGlue.WasmCore("9.9.9");
+  const opened = call(core, 1, "open", { bytes: { $bytes: 0 } }, [
+    readFileSync(
+      join(repositoryRoot, "packages/file-format/fixtures/newer/blog-version-7.dbts.json"),
+    ),
+  ]);
+  expect(opened.result?.read_only).toBe(true);
+  for (const [index, { format, part }] of [
+    { format: "sql", part: "CREATE TABLE users" },
+    { format: "markdown_ai", part: "### users" },
+  ].entries()) {
+    const written = exportThroughModules(core, exportGlue, index + 2, { format, scope: "all" });
+    if ("error" in written) {
+      throw new Error(`${format}: ${JSON.stringify(written.error)}`);
+    }
+    expect(Buffer.from(written.bytes).toString(), format).toContain(part);
+  }
+  expect(exportThroughModules(core, exportGlue, 9, { format: "json", scope: "all" })).toMatchObject(
+    {
+      error: { code: "unsupported" },
+    },
+  );
+  core.free();
+});
+
+test("an export refused by core.wasm or by export.wasm fails as in the native core", async () => {
+  const coreGlue = await loadModule("core");
+  const exportGlue = await loadModule("export");
+  const core = coreWithDiagram(coreGlue, "online-shop/mysql.dbts.json");
+  const noScope = {
+    code: "invalid_request",
+    message: 'export needs a scope: "all" or { ids }',
+  };
+  const wrongOptions = { code: "invalid_request", message: "export options must be an object" };
+  // The errors the native core's tests write out (export/tests.rs, export/sql/tests.rs).
+  const refusals: { payload: Record<string, unknown>; error: Record<string, unknown> }[] = [
+    {
+      payload: { scope: "all" },
+      error: {
+        code: "unsupported",
+        message: "This core cannot export undefined yet",
+        details: {},
+      },
+    },
+    ...["png", 7].map((format) => ({
+      payload: { format, scope: 1, options: [] },
+      error: {
+        code: "unsupported",
+        message: `This core cannot export ${format} yet`,
+        details: { format },
+      },
+    })),
+    ...["sql", "markdown_ai"].flatMap((format) => [
+      ...[[], "dialect", 3].map((options) => ({
+        payload: { format, scope: 1, options },
+        error: wrongOptions,
+      })),
+      ...[null, "everything", {}, { ids: "orders" }, ["orders"]].map((scope) => ({
+        payload: { format, scope },
+        error: noScope,
+      })),
+      { payload: { format }, error: noScope },
+      {
+        payload: { format, scope: { ids: [] } },
+        error: { code: "invalid_request", message: "export needs at least one id" },
+      },
+      ...["missing", 12].map((id) => ({
+        payload: { format, scope: { ids: ["orders", id] } },
+        error: {
+          code: "not_found",
+          message: `Object ${id} does not exist`,
+          details: { id },
+        },
+      })),
+    ]),
+    ...[
+      "include_records",
+      "include_drop_statements",
+      "include_comments",
+      "wrap_in_transaction",
+    ].map((name) => ({
+      payload: { format: "sql", scope: "all", options: { [name]: "yes" } },
+      error: { code: "invalid_request", message: `${name} must be true or false` },
+    })),
+    {
+      payload: { format: "sql", scope: "all", options: { wrap_in_transaction: true } },
+      error: {
+        code: "invalid_request",
+        message: "MySQL cannot run DDL inside a transaction",
+      },
+    },
+  ];
+  for (const [index, { payload, error }] of refusals.entries()) {
+    expect(
+      exportThroughModules(core, exportGlue, index + 2, payload),
+      JSON.stringify(payload),
+    ).toEqual({ error });
+  }
+  core.free();
+});
+
+test("an export cancelled while export.wasm still loads fails at once, and its late answer is dropped", async () => {
+  const coreGlue = await loadModule("core");
+  const exportGlue = await loadModule("export");
+  const core = coreWithDiagram(coreGlue, "online-shop/mysql.dbts.json");
+  const { exportRequest, documentBytes } = startOutsideExport(core, 2, "all", "sql");
+  expect(call(core, 3, "cancel", { job_id: exportRequest.job_id }).ok).toBe(true);
+  const cancelled = parseMessages(core.runPendingWork()).find((message) => message.id === 2);
+  expect(cancelled?.error).toMatchObject({
+    code: "cancelled",
+    message: "Export was cancelled",
+  });
+  const answer = exportGlue.WasmExportWriter.write(JSON.stringify(exportRequest), documentBytes);
+  expect(
+    core.deliverExportResult(exportRequest.job_id, answer.filename, answer.mime, answer.bytes),
+  ).toBe(false);
+  answer.free();
+  expect(core.hasPendingWork()).toBe(false);
+  core.free();
+});
+
+test("export.wasm holds no SQL parser and core.wasm no SQL or Markdown writer", () => {
+  const moduleFile = (moduleName: string) =>
+    readFileSync(join(modulesFolder, moduleName, `${moduleName}_bg.wasm`));
+  const inMarkdownWriter = "-for-ai.md";
+  const inSqlWriter = "exported from DBTableSketch";
+  expect(moduleFile("import").includes("sqlparser")).toBe(true);
+  expect(moduleFile("export").includes("sqlparser")).toBe(false);
+  for (const text of [inMarkdownWriter, inSqlWriter]) {
+    expect(moduleFile("export").includes(text), text).toBe(true);
+    expect(moduleFile("core").includes(text), text).toBe(false);
+  }
 });
 
 test("IM-09.1 IM-09.6 dbml.wasm reads every DBML fixture as the native core does", async () => {

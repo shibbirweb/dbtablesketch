@@ -1,6 +1,6 @@
-// Runs the parses `core.wasm` hands out in `import.wasm` and the framework exports in `export.wasm`
-// (D1 of the rust-core-wasm plan, D11): the core worker gives each parse request and its bytes to an ImportModuleHost and hands every step
-// back to `core.wasm` (wasm-core.ts). In the core worker the host is `importWorkerHost`,
+// Runs the parses `core.wasm` hands out in `import.wasm` and the exports in `export.wasm` (D1 of
+// the rust-core-wasm plan, D11): the core worker gives each parse request and its bytes to an
+// ImportModuleHost and hands every step back to `core.wasm` (wasm-core.ts). In the core worker the host is `importWorkerHost`,
 // which sends each parse to the import worker (import-worker.ts) over a MessagePort; there
 // `serveImportModuleWork` runs it on `inWorkerImportModuleHost`, one slice of about 20 ms per event
 // loop turn, so `import.wasm` never runs in the worker that holds the document (D16).
@@ -15,8 +15,10 @@
 // A DBML text is read in `dbml.wasm`, which the import worker loads beside `import.wasm` the first
 // time (importModuleFor); everything here holds for both modules.
 //
-// A framework export (Laravel migrations) is written by `export.wasm` in the same worker, and goes the same way with the open document's bytes, and is
-// written in one turn of its own, so it goes between the slices of a parse that is running.
+// An export (SQL, Markdown for AI, Laravel migrations, Laravel Blueprint) is written by `export.wasm`
+// in the same worker. It goes the same way, with the open document's bytes, and is written in one
+// turn of its own, so it goes between the slices of a parse that is running. `core.wasm` writes our
+// own file and DBML itself.
 
 import type { ImportModuleName } from "./import-module-loading";
 

@@ -22,6 +22,7 @@ pub mod index_names;
 pub mod jobs;
 pub mod model;
 pub mod operations;
+pub mod postgresql_names;
 pub mod protocol;
 pub mod rendering;
 pub mod search;

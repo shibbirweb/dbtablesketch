@@ -85,7 +85,7 @@ describe("WebAssembly build in CI", () => {
     expect(crateManifest.features.import).toEqual(["import-parsers", "dbtablesketch-core/import"]);
     expect(crateManifest.features.export).toEqual([
       "outside-module",
-      "dbtablesketch-core/framework-exports",
+      "dbtablesketch-core/file-exports",
     ]);
     expect(crateManifest.features["import-parsers"]).toEqual(["outside-module"]);
     expect(crateManifest.dependencies["dbtablesketch-core"]?.["default-features"]).toBe(false);

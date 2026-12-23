@@ -201,10 +201,10 @@ format/         file format versions and upgrade steps (same schema and fixtures
 src/lib.rs      wasm-bindgen entry: receives protocol messages, posts events
 ```
 
-Built three times with cargo features: without any for `core.wasm`, with
+Built four times with cargo features: without any for `core.wasm`, with
 `import` (the import parsers) for `import.wasm`, with `dbml-import` (the
-DBML parser) for `dbml.wasm`, and with `export` (the framework exports) for
-`export.wasm`.
+DBML parser) for `dbml.wasm`, and with `export` (every export but our own
+file and DBML) for `export.wasm`.
 
 ### Rust server: `crates/dbtablesketch-server/`
 

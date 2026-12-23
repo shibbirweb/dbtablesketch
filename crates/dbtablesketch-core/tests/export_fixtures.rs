@@ -168,6 +168,7 @@ fn check_exports(formats: &[&str]) -> usize {
 // AC: EX-10.3
 // AC: EX-10.4
 // AC: EX-10.5
+#[cfg(feature = "file-exports")]
 #[test]
 fn markdown_for_ai_gives_the_typescript_bytes_on_every_shared_case() {
     let checked = check_exports(&["markdown_ai"]);
@@ -176,7 +177,7 @@ fn markdown_for_ai_gives_the_typescript_bytes_on_every_shared_case() {
 
 /// The paths of the SQL import fixtures the core exports as SQL, such as
 /// `real-dumps/pagila/postgresql.sql`.
-#[cfg(feature = "import")]
+#[cfg(all(feature = "import", feature = "file-exports"))]
 fn sql_import_fixture_paths() -> Vec<String> {
     let path =
         repository_path("packages/core-protocol/fixtures/sql-statements/statement-lines.json");
@@ -202,6 +203,7 @@ fn dbml_export_gives_the_typescript_bytes_on_every_shared_case() {
 // AC: CR-03.7
 // AC: DB-15.7 (the case `sqlserver-hard-cases`)
 // AC: EX-02.2 (the cases `online-shop-mysql`, `online-shop-mariadb` and `online-shop-sqlite`)
+#[cfg(feature = "file-exports")]
 #[test]
 fn sql_export_gives_the_typescript_bytes_on_every_file_format_fixture() {
     let checked = check_exports(&["sql"]);
@@ -209,6 +211,7 @@ fn sql_export_gives_the_typescript_bytes_on_every_file_format_fixture() {
 }
 
 /// The online shop's SQL with the default options, as the Rust core writes it.
+#[cfg(feature = "file-exports")]
 fn online_shop_sql(dialect: &str) -> String {
     let mut core = core_with_file(&diagram_path(&format!("online-shop-{dialect}")));
     let request = json!({
@@ -222,6 +225,7 @@ fn online_shop_sql(dialect: &str) -> String {
 }
 
 // AC: EX-02.2
+#[cfg(feature = "file-exports")]
 #[test]
 fn sqlite_gets_a_line_in_place_of_a_table_without_columns_and_postgresql_the_table() {
     let sqlite = online_shop_sql("sqlite");
@@ -235,7 +239,7 @@ fn sqlite_gets_a_line_in_place_of_a_table_without_columns_and_postgresql_the_tab
 }
 
 // AC: CR-03.7
-#[cfg(feature = "import")]
+#[cfg(all(feature = "import", feature = "file-exports"))]
 #[test]
 fn sql_export_gives_the_typescript_bytes_on_every_import_fixture_diagram() {
     let fixture_paths = sql_import_fixture_paths();
@@ -252,7 +256,7 @@ fn sql_export_gives_the_typescript_bytes_on_every_import_fixture_diagram() {
 }
 
 /// The SQL of the script once it is open, with every option on and without the line of its name.
-#[cfg(feature = "import")]
+#[cfg(all(feature = "import", feature = "file-exports"))]
 fn exported_again(script: &str) -> String {
     let mut core = core_with_bytes(script.as_bytes().to_vec(), "an exported script");
     let request = json!({
@@ -274,7 +278,7 @@ fn exported_again(script: &str) -> String {
 }
 
 // AC: DB-15.7
-#[cfg(feature = "import")]
+#[cfg(all(feature = "import", feature = "file-exports"))]
 #[test]
 fn an_exported_sql_server_script_imports_back_the_same() {
     for case_name in [

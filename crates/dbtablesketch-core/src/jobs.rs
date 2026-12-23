@@ -11,8 +11,8 @@
 //! whose diagram was replaced meanwhile, fails with `cancelled` at the start of its next slice.
 //!
 //! Some work is done outside the core (D1 of the rust-core-wasm plan: `core.wasm` has no parsers,
-//! so an import's parse runs in `import.wasm` in another worker, and a framework export in
-//! `export.wasm` beside it, D11). Such a job hands the host a request once ([`JobWork::take_outside_request`] for a parse,
+//! so an import's parse runs in `import.wasm` in another worker, and every export but our own file
+//! and DBML in `export.wasm` beside it, D11). Such a job hands the host a request once ([`JobWork::take_outside_request`] for a parse,
 //! [`JobWork::take_outside_export`] for an export), has nothing to do while it waits, and turns
 //! each [`OutsideStep`] the host hands back into the same `progress` events and answer as work
 //! done in the core.

@@ -4,12 +4,12 @@
 // and posts it to every import worker, so a restarted worker (part 6) gets it without a fetch.
 // An import worker that has a parse before the module asks the page for it and waits.
 // `dbml.wasm`, the DBML parser, comes the same way but only when a DBML text is read: nothing
-// fetches it at idle. `export.wasm`, the framework exports, comes at idle too, after `import.wasm`.
+// fetches it at idle. `export.wasm`, every export but our own file and DBML, comes at idle too, after `import.wasm`.
 // `core.wasm` is loaded and kept by the same CompiledModuleLoader (core-module-loading.ts).
 
 /**
  * The modules an import worker runs: `import.wasm`, `dbml.wasm` for DBML texts and `export.wasm`
- * for the framework exports.
+ * for the exports `core.wasm` does not write.
  */
 export type ImportModuleName = "import" | "dbml" | "export";
 
