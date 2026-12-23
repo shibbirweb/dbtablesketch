@@ -34,9 +34,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/rails-import` | 2026-12-23 |
 | Branch | `feat/rails-import` from `origin/develop` at `c9b9fdbc`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#130] summary` | 2026-12-23 |
-| Pull request | TBD (draft; part 4 marks it ready) | 2026-12-23 |
+| Pull request | #920 (draft; part 4 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
-| Issues | #130 (IM-10); part sub-issues TBD to TBD under it (label `part`) | 2026-12-23 |
+| Issues | #130 (IM-10); part sub-issues #921 to #924 under it (label `part`) | 2026-12-23 |
 | Criteria | IM-10.1 to IM-10.7 (tests name them; the adviser ticks them at the fold) | 2026-12-23 |
 | Mastodon's file | `~/prefetch/dbtablesketch/rails-import/mastodon/schema.rb`, commit `e9fcf910c2acfef92ed55cce72b38c8d82854561` (2026-12-16), Rails 8.1, 88,797 bytes, its `LICENSE` (AGPL-3.0) beside it | 2026-12-23 |
 
@@ -62,10 +62,10 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 | Part | File | Model | Issue | Output |
 |---|---|---|---|---|
-| 1 | `part-01-reading-the-ruby.md` | opus | TBD | The file as a list of calls with their arguments, blocks and lines, in both cores (IM-10.7's refusals) |
-| 2 | `part-02-tables-and-columns.md` | opus | TBD | Tables, keys and columns in every dialect's types (IM-10.2 to IM-10.4) |
-| 3 | `part-03-keys-indexes-and-the-log.md` | opus | TBD | Foreign keys, indexes, enums, the log, detection, Mastodon's file (IM-10.1, IM-10.5 to IM-10.7, IM-13.1's Rails half) |
-| 4 | `part-04-rails-in-the-dialog.md` | opus | TBD | Rails in the import dialog, end to end, website facts, CHANGELOG, the pull request ready |
+| 1 | `part-01-reading-the-ruby.md` | opus | #921 | The file as a list of calls with their arguments, blocks and lines, in both cores (IM-10.7's refusals) |
+| 2 | `part-02-tables-and-columns.md` | opus | #922 | Tables, keys and columns in every dialect's types (IM-10.2 to IM-10.4) |
+| 3 | `part-03-keys-indexes-and-the-log.md` | opus | #923 | Foreign keys, indexes, enums, the log, detection, Mastodon's file (IM-10.1, IM-10.5 to IM-10.7, IM-13.1's Rails half) |
+| 4 | `part-04-rails-in-the-dialog.md` | opus | #924 | Rails in the import dialog, end to end, website facts, CHANGELOG, the pull request ready |
 
 ## Status
 
