@@ -192,6 +192,10 @@ impl SqlDialect for SqliteDialect {
         true
     }
 
+    fn creates_tables_without_columns(&self) -> bool {
+        false
+    }
+
     fn foreign_keys_in_table(&self) -> bool {
         true
     }

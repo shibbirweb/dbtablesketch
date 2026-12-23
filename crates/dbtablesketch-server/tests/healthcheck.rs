@@ -6,27 +6,14 @@
 mod common;
 
 use std::ffi::OsString;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener};
-use std::path::Path;
-use std::process::{Child, Command, Output, Stdio};
+use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
-use common::fresh_data_folder;
+use common::{RunningServer, data_folder_command, fresh_data_folder};
 use dbtablesketch_server::config::{SETTING_DEFINITIONS, ServerCommand, load_startup};
 use dbtablesketch_server::healthcheck::{HEALTHCHECK_TIMEOUT, healthcheck_address};
-
-/// The message of the server's startup line.
-const STARTUP_MESSAGE: &str = "\"listening\"";
-
-/// How long the server may take to open its database and listen.
-const STARTUP_TIMEOUT: Duration = Duration::from_secs(30);
-
-/// A port no one listens on right now: the system picks it for a listener that is closed at once.
-fn free_port() -> u16 {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
-    listener.local_addr().expect("its address").port()
-}
 
 /// The binary without any of the test runner's `DBTABLESKETCH_` variables.
 fn binary_command() -> Command {
@@ -53,61 +40,6 @@ fn the_one_stderr_line(output: &Output) -> String {
     let lines: Vec<&str> = stderr.lines().collect();
     assert_eq!(lines.len(), 1, "one stderr line, got {stderr:?}");
     lines[0].to_owned()
-}
-
-/// A running server, killed when the test ends however it ends.
-struct RunningServer {
-    child: Child,
-}
-
-impl RunningServer {
-    /// Starts the server on `port` of `127.0.0.1` over `data_folder` and waits for its startup
-    /// line.
-    fn start(data_folder: &Path, port: u16) -> Self {
-        let mut child = binary_command()
-            .env("DBTABLESKETCH_LOG_FORMAT", "json")
-            .args([
-                "--host",
-                "127.0.0.1",
-                "--port",
-                &port.to_string(),
-                "--data-dir",
-                data_folder.to_str().expect("a Unicode path"),
-            ])
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .spawn()
-            .expect("the server starts");
-        let stdout = child.stdout.take().expect("the server's stdout");
-        let (line_sender, log_lines) = std::sync::mpsc::channel::<String>();
-        std::thread::spawn(move || {
-            for line in BufReader::new(stdout).lines() {
-                let Ok(line) = line else { break };
-                if line_sender.send(line).is_err() {
-                    break;
-                }
-            }
-        });
-        let server = Self { child };
-        let deadline = Instant::now() + STARTUP_TIMEOUT;
-        loop {
-            let remaining = deadline.saturating_duration_since(Instant::now());
-            let line = log_lines
-                .recv_timeout(remaining)
-                .expect("the server logs its startup line in time");
-            if line.contains(STARTUP_MESSAGE) {
-                return server;
-            }
-        }
-    }
-}
-
-impl Drop for RunningServer {
-    fn drop(&mut self) {
-        // The server may have exited already; then there is nothing to kill.
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
 }
 
 /// A listener on a free port of `127.0.0.1` that answers every request with `status_line` and
@@ -142,9 +74,8 @@ fn healthcheck_settings(arguments: &[&str]) -> SocketAddr {
 #[test]
 fn sv_02_5_a_running_server_is_healthy_with_exit_code_0_and_nothing_printed() {
     let data_folder = fresh_data_folder("healthcheck-running-server");
-    let port = free_port();
-    let _server = RunningServer::start(&data_folder, port);
-    let output = run_healthcheck(&["--port", &port.to_string()]);
+    let server = RunningServer::start(|port| data_folder_command(&data_folder, port, &[]));
+    let output = run_healthcheck(&["--port", &server.port.to_string()]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");
 }
@@ -153,11 +84,10 @@ fn sv_02_5_a_running_server_is_healthy_with_exit_code_0_and_nothing_printed() {
 #[test]
 fn sv_02_5_the_port_comes_from_the_environment_too() {
     let data_folder = fresh_data_folder("healthcheck-port-environment");
-    let port = free_port();
-    let _server = RunningServer::start(&data_folder, port);
+    let server = RunningServer::start(|port| data_folder_command(&data_folder, port, &[]));
     let output = binary_command()
         .arg("healthcheck")
-        .env("DBTABLESKETCH_PORT", port.to_string())
+        .env("DBTABLESKETCH_PORT", server.port.to_string())
         .output()
         .expect("the binary runs");
     assert_eq!(output.status.code(), Some(0), "{output:?}");
@@ -167,7 +97,8 @@ fn sv_02_5_the_port_comes_from_the_environment_too() {
 // AC: SV-02.5
 #[test]
 fn sv_02_5_nothing_listening_exits_1_with_one_line_naming_the_address() {
-    let port = free_port();
+    // The system never picks port 1 as a free port, so no other test's server can be on it.
+    let port = 1;
     let output = run_healthcheck(&["--port", &port.to_string()]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");

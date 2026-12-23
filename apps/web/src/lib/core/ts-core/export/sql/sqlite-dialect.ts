@@ -86,6 +86,7 @@ export const sqliteDialect: SqlDialect = {
     tableNames.map((tableName) => `DROP TABLE IF EXISTS ${tableName};`).join("\n"),
   dropType: () => null,
   hasTransactionalDdl: true,
+  createsTablesWithoutColumns: false,
   foreignKeysInTable: true,
   keyInColumn(column) {
     const type = plainType(column.type);

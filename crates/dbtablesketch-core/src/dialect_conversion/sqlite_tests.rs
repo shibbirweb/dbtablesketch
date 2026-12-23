@@ -62,7 +62,7 @@ impl DialectSession {
         response
     }
 
-    fn apply(&mut self, ops: Value) -> Value {
+    pub(super) fn apply(&mut self, ops: Value) -> Value {
         self.send(
             "apply",
             json!({ "label": "Edit", "merge_key": null, "ops": ops }),

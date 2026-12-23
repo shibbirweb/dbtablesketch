@@ -235,7 +235,7 @@ pub trait SqlDialect: Sync {
         true
     }
 
-    /// Creates a table without columns; one that is refused (MySQL) is left out.
+    /// Creates a table without columns (PostgreSQL); one that is refused is left out.
     fn creates_tables_without_columns(&self) -> bool {
         true
     }
