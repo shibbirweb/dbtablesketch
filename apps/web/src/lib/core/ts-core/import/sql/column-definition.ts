@@ -51,7 +51,7 @@ const serialTypes: Record<string, string> = {
   serial8: "bigint",
 };
 
-const numericTypes = new Set([
+export const numericTypes = new Set([
   "tinyint",
   "smallint",
   "mediumint",

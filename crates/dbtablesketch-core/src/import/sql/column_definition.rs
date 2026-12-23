@@ -53,7 +53,8 @@ fn serial_base_type(name: &str) -> Option<&'static str> {
     })
 }
 
-const NUMERIC_TYPES: [&str; 19] = [
+/// The number types, whose quoted defaults are numbers.
+pub const NUMERIC_TYPES: [&str; 19] = [
     "tinyint",
     "smallint",
     "mediumint",
@@ -417,7 +418,7 @@ pub fn default_from(
 }
 
 /// Whether the text is `-?\d+(\.\d+)?`.
-fn is_plain_decimal(text: &str) -> bool {
+pub fn is_plain_decimal(text: &str) -> bool {
     let digits = text.strip_prefix('-').unwrap_or(text);
     let (whole, fraction) = match digits.split_once('.') {
         Some((whole, fraction)) => (whole, Some(fraction)),

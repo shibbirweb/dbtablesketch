@@ -71,7 +71,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Reading the Ruby (2026-12-23)
-- [ ] Part 2 Tables and columns
+- [x] Part 2 Tables and columns (2026-12-23)
 - [ ] Part 3 Keys, indexes and the log
 - [ ] Part 4 Rails in the dialog
 
@@ -87,15 +87,24 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D8 (2026-12-23, adviser): `string` has no length on PostgreSQL and 255 on MySQL, as Rails has it. Reason: D7; the owner may prefer a length everywhere.
 - D9 (2026-12-23, adviser): only regular nouns, Rails' irregular words and its uncountable ones are made plural. Reason: an application's own inflections are not in the file; `schema.rb` itself writes `add_foreign_key` with table names, so this matters only for hand-written files.
 
+- D10 (2026-12-23, part 2): on SQLite the key of `create_table` and the column of `t.references` are `integer`, not `bigint` as IM-10.2 and IM-10.4 word it. Reason: D7; Rails makes them so (`sqlite3_adapter.rb`, `sqlite3/schema_definitions.rb`), and SQLite counts only an `integer` key. The adviser may add "(`integer` on SQLite)" to both criteria at the fold.
+- D11 (2026-12-23, part 2): a `float` is the type the database reports for it: `double precision` or, up to `limit: 24`, `real` on PostgreSQL; `float` or, above 24, `double` on MySQL. Reason: both databases turn `float(n)` into these, and `schema.rb` writes their limits back.
+- D12 (2026-12-23, part 2): an `array: true` column is `json` where there are no arrays, with a line in the log. Reason: it holds the same values, and its default is written as JSON.
+- D13 (2026-12-23, part 2): an index without `name:` gets the name Rails makes (`index_orders_on_user_id`); above 62 bytes Rails puts a hash in it, and we leave the name out. Reason: D7, and a hash function only for that is not worth its size.
+- D14 (2026-12-23, part 2): a SQL Server diagram reads the file as PostgreSQL, and the general "column types are kept as written" warning says so. Reason: IM-10 leaves SQL Server out, and there is no conversion to it on this branch.
+
 ## Handoff
 
-- Done: part 1. `readRubyCalls(text)` (TypeScript) and `import::rails::read_ruby_calls(&text)` (Rust) give the calls of a `schema.rb` or fail with `parse_error` (`line` and `column` in the details and the message). 48 shared cases, the same in both cores, and tests with 10 MB inputs.
-- The calls: `receiver`, `name`, `arguments`, `options` (`key`, `value`), `block` (`parameter`, `calls`), `line`, `column`, and `last_line`, added for the lines a call covers. Values by `kind`: `text`, `symbol`, `number`, `boolean`, `nil`, `list`, `pairs`, `lambda` (`text`), `unknown` (`source`).
-- For part 2: a number's `value` is as written, underscores included (`1_000`); `%w[a b]` is a `list`; the whole schema is one call, receiver `ActiveRecord::Schema`, name `define`, with the tables in its block; a missing value (`a:,`) is `unknown` with an empty source. Ruby that is no plain call has no receiver, arguments or block, and its first word as name (`t.string("a").foo` is named `t`).
-- Mastodon's file, read by hand in both cores with equal results: 123 `create_table`, 166 `add_foreign_key`, 230 `t.index`, 2 `add_index`, 2 `create_view`, 1 `enable_extension`, 959 columns (283 datetime, 210 bigint, 210 string, 95 integer, 93 boolean, 42 text, 7 jsonb, 5 inet, 5 float, 4 json, 3 date, 1 decimal, 1 binary), no `unknown` value.
-- Sizes (gzip, built on the laptop): `core.wasm` 363,994, `import.wasm` 740,650, both 1,104,644. Nothing calls the reader yet, so the linker leaves it out; part 3 will show what it adds.
-- Left: parts 2 to 4. The adviser writes the Code sections of parts 2 to 4 just before each starts.
-- Decisions: D1 to D9 (D7 to D9 are for part 2).
-- Files: `apps/web/src/lib/core/ts-core/import/rails/`, `crates/dbtablesketch-core/src/import/rails/`, `crates/dbtablesketch-core/tests/rails_calls.rs`, `packages/core-protocol/fixtures/rails-calls/` (its README says how to add a case).
-- Local checks: `bun run check` needs the wasm modules, now built in this worktree with the CLI in `~/prefetch/dbtablesketch/wasm-bindgen/` (`WASM_BINDGEN=... bun scripts/build-wasm.ts --out apps/web/src/lib/core/wasm-modules`).
+- Done: part 2. `readRailsSchema(text, dialect)` (TypeScript, `rails-tables.ts`) and `import::rails::read_rails_schema(&text, dialect)` (Rust) give a `ParsedImport` with the tables, keys and columns, the indexes and foreign keys of `t.references`, the log and `outside_foreign_keys`. Nothing calls it yet: the registry is as it was.
+- For part 3, one reader per call: `schemaReaders` / `SCHEMA_READERS` (now only `create_table`) and `tableReaders` / `TABLE_READERS` (`rails-tables.ts`, `rails_tables.rs`). A reader gives `false` when it cannot take the call's arguments; then, as without a reader, the call goes into `skipped` with its line, such as `t.index ["name"] in users`.
+- For part 3, shared already (`rails-keys.ts`, `rails_keys.rs`): `addRailsIndex` takes column names and the options `name`, `unique`, `using` and `comment`; `order:`, `length:`, `where:`, `opclass:`, `type:` and expressions are to be added (now a line "the option where was not understood and is left out"). `addRailsForeignKey` takes the columns, the table and `name`, `primary_key`, `on_delete`, `on_update`; `add_foreign_key` only has to find its table, and its default column needs the singular of the table's name (`foreign_key_column_for`), which `rails-plurals.ts` does not have.
+- For part 3, the builder is the SQL one: a unique index on one column becomes the column's `unique` flag and loses its name, so it is not in `stats.indexes`; IM-10.1 compares that count with the `t.index` lines. `t.enum` has no reader yet; `t.column "x", "my_enum"` already looks its enum up by name (`enumNames`), so `create_enum` only has to call `builder.addEnum`.
+- Options are read with `RailsOptions` (`rails-options.ts`): each read marks its key, and `warnAboutRest` lists what nobody asked for.
+- Tests: `packages/core-protocol/fixtures/rails-import/` (its README says how to add a case): 13 schemas and 95 calls, every row of the type table and every size option in all four dialects, the same in both cores. The table was read once by hand against Rails' 8.1 source.
+- Mastodon's file, by hand in both cores with equal results in every dialect: 123 tables, 1,079 columns (its 959 and 120 `id` keys; 3 tables have a composite key), no column skipped, no warning on PostgreSQL, 34 on the others (arrays, `jsonb`, `inet`). Skipped until part 3: 230 `t.index`, 166 `add_foreign_key`, 2 `add_index`, 2 `create_view`, 1 `enable_extension`.
+- Sizes (gzip, built on the laptop): `core.wasm` 363,994, `import.wasm` 741,179, both 1,105,173. The linker still leaves the reader out; part 3 will show what it adds.
+- Left: parts 3 and 4. The adviser writes their Code sections just before each starts.
+- Decisions: D10 to D14 are new.
+- Files: `apps/web/src/lib/core/ts-core/import/rails/rails-*.ts`, `crates/dbtablesketch-core/src/import/rails/rails_*.rs`, `crates/dbtablesketch-core/tests/rails_import.rs`. In `import/sql/` only visibility changed (`numericTypes`, `is_plain_decimal`, four modules).
+- Local checks: `bun run check` needs the wasm modules, built in this worktree with the CLI in `~/prefetch/dbtablesketch/wasm-bindgen/` (`WASM_BINDGEN=... bun scripts/build-wasm.ts --out apps/web/src/lib/core/wasm-modules`).
 - Open questions: none.
