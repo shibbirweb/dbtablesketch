@@ -1,0 +1,2438 @@
+[
+  {
+    "name": "an empty file",
+    "source": "",
+    "calls": []
+  },
+  {
+    "name": "only comments",
+    "source": "# a\n\n  # b\n=begin\ncreate_table \"no\"\n=end\n",
+    "calls": []
+  },
+  {
+    "name": "a whole schema",
+    "source": "# This file is auto-generated.\nActiveRecord::Schema[8.1].define(version: 2026_12_10_182613) do\n  enable_extension \"pg_catalog.plpgsql\"\n  create_enum \"status\", [\"draft\", \"sent\"]\n\n  create_table \"users\", id: :uuid, default: -> { \"gen_random_uuid()\" }, force: :cascade do |t|\n    t.string \"acct\", default: \"\", null: false\n    t.bigint \"ids\", default: [], null: false, array: true\n    t.decimal \"price\", precision: 10, scale: 2, default: \"1.5\"\n    t.index [\"acct\", \"ids\"], name: \"by_acct\", order: { created_at: :desc }, unique: true\n    t.index \"lower((acct)::text)\", name: \"by_lower\"\n  end\n\n  add_foreign_key \"posts\", \"users\", column: \"author_id\", on_delete: :cascade\nend\n",
+    "calls": [
+      {
+        "receiver": "ActiveRecord::Schema",
+        "name": "define",
+        "arguments": [],
+        "options": [
+          {
+            "key": "version",
+            "value": {
+              "kind": "number",
+              "value": "2026_12_10_182613"
+            }
+          }
+        ],
+        "block": {
+          "parameter": null,
+          "calls": [
+            {
+              "receiver": null,
+              "name": "enable_extension",
+              "arguments": [
+                {
+                  "kind": "text",
+                  "value": "pg_catalog.plpgsql"
+                }
+              ],
+              "options": [],
+              "block": null,
+              "line": 3,
+              "column": 3,
+              "last_line": 3
+            },
+            {
+              "receiver": null,
+              "name": "create_enum",
+              "arguments": [
+                {
+                  "kind": "text",
+                  "value": "status"
+                },
+                {
+                  "kind": "list",
+                  "values": [
+                    {
+                      "kind": "text",
+                      "value": "draft"
+                    },
+                    {
+                      "kind": "text",
+                      "value": "sent"
+                    }
+                  ]
+                }
+              ],
+              "options": [],
+              "block": null,
+              "line": 4,
+              "column": 3,
+              "last_line": 4
+            },
+            {
+              "receiver": null,
+              "name": "create_table",
+              "arguments": [
+                {
+                  "kind": "text",
+                  "value": "users"
+                }
+              ],
+              "options": [
+                {
+                  "key": "id",
+                  "value": {
+                    "kind": "symbol",
+                    "value": "uuid"
+                  }
+                },
+                {
+                  "key": "default",
+                  "value": {
+                    "kind": "lambda",
+                    "text": "gen_random_uuid()"
+                  }
+                },
+                {
+                  "key": "force",
+                  "value": {
+                    "kind": "symbol",
+                    "value": "cascade"
+                  }
+                }
+              ],
+              "block": {
+                "parameter": "t",
+                "calls": [
+                  {
+                    "receiver": "t",
+                    "name": "string",
+                    "arguments": [
+                      {
+                        "kind": "text",
+                        "value": "acct"
+                      }
+                    ],
+                    "options": [
+                      {
+                        "key": "default",
+                        "value": {
+                          "kind": "text",
+                          "value": ""
+                        }
+                      },
+                      {
+                        "key": "null",
+                        "value": {
+                          "kind": "boolean",
+                          "value": false
+                        }
+                      }
+                    ],
+                    "block": null,
+                    "line": 7,
+                    "column": 5,
+                    "last_line": 7
+                  },
+                  {
+                    "receiver": "t",
+                    "name": "bigint",
+                    "arguments": [
+                      {
+                        "kind": "text",
+                        "value": "ids"
+                      }
+                    ],
+                    "options": [
+                      {
+                        "key": "default",
+                        "value": {
+                          "kind": "list",
+                          "values": []
+                        }
+                      },
+                      {
+                        "key": "null",
+                        "value": {
+                          "kind": "boolean",
+                          "value": false
+                        }
+                      },
+                      {
+                        "key": "array",
+                        "value": {
+                          "kind": "boolean",
+                          "value": true
+                        }
+                      }
+                    ],
+                    "block": null,
+                    "line": 8,
+                    "column": 5,
+                    "last_line": 8
+                  },
+                  {
+                    "receiver": "t",
+                    "name": "decimal",
+                    "arguments": [
+                      {
+                        "kind": "text",
+                        "value": "price"
+                      }
+                    ],
+                    "options": [
+                      {
+                        "key": "precision",
+                        "value": {
+                          "kind": "number",
+                          "value": "10"
+                        }
+                      },
+                      {
+                        "key": "scale",
+                        "value": {
+                          "kind": "number",
+                          "value": "2"
+                        }
+                      },
+                      {
+                        "key": "default",
+                        "value": {
+                          "kind": "text",
+                          "value": "1.5"
+                        }
+                      }
+                    ],
+                    "block": null,
+                    "line": 9,
+                    "column": 5,
+                    "last_line": 9
+                  },
+                  {
+                    "receiver": "t",
+                    "name": "index",
+                    "arguments": [
+                      {
+                        "kind": "list",
+                        "values": [
+                          {
+                            "kind": "text",
+                            "value": "acct"
+                          },
+                          {
+                            "kind": "text",
+                            "value": "ids"
+                          }
+                        ]
+                      }
+                    ],
+                    "options": [
+                      {
+                        "key": "name",
+                        "value": {
+                          "kind": "text",
+                          "value": "by_acct"
+                        }
+                      },
+                      {
+                        "key": "order",
+                        "value": {
+                          "kind": "pairs",
+                          "pairs": [
+                            {
+                              "key": "created_at",
+                              "value": {
+                                "kind": "symbol",
+                                "value": "desc"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "key": "unique",
+                        "value": {
+                          "kind": "boolean",
+                          "value": true
+                        }
+                      }
+                    ],
+                    "block": null,
+                    "line": 10,
+                    "column": 5,
+                    "last_line": 10
+                  },
+                  {
+                    "receiver": "t",
+                    "name": "index",
+                    "arguments": [
+                      {
+                        "kind": "text",
+                        "value": "lower((acct)::text)"
+                      }
+                    ],
+                    "options": [
+                      {
+                        "key": "name",
+                        "value": {
+                          "kind": "text",
+                          "value": "by_lower"
+                        }
+                      }
+                    ],
+                    "block": null,
+                    "line": 11,
+                    "column": 5,
+                    "last_line": 11
+                  }
+                ]
+              },
+              "line": 6,
+              "column": 3,
+              "last_line": 12
+            },
+            {
+              "receiver": null,
+              "name": "add_foreign_key",
+              "arguments": [
+                {
+                  "kind": "text",
+                  "value": "posts"
+                },
+                {
+                  "kind": "text",
+                  "value": "users"
+                }
+              ],
+              "options": [
+                {
+                  "key": "column",
+                  "value": {
+                    "kind": "text",
+                    "value": "author_id"
+                  }
+                },
+                {
+                  "key": "on_delete",
+                  "value": {
+                    "kind": "symbol",
+                    "value": "cascade"
+                  }
+                }
+              ],
+              "block": null,
+              "line": 14,
+              "column": 3,
+              "last_line": 14
+            }
+          ]
+        },
+        "line": 2,
+        "column": 1,
+        "last_line": 15
+      }
+    ]
+  },
+  {
+    "name": "a schema without a version",
+    "source": "ActiveRecord::Schema.define do\nend",
+    "calls": [
+      {
+        "receiver": "ActiveRecord::Schema",
+        "name": "define",
+        "arguments": [],
+        "options": [],
+        "block": {
+          "parameter": null,
+          "calls": []
+        },
+        "line": 1,
+        "column": 1,
+        "last_line": 2
+      }
+    ]
+  },
+  {
+    "name": "parentheses, braces and arrows",
+    "source": "create_table(\"a\", :id => false, \"force\" => true) { |t| t.string(:name, null: false) }\nfoo()\nbar\nbaz.qux\nbaz&.qux 1\nadd ({ a: 1 })\nadd (1), 2",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "create_table",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "a"
+          }
+        ],
+        "options": [
+          {
+            "key": "id",
+            "value": {
+              "kind": "boolean",
+              "value": false
+            }
+          },
+          {
+            "key": "force",
+            "value": {
+              "kind": "boolean",
+              "value": true
+            }
+          }
+        ],
+        "block": {
+          "parameter": "t",
+          "calls": [
+            {
+              "receiver": "t",
+              "name": "string",
+              "arguments": [
+                {
+                  "kind": "symbol",
+                  "value": "name"
+                }
+              ],
+              "options": [
+                {
+                  "key": "null",
+                  "value": {
+                    "kind": "boolean",
+                    "value": false
+                  }
+                }
+              ],
+              "block": null,
+              "line": 1,
+              "column": 56,
+              "last_line": 1
+            }
+          ]
+        },
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      },
+      {
+        "receiver": null,
+        "name": "foo",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 2,
+        "column": 1,
+        "last_line": 2
+      },
+      {
+        "receiver": null,
+        "name": "bar",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 3,
+        "column": 1,
+        "last_line": 3
+      },
+      {
+        "receiver": "baz",
+        "name": "qux",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 4,
+        "column": 1,
+        "last_line": 4
+      },
+      {
+        "receiver": "baz",
+        "name": "qux",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 5,
+        "column": 1,
+        "last_line": 5
+      },
+      {
+        "receiver": null,
+        "name": "add",
+        "arguments": [
+          {
+            "kind": "pairs",
+            "pairs": [
+              {
+                "key": "a",
+                "value": {
+                  "kind": "number",
+                  "value": "1"
+                }
+              }
+            ]
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 6,
+        "column": 1,
+        "last_line": 6
+      },
+      {
+        "receiver": null,
+        "name": "add",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          },
+          {
+            "kind": "number",
+            "value": "2"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 7,
+        "column": 1,
+        "last_line": 7
+      }
+    ]
+  },
+  {
+    "name": "numbers",
+    "source": "f 1, -2, 1.50, -0.5, 1_000, 1e-3, 0xff, 1.day, 1 - 2, 3-1, +4",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          },
+          {
+            "kind": "number",
+            "value": "-2"
+          },
+          {
+            "kind": "number",
+            "value": "1.50"
+          },
+          {
+            "kind": "number",
+            "value": "-0.5"
+          },
+          {
+            "kind": "number",
+            "value": "1_000"
+          },
+          {
+            "kind": "number",
+            "value": "1e-3"
+          },
+          {
+            "kind": "number",
+            "value": "0xff"
+          },
+          {
+            "kind": "unknown",
+            "source": "1.day"
+          },
+          {
+            "kind": "unknown",
+            "source": "1 - 2"
+          },
+          {
+            "kind": "unknown",
+            "source": "3-1"
+          },
+          {
+            "kind": "unknown",
+            "source": "+4"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      }
+    ]
+  },
+  {
+    "name": "values of every other kind",
+    "source": "f true, false, nil, {}, [], [[1], nil], { a: { \"b c\": 1 }, :d => 2, 3 => 4 }, ['x' => 1]\nf Time.now, name, a: b(1, 2), c: x ? 1 : 2, d: [1, y], e: *z, f: !w",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": false
+          },
+          {
+            "kind": "nil"
+          },
+          {
+            "kind": "pairs",
+            "pairs": []
+          },
+          {
+            "kind": "list",
+            "values": []
+          },
+          {
+            "kind": "list",
+            "values": [
+              {
+                "kind": "list",
+                "values": [
+                  {
+                    "kind": "number",
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "kind": "nil"
+              }
+            ]
+          },
+          {
+            "kind": "pairs",
+            "pairs": [
+              {
+                "key": "a",
+                "value": {
+                  "kind": "pairs",
+                  "pairs": [
+                    {
+                      "key": "b c",
+                      "value": {
+                        "kind": "number",
+                        "value": "1"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "key": "d",
+                "value": {
+                  "kind": "number",
+                  "value": "2"
+                }
+              },
+              {
+                "key": "3",
+                "value": {
+                  "kind": "number",
+                  "value": "4"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "list",
+            "values": [
+              {
+                "kind": "pairs",
+                "pairs": [
+                  {
+                    "key": "x",
+                    "value": {
+                      "kind": "number",
+                      "value": "1"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "unknown",
+            "source": "Time.now"
+          },
+          {
+            "kind": "unknown",
+            "source": "name"
+          }
+        ],
+        "options": [
+          {
+            "key": "a",
+            "value": {
+              "kind": "unknown",
+              "source": "b(1, 2)"
+            }
+          },
+          {
+            "key": "c",
+            "value": {
+              "kind": "unknown",
+              "source": "x ? 1 : 2"
+            }
+          },
+          {
+            "key": "d",
+            "value": {
+              "kind": "list",
+              "values": [
+                {
+                  "kind": "number",
+                  "value": "1"
+                },
+                {
+                  "kind": "unknown",
+                  "source": "y"
+                }
+              ]
+            }
+          },
+          {
+            "key": "e",
+            "value": {
+              "kind": "unknown",
+              "source": "*z"
+            }
+          },
+          {
+            "key": "f",
+            "value": {
+              "kind": "unknown",
+              "source": "!w"
+            }
+          }
+        ],
+        "block": null,
+        "line": 2,
+        "column": 1,
+        "last_line": 2
+      }
+    ]
+  },
+  {
+    "name": "lambdas",
+    "source": "f a: -> { \"now()\" }, b: ->{'x'}, c: -> { now }, d: -> (x) { \"a\" }, e: -> { \"a#{b}\" }, f: -> do \"a\" end, g: -> { \"a\" }.call\nf a: -> {\n  \"now()\"\n}",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [],
+        "options": [
+          {
+            "key": "a",
+            "value": {
+              "kind": "lambda",
+              "text": "now()"
+            }
+          },
+          {
+            "key": "b",
+            "value": {
+              "kind": "lambda",
+              "text": "x"
+            }
+          },
+          {
+            "key": "c",
+            "value": {
+              "kind": "unknown",
+              "source": "-> { now }"
+            }
+          },
+          {
+            "key": "d",
+            "value": {
+              "kind": "unknown",
+              "source": "-> (x) { \"a\" }"
+            }
+          },
+          {
+            "key": "e",
+            "value": {
+              "kind": "unknown",
+              "source": "-> { \"a#{b}\" }"
+            }
+          },
+          {
+            "key": "f",
+            "value": {
+              "kind": "unknown",
+              "source": "-> do \"a\" end"
+            }
+          },
+          {
+            "key": "g",
+            "value": {
+              "kind": "unknown",
+              "source": "-> { \"a\" }.call"
+            }
+          }
+        ],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [],
+        "options": [
+          {
+            "key": "a",
+            "value": {
+              "kind": "lambda",
+              "text": "now()"
+            }
+          }
+        ],
+        "block": null,
+        "line": 2,
+        "column": 1,
+        "last_line": 4
+      }
+    ]
+  },
+  {
+    "name": "single quotes",
+    "source": "f 'it\\'s', 'a\\\\b', 'a\\nb', '#{x}', 'a\"b'",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "it's"
+          },
+          {
+            "kind": "text",
+            "value": "a\\b"
+          },
+          {
+            "kind": "text",
+            "value": "a\\nb"
+          },
+          {
+            "kind": "text",
+            "value": "#{x}"
+          },
+          {
+            "kind": "text",
+            "value": "a\"b"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      }
+    ]
+  },
+  {
+    "name": "escapes in double quotes",
+    "source": "f \"a\\nb\\tc\\\"d\\\\e\", \"\\u00e9\\u{1f600 41}\", \"\\x41\\xC3\\xA9\\101\", \"\\#{x}\", \"\\s\\e\\a\\b\\f\\v\\r\\0|\", \"\\q\", \"# { #\"",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "a\nb\tc\"d\\e"
+          },
+          {
+            "kind": "text",
+            "value": "é😀A"
+          },
+          {
+            "kind": "text",
+            "value": "AéA"
+          },
+          {
+            "kind": "text",
+            "value": "#{x}"
+          },
+          {
+            "kind": "text",
+            "value": " \u001b\u0007\b\f\u000b\r\u0000|"
+          },
+          {
+            "kind": "text",
+            "value": "q"
+          },
+          {
+            "kind": "text",
+            "value": "# { #"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      }
+    ]
+  },
+  {
+    "name": "texts nobody can know",
+    "source": "f \"a#{b}\", c: \"#{h[\"}\"]} #{\"#{'}'}\"}\", d: \"\\xff\", e: \"\\ud83d\", f: \"\\u{110000}\", g: \"#@x\", h: \"\\cA\", \"k#{1}\": 2, i: 3",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "unknown",
+            "source": "\"a#{b}\""
+          }
+        ],
+        "options": [
+          {
+            "key": "c",
+            "value": {
+              "kind": "unknown",
+              "source": "\"#{h[\"}\"]} #{\"#{'}'}\"}\""
+            }
+          },
+          {
+            "key": "d",
+            "value": {
+              "kind": "unknown",
+              "source": "\"\\xff\""
+            }
+          },
+          {
+            "key": "e",
+            "value": {
+              "kind": "unknown",
+              "source": "\"\\ud83d\""
+            }
+          },
+          {
+            "key": "f",
+            "value": {
+              "kind": "unknown",
+              "source": "\"\\u{110000}\""
+            }
+          },
+          {
+            "key": "g",
+            "value": {
+              "kind": "unknown",
+              "source": "\"#@x\""
+            }
+          },
+          {
+            "key": "h",
+            "value": {
+              "kind": "unknown",
+              "source": "\"\\cA\""
+            }
+          },
+          {
+            "key": "\"k#{1}\"",
+            "value": {
+              "kind": "number",
+              "value": "2"
+            }
+          },
+          {
+            "key": "i",
+            "value": {
+              "kind": "number",
+              "value": "3"
+            }
+          }
+        ],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      }
+    ]
+  },
+  {
+    "name": "percent literals",
+    "source": "f %q(a (b) c), %Q[a\\tb], %(x \"y\"), %w[a b  c], %i[a b], %w(), %q!it's!, %w[a\\ b], %Q(#{x}), 5 % 2, %r{a\"b}, %q(\\)\\a)",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "a (b) c"
+          },
+          {
+            "kind": "text",
+            "value": "a\tb"
+          },
+          {
+            "kind": "text",
+            "value": "x \"y\""
+          },
+          {
+            "kind": "list",
+            "values": [
+              {
+                "kind": "text",
+                "value": "a"
+              },
+              {
+                "kind": "text",
+                "value": "b"
+              },
+              {
+                "kind": "text",
+                "value": "c"
+              }
+            ]
+          },
+          {
+            "kind": "list",
+            "values": [
+              {
+                "kind": "symbol",
+                "value": "a"
+              },
+              {
+                "kind": "symbol",
+                "value": "b"
+              }
+            ]
+          },
+          {
+            "kind": "list",
+            "values": []
+          },
+          {
+            "kind": "text",
+            "value": "it's"
+          },
+          {
+            "kind": "unknown",
+            "source": "%w[a\\ b]"
+          },
+          {
+            "kind": "unknown",
+            "source": "%Q(#{x})"
+          },
+          {
+            "kind": "unknown",
+            "source": "5 % 2"
+          },
+          {
+            "kind": "unknown",
+            "source": "%r{a\"b}"
+          },
+          {
+            "kind": "text",
+            "value": ")\\a"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      }
+    ]
+  },
+  {
+    "name": "heredocs",
+    "source": "f a: <<-SQL, b: 1\n    SELECT \"x\" -- 'it\n  SQL\nf <<SQL\n  SQL\na\\tb\nSQL\nf <<~SQL, <<~'RAW'\n\n    two\n      four\n\n  \ttab\nSQL\n  a\\tb #{'#'}{x}\nRAW\nf <<~\"SQL\".squish\n  x\nSQL\nf <<~SQL\n  a #{'#'}{x}\nSQL\ng 1\n",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [],
+        "options": [
+          {
+            "key": "a",
+            "value": {
+              "kind": "text",
+              "value": "    SELECT \"x\" -- 'it\n"
+            }
+          },
+          {
+            "key": "b",
+            "value": {
+              "kind": "number",
+              "value": "1"
+            }
+          }
+        ],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 3
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "  SQL\na\tb\n"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 4,
+        "column": 1,
+        "last_line": 7
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "\ntwo\n  four\n\n\ttab\n"
+          },
+          {
+            "kind": "text",
+            "value": "a\\tb #{'#'}{x}\n"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 8,
+        "column": 1,
+        "last_line": 16
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "unknown",
+            "source": "<<~\"SQL\".squish"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 17,
+        "column": 1,
+        "last_line": 19
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "unknown",
+            "source": "<<~SQL"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 20,
+        "column": 1,
+        "last_line": 22
+      },
+      {
+        "receiver": null,
+        "name": "g",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 23,
+        "column": 1,
+        "last_line": 23
+      }
+    ]
+  },
+  {
+    "name": "a heredoc inside brackets",
+    "source": "f(<<~A, [<<~B])\n  1\nA\n  2\nB\ng 2",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "1\n"
+          },
+          {
+            "kind": "list",
+            "values": [
+              {
+                "kind": "text",
+                "value": "2\n"
+              }
+            ]
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 5
+      },
+      {
+        "receiver": null,
+        "name": "g",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "2"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 6,
+        "column": 1,
+        "last_line": 6
+      }
+    ]
+  },
+  {
+    "name": "lines that go on",
+    "source": "f \"a\", # why\n\n  b: 1,\n  c:\n    2\nf \\\n  1\nf([\n  1,\n  2,\n], a: 1,\n)\nFoo\n  # why\n  .define(\n    a: 1\n  )\nf 1; g 2",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "a"
+          }
+        ],
+        "options": [
+          {
+            "key": "b",
+            "value": {
+              "kind": "number",
+              "value": "1"
+            }
+          },
+          {
+            "key": "c",
+            "value": {
+              "kind": "number",
+              "value": "2"
+            }
+          }
+        ],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 5
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 6,
+        "column": 1,
+        "last_line": 7
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "list",
+            "values": [
+              {
+                "kind": "number",
+                "value": "1"
+              },
+              {
+                "kind": "number",
+                "value": "2"
+              }
+            ]
+          }
+        ],
+        "options": [
+          {
+            "key": "a",
+            "value": {
+              "kind": "number",
+              "value": "1"
+            }
+          }
+        ],
+        "block": null,
+        "line": 8,
+        "column": 1,
+        "last_line": 12
+      },
+      {
+        "receiver": "Foo",
+        "name": "define",
+        "arguments": [],
+        "options": [
+          {
+            "key": "a",
+            "value": {
+              "kind": "number",
+              "value": "1"
+            }
+          }
+        ],
+        "block": null,
+        "line": 13,
+        "column": 1,
+        "last_line": 17
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 18,
+        "column": 1,
+        "last_line": 18
+      },
+      {
+        "receiver": null,
+        "name": "g",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "2"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 18,
+        "column": 6,
+        "last_line": 18
+      }
+    ]
+  },
+  {
+    "name": "symbols",
+    "source": "f :a, :\"a b\", :'c', :a?, :b!, :A, a?: 1, \"a\": 2, 'b': 3",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "symbol",
+            "value": "a"
+          },
+          {
+            "kind": "symbol",
+            "value": "a b"
+          },
+          {
+            "kind": "symbol",
+            "value": "c"
+          },
+          {
+            "kind": "symbol",
+            "value": "a?"
+          },
+          {
+            "kind": "symbol",
+            "value": "b!"
+          },
+          {
+            "kind": "symbol",
+            "value": "A"
+          }
+        ],
+        "options": [
+          {
+            "key": "a?",
+            "value": {
+              "kind": "number",
+              "value": "1"
+            }
+          },
+          {
+            "key": "a",
+            "value": {
+              "kind": "number",
+              "value": "2"
+            }
+          },
+          {
+            "key": "b",
+            "value": {
+              "kind": "number",
+              "value": "3"
+            }
+          }
+        ],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      }
+    ]
+  },
+  {
+    "name": "a condition after a call takes no end",
+    "source": "create_table \"a\" do |t|\n  t.string \"b\" if x == 1\n  t.text \"c\" unless y\nend if z\nf while x\ng 1 rescue 2\nh 3",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "create_table",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "a"
+          }
+        ],
+        "options": [],
+        "block": {
+          "parameter": "t",
+          "calls": [
+            {
+              "receiver": "t",
+              "name": "string",
+              "arguments": [
+                {
+                  "kind": "text",
+                  "value": "b"
+                }
+              ],
+              "options": [],
+              "block": null,
+              "line": 2,
+              "column": 3,
+              "last_line": 2
+            },
+            {
+              "receiver": "t",
+              "name": "text",
+              "arguments": [
+                {
+                  "kind": "text",
+                  "value": "c"
+                }
+              ],
+              "options": [],
+              "block": null,
+              "line": 3,
+              "column": 3,
+              "last_line": 3
+            }
+          ]
+        },
+        "line": 1,
+        "column": 1,
+        "last_line": 4
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 5,
+        "column": 1,
+        "last_line": 5
+      },
+      {
+        "receiver": null,
+        "name": "g",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 6,
+        "column": 1,
+        "last_line": 6
+      },
+      {
+        "receiver": null,
+        "name": "h",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "3"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 7,
+        "column": 1,
+        "last_line": 7
+      }
+    ]
+  },
+  {
+    "name": "other Ruby is one call",
+    "source": "require \"a\"\nLIMIT = 5\nx = if a then 1 else 2 end\nif x\n  create_table \"a\" do |t|\n    t.string \"b\" if c\n  end\nelse\n  y \"end\"\nend\ndef self.name(a) a.end; end\nclass Foo < Bar\n  class << self; end\nend\ncase x when 1 then 2 end\nbegin; f; rescue; g; end\nwhile x do y end\nfor a in b do\n  c do\n  end\nend\nmodule A; end\n@a ||= [1, 2].map do |z| z end\na.b.c 1, 2\nt.string(\"a\").foo\nfoo[1]\nfoo.bar = 1\nfoo \"a\" { x }\n\"text\"\nprivate def z\nend\nf 1",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "require",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "a"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      },
+      {
+        "receiver": null,
+        "name": "LIMIT",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 2,
+        "column": 1,
+        "last_line": 2
+      },
+      {
+        "receiver": null,
+        "name": "x",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 3,
+        "column": 1,
+        "last_line": 3
+      },
+      {
+        "receiver": null,
+        "name": "if",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 4,
+        "column": 1,
+        "last_line": 10
+      },
+      {
+        "receiver": null,
+        "name": "def",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 11,
+        "column": 1,
+        "last_line": 11
+      },
+      {
+        "receiver": null,
+        "name": "class",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 12,
+        "column": 1,
+        "last_line": 14
+      },
+      {
+        "receiver": null,
+        "name": "case",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 15,
+        "column": 1,
+        "last_line": 15
+      },
+      {
+        "receiver": null,
+        "name": "begin",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 16,
+        "column": 1,
+        "last_line": 16
+      },
+      {
+        "receiver": null,
+        "name": "while",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 17,
+        "column": 1,
+        "last_line": 17
+      },
+      {
+        "receiver": null,
+        "name": "for",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 18,
+        "column": 1,
+        "last_line": 21
+      },
+      {
+        "receiver": null,
+        "name": "module",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 22,
+        "column": 1,
+        "last_line": 22
+      },
+      {
+        "receiver": null,
+        "name": "@a",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 23,
+        "column": 1,
+        "last_line": 23
+      },
+      {
+        "receiver": null,
+        "name": "a",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 24,
+        "column": 1,
+        "last_line": 24
+      },
+      {
+        "receiver": null,
+        "name": "t",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 25,
+        "column": 1,
+        "last_line": 25
+      },
+      {
+        "receiver": null,
+        "name": "foo",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 26,
+        "column": 1,
+        "last_line": 26
+      },
+      {
+        "receiver": null,
+        "name": "foo",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 27,
+        "column": 1,
+        "last_line": 27
+      },
+      {
+        "receiver": null,
+        "name": "foo",
+        "arguments": [
+          {
+            "kind": "unknown",
+            "source": "\"a\" { x }"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 28,
+        "column": 1,
+        "last_line": 28
+      },
+      {
+        "receiver": null,
+        "name": "\"text\"",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 29,
+        "column": 1,
+        "last_line": 29
+      },
+      {
+        "receiver": null,
+        "name": "private",
+        "arguments": [
+          {
+            "kind": "unknown",
+            "source": "def z\nend"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 30,
+        "column": 1,
+        "last_line": 31
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 32,
+        "column": 1,
+        "last_line": 32
+      }
+    ]
+  },
+  {
+    "name": "unread characters",
+    "source": "f / 2\nf /a\"b/, 1\nf `ls \"`, 2\na != b\nx ? y : z\nf ::A, 1",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "unknown",
+            "source": "/a\"b/"
+          },
+          {
+            "kind": "number",
+            "value": "1"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 2,
+        "column": 1,
+        "last_line": 2
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "unknown",
+            "source": "`ls \"`"
+          },
+          {
+            "kind": "number",
+            "value": "2"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 3,
+        "column": 1,
+        "last_line": 3
+      },
+      {
+        "receiver": null,
+        "name": "a",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 4,
+        "column": 1,
+        "last_line": 4
+      },
+      {
+        "receiver": null,
+        "name": "x",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 5,
+        "column": 1,
+        "last_line": 5
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 6,
+        "column": 1,
+        "last_line": 6
+      }
+    ]
+  },
+  {
+    "name": "blocks",
+    "source": "a do\nend\na { }\na { |x, y| b }\na do || b end\na do |x| b; c end\na(1) do |(x, y), *z| end",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "a",
+        "arguments": [],
+        "options": [],
+        "block": {
+          "parameter": null,
+          "calls": []
+        },
+        "line": 1,
+        "column": 1,
+        "last_line": 2
+      },
+      {
+        "receiver": null,
+        "name": "a",
+        "arguments": [],
+        "options": [],
+        "block": {
+          "parameter": null,
+          "calls": []
+        },
+        "line": 3,
+        "column": 1,
+        "last_line": 3
+      },
+      {
+        "receiver": null,
+        "name": "a",
+        "arguments": [],
+        "options": [],
+        "block": {
+          "parameter": "x",
+          "calls": [
+            {
+              "receiver": null,
+              "name": "b",
+              "arguments": [],
+              "options": [],
+              "block": null,
+              "line": 4,
+              "column": 12,
+              "last_line": 4
+            }
+          ]
+        },
+        "line": 4,
+        "column": 1,
+        "last_line": 4
+      },
+      {
+        "receiver": null,
+        "name": "a",
+        "arguments": [],
+        "options": [],
+        "block": {
+          "parameter": null,
+          "calls": [
+            {
+              "receiver": null,
+              "name": "b",
+              "arguments": [],
+              "options": [],
+              "block": null,
+              "line": 5,
+              "column": 9,
+              "last_line": 5
+            }
+          ]
+        },
+        "line": 5,
+        "column": 1,
+        "last_line": 5
+      },
+      {
+        "receiver": null,
+        "name": "a",
+        "arguments": [],
+        "options": [],
+        "block": {
+          "parameter": "x",
+          "calls": [
+            {
+              "receiver": null,
+              "name": "b",
+              "arguments": [],
+              "options": [],
+              "block": null,
+              "line": 6,
+              "column": 10,
+              "last_line": 6
+            },
+            {
+              "receiver": null,
+              "name": "c",
+              "arguments": [],
+              "options": [],
+              "block": null,
+              "line": 6,
+              "column": 13,
+              "last_line": 6
+            }
+          ]
+        },
+        "line": 6,
+        "column": 1,
+        "last_line": 6
+      },
+      {
+        "receiver": null,
+        "name": "a",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          }
+        ],
+        "options": [],
+        "block": {
+          "parameter": "x",
+          "calls": []
+        },
+        "line": 7,
+        "column": 1,
+        "last_line": 7
+      }
+    ]
+  },
+  {
+    "name": "Windows line ends",
+    "source": "f \"a\",\r\n  b: 1\r\nf <<~SQL\r\n  one\r\n  two\r\nSQL\r\nf \"a\r\nb\"\r\ng 1 # x\r\n",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "a"
+          }
+        ],
+        "options": [
+          {
+            "key": "b",
+            "value": {
+              "kind": "number",
+              "value": "1"
+            }
+          }
+        ],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 2
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "one\ntwo\n"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 3,
+        "column": 1,
+        "last_line": 6
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "a\nb"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 7,
+        "column": 1,
+        "last_line": 8
+      },
+      {
+        "receiver": null,
+        "name": "g",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 9,
+        "column": 1,
+        "last_line": 9
+      }
+    ]
+  },
+  {
+    "name": "a byte order mark",
+    "source": "﻿f 1",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      }
+    ]
+  },
+  {
+    "name": "after the end of the program",
+    "source": "f 1\n__END__\nf \"\n",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      }
+    ]
+  },
+  {
+    "name": "letters outside ASCII",
+    "source": "créer \"é😀\", clé: 1; après 2\nf \"😀\"; g 2",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "créer",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "é😀"
+          }
+        ],
+        "options": [
+          {
+            "key": "clé",
+            "value": {
+              "kind": "number",
+              "value": "1"
+            }
+          }
+        ],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      },
+      {
+        "receiver": null,
+        "name": "après",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "2"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 1,
+        "column": 22,
+        "last_line": 1
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "text",
+            "value": "😀"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 2,
+        "column": 1,
+        "last_line": 2
+      },
+      {
+        "receiver": null,
+        "name": "g",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "2"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 2,
+        "column": 9,
+        "last_line": 2
+      }
+    ]
+  },
+  {
+    "name": "a missing value",
+    "source": "f a:, b: 1\nf(a:)\nf 1,",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [],
+        "options": [
+          {
+            "key": "a",
+            "value": {
+              "kind": "unknown",
+              "source": ""
+            }
+          },
+          {
+            "key": "b",
+            "value": {
+              "kind": "number",
+              "value": "1"
+            }
+          }
+        ],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [],
+        "options": [
+          {
+            "key": "a",
+            "value": {
+              "kind": "unknown",
+              "source": ""
+            }
+          }
+        ],
+        "block": null,
+        "line": 2,
+        "column": 1,
+        "last_line": 2
+      },
+      {
+        "receiver": null,
+        "name": "f",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          },
+          {
+            "kind": "unknown",
+            "source": ""
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 3,
+        "column": 1,
+        "last_line": 3
+      }
+    ]
+  },
+  {
+    "name": "brackets a hundred deep",
+    "source": "a ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "a",
+        "arguments": [
+          {
+            "kind": "number",
+            "value": "1"
+          }
+        ],
+        "options": [],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      }
+    ]
+  },
+  {
+    "name": "unread brackets a hundred deep",
+    "source": "x = (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((())))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))",
+    "calls": [
+      {
+        "receiver": null,
+        "name": "x",
+        "arguments": [],
+        "options": [],
+        "block": null,
+        "line": 1,
+        "column": 1,
+        "last_line": 1
+      }
+    ]
+  },
+  {
+    "name": "a do without its end",
+    "source": "ActiveRecord::Schema.define do\n  f 1\n",
+    "failure": {
+      "message": "The `do` at line 1, column 29 has no `end`, so the Rails schema could not be read",
+      "line": 1,
+      "column": 29
+    }
+  },
+  {
+    "name": "a table without its end",
+    "source": "Schema.define do\n  create_table \"a\" do |t|\n    t.string \"b\"\n\n  create_table \"c\" do |t|\n  end\nend\n",
+    "failure": {
+      "message": "The `do` at line 2, column 20 has no `end`, so the Rails schema could not be read",
+      "line": 2,
+      "column": 20
+    }
+  },
+  {
+    "name": "an end too many",
+    "source": "a do\nend\n  end\n",
+    "failure": {
+      "message": "The `end` at line 3, column 3 closes nothing, so the Rails schema could not be read",
+      "line": 3,
+      "column": 3
+    }
+  },
+  {
+    "name": "a closing bracket too many",
+    "source": "f 1)\n",
+    "failure": {
+      "message": "The `)` at line 1, column 4 closes nothing, so the Rails schema could not be read",
+      "line": 1,
+      "column": 4
+    }
+  },
+  {
+    "name": "a text that never ends",
+    "source": "f 1\nf \"é😀\", \"abc\n",
+    "failure": {
+      "message": "The text at line 2, column 10 never ends, so the Rails schema could not be read",
+      "line": 2,
+      "column": 10
+    }
+  },
+  {
+    "name": "a text whose code never ends",
+    "source": "f \"a#{b\"",
+    "failure": {
+      "message": "The text at line 1, column 3 never ends, so the Rails schema could not be read",
+      "line": 1,
+      "column": 3
+    }
+  },
+  {
+    "name": "a heredoc that never ends",
+    "source": "f \"é😀\", <<~SQL\n  a\n  SQLS\n",
+    "failure": {
+      "message": "The text at line 1, column 10 never ends, so the Rails schema could not be read",
+      "line": 1,
+      "column": 10
+    }
+  },
+  {
+    "name": "a percent literal that never ends",
+    "source": "f %w[a b\n",
+    "failure": {
+      "message": "The text at line 1, column 3 never ends, so the Rails schema could not be read",
+      "line": 1,
+      "column": 3
+    }
+  },
+  {
+    "name": "a bracket that never closes",
+    "source": "f [\"a\",\n  \"b\"\ng 1\n",
+    "failure": {
+      "message": "The `[` at line 1, column 3 is never closed, so the Rails schema could not be read",
+      "line": 1,
+      "column": 3
+    }
+  },
+  {
+    "name": "a bracket closed by another",
+    "source": "f(1, [2)\n",
+    "failure": {
+      "message": "The `[` at line 1, column 6 is never closed, so the Rails schema could not be read",
+      "line": 1,
+      "column": 6
+    }
+  },
+  {
+    "name": "a bracket closed by an end",
+    "source": "a do\n  f [1\nend\n",
+    "failure": {
+      "message": "The `[` at line 2, column 5 is never closed, so the Rails schema could not be read",
+      "line": 2,
+      "column": 5
+    }
+  },
+  {
+    "name": "a brace that never closes",
+    "source": "f { g 1\n",
+    "failure": {
+      "message": "The `{` at line 1, column 3 is never closed, so the Rails schema could not be read",
+      "line": 1,
+      "column": 3
+    }
+  },
+  {
+    "name": "a brace block closed by an end",
+    "source": "f { g 1\nend\n",
+    "failure": {
+      "message": "The `{` at line 1, column 3 is never closed, so the Rails schema could not be read",
+      "line": 1,
+      "column": 3
+    }
+  },
+  {
+    "name": "an if without its end",
+    "source": "a do\nend\nif x\n  f 1\n",
+    "failure": {
+      "message": "The `if` at line 3, column 1 has no `end`, so the Rails schema could not be read",
+      "line": 3,
+      "column": 1
+    }
+  },
+  {
+    "name": "a bracket in unread Ruby that never closes",
+    "source": "x = y(1\nf 2\n",
+    "failure": {
+      "message": "The `(` at line 1, column 6 is never closed, so the Rails schema could not be read",
+      "line": 1,
+      "column": 6
+    }
+  },
+  {
+    "name": "a bracket in unread Ruby closed by an end",
+    "source": "x = [y do z ] end\n",
+    "failure": {
+      "message": "The `do` at line 1, column 8 has no `end`, so the Rails schema could not be read",
+      "line": 1,
+      "column": 8
+    }
+  },
+  {
+    "name": "brackets too deep",
+    "source": "a [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+    "failure": {
+      "message": "The code at line 1, column 103 is nested more than 100 levels deep, so the Rails schema could not be read",
+      "line": 1,
+      "column": 103
+    }
+  },
+  {
+    "name": "brackets too deep in unread Ruby",
+    "source": "x = (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((",
+    "failure": {
+      "message": "The code at line 1, column 105 is nested more than 100 levels deep, so the Rails schema could not be read",
+      "line": 1,
+      "column": 105
+    }
+  },
+  {
+    "name": "blocks too deep",
+    "source": "a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do a do ",
+    "failure": {
+      "message": "The code at line 1, column 503 is nested more than 100 levels deep, so the Rails schema could not be read",
+      "line": 1,
+      "column": 503
+    }
+  },
+  {
+    "name": "Windows line ends before an error",
+    "source": "f 1\r\nf \"é\"; f (\r\n",
+    "failure": {
+      "message": "The `(` at line 2, column 10 is never closed, so the Rails schema could not be read",
+      "line": 2,
+      "column": 10
+    }
+  },
+  {
+    "name": "a byte order mark before an error",
+    "source": "﻿f (",
+    "failure": {
+      "message": "The `(` at line 1, column 3 is never closed, so the Rails schema could not be read",
+      "line": 1,
+      "column": 3
+    }
+  }
+]

@@ -30,6 +30,8 @@ mod outside_parse;
 #[cfg(all(test, not(feature = "import")))]
 mod outside_parse_tests;
 mod parse_import;
+#[cfg(feature = "import")]
+pub mod rails;
 pub mod sql;
 #[cfg(all(test, feature = "import"))]
 mod tests;

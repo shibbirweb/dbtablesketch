@@ -70,7 +70,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 ## Status
 
 - [x] Plan drafted 2026-12-23.
-- [ ] Part 1 Reading the Ruby
+- [x] Part 1 Reading the Ruby (2026-12-23)
 - [ ] Part 2 Tables and columns
 - [ ] Part 3 Keys, indexes and the log
 - [ ] Part 4 Rails in the dialog
@@ -81,11 +81,18 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D2 (2026-12-23, adviser): standing approvals apply (owner, 2026-12-03, 2026-12-05): parts commit and push to `feat/rails-import`, CI on every part, a draft pull request and part issues; the adviser merges on green. Reason: delivery mode.
 - D3 (2026-12-23, adviser): Mastodon's `schema.rb` goes in unchanged as a test fixture, with its license, commit and address beside it. Reason: IM-10.1 asks for it; AGPL-3.0 is our own license.
 - D4 (2026-12-23, adviser): a call we do not know is skipped with its whole block; Ruby whose shape cannot be read refuses the file. Reason: the first loses one thing and says so (IM-10.6), after the second nothing read can be trusted (IM-10.7).
+- D5 (2026-12-23, part 1): when a `do` lacks its `end`, the one named is the first whose `end` stands further left than its own line, otherwise the innermost one open. Reason: a table without its `end` takes the schema's, and naming the schema's `do` on line 1 would send people to the wrong place.
+- D6 (2026-12-23, part 1): a call with a condition after it (`t.string "a" if x`) is given as the call, its condition left out. Reason: the plan's call has no place for it, and Rails never writes one.
 
 ## Handoff
 
-- Done: nothing yet; part 1 starts from `origin/develop` at `c9b9fdbc`.
-- Left: parts 1 to 4. The adviser writes the Code sections of parts 2 to 4 just before each starts.
-- Decisions: D1 to D4.
-- Files: this folder.
+- Done: part 1. `readRubyCalls(text)` (TypeScript) and `import::rails::read_ruby_calls(&text)` (Rust) give the calls of a `schema.rb` or fail with `parse_error` (`line` and `column` in the details and the message). 48 shared cases, the same in both cores, and tests with 10 MB inputs.
+- The calls: `receiver`, `name`, `arguments`, `options` (`key`, `value`), `block` (`parameter`, `calls`), `line`, `column`, and `last_line`, added for the lines a call covers. Values by `kind`: `text`, `symbol`, `number`, `boolean`, `nil`, `list`, `pairs`, `lambda` (`text`), `unknown` (`source`).
+- For part 2: a number's `value` is as written, underscores included (`1_000`); `%w[a b]` is a `list`; the whole schema is one call, receiver `ActiveRecord::Schema`, name `define`, with the tables in its block; a missing value (`a:,`) is `unknown` with an empty source. Ruby that is no plain call has no receiver, arguments or block, and its first word as name (`t.string("a").foo` is named `t`).
+- Mastodon's file, read by hand in both cores with equal results: 123 `create_table`, 166 `add_foreign_key`, 230 `t.index`, 2 `add_index`, 2 `create_view`, 1 `enable_extension`, 959 columns (283 datetime, 210 bigint, 210 string, 95 integer, 93 boolean, 42 text, 7 jsonb, 5 inet, 5 float, 4 json, 3 date, 1 decimal, 1 binary), no `unknown` value.
+- Sizes (gzip, built on the laptop): `core.wasm` 363,994, `import.wasm` 740,650, both 1,104,644. Nothing calls the reader yet, so the linker leaves it out; part 3 will show what it adds.
+- Left: parts 2 to 4. The adviser writes the Code sections of parts 2 to 4 just before each starts.
+- Decisions: D5 and D6 are new.
+- Files: `apps/web/src/lib/core/ts-core/import/rails/`, `crates/dbtablesketch-core/src/import/rails/`, `crates/dbtablesketch-core/tests/rails_calls.rs`, `packages/core-protocol/fixtures/rails-calls/` (its README says how to add a case).
+- Local checks: `bun run check` needs the wasm modules, now built in this worktree with the CLI in `~/prefetch/dbtablesketch/wasm-bindgen/` (`WASM_BINDGEN=... bun scripts/build-wasm.ts --out apps/web/src/lib/core/wasm-modules`).
 - Open questions: none.
