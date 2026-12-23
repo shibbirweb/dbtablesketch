@@ -1,22 +1,14 @@
 //! The importer of a DBML text (IM-09). The reader is `crate::dbml`: a syntax tree, the model's
-//! schema made of it, and what to tell about the text.
+//! schema made of it, and what to tell about the text; `dbml_parse` makes an import of that.
 //!
 //! Detection needs no reader and is always built, so a core without the `dbml-import` feature
 //! still recognizes the text.
 
 use super::Importer;
 #[cfg(feature = "dbml-import")]
-use super::import_layout::import_layout;
+use super::dbml_parse::start_dbml_parse;
 #[cfg(feature = "dbml-import")]
-use super::{ImportInput, ImportParse, ImportStep, ImportWarning, ParsedImport};
-#[cfg(feature = "dbml-import")]
-use crate::dbml::{Diagnostic, diagnose, map_to_schema, parse};
-#[cfg(feature = "dbml-import")]
-use crate::jobs::WorkSlice;
-#[cfg(feature = "dbml-import")]
-use crate::model::Dialect;
-#[cfg(feature = "dbml-import")]
-use crate::protocol::CoreFailure;
+use super::{ImportInput, ImportParse};
 
 /// The importer of DBML, format `dbml`.
 #[derive(Debug, Clone, Copy)]
@@ -170,67 +162,6 @@ impl Importer for DbmlImporter {
 
     #[cfg(feature = "dbml-import")]
     fn start(&self, input: ImportInput) -> Option<Box<dyn ImportParse>> {
-        Some(Box::new(DbmlParse {
-            dialect: input
-                .dialect
-                .or(input.diagram_dialect)
-                .unwrap_or(Dialect::Mysql),
-            text: input.text,
-        }))
+        Some(start_dbml_parse(input))
     }
-}
-
-/// A DBML import: the text is read in one slice.
-#[cfg(feature = "dbml-import")]
-#[derive(Debug)]
-struct DbmlParse {
-    text: String,
-    dialect: Dialect,
-}
-
-#[cfg(feature = "dbml-import")]
-impl ImportParse for DbmlParse {
-    fn advance(&mut self, _slice: &mut WorkSlice<'_>) -> Result<ImportStep, CoreFailure> {
-        let parsed = parse(&self.text);
-        let mapped = map_to_schema(&parsed, self.dialect);
-        let warnings = warnings_from(
-            &self.text,
-            diagnose(&self.text, &parsed, &mapped, self.dialect),
-        );
-        let layout = import_layout(&mapped.schema.tables);
-        Ok(ImportStep::Finished(Box::new(ParsedImport {
-            format: DbmlImporter.format().to_string(),
-            dialect: self.dialect,
-            schema: mapped.schema,
-            layout,
-            warnings,
-            skipped: Vec::new(),
-            outside_foreign_keys: Vec::new(),
-        })))
-    }
-}
-
-/// The diagnostics, which are in the order of the text, as warnings with their line. One pass over
-/// the text finds every line.
-#[cfg(feature = "dbml-import")]
-fn warnings_from(text: &str, diagnostics: Vec<Diagnostic>) -> Vec<ImportWarning> {
-    let mut characters = text.chars();
-    let mut line = 1;
-    let mut units_before = 0;
-    diagnostics
-        .into_iter()
-        .map(|diagnostic| {
-            while units_before < diagnostic.from as usize {
-                let Some(character) = characters.next() else {
-                    break;
-                };
-                units_before += character.len_utf16();
-                line += u64::from(character == '\n');
-            }
-            ImportWarning {
-                line: Some(line),
-                message: diagnostic.message,
-            }
-        })
-        .collect()
 }

@@ -6,6 +6,7 @@
 //! columns, then what refers to tables and columns.
 
 mod groups_and_notes;
+mod outside_relationships;
 mod problems;
 mod records;
 mod relationships;
@@ -25,6 +26,7 @@ use super::syntax_view::{
 use super::type_text::TypeNames;
 use crate::model::{Dialect, Enum, EnumValue, Id, Schema, SchemaSection, Table};
 
+pub use outside_relationships::OutsideRelationship;
 pub use problems::{DefinedKind, MappingProblem, MappingProblemKind, similar_name};
 use relationships::ColumnRelationship;
 pub(super) use relationships::linked_columns;
@@ -43,6 +45,8 @@ pub struct MappedText {
     pub schema: SchemaSection,
     /// What was left out or changed, in no order.
     pub problems: Vec<MappingProblem>,
+    /// Foreign keys to tables the text does not have, each of them in `problems` too.
+    pub outside_relationships: Vec<OutsideRelationship>,
 }
 
 /// What a `Project` block says about the whole diagram, as written.
@@ -103,6 +107,7 @@ pub fn map_to_schema(parsed: &ParsedText, dialect: Dialect) -> MappedText {
             notes,
         },
         problems: mapping.problems,
+        outside_relationships: mapping.outside_relationships,
     }
 }
 
@@ -208,6 +213,7 @@ struct Mapping {
     /// Where each name stands for the first time.
     first_places: HashMap<DefinedName, TextSize>,
     problems: Vec<MappingProblem>,
+    outside_relationships: Vec<OutsideRelationship>,
 }
 
 impl Mapping {
@@ -223,6 +229,7 @@ impl Mapping {
             table_lookup: TableLookup::default(),
             first_places: HashMap::new(),
             problems: Vec::new(),
+            outside_relationships: Vec::new(),
         }
     }
 

@@ -660,3 +660,23 @@ test("EX-03.1 an unknown object in the scope fails in core.wasm at once, and imp
   });
   core.free();
 });
+
+test("IM-09.1 IM-09.6 dbml.wasm reads every DBML fixture as the native core does", async () => {
+  const dbmlGlue = await loadModule("dbml");
+  const fixtureFolder = join(repositoryRoot, "packages/core-protocol/fixtures/dbml-import");
+  const readFixture = (fileName: string) => readFileSync(join(fixtureFolder, fileName));
+  const cases = JSON.parse(readFixture("cases.json").toString()) as {
+    name: string;
+    dialect: string | null;
+  }[];
+  expect(cases.length).toBeGreaterThan(10);
+  for (const { name, dialect } of cases) {
+    const parser = new dbmlGlue.WasmImportParser(
+      JSON.stringify({ format: "dbml", dialect, diagram_dialect: null }),
+      readFixture(`${name}.dbml`),
+    );
+    const step = JSON.parse(parser.advance()) as ImportParseStep;
+    parser.free();
+    expect(step, name).toEqual({ finished: JSON.parse(readFixture(`${name}.json`).toString()) });
+  }
+});

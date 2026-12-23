@@ -1,0 +1,173 @@
+{
+  "dialect": "postgresql",
+  "format": "dbml",
+  "layout": {
+    "groups": {},
+    "notes": {},
+    "relationships": {},
+    "tables": {
+      "dbml-1": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240.0,
+        "x": 0.0,
+        "y": 0.0
+      },
+      "dbml-2": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240.0,
+        "x": 320.0,
+        "y": 0.0
+      }
+    }
+  },
+  "outside_foreign_keys": [],
+  "schema": {
+    "enums": [],
+    "groups": [],
+    "notes": [],
+    "relationships": [
+      {
+        "color": null,
+        "comment": "",
+        "from": {
+          "column_ids": ["dbml-3"],
+          "table_id": "dbml-1"
+        },
+        "from_optional": false,
+        "id": "dbml-6",
+        "kind": "many_to_one",
+        "name": null,
+        "on_delete": null,
+        "on_update": null,
+        "to": {
+          "column_ids": ["dbml-5"],
+          "table_id": "dbml-2"
+        },
+        "to_optional": false
+      }
+    ],
+    "schemas": [],
+    "tables": [
+      {
+        "alias": null,
+        "checks": [],
+        "color": null,
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-3",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-4",
+            "identity": null,
+            "name": "total",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "decimal",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "",
+        "group_id": null,
+        "id": "dbml-1",
+        "indexes": [],
+        "name": "orders",
+        "records": null,
+        "schema_id": null
+      },
+      {
+        "alias": null,
+        "checks": [],
+        "color": null,
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-5",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "",
+        "group_id": null,
+        "id": "dbml-2",
+        "indexes": [],
+        "name": "customers",
+        "records": null,
+        "schema_id": null
+      }
+    ]
+  },
+  "skipped": [
+    {
+      "line": 1,
+      "statement": "use { table people } from './people'"
+    },
+    {
+      "line": 3,
+      "statement": "TablePartial timestamps [headercolor: #fff]"
+    },
+    {
+      "line": 13,
+      "statement": "DiagramView full_view"
+    },
+    {
+      "line": 17,
+      "statement": "Dep: raw_orders -> orders"
+    },
+    {
+      "line": 19,
+      "statement": "Dependency nightly"
+    },
+    {
+      "line": 24,
+      "statement": "Metadata Table orders"
+    }
+  ],
+  "warnings": [
+    {
+      "line": 7,
+      "message": "Not shown on the diagram yet"
+    },
+    {
+      "line": 9,
+      "message": "Not shown on the diagram yet"
+    }
+  ]
+}

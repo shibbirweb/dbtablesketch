@@ -1,11 +1,15 @@
-//! Detection of DBML among the other formats (IM-02.1), and the tables of a text (IM-09.1).
+//! Detection of DBML among the other formats (IM-02.1), and what a text becomes on the canvas
+//! (IM-09). `tests/dbml_import.rs` has the parsed objects and the log.
 
 use std::path::{Path, PathBuf};
 
-use serde_json::json;
+use serde_json::{Value, json};
 
+use crate::geometry::{IndexEntries, ViewOptions};
 use crate::import::detect_importer;
 use crate::import::links_to_diagram_tests::Canvas;
+use crate::model::{Diagram, Dialect, Table};
+use crate::tools::tidy_layout::{GROUP_HEADER_HEIGHT, GROUP_PADDING};
 
 fn detected_format(text: &str) -> Option<&'static str> {
     detect_importer(text).map(|importer| importer.format())
@@ -175,4 +179,246 @@ Note reminder {
         .map(|table| diagram.layout.tables[&table.id].x)
         .collect();
     assert_ne!(places[0], places[1]);
+}
+
+/// Texts of the shared fixtures, by file name.
+fn import_fixtures() -> Vec<(String, String)> {
+    fixtures_in(
+        "../../packages/core-protocol/fixtures/dbml-import",
+        &["dbml"],
+    )
+    .into_iter()
+    .map(|(path, text)| (path.display().to_string(), text))
+    .collect()
+}
+
+/// A canvas with an empty diagram of this dialect.
+fn empty_canvas(dialect: &str) -> Canvas {
+    let mut canvas = Canvas::without_diagram();
+    canvas.call("new", json!({ "name": "Shop", "dialect": dialect }));
+    canvas
+}
+
+fn parse_dbml(canvas: &mut Canvas, text: &str) -> Value {
+    canvas.call(
+        "import.parse",
+        json!({ "bytes": { "$bytes": text.as_bytes() }, "format": "dbml" }),
+    )
+}
+
+/// The edges of a drawn object.
+#[derive(Debug)]
+struct DrawnBox {
+    id: String,
+    left: f64,
+    top: f64,
+    right: f64,
+    bottom: f64,
+}
+
+impl DrawnBox {
+    fn meets(&self, other: &Self) -> bool {
+        self.left < other.right
+            && other.left < self.right
+            && self.top < other.bottom
+            && other.top < self.bottom
+    }
+}
+
+/// What the canvas draws: the tables, the notes and the frames of the groups, which are drawn
+/// around their tables.
+fn drawn_boxes(
+    diagram: &Diagram,
+    view: ViewOptions,
+) -> (Vec<DrawnBox>, Vec<DrawnBox>, Vec<DrawnBox>) {
+    let entries = IndexEntries::new(diagram, view);
+    let box_of = |id: &String| {
+        let entry = entries.entry_for(id).expect("an index entry");
+        DrawnBox {
+            id: id.clone(),
+            left: entry.x,
+            top: entry.y,
+            right: entry.x + entry.w,
+            bottom: entry.y + entry.h,
+        }
+    };
+    let schema = &diagram.schema;
+    let tables: Vec<DrawnBox> = schema
+        .tables
+        .iter()
+        .map(|table| box_of(&table.id))
+        .collect();
+    let notes = schema.notes.iter().map(|note| box_of(&note.id)).collect();
+    let frames = schema.groups.iter().map(|group| {
+        let is_member = |table: &&Table| table.group_id.as_ref() == Some(&group.id);
+        let members: Vec<DrawnBox> = schema
+            .tables
+            .iter()
+            .filter(is_member)
+            .map(|table| box_of(&table.id))
+            .collect();
+        if members.is_empty() {
+            return box_of(&group.id);
+        }
+        let edge = |of: fn(&DrawnBox) -> f64, pick: fn(f64, f64) -> f64| {
+            members.iter().map(of).reduce(pick).expect("a member")
+        };
+        DrawnBox {
+            id: group.id.clone(),
+            left: edge(|table| table.left, f64::min) - GROUP_PADDING,
+            top: edge(|table| table.top, f64::min) - GROUP_PADDING - GROUP_HEADER_HEIGHT,
+            right: edge(|table| table.right, f64::max) + GROUP_PADDING,
+            bottom: edge(|table| table.bottom, f64::max) + GROUP_PADDING,
+        }
+    });
+    (tables, notes, frames.collect())
+}
+
+/// Whether this is the id of a group without tables.
+fn is_empty_group(diagram: &Diagram, id: &str) -> bool {
+    let schema = &diagram.schema;
+    let mut tables = schema.tables.iter();
+    schema.groups.iter().any(|group| group.id == id)
+        && !tables.any(|table| table.group_id.as_deref() == Some(id))
+}
+
+/// Ten groups of three tables, tables without a group, comments that make them taller, and more
+/// notes than fit below one column.
+fn text_with_many_groups() -> String {
+    let mut text = String::new();
+    for number in 0..40 {
+        text.push_str(&format!(
+            "Table table_{number} [note: 'A comment'] {{\n  id int [pk, note: 'The key']\n"
+        ));
+        for column in 0..number % 7 {
+            text.push_str(&format!("  column_{column} int [note: 'Another line']\n"));
+        }
+        if number > 3 {
+            text.push_str(&format!("  parent int [ref: > table_{}.id]\n", number / 3));
+        }
+        text.push_str("}\n");
+    }
+    for group in 0..10 {
+        text.push_str(&format!(
+            "TableGroup group_{group} {{\n  table_{group}\n  table_{}\n  table_{}\n}}\n",
+            group + 10,
+            group + 20,
+        ));
+    }
+    text.push_str("TableGroup empty_one {\n}\nTableGroup empty_two {\n}\n");
+    for number in 0..9 {
+        text.push_str(&format!("Note note_{number} {{\n  'Text'\n}}\n"));
+    }
+    text
+}
+
+// AC: IM-09.5
+#[test]
+fn a_group_holds_only_its_tables_and_the_notes_are_free_of_everything() {
+    let only_notes = "Note a {\n  'x'\n}\nNote b {\n  'y'\n}\nTableGroup c {\n}\n";
+    let mut texts = import_fixtures();
+    texts.push(("many groups".to_string(), text_with_many_groups()));
+    texts.push(("only notes".to_string(), only_notes.to_string()));
+    for show_comments in [false, true] {
+        for (name, text) in &texts {
+            let mut canvas = empty_canvas("postgresql");
+            canvas.call("view.set", json!({ "show_comments": show_comments }));
+            let parsed = parse_dbml(&mut canvas, text);
+            canvas.apply_import(&parsed, &json!("keep_both"));
+            let diagram = canvas.diagram();
+            let (tables, notes, frames) = drawn_boxes(&diagram, ViewOptions { show_comments });
+            for (index, frame) in frames.iter().enumerate() {
+                let strangers = diagram.schema.tables.iter().zip(&tables);
+                for (table, table_box) in strangers {
+                    if table.group_id.as_ref() != Some(&frame.id) {
+                        assert!(!frame.meets(table_box), "{name}: {frame:?} {table_box:?}");
+                    }
+                }
+                for other in &frames[index + 1..] {
+                    assert!(!frame.meets(other), "{name}: {frame:?} {other:?}");
+                }
+            }
+            for (index, note) in notes.iter().enumerate() {
+                for above in tables.iter().chain(&frames) {
+                    let is_free_to_be_lower = is_empty_group(&diagram, &above.id);
+                    assert!(
+                        is_free_to_be_lower || above.bottom < note.top,
+                        "{name}: {note:?}"
+                    );
+                }
+                let others = tables.iter().chain(&frames).chain(&notes[index + 1..]);
+                for other in others {
+                    assert!(!note.meets(other), "{name}: {note:?} {other:?}");
+                }
+            }
+        }
+    }
+}
+
+// AC: IM-09.3
+#[test]
+fn a_schema_stays_in_the_diagram_in_a_dialect_without_schemas() {
+    let text = "Table core.users {\n  id int [pk]\n}\nTable public.posts {\n  id int [pk]\n}\n";
+    for dialect in ["mysql", "sqlite", "postgresql"] {
+        let mut canvas = empty_canvas(dialect);
+        let parsed = parse_dbml(&mut canvas, text);
+        assert_eq!(parsed["warnings"], json!([]), "{dialect}");
+        canvas.apply_import(&parsed, &json!("keep_both"));
+        let schema = canvas.diagram().schema;
+        assert_eq!(schema.schemas.len(), 1);
+        assert_eq!(schema.schemas[0].name, "core");
+        assert_eq!(
+            schema.tables[0].schema_id.as_ref(),
+            Some(&schema.schemas[0].id)
+        );
+        assert_eq!(schema.tables[1].schema_id, None);
+    }
+}
+
+// AC: IM-09.5
+#[test]
+fn the_dialect_is_the_diagrams_and_without_one_what_the_project_names() {
+    let text_for = |database_type: &str| {
+        format!(
+            "Project shop {{\n  database_type: '{database_type}'\n}}\nTable a {{\n  id int\n}}\n"
+        )
+    };
+    let mut canvas = empty_canvas("mysql");
+    let parsed = parse_dbml(&mut canvas, &text_for("PostgreSQL"));
+    assert_eq!(parsed["dialect"], "mysql");
+    assert_eq!(
+        parsed["warnings"],
+        json!([{
+            "line": 2,
+            "message": "This diagram is MySQL. Change the dialect in Diagram settings.",
+        }])
+    );
+    for (database_type, dialect) in [
+        ("PostgreSQL", Dialect::Postgresql),
+        ("postgres 16", Dialect::Postgresql),
+        ("SQL Server", Dialect::Sqlserver),
+        ("SQLite", Dialect::Sqlite),
+        ("MariaDB", Dialect::Mariadb),
+        ("Oracle", Dialect::Mysql),
+    ] {
+        let mut canvas = Canvas::without_diagram();
+        let text = text_for(database_type);
+        canvas.call("open", json!({ "bytes": { "$bytes": text.as_bytes() } }));
+        assert_eq!(canvas.diagram().dialect, dialect, "{database_type}");
+    }
+}
+
+// AC: IM-09.6
+#[test]
+fn the_name_and_the_note_of_a_project_are_not_applied() {
+    let mut canvas = empty_canvas("mysql");
+    let before = canvas.diagram();
+    let text = "Project other {\n  Note: 'About it'\n}\nTable a {\n  id int\n}\n";
+    let parsed = parse_dbml(&mut canvas, text);
+    canvas.apply_import(&parsed, &json!("keep_both"));
+    let after = canvas.diagram();
+    assert_eq!(
+        (after.name, after.description, after.dialect),
+        (before.name, before.description, before.dialect)
+    );
 }

@@ -18,6 +18,10 @@ mod convert_import;
 mod dbml_importer;
 #[cfg(all(test, feature = "import", feature = "dbml-import"))]
 mod dbml_importer_tests;
+#[cfg(feature = "dbml-import")]
+mod dbml_layout;
+#[cfg(feature = "dbml-import")]
+mod dbml_parse;
 mod foreign_key_columns;
 #[cfg(feature = "import-parsers")]
 mod import_layout;

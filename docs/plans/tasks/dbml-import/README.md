@@ -68,7 +68,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 A module of its own (2026-12-23)
-- [ ] Part 2 Everything the text says
+- [x] Part 2 Everything the text says (2026-12-23)
 - [ ] Part 3 Refusals, files and speed
 - [ ] Part 4 DBML in the app
 
@@ -80,22 +80,21 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D4 (2026-12-23, adviser): a DBML text is read in the open diagram's dialect; a `database_type` it names is told in the log, and is the dialect when there is no diagram. Reason: DBML's types are free words, and the mapping reads them as a dialect has them.
 - D5 (2026-12-23, adviser): File > Open takes `.rb` as well as `.dbml`. Reason: the core opens both, and one list of files says which (`archive/rails-import/`, D22).
 - D6 (2026-12-23, part 1): detection also knows a `Note` block with a name, and skips the front matter a text can start with. Reason: two of the reader's own fixtures are found only so.
+- D7 (2026-12-23, part 2): the notes stand below the height the tidy layout gives the tables, which the import works out (`dbml_layout.rs`, `tidy_height`). Reason: `import.apply` moves only the tables, and a change to that would go into `core.wasm`; the whole tidy layout in `dbml.wasm` took it 8,291 bytes over its budget.
+- D8 (2026-12-23, part 2): a `Ref` to a table the text lacks is looked up on the canvas only when the text's own table has the foreign key. The other direction, `<>` and a name the text has in another case stay a warning ("There is no table ..."). Reason: `ImportedForeignKey` starts at a table of the import, and a name in another case is more likely a mistake in the text.
+- D9 (2026-12-23, part 2): a `Ref` linked to the canvas gets its kind and its optional side from the keys and columns, as SQL's do, not from `-` or `?`; its color and note are not kept. Reason: `ImportedForeignKey` has no field for them, and a new one would go into `core.wasm`.
 
 ## Handoff
 
-- Done: part 1. `dbml.wasm` is built from `dbtablesketch-wasm` with the feature `dbml-import`, has its budget, and the import worker loads it the first time a parse request has the format `dbml`. A DBML text is detected and its schema comes through `import.parse`, `import.apply` and `open`.
-- Checked by the adviser on 2026-12-23: every check on `33d6aed7` passed, macOS too.
-- Left: parts 2 to 4.
-- Features: `import-parsers` is what the parsers share (`Importer::start`, which now gives `None` when the build has no parser for the format); `import` and `dbml-import` turn it on. Code used by the DBML importer alone sits behind `dbml-import`.
-- For part 2, `import/dbml_importer.rs`:
-  - The whole mapped schema goes into `ParsedImport`, with the diagnostics as warnings with their line (`warnings_from`, one pass over the text). `skipped` and `outside_foreign_keys` are empty, and groups and notes have no layout yet.
-  - The dialect is the chosen one, the diagram's, or MySQL. A `database_type` without a diagram (D4) is not used yet.
-  - The start layout is `import/import_layout.rs`, taken out of the SQL builder.
-- For part 3: the parse runs in one slice, so a long text reports no progress and is not stopped until it ends. An error in the text is a warning so far, never a refusal.
-- For part 4: the import dialog detects DBML already, but its format list has no entry for it, and there is no CHANGELOG line. `core-wasm-loading.spec.ts` reads a DBML text in the dialog.
-- The four fixtures of `dbml/fixtures/dbml-core/` that hold only tokens, no block, are not detected as DBML (named in `dbml_importer_tests.rs`).
-- The TypeScript core skips the one conformance check of DBML (`core-worker.test.ts`).
-- Decisions: D1 to D6.
-- Sizes (gzip, CI on `3f345550`): `core.wasm` 397,452 of 400,000, `import.wasm` 795,703 of 820,000, both 1,193,155 of 1,220,000, `dbml.wasm` 169,481 of 177,955 (5% on top, D3), first load 207,098 of 210,000. `core.wasm` has 2,548 bytes left, so later parts add nothing to it; `dbml.wasm` has 8,474 left for parts 2 and 3.
-- Files: `crates/dbtablesketch-core/src/import/` (`dbml_importer.rs`, `dbml_importer_tests.rs`, `import_layout.rs`), `crates/dbtablesketch-wasm/`, `apps/web/src/lib/core/` (`import-worker.ts`, `import-module-host.ts`, `import-module-loading.ts`), `scripts/build-wasm.ts`, `scripts/bundle-size.ts`.
+- Done: parts 1 and 2. Every object of a DBML text is imported and laid out, with the log. 13 texts in `packages/core-protocol/fixtures/dbml-import/` cover the forms of IM-09.1 to IM-09.6; the native core and `dbml.wasm` give the same for each. IM-13.1 and IM-13.2 have DBML cases in `import-links/cases.json`.
+- Left: parts 3 and 4.
+- How it goes: `import/dbml_parse.rs` reads the text (`parse`, `named_dialect`, `map_to_schema`), `dbml/diagnostics/reading_log.rs` makes the log (warnings, left out blocks, lines of the outside foreign keys), `import/dbml_layout.rs` the layout. `import/dbml_importer.rs` keeps the detection. The mapping has `outside_relationships` beside its problems; code mode still sees the "There is no table" error.
+- Sizes (gzip, built locally): `core.wasm` 397,403 of 400,000, `import.wasm` 795,639 of 820,000, both 1,193,042 of 1,220,000, `dbml.wasm` 176,033 of 177,955.
+- For part 3, **`dbml.wasm` has 1,922 bytes left** for the refusal and the steps. If they do not fit, the budget is the owner's or the adviser's to decide. Laying the notes out in `import.apply` (`laid_out`, which gets their places from `tidy_positions` and drops them) would free some of it (not measured; all of `dbml_layout.rs` is about 5,000), but it goes into `core.wasm`, which the rules keep for detection.
+- For part 3: the parse is still one slice, and an error in the text is still a warning. `columns_by_reference` calls itself once per table of a chain of references, now in `dbml.wasm` too, so a hostile text can be one long chain.
+- For part 4: no CHANGELOG line yet, and the dialog's format list has no DBML. A custom setting or `~partial` in a table is logged as "Not shown on the diagram yet" with its line, the words CM-05.6 fixes, which do not name it.
+- A group with tables has only a small place of its own in the corner of the import, since the canvas draws it around its tables.
+- The TypeScript core's test of `import-links/cases.json` leaves the DBML cases out.
+- Decisions: D1 to D9.
+- Files: `crates/dbtablesketch-core/src/import/` (`dbml_parse.rs`, `dbml_layout.rs`, `dbml_importer.rs`, `dbml_importer_tests.rs`), `src/dbml/diagnostics/reading_log.rs`, `src/dbml/mapping/outside_relationships.rs`, `tests/dbml_import.rs`, `packages/core-protocol/fixtures/dbml-import/`, `crates/dbtablesketch-wasm/tests/wasm-core.test.ts`.
 - Open questions: none.

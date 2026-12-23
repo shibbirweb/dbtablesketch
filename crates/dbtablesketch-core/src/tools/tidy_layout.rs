@@ -12,14 +12,16 @@
 use std::collections::HashMap;
 
 /// A group's header height (`groupHeaderHeight` in `canvas-ui/table-geometry.ts`).
-const GROUP_HEADER_HEIGHT: f64 = 30.0;
+pub const GROUP_HEADER_HEIGHT: f64 = 30.0;
 /// A group's padding around its tables (`groupPadding`).
-const GROUP_PADDING: f64 = 20.0;
+pub const GROUP_PADDING: f64 = 20.0;
 
 const TABLE_GAP_X: f64 = 72.0;
-const TABLE_GAP_Y: f64 = 36.0;
+/// The space between two tables of a column.
+pub(crate) const TABLE_GAP_Y: f64 = 36.0;
 const BLOCK_GAP_X: f64 = 96.0;
-const BLOCK_GAP_Y: f64 = 48.0;
+/// The space between two blocks of a column.
+pub(crate) const BLOCK_GAP_Y: f64 = 48.0;
 const NOTE_GAP: f64 = 24.0;
 
 /// A table as the layout reads it: its place, its size, its group and whether it is locked.
@@ -118,9 +120,9 @@ pub fn javascript_round(value: f64) -> f64 {
 
 /// Links by item index, each list in the order the links were added, with no repeats
 /// (a `Map<string, Set<string>>` in the TypeScript).
-type Links = HashMap<usize, Vec<usize>>;
+pub(crate) type Links = HashMap<usize, Vec<usize>>;
 
-fn add_link(links: &mut Links, from: usize, to: usize) {
+pub(crate) fn add_link(links: &mut Links, from: usize, to: usize) {
     if from == to {
         return;
     }
@@ -132,7 +134,10 @@ fn add_link(links: &mut Links, from: usize, to: usize) {
 
 /// Column numbers by relationships: an item that references nothing is in column 0, any other
 /// one column after the furthest item it references. Cycles and self-references are cut.
-fn columns_by_reference(item_ids: &[usize], references: &Links) -> HashMap<usize, usize> {
+pub(crate) fn columns_by_reference(
+    item_ids: &[usize],
+    references: &Links,
+) -> HashMap<usize, usize> {
     struct ColumnSearch<'links> {
         references: &'links Links,
         columns: HashMap<usize, usize>,

@@ -1,0 +1,22 @@
+Table users {
+  id int [pk]
+}
+
+Table profiles {
+  user_id int [pk]
+}
+
+Table posts {
+  id int [pk]
+  user_id int
+  editor_id int
+}
+
+Table tags {
+  id int [pk]
+}
+
+Ref: posts.user_id > users.id
+Ref: users.id < posts.editor_id
+Ref: profiles.user_id - users.id
+Ref: posts.id <> tags.id

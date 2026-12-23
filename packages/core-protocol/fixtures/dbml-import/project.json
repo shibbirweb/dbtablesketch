@@ -1,0 +1,80 @@
+{
+  "dialect": "postgresql",
+  "format": "dbml",
+  "layout": {
+    "groups": {},
+    "notes": {},
+    "relationships": {},
+    "tables": {
+      "dbml-1": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240.0,
+        "x": 0.0,
+        "y": 0.0
+      }
+    }
+  },
+  "outside_foreign_keys": [],
+  "schema": {
+    "enums": [],
+    "groups": [],
+    "notes": [],
+    "relationships": [],
+    "schemas": [],
+    "tables": [
+      {
+        "alias": null,
+        "checks": [],
+        "color": null,
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-2",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-3",
+            "identity": null,
+            "name": "settings",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "jsonb",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "",
+        "group_id": null,
+        "id": "dbml-1",
+        "indexes": [],
+        "name": "users",
+        "records": null,
+        "schema_id": null
+      }
+    ]
+  },
+  "skipped": [],
+  "warnings": []
+}

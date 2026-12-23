@@ -1,0 +1,281 @@
+{
+  "dialect": "mysql",
+  "format": "dbml",
+  "layout": {
+    "groups": {
+      "dbml-11": {
+        "collapsed": false,
+        "height": 104.0,
+        "width": 280.0,
+        "x": 0.0,
+        "y": 0.0
+      },
+      "dbml-12": {
+        "collapsed": false,
+        "height": 300.0,
+        "width": 400.0,
+        "x": 0.0,
+        "y": 590.0
+      }
+    },
+    "notes": {
+      "dbml-13": {
+        "height": 140.0,
+        "width": 220.0,
+        "x": 0.0,
+        "y": 370.0
+      },
+      "dbml-14": {
+        "height": 140.0,
+        "width": 220.0,
+        "x": 300.0,
+        "y": 370.0
+      }
+    },
+    "relationships": {},
+    "tables": {
+      "dbml-1": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240.0,
+        "x": 0.0,
+        "y": 0.0
+      },
+      "dbml-2": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240.0,
+        "x": 320.0,
+        "y": 0.0
+      },
+      "dbml-3": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240.0,
+        "x": 0.0,
+        "y": 166.0
+      }
+    }
+  },
+  "outside_foreign_keys": [],
+  "schema": {
+    "enums": [],
+    "groups": [
+      {
+        "color": "#3498DB",
+        "comment": "What people buy",
+        "id": "dbml-11",
+        "name": "sales"
+      },
+      {
+        "color": null,
+        "comment": "",
+        "id": "dbml-12",
+        "name": "later"
+      }
+    ],
+    "notes": [
+      {
+        "color": "yellow",
+        "content": "Ask about refunds",
+        "font_size": "m",
+        "group_id": null,
+        "id": "dbml-13",
+        "name": "reminder"
+      },
+      {
+        "color": "yellow",
+        "content": "First line\nSecond line",
+        "font_size": "m",
+        "group_id": null,
+        "id": "dbml-14",
+        "name": "two_lines"
+      }
+    ],
+    "relationships": [
+      {
+        "color": null,
+        "comment": "",
+        "from": {
+          "column_ids": ["dbml-8"],
+          "table_id": "dbml-3"
+        },
+        "from_optional": false,
+        "id": "dbml-10",
+        "kind": "many_to_one",
+        "name": null,
+        "on_delete": null,
+        "on_update": null,
+        "to": {
+          "column_ids": ["dbml-4"],
+          "table_id": "dbml-1"
+        },
+        "to_optional": false
+      }
+    ],
+    "schemas": [],
+    "tables": [
+      {
+        "alias": null,
+        "checks": [],
+        "color": null,
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-4",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-5",
+            "identity": null,
+            "name": "name",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "varchar",
+              "params": [80.0]
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "",
+        "group_id": "dbml-11",
+        "id": "dbml-1",
+        "indexes": [],
+        "name": "customers",
+        "records": {
+          "columns": ["dbml-4", "dbml-5"],
+          "rows": [
+            [1.0, "Alice"],
+            [2.0, null]
+          ]
+        },
+        "schema_id": null
+      },
+      {
+        "alias": null,
+        "checks": [],
+        "color": null,
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-6",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "",
+        "group_id": null,
+        "id": "dbml-2",
+        "indexes": [],
+        "name": "logs",
+        "records": null,
+        "schema_id": null
+      },
+      {
+        "alias": null,
+        "checks": [],
+        "color": null,
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-7",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-8",
+            "identity": null,
+            "name": "customer_id",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-9",
+            "identity": null,
+            "name": "is_paid",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "boolean",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "",
+        "group_id": "dbml-11",
+        "id": "dbml-3",
+        "indexes": [],
+        "name": "orders",
+        "records": {
+          "columns": ["dbml-7", "dbml-9"],
+          "rows": [[1.0, true]]
+        },
+        "schema_id": null
+      }
+    ]
+  },
+  "skipped": [],
+  "warnings": []
+}

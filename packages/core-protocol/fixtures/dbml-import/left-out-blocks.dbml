@@ -1,0 +1,32 @@
+use { table people } from './people'
+
+TablePartial timestamps [headercolor: #fff] {
+  created_at timestamp
+}
+
+Table orders [owner: 'data-team', sla_hours: 24] {
+  id int [pk]
+  ~timestamps
+  total decimal
+}
+
+DiagramView full_view {
+  Tables { * }
+}
+
+Dep: raw_orders -> orders
+
+Dependency nightly
+{
+  raw_orders -> orders
+}
+
+Metadata Table orders {
+  owner: 'data-team'
+}
+
+Table customers {
+  id int [pk]
+}
+
+Ref: orders.id > customers.id
