@@ -79,6 +79,6 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - PG-11.2 waits for the dialog to close after the second Save.
 - Shards: `app` 5 and `parity` 3 (`ci.yml`, `AGENTS.md`). Three runs of `ffe63193`: SE-10.1 and PG-11.2 passed in each with no retry. The jobs took 4 to 5.8 minutes. The longest is `app 1/5` (5.8, 5.9 and 5.1): `canvas-behavior.spec.ts` gives it 171 of its 193 tests, and `axe-every-screen.spec.ts` most of the rest.
 - Left: for the adviser, `bun scripts/ci/sync-required-checks.ts 895 --apply` before the merge (the shard names changed), and `docs/plans/12-phase-0.md` still says five shards (lines 176 and 347), outside this part's files. In the re-runs no runner took `rust (macos-latest)`; it passed in the first run.
-- Files: part 3 changed `apps/web/tests/e2e/` (the two helper files `canvas-behavior-pages.ts` and `design-parity-pages.ts`, and five spec files), `.github/workflows/ci.yml` and `AGENTS.md`.
+- Files: part 3 changed `apps/web/tests/e2e/` (the two helper files `canvas-behavior-pages.ts` and `design-parity-pages.ts`, and six spec files), `.github/workflows/ci.yml` and `AGENTS.md`.
 - Decisions: D1 to D3, none new.
 - Open questions: for the owner, not blocking: on MySQL the id key is a `uuid` too, a type MySQL does not have, on both canvases.
