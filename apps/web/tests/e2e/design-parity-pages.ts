@@ -420,7 +420,7 @@ async function waitForFonts(page: Page): Promise<void> {
  * sample lies under a panel (each page lists its own issues there).
  */
 export async function closeIssuesPanel(page: Page): Promise<void> {
-  const toggle = page.getByRole("button", { name: "Toggle the issues panel" });
+  const toggle = page.getByRole("button", { name: "Toggle the right panel" });
   if ((await toggle.getAttribute("aria-pressed")) === "true") {
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "false");

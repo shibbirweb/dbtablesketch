@@ -90,13 +90,24 @@ export class RenderCache {
     for (const id of change.removed) {
       hasChanged = objects.delete(id) || hasChanged;
     }
-    const needsRefresh = this.rect !== null && this.#crossesRect(change.index, objects);
+    const needsRefresh =
+      this.rect !== null &&
+      (this.#crossesRect(change.index, objects) || this.#hasOutdated(change, objects));
     if (hasChanged) {
       this.objects = objects;
     }
     if (needsRefresh) {
       this.refreshRequests += 1;
     }
+  }
+
+  /**
+   * Whether a changed object is still cached as it was: the change did not send it, so it is off
+   * screen now (a line whose far tables both moved away with a restored version).
+   */
+  #hasOutdated(change: EventPayload<"changed">, objects: Map<Id, RenderData>): boolean {
+    const sentIds = new Set(change.upserted.map((data) => data.id));
+    return change.ids.some((id) => objects.has(id) && !sentIds.has(id));
   }
 
   /** Whether a moved or resized object left the rectangle, or a cached stub came into it. */

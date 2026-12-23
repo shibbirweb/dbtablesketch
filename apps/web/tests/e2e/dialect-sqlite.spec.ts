@@ -43,7 +43,7 @@ const catalogTypeNames = [
 const dialectMenuButton = (page: Page, dialectName: string) =>
   page.getByRole("button", { name: `Dialect: ${dialectName}. Change the dialect` });
 
-const issuesPanel = (page: Page) => page.getByRole("complementary", { name: "Issues" });
+const issuesPanel = (page: Page) => page.getByRole("tabpanel", { name: "Issues" });
 
 const typeList = (page: Page) => page.getByRole("listbox", { name: "Column types" });
 
@@ -149,7 +149,7 @@ test("DB-10.3 another type name is kept with its affinity in the tooltip and no 
 }) => {
   const typeField = await openNewTable(page);
   await expect(typeField).toHaveAttribute("title", "integer: integer affinity");
-  const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+  const issuesToggle = page.getByRole("button", { name: "Toggle the right panel" });
   if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
     await issuesToggle.click();
   }

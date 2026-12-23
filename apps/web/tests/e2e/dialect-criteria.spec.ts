@@ -11,7 +11,7 @@ import { reopenLastDiagramStorageState } from "./first-visit-answered";
 const dialectMenuButton = (page: Page, dialectName: string) =>
   page.getByRole("button", { name: `Dialect: ${dialectName}. Change the dialect` });
 
-const issuesPanel = (page: Page) => page.getByRole("complementary", { name: "Issues" });
+const issuesPanel = (page: Page) => page.getByRole("tabpanel", { name: "Issues" });
 
 const columnTypeField = (page: Page) => page.locator("[data-column-type]").first();
 

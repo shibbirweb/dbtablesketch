@@ -187,7 +187,7 @@ atomic (all or nothing) and is one undo step.
 
 | Group | Operations |
 | --- | --- |
-| Diagram | `diagram.update` (name, description), `settings.update`, `dialect.change` (converts types, returns a report) |
+| Diagram | `diagram.update` (name, description), `settings.update`, `dialect.change` (converts types, returns a report), `document.replace` (the whole document, added 2026-12-23, VH-04.2) |
 | Schemas, enums | `schema.add`, `schema.update`, `schema.delete`; `enum.add`, `enum.update`, `enum.delete` |
 | Tables | `table.add`, `table.update` (name, comment, color, alias, schema), `table.delete` (removes its relationships), `table.duplicate` |
 | Columns | `column.add`, `column.update`, `column.delete` (removes its index parts and relationships), `column.move` (reorder) |
@@ -279,6 +279,16 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   holds less or means something else (`uuid` as `char(36)`, `timestamptz` as `datetime`, a
   `set` as a named enum), the dialect does not know the type (kept), or it has array brackets
   the new type does not take (DB-14.2)
+
+- `document.replace { json }` gives the open diagram everything the text of a `.dbts.json` file
+  holds, its name, dialect, settings, layout and `meta.created_at` too, but keeps the open
+  diagram's id (Restore version, VH-04, added 2026-12-23). The text is read as `open` reads a
+  file: an older format version is upgraded, and a damaged or unknown one fails with the same
+  code, message and `details.problem`. One of a newer format version that `open` would show
+  read-only fails with `unsupported` ("This version was tagged by a newer app."). It is one undo
+  step. Every id of the old and of the new document is touched, so `changed` lists what went in
+  `removed` and every table, group and note there is now in `index`, and the schema counts as
+  changed
 
 Canvas drags are local to Svelte Flow while dragging; one `layout.move` is
 sent when the drag ends, so a drag is one undo step and costs one message.
@@ -379,7 +389,7 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
 
 | Event | Payload | Used for |
 | --- | --- | --- |
-| `changed` | `{ revision, ids: [every object the change touched, visible or not], upserted: [render data of changed objects in the view rectangle], index: [index entries that changed], removed: [ids], schema_changed: bool, counts?: { tables, columns, relationships } }` (`counts` when `schema_changed`) | redraw, minimap, side panel refresh (by `ids`), status bar counts |
+| `changed` | `{ revision, ids: [every object the change touched, visible or not], upserted: [render data of changed objects in the view rectangle], index: [index entries that changed, in the order of `index.get`], removed: [ids], schema_changed: bool, counts?: { tables, columns, relationships } }` (`counts` when `schema_changed`) | redraw, minimap, side panel refresh (by `ids`), status bar counts |
 | `history` | `{ can_undo, can_redo, undo_label, redo_label }` | Edit menu, shortcuts |
 | `issues` | `{ errors: [...], warnings: [...] }`, each `{ code, message, object_ids, suggested_link? }` (`suggested_link`, `{ table_id, column_id }`, only on `id_column_without_relationship`, added 2026-12-12, EX-12.4; debounced; sent on `new` and `open`, then whenever they change) | issue list, badges on tables |
 | `dirty` | `{ dirty, since_revision }` | Save button state, autosave, leave-page warning |
@@ -733,8 +743,8 @@ interface VersionStorage {
 - `BrowserVersions` (static) keeps summaries and documents in two IndexedDB
   stores, and `BrowserStorage.remove` deletes them with their diagram;
   `ServerVersions` (server) uses `/api/diagrams/{diagram_id}/versions`
-- The History panel (VH-02) loads them when it opens; they are not part of
-  the first load
+- `AppStorage.versions()` loads the build's adapter on its first call and
+  keeps it; the adapters are not part of the first load
 
 | Implementation | Mode | Notes |
 | --- | --- | --- |

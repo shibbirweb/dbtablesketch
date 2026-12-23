@@ -46,6 +46,9 @@ pub enum OperationPayload {
     /// `dialect.change`.
     #[serde(rename = "dialect.change")]
     DialectChange(DialectChangeOperation),
+    /// `document.replace`.
+    #[serde(rename = "document.replace")]
+    DocumentReplace(DocumentReplaceOperation),
     /// `schema.add`.
     #[serde(rename = "schema.add")]
     SchemaAdd(SchemaAddOperation),
@@ -263,6 +266,16 @@ pub struct SettingsChanges {
 pub struct DialectChangeOperation {
     /// The new dialect.
     pub dialect: Dialect,
+}
+
+/// Replaces everything of the open document but its id with another document.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct DocumentReplaceOperation {
+    /// The other document, as the text of a `.dbts.json` file; an older format version is
+    /// upgraded, a newer one is refused.
+    pub json: String,
 }
 
 // Schemas and enums.

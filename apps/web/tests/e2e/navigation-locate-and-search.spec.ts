@@ -31,7 +31,7 @@ const list = (page: Page) => page.getByRole("tabpanel", { name: "Tables" });
 const listItem = (page: Page, tableId: string) =>
   list(page).locator(`[data-table-item="${tableId}"]`);
 const searchField = (page: Page) => page.locator("#tables-search");
-const issuesPanel = (page: Page) => page.getByRole("complementary", { name: "Issues" });
+const issuesPanel = (page: Page) => page.getByRole("tabpanel", { name: "Issues" });
 const palette = (page: Page) => page.getByRole("dialog", { name: "Command palette" });
 
 /** How far a table's middle is from the canvas's middle, or Infinity when it is not drawn. */
@@ -169,7 +169,7 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
-      const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+      const issuesToggle = page.getByRole("button", { name: "Toggle the right panel" });
       if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
         await issuesToggle.click();
       }

@@ -37,6 +37,7 @@ function editorCommands(isServerMode: boolean) {
       openPreferences: () => undefined,
       openFromDevice: () => undefined,
       openFromBrowser: () => undefined,
+      tagVersion: () => undefined,
       autosave: { isOn: () => true, toggle: () => undefined },
       setCommentsShown: () => undefined,
       canvas: unusedDependency(),
@@ -85,6 +86,11 @@ describe("editor commands by mode", () => {
     for (const commandId of staticModeCommandIds) {
       expect(registry.find(commandId), commandId).toBeDefined();
     }
+  });
+
+  test("VH-01.1 both modes register Tag a version", () => {
+    expect(editorCommands(true).find("file.tagVersion")?.label).toBe("Tag a version");
+    expect(editorCommands(false).find("file.tagVersion")?.label).toBe("Tag a version");
   });
 
   test("CV-25.1 both modes register Preferences", () => {

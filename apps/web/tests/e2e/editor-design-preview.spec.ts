@@ -153,7 +153,7 @@ test.describe("editor design preview", () => {
     await expect(popup).toContainText("Many orders rows can point at the same users row.");
 
     await popup.getByRole("radio", { name: "1:1" }).click();
-    const issues = page.getByRole("complementary", { name: "Issues" });
+    const issues = page.getByRole("tabpanel", { name: "Issues" });
     await expect(issues.getByText("orders.user_id is one-to-one but not unique")).toBeVisible();
     await issues.getByRole("button", { name: "Make it unique" }).click();
     await expect(issues.getByText("orders.user_id is one-to-one but not unique")).toHaveCount(0);
@@ -410,7 +410,7 @@ test.describe("editor design preview", () => {
     await totalType.fill("my_money");
     await totalType.press("Enter");
     await expect(
-      page.getByRole("complementary", { name: "Issues" }).getByText(/uses my_money/),
+      page.getByRole("tabpanel", { name: "Issues" }).getByText(/uses my_money/),
     ).toBeVisible();
   });
 
@@ -513,7 +513,7 @@ test.describe("editor design preview", () => {
 
   test("an issue's fix button fixes it", async ({ page }) => {
     await page.goto(`${basePath}/d/online-shop`);
-    const issues = page.getByRole("complementary", { name: "Issues" });
+    const issues = page.getByRole("tabpanel", { name: "Issues" });
     await expect(issues.getByText("reviews has no primary key")).toBeVisible();
     await issues
       .getByRole("listitem")
@@ -1674,8 +1674,8 @@ test.describe("editor design preview", () => {
     page,
   }) => {
     await page.goto(`${basePath}/d/online-shop`);
-    await page.getByRole("button", { name: "Toggle the issues panel" }).click();
-    const issuesPanel = page.getByRole("complementary", { name: "Issues" });
+    await page.getByRole("button", { name: "Toggle the right panel" }).click();
+    const issuesPanel = page.getByRole("tabpanel", { name: "Issues" });
     await expect(issuesPanel).toHaveCount(0);
     await page.locator('[data-issue-badge="reviews"]').click();
     await expect(issuesPanel).toBeVisible();

@@ -49,11 +49,19 @@
   import EditorStatusBar from "#lib/features/shell/editor-status-bar.svelte";
   import EditorTopBar from "#lib/features/shell/editor-top-bar.svelte";
   import LeftPanel from "#lib/features/shell/left-panel.svelte";
+  import RightPanel from "#lib/features/shell/right-panel.svelte";
+  import {
+    loadHistoryPanel,
+    loadVersionDialogs,
+  } from "#lib/features/version-history/load-history-panel.ts";
+  import { openVersionPage } from "#lib/features/version-history/version-addresses.ts";
+  import type { VersionDialog } from "#lib/features/version-history/version-dialog.ts";
   import { focusCanvasRegionFromInside } from "#lib/features/shell/focus-outside-region.ts";
   import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { CoreSession } from "#lib/state/core-session.svelte.ts";
+  import type { VersionInput, VersionSummary } from "#lib/storage/version-storage.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
 
@@ -92,6 +100,7 @@
   import { providePreviewDiagram } from "./preview-diagram.svelte.ts";
   import { choosePreviewFolder } from "./preview-folder.ts";
   import { PreviewSaving } from "./preview-saving.svelte.ts";
+  import { PreviewVersions } from "./preview-versions.svelte.ts";
   import { dialectNames } from "./preview-dialects.ts";
   import { diagramIssues } from "./preview-issues.ts";
   import DialectSwitch from "./dialect-switch.svelte";
@@ -331,6 +340,42 @@
     );
   }
 
+  /** Version history (VH-01, VH-02, VH-04) on versions kept in memory. */
+  const versions = new PreviewVersions(diagram);
+  /** The dialogs are loaded when one is first opened, and then stay on the page. */
+  let areVersionDialogsNeeded = $state(false);
+
+  function openVersionDialog(dialog: VersionDialog) {
+    areVersionDialogsNeeded = true;
+    versions.openDialog = dialog;
+  }
+
+  async function tagVersion(input: VersionInput): Promise<null> {
+    versions.tag(input);
+    versions.openDialog = null;
+    toast(editorMessages.versionHistory.tagged(input.name));
+    return null;
+  }
+
+  async function restoreVersion(
+    version: VersionSummary,
+    isCurrentTaggedFirst: boolean,
+  ): Promise<null> {
+    // The selected objects may not be in the version.
+    editor.select(null);
+    versions.restore(version, isCurrentTaggedFirst);
+    versions.openDialog = null;
+    toast(editorMessages.versionHistory.restored(version.name));
+    return null;
+  }
+
+  async function deleteVersion(version: VersionSummary): Promise<null> {
+    versions.remove(version);
+    versions.openDialog = null;
+    toast(editorMessages.versionHistory.deleted(version.name));
+    return null;
+  }
+
   // Undo feedback (feature 21): a toast says what undo or redo changed, with the opposite action.
   $effect(() => {
     const event = diagram.historyEvent;
@@ -409,6 +454,17 @@
       label: labels.makeCopy,
       isAvailable: () => true,
       run: () => void openMakeCopy(),
+    },
+    {
+      id: "file.tagVersion",
+      label: editorMessages.versionHistory.tagVersion,
+      run: () => openVersionDialog({ kind: "tag" }),
+    },
+    {
+      // Opens the right panel at History (NV-04.2).
+      id: "file.versionHistory",
+      label: labels.versionHistory,
+      run: () => editor.showRightPanelTab("history"),
     },
     {
       id: "file.settings",
@@ -920,13 +976,25 @@
     </main>
 
     {#if editor.isRightPanelOpen && !editor.isPresenting}
-      <aside
-        aria-label={messages.issues}
-        data-editor-region="issues"
-        class="w-72 shrink-0 border-l bg-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
-      >
-        <IssuesPanel {issues} onLocateTable={(tableId) => editor.locateTable(tableId)} />
-      </aside>
+      <RightPanel issueCount={issues.length}>
+        {#snippet issuesTab()}
+          <IssuesPanel {issues} onLocateTable={(tableId) => editor.locateTable(tableId)} />
+        {/snippet}
+        {#snippet historyTab()}
+          {#await loadHistoryPanel() then { default: HistoryPanel }}
+            <HistoryPanel
+              versions={versions.versions}
+              onTag={() => openVersionDialog({ kind: "tag" })}
+              onOpenPreview={(version) =>
+                openVersionPage(
+                  resolve("/d/[id]/versions/[versionId]", { id: diagramId, versionId: version.id }),
+                )}
+              onRestore={(version) => openVersionDialog({ kind: "restore", version })}
+              onDelete={(version) => openVersionDialog({ kind: "delete", version })}
+            />
+          {/await}
+        {/snippet}
+      </RightPanel>
     {/if}
   </div>
 
@@ -1029,6 +1097,17 @@
     currentDiagramId={diagramId}
     onMakeCopy={makeCopyFromPreview}
   />
+  {#if areVersionDialogsNeeded}
+    {#await loadVersionDialogs() then { default: VersionDialogs }}
+      <VersionDialogs
+        openDialog={versions.openDialog}
+        onClose={() => (versions.openDialog = null)}
+        onTag={tagVersion}
+        onRestore={restoreVersion}
+        onDelete={deleteVersion}
+      />
+    {/await}
+  {/if}
   <ResetPositionsDialog />
   <DiagramSettingsDialog />
   <ShortcutsDialog />

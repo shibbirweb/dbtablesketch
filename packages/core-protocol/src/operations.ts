@@ -22,6 +22,7 @@ export const operationTypes = [
   "diagram.update",
   "settings.update",
   "dialect.change",
+  "document.replace",
   "schema.add",
   "schema.update",
   "schema.delete",

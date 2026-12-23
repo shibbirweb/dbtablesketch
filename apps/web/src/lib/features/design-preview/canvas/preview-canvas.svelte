@@ -2175,7 +2175,7 @@
               {table}
               isDimmed={dimmedTableIds.has(table.id)}
               issueCount={issueCountByTable[table.id] ?? 0}
-              onIssueClick={() => editor.setRightPanelOpen(true)}
+              onIssueClick={() => editor.showRightPanelTab("issues")}
               onToggleLocked={(tableId) => {
                 const lockedTable = diagram.table(tableId);
                 diagram.setTablesLocked([tableId], !lockedTable?.isLocked);

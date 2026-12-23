@@ -50,7 +50,10 @@
   let isPointerOver = $state(false);
   /** Set when the pointer leaves while a line is drawn, so the line's own handle stays. */
   let hasLeftWhileConnecting = false;
-  const hasHandleComponents = $derived(hasDots && (isPointerOver || isDrawnSelected));
+  // Nothing is drawn from a canvas that is only looked at, so its dots only anchor the lines.
+  const hasHandleComponents = $derived(
+    hasDots && !canvas.isViewOnly && (isPointerOver || isDrawnSelected),
+  );
 
   function handlePointerLeave() {
     if (canvas.isConnecting) {
@@ -113,7 +116,9 @@
     data-handlepos={side}
     class="svelte-flow__handle svelte-flow__handle-{side} source column-dot {canvas.isConnecting
       ? 'opacity-100'
-      : 'opacity-0 group-hover/table:opacity-100'}"
+      : canvas.isViewOnly
+        ? 'opacity-0'
+        : 'opacity-0 group-hover/table:opacity-100'}"
   ></div>
 {/snippet}
 
@@ -148,7 +153,9 @@
   onResizeStart={startResize}
   onFitWidth={() => canvas.callbacks.fitTableWidth(table.id)}
   onToggleLocked={table.stub ? undefined : () => canvas.callbacks.toggleTableLocked(table.id)}
-  onToggleCollapsed={table.stub ? undefined : () => canvas.callbacks.toggleTableCollapsed(table.id)}
+  onToggleCollapsed={table.stub || canvas.isViewOnly
+    ? undefined
+    : () => canvas.callbacks.toggleTableCollapsed(table.id)}
 >
   {#if hasHandleComponents}
     {#each ["left", "right"] as const as side (side)}

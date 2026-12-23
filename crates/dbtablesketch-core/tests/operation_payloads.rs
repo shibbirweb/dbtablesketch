@@ -10,6 +10,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use dbtablesketch_core::operations::{OPERATION_TYPES, OperationPayload, TableUpdateOperation};
+use dbtablesketch_core::protocol::Bytes;
 use dbtablesketch_core::{Core, CoreEnvironment};
 use serde_json::{Value, json};
 
@@ -293,6 +294,21 @@ fn an_example_of_every_operation_the_core_applies_reads_as_a_typed_operation() {
     });
     apply_one(&mut core, &mut environment, &paste);
     examples.push(paste);
+    let saved = send(
+        &mut core,
+        &mut environment,
+        "serialize",
+        json!({ "format": "dbtablesketch" }),
+    );
+    let Some(Bytes(bytes)) = Bytes::from_json(&saved["result"]["bytes"]) else {
+        panic!("serialize gives bytes: {saved}");
+    };
+    let replace = json!({
+        "op": "document.replace",
+        "json": String::from_utf8(bytes).expect("a diagram file is text"),
+    });
+    apply_one(&mut core, &mut environment, &replace);
+    examples.push(replace);
     for operation in deleting_operations() {
         apply_one(&mut core, &mut environment, &operation);
         examples.push(operation);

@@ -59,6 +59,9 @@ type DiagramSnapshot = {
   settings: PreviewDiagramSettings;
 };
 
+/** A whole diagram kept outside the undo history: a tagged version (VH-01). */
+export type PreviewDiagramCopy = DiagramSnapshot;
+
 /** The diagram's own settings (DM-05): the Diagram settings dialog's values without autosave. */
 export type PreviewDiagramSettings = Omit<DiagramSettingsValues, "autosaveSeconds">;
 
@@ -265,6 +268,17 @@ export class PreviewDiagram {
     this.enums = snapshot.enums;
     this.dialect = snapshot.dialect;
     this.settings = snapshot.settings;
+  }
+
+  // Versions (VH-01, VH-04)
+
+  copyDiagram(): PreviewDiagramCopy {
+    return this.snapshot();
+  }
+
+  /** Puts a copy back as one undo step; the copy itself stays as it is. */
+  replaceDiagram(copy: PreviewDiagramCopy, label: string) {
+    this.change(label, () => this.restore(structuredClone(copy)));
   }
 
   // Diagram settings

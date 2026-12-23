@@ -207,7 +207,10 @@ export class DiagramStorageController {
   #storageProblemMessage = $state<string | null>(null);
   /** Whether the diagram had unsaved changes when the core crashed (the restart clears isDirty). */
   #wasDirtyAtCrash = false;
-  /** Server mode (DM-03.7): settles once the last save started has answered; saves wait for it. */
+  /**
+   * Settles once every save started so far has answered: a server save waits for it (DM-03.7), and
+   * so does tagging a version (VH-01.2).
+   */
   #saveQueue: Promise<void> = Promise.resolve();
   /** Server mode: the saves started and not yet answered or skipped, this one included. */
   #unfinishedServerSaveCount = 0;
@@ -580,7 +583,9 @@ export class DiagramStorageController {
     isAutosave?: boolean;
   }): Promise<SaveResult> {
     if (!this.#isServerStorage) {
-      return this.#writeNow(options);
+      const write = this.#writeNow(options);
+      this.#saveQueue = Promise.allSettled([this.#saveQueue, write]).then(() => undefined);
+      return write;
     }
     // The status reads "Saving..." from the click, also while this save waits its turn (DM-03.2).
     this.#unfinishedServerSaveCount += 1;
@@ -613,9 +618,31 @@ export class DiagramStorageController {
     }
   }
 
-  /** Server mode: resolves once every save started so far has answered (DM-03.6, DM-03.7). */
+  /** Resolves once every save started so far has answered (DM-03.6, DM-03.7, VH-01.2). */
   waitForSaves(): Promise<void> {
     return this.#saveQueue;
+  }
+
+  /**
+   * Before a version is tagged (VH-01.2): waits for the save that runs and for edits on their way
+   * to the core, then saves as Save does when anything is unsaved, or nothing is saved yet.
+   */
+  async saveForVersion(): Promise<SaveResult> {
+    await this.#session.whenEditsSettle();
+    await this.waitForSaves();
+    const isSaved = this.savedAt !== null && !this.hasUnsavedChanges;
+    if (isSaved && this.conflictQuestion === null && !this.#session.isReadOnly) {
+      return { ok: true, fileProblem: null };
+    }
+    return this.save();
+  }
+
+  /**
+   * Server mode: tagging answered 409, so the diagram was saved elsewhere. It asks the same
+   * question as a save that found it (SV-06.10).
+   */
+  reportVersionConflict(error: unknown): void {
+    this.#keepStorageProblem(error);
   }
 
   /**

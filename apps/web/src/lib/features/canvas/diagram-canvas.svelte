@@ -6,7 +6,8 @@
   // the controls' `...` menu opens; confirming lays the diagram out in the core (CV-05.2) and
   // fits the view. While presenting (CV-20) the toolbar, tips, minimap and controls give way to
   // the presentation bar, as in the preview. An error boundary keeps the rest of the editor
-  // usable if drawing fails (11-ui-architecture.md, Errors).
+  // usable if drawing fails (11-ui-architecture.md, Errors). A canvas that is only looked at
+  // (VH-03.1) has no add toolbar, tips or Reset all positions.
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
@@ -39,6 +40,7 @@
   import CanvasControls from "./canvas-controls.svelte";
   import CanvasView from "./canvas-view.svelte";
   import { groupRegionFor } from "./flow-elements.ts";
+  import { useCanvasState } from "./canvas-state.svelte.ts";
   import { tableColorStyle } from "./table-colors.ts";
 
   type Props = {
@@ -54,6 +56,7 @@
 
   const commands = useCommandRegistry();
   const tableActions = useTableActions();
+  const canvas = useCanvasState();
   const layout = useLayoutState();
   const viewport = useViewportState();
 
@@ -191,39 +194,41 @@
   {#if layout.isPresenting}
     <PresentationBar drawing={layout.presentation} onStop={() => layout.stopPresenting()} />
   {:else}
-    <div
-      role="toolbar"
-      aria-label={messages.canvas.toolbar}
-      class="absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border bg-card p-1 shadow-sm"
-    >
-      <button
-        type="button"
-        class={toolbarButton}
-        title="{messages.addTable} (T)"
-        disabled={!commands.isAvailable("edit.addTable")}
-        onclick={() => commands.run("edit.addTable")}
+    {#if !canvas.isViewOnly}
+      <div
+        role="toolbar"
+        aria-label={messages.canvas.toolbar}
+        class="absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border bg-card p-1 shadow-sm"
       >
-        <Table2Icon aria-hidden="true" class="size-3.5" />{messages.addTable}
-      </button>
-      <button
-        type="button"
-        class={toolbarButton}
-        title="{messages.addNote} (N)"
-        disabled={!commands.isAvailable("edit.addNote")}
-        onclick={() => commands.run("edit.addNote")}
-      >
-        <StickyNoteIcon aria-hidden="true" class="size-3.5" />{messages.addNote}
-      </button>
-      <button
-        type="button"
-        class={toolbarButton}
-        title={messages.groupSelectedTablesHint}
-        disabled={!commands.isAvailable("edit.group")}
-        onclick={() => commands.run("edit.group")}
-      >
-        <FolderPlusIcon aria-hidden="true" class="size-3.5" />{messages.addGroup}
-      </button>
-    </div>
+        <button
+          type="button"
+          class={toolbarButton}
+          title="{messages.addTable} (T)"
+          disabled={!commands.isAvailable("edit.addTable")}
+          onclick={() => commands.run("edit.addTable")}
+        >
+          <Table2Icon aria-hidden="true" class="size-3.5" />{messages.addTable}
+        </button>
+        <button
+          type="button"
+          class={toolbarButton}
+          title="{messages.addNote} (N)"
+          disabled={!commands.isAvailable("edit.addNote")}
+          onclick={() => commands.run("edit.addNote")}
+        >
+          <StickyNoteIcon aria-hidden="true" class="size-3.5" />{messages.addNote}
+        </button>
+        <button
+          type="button"
+          class={toolbarButton}
+          title={messages.groupSelectedTablesHint}
+          disabled={!commands.isAvailable("edit.group")}
+          onclick={() => commands.run("edit.group")}
+        >
+          <FolderPlusIcon aria-hidden="true" class="size-3.5" />{messages.addGroup}
+        </button>
+      </div>
+    {/if}
 
     {#if documentVersion > 0 && index.tables.length === 0 && commands.isAvailable("edit.addTable") && !layout.areCanvasTipsHidden}
       <CanvasTips
@@ -253,8 +258,10 @@
   {/if}
 </section>
 
-<ResetPositionsDialogView
-  isOpen={layout.isResetPositionsDialogOpen}
-  onOpenChange={(isOpen) => (layout.isResetPositionsDialogOpen = isOpen)}
-  onConfirm={resetAllPositions}
-/>
+{#if !canvas.isViewOnly}
+  <ResetPositionsDialogView
+    isOpen={layout.isResetPositionsDialogOpen}
+    onOpenChange={(isOpen) => (layout.isResetPositionsDialogOpen = isOpen)}
+    onConfirm={resetAllPositions}
+  />
+{/if}

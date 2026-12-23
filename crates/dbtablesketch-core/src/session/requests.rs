@@ -10,7 +10,7 @@ use super::{CoreState, OpenDocument};
 use crate::core::{CoreEnvironment, RequestHandler};
 use crate::defaults::{NewDiagram, new_diagram};
 use crate::field_checks::{SETTINGS_FIELD_CHECKS, check_fields};
-use crate::file_format::{FileProblemCode, read_document, write_document};
+use crate::file_format::{FileProblem, FileProblemCode, read_document, write_document};
 use crate::import::detect_open_format;
 use crate::model::{Diagram, Dialect};
 use crate::protocol::{Bytes, CoreFailure, ErrorCode, javascript_text, open_formats};
@@ -35,6 +35,20 @@ fn file_problem_error(code: FileProblemCode) -> ErrorCode {
         FileProblemCode::NotADiagram
         | FileProblemCode::MissingUpgrade
         | FileProblemCode::UnreadableNewerVersion => ErrorCode::Unsupported,
+    }
+}
+
+impl From<FileProblem> for CoreFailure {
+    /// The failure of `open` and `document.replace` for a file that could not be read.
+    fn from(problem: FileProblem) -> Self {
+        Self::with_details(
+            file_problem_error(problem.code),
+            problem.message,
+            Map::from_iter([
+                ("problem".to_string(), json!(problem.code)),
+                ("problems".to_string(), json!(problem.details)),
+            ]),
+        )
     }
 }
 
@@ -134,16 +148,7 @@ fn open_request(
             Map::from_iter([("format".to_string(), format)]),
         ));
     }
-    let read = read_document(&bytes).map_err(|problem| {
-        CoreFailure::with_details(
-            file_problem_error(problem.code),
-            problem.message,
-            Map::from_iter([
-                ("problem".to_string(), json!(problem.code)),
-                ("problems".to_string(), json!(problem.details)),
-            ]),
-        )
-    })?;
+    let read = read_document(&bytes)?;
     let result = json!({
         "document_id": read.diagram.id,
         "warnings": read.warnings,

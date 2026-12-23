@@ -1,7 +1,7 @@
 <script lang="ts">
   // The editor for a real diagram (11-ui-architecture.md, Editor layout): top bar with the menus,
-  // the left panel (Tables and Inspector), the canvas, the Issues panel and the status bar. The
-  // diagram lives in the core (CoreSession); the light index, the render cache, table details
+  // the left panel (Tables and Inspector), the canvas, the right panel (Issues and History) and
+  // the status bar. The diagram lives in the core (CoreSession); the light index, the render cache, table details
   // and the selection follow its events, and every edit is a `session.apply` (D14). Its storage
   // controller opens and saves it (PG-08, PG-09); one tab edits a diagram at a time (PG-08.6),
   // and leaving with unsaved changes asks first (PG-08.4, PG-08.7).
@@ -110,6 +110,17 @@
     provideExpandedTables,
   } from "#lib/features/tables-panel/expanded-tables.svelte.ts";
   import TablesPanel from "#lib/features/tables-panel/tables-panel.svelte";
+  import {
+    loadHistoryPanel,
+    loadVersionDialogs,
+    loadVersionHistoryState,
+  } from "#lib/features/version-history/load-history-panel.ts";
+  import {
+    openVersionPage,
+    restoreSearchParameter,
+  } from "#lib/features/version-history/version-addresses.ts";
+  import type { VersionDialog } from "#lib/features/version-history/version-dialog.ts";
+  import type { VersionHistoryState } from "#lib/features/version-history/version-history-state.svelte.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { Announcer, setAnnouncerContext } from "#lib/state/announcer.svelte.ts";
@@ -129,14 +140,17 @@
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { ServerStorage } from "#lib/storage/server-storage.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
+  import type { VersionInput, VersionSummary } from "#lib/storage/version-storage.ts";
 
   import { CoreCrashRecovery } from "./core-crash-recovery.ts";
   import DialectMenu from "./dialect-menu.svelte";
+  import EditorStatePage from "./editor-state-page.svelte";
   import EditorStatusBar from "./editor-status-bar.svelte";
   import EditorTopBar from "./editor-top-bar.svelte";
   import LeftPanel from "./left-panel.svelte";
   import MemorySummary from "./memory-summary.svelte";
   import { showMemoryWarning } from "./memory-warning-toast.ts";
+  import RightPanel from "./right-panel.svelte";
   import { switchableDialects } from "./switchable-dialects.ts";
 
   // The route re-creates this component for every diagram id ({#key}), so the id is fixed here.
@@ -265,7 +279,7 @@
   );
   const canvas = provideCanvasState(
     new CanvasState({
-      openIssues: () => layout.setRightPanelOpen(true),
+      openIssues: () => layout.showRightPanelTab("issues"),
       // A note added here opens for writing, as in the design preview (SN-01).
       addNoteAt: (position) => void addNoteForWriting(position),
       toggleTableCollapsed: (tableId) => {
@@ -429,6 +443,208 @@
     }
   }
 
+  // Version history (VH-01, VH-02, VH-04) over the build's version storage. Its classes, like its dialogs,
+  // are loaded when versions are first needed, so they are not part of the first load.
+  let versionHistory = $state.raw<VersionHistoryState | null>(null);
+  let versionHistoryLoading: Promise<VersionHistoryState> | null = null;
+  let versionDialog = $state.raw<VersionDialog | null>(null);
+  /** The dialogs are loaded when one is first opened, and then stay on the page. */
+  let areVersionDialogsNeeded = $state(false);
+  const isHistoryShown = $derived(
+    controller.status === "ready" &&
+      layout.isRightPanelOpen &&
+      layout.rightPanelTab === "history" &&
+      !layout.isPresenting,
+  );
+
+  /** Why versions cannot be tagged, restored or deleted here, or null when they can. */
+  function versionsReadOnlyReason(): string | null {
+    if (controller.status !== "ready") {
+      return messages.editorStates.loading;
+    }
+    return readOnlyFileWarning ?? (tabLock.isEditingHere ? null : messages.tabLock.message);
+  }
+
+  function openVersionHistory(): Promise<VersionHistoryState> {
+    versionHistoryLoading ??= loadVersionHistoryState()
+      .then(({ VersionHistoryState, saveBeforeTagging, replaceWithVersion }) => {
+        const state = new VersionHistoryState({
+          diagramId,
+          openStorage: storage.versions,
+          saveDiagram: () =>
+            saveBeforeTagging({
+              controller,
+              askSaveAs,
+              reportSaveResult: diagramCommands.reportSaveResult,
+              isOnServer: isServerMode,
+            }),
+          readOnlyReason: versionsReadOnlyReason,
+          reportConflict: (error) => controller.reportVersionConflict(error),
+          replaceDocument: (documentText) =>
+            replaceWithVersion(
+              {
+                session,
+                controller,
+                onReplaced: () => {
+                  selection.clear();
+                  // An earlier switch's report is about columns that are not here any more.
+                  dialectActions.switchReport = null;
+                },
+                reportSaveResult: diagramCommands.reportSaveResult,
+              },
+              documentText,
+            ),
+          isOnServer: isServerMode,
+        });
+        if (isEditorClosed) {
+          state.close();
+        }
+        versionHistory = state;
+        return state;
+      })
+      .catch((error: unknown) => {
+        versionHistoryLoading = null;
+        throw error;
+      });
+    return versionHistoryLoading;
+  }
+
+  // The list is read each time the History tab is shown, so it has what another browser tagged.
+  $effect(() => {
+    if (!isHistoryShown) {
+      return;
+    }
+    untrack(() => {
+      openVersionHistory()
+        .then((state) => state.load())
+        .catch(() => toast.error(editorMessages.versionHistory.notLoaded));
+    });
+  });
+
+  function openVersionDialog(dialog: VersionDialog) {
+    areVersionDialogsNeeded = true;
+    versionDialog = dialog;
+  }
+
+  /** Resolves the wait for Save as, which opens over a Tag a version that waits (VH-01.2). */
+  let noteSaveAsClosed: (() => void) | null = null;
+
+  function askSaveAs(): Promise<void> {
+    layout.openSaveAs();
+    return new Promise((resolveClosed) => {
+      noteSaveAsClosed = resolveClosed;
+    });
+  }
+
+  $effect(() => {
+    if (!layout.isSaveAsDialogOpen) {
+      noteSaveAsClosed?.();
+      noteSaveAsClosed = null;
+    }
+  });
+
+  /**
+   * Runs one change of the versions for its dialog, which closes once it worked; otherwise it
+   * stays open and says the answered problem.
+   */
+  async function changeVersions(
+    change: (state: VersionHistoryState) => Promise<string | null>,
+    doneMessage: string,
+  ): Promise<string | null> {
+    let state: VersionHistoryState;
+    try {
+      state = await openVersionHistory();
+    } catch {
+      return editorMessages.versionHistory.notLoaded;
+    }
+    const problem = await change(state);
+    if (problem === null) {
+      versionDialog = null;
+      toast(doneMessage);
+    }
+    return problem;
+  }
+
+  const tagVersion = (input: VersionInput) =>
+    changeVersions((state) => state.tag(input), editorMessages.versionHistory.tagged(input.name));
+  const deleteVersion = (version: VersionSummary) =>
+    changeVersions(
+      (state) => state.remove(version),
+      editorMessages.versionHistory.deleted(version.name),
+    );
+
+  const restoreVersion = (version: VersionSummary, isCurrentTaggedFirst: boolean) =>
+    changeVersions(
+      (state) => state.restore(version, isCurrentTaggedFirst),
+      editorMessages.versionHistory.restored(version.name),
+    );
+
+  /**
+   * The version a version's page asked to restore (`?restore=`, VH-04.1), until the question is
+   * asked: once the diagram can be changed here, so after Edit here while another tab has it open,
+   * and after the recovery offer is answered, since restoring saves.
+   */
+  let versionIdToRestore = $state<string | null>(null);
+  let isTakingOverEditing = $state(false);
+  $effect(() => {
+    const versionId = versionIdToRestore;
+    if (
+      versionId === null ||
+      versionsReadOnlyReason() !== null ||
+      isTakingOverEditing ||
+      controller.recoveryDraft !== null ||
+      isFirstVisitOpen
+    ) {
+      return;
+    }
+    untrack(() => {
+      versionIdToRestore = null;
+      void askToRestore(versionId);
+    });
+  });
+
+  async function askToRestore(versionId: string): Promise<void> {
+    const labels = editorMessages.versionHistory;
+    let state: VersionHistoryState;
+    try {
+      state = await openVersionHistory();
+    } catch {
+      toast.error(labels.notLoaded);
+      return;
+    }
+    const found = await state.find(versionId);
+    if (isEditorClosed) {
+      return;
+    }
+    if (typeof found === "string") {
+      toast.error(found);
+    } else if (found !== null) {
+      openVersionDialog({ kind: "restore", version: found });
+    } else {
+      toast.error(
+        isServerMode ? labels.versionNotFoundOnServerTitle : labels.versionNotFoundTitle,
+        {
+          description: isServerMode
+            ? labels.versionNotFoundOnServerText
+            : labels.versionNotFoundText,
+        },
+      );
+    }
+  }
+
+  /** Takes `?restore=` off the address, so a reload asks nothing, and returns the version's id. */
+  function takeVersionIdToRestore(): string | null {
+    const versionId = page.url.searchParams.get(restoreSearchParameter);
+    if (versionId === null) {
+      return null;
+    }
+    const address = new URL(page.url.href);
+    address.searchParams.delete(restoreSearchParameter);
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address, already resolved
+    replaceState(address, page.state);
+    return versionId;
+  }
+
   /** File > Import (IM-01): read and applied by the editor's own core session. */
   const importFlow = new ImportFlow(createEditorImportSource({ session, layout, index, viewport }));
   /** File > Export (EX-01): written by the editor's own core session. */
@@ -468,6 +684,7 @@
     openPreferences: () => (isPreferencesOpen = true),
     openFromDevice,
     openFromBrowser: () => void openFromBrowser(),
+    tagVersion: () => openVersionDialog({ kind: "tag" }),
     autosave: {
       isOn: () => savingPreferences.isAutosaveOn,
       toggle: () => savingPreferences.update({ isAutosaveOn: !savingPreferences.isAutosaveOn }),
@@ -584,6 +801,20 @@
         type: match.column_type ?? "",
       }));
   };
+
+  /** What the page says in place of the editor when the diagram could not be opened. */
+  const openingProblem = $derived.by(() => {
+    if (controller.status === "loading") {
+      return null;
+    }
+    const labels = messages.editorStates;
+    if (controller.status !== "not_found") {
+      return { title: labels.failedTitle, text: controller.loadProblem };
+    }
+    return isServerMode
+      ? { title: labels.notFoundOnServerTitle, text: labels.notFoundOnServerText }
+      : { title: labels.notFoundTitle, text: labels.notFoundText };
+  });
 
   const diagramName = $derived(
     controller.status === "ready" ? controller.diagramName : messages.editorTitle(diagramId),
@@ -777,6 +1008,7 @@
       .then(() => opening)
       .then((file) => (file ? controller.openFile(file) : controller.openSaved(diagramId)))
       .then(async () => {
+        const requestedVersionId = takeVersionIdToRestore();
         if (controller.status === "ready") {
           rememberLastDiagram(diagramId);
           await tabLock.start();
@@ -784,6 +1016,8 @@
             openPendingImport(pendingImport);
           }
         }
+        // Not before the tab lock has said whether another tab edits the diagram.
+        versionIdToRestore = requestedVersionId;
       });
     return () => clearInterval(clock);
   });
@@ -798,6 +1032,7 @@
   onDestroy(() => {
     isEditorClosed = true;
     thumbnailUploader?.stop();
+    versionHistory?.close();
     memoryMonitor.stop();
     tableSearch.stop();
     stopListening();
@@ -847,9 +1082,14 @@
 
   /** "Edit here" (PG-08.6): take editing over, then reload what the other tab saved. */
   async function editHere() {
-    await tabLock.takeOver();
-    if (controller.savedAt) {
-      await controller.openSaved(diagramId);
+    isTakingOverEditing = true;
+    try {
+      await tabLock.takeOver();
+      if (controller.savedAt) {
+        await controller.openSaved(diagramId);
+      }
+    } finally {
+      isTakingOverEditing = false;
     }
     toast(messages.tabLock.editingHere);
   }
@@ -1224,43 +1464,19 @@
 <FileDropTarget onFile={importDroppedFile} dropMessage={editorMessages.importDialog.dropToImport} />
 
 {#if controller.status !== "ready"}
-  <main class="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
-    {#if controller.status === "loading"}
-      <p class="text-muted-foreground" role="status">{messages.editorStates.loading}</p>
-    {:else}
-      <h1 class="text-xl font-semibold" data-testid="editor-problem">
-        {controller.status !== "not_found"
-          ? messages.editorStates.failedTitle
-          : isServerMode
-            ? messages.editorStates.notFoundOnServerTitle
-            : messages.editorStates.notFoundTitle}
-      </h1>
-      <p class="max-w-md text-sm text-muted-foreground">
-        {controller.status !== "not_found"
-          ? controller.loadProblem
-          : isServerMode
-            ? messages.editorStates.notFoundOnServerText
-            : messages.editorStates.notFoundText}
+  <EditorStatePage problem={openingProblem}>
+    {#if controller.recoveryDraft}
+      <p class="max-w-md text-sm" data-testid="recovery-offer">
+        {messages.recovery.foundWithoutSave}
       </p>
-      {#if controller.recoveryDraft}
-        <p class="max-w-md text-sm" data-testid="recovery-offer">
-          {messages.recovery.foundWithoutSave}
-        </p>
-        <div class="flex gap-2">
-          <Button onclick={restoreRecoveredChanges}>{messages.recovery.restore}</Button>
-          <Button variant="outline" onclick={() => controller.discardRecoveryDraft()}>
-            {messages.recovery.discard}
-          </Button>
-        </div>
-      {/if}
-      <a
-        href={resolve("/")}
-        class="text-sm text-blueprint underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
-      >
-        {messages.editorStates.backToList}
-      </a>
+      <div class="flex gap-2">
+        <Button onclick={restoreRecoveredChanges}>{messages.recovery.restore}</Button>
+        <Button variant="outline" onclick={() => controller.discardRecoveryDraft()}>
+          {messages.recovery.discard}
+        </Button>
+      </div>
     {/if}
-  </main>
+  </EditorStatePage>
 {:else}
   <div class="flex h-dvh flex-col overflow-hidden">
     {#if !layout.isPresenting}
@@ -1350,13 +1566,32 @@
       </main>
 
       {#if layout.isRightPanelOpen && !layout.isPresenting}
-        <aside
-          aria-label={messages.issues}
-          data-editor-region="issues"
-          class="w-72 shrink-0 border-l bg-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
-        >
-          <IssuesPanel {issues} onLocateTable={locateTable} />
-        </aside>
+        <RightPanel issueCount={issues.length}>
+          {#snippet issuesTab()}
+            <IssuesPanel {issues} onLocateTable={locateTable} />
+          {/snippet}
+          {#snippet historyTab()}
+            {#await loadHistoryPanel() then { default: HistoryPanel }}
+              <HistoryPanel
+                versions={versionHistory?.versions}
+                isLoading={versionHistory?.isLoading ?? true}
+                problem={versionHistory?.problem}
+                readOnlyReason={versionsReadOnlyReason()}
+                onTag={() => openVersionDialog({ kind: "tag" })}
+                onOpenPreview={(version) =>
+                  openVersionPage(
+                    resolve("/d/[id]/versions/[versionId]", {
+                      id: diagramId,
+                      versionId: version.id,
+                    }),
+                  )}
+                newerVersionIds={versionHistory?.newerVersionIds}
+                onRestore={(version) => openVersionDialog({ kind: "restore", version })}
+                onDelete={(version) => openVersionDialog({ kind: "delete", version })}
+              />
+            {/await}
+          {/snippet}
+        </RightPanel>
       {/if}
     </div>
 
@@ -1538,4 +1773,21 @@
 
     <p class="sr-only" aria-live="polite">{announcer.message}</p>
   </div>
+{/if}
+
+<!-- Outside the editor's own block, so Tag a version keeps its name and note while a question it
+     led to opens the saved diagram or the file's version again (VH-01.2). -->
+{#if areVersionDialogsNeeded}
+  {#await loadVersionDialogs() then { default: VersionDialogs }}
+    <VersionDialogs
+      openDialog={controller.status === "ready" || controller.status === "loading"
+        ? versionDialog
+        : null}
+      onClose={() => (versionDialog = null)}
+      onTag={tagVersion}
+      onRestore={restoreVersion}
+      onDelete={deleteVersion}
+      newerVersionIds={versionHistory?.newerVersionIds}
+    />
+  {/await}
 {/if}

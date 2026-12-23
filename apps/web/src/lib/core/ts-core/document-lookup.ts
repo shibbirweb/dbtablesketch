@@ -53,6 +53,12 @@ export function collectObjectIds(document: Diagram): Map<Id, ObjectKindInDocumen
   return ids;
 }
 
+/** Every group, table and note, in the order `index.get` lists them. */
+export function everyObjectId(document: Diagram): Id[] {
+  const { groups, tables, notes } = document.schema;
+  return [...groups, ...tables, ...notes].map((object) => object.id);
+}
+
 /** Fails with `conflict` when an object with this id already exists (09: the core rejects duplicates). */
 export function requireUnusedIds(document: Diagram, ids: Id[]): void {
   const taken = collectObjectIds(document);

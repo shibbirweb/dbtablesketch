@@ -7,6 +7,7 @@ mod bulk_operations;
 mod column_operations;
 mod delete_objects;
 mod diagram_operations;
+mod document_operations;
 mod enum_casts;
 #[cfg(test)]
 mod enum_casts_tests;
@@ -52,6 +53,7 @@ pub static OPERATIONS: &[&dyn Operation] = &[
     &diagram_operations::DiagramUpdate,
     &diagram_operations::SettingsUpdate,
     &diagram_operations::DialectChange,
+    &document_operations::DocumentReplace,
     &schema_operations::SchemaAdd,
     &schema_operations::SchemaUpdate,
     &schema_operations::SchemaDelete,
@@ -112,10 +114,11 @@ pub fn find_operation_in<'registry>(
 
 /// Every operation name of the protocol (`operationTypes` in `packages/core-protocol`); a name
 /// outside it is an unknown operation, a name in it without a registered type is unsupported.
-pub const OPERATION_TYPES: [&str; 48] = [
+pub const OPERATION_TYPES: [&str; 49] = [
     "diagram.update",
     "settings.update",
     "dialect.change",
+    "document.replace",
     "schema.add",
     "schema.update",
     "schema.delete",

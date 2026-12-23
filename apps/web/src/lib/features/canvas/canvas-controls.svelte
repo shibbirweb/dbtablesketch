@@ -5,7 +5,7 @@
   // minimap (CV-04), snap to grid (CV-14), focus mode (CV-21), the column display (CV-22), line
   // labels (RL-10.3), collapsing or expanding every table (CV-12), zoom to selection (SE-08.2)
   // and Reset all positions (CV-05.1). The buttons run the same registry commands as the menus
-  // and keys.
+  // and keys. A canvas that is only looked at (VH-03.1) has no undo, snap or layout changes.
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
   import HandIcon from "@lucide/svelte/icons/hand";
@@ -63,27 +63,29 @@
     <HandIcon aria-hidden="true" class="size-4" />
   </button>
   <span aria-hidden="true" class="mx-0.5 h-5 w-px bg-border"></span>
-  <button
-    type="button"
-    class={controlButton}
-    aria-label={messages.menus.undo}
-    title="{messages.menus.undo} ({formatShortcut('Mod+Z')})"
-    disabled={!commands.isAvailable("edit.undo")}
-    onclick={() => commands.run("edit.undo")}
-  >
-    <Undo2Icon aria-hidden="true" class="size-4" />
-  </button>
-  <button
-    type="button"
-    class={controlButton}
-    aria-label={messages.menus.redo}
-    title="{messages.menus.redo} ({formatShortcut('Mod+Shift+Z')})"
-    disabled={!commands.isAvailable("edit.redo")}
-    onclick={() => commands.run("edit.redo")}
-  >
-    <Redo2Icon aria-hidden="true" class="size-4" />
-  </button>
-  <span aria-hidden="true" class="mx-0.5 h-5 w-px bg-border"></span>
+  {#if !canvas.isViewOnly}
+    <button
+      type="button"
+      class={controlButton}
+      aria-label={messages.menus.undo}
+      title="{messages.menus.undo} ({formatShortcut('Mod+Z')})"
+      disabled={!commands.isAvailable("edit.undo")}
+      onclick={() => commands.run("edit.undo")}
+    >
+      <Undo2Icon aria-hidden="true" class="size-4" />
+    </button>
+    <button
+      type="button"
+      class={controlButton}
+      aria-label={messages.menus.redo}
+      title="{messages.menus.redo} ({formatShortcut('Mod+Shift+Z')})"
+      disabled={!commands.isAvailable("edit.redo")}
+      onclick={() => commands.run("edit.redo")}
+    >
+      <Redo2Icon aria-hidden="true" class="size-4" />
+    </button>
+    <span aria-hidden="true" class="mx-0.5 h-5 w-px bg-border"></span>
+  {/if}
   <button
     type="button"
     class={controlButton}
@@ -177,12 +179,14 @@
           {formatShortcut("Alt+M")}
         </DropdownMenu.Shortcut>
       </DropdownMenu.CheckboxItem>
-      <DropdownMenu.CheckboxItem
-        checked={layout.isSnapToGridOn}
-        onCheckedChange={() => layout.toggleSnapToGrid()}
-      >
-        {messages.menus.snapToGrid}
-      </DropdownMenu.CheckboxItem>
+      {#if !canvas.isViewOnly}
+        <DropdownMenu.CheckboxItem
+          checked={layout.isSnapToGridOn}
+          onCheckedChange={() => layout.toggleSnapToGrid()}
+        >
+          {messages.menus.snapToGrid}
+        </DropdownMenu.CheckboxItem>
+      {/if}
       <DropdownMenu.CheckboxItem
         checked={layout.isFocusModeOn}
         onCheckedChange={() => commands.run("view.focusMode")}
@@ -252,31 +256,35 @@
         </DropdownMenu.RadioItem>
       </DropdownMenu.RadioGroup>
       <DropdownMenu.Separator />
-      <DropdownMenu.Item
-        disabled={!commands.isAvailable("view.collapseAllTables")}
-        onSelect={() => commands.run("view.collapseAllTables")}
-      >
-        {messages.collapseAllCanvasTables}
-      </DropdownMenu.Item>
-      <DropdownMenu.Item
-        disabled={!commands.isAvailable("view.expandAllTables")}
-        onSelect={() => commands.run("view.expandAllTables")}
-      >
-        {messages.expandAllCanvasTables}
-      </DropdownMenu.Item>
+      {#if !canvas.isViewOnly}
+        <DropdownMenu.Item
+          disabled={!commands.isAvailable("view.collapseAllTables")}
+          onSelect={() => commands.run("view.collapseAllTables")}
+        >
+          {messages.collapseAllCanvasTables}
+        </DropdownMenu.Item>
+        <DropdownMenu.Item
+          disabled={!commands.isAvailable("view.expandAllTables")}
+          onSelect={() => commands.run("view.expandAllTables")}
+        >
+          {messages.expandAllCanvasTables}
+        </DropdownMenu.Item>
+      {/if}
       <DropdownMenu.Item onSelect={() => commands.run("view.zoomToSelection")}>
         {messages.zoomToSelection}
         <DropdownMenu.Shortcut class="font-mono tracking-normal">
           {formatShortcut("Shift+2")}
         </DropdownMenu.Shortcut>
       </DropdownMenu.Item>
-      <DropdownMenu.Separator />
-      <DropdownMenu.Item
-        disabled={!canvas.isEditable}
-        onSelect={() => (layout.isResetPositionsDialogOpen = true)}
-      >
-        {messages.resetAllPositions}…
-      </DropdownMenu.Item>
+      {#if !canvas.isViewOnly}
+        <DropdownMenu.Separator />
+        <DropdownMenu.Item
+          disabled={!canvas.isEditable}
+          onSelect={() => (layout.isResetPositionsDialogOpen = true)}
+        >
+          {messages.resetAllPositions}…
+        </DropdownMenu.Item>
+      {/if}
     </DropdownMenu.Content>
   </DropdownMenu.Root>
 </div>

@@ -139,6 +139,24 @@ export default defineConfig({
   worker: {
     plugins: () => [glueTakesModuleFromPage()],
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // The dialog, menu, tooltip and button are on the start page, so they and what they
+          // import stay one chunk. Without this, each part loaded with `import()` that uses only
+          // some of them cuts that chunk into smaller ones, which compress worse, and the first
+          // load grows (PF-03.1).
+          groups: [
+            {
+              name: "start-page-controls",
+              test: /packages\/ui\/src\/lib\/components\/ui\/(button|dialog|dropdown-menu|tooltip)\//,
+            },
+          ],
+        },
+      },
+    },
+  },
   define: {
     __APP_VERSION__: JSON.stringify(appPackage.version),
     __APP_CHANNEL__: JSON.stringify(process.env.PUBLIC_APP_CHANNEL ?? "dev"),

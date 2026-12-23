@@ -21,7 +21,7 @@ test.describe.configure({ mode: "parallel" });
 const menuButton = '[aria-label="Dialect: PostgreSQL. Change the dialect"]';
 const dialectMenu = '[role="menu"]';
 const dialectEntry = (dialectName: string) => `[role="menuitemradio"]:has-text("${dialectName}")`;
-const issueAbout = (message: string) => `aside[aria-label="Issues"] li:has-text("${message}")`;
+const issueAbout = (message: string) => `#right-panel-issues li:has-text("${message}")`;
 
 for (const theme of themes) {
   test(`DB-14.1 the dialect menu and DB-14.2 the switch's issues match the design preview in the ${theme} theme`, async ({
@@ -64,7 +64,7 @@ for (const theme of themes) {
     for (const side of [preview, real]) {
       await side.page.getByRole("menuitemradio", { name: "MySQL" }).click();
       await expect(side.page.locator(dialectMenu)).toHaveCount(0);
-      const issuesToggle = side.page.getByRole("button", { name: "Toggle the issues panel" });
+      const issuesToggle = side.page.getByRole("button", { name: "Toggle the right panel" });
       if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
         await issuesToggle.click();
       }
