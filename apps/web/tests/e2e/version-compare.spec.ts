@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { appOrigin, basePath } from "../../playwright.config";
 import { hasRecoveryDraft } from "./browser-storage";
 import { card, clickHeader } from "./canvas-behavior-pages";
-import { coreWorkerOf, crashWorker, isCoreWorkerUrl } from "./core-worker-pages";
+import { coreWorkerOf, crashWorker } from "./core-worker-pages";
 import {
   blogFileText,
   blogId,
@@ -174,14 +174,15 @@ test("VH-05.2 without a difference the bar says so and there is nothing to step 
   await expect(previousChange(page)).toBeDisabled();
 });
 
-test("VH-05.4 leaving closes compare mode's core", async ({ page }) => {
+test("VH-05.4 leaving closes compare mode's core and its import worker", async ({ page }) => {
   await openTaggedBlog(page);
-  const coreCount = () => page.workers().filter((worker) => isCoreWorkerUrl(worker.url())).length;
-  await expect.poll(coreCount).toBe(1);
+  // Every core session has two workers, its core's and its import's.
+  const workerCount = () => page.workers().length;
+  await expect.poll(workerCount).toBe(2);
   await compareWithCurrent(page, "First draft");
-  await expect.poll(coreCount).toBe(2);
+  await expect.poll(workerCount).toBe(4);
   await exitCompare(page).click();
-  await expect.poll(coreCount).toBe(1);
+  await expect.poll(workerCount).toBe(2);
 });
 
 test("VH-03.1 Compare with current on a version's page opens it once, also in a read-only tab", async ({

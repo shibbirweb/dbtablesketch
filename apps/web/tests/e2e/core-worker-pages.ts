@@ -2,10 +2,10 @@
 import { expect, type Page, type Worker } from "@playwright/test";
 
 /**
- * Whether a worker is the core: once the app has kept the worker's script (PG-10.2) the core
- * starts from a Blob URL, the app's only Blob worker.
+ * Whether a worker may be the core: once the app has kept the workers' scripts (PG-10.2) the core
+ * and its import worker both start from a Blob URL, the core first.
  */
-export function isCoreWorkerUrl(url: string): boolean {
+function isCoreWorkerUrl(url: string): boolean {
   return url.includes("core-worker") || url.startsWith("blob:");
 }
 

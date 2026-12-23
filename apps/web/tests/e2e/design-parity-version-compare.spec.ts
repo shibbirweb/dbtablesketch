@@ -47,6 +47,8 @@ async function openRealComparison(page: Page): Promise<void> {
     buffer: Buffer.from(newerText),
   });
   await expect(page).toHaveURL(new RegExp(`${basePath}/d/${shopId}$`));
+  // Save does nothing until the diagram is open.
+  await expect(page.getByTestId("editor-title")).toHaveText("Online shop");
   await saveInBrowser(page);
   await tagVersion(page, "First draft");
   const [version] = await readStoredVersions(page);

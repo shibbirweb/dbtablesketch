@@ -40,7 +40,7 @@ test.beforeEach(async ({ page }) => {
 async function addTable(page: Page): Promise<void> {
   await page
     .getByRole("toolbar", { name: "Canvas tools" })
-    .getByRole("button", { name: "Add table" })
+    .getByRole("button", { name: "Table", exact: true })
     .click();
   await expect(page.getByTestId("status-bar")).toContainText("18 tables");
 }
