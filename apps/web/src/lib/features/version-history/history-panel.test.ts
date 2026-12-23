@@ -67,6 +67,20 @@ describe("the History tab", () => {
     expect(failed).not.toContain("No versions yet.");
   });
 
+  test("a read-only diagram still lists its versions, with Tag a version disabled and the reason", () => {
+    const readOnlyReason = "Open in another tab";
+    for (const shownVersions of [versions, []]) {
+      const { body } = render(HistoryPanel, {
+        props: { versions: shownVersions, readOnlyReason, onTag: doNothing },
+      });
+      expect(body).toContain(readOnlyReason);
+      expect(body).toMatch(/<button[^>]* disabled[ =>](?:(?!<\/button>).)*Tag a version/s);
+    }
+    const editable = render(HistoryPanel, { props: { versions, onTag: doNothing } }).body;
+    expect(editable).not.toContain("data-history-read-only");
+    expect(editable).not.toMatch(/<button[^>]* disabled[ =>]/);
+  });
+
   test("VH-02.4 the list is one Tab stop and each row is named by its name and date", () => {
     const { body } = render(HistoryPanel, { props: { versions } });
     const newestRow = openingTag(body, "version-row-second");

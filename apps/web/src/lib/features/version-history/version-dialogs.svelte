@@ -11,20 +11,24 @@
   type Props = {
     openDialog: VersionDialog | null;
     onClose: () => void;
-    onTag: (input: VersionInput) => Promise<void>;
-    onRestore: (version: VersionSummary, isCurrentTaggedFirst: boolean) => Promise<void>;
-    onDelete: (version: VersionSummary) => Promise<void>;
+    /** Tag and Delete resolve to why it did not work, which the dialog says, or to null. */
+    onTag: (input: VersionInput) => Promise<string | null>;
+    /** Left out while the page cannot restore; it then never opens the question. */
+    onRestore?: (version: VersionSummary, isCurrentTaggedFirst: boolean) => Promise<void>;
+    onDelete: (version: VersionSummary) => Promise<string | null>;
   };
 
   let { openDialog, onClose, onTag, onRestore, onDelete }: Props = $props();
 </script>
 
 <TagVersionDialog isOpen={openDialog?.kind === "tag"} {onClose} {onTag} />
-<RestoreVersionDialog
-  version={openDialog?.kind === "restore" ? openDialog.version : null}
-  {onClose}
-  {onRestore}
-/>
+{#if onRestore}
+  <RestoreVersionDialog
+    version={openDialog?.kind === "restore" ? openDialog.version : null}
+    {onClose}
+    {onRestore}
+  />
+{/if}
 <DeleteVersionDialog
   version={openDialog?.kind === "delete" ? openDialog.version : null}
   {onClose}

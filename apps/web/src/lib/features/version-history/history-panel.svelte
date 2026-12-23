@@ -18,8 +18,11 @@
     isLoading?: boolean;
     /** Why the versions could not be read, in words. */
     problem?: string | null;
-    /** False disables Tag a version, such as for a read-only diagram. */
-    canTag?: boolean;
+    /**
+     * Why the diagram is read-only here, in words: Tag a version, Restore and Delete version are
+     * then disabled and the tab says why. Null when it can be changed.
+     */
+    readOnlyReason?: string | null;
     onTag?: () => void;
     onOpenPreview?: (version: VersionSummary) => void;
     onRestore?: (version: VersionSummary) => void;
@@ -30,7 +33,7 @@
     versions = [],
     isLoading = false,
     problem = null,
-    canTag = true,
+    readOnlyReason = null,
     onTag,
     onOpenPreview,
     onRestore,
@@ -59,7 +62,7 @@
     <Button
       variant="outline"
       size="sm"
-      disabled={!canTag}
+      disabled={readOnlyReason !== null}
       onclick={onTag}
       data-version-tab-stop={versions.length === 0 ? "" : undefined}
     >
@@ -69,10 +72,21 @@
   {/if}
 {/snippet}
 
+{#snippet readOnlyNote()}
+  {#if readOnlyReason !== null}
+    <p class="text-xs wrap-anywhere text-muted-foreground" data-history-read-only>
+      {readOnlyReason}
+    </p>
+  {/if}
+{/snippet}
+
 {#if versions.length > 0}
   <div class="flex h-full flex-col">
     {#if onTag}
-      <div class="shrink-0 border-b p-2">{@render tagButton()}</div>
+      <div class="flex shrink-0 flex-col items-start gap-1.5 border-b p-2">
+        {@render tagButton()}
+        {@render readOnlyNote()}
+      </div>
     {/if}
     {#if problem !== null}
       <p role="alert" class="shrink-0 px-3 pt-2 text-sm wrap-anywhere text-destructive">
@@ -91,6 +105,7 @@
           isTabStop={index === tabStop}
           onActivate={() => (activeVersion = { id: version.id, index })}
           onMoveTo={focusVersionAt}
+          isReadOnly={readOnlyReason !== null}
           {onOpenPreview}
           {onRestore}
           {onDelete}
@@ -108,6 +123,7 @@
     {:else}
       <p class="text-sm text-muted-foreground">{labels.noVersions}</p>
       {@render tagButton()}
+      {@render readOnlyNote()}
     {/if}
   </div>
 {/if}

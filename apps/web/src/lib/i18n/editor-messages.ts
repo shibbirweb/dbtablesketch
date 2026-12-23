@@ -317,6 +317,19 @@ export const editorMessages = {
     noteTooLong: (limit: number) => `The note can have at most ${limit} characters.`,
     tag: "Tag",
     tagging: "Tagging...",
+    /** Why nothing was tagged (VH-01.2). */
+    saveFirst: "The diagram is not saved yet. A version is a copy of the saved diagram.",
+    fileChanged: (fileName: string) =>
+      `${fileName} changed on disk, so the diagram was not saved. Choose what to keep, then tag again.`,
+    notLoaded: "Version history could not be loaded. Check the connection and try again.",
+    storageProblems: {
+      full: "Browser storage is full. Free some space, for example by deleting versions or diagrams you no longer need, and try again.",
+      blocked:
+        "This browser does not let DBTableSketch store anything (private windows and some privacy settings block it), so it cannot keep versions.",
+      not_found: "This diagram is not saved here any more. It may have been deleted.",
+      offline: "Could not reach the server. Try again when the connection is back.",
+      failed: "Version history did not work this time. Try again.",
+    },
     tagged: (versionName: string) => `Tagged "${versionName}"`,
     deleteTitle: (versionName: string) => `Delete version "${versionName}"?`,
     deleteDescription:

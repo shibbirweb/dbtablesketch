@@ -3,7 +3,7 @@
 // menu bar and the shortcuts run the same code (11-ui-architecture.md, Commands, menus and
 // shortcuts).
 
-import type { SaveAsChoice } from "./diagram-storage-controller.svelte.ts";
+import type { SaveAsChoice, SaveResult } from "./diagram-storage-controller.svelte.ts";
 import type { MakeCopyChoice } from "./make-copy-dialog.svelte";
 import type { OpenFilePlace } from "./open-file-command.ts";
 
@@ -12,6 +12,8 @@ export type DiagramCommands = {
   open: (options?: { where?: OpenFilePlace }) => Promise<void>;
   /** Save (PG-08.1, PG-11.3); opens Save as for a diagram never saved. */
   save: () => Promise<void>;
+  /** The toast that says how a save went; used by tagging, which saves first (VH-01.2). */
+  reportSaveResult: (result: SaveResult) => void;
   /** File > Save as (PG-11.1): opens the Save as dialog. */
   openSaveAs: () => void;
   /** Save in the Save as dialog (PG-11.1, PG-11.2): closes it and reports once saved. */

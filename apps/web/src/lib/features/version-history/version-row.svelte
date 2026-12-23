@@ -21,6 +21,8 @@
     /** The version got focus or its menu opened, so it becomes the list's Tab stop. */
     onActivate: () => void;
     onMoveTo: (index: number) => void;
+    /** Disables Restore and Delete version; the tab says why. */
+    isReadOnly?: boolean;
     onOpenPreview?: (version: VersionSummary) => void;
     onRestore?: (version: VersionSummary) => void;
     onDelete?: (version: VersionSummary) => void;
@@ -33,6 +35,7 @@
     isTabStop,
     onActivate,
     onMoveTo,
+    isReadOnly = false,
     onOpenPreview,
     onRestore,
     onDelete,
@@ -171,12 +174,19 @@
           </DropdownMenu.Item>
         {/if}
         {#if onRestore}
-          <DropdownMenu.Item onSelect={() => onRestore(version)}>{labels.restore}</DropdownMenu.Item
-          >
+          <DropdownMenu.Item disabled={isReadOnly} onSelect={() => onRestore(version)}>
+            {labels.restore}
+          </DropdownMenu.Item>
         {/if}
         {#if onDelete}
-          <DropdownMenu.Separator />
-          <DropdownMenu.Item variant="destructive" onSelect={() => onDelete(version)}>
+          {#if onOpenPreview || onRestore}
+            <DropdownMenu.Separator />
+          {/if}
+          <DropdownMenu.Item
+            variant="destructive"
+            disabled={isReadOnly}
+            onSelect={() => onDelete(version)}
+          >
             {labels.deleteVersion}
           </DropdownMenu.Item>
         {/if}

@@ -349,10 +349,11 @@
     versions.openDialog = dialog;
   }
 
-  async function tagVersion(input: VersionInput) {
+  async function tagVersion(input: VersionInput): Promise<null> {
     versions.tag(input);
     versions.openDialog = null;
     toast(editorMessages.versionHistory.tagged(input.name));
+    return null;
   }
 
   async function restoreVersion(version: VersionSummary, isCurrentTaggedFirst: boolean) {
@@ -363,10 +364,11 @@
     toast(editorMessages.versionHistory.restored(version.name));
   }
 
-  async function deleteVersion(version: VersionSummary) {
+  async function deleteVersion(version: VersionSummary): Promise<null> {
     versions.remove(version);
     versions.openDialog = null;
     toast(editorMessages.versionHistory.deleted(version.name));
+    return null;
   }
 
   // Undo feedback (feature 21): a toast says what undo or redo changed, with the opposite action.

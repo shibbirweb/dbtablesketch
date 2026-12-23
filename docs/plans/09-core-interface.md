@@ -729,8 +729,8 @@ interface VersionStorage {
 - `BrowserVersions` (static) keeps summaries and documents in two IndexedDB
   stores, and `BrowserStorage.remove` deletes them with their diagram;
   `ServerVersions` (server) uses `/api/diagrams/{diagram_id}/versions`
-- The History panel (VH-02) loads them when it opens; they are not part of
-  the first load
+- `AppStorage.versions()` loads the build's adapter on its first call and
+  keeps it; the adapters are not part of the first load
 
 | Implementation | Mode | Notes |
 | --- | --- | --- |

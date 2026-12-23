@@ -110,7 +110,13 @@
     provideExpandedTables,
   } from "#lib/features/tables-panel/expanded-tables.svelte.ts";
   import TablesPanel from "#lib/features/tables-panel/tables-panel.svelte";
-  import { loadHistoryPanel } from "#lib/features/version-history/load-history-panel.ts";
+  import {
+    loadHistoryPanel,
+    loadVersionDialogs,
+    loadVersionHistoryState,
+  } from "#lib/features/version-history/load-history-panel.ts";
+  import type { VersionDialog } from "#lib/features/version-history/version-dialog.ts";
+  import type { VersionHistoryState } from "#lib/features/version-history/version-history-state.svelte.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { Announcer, setAnnouncerContext } from "#lib/state/announcer.svelte.ts";
@@ -130,6 +136,7 @@
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { ServerStorage } from "#lib/storage/server-storage.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
+  import type { VersionInput, VersionSummary } from "#lib/storage/version-storage.ts";
 
   import { CoreCrashRecovery } from "./core-crash-recovery.ts";
   import DialectMenu from "./dialect-menu.svelte";
@@ -431,6 +438,122 @@
     }
   }
 
+  // Version history (VH-01, VH-02) over the build's version storage. Its classes, like its dialogs,
+  // are loaded when versions are first needed, so they are not part of the first load.
+  let versionHistory = $state.raw<VersionHistoryState | null>(null);
+  let versionHistoryLoading: Promise<VersionHistoryState> | null = null;
+  let versionDialog = $state.raw<VersionDialog | null>(null);
+  /** The dialogs are loaded when one is first opened, and then stay on the page. */
+  let areVersionDialogsNeeded = $state(false);
+  const isHistoryShown = $derived(
+    controller.status === "ready" &&
+      layout.isRightPanelOpen &&
+      layout.rightPanelTab === "history" &&
+      !layout.isPresenting,
+  );
+
+  /** Why versions cannot be tagged, restored or deleted here, or null when they can. */
+  function versionsReadOnlyReason(): string | null {
+    if (controller.status !== "ready") {
+      return messages.editorStates.loading;
+    }
+    return readOnlyFileWarning ?? (tabLock.isEditingHere ? null : messages.tabLock.message);
+  }
+
+  function openVersionHistory(): Promise<VersionHistoryState> {
+    versionHistoryLoading ??= loadVersionHistoryState()
+      .then(({ VersionHistoryState, saveBeforeTagging }) => {
+        const state = new VersionHistoryState({
+          diagramId,
+          openStorage: storage.versions,
+          saveDiagram: () =>
+            saveBeforeTagging({
+              controller,
+              askSaveAs,
+              reportSaveResult: diagramCommands.reportSaveResult,
+              isOnServer: isServerMode,
+            }),
+          readOnlyReason: versionsReadOnlyReason,
+          reportConflict: (error) => controller.reportVersionConflict(error),
+          isOnServer: isServerMode,
+        });
+        if (isEditorClosed) {
+          state.close();
+        }
+        versionHistory = state;
+        return state;
+      })
+      .catch((error: unknown) => {
+        versionHistoryLoading = null;
+        throw error;
+      });
+    return versionHistoryLoading;
+  }
+
+  // The list is read each time the History tab is shown, so it has what another browser tagged.
+  $effect(() => {
+    if (!isHistoryShown) {
+      return;
+    }
+    untrack(() => {
+      openVersionHistory()
+        .then((state) => state.load())
+        .catch(() => toast.error(editorMessages.versionHistory.notLoaded));
+    });
+  });
+
+  function openVersionDialog(dialog: VersionDialog) {
+    areVersionDialogsNeeded = true;
+    versionDialog = dialog;
+  }
+
+  /** Resolves the wait for Save as, which opens over a Tag a version that waits (VH-01.2). */
+  let noteSaveAsClosed: (() => void) | null = null;
+
+  function askSaveAs(): Promise<void> {
+    layout.openSaveAs();
+    return new Promise((resolveClosed) => {
+      noteSaveAsClosed = resolveClosed;
+    });
+  }
+
+  $effect(() => {
+    if (!layout.isSaveAsDialogOpen) {
+      noteSaveAsClosed?.();
+      noteSaveAsClosed = null;
+    }
+  });
+
+  /**
+   * Runs one change of the versions for its dialog, which closes once it worked; otherwise it
+   * stays open and says the answered problem.
+   */
+  async function changeVersions(
+    change: (state: VersionHistoryState) => Promise<string | null>,
+    doneMessage: string,
+  ): Promise<string | null> {
+    let state: VersionHistoryState;
+    try {
+      state = await openVersionHistory();
+    } catch {
+      return editorMessages.versionHistory.notLoaded;
+    }
+    const problem = await change(state);
+    if (problem === null) {
+      versionDialog = null;
+      toast(doneMessage);
+    }
+    return problem;
+  }
+
+  const tagVersion = (input: VersionInput) =>
+    changeVersions((state) => state.tag(input), editorMessages.versionHistory.tagged(input.name));
+  const deleteVersion = (version: VersionSummary) =>
+    changeVersions(
+      (state) => state.remove(version),
+      editorMessages.versionHistory.deleted(version.name),
+    );
+
   /** File > Import (IM-01): read and applied by the editor's own core session. */
   const importFlow = new ImportFlow(createEditorImportSource({ session, layout, index, viewport }));
   /** File > Export (EX-01): written by the editor's own core session. */
@@ -470,6 +593,7 @@
     openPreferences: () => (isPreferencesOpen = true),
     openFromDevice,
     openFromBrowser: () => void openFromBrowser(),
+    tagVersion: () => openVersionDialog({ kind: "tag" }),
     autosave: {
       isOn: () => savingPreferences.isAutosaveOn,
       toggle: () => savingPreferences.update({ isAutosaveOn: !savingPreferences.isAutosaveOn }),
@@ -800,6 +924,7 @@
   onDestroy(() => {
     isEditorClosed = true;
     thumbnailUploader?.stop();
+    versionHistory?.close();
     memoryMonitor.stop();
     tableSearch.stop();
     stopListening();
@@ -1358,7 +1483,14 @@
           {/snippet}
           {#snippet historyTab()}
             {#await loadHistoryPanel() then { default: HistoryPanel }}
-              <HistoryPanel />
+              <HistoryPanel
+                versions={versionHistory?.versions}
+                isLoading={versionHistory?.isLoading ?? true}
+                problem={versionHistory?.problem}
+                readOnlyReason={versionsReadOnlyReason()}
+                onTag={() => openVersionDialog({ kind: "tag" })}
+                onDelete={(version) => openVersionDialog({ kind: "delete", version })}
+              />
             {/await}
           {/snippet}
         </RightPanel>
@@ -1543,4 +1675,19 @@
 
     <p class="sr-only" aria-live="polite">{announcer.message}</p>
   </div>
+{/if}
+
+<!-- Outside the editor's own block, so Tag a version keeps its name and note while a question it
+     led to opens the saved diagram or the file's version again (VH-01.2). -->
+{#if areVersionDialogsNeeded}
+  {#await loadVersionDialogs() then { default: VersionDialogs }}
+    <VersionDialogs
+      openDialog={controller.status === "ready" || controller.status === "loading"
+        ? versionDialog
+        : null}
+      onClose={() => (versionDialog = null)}
+      onTag={tagVersion}
+      onDelete={deleteVersion}
+    />
+  {/await}
 {/if}

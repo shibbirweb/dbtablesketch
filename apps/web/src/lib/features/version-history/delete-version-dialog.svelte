@@ -1,6 +1,9 @@
 <script lang="ts">
-  // Confirms Delete version (VH-02.3). Open while `version` is set; `onDelete` deletes and closes.
+  // Confirms Delete version (VH-02.3). Open while `version` is set; `onDelete` deletes and closes,
+  // or resolves to why the version is still there, which the dialog says.
   // Focus then goes to the list's Tab stop: the next version, or Tag a version (VH-02.4).
+  import { untrack } from "svelte";
+
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
 
@@ -12,13 +15,20 @@
   type Props = {
     version: VersionSummary | null;
     onClose: () => void;
-    onDelete: (version: VersionSummary) => Promise<void>;
+    onDelete: (version: VersionSummary) => Promise<string | null>;
   };
 
   let { version, onClose, onDelete }: Props = $props();
   const labels = editorMessages.versionHistory;
 
   let isDeleting = $state(false);
+  let problem = $state<string | null>(null);
+
+  $effect.pre(() => {
+    if (version !== null) {
+      untrack(() => (problem = null));
+    }
+  });
 
   function changeOpen(wantsOpen: boolean) {
     if (!wantsOpen && !isDeleting) {
@@ -31,8 +41,9 @@
       return;
     }
     isDeleting = true;
+    problem = null;
     try {
-      await onDelete(version);
+      problem = await onDelete(version);
     } finally {
       isDeleting = false;
     }
@@ -55,6 +66,9 @@
         {labels.deleteDescription}
       </Dialog.Description>
     </Dialog.Header>
+    {#if problem !== null}
+      <p role="alert" class="text-sm wrap-anywhere text-destructive">{problem}</p>
+    {/if}
     <Dialog.Footer>
       <Dialog.Close>
         {#snippet child({ props })}

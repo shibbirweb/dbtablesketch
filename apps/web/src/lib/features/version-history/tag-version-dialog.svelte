@@ -1,6 +1,7 @@
 <script lang="ts">
   // Tag a version (VH-01.1): a name and an optional note. `onTag` tags and closes the dialog; until
-  // it settles the dialog stays open and Tag cannot be pressed again.
+  // it settles the dialog stays open and Tag cannot be pressed again. When nothing was tagged it
+  // resolves to why, which the dialog says with the name and note still there (VH-01.2).
   import { untrack } from "svelte";
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
@@ -15,7 +16,7 @@
   type Props = {
     isOpen: boolean;
     onClose: () => void;
-    onTag: (input: VersionInput) => Promise<void>;
+    onTag: (input: VersionInput) => Promise<string | null>;
   };
 
   let { isOpen, onClose, onTag }: Props = $props();
@@ -26,6 +27,8 @@
   let versionName = $state("");
   let versionNote = $state("");
   let isTagging = $state(false);
+  /** Why the last Tag did not tag, in words. */
+  let problem = $state<string | null>(null);
   /** What had focus before the dialog; the empty list's Tag a version is gone after tagging. */
   let openedFrom: Element | null = null;
   const check = $derived(checkVersionInput({ name: versionName, note: versionNote }));
@@ -36,6 +39,7 @@
       untrack(() => {
         versionName = "";
         versionNote = "";
+        problem = null;
         openedFrom = document.activeElement;
       });
     }
@@ -53,8 +57,9 @@
       return;
     }
     isTagging = true;
+    problem = null;
     try {
-      await onTag({ name: versionName.trim(), note: versionNote });
+      problem = await onTag({ name: versionName.trim(), note: versionNote });
     } finally {
       isTagging = false;
     }
@@ -111,13 +116,22 @@
           </p>
         {/if}
       </div>
+      {#if problem !== null}
+        <p role="alert" class="text-sm wrap-anywhere text-destructive">{problem}</p>
+      {/if}
       <Dialog.Footer>
         <Dialog.Close>
           {#snippet child({ props })}
             <Button variant="outline" {...props} disabled={isTagging}>{labels.cancel}</Button>
           {/snippet}
         </Dialog.Close>
-        <Button type="submit" disabled={!check.canTag || isTagging}>
+        <!-- Not `disabled` while tagging: it keeps the focus, which Save as gives back to it. -->
+        <Button
+          type="submit"
+          disabled={!check.canTag}
+          aria-disabled={isTagging}
+          class="aria-disabled:opacity-50"
+        >
           {isTagging ? labels.tagging : labels.tag}
         </Button>
       </Dialog.Footer>

@@ -355,6 +355,11 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
   return {
     open,
     save,
+    reportSaveResult: (result) => {
+      if (controller) {
+        reportSaveResult(controller, result);
+      }
+    },
     openSaveAs,
     saveAs,
     replaceFile,

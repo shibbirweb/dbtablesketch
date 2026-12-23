@@ -60,6 +60,8 @@ type Dependencies = {
   openFromDevice: () => void;
   /** File > Open > Browser... (PG-09.10, D7 of the saving plan): the saved diagrams dialog. */
   openFromBrowser: () => void;
+  /** File > Tag a version (VH-01.1): opens its dialog. */
+  tagVersion: () => void;
   /** File > Autosave (PG-17.2): whether it is on, and switching it, remembered in this browser. */
   autosave: { isOn: () => boolean; toggle: () => void };
   /** Shows or hides comments on the canvas, resizing the tables (CO-12.3). */
@@ -135,6 +137,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     openPreferences,
     openFromDevice,
     openFromBrowser,
+    tagVersion,
     autosave,
     closeDiagram,
     startNewDiagram,
@@ -242,6 +245,12 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       label: labels.makeCopy,
       isAvailable: () => diagramCommands.canMakeCopy(),
       run: () => diagramCommands.makeCopy(),
+    },
+    {
+      id: "file.tagVersion",
+      label: editorMessages.versionHistory.tagVersion,
+      isAvailable: () => diagramCommands.canSave(),
+      run: tagVersion,
     },
     {
       // Opens the right panel at History (NV-04.2).
