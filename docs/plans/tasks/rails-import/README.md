@@ -99,6 +99,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D19 (2026-12-23, part 3): every index of a Rails file keeps its own name, also `t.unique_constraint` over one column and two indexes over the same columns. Reason: IM-10.1 counts them; Mastodon has two that differ only by their `where:`, which the import leaves out.
 - D20 (2026-12-23, part 3): an `array: true` column makes the file PostgreSQL's too, and `charset:` or `ENGINE=`, `CHARSET=`, `ROW_FORMAT=` in `options:` make it MySQL's. Reason: only PostgreSQL has arrays; SQLite writes `options:` as well (`STRICT`).
 - D21 (2026-12-23, part 3): `open` reads a Rails file too, as it does SQL. Reason: its list was waiting for the importer.
+- D22 (2026-12-23, adviser): `schema.rb` is not opened by File > Open or the start page yet. Reason: the core can (D21), but IM-10 does not ask for it; IM-09.7 does for `.dbml`, and both should come through one list of files the core reads.
 
 ## Handoff
 
