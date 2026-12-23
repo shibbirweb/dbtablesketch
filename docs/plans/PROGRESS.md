@@ -246,17 +246,15 @@ in [HISTORY.md](HISTORY.md).
   the milestone is done"), independent tasks in at most two worktrees
   (owner, 2026-12-23). In work: imports into a diagram that has tables
   (#901 for #133, #131 and #6, `tasks/import-into-diagram/` on its
-  branch, four parts).
-- For the owner, before #901 can merge: the WebAssembly size budgets.
-  `develop` has `core.wasm` at 349,562 of 360,000 bytes gzip,
-  `import.wasm` at 740,235 of 750,000 and both at 1,089,797 of 1,100,000;
-  with part 1 of #901 about 361,500 and 1,101,700 (the growth of both
-  branches added up, not built together). Asked 2026-12-23: raise them
-  once to 400,000, 820,000 and 1,220,000. The next exports (EX-04, EX-05)
-  need the room too.
+  branch, four parts) and the storage of tagged versions (#907 for
+  #153, `tasks/version-storage/` on its branch, three parts, no screen).
+- WebAssembly size budgets raised once (owner, 2026-12-23) to 400,000
+  for `core.wasm`, 820,000 for `import.wasm` and 1,220,000 for both, from
+  362,285, 740,703 and 1,102,988 bytes gzip measured in CI on #901 with
+  Laravel merged in.
 - For the owner, before code mode calls the parser: the DBML reader adds
-  95,870 bytes gzip to `core.wasm` (measured 2026-12-23), which those
-  numbers do not cover. Either one more reset (D15) or a module of its
+  95,870 bytes gzip to `core.wasm` (measured 2026-12-23), which the
+  budgets do not cover. Either one more reset (D15) or a module of its
   own that only code mode loads (the adviser's recommendation, if sending
   the diagram between the two is fast enough: measure it first). A text
   of 2,000 tables takes 243 ms in WebAssembly on the busy laptop; CM-03.6
@@ -499,3 +497,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   EX-03.1 to EX-03.3, EX-03.5 and EX-03.6 ticked, 575 / 843; the plan
   archived. Running the files on real databases found two forms MySQL and
   MariaDB refuse. Imports into a diagram that has tables started (#901).
+- 2026-12-23: The owner raised the WebAssembly size budgets (400,000,
+  820,000 and 1,220,000), which #901 needs. The storage of tagged
+  versions started (#907 for #153), its database part done.
