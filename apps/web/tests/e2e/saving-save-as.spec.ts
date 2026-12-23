@@ -94,6 +94,8 @@ for (const side of sides) {
       await expect(placeChoice(page, "This device")).toBeChecked();
       await choosePlace(page, "Browser");
       await dialog.getByRole("button", { name: "Save", exact: true }).click();
+      // The shortcut opens nothing while the dialog still closes.
+      await expect(dialog).toBeHidden();
       await expect(saveStatus(page)).toHaveText("saved now · in this browser");
       await expect(page.getByTestId("linked-file")).toHaveCount(0);
 

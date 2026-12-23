@@ -5,7 +5,13 @@
 // wording of an added column, and "Undone: <label>" after an undo.
 import { expect, test, type Page } from "@playwright/test";
 
-import { card, clickHeader, openSample, sides } from "./canvas-behavior-pages";
+import {
+  card,
+  clickHeader,
+  openSample,
+  sides,
+  uncoverLowerRightTables,
+} from "./canvas-behavior-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -67,6 +73,7 @@ for (const side of sides) {
 
     test(`TH-04.3 a rename, a nudge and undo are announced (${side})`, async ({ page }) => {
       await openSample(page, side);
+      await uncoverLowerRightTables(page);
       await openOrdersInTablesList(page);
       const nameField = tablesList(page).getByRole("textbox", { name: "Name of column note" });
       await nameField.fill("order_note");

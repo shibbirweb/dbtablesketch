@@ -5,6 +5,7 @@
 // operations as one undoable change (D14), so the UI never touches the model.
 import type {
   Column,
+  Dialect,
   Id,
   Issue,
   Operation,
@@ -14,6 +15,7 @@ import type {
 
 import type { LinkEnd } from "#lib/features/canvas/relationship-kinds.ts";
 import { keyTypeOperations, type ColumnKeyType } from "#lib/features/tables-panel/column-keys.ts";
+import { stopCountingOperations } from "#lib/features/tables-panel/sqlite-rules.ts";
 import { messages } from "#lib/i18n/en.ts";
 
 import type { IssueFix } from "./panel-issue.ts";
@@ -22,6 +24,8 @@ const fixMessages = messages.issueFixes;
 const columnLabels = messages.columnEditing.labels;
 
 export type IssueFixContext = {
+  /** The open diagram's dialect, read when a fix is applied. */
+  dialect: () => Dialect | "";
   /** A table's name from the light index. */
   tableName: (tableId: Id) => string | undefined;
   /** A table's detail when the editor has it already, without waiting (for a label). */
@@ -66,19 +70,28 @@ function linkEndOf(table: Table, column: Column): LinkEnd {
 }
 
 /**
- * A first column `id` (or `<table>_id` when a column `id` exists), type `uuid` on every dialect
- * (D6), primary and not null; the primary key comes off any other column, as the design
- * preview's `addPrimaryKey` does.
+ * A first column `id` (or `<table>_id` when a column `id` exists), primary and not null; the
+ * primary key comes off any other column, as the design preview's `addPrimaryKey` does. Its type
+ * is `uuid` (D6), except on SQLite, which the preview does not have: there it is an `integer`
+ * that counts up, as the id template's, and a column losing the key stops counting (D19).
  */
 export function primaryKeyColumnName(table: Table): string {
   return table.columns.some((column) => column.name === "id") ? `${table.name}_id` : "id";
 }
 
 /** The operations of "Add an id primary key", as one batch. */
-export function primaryKeyOperations(table: Table, newColumnId: Id): Operation[] {
+export function primaryKeyOperations(
+  table: Table,
+  newColumnId: Id,
+  dialect: Dialect | "",
+): Operation[] {
+  const isSqlite = dialect === "sqlite";
   const operations: Operation[] = table.columns
     .filter((column) => column.primary_key)
     .map((column) => ({ op: "column.update", id: column.id, set: { primary_key: false } }));
+  if (isSqlite) {
+    operations.push(...stopCountingOperations(table, operations));
+  }
   operations.push({
     op: "column.add",
     table_id: table.id,
@@ -86,9 +99,10 @@ export function primaryKeyOperations(table: Table, newColumnId: Id): Operation[]
     column: {
       id: newColumnId,
       name: primaryKeyColumnName(table),
-      type: { name: "uuid", params: [], array_dims: 0 },
+      type: { name: isSqlite ? "integer" : "uuid", params: [], array_dims: 0 },
       primary_key: true,
       nullable: false,
+      ...(isSqlite ? { auto_increment: true } : {}),
     },
   });
   return operations;
@@ -109,7 +123,7 @@ const addPrimaryKey: IssueFixBuilder = (issue, context) => {
         }
         await context.applyOperations(
           fixMessages.primaryKeyAdded(primaryKeyColumnName(table), table.name),
-          primaryKeyOperations(table, context.newId()),
+          primaryKeyOperations(table, context.newId(), context.dialect()),
           table.id,
         );
       })();

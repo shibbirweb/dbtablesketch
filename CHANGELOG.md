@@ -91,6 +91,8 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Fixed
 
+- On a SQLite diagram, the Issues panel's Add an id primary key now adds an `integer` key that counts up, as the id template does, instead of a `uuid`.
+- Importing SQL with a unique index that covers only some rows (`CREATE UNIQUE INDEX ... WHERE ...`) keeps it as a plain index with its name, and the import log says so. Before, its columns became unique for every row, and a foreign key on one of them was drawn as one to one.
 - A relationship line that crosses the view stays drawn when you zoom in along it, even when both of its tables are out of view.
 - A diagram in the MariaDB dialect can export SQL again.
 - Shortcuts follow the character printed on your key on UK, German and French keyboards: for example Ctrl+Y no longer undoes on a German keyboard, Ctrl+Q no longer selects all on a French one, and the left panel toggles with the key that prints \ or |.

@@ -29,7 +29,7 @@ async function documentOf(client: CoreClient): Promise<Diagram> {
 }
 
 /** Imports SQL into a new empty diagram and returns the parse result and the diagram after. */
-async function importSql(text: string, dialect: "mysql" | "postgresql" = "mysql") {
+async function importSql(text: string, dialect: "mysql" | "postgresql" | "sqlite" = "mysql") {
   const client = startCore();
   await client.request("new", { name: "Shop", dialect });
   const parsed = await client.request("import.parse", { bytes: bytesOf(text) });
@@ -398,6 +398,55 @@ describe("importer edge cases", () => {
     expect(column(pages, "email").unique).toBe(false);
     // A length that is not a whole number of 1 or more is dropped and the key stays a flag.
     expect(column(pages, "body").unique).toBe(true);
+  });
+
+  test("IM-05.1 a unique index over some rows is imported as a plain index", async () => {
+    for (const dialect of ["postgresql", "sqlite"] as const) {
+      const { parsed, document } = await importSql(
+        `CREATE TABLE books (id integer PRIMARY KEY);
+CREATE TABLE loans (
+  id integer PRIMARY KEY,
+  book_id integer REFERENCES books (id),
+  member_id integer,
+  returned_at text
+);
+CREATE UNIQUE INDEX open_loans ON loans (book_id) WHERE returned_at IS NULL;
+CREATE UNIQUE INDEX open_member_loans ON loans (book_id, member_id) WHERE returned_at IS NULL;
+CREATE INDEX returned_loans ON loans (member_id) WHERE returned_at IS NOT NULL;`,
+        dialect,
+      );
+      const loans = table(document, "loans");
+      expect(column(loans, "book_id").unique, dialect).toBe(false);
+      expect(
+        loans.indexes.map((index) => [index.name, index.kind, index.parts.length]),
+        dialect,
+      ).toEqual([
+        ["open_loans", "index", 1],
+        ["open_member_loans", "index", 2],
+        ["returned_loans", "index", 1],
+      ]);
+      expect(
+        document.schema.relationships.map((relationship) => relationship.kind),
+        dialect,
+      ).toEqual(["many_to_one"]);
+      expect(parsed.warnings, dialect).toEqual([
+        {
+          line: 8,
+          message:
+            "Index open_loans is unique only for rows where returned_at IS NULL; it was imported as a plain index",
+        },
+        {
+          line: 9,
+          message:
+            "Index open_member_loans is unique only for rows where returned_at IS NULL; it was imported as a plain index",
+        },
+        {
+          line: 10,
+          message:
+            "Index returned_loans only covers rows where returned_at IS NOT NULL; it was imported for every row",
+        },
+      ]);
+    }
   });
 
   test("IM-07.1 AUTO_INCREMENT on an indexed column that is not the primary key", async () => {

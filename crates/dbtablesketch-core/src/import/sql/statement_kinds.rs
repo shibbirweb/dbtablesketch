@@ -222,6 +222,7 @@ impl StatementKind for CreateIndex {
             return;
         };
         let mut comment = String::new();
+        let mut is_unique = kind_word == "UNIQUE";
         while !reader.is_at_end() {
             let option_line = reader.line();
             if reader.accept_words(&["USING"]) {
@@ -230,24 +231,33 @@ impl StatementKind for CreateIndex {
                 comment = reader.read_string().unwrap_or_default();
             } else if reader.accept_words(&["WHERE"]) {
                 let condition = reader.rest();
+                let condition = reader.text_of(condition);
                 let table_name = builder.table_mut(table_position).table.name.clone();
                 let named = index_name
                     .clone()
                     .unwrap_or_else(|| format!("on {table_name}"));
                 builder.warn(
                     option_line,
-                    format!(
-                        "Index {named} only covers rows where {}; it was imported for every row",
-                        reader.text_of(condition)
-                    ),
+                    if is_unique {
+                        format!(
+                            "Index {named} is unique only for rows where {condition}; it was imported as a plain index"
+                        )
+                    } else {
+                        format!(
+                            "Index {named} only covers rows where {condition}; it was imported for every row"
+                        )
+                    },
                 );
+                // A unique key would refuse rows the database takes; a plain index only promises
+                // less.
+                is_unique = false;
             } else {
                 reader.skip_one();
             }
         }
         let index = WrittenIndex {
             name: index_name,
-            kind: if kind_word == "UNIQUE" {
+            kind: if is_unique {
                 IndexKind::Unique
             } else {
                 IndexKind::Index

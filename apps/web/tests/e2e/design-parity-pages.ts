@@ -419,7 +419,7 @@ async function waitForFonts(page: Page): Promise<void> {
  * Closes the Issues panel, so the canvas reaches the window's right edge and no object of the
  * sample lies under a panel (each page lists its own issues there).
  */
-async function closeIssuesPanel(page: Page): Promise<void> {
+export async function closeIssuesPanel(page: Page): Promise<void> {
   const toggle = page.getByRole("button", { name: "Toggle the issues panel" });
   if ((await toggle.getAttribute("aria-pressed")) === "true") {
     await toggle.click();

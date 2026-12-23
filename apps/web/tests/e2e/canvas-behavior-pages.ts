@@ -4,7 +4,12 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
-import { openFixtureFile, readFixture, type SampleId } from "./design-parity-pages";
+import {
+  closeIssuesPanel,
+  openFixtureFile,
+  readFixture,
+  type SampleId,
+} from "./design-parity-pages";
 import { withoutFileSystemAccess } from "./diagram-files";
 
 export type Side = "preview" | "real";
@@ -46,6 +51,19 @@ export async function openSample(
   await expect(card(page, sampleId === "blog" ? "users" : "audit_events")).toBeVisible();
 }
 
+/**
+ * Hides the minimap and closes the Issues panel, so nothing covers the sample's lower right
+ * tables (products, reviews, payments). On the real canvas's view at 100% the minimap lies over
+ * products' header and the panel over reviews and payments, and a click there waits for as long
+ * as they do. The key comes first: closing the panel leaves the focus on its button.
+ */
+export async function uncoverLowerRightTables(page: Page): Promise<void> {
+  await expect(page.locator("[data-minimap]")).toHaveCount(1);
+  await page.keyboard.press("Alt+m");
+  await expect(page.locator("[data-minimap]")).toHaveCount(0);
+  await closeIssuesPanel(page);
+}
+
 export const header = (page: Page, tableId: string) => card(page, tableId).locator(".table-header");
 export const selectedTables = (page: Page) => page.getByRole("region", { name: "Selected tables" });
 export const lines = (page: Page) =>
@@ -58,13 +76,19 @@ export async function clickHeader(
   tableId: string,
   modifiers: ("Shift" | "ControlOrMeta")[] = [],
 ) {
-  await header(page, tableId).click({ position: { x: 40, y: 12 }, modifiers });
+  // A limit of its own, so a header under something else fails here, by name, and not as a test
+  // that ran out of time.
+  await header(page, tableId).click({ position: { x: 40, y: 12 }, modifiers, timeout: 10_000 });
 }
 
+/**
+ * An element's box on screen. The real canvas draws only the tables near the view, so one that is
+ * not drawn fails within 5 seconds, by its locator (the table's id), not at the test's time limit.
+ */
 export async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox();
+  const box = await locator.boundingBox({ timeout: 5_000 });
   if (!box) {
-    throw new Error("The element is not on screen");
+    throw new Error(`${locator} is not on screen`);
   }
   return box;
 }

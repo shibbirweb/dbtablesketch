@@ -363,11 +363,11 @@ jobs:
 
   # Playwright against the built app under the GitHub Pages base path (W8). Playwright runs
   # on Node from .nvmrc; it does not support the Bun runtime.
-  # Split into five jobs that run at the same time (owner, 2026-12-04: the suite took about
+  # Split into eight jobs that run at the same time (owner, 2026-12-04: the suite took about
   # 11 minutes in one job, and part sessions no longer run it on the laptop). Playwright runs
   # fullyParallel, so shards split by test, not by file. Shards split by test count, so the slow
-  # pixel comparisons (the parity project, design-parity.spec.ts) get their own two shards and
-  # every other test (the app project) three, which keeps each job near 3 minutes.
+  # pixel comparisons (the parity project, design-parity.spec.ts) get their own three shards and
+  # every other test (the app project) five, which keeps each job near 4 minutes.
   e2e:
     name: e2e (${{ matrix.project }} ${{ matrix.shard }})
     needs: [changes, wasm]
@@ -375,11 +375,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: app, shard: 1/3 }
-          - { project: app, shard: 2/3 }
-          - { project: app, shard: 3/3 }
-          - { project: parity, shard: 1/2 }
-          - { project: parity, shard: 2/2 }
+          - { project: app, shard: 1/5 }
+          - { project: app, shard: 2/5 }
+          - { project: app, shard: 3/5 }
+          - { project: app, shard: 4/5 }
+          - { project: app, shard: 5/5 }
+          - { project: parity, shard: 1/3 }
+          - { project: parity, shard: 2/3 }
+          - { project: parity, shard: 3/3 }
     # ubuntu-24.04, not ubuntu-latest (26.04): Playwright's --with-deps fonts are missing there (#548).
     runs-on: ubuntu-24.04
     steps:

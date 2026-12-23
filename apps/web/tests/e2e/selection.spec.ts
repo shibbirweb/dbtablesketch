@@ -12,6 +12,7 @@ import {
   selectedTables,
   tableCount,
   tableNames,
+  uncoverLowerRightTables,
 } from "./canvas-behavior-pages";
 import { chooseMenuItem } from "./canvas-diagrams";
 
@@ -78,6 +79,7 @@ test.describe("selection and editing on the real canvas", () => {
     page,
   }) => {
     await openSample(page, "real");
+    await uncoverLowerRightTables(page);
     await clickHeader(page, "reviews");
     await page.keyboard.press("ControlOrMeta+x");
     await expect(tableCount(page)).toContainText(/(^|\D)16 tables/);
@@ -285,6 +287,7 @@ test.describe("selection and editing on the real canvas", () => {
     page,
   }) => {
     await openSample(page, "real");
+    await uncoverLowerRightTables(page);
     await clickHeader(page, "users");
     await clickHeader(page, "orders", ["Shift"]);
     await clickHeader(page, "products", ["Shift"]);
@@ -335,6 +338,7 @@ test.describe("selection and editing on the real canvas", () => {
     page,
   }) => {
     await openSample(page, "real");
+    await uncoverLowerRightTables(page);
     const zoomLevel = page.getByTestId("zoom-level");
     await clickHeader(page, "payments");
     await zoomLevel.click();

@@ -160,6 +160,7 @@ const createIndex: StatementKind = {
       return;
     }
     let comment = "";
+    let isUnique = kindWord === "UNIQUE";
     while (!reader.isAtEnd) {
       const line = reader.line;
       if (reader.acceptWords("USING")) {
@@ -167,10 +168,16 @@ const createIndex: StatementKind = {
       } else if (reader.acceptWords("COMMENT")) {
         comment = reader.readString() ?? "";
       } else if (reader.acceptWords("WHERE")) {
+        const named = `Index ${indexName ?? "on " + imported.table.name}`;
+        const condition = reader.textOf(reader.rest());
         builder.warn(
           line,
-          `Index ${indexName ?? "on " + imported.table.name} only covers rows where ${reader.textOf(reader.rest())}; it was imported for every row`,
+          isUnique
+            ? `${named} is unique only for rows where ${condition}; it was imported as a plain index`
+            : `${named} only covers rows where ${condition}; it was imported for every row`,
         );
+        // A unique key would refuse rows the database takes; a plain index only promises less.
+        isUnique = false;
       } else {
         reader.skipOne();
       }
@@ -179,7 +186,7 @@ const createIndex: StatementKind = {
       imported,
       {
         name: indexName,
-        kind: kindWord === "UNIQUE" ? "unique" : "index",
+        kind: isUnique ? "unique" : "index",
         method,
         parts: readIndexParts(reader, parts),
         comment,

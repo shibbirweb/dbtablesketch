@@ -238,6 +238,7 @@
   // What the Issues panel's one-click fixes read and send (EX-12.5): names from the light index,
   // details through the session, each fix one undoable change.
   const issueFixContext: IssueFixContext = {
+    dialect: () => session.dialect as Dialect | "",
     tableName: (tableId) => index.get(tableId)?.name,
     loadedTable: (tableId) => details.table(tableId),
     tableDetail: async (tableId) => {
