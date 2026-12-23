@@ -101,6 +101,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D21 (2026-12-23, adviser): SQL with a `?` in it runs with `DB::unprepared`. Reason: PDO takes a `?` for a value to fill in, also as PostgreSQL's operator.
 - D22 (2026-12-23, part 4): an export in the import worker takes one turn of its own, so parses and exports start in the order they come and an export goes between the slices of a parse that is running. Reason: waiting for the whole parse could take seconds, and it needs no queue.
 - D23 (2026-12-23, part 4): when the page stops the import worker for the time limit, it says whether a parse or an export ran; only that kind fails, the other is sent again. Reason: an export never ends a parse.
+- D24 (2026-12-23, adviser): the migrations run in the `sql` job, not in a job of their own. Reason: it has the one list of database versions and starts them already.
 
 ## Handoff
 
@@ -144,7 +145,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - For EX-05: the SQL writer (`write-sql.ts`, `write_sql.rs`) can be taken by the statement
   (`SqlWriter`: `tableStatementList`, `addIndexStatement`, `foreignKeyClause` and the like).
 - Left: parts 5 and 6. The adviser writes their Code sections just before each starts.
-- Decisions: D1 to D23 (D22 and D23 are part 4's).
+- Decisions: D1 to D24 (D22 and D23 are part 4's, D24 is for part 5).
 - Files: `crates/dbtablesketch-core/src/export/` `outside_export.rs`, `outside_export_tests.rs`,
   `export_requests.rs` (`write_export`), `mod.rs`; `src/core.rs` (`take_export_request`,
   `deliver_export_*`), `src/jobs.rs`; `crates/dbtablesketch-wasm/src/export_writer.rs`, `lib.rs`;
