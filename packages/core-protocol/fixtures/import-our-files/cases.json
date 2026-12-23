@@ -997,7 +997,7 @@
         }
       },
       {
-        "title": "no conversion for the pair, so types stay as written",
+        "title": "a SQL Server file into a PostgreSQL diagram",
         "canvas": {
           "file": "valid/empty.dbts.json",
           "set": {
@@ -1018,19 +1018,14 @@
         "on_conflict": "keep_both",
         "expected": {
           "dialect": "sqlserver",
-          "warnings": [
-            {
-              "line": null,
-              "message": "The input is SQL Server and the diagram is PostgreSQL; column types are kept as written"
-            }
-          ],
+          "warnings": [],
           "conflicts": [],
           "conflicting_groups": [],
           "conflicting_enums": [],
           "objects": [
             "table users at 80,80",
             "  id bigint",
-            "  email uniqueidentifier",
+            "  email uuid",
             "table posts at 440,80",
             "  id bigint",
             "  user_id bigint",
