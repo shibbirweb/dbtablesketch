@@ -5,9 +5,8 @@ use std::sync::Arc;
 
 use axum::extract::FromRef;
 use sha2::{Digest, Sha256};
-use uuid::{NoContext, Timestamp, Uuid};
 
-use super::clock::Clock;
+use super::clock::{Clock, uuid_v7_at};
 use super::password::{PasswordHasher, password_field_error};
 use super::repository::SetupState;
 use crate::error::AppError;
@@ -122,7 +121,7 @@ impl SetupService {
         let password_hash = self.hash_password(input.password).await?;
         let created_at = self.clock.now();
         let new_user = NewUser {
-            id: user_id_at(created_at),
+            id: uuid_v7_at(created_at),
             name: input.name.trim().to_owned(),
             email: input.email.trim().to_owned(),
             password_hash,
@@ -151,11 +150,4 @@ impl SetupService {
             .await
             .map_err(AppError::internal)?
     }
-}
-
-/// A UUID v7 whose time part is the clock's time, so ids sort by creation.
-pub(crate) fn user_id_at(created_at: time::OffsetDateTime) -> String {
-    let seconds = u64::try_from(created_at.unix_timestamp()).unwrap_or(0);
-    let timestamp = Timestamp::from_unix(NoContext, seconds, created_at.nanosecond());
-    Uuid::new_v7(timestamp).to_string()
 }

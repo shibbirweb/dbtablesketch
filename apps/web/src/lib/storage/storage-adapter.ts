@@ -1,8 +1,8 @@
 // The storage port (docs/plans/09-core-interface.md, Persistence; 10-architecture.md, Frontend
 // patterns). The core produces and accepts the bytes of a `.dbts.json` file; an adapter keeps
 // them. Static mode uses BrowserStorage (IndexedDB) and FileStorage (files on disk); server mode
-// uses ServerStorage (server-storage.ts, SV-06.9). Version history (listVersions, saveVersion,
-// loadVersion) joins the port with VH-01.
+// uses ServerStorage (server-storage.ts, SV-06.9). Tagged versions have a port of
+// their own (version-storage.ts).
 
 import type { Dialect } from "@dbtablesketch/core-protocol";
 
@@ -27,7 +27,7 @@ export interface StorageAdapter {
   save(diagramId: string, bytes: ArrayBuffer, summary: DiagramSummary): Promise<void>;
   /** Gives a saved diagram a new name, in its summary and in the document. */
   rename(diagramId: string, diagramName: string): Promise<DiagramSummary>;
-  /** Deletes a saved diagram, its recovery draft and its file link. */
+  /** Deletes a saved diagram, its recovery draft, its file link and its versions. */
   remove(diagramId: string): Promise<void>;
 }
 

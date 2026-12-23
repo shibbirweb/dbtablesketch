@@ -679,12 +679,44 @@ interface StorageAdapter {
   other field is kept
 - Failures reject with a `StorageError` whose `problem` is `full`,
   `blocked`, `not_found` or `failed`
-- Version history adds `listVersions(diagramId)`,
-  `saveVersion(diagramId, name, note, bytes)` and
-  `loadVersion(diagramId, versionId)` with VH-01 (Phase 2); they are not
-  part of the Phase 1 port
 - The port lives in `apps/web/src/lib/storage/storage-adapter.ts`
   (updated 2026-11-30 to match it)
+
+Tagged versions (VH-01 to VH-03) have a port of their own, in
+`apps/web/src/lib/storage/version-storage.ts` (2026-12-23):
+
+```ts
+type VersionSummary = {
+  id: string;
+  name: string;
+  note: string; // empty without one
+  taggedAt: string; // ISO 8601
+  revision: number | null; // null in the browser
+  author: string | null; // null in the browser, and when the account is gone
+};
+
+interface VersionStorage {
+  tag(diagramId: string, version: { name: string; note: string }): Promise<VersionSummary>;
+  list(diagramId: string): Promise<VersionSummary[]>; // newest first
+  load(
+    diagramId: string,
+    versionId: string,
+  ): Promise<{ summary: VersionSummary; bytes: ArrayBuffer }>;
+  remove(diagramId: string, versionId: string): Promise<void>;
+}
+```
+
+- `tag` takes no bytes: the storage copies the diagram it has saved, so a
+  version is always a saved document (VH-01.2)
+- A diagram that is not saved, an unknown version and a version of another
+  diagram are the `not_found` problem; a name or note that breaks its rule
+  (`versionProblems`, beside the port) is `failed`; in server mode a diagram
+  saved elsewhere since this tab last loaded or saved it is `conflict`
+- `BrowserVersions` (static) keeps summaries and documents in two IndexedDB
+  stores, and `BrowserStorage.remove` deletes them with their diagram;
+  `ServerVersions` (server) uses `/api/diagrams/{diagram_id}/versions`
+- The History panel (VH-02) loads them when it opens; they are not part of
+  the first load
 
 | Implementation | Mode | Notes |
 | --- | --- | --- |

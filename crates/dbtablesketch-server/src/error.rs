@@ -29,11 +29,14 @@
 //! - `too_many_sign_ins` (429): too many failed sign-ins from this client address, or for this
 //!   email from it; the answer has `Retry-After` in seconds (SV-04.11).
 //! - `diagram_exists` (409): a new diagram's id is taken by a stored diagram (SV-06.1).
-//! - `revision_conflict` (409): a save started from an older revision than the stored one; the
-//!   answer adds `revision`, the stored revision (SV-06.4).
+//! - `revision_conflict` (409): a save started from an older revision than the stored one, or a
+//!   version is tagged from another one; the answer adds `revision`, the stored revision (SV-06.4,
+//!   VH-01.3).
 //! - `invalid_document` (422): the body is not a DBTableSketch diagram document (SV-06.7).
 //! - `format_too_new` (422): the document's `format_version` is newer than this server reads
 //!   (SV-06.7).
+//! - `invalid_version` (422): a version's name or note breaks its rule; the answer adds `fields`,
+//!   as `invalid_fields` does (`name_required`, `name_too_long`, `note_too_long`) (VH-01.3).
 //! - `body_too_large` (413): the body is larger than the endpoint takes.
 //! - `diagram_too_large` (413): a diagram document larger than `DBTABLESKETCH_MAX_DIAGRAM_BYTES`
 //!   (SV-05.8).
@@ -62,7 +65,7 @@ pub const WRONG_PASSWORD_CODE: &str = "wrong_password";
 /// What a missing or wrong current password answers.
 const WRONG_PASSWORD_MESSAGE: &str = "Your current password is missing or wrong.";
 
-/// One field that breaks its rule, in an `invalid_fields` answer.
+/// One field that breaks its rule, in an `invalid_fields` or `invalid_version` answer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FieldError {
     /// The field's name in the request body: owned when the request chose it, such as an unknown
@@ -140,8 +143,8 @@ pub enum AppError {
     /// `diagram_exists`.
     #[error("diagram exists")]
     DiagramExists,
-    /// A save started from an older revision than the stored one: 409, code
-    /// `revision_conflict`, with the stored revision.
+    /// A save started from an older revision than the stored one, or a version is tagged from
+    /// another one: 409, code `revision_conflict`, with the stored revision.
     #[error("revision conflict")]
     RevisionConflict {
         /// The revision stored now.
@@ -155,6 +158,10 @@ pub enum AppError {
     /// `format_too_new`.
     #[error("format too new")]
     FormatTooNew,
+    /// A version's name or note breaks its rule: 422, code `invalid_version`, with one entry per
+    /// field (VH-01.3).
+    #[error("invalid version")]
+    InvalidVersion(Vec<FieldError>),
     /// The body is larger than the endpoint takes: 413, code `body_too_large`.
     #[error("body too large")]
     BodyTooLarge,
@@ -207,6 +214,7 @@ impl AppError {
             Self::RevisionConflict { .. } => "revision_conflict",
             Self::InvalidDocument => "invalid_document",
             Self::FormatTooNew => "format_too_new",
+            Self::InvalidVersion(_) => "invalid_version",
             Self::BodyTooLarge => "body_too_large",
             Self::DiagramTooLarge => "diagram_too_large",
             Self::UnsupportedMediaType => "unsupported_media_type",
@@ -224,7 +232,8 @@ impl AppError {
             | Self::WrongPassword
             | Self::ConfirmationMismatch
             | Self::InvalidDocument
-            | Self::FormatTooNew => StatusCode::UNPROCESSABLE_ENTITY,
+            | Self::FormatTooNew
+            | Self::InvalidVersion(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::CrossOrigin | Self::SignUpClosed | Self::SetupTokenInvalid => {
                 StatusCode::FORBIDDEN
@@ -268,6 +277,7 @@ impl AppError {
             Self::RevisionConflict { .. } => "This diagram was changed since you opened it.",
             Self::InvalidDocument => "The body is not a DBTableSketch diagram document.",
             Self::FormatTooNew => "This diagram was saved by a newer version of DBTableSketch.",
+            Self::InvalidVersion(_) => "The version's name or note needs changes.",
             Self::BodyTooLarge => "The request body is too large.",
             Self::DiagramTooLarge => "This diagram is larger than this server takes.",
             Self::UnsupportedMediaType => "Thumbnails must be WebP images.",
@@ -287,7 +297,9 @@ impl IntoResponse for AppError {
         error.insert("message".to_owned(), json!(self.public_message()));
         let wrong_password_fields;
         let field_errors = match &self {
-            Self::InvalidFields(field_errors) => Some(field_errors),
+            Self::InvalidFields(field_errors) | Self::InvalidVersion(field_errors) => {
+                Some(field_errors)
+            }
             Self::WrongPassword => {
                 wrong_password_fields = vec![FieldError {
                     field: Cow::Borrowed("current_password"),

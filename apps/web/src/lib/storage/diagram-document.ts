@@ -16,6 +16,11 @@ export function renameDiagramDocument(bytes: ArrayBuffer, diagramName: string): 
     throw new StorageError("failed", "The saved diagram is not a diagram document.");
   }
   const renamed = { ...(document as Record<string, unknown>), name: diagramName };
-  const text = `${JSON.stringify(renamed, null, 2)}\n`;
+  return documentBytes(renamed);
+}
+
+/** A parsed document in the file format's own layout: 2-space indentation and a final newline. */
+export function documentBytes(document: unknown): ArrayBuffer {
+  const text = `${JSON.stringify(document, null, 2)}\n`;
   return new TextEncoder().encode(text).buffer as ArrayBuffer;
 }

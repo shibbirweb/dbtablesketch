@@ -6,3 +6,4 @@ pub mod diagrams;
 pub mod health;
 pub mod instance;
 pub mod update_check;
+pub mod versions;

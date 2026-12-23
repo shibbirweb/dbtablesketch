@@ -11,8 +11,9 @@ use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use time::OffsetDateTime;
 
 use super::{
-    DatabaseError, DiagramListRow, PostgresUrl, is_unique_violation, migration_error, read_time,
-    redacted_database_address, sort_newest_first, stored_time,
+    DatabaseError, DiagramListRow, PostgresUrl, StoredVersionRow, VersionListRow,
+    is_unique_violation, migration_error, read_time, redacted_database_address, sort_newest_first,
+    stored_time, stored_version, version_list_entries,
 };
 use crate::error::AppError;
 use crate::features::accounts::repository::{
@@ -25,6 +26,9 @@ use crate::features::diagrams::repository::{
 };
 use crate::features::health::HealthCheck;
 use crate::features::instance::repository::InstanceSettingsRepository;
+use crate::features::versions::repository::{
+    NewVersion, StoredVersion, TagOutcome, VersionListEntry, VersionRepository,
+};
 
 /// The PostgreSQL migrations from `migrations/postgres/`, built into the binary: the same versions
 /// and names as the SQLite ones (SV-07.4). sqlx runs each one in a transaction of its own
@@ -310,7 +314,7 @@ impl UserRepository for PostgresDatabase {
     async fn delete_account(&self, user_id: &str) -> Result<bool, AppError> {
         // Explicit statements in one transaction (D1): the diagrams go by their own statement
         // before the user, so a failure after them rolls everything back (AC-02.3). Their
-        // favorites and thumbnails, and the user's favorites on other diagrams, go by
+        // favorites, thumbnails and versions, and the user's favorites on other diagrams, go by
         // `ON DELETE CASCADE`. A dropped transaction rolls back.
         let mut transaction = self.pool.begin().await.map_err(AppError::internal)?;
         sqlx::query("DELETE FROM sessions WHERE user_id = $1")
@@ -701,6 +705,126 @@ impl DiagramRepository for PostgresDatabase {
         .fetch_optional(&self.pool)
         .await
         .map_err(AppError::internal)
+    }
+}
+
+#[async_trait]
+impl VersionRepository for PostgresDatabase {
+    async fn tag(
+        &self,
+        owner_user_id: &str,
+        new_version: NewVersion,
+    ) -> Result<TagOutcome, AppError> {
+        // One statement: the document copied is the one of the revision it checks (decision D4 of
+        // the version-storage plan).
+        let tagged = sqlx::query(
+            "INSERT INTO diagram_versions \
+             (id, diagram_id, author_user_id, name, note, revision, document, created_at) \
+             SELECT $1, id, owner_user_id, $2, $3, revision, document, $4 FROM diagrams \
+             WHERE id = $5 AND owner_user_id = $6 AND revision = $7",
+        )
+        .bind(&new_version.id)
+        .bind(&new_version.name)
+        .bind(&new_version.note)
+        .bind(stored_time(new_version.created_at)?)
+        .bind(&new_version.diagram_id)
+        .bind(owner_user_id)
+        .bind(new_version.revision)
+        .execute(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        if tagged.rows_affected() > 0 {
+            return Ok(TagOutcome::Tagged);
+        }
+        // No row stored: the diagram is missing, or its stored revision is another one.
+        let stored_revision = sqlx::query_scalar::<_, i64>(
+            "SELECT revision FROM diagrams WHERE id = $1 AND owner_user_id = $2",
+        )
+        .bind(&new_version.diagram_id)
+        .bind(owner_user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(match stored_revision {
+            Some(stored_revision) => TagOutcome::RevisionConflict { stored_revision },
+            None => TagOutcome::NotFound,
+        })
+    }
+
+    async fn list(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+    ) -> Result<Option<Vec<VersionListEntry>>, AppError> {
+        let rows = sqlx::query_as::<_, VersionListRow>(
+            "SELECT diagram_versions.id, diagram_versions.name, diagram_versions.note, \
+             diagram_versions.revision, diagram_versions.created_at, users.name \
+             FROM diagram_versions \
+             JOIN diagrams ON diagrams.id = diagram_versions.diagram_id \
+             LEFT JOIN users ON users.id = diagram_versions.author_user_id \
+             WHERE diagrams.id = $1 AND diagrams.owner_user_id = $2",
+        )
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        if !rows.is_empty() {
+            return version_list_entries(rows).map(Some);
+        }
+        // No row: the diagram has no versions, or the owner has no such diagram.
+        let owned_diagram = sqlx::query_scalar::<_, String>(
+            "SELECT id FROM diagrams WHERE id = $1 AND owner_user_id = $2",
+        )
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(owned_diagram.map(|_| Vec::new()))
+    }
+
+    async fn find(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+        version_id: &str,
+    ) -> Result<Option<StoredVersion>, AppError> {
+        let row = sqlx::query_as::<_, StoredVersionRow>(
+            "SELECT diagram_versions.id, diagram_versions.name, diagram_versions.note, \
+             diagram_versions.revision, diagram_versions.created_at, users.name, \
+             diagram_versions.document \
+             FROM diagram_versions \
+             JOIN diagrams ON diagrams.id = diagram_versions.diagram_id \
+             LEFT JOIN users ON users.id = diagram_versions.author_user_id \
+             WHERE diagram_versions.id = $1 AND diagrams.id = $2 AND diagrams.owner_user_id = $3",
+        )
+        .bind(version_id)
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        row.map(stored_version).transpose()
+    }
+
+    async fn delete(
+        &self,
+        owner_user_id: &str,
+        diagram_id: &str,
+        version_id: &str,
+    ) -> Result<bool, AppError> {
+        let deleted = sqlx::query(
+            "DELETE FROM diagram_versions WHERE id = $1 AND diagram_id IN \
+             (SELECT id FROM diagrams WHERE id = $2 AND owner_user_id = $3)",
+        )
+        .bind(version_id)
+        .bind(diagram_id)
+        .bind(owner_user_id)
+        .execute(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(deleted.rows_affected() > 0)
     }
 }
 

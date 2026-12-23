@@ -4,11 +4,15 @@
 // over someone else's newer one answers 409 `revision_conflict` instead of replacing it. The
 // storage port has no revision, so this adapter remembers the revision of each diagram it loaded
 // or saved (decision D13); a diagram it never loaded or saved is created with `POST`.
-import { messages } from "#lib/i18n/en.ts";
-
 import { describeDiagramFile } from "./diagram-summary.ts";
-import { renameDiagramDocument } from "./diagram-document.ts";
-import { StorageError, type DiagramSummary, type StorageAdapter } from "./storage-adapter.ts";
+import { documentBytes, renameDiagramDocument } from "./diagram-document.ts";
+import {
+  diagramPath,
+  diagramsPath,
+  ServerRequests,
+  type ServerRequestOptions,
+} from "./server-request.ts";
+import type { DiagramSummary, StorageAdapter } from "./storage-adapter.ts";
 
 /** One item of `GET /api/diagrams` (`DiagramListItemBody` in the server's `dto.rs`). */
 type DiagramListItem = {
@@ -52,30 +56,13 @@ type DiagramAnswer = { revision: number; updated_at: string; document: unknown }
 /** `POST` (201) and `PUT` (200): the diagram's new revision. */
 type SavedAnswer = { revision: number; updated_at: string };
 
-/** The messages this adapter writes itself, for failures without an API answer. */
-export type ServerStorageMessages = {
-  unreachable: string;
-  unexpectedAnswer: string;
-};
-
-type ServerStorageOptions = {
-  /** Replaced in tests; the browser's `fetch` otherwise. */
-  fetchFunction?: typeof fetch;
-  messages?: ServerStorageMessages;
-};
-
-const diagramsPath = "/api/diagrams";
-
 export class ServerStorage implements StorageAdapter {
-  readonly #fetchFunction: typeof fetch;
-  readonly #messages: ServerStorageMessages;
+  readonly #requests: ServerRequests;
   /** The revision of each diagram this tab last loaded or saved, sent as `base_revision`. */
   readonly #revisions = new Map<string, number>();
 
-  constructor(options: ServerStorageOptions = {}) {
-    // Called through a function, since `fetch` taken off `globalThis` throws "Illegal invocation".
-    this.#fetchFunction = options.fetchFunction ?? ((input, init) => globalThis.fetch(input, init));
-    this.#messages = options.messages ?? messages.serverStorage;
+  constructor(options: ServerRequestOptions = {}) {
+    this.#requests = new ServerRequests(options);
   }
 
   /** The revision this tab holds for the diagram, or null when it never loaded or saved it. */
@@ -84,9 +71,9 @@ export class ServerStorage implements StorageAdapter {
   }
 
   async list(): Promise<DiagramSummary[]> {
-    const items = await this.#request<unknown>("GET", diagramsPath);
+    const items = await this.#requests.send<unknown>("GET", diagramsPath);
     if (!Array.isArray(items)) {
-      throw this.#unexpectedAnswer();
+      throw this.#requests.unexpectedAnswer();
     }
     // The server lists the newest first (decision D6).
     return items.map((item) => summaryOf(item as DiagramListItem));
@@ -94,16 +81,16 @@ export class ServerStorage implements StorageAdapter {
 
   /** The signed-in user's diagrams with every field the dashboard's cards show, in one request. */
   async listDashboard(): Promise<DashboardDiagram[]> {
-    const items = await this.#request<unknown>("GET", diagramsPath);
+    const items = await this.#requests.send<unknown>("GET", diagramsPath);
     if (!Array.isArray(items)) {
-      throw this.#unexpectedAnswer();
+      throw this.#requests.unexpectedAnswer();
     }
     return items.map((item) => dashboardDiagramOf(item as DiagramListItem));
   }
 
   /** Stars or unstars a diagram for the signed-in user (DM-10.1); both are idempotent. */
   async setFavorite(diagramId: string, isFavorite: boolean): Promise<void> {
-    await this.#request<unknown>(isFavorite ? "PUT" : "DELETE", favoritePath(diagramId));
+    await this.#requests.send<unknown>(isFavorite ? "PUT" : "DELETE", favoritePath(diagramId));
   }
 
   /**
@@ -112,21 +99,19 @@ export class ServerStorage implements StorageAdapter {
    * `StorageError`.
    */
   async uploadThumbnail(diagramId: string, revision: number, image: Blob): Promise<void> {
-    await this.#request<unknown>("PUT", thumbnailAddress(diagramId, revision), image, {
+    await this.#requests.send<unknown>("PUT", thumbnailAddress(diagramId, revision), image, {
       contentType: "image/webp",
       harmlessErrorCode: "thumbnail_outdated",
     });
   }
 
   async load(diagramId: string): Promise<ArrayBuffer> {
-    const answer = await this.#request<DiagramAnswer>("GET", diagramPath(diagramId));
+    const answer = await this.#requests.send<DiagramAnswer>("GET", diagramPath(diagramId));
     if (!isSavedAnswer(answer) || answer.document === undefined) {
-      throw this.#unexpectedAnswer();
+      throw this.#requests.unexpectedAnswer();
     }
     this.#revisions.set(diagramId, answer.revision);
-    // The file format's own layout (diagram-document.ts): 2-space indentation, a final newline.
-    const text = `${JSON.stringify(answer.document, null, 2)}\n`;
-    return new TextEncoder().encode(text).buffer as ArrayBuffer;
+    return documentBytes(answer.document);
   }
 
   /** The server reads the list fields from the document itself (D4), so the summary is not sent. */
@@ -140,9 +125,9 @@ export class ServerStorage implements StorageAdapter {
    * answers the `exists` problem.
    */
   async create(diagramId: string, bytes: ArrayBuffer): Promise<void> {
-    const answer = await this.#request<SavedAnswer>("POST", diagramsPath, bytes);
+    const answer = await this.#requests.send<SavedAnswer>("POST", diagramsPath, bytes);
     if (!isSavedAnswer(answer)) {
-      throw this.#unexpectedAnswer();
+      throw this.#requests.unexpectedAnswer();
     }
     this.#revisions.set(diagramId, answer.revision);
   }
@@ -159,7 +144,7 @@ export class ServerStorage implements StorageAdapter {
   }
 
   async remove(diagramId: string): Promise<void> {
-    await this.#request<unknown>("DELETE", diagramPath(diagramId));
+    await this.#requests.send<unknown>("DELETE", diagramPath(diagramId));
     this.#revisions.delete(diagramId);
   }
 
@@ -168,101 +153,18 @@ export class ServerStorage implements StorageAdapter {
     const baseRevision = this.#revisions.get(diagramId);
     const answer =
       baseRevision === undefined
-        ? await this.#request<SavedAnswer>("POST", diagramsPath, bytes)
-        : await this.#request<SavedAnswer>(
+        ? await this.#requests.send<SavedAnswer>("POST", diagramsPath, bytes)
+        : await this.#requests.send<SavedAnswer>(
             "PUT",
             `${diagramPath(diagramId)}?base_revision=${baseRevision}`,
             bytes,
           );
     if (!isSavedAnswer(answer)) {
-      throw this.#unexpectedAnswer();
+      throw this.#requests.unexpectedAnswer();
     }
     this.#revisions.set(diagramId, answer.revision);
     return answer;
   }
-
-  /**
-   * Sends one same-origin request and returns its JSON body (undefined for 204). No answer is the
-   * `offline` problem; 404 `not_found`; 409 `revision_conflict` is `conflict` with the server's
-   * revision; 409 `diagram_exists` is `exists` (DM-07.4); any other failure is `failed` with the
-   * server's message. A body is JSON unless `contentType` says otherwise; a failure with the
-   * `harmlessErrorCode` resolves to undefined.
-   */
-  async #request<Answer>(
-    method: "GET" | "POST" | "PUT" | "DELETE",
-    path: string,
-    body?: ArrayBuffer | Blob,
-    options: { contentType?: string; harmlessErrorCode?: string } = {},
-  ): Promise<Answer> {
-    let response: Response;
-    try {
-      response = await this.#fetchFunction(path, {
-        method,
-        credentials: "same-origin",
-        headers:
-          body === undefined
-            ? { Accept: "application/json" }
-            : {
-                Accept: "application/json",
-                "Content-Type": options.contentType ?? "application/json",
-              },
-        body,
-      });
-    } catch (error) {
-      throw new StorageError("offline", this.#messages.unreachable, { cause: error });
-    }
-    if (response.status === 204) {
-      return undefined as Answer;
-    }
-    const answerBody = await readJson(response);
-    if (response.ok) {
-      if (answerBody === undefined) {
-        throw this.#unexpectedAnswer();
-      }
-      return answerBody as Answer;
-    }
-    if (
-      options.harmlessErrorCode !== undefined &&
-      errorCodeOf(answerBody) === options.harmlessErrorCode
-    ) {
-      return undefined as Answer;
-    }
-    throw this.#errorOf(response, answerBody);
-  }
-
-  #errorOf(response: Response, answerBody: unknown): StorageError {
-    const error = (answerBody as { error?: unknown } | undefined)?.error;
-    if (typeof error !== "object" || error === null) {
-      return this.#unexpectedAnswer();
-    }
-    const { code, message, revision } = error as {
-      code?: unknown;
-      message?: unknown;
-      revision?: unknown;
-    };
-    if (typeof code !== "string" || typeof message !== "string") {
-      return this.#unexpectedAnswer();
-    }
-    if (response.status === 404) {
-      return new StorageError("not_found", message);
-    }
-    if (code === "revision_conflict") {
-      const storedRevision = typeof revision === "number" ? revision : null;
-      return new StorageError("conflict", message, { storedRevision });
-    }
-    if (code === "diagram_exists") {
-      return new StorageError("exists", message);
-    }
-    return new StorageError("failed", message);
-  }
-
-  #unexpectedAnswer(): StorageError {
-    return new StorageError("failed", this.#messages.unexpectedAnswer);
-  }
-}
-
-function diagramPath(diagramId: string): string {
-  return `${diagramsPath}/${encodeURIComponent(diagramId)}`;
 }
 
 function favoritePath(diagramId: string): string {
@@ -307,29 +209,10 @@ function summaryOf(item: DiagramListItem): DiagramSummary {
   };
 }
 
-/** The `code` of an API error answer, or null when the body is not one. */
-function errorCodeOf(answerBody: unknown): string | null {
-  const error = (answerBody as { error?: unknown } | undefined)?.error;
-  if (typeof error !== "object" || error === null) {
-    return null;
-  }
-  const { code } = error as { code?: unknown };
-  return typeof code === "string" ? code : null;
-}
-
 function isSavedAnswer(answer: unknown): answer is SavedAnswer {
   if (typeof answer !== "object" || answer === null) {
     return false;
   }
   const { revision, updated_at } = answer as { revision?: unknown; updated_at?: unknown };
   return typeof revision === "number" && typeof updated_at === "string";
-}
-
-/** The answer's JSON body, or undefined when it has none or it is not JSON. */
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return (await response.json()) as unknown;
-  } catch {
-    return undefined;
-  }
 }

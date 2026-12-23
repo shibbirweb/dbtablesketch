@@ -123,7 +123,7 @@ describe("browser database upgrade", () => {
     oldDatabase.close();
 
     const database = await openBrowserDatabase(databaseFactory);
-    expect(database.version).toBe(2);
+    expect(database.version).toBe(3);
     expect(database.objectStoreNames.contains("fileLinks")).toBe(true);
 
     const connection = sharedDatabaseConnection(() => Promise.resolve(database));

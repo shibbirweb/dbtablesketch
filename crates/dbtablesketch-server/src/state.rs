@@ -17,6 +17,7 @@ use crate::features::instance::repository::InstanceSettingsRepository;
 use crate::features::update_check::build::{InstallMethod, RunningBuild, running_build};
 use crate::features::update_check::service::UpdateCheckState;
 use crate::features::update_check::source::{ReleaseSource, user_agent};
+use crate::features::versions::repository::VersionRepository;
 use crate::infrastructure::argon2_hasher::Argon2PasswordHasher;
 use crate::infrastructure::db::AppDatabase;
 use crate::infrastructure::github_releases::{GITHUB_API_URL, GithubReleases};
@@ -42,6 +43,8 @@ pub struct AppState {
     pub sessions: Arc<dyn SessionRepository>,
     /// Where diagrams are stored (SV-06).
     pub diagrams: Arc<dyn DiagramRepository>,
+    /// Where tagged versions of the diagrams are stored (VH-01).
+    pub versions: Arc<dyn VersionRepository>,
     /// Where the instance settings are stored (SV-05).
     pub instance_settings: Arc<dyn InstanceSettingsRepository>,
     /// The address people open the server at (`DBTABLESKETCH_PUBLIC_URL`), when it is set.
@@ -92,6 +95,7 @@ impl AppState {
             clock: Arc::new(SystemClock),
             sessions: database.sessions,
             diagrams: database.diagrams,
+            versions: database.versions,
             instance_settings: database.instance_settings,
             public_url: None,
             source_url: None,
