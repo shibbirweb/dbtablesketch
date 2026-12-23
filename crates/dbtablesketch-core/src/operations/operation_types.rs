@@ -1253,4 +1253,9 @@ pub struct ObjectsPasteOperation {
     #[serde(default)]
     #[cfg_attr(feature = "typescript", ts(optional))]
     pub name_copies: Option<bool>,
+    /// Relationships from pasted tables to tables already in the diagram (an import's foreign
+    /// keys, IM-13): `from` has the payload's ids, `to` the diagram's. A clipboard paste has none.
+    #[serde(default)]
+    #[cfg_attr(feature = "typescript", ts(optional))]
+    pub links_to_diagram: Option<Vec<NewRelationship>>,
 }

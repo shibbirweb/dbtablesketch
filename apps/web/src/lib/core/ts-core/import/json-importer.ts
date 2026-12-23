@@ -40,6 +40,7 @@ export const jsonImporter: Importer = {
       },
       warnings: read.warnings.map((message) => ({ line: null, message })),
       skipped: [],
+      outside_foreign_keys: [],
     };
   },
 };

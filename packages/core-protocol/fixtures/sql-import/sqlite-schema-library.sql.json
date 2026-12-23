@@ -810,5 +810,6 @@
    "line": 52,
    "statement": "CREATE TABLE sqlite_stat1(tbl,idx,stat)"
   }
- ]
+ ],
+ "outside_foreign_keys": []
 }

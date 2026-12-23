@@ -24,6 +24,7 @@ import {
 } from "../field-checks";
 import { nameKey } from "../validation/validation-rule";
 import type { OperationContext, OperationHandlers } from "./operation-context";
+import { requireEnd } from "./relationship-operations";
 import { copyTableName, requirePosition, uniqueTableName } from "./table-operations";
 
 function readPayload(json: unknown): ClipboardPayload {
@@ -58,6 +59,7 @@ function pasteObjects(
   position: { x: number; y: number },
   context: OperationContext,
   namesCopies: boolean,
+  linksToDiagram: readonly unknown[],
 ): void {
   const { document, recorder, change, newId } = context;
   const schema = document.schema;
@@ -201,6 +203,22 @@ function pasteObjects(
     }
     change.touch(relationship.id);
   }
+  // An import's foreign keys to tables already here (IM-13): only `from` is a pasted table.
+  for (const link of linksToDiagram) {
+    const source = buildRelationship(link, "objects.paste link");
+    const relationship: Relationship = {
+      ...source,
+      id: newId(),
+      from: {
+        table_id: mapped(source.from.table_id),
+        column_ids: source.from.column_ids.map(mapped),
+      },
+    };
+    requireEnd(document, relationship.from, "from");
+    requireEnd(document, relationship.to, "to");
+    recorder.insertAt(schema.relationships, schema.relationships.length, relationship);
+    change.touch(relationship.id, relationship.to.table_id);
+  }
 
   for (const copied of payload.schema.notes) {
     checkFields(copied, { id: isNonEmptyText, ...noteFieldChecks }, "objects.paste note");
@@ -231,6 +249,11 @@ export const pasteOperations: OperationHandlers = {
     if (operation.name_copies !== undefined && typeof operation.name_copies !== "boolean") {
       throw new CoreFailure("invalid_op", "objects.paste: name_copies must be true or false");
     }
-    pasteObjects(readPayload(operation.json), position, context, operation.name_copies === true);
+    const links = operation.links_to_diagram ?? [];
+    if (!Array.isArray(links)) {
+      throw new CoreFailure("invalid_op", "objects.paste: links_to_diagram must be a list");
+    }
+    const payload = readPayload(operation.json);
+    pasteObjects(payload, position, context, operation.name_copies === true, links);
   },
 };

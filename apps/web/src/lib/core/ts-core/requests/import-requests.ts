@@ -8,7 +8,13 @@ import type { Diagram, Dialect, Id, Operation, RequestResult } from "@dbtableske
 import { CoreFailure } from "../core-failure";
 import { indexEntryFor } from "../geometry";
 import type { ParsedImport } from "../import/importer";
-import { checkImportRequest, firstImportPosition, parseImport } from "../import/parse-import";
+import { linksToDiagram } from "../import/links-to-diagram";
+import {
+  checkImportRequest,
+  firstImportPosition,
+  parseImport,
+  sortedByLine,
+} from "../import/parse-import";
 import { requirePosition } from "../operations/table-operations";
 import { runOperations } from "../run-operations";
 import { nameKey } from "../validation/validation-rule";
@@ -83,12 +89,13 @@ function positionBeside(document: Diagram, leaveOut: ReadonlySet<Id>): { x: numb
   };
 }
 
-function statsOf(parsed: ParsedImport): RequestResult<"import.parse">["stats"] {
+/** What the import adds; the links to tables on the canvas count as relationships (IM-13). */
+function statsOf(parsed: ParsedImport, linkCount: number): RequestResult<"import.parse">["stats"] {
   const schema = parsed.payload.schema;
   return {
     tables: schema.tables.length,
     columns: schema.tables.reduce((total, table) => total + table.columns.length, 0),
-    relationships: schema.relationships.length,
+    relationships: schema.relationships.length + linkCount,
     indexes: schema.tables.reduce((total, table) => total + table.indexes.length, 0),
     groups: schema.groups.length,
     notes: schema.notes.length,
@@ -112,23 +119,25 @@ export const importRequests: RequestHandlers = {
     const parsed = await parseImport(state, payload, bytes, document.dialect);
     // The diagram may have changed while the input was parsed, so clashes are found now.
     const current = state.requireDocument().document;
+    const { links, warnings: linkWarnings } = linksToDiagram(current, parsed);
+    const parseWarnings = sortedByLine([...parsed.warnings, ...linkWarnings]);
     const warnings =
       parsed.dialect === current.dialect
-        ? parsed.warnings
+        ? parseWarnings
         : [
             {
               line: null,
               message: `The input is ${dialectNames[parsed.dialect]} and the diagram is ${dialectNames[current.dialect]}; column types are kept as written`,
             },
-            ...parsed.warnings,
+            ...parseWarnings,
           ];
     const importId = state.makeId();
-    state.imports.set(importId, { ...parsed, warnings });
+    state.imports.set(importId, parsed);
     return {
       import_id: importId,
       format: parsed.format,
       dialect: parsed.dialect,
-      stats: statsOf(parsed),
+      stats: statsOf(parsed, links.length),
       warnings,
       skipped: parsed.skipped,
       conflicts: conflictsOf(current, parsed),
@@ -142,12 +151,19 @@ export const importRequests: RequestHandlers = {
     }
     const overridden =
       payload.on_conflict === "override" ? overriddenTableIds(document, parsed) : [];
+    const leaveOut = new Set(overridden);
     const position =
-      requirePosition(payload.position, "import.apply") ??
-      positionBeside(document, new Set(overridden));
+      requirePosition(payload.position, "import.apply") ?? positionBeside(document, leaveOut);
+    // Found again: the diagram may have changed since the input was parsed.
+    const { links } = linksToDiagram(document, parsed, leaveOut);
     const operations: Operation[] = [
       ...(overridden.length > 0 ? [{ op: "objects.delete" as const, ids: overridden }] : []),
-      { op: "objects.paste", json: JSON.stringify(parsed.payload), position },
+      {
+        op: "objects.paste",
+        json: JSON.stringify(parsed.payload),
+        position,
+        ...(links.length > 0 ? { links_to_diagram: links } : {}),
+      },
     ];
     const { undoSteps, change, createdIds } = runOperations(document, operations, state.makeId);
     state.history.record({

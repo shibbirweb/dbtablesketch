@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use serde_json::{Map, Value};
 
 use super::note_operations::DEFAULT_NOTE_COLOR;
-use super::relationship_operations::build_relationship;
+use super::relationship_operations::{build_relationship, require_end};
 use super::table_operations::{TakenTableNames, require_position};
 use super::{Operation, OperationContext};
 use crate::clipboard::{ClipboardPayload, invalid_payload_part, read_clipboard_payload};
@@ -368,20 +368,24 @@ impl Paste<'_, '_, '_> {
         Ok(())
     }
 
+    /// A copied relationship's end on the pasted table.
+    fn mapped_end(&self, end: &RelationshipEnd) -> RelationshipEnd {
+        RelationshipEnd {
+            table_id: self.id_map.mapped(&end.table_id),
+            column_ids: end
+                .column_ids
+                .iter()
+                .map(|column_id| self.id_map.mapped(column_id))
+                .collect(),
+        }
+    }
+
     fn paste_relationships(&mut self) -> Result<(), CoreFailure> {
         for copied in &self.payload.schema.relationships {
             let mut relationship = build_relationship(Some(copied), "objects.paste relationship")?;
             let copied_id = relationship.id.clone();
-            let mapped_end = |end: &RelationshipEnd| RelationshipEnd {
-                table_id: self.id_map.mapped(&end.table_id),
-                column_ids: end
-                    .column_ids
-                    .iter()
-                    .map(|column_id| self.id_map.mapped(column_id))
-                    .collect(),
-            };
-            relationship.from = mapped_end(&relationship.from);
-            relationship.to = mapped_end(&relationship.to);
+            relationship.from = self.mapped_end(&relationship.from);
+            relationship.to = self.mapped_end(&relationship.to);
             relationship.id = self.new_id();
             let relationship_id = relationship.id.clone();
             let end = self.document().schema.relationships.len();
@@ -400,6 +404,29 @@ impl Paste<'_, '_, '_> {
                 );
             }
             self.context.change.touch([relationship_id.as_str()]);
+        }
+        Ok(())
+    }
+
+    /// An import's foreign keys to tables already here (IM-13): only `from` is a pasted table.
+    fn paste_links_to_diagram(&mut self, links: &[Value]) -> Result<(), CoreFailure> {
+        for link in links {
+            let mut relationship = build_relationship(Some(link), "objects.paste link")?;
+            relationship.from = self.mapped_end(&relationship.from);
+            relationship.id = self.new_id();
+            require_end(self.document(), &relationship.from, "from")?;
+            require_end(self.document(), &relationship.to, "to")?;
+            let touched = [relationship.id.clone(), relationship.to.table_id.clone()];
+            let end = self.document().schema.relationships.len();
+            self.context.recorder.insert_at(
+                self.context.document,
+                |document| &mut document.schema.relationships,
+                end,
+                relationship,
+            );
+            self.context
+                .change
+                .touch(touched.iter().map(String::as_str));
         }
         Ok(())
     }
@@ -443,7 +470,7 @@ impl Paste<'_, '_, '_> {
     }
 }
 
-/// `objects.paste { json, position, name_copies? }`.
+/// `objects.paste { json, position, name_copies?, links_to_diagram? }`.
 pub struct ObjectsPaste;
 
 impl Operation for ObjectsPaste {
@@ -472,6 +499,16 @@ impl Operation for ObjectsPaste {
                 ));
             }
         };
+        let links = match operation.get("links_to_diagram") {
+            None => &[],
+            Some(Value::Array(links)) => links.as_slice(),
+            Some(_) => {
+                return Err(CoreFailure::new(
+                    ErrorCode::InvalidOp,
+                    "objects.paste: links_to_diagram must be a list",
+                ));
+            }
+        };
         let read_payload;
         let payload = match context.prepared_paste {
             Some(prepared_paste) => prepared_paste,
@@ -491,6 +528,7 @@ impl Operation for ObjectsPaste {
         paste.paste_groups()?;
         paste.paste_tables(names_copies)?;
         paste.paste_relationships()?;
+        paste.paste_links_to_diagram(links)?;
         paste.paste_notes()?;
         paste.context.change.mark_schema_changed();
         Ok(())

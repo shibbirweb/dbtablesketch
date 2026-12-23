@@ -416,6 +416,22 @@ Import details (settled 2026-11-30, while building the TypeScript core):
   session (`SET`, `LOCK`, `GRANT`, ownership, sequences) are passed over
   without a log entry; views, triggers, functions, procedures, `INSERT`,
   `COPY` data and anything else not read are listed in `skipped`
+- A foreign key to a table the input does not have is looked up on the
+  canvas by name (IM-13, 2026-12-23): in the schema it is written with
+  (PostgreSQL's `public` and SQLite's `main` are the diagram's own), else in
+  the diagram's own schema, else the only table of that name in any. `warnings`
+  has one line for each, with its line number: `Foreign key from orders to
+  users links to the table on the canvas`, or why it was not imported (`Foreign
+  key on orders refers to table users, which is not defined; ...`, `... which
+  is on the canvas in 2 schemas; ...`, `Foreign key from orders to users names
+  columns that do not exist (uuid); ...`, or another number of columns on each
+  side). `stats.relationships` counts the links with the relationships inside
+  the import. `open` has no canvas, so there each one is not defined
+- `import.apply` looks these foreign keys up again on the diagram of that
+  moment, without the tables Override deletes. A foreign key to a table the
+  import has too always goes to the imported one. The links are made by the
+  same `objects.paste`, in its `links_to_diagram`, so they are undone and
+  redone with the import
 - Parsing runs as a job: the first `progress` event (with its `job_id`)
   comes before any parsing, then one about every 20 ms of work, and a last
   one with `done` equal to `total`. `cancel { job_id }` makes the request
@@ -545,6 +561,9 @@ of the copy at `position`; with `name_copies: true` (the editor's paste and dupl
 when its own name is free; without it (imports) a table whose name is taken gets `_copy`, then
 `_copy_2` and so on (SE-03.1, the design preview's names, 2026-12-02); enums and schemas join the ones with the same name or
 are added; a pasted table keeps its group when that group exists here.
+`links_to_diagram` (only `import.apply` sends it) lists relationships whose
+`from` end has the payload's ids and whose `to` end is a table already in the
+diagram; an end that does not exist fails with `not_found`.
 Types are pasted as they were copied (dialect conversion comes with
 DB-14).
 

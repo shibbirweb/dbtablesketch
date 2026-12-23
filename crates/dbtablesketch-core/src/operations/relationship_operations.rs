@@ -72,7 +72,11 @@ pub fn build_relationship(
 
 /// Fails with `not_found` when an end names a missing table or a column its table does not have
 /// (`requireEnd`).
-fn require_end(document: &Diagram, end: &RelationshipEnd, side: &str) -> Result<(), CoreFailure> {
+pub(super) fn require_end(
+    document: &Diagram,
+    end: &RelationshipEnd,
+    side: &str,
+) -> Result<(), CoreFailure> {
     let table_position = require_table(document, Some(&json!(end.table_id)))?;
     let table = &document.schema.tables[table_position];
     for column_id in &end.column_ids {

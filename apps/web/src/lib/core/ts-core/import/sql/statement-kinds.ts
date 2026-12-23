@@ -2,9 +2,9 @@
 // whose `matches` accepts a statement reads it. Statements that only set up a session (SET,
 // LOCK, GRANT, ownership) are passed over quietly; everything else the importer does not read
 // (views, triggers, functions, procedures, INSERT and COPY data) is listed as skipped (IM-06.1).
+import { findColumn } from "../foreign-key-columns";
 import { readColumnDefinition, readDefault } from "./column-definition";
 import type { SqlSchemaBuilder } from "./sql-schema-builder";
-import { findColumn } from "./sql-schema-builder";
 import type { SqlStatement } from "./sql-statements";
 import { readIndexParts, readTableConstraint, startsTableConstraint } from "./table-constraint";
 import { splitAtCommas, type TokenReader } from "./token-reader";

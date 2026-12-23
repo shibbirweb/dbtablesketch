@@ -10,6 +10,8 @@ use std::collections::HashSet;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
+use super::links_to_diagram::links_to_diagram;
+use super::parse_import::sort_warnings;
 use super::{
     FIRST_IMPORT_POSITION, ImportWarning, ParsedImport, check_import_request, start_import_parse,
 };
@@ -208,13 +210,17 @@ fn import_parse_request(
 /// Keeps the parsed input by a new import id and answers `import.parse`. The diagram may have
 /// changed while the input was parsed, so clashes are found now.
 fn finish_import_parse(
-    mut parsed: ParsedImport,
+    parsed: ParsedImport,
     state: &mut CoreState,
     environment: &mut dyn CoreEnvironment,
 ) -> Result<Value, CoreFailure> {
     let current = &state.require_document()?.diagram;
+    let found = links_to_diagram(current, &parsed, &HashSet::new());
+    let mut warnings = parsed.warnings.clone();
+    warnings.extend(found.warnings);
+    sort_warnings(&mut warnings);
     if parsed.dialect != current.dialect {
-        parsed.warnings.insert(
+        warnings.insert(
             0,
             ImportWarning {
                 line: None,
@@ -229,8 +235,8 @@ fn finish_import_parse(
     let mut result = json!({
         "format": parsed.format,
         "dialect": parsed.dialect,
-        "stats": parsed.stats(),
-        "warnings": parsed.warnings,
+        "stats": parsed.stats(found.links.len()),
+        "warnings": warnings,
         "skipped": parsed.skipped,
         "conflicts": conflicts_of(current, &parsed),
     });
@@ -269,7 +275,13 @@ fn import_apply_request(
     if !overridden.is_empty() {
         operations.push(json!({ "op": "objects.delete", "ids": overridden }));
     }
-    operations.push(paste_operation(parsed, (x, y)));
+    let mut paste = paste_operation(parsed, (x, y));
+    // Found again: the diagram may have changed since the input was parsed.
+    let links = links_to_diagram(document, parsed, &leave_out).links;
+    if !links.is_empty() {
+        paste["links_to_diagram"] = json!(links);
+    }
+    operations.push(paste);
     // The paste takes the parsed objects as they are, typed; the history keeps the operation's
     // text, which gives the same paste on redo.
     let prepared_paste = prepared_paste(parsed)?;

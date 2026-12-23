@@ -79,11 +79,15 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D2 (2026-12-23, adviser): standing approvals apply (owner, 2026-12-03, 2026-12-05): parts commit and push to `feat/import-into-diagram`, CI on every part, a draft pull request and part issues; the adviser merges on green. Reason: delivery mode.
 - D3 (2026-12-23, adviser): a foreign key linked to a table on the canvas is a line of the import log's warnings, with its line number. Reason: the log has the place for it, and the dialog needs no new part that the design preview would have to show first.
 - D4 (2026-12-23, adviser): the links are found when the input is parsed, for the log, and again when it is applied. Reason: the diagram can change between the two, as with name clashes.
+- D5 (2026-12-23, part 1): beside the Code section, an open foreign key also lists `missing_from_columns` (columns its own table lacks), so its log line stays what it was in an empty diagram, and the column rules moved to a file of their own, since `core.wasm` needs them without the SQL parser. A name without a schema that two tables of the input have stays today's warning and is not looked up on the canvas. In an empty diagram only the order of warnings on one and the same line can differ from before: the ones about a table outside the input come last.
 
 ## Handoff
 
-- Done: nothing yet; part 1 starts from `origin/develop` at `325d1194`.
-- Left: parts 1 to 4. The adviser writes the Code sections of parts 2 to 4 just before each starts.
-- Decisions: D1 to D4.
-- Files: this folder.
+- Done: part 1's code and tests, in both cores; CI on it is not read yet, so the part is not ticked.
+  `ParsedImport.outside_foreign_keys` (a list of `ImportedForeignKey`) holds the foreign keys whose table is not in the input. `linksToDiagram` / `links_to_diagram` finds their tables by name for the log (`import.parse`, `open`) and again in `import.apply`, which passes the relationships to `objects.paste` as `links_to_diagram`.
+- Left: CI on part 1, then parts 2 to 4. The adviser writes the Code sections of parts 2 to 4 just before each starts.
+- Decisions: D1 to D5.
+- Files: `ts-core/import/links-to-diagram.ts` and `foreign-key-columns.ts` (the column and key rules both kinds of foreign key share), their Rust twins in `crates/dbtablesketch-core/src/import/`; the shared cases `packages/core-protocol/fixtures/import-links/cases.json`, which both cores' tests run (add a case there, not in one core); `09-core-interface.md`.
+- For the next parts: `linksToDiagram` returns the links before the paste, so part 3 can read from them which canvas tables an import links to. Our JSON gives an empty list. `FixedEnvironment` in the Rust tests repeats its ids every 16, so a test with many objects needs its own (`CountingEnvironment` in `links_to_diagram_tests.rs`).
+- Not run on the laptop: whatever needs the WebAssembly modules (`wasm-bindgen` is not installed): the modules' size, their tests, `scripts/design-preview-flag.test.ts` and two missing-module errors of `apps/web`'s typecheck. CI runs them.
 - Open questions: none.

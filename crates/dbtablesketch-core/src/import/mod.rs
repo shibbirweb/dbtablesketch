@@ -12,8 +12,12 @@
 //! `import.wasm` and hands the steps back with `Core::deliver_import_progress`,
 //! `deliver_import_result` and `deliver_import_failure`.
 
+mod foreign_key_columns;
 mod import_requests;
 mod json_importer;
+mod links_to_diagram;
+#[cfg(all(test, feature = "import"))]
+mod links_to_diagram_tests;
 mod open_imported;
 #[cfg(not(feature = "import"))]
 mod outside_parse;
@@ -31,7 +35,7 @@ use crate::clipboard::{CLIPBOARD_FORMAT, CLIPBOARD_FORMAT_VERSION};
 use crate::file_format::write_compact_json;
 #[cfg(feature = "import")]
 use crate::jobs::WorkSlice;
-use crate::model::{Dialect, Layout, SchemaSection};
+use crate::model::{Dialect, Id, Layout, ReferentialAction, SchemaSection};
 #[cfg(feature = "import")]
 use crate::protocol::CoreFailure;
 
@@ -85,6 +89,32 @@ pub struct SkippedStatement {
     pub statement: String,
 }
 
+/// A foreign key whose table is looked up by name: its own side is found, the other as written.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ImportedForeignKey {
+    /// The line it is written on.
+    pub line: u64,
+    /// The constraint's name, if written.
+    pub name: Option<String>,
+    /// Its table, by its id in the parsed schema.
+    pub from_table_id: Id,
+    /// Its columns, by their ids in the parsed schema.
+    pub from_column_ids: Vec<Id>,
+    /// Columns it names on its own table that the table does not have.
+    pub missing_from_columns: Vec<String>,
+    /// The referenced table's schema as written, or `None` when none is written.
+    pub to_schema: Option<String>,
+    /// The referenced table.
+    pub to_table: String,
+    /// The referenced columns; `None` when none are written: the table's primary key.
+    pub to_columns: Option<Vec<String>>,
+    /// `ON DELETE`.
+    pub on_delete: Option<ReferentialAction>,
+    /// `ON UPDATE`.
+    pub on_update: Option<ReferentialAction>,
+}
+
 /// What every importer gives back: the parsed objects, which `import.apply` pastes through
 /// `objects.paste` (new ids, one undo step), and the import log. It crosses the import boundary
 /// as JSON: `import.wasm` serializes it and `core.wasm` reads it back.
@@ -103,6 +133,8 @@ pub struct ParsedImport {
     pub warnings: Vec<ImportWarning>,
     /// Statements not read, sorted by line once the parse ends.
     pub skipped: Vec<SkippedStatement>,
+    /// Foreign keys to tables that are not in the input; they can be on the canvas (IM-13).
+    pub outside_foreign_keys: Vec<ImportedForeignKey>,
 }
 
 /// A parsed import as a clipboard payload, written straight to text (no JSON value in between:
@@ -128,13 +160,14 @@ impl ParsedImport {
         })
     }
 
-    /// The `stats` of the `import.parse` result.
-    pub fn stats(&self) -> Value {
+    /// The `stats` of the `import.parse` result; the `link_count` links to tables on the canvas
+    /// count as relationships (IM-13).
+    pub fn stats(&self, link_count: usize) -> Value {
         let tables = &self.schema.tables;
         json!({
             "tables": tables.len(),
             "columns": tables.iter().map(|table| table.columns.len()).sum::<usize>(),
-            "relationships": self.schema.relationships.len(),
+            "relationships": self.schema.relationships.len() + link_count,
             "indexes": tables.iter().map(|table| table.indexes.len()).sum::<usize>(),
             "groups": self.schema.groups.len(),
             "notes": self.schema.notes.len(),

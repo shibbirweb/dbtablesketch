@@ -112,6 +112,7 @@ fn parsed_blog() -> ParsedImport {
             line: Some(4),
             statement: "CREATE VIEW titles".to_string(),
         }],
+        outside_foreign_keys: Vec::new(),
     }
 }
 

@@ -1,6 +1,7 @@
 // Reads table-level keys and indexes of `CREATE TABLE` and `ALTER TABLE ... ADD` (IM-05.1,
 // IM-05.2): primary keys, unique keys, plain, full-text and spatial indexes, foreign keys and
 // checks, with an optional `CONSTRAINT name` in front.
+import { findColumn } from "../foreign-key-columns";
 import {
   acceptConflictClause,
   readReferences,
@@ -9,7 +10,6 @@ import {
   type ColumnContext,
 } from "./column-definition";
 import {
-  findColumn,
   type SqlSchemaBuilder,
   type WrittenIndex,
   type WrittenIndexPart,

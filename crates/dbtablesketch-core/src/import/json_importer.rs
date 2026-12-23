@@ -102,6 +102,7 @@ impl ImportParse for JsonParse {
                 })
                 .collect(),
             skipped: Vec::new(),
+            outside_foreign_keys: Vec::new(),
         })))
     }
 }

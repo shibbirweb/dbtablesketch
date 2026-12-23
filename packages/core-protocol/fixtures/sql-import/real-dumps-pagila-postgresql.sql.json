@@ -13834,5 +13834,6 @@
    "line": 4329,
    "statement": "CREATE TRIGGER last_updated BEFORE UPDATE ON public.store FOR EACH ROW EXECUTE FUNCTION public.la..."
   }
- ]
+ ],
+ "outside_foreign_keys": []
 }

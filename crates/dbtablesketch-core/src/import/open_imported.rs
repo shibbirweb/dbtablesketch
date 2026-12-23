@@ -3,8 +3,12 @@
 //! like `import.parse`, and then becomes a new diagram in the parsed dialect with the import
 //! pasted near the top left. The import log comes back as the `open` result's warnings.
 
+use std::collections::HashSet;
+
 use serde_json::{Map, Value, json};
 
+use super::links_to_diagram::links_to_diagram;
+use super::parse_import::sort_warnings;
 use super::{
     FIRST_IMPORT_POSITION, ParsedImport, check_import_size, detect_importer, prepared_paste,
     start_import_parse, text_of,
@@ -60,12 +64,16 @@ pub fn start_open_imported(
 
 /// Makes the new diagram from the parsed input, opens it and answers `open`.
 fn open_parsed_import(
-    parsed: ParsedImport,
+    mut parsed: ParsedImport,
     name: String,
     state: &mut CoreState,
     environment: &mut dyn CoreEnvironment,
 ) -> Result<Value, CoreFailure> {
     let mut diagram = new_session_diagram(state, environment, name, parsed.dialect, &Map::new())?;
+    // The new diagram has no other tables, so every foreign key to one is a warning (IM-13.2).
+    let outside = links_to_diagram(&diagram, &parsed, &HashSet::new());
+    parsed.warnings.extend(outside.warnings);
+    sort_warnings(&mut parsed.warnings);
     // No history replays this paste, so it needs no clipboard text: the parsed objects go in
     // as they are, typed.
     let (x, y) = FIRST_IMPORT_POSITION;

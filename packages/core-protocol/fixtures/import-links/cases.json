@@ -1,0 +1,443 @@
+{
+  "IM-13.1": [
+    {
+      "title": "an inline REFERENCES",
+      "dialect": "postgresql",
+      "canvas": ["CREATE TABLE users (id integer PRIMARY KEY);"],
+      "import": [
+        "CREATE TABLE orders (",
+        "  id integer PRIMARY KEY,",
+        "  user_id integer NOT NULL REFERENCES users (id) ON DELETE CASCADE",
+        ");"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 3,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": ["orders(user_id) > users(id) many_to_one required cascade"]
+    },
+    {
+      "title": "ALTER TABLE, with its name and actions",
+      "dialect": "mysql",
+      "canvas": ["CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);"],
+      "import": [
+        "CREATE TABLE orders (id int PRIMARY KEY, user_id int NOT NULL);",
+        "ALTER TABLE orders ADD CONSTRAINT orders_user FOREIGN KEY (user_id) REFERENCES Users (ID) ON UPDATE CASCADE;"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 2,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": ["orders(user_id) > users(id) many_to_one required orders_user - cascade"]
+    },
+    {
+      "title": "no columns written: the primary key",
+      "dialect": "postgresql",
+      "canvas": ["CREATE TABLE users (id integer PRIMARY KEY);"],
+      "import": ["CREATE TABLE orders (id integer PRIMARY KEY, user_id integer REFERENCES users);"],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": ["orders(user_id) > users(id) many_to_one optional"]
+    },
+    {
+      "title": "a composite key",
+      "dialect": "mysql",
+      "canvas": ["CREATE TABLE products (shop_id int, code int, PRIMARY KEY (shop_id, code));"],
+      "import": [
+        "CREATE TABLE stock (id int PRIMARY KEY, shop int NOT NULL, code int, FOREIGN KEY (shop, code) REFERENCES products (shop_id, code));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from stock to products links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": ["stock(shop, code) > products(shop_id, code) many_to_one optional"]
+    },
+    {
+      "title": "a unique column makes a one-to-one",
+      "dialect": "mysql",
+      "canvas": ["CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);"],
+      "import": [
+        "CREATE TABLE profiles (user_id int PRIMARY KEY, FOREIGN KEY (user_id) REFERENCES users (id));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from profiles to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": ["profiles(user_id) > users(id) one_to_one required"]
+    },
+    {
+      "title": "a schema given",
+      "dialect": "postgresql",
+      "canvas": [
+        "CREATE SCHEMA auth;",
+        "CREATE TABLE auth.users (id integer PRIMARY KEY);",
+        "CREATE TABLE users (id integer PRIMARY KEY);"
+      ],
+      "import": [
+        "CREATE TABLE orders (id integer PRIMARY KEY, user_id integer REFERENCES auth.users (id));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": ["orders(user_id) > auth.users(id) many_to_one optional"]
+    },
+    {
+      "title": "public is the diagram's own schema",
+      "dialect": "postgresql",
+      "canvas": [
+        "CREATE SCHEMA auth;",
+        "CREATE TABLE auth.users (id integer PRIMARY KEY);",
+        "CREATE TABLE users (id integer PRIMARY KEY);"
+      ],
+      "import": [
+        "CREATE TABLE orders (id integer PRIMARY KEY, user_id integer REFERENCES public.users (id));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": ["orders(user_id) > users(id) many_to_one optional"]
+    },
+    {
+      "title": "a schema left out finds the diagram's own first",
+      "dialect": "postgresql",
+      "canvas": [
+        "CREATE SCHEMA auth;",
+        "CREATE TABLE auth.users (id integer PRIMARY KEY);",
+        "CREATE TABLE users (id integer PRIMARY KEY);"
+      ],
+      "import": [
+        "CREATE TABLE orders (id integer PRIMARY KEY, user_id integer REFERENCES users (id));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": ["orders(user_id) > users(id) many_to_one optional"]
+    },
+    {
+      "title": "a schema left out finds the only table of the name in another",
+      "dialect": "postgresql",
+      "canvas": ["CREATE SCHEMA auth;", "CREATE TABLE auth.users (id integer PRIMARY KEY);"],
+      "import": [
+        "CREATE TABLE orders (id integer PRIMARY KEY, user_id integer REFERENCES users (id));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": ["orders(user_id) > auth.users(id) many_to_one optional"]
+    },
+    {
+      "title": "the same foreign key written twice links once",
+      "dialect": "postgresql",
+      "canvas": ["CREATE TABLE users (id integer PRIMARY KEY);"],
+      "import": [
+        "CREATE TABLE orders (id integer PRIMARY KEY, user_id integer REFERENCES users (id));",
+        "ALTER TABLE orders ADD FOREIGN KEY (user_id) REFERENCES users (id);"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": ["orders(user_id) > users(id) many_to_one optional"]
+    }
+  ],
+  "IM-13.2": [
+    {
+      "title": "a table nobody has",
+      "dialect": "mysql",
+      "canvas": ["CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);"],
+      "import": [
+        "CREATE TABLE orders (id int PRIMARY KEY, user_id int,",
+        "  FOREIGN KEY (user_id) REFERENCES people (id));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 2,
+          "message": "Foreign key on orders refers to table people, which is not defined; it was not imported"
+        }
+      ],
+      "parsed_relationships": 0,
+      "relationships": []
+    },
+    {
+      "title": "a table that is only in another schema than the one written",
+      "dialect": "postgresql",
+      "canvas": ["CREATE TABLE users (id integer PRIMARY KEY);"],
+      "import": [
+        "CREATE TABLE orders (id integer PRIMARY KEY, user_id integer REFERENCES auth.users (id));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key on orders refers to table auth.users, which is not defined; it was not imported"
+        }
+      ],
+      "parsed_relationships": 0,
+      "relationships": []
+    },
+    {
+      "title": "a missing referenced column",
+      "dialect": "mysql",
+      "canvas": ["CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);"],
+      "import": [
+        "CREATE TABLE orders (id int PRIMARY KEY, user_id int, FOREIGN KEY (user_id) REFERENCES users (uuid));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from orders to users names columns that do not exist (uuid); it was not imported"
+        }
+      ],
+      "parsed_relationships": 0,
+      "relationships": []
+    },
+    {
+      "title": "a missing column of its own",
+      "dialect": "mysql",
+      "canvas": ["CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);"],
+      "import": [
+        "CREATE TABLE orders (id int PRIMARY KEY, FOREIGN KEY (user_id) REFERENCES users (id));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from orders to users names columns that do not exist (user_id); it was not imported"
+        }
+      ],
+      "parsed_relationships": 0,
+      "relationships": []
+    },
+    {
+      "title": "another number of columns than the primary key",
+      "dialect": "mysql",
+      "canvas": ["CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);"],
+      "import": [
+        "CREATE TABLE orders (id int PRIMARY KEY, a int, b int, FOREIGN KEY (a, b) REFERENCES users);"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from orders to users has 2 columns on one side and 1 on the other; it was not imported"
+        }
+      ],
+      "parsed_relationships": 0,
+      "relationships": []
+    },
+    {
+      "title": "two tables of the name in two schemas and none written",
+      "dialect": "postgresql",
+      "canvas": [
+        "CREATE SCHEMA auth;",
+        "CREATE TABLE auth.users (id integer PRIMARY KEY);",
+        "CREATE SCHEMA crm;",
+        "CREATE TABLE crm.users (id integer PRIMARY KEY);"
+      ],
+      "import": [
+        "CREATE TABLE orders (id integer PRIMARY KEY, user_id integer REFERENCES users (id));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key on orders refers to table users, which is on the canvas in 2 schemas; it was not imported"
+        }
+      ],
+      "parsed_relationships": 0,
+      "relationships": []
+    },
+    {
+      "title": "log lines come in line order",
+      "dialect": "mysql",
+      "canvas": ["CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);"],
+      "import": [
+        "CREATE TABLE orders (id int PRIMARY KEY, user_id int, shop_id int,",
+        "  FOREIGN KEY (user_id) REFERENCES users (id),",
+        "  FOREIGN KEY (shop_id) REFERENCES shops (id));",
+        "CREATE INDEX missing_index ON nowhere (id);",
+        "CREATE TABLE carts (id int PRIMARY KEY, user_id int,",
+        "  FOREIGN KEY (user_id) REFERENCES users (id));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 2,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        },
+        {
+          "line": 3,
+          "message": "Foreign key on orders refers to table shops, which is not defined; it was not imported"
+        },
+        {
+          "line": 4,
+          "message": "Index missing_index refers to table nowhere, which is not defined; it was not imported"
+        },
+        {
+          "line": 6,
+          "message": "Foreign key from carts to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 2,
+      "relationships": [
+        "orders(user_id) > users(id) many_to_one optional",
+        "carts(user_id) > users(id) many_to_one optional"
+      ]
+    },
+    {
+      "title": "the table is renamed between the parse and the apply",
+      "dialect": "mysql",
+      "canvas": ["CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);"],
+      "import": [
+        "CREATE TABLE orders (id int PRIMARY KEY, user_id int, FOREIGN KEY (user_id) REFERENCES users (id));"
+      ],
+      "on_conflict": "keep_both",
+      "between": {
+        "rename": ["users", "people"]
+      },
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": []
+    },
+    {
+      "title": "the table is deleted between the parse and the apply",
+      "dialect": "mysql",
+      "canvas": ["CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);"],
+      "import": [
+        "CREATE TABLE orders (id int PRIMARY KEY, user_id int, FOREIGN KEY (user_id) REFERENCES users (id));"
+      ],
+      "on_conflict": "keep_both",
+      "between": {
+        "delete": "users"
+      },
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": []
+    }
+  ],
+  "IM-13.3": [
+    {
+      "title": "Keep both links to the renamed copy",
+      "dialect": "mysql",
+      "canvas": ["CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);"],
+      "import": [
+        "CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);",
+        "CREATE TABLE orders (id int PRIMARY KEY, user_id int, FOREIGN KEY (user_id) REFERENCES users (id));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [],
+      "parsed_relationships": 1,
+      "relationships": ["orders(user_id) > users_copy(id) many_to_one optional"]
+    },
+    {
+      "title": "Override links to the overriding table",
+      "dialect": "mysql",
+      "canvas": ["CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);"],
+      "import": [
+        "CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);",
+        "CREATE TABLE orders (id int PRIMARY KEY, user_id int, FOREIGN KEY (user_id) REFERENCES users (id));"
+      ],
+      "on_conflict": "override",
+      "warnings": [],
+      "parsed_relationships": 1,
+      "relationships": ["orders(user_id) > users(id) many_to_one optional"]
+    },
+    {
+      "title": "Override keeps links to the tables it leaves",
+      "dialect": "mysql",
+      "canvas": [
+        "CREATE TABLE users (id int PRIMARY KEY, email varchar(255) UNIQUE);",
+        "CREATE TABLE orders (id int PRIMARY KEY);"
+      ],
+      "import": [
+        "CREATE TABLE orders (id int PRIMARY KEY, user_id int, FOREIGN KEY (user_id) REFERENCES users (id));"
+      ],
+      "on_conflict": "override",
+      "warnings": [
+        {
+          "line": 1,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": ["orders(user_id) > users(id) many_to_one optional"]
+    },
+    {
+      "title": "a name two tables of the import have is not looked up on the canvas",
+      "dialect": "postgresql",
+      "canvas": ["CREATE TABLE users (id integer PRIMARY KEY);"],
+      "import": [
+        "CREATE TABLE auth.users (id integer PRIMARY KEY);",
+        "CREATE TABLE crm.users (id integer PRIMARY KEY);",
+        "CREATE TABLE orders (id integer PRIMARY KEY, user_id integer REFERENCES users (id));"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 3,
+          "message": "Foreign key on orders refers to table users, which is not defined; it was not imported"
+        }
+      ],
+      "parsed_relationships": 0,
+      "relationships": []
+    }
+  ]
+}
