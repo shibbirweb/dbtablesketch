@@ -19,7 +19,7 @@ Each `<case>.json` belongs to the diagram
 that name in `diagrams/`, which the TypeScript test writes from
 `markdown-ai-hard-cases.ts` and `sqlserver-hard-cases.ts`), and each
 `sql-import/<fixture>.json` to the diagram that `open` makes of one of the
-19 SQL import fixtures (`apps/web/src/lib/core/ts-core/import/sql/fixtures/`,
+25 SQL import fixtures (`apps/web/src/lib/core/ts-core/import/sql/fixtures/`,
 named as in `../sql-import/`: `real-dumps/pagila/postgresql.sql` is
 `real-dumps-pagila-postgresql.sql.json`). Each file holds a list of
 entries, `{ "format", "scope", "options", "filename", "mime", "text" }`:

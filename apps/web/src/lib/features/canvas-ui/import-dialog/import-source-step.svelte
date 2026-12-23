@@ -1,16 +1,18 @@
 <script lang="ts">
   // The import dialog's first step: where the schema comes from (IM-14.1). Next reads it, and a
   // message says why when it cannot be read (IM-14.2). Nothing can change while it is being read.
+  import type { Dialect } from "@dbtablesketch/core-protocol";
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
 
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
   import ImportChoice from "./import-choice.svelte";
   import type { ImportFlow, ImportSourceKind } from "./import-flow.svelte.ts";
+  import SchemaHelp from "./schema-help.svelte";
 
-  type Props = { flow: ImportFlow };
+  type Props = { flow: ImportFlow; diagramDialect: Dialect };
 
-  let { flow }: Props = $props();
+  let { flow, diagramDialect }: Props = $props();
   const labels = editorMessages.importDialog;
 
   const sourceChoices: { value: ImportSourceKind; label: string; detail: string }[] = [
@@ -85,3 +87,4 @@
     {flow.stepProblem}
   </p>
 {/if}
+<SchemaHelp {flow} {diagramDialect} />

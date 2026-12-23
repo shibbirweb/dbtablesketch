@@ -74,18 +74,18 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D1 (2026-12-24, adviser): standing approvals apply (owner, 2026-12-03, 2026-12-05): parts commit and push to `feat/import-dialog-steps`, CI on every part, a draft pull request and part issues; the adviser merges on green. Reason: delivery mode.
 - D2 (2026-12-24, adviser, the owner may change what the dialog looks like): both pages change together, since they render one component, without waiting for the owner's look. Reason: the owner's standing "never wait"; the design preview stays the place to look.
 - D3 (2026-12-24, adviser): GitHub is a source only once part 3 builds it; until then Source offers paste and upload. Reason: the app shows only what works.
+- D4 (2026-12-24, part 2): the Prisma command is `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script`, not IM-08.1's `--to-schema-datamodel`: Prisma 7 removed that flag (it says so when run) and its documentation has `--to-schema`. Prisma 8 (8.0.1, 2026-12-22) has no `migrate diff`. The help says it is for Prisma 7 and names the flag of Prisma 6 and older. The adviser rewords IM-08.1 at the fold.
 
 ## Handoff
 
-- Done: part 1. CI on `5c1b27f1` passed every check but one new test (IM-14.4, nothing to import), whose text the core does not recognize as SQL; the commit that ticks this part gives it an `INSERT INTO`, which it does.
-- Sizes on CI, gzip: first load 206,561 of 210,000, all JavaScript 531,178 of 580,000; `core.wasm` 397,135 of 400,000, `import.wasm` 818,341 of 820,000, `dbml.wasm` 175,231 of 177,955 (no Rust changed). A 1 MB SQL file imports in 1036 ms, DBML in 1118 ms.
-- Not run locally: 21 tests of `diagram-svg.test.ts` and three typecheck errors need the WebAssembly modules, which this worktree has not built; CI's `js` job passes.
-- What the dialog is now: `ImportFlow` (`import-flow.svelte.ts`) has `step`, `goNext()`, `goBack()`, `canGoNext`, `chooseSource()`, `chooseFile()` (keeps the file, Next reads it) and `stepProblem` (the message of the open step). What Source holds is an `ImportInput`, a text or `{ name, bytes }`; the same value is never detected twice, a changed one is. `import-dialog.svelte` holds the frame, the focus and the footer; the steps are `import-source-step.svelte`, `import-options-step.svelte` and `import-review-step.svelte`, with `import-step-indicator.svelte` and `import-choice.svelte` (the radio card Source and Options share, a file the plan did not name).
-- For part 2: the help goes on Source, below the input, inside `import-source-step.svelte`; the text field takes the free height (`flex-1`, at least 10rem) and the step scrolls.
-- For part 3: a GitHub source is a new `ImportSourceKind`, its fetched file an `ImportInput` with its own name; its address field is a one-line field, so Enter goes on through the dialog's form.
-- Tests: `import-steps.spec.ts` (both pages) and the steps in `import-dialog-pages.ts` (`pasteAndGoNext`, `chooseUploadedFile`, `expectStep`, `showReview`, `backToOptions`, `importReading` from Options or Review). The import speed test adds up the app's own time for each step: choosing the file, reading it, showing the counts.
-- Checked by the adviser on 2026-12-24: every check on `3ceae8a1` passed.
-- Left: parts 2 and 3.
-- Decisions: D1 to D3.
-- Files: `apps/web/src/lib/features/canvas-ui/import-dialog/`, `apps/web/src/lib/i18n/editor-messages.ts`, `apps/web/tests/e2e/import-steps.spec.ts` and `import-dialog-pages.ts`, `apps/web/tests/performance/import-speed-pages.ts`.
+- Done: part 2's code, waiting for CI. Source has "How to get your schema" below the input (`schema-help.svelte`, its list in `schema-commands.ts`): nine sources, the open diagram's database first, Copy on the eight that are commands. All six new fixtures import in both cores without a fault, so no Rust source changed, only its tests' counts.
+- What the dialog has now: `ImportDialog` takes `diagramDialect` (both pages pass it); `ImportFlow.isSchemaHelpOpen` keeps the help open or closed over the steps and starts over when the dialog closes.
+- The commands name what they need as `<database>`, `<table>` and `<file>`, as IM-08.1 does for `sqlite3 <file> .schema`.
+- Fixtures: `ts-core/import/sql/fixtures/dump-commands/`, its README has each source, commit and license. All are real output: haxelib (`SHOW CREATE TABLE`), laravel.io and jonnybarnes.uk (Laravel), rubytoolbox (Rails, PostgreSQL), and Prisma 7.10.1 run on a schema of our own, which needs no database. The shared SQL fixtures are 25 now.
+- Not run locally: three typecheck errors need the WebAssembly modules, which this worktree has not built; CI's `js` job has them.
+- For part 3: a GitHub source is a new `ImportSourceKind`, its fetched file an `ImportInput` with its own name; its address field is a one-line field, so Enter goes on through the dialog's form. The help stays below whichever source is chosen.
+- `develop` is merged up to `3b6e0f50` (#957, with the fix for the slow `CR-02.1` test).
+- Left: part 3.
+- Decisions: D1 to D4.
+- Files: `apps/web/src/lib/features/canvas-ui/import-dialog/`, `apps/web/src/lib/i18n/editor-messages.ts`, `apps/web/src/lib/core/ts-core/import/dump-commands.test.ts`, `apps/web/tests/e2e/import-schema-help.spec.ts`, `packages/core-protocol/fixtures/`.
 - Open questions: none.

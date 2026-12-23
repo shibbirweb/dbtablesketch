@@ -20,13 +20,21 @@
 
   type Props = {
     flow: ImportFlow;
+    /** The open diagram's dialect: the help lists its commands first. */
+    diagramDialect: Dialect;
     /** The dialects the input can be read as; the one it was read as is always listed. */
     dialects?: readonly Dialect[];
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
   };
 
-  let { flow, dialects = ["mysql", "postgresql"], isOpen, onOpenChange }: Props = $props();
+  let {
+    flow,
+    diagramDialect,
+    dialects = ["mysql", "postgresql"],
+    isOpen,
+    onOpenChange,
+  }: Props = $props();
   const labels = editorMessages.importDialog;
 
   let contentElement = $state<HTMLElement | null>(null);
@@ -120,7 +128,7 @@
     <form class="flex min-h-0 flex-1 flex-col" onsubmit={submitStep}>
       <div bind:this={stepElement} class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
         {#if flow.step === "source"}
-          <ImportSourceStep {flow} />
+          <ImportSourceStep {flow} {diagramDialect} />
         {:else if flow.step === "options"}
           <ImportOptionsStep {flow} {dialects} />
         {:else}

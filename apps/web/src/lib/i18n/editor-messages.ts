@@ -254,6 +254,40 @@ export const editorMessages = {
     reading: "Reading...",
     chooseFile: "Choose file",
     noFileChosen: "No file chosen",
+    schemaHelp: {
+      title: "How to get your schema",
+      copy: "Copy",
+      copied: "Copied",
+      copyByHand: "The browser did not allow copying. The command is selected: copy it by hand.",
+      sources: {
+        mysqldump: { name: "mysqldump", detail: "Prints every table without its rows." },
+        "mariadb-dump": { name: "mariadb-dump", detail: "Prints every table without its rows." },
+        "show-create-table": {
+          name: "SHOW CREATE TABLE",
+          detail: "Run it for each table and end each statement you paste with a semicolon.",
+        },
+        "pg-dump": { name: "pg_dump", detail: "Prints every table without its rows." },
+        "sqlserver-generate-scripts": {
+          name: "SQL Server Management Studio",
+          detail:
+            "Right-click the database, choose Tasks > Generate Scripts, and under Advanced set Types of data to script to Schema only.",
+        },
+        "sqlite-schema": { name: "sqlite3", detail: "Prints the statements that made the file." },
+        "laravel-schema-dump": {
+          name: "Laravel",
+          detail: "Writes an SQL file in database/schema.",
+        },
+        "prisma-migrate-diff": {
+          name: "Prisma",
+          detail:
+            "For Prisma 7. In Prisma 6 and older, write --to-schema-datamodel in place of --to-schema.",
+        },
+        "rails-schema-dump": {
+          name: "Rails",
+          detail: "Writes db/schema.rb, or db/structure.sql with schema_format = :sql.",
+        },
+      },
+    },
     dropToImport: "Drop the file to import it",
     readOnlyDiagram: "This diagram is read-only, so nothing can be imported into it.",
     format: "Format",

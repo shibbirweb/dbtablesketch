@@ -57,6 +57,8 @@ export class ImportFlow {
   /** The dialect the input was last read as: the reading's, or the one chosen. */
   dialect = $state<Dialect | null>(null);
   conflictChoice = $state<ImportConflictChoice>("keep_both");
+  /** Whether Source shows how to get a schema (IM-08.1); kept until the dialog closes. */
+  isSchemaHelpOpen = $state(false);
 
   #file = $state.raw<ImportFile | null>(null);
   /** The input whose format was detected: Options is about it, and Next does not detect it again. */
@@ -282,5 +284,6 @@ export class ImportFlow {
     this.format = null;
     this.dialect = null;
     this.conflictChoice = "keep_both";
+    this.isSchemaHelpOpen = false;
   }
 }

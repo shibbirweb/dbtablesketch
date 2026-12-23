@@ -191,6 +191,9 @@ test.describe("axe on every screen", () => {
         const dialog = importDialog(page);
         await expectStep(dialog, "Source");
         await expectNoAxeViolations(page, `the import dialog on Source, ${side}`);
+        await dialog.getByRole("button", { name: "How to get your schema" }).click();
+        await expect(dialog.locator("[data-schema-command]").first()).toBeVisible();
+        await expectNoAxeViolations(page, `the import dialog with the schema help, ${side}`);
         await pasteAndGoNext(dialog, dbmlWithAnError);
         await expect(dialog.getByRole("alert")).toBeVisible();
         await expectNoAxeViolations(page, `the import dialog with a problem, ${side}`);
