@@ -14,7 +14,7 @@ SQL Server has a type catalog and default functions in both cores, so its column
 ## Known facts
 
 - `type-catalog/index.ts` and `type_catalog/mod.rs` are the registry; SQL Server has none, and `fixtures/catalog/sqlserver.json` is empty lists. `catalog-type.ts` has `catalogType`, `length`, `precisionAndScale` and `searchOnlyType`.
-- A parameter of a type is a number or a word (`TypeParameter`), so `\"max\"` can be stored as it is.
+- A parameter of a type is a number or a word (`TypeParameter`), so `"max"` can be stored as it is.
 - Microsoft's list: `tinyint`, `smallint`, `int`, `bigint`, `bit`, `decimal`, `numeric`, `money`, `smallmoney`; `float`, `real`; `date`, `time`, `datetime2`, `datetimeoffset`, `datetime`, `smalldatetime`; `char`, `varchar`, `text`; `nchar`, `nvarchar`, `ntext`; `binary`, `varbinary`, `image`; `cursor`, `geography`, `geometry`, `hierarchyid`, `json`, `vector`, `rowversion`, `sql_variant`, `table`, `uniqueidentifier`, `xml`. `decimal` and `numeric` are the same type.
 - Tests expect SQL Server to have no catalog: `tools/tests.rs`, `type_catalog/mod.rs`, `validation-rules.test.ts`, `catalog-fixtures.test.ts`, `laravel-columns.test.ts`. Index names may have 128 characters there already (`warning_rules.rs`).
 
