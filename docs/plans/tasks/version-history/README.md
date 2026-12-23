@@ -71,7 +71,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Issues and History tabs (2026-12-23)
 - [x] Part 2 The screens in the design preview (2026-12-23)
-- [ ] Part 3 Tag and list versions
+- [x] Part 3 Tag and list versions (2026-12-23)
 - [ ] Part 4 Replace the document in the core
 - [ ] Part 5 The page of a version
 - [ ] Part 6 Restore a version
@@ -94,6 +94,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Handoff
 
 - Done: parts 1 to 3. The real editor tags, lists and deletes versions on both builds: `VersionHistoryState` over `AppStorage.versions()`, which loads `BrowserVersions` or `ServerVersions` once. Tagging saves first (`saveBeforeTagging`, `DiagramStorageController.saveForVersion`), and a save that fails tags nothing. Its criteria are VH-01.1, VH-01.2, VH-01.4, VH-02.1 and VH-02.3's deletion.
+- CI: every check on `275045a1` passed (60 check runs).
 - Left: parts 4 to 6.
 - The wiring in `diagram-editor.svelte`: `openVersionHistory()` loads the state, `openVersionDialog(dialog)` opens a dialog, `changeVersions(change, doneMessage)` runs a change and closes the dialog once it worked. `versionsReadOnlyReason()` is null when the diagram can be changed. The dialogs are rendered outside the editor's `ready` block, so Tag a version keeps its fields while Reload opens the saved diagram again.
 - `onTag` and `onDelete` of `version-dialogs.svelte` resolve to why it did not work, which the dialog says, or to null. `HistoryPanel` takes `readOnlyReason` in place of `canTag`; it disables Tag a version, Restore and Delete version.
@@ -101,7 +102,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - For part 5: give the real `HistoryPanel` its `onOpenPreview`; `storage.versions()` gives the version's page its adapter. On the design preview Open preview shows the "Not built yet" message; open `/d/online-shop/versions/<version id>` there (D6) and change the end of the VH-02.4 keys test in `version-history-preview.spec.ts`. `deleteVersion` in `tests/e2e/version-pages.ts` expects Delete version as the only menu item: change that in parts 5 and 6.
 - For part 6: give the real `HistoryPanel` and `version-dialogs.svelte` their `onRestore` (optional in both; without it the Restore question is not on the page). The Restore question has no place for a problem yet: do as Delete version does. The question gives `isCurrentTaggedFirst`; use `beforeRestoringName` for the name (D7) and `VersionHistoryState.tag`, which saves first. Restore cannot be disabled for one version of a newer app yet (VH-04.4). CHANGELOG has a line for Tag a version and the History tab: extend it.
 - Tests: `version-tagging.spec.ts` in `tests/e2e/` and `tests/server/`, with their steps in `tests/e2e/version-pages.ts`; Vitest in `features/version-history/`, `load-version-storage.test.ts` and the VH-01.2 tests of `diagram-storage-controller.svelte.test.ts`.
-- Sizes (gzip): first load 205,238 of 210,000; total 518,519 of 580,000; `core.wasm` 395,981 of 400,000 (no Rust change). Never run `bun test ./scripts` while a build is being measured: its tests write the same `build` folder.
+- Sizes (gzip): first load 205,246 of 210,000; total 518,552 of 580,000; `core.wasm` 396,041 of 400,000 (no Rust change). Never run `bun test ./scripts` while a build is being measured: its tests write the same `build` folder.
 - This worktree has its WebAssembly modules built (`apps/web/src/lib/core/wasm-modules/`, ignored by git); build them again only after a Rust change.
 - A version's row is named by a hidden sentence, not an `aria-label`: axe's `label-content-name-mismatch` runs here and refuses a label that leaves out visible text.
 - Decisions: D1 to D12.
