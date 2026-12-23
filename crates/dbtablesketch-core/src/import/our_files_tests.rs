@@ -150,8 +150,14 @@ fn described_objects(diagram: &Diagram) -> Vec<String> {
             }
             let type_text = column_type_text(&column.column_type, &enum_names);
             let mut line = format!("  {} {type_text}", column.name);
-            if let Some(ColumnDefault::Expression { value }) = &column.default {
-                line.push_str(&format!(" default {value}"));
+            match &column.default {
+                Some(ColumnDefault::Expression { value }) => {
+                    line.push_str(&format!(" default {value}"));
+                }
+                Some(ColumnDefault::String { value }) => {
+                    line.push_str(&format!(" default the text {value}"));
+                }
+                _ => {}
             }
             for check in &column.checks {
                 line.push_str(&format!(" check {}", check.expression));

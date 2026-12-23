@@ -27,6 +27,7 @@ use serde_json::{Map, Value};
 
 use crate::protocol::CoreFailure;
 
+pub(crate) use enum_casts::{DefaultWithoutEnum, EnumTypeName, default_without_enum};
 pub use note_operations::DEFAULT_NOTE_COLOR;
 pub use operation_context::{ChangeTracker, OperationContext};
 pub use operation_types::*;

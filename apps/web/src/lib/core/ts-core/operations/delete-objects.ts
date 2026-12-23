@@ -6,6 +6,7 @@ import type { Group, Id, Table } from "@dbtablesketch/core-protocol";
 
 import { CoreFailure } from "../core-failure";
 import { requireColumn } from "../document-lookup";
+import { enumTypeName, renameEnumInDefaults } from "./enum-casts";
 import type { OperationContext } from "./operation-context";
 
 /** Removes the relationship at `position` and its layout entry. */
@@ -173,12 +174,21 @@ export function deleteGroup(
   change.markSchemaChanged();
 }
 
-/** Deletes a schema; its tables and enums move to the dialect's default schema. */
+/**
+ * Deletes a schema; its tables and enums move to the dialect's default schema, and defaults that
+ * cast to those enums lose the schema's name.
+ */
 export function deleteSchema(context: OperationContext, schemaId: Id): void {
   const { document, recorder, change } = context;
   const position = document.schema.schemas.findIndex((namespace) => namespace.id === schemaId);
   if (position < 0) {
     throw new CoreFailure("not_found", `Schema ${schemaId} does not exist`, { id: schemaId });
+  }
+  for (const namedEnum of document.schema.enums) {
+    if (namedEnum.schema_id === schemaId) {
+      const before = enumTypeName(namedEnum, document.schema.schemas);
+      renameEnumInDefaults(context, namedEnum.id, before, { ...before, schemaName: null });
+    }
   }
   for (const object of [...document.schema.tables, ...document.schema.enums]) {
     if (object.schema_id === schemaId) {

@@ -66,7 +66,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 Defaults that name a renamed enum
 - [x] Part 2 Two tests that fail now and then
 - [x] Part 3 Tables without columns on SQLite
-- [ ] Part 4 Casts without their enum
+- [x] Part 4 Casts without their enum
 
 ## Decisions
 
@@ -75,15 +75,16 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D3 (2026-12-23, adviser): part 3 starts after SQL Server (#913) is merged. Reason: that branch has the rule for the other databases and changes the same writer.
 - D4 (2026-12-23, part 1): a cast without a schema takes the new schema when its enum had none and gets one, since the bare name was the whole name; when the enum had a schema, a bare cast stays bare (it was found on the search path). `public.` counts as the schema of an enum without one. A bare name is read in lower case and a quoted one as it is, as PostgreSQL does, so `'x'::Order_Status` does not name an enum called `Order_Status`. Reason: the exported SQL has to name a type that exists.
 - D5 (2026-12-23, adviser): part 4 is added for the two faults part 1 found and left, and runs last. Reason: both write SQL that names a type that does not exist; the conversions it changes are also changed by SQL Server (#913, D3).
+- D6 (2026-12-23, part 4): a longer default that still casts to the enum is listed as a column without an exact match, with ` default <expression>` after both its old and its new type. Reason: the report has only the two types, which already carry `unsigned` and `auto_increment` the same way, and with it on both sides the line shows that the default was kept.
 
 ## Handoff
 
-- Done: parts 1 to 3.
-  - Part 3: SQLite's dialect answers `createsTablesWithoutColumns` (`creates_tables_without_columns`) with false, so its SQL has `-- The table archived_orders has no columns, which SQLite refuses, so it is not created` in place of the table, with or without comments. Only that statement of `fixtures/export/online-shop-sqlite.json` changed; with drop statements on, the script still has the table's `DROP TABLE IF EXISTS`, as on MySQL. The writer needed no change: a relationship or sample rows need a column, so such a table has none.
-  - The online shop was not among the diagrams the `sql (SQLite 3)` job runs; `online_shop_sqlite` in `sql-on-databases.test.ts` adds it, with the default options and twice with every option. Both passed locally in `sqlite3` 3.51.0.
-  - Laravel's migrations for SQLite are unchanged: they already create nothing for the table and say so in a comment, from their own fact.
-- Left: part 4.
-- Decisions: D1 to D5; none new.
-- Files: `apps/web/src/lib/core/ts-core/export/` (`sql/sqlite-dialect.ts`, `sql/sql-dialect.ts`, `export.test.ts`, `sql-on-databases.test.ts`), `crates/dbtablesketch-core/` (`src/export/sql/sqlite_dialect.rs`, `src/export/sql/sql_dialect.rs`, `tests/export_fixtures.rs`), `packages/core-protocol/fixtures/export/` (`online-shop-sqlite.json`, `README.md`), `CHANGELOG.md`. Part 1's, which part 4 builds on: `apps/web/src/lib/core/ts-core/operations/` (`enum-casts.ts`, its test, `paste-operations.ts`, `schema-operations.ts`), `crates/dbtablesketch-core/src/operations/` (`enum_casts.rs`, `enum_casts_tests.rs`, `paste_operations.rs`, `schema_operations.rs`), `packages/core-protocol/fixtures/import-our-files/cases.json`.
-- For the next part: this worktree has the WebAssembly modules the core's Vitest needs, built with part 3's change; build them again after a Rust change with `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`, then `cargo clean`. Without them 18 tests fail, some after a minute each. The pull request description also covers parts 1 to 3: part 2 changed tests only (the binary tests take another port when theirs is taken; WS-02.3 waits for the scroll to end before the next click).
-- Open questions: none; part 4 takes these two: renaming or deleting a schema (`schema.update`, `schema.delete`) leaves `core.` in the casts of its enums; and an import that turns a PostgreSQL enum into MySQL or SQLite values keeps the cast in the default (`'pending'::core.order_status`, seen in the shared cases), which those databases do not read.
+- Done: parts 1 to 4; the plan is finished.
+  - Part 4: deleting a schema (`schema.delete`, `objects.delete`) keeps its enums and moves them to the default schema, so their casts lose the schema's name; renaming one (`schema.update`) writes the new name. Both are in the change's own undo step, through part 1's function (`renameEnumInDefaults`, `rename_enum_in_defaults`, which `enum.update` now uses too).
+  - When a named enum becomes values or a check, `'pending'::core.order_status` becomes the text `pending` (`kind: "string"`), with `''` read as one quote. An array's default, `NULL::order_status`, `E'...'` and any longer expression are kept and listed (D6). A cast to another type is kept and not listed.
+  - The exported SQL of a converted diagram has no `::` in MySQL, MariaDB, SQLite and SQL Server; a test in each core checks it.
+- Left: nothing in the plan; the adviser checks part 4, merges #930 and folds.
+- Decisions: D1 to D6; D6 is new.
+- Files: `apps/web/src/lib/core/ts-core/` (`operations/enum-casts.ts` and its test, `operations/schema-operations.ts`, `operations/delete-objects.ts`, `dialect-conversion/change-dialect.ts`, `dialect-conversion/change-dialect-enum-defaults.test.ts`, `import/our-files.test.ts`), `crates/dbtablesketch-core/src/` (`operations/enum_casts.rs`, `operations/enum_casts_tests.rs`, `operations/schema_operations.rs`, `operations/delete_objects.rs`, `operations/mod.rs`, `dialect_conversion/change_dialect.rs`, `dialect_conversion/enum_defaults_tests.rs`, `import/our_files_tests.rs`), `packages/core-protocol/fixtures/import-our-files/cases.json`, `CHANGELOG.md`.
+- The shared import cases now also say a text default (`default the text pending`), which they left out before; that is why lines of other cases changed (`customers.name`). `fixtures/dialect-conversion/` is unchanged: its rows hold a default without its column's enum.
+- Open questions: none. By D2 and D4, a column that is not of the enum's type (`label text DEFAULT 'new'::order_status`) and a bare name in capitals for an enum named with capitals keep their cast in a conversion, unlisted.

@@ -3,7 +3,9 @@
 
 use serde_json::{Value, json};
 
-use super::enum_casts::{EnumTypeName, column_default_with_renamed_enum};
+use super::enum_casts::{
+    DefaultWithoutEnum, EnumTypeName, column_default_with_renamed_enum, default_without_enum,
+};
 use crate::Core;
 use crate::core::tests::FixedEnvironment;
 use crate::model::ColumnDefault;
@@ -256,4 +258,147 @@ fn enum_update_renames_the_casts_in_the_columns_that_use_the_enum_in_one_undo_st
 fn exported_text(exported: &Value) -> String {
     let bytes = Bytes::from_json(&exported["bytes"]).expect("the file's bytes");
     String::from_utf8(bytes.0).expect("text")
+}
+
+/// A shop whose `core.order_status` enum the first two columns of `orders` use.
+fn open_shop() -> Session {
+    let mut session = Session {
+        core: Core::new("9.9.9"),
+        environment: FixedEnvironment::new(),
+    };
+    session.call("new", &json!({ "name": "Shop", "dialect": "postgresql" }));
+    let enum_type = json!({ "enum_id": "e-status", "array_dims": 0 });
+    let text = json!({ "name": "text", "params": [], "array_dims": 0 });
+    let column_with = |name: &str, column_type: &Value, value: &str| {
+        json!({ "id": format!("c-{name}"), "name": name, "type": column_type,
+                "default": { "kind": "expression", "value": value } })
+    };
+    session.apply(&json!([
+        { "op": "schema.add", "schema": { "id": "s-core", "name": "core" } },
+        { "op": "enum.add", "enum": {
+            "id": "e-status", "schema_id": "s-core", "name": "order_status",
+            "values": [{ "name": "new", "comment": "" }],
+        } },
+        { "op": "table.add", "table": { "id": "t-orders", "name": "orders", "columns": [
+            column_with("status", &enum_type, "'new'::core.order_status"),
+            column_with("bare", &enum_type, "'new'::order_status"),
+            column_with("label", &text, "'new'::core.order_status"),
+        ] } },
+    ]));
+    session
+}
+
+// AC: IM-11.2
+#[test]
+fn a_schemas_change_follows_in_the_casts_to_its_enums_in_one_undo_step() {
+    let cases = [
+        (
+            json!({ "op": "schema.update", "id": "s-core", "set": { "name": "Sales" } }),
+            r#"'new'::"Sales".order_status"#,
+            r#"status "Sales".order_status NOT NULL DEFAULT 'new'::"Sales".order_status"#,
+        ),
+        (
+            json!({ "op": "schema.delete", "id": "s-core" }),
+            "'new'::order_status",
+            "status order_status NOT NULL DEFAULT 'new'::order_status",
+        ),
+        (
+            json!({ "op": "objects.delete", "ids": ["s-core"] }),
+            "'new'::order_status",
+            "status order_status NOT NULL DEFAULT 'new'::order_status",
+        ),
+    ];
+    for (operation, new_default, exported_column) in cases {
+        let mut session = open_shop();
+        let before = session.defaults();
+        session.apply(&json!([operation]));
+        // Only the columns that use the enum change.
+        let after = vec![json!(new_default), before[1].clone(), before[2].clone()];
+        assert_eq!(session.defaults(), after, "{operation}");
+        let exported = session.call(
+            "export",
+            &json!({ "format": "sql", "scope": "all", "options": {} }),
+        );
+        let sql = exported_text(&exported);
+        assert!(sql.contains(exported_column), "{sql}");
+        session.call("undo", &json!({}));
+        assert_eq!(session.defaults(), before, "{operation}");
+        session.call("redo", &json!({}));
+        assert_eq!(session.defaults(), after, "{operation}");
+    }
+}
+
+// AC: IM-11.2
+#[test]
+fn a_schemas_new_comment_changes_no_default() {
+    let mut session = open_shop();
+    let before = session.defaults();
+    session.apply(&json!([
+        { "op": "schema.update", "id": "s-core", "set": { "comment": "Main" } },
+    ]));
+    assert_eq!(session.defaults(), before);
+}
+
+fn without_status(column_default: &ColumnDefault) -> DefaultWithoutEnum {
+    default_without_enum(Some(column_default), &in_core("order_status"))
+}
+
+fn expression(value: &str) -> ColumnDefault {
+    ColumnDefault::Expression {
+        value: value.to_string(),
+    }
+}
+
+fn string(value: &str) -> ColumnDefault {
+    ColumnDefault::String {
+        value: value.to_string(),
+    }
+}
+
+// AC: DB-14.1
+#[test]
+fn a_text_with_only_the_cast_to_an_enum_that_goes_becomes_the_plain_text() {
+    for (value, text) in [
+        ("'new'::core.order_status", "new"),
+        (r#" 'it''s new' :: "core"."order_status" "#, "it's new"),
+        ("''::order_status", ""),
+        ("'a::b'::order_status", "a::b"),
+    ] {
+        assert_eq!(
+            without_status(&expression(value)),
+            DefaultWithoutEnum::Text(string(text)),
+            "{value}"
+        );
+    }
+}
+
+// AC: DB-14.1
+#[test]
+fn any_other_default_is_kept_when_its_enum_goes() {
+    for value in [
+        "'{new}'::core.order_status[]",
+        "lower('NEW')::order_status",
+        "'n' || 'ew'::order_status",
+        "'new'::text::order_status",
+        "E'new'::order_status",
+        "NULL::order_status",
+    ] {
+        assert_eq!(
+            without_status(&expression(value)),
+            DefaultWithoutEnum::KeepsCast,
+            "{value}"
+        );
+    }
+    for column_default in [
+        expression("'new'::billing.order_status"),
+        expression("'new'::text"),
+        expression("now()"),
+        string("'new'::order_status"),
+    ] {
+        assert_eq!(
+            without_status(&column_default),
+            DefaultWithoutEnum::Unchanged,
+            "{column_default:?}"
+        );
+    }
 }

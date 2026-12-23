@@ -134,9 +134,13 @@ function describeObjects({ schema, layout }: Diagram): string[] {
             named(schema.enums, column.type.enum_id);
           }
           const checks = column.checks.map((check) => ` check ${check.expression}`);
-          const expression =
-            column.default?.kind === "expression" ? ` default ${column.default.value}` : "";
-          return `  ${column.name} ${columnTypeText(column.type, enumNames)}${expression}${checks.join("")}`;
+          const defaultText =
+            column.default?.kind === "expression"
+              ? ` default ${column.default.value}`
+              : column.default?.kind === "string"
+                ? ` default the text ${column.default.value}`
+                : "";
+          return `  ${column.name} ${columnTypeText(column.type, enumNames)}${defaultText}${checks.join("")}`;
         }),
         ...table.indexes.map((index) => {
           const parts = index.parts.map((part) =>

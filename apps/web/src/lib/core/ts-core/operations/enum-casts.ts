@@ -1,9 +1,10 @@
-// The cast at the end of a default (`'pending'::order_status`) follows its enum's new name. Only
-// that cast is rewritten, as databases write it; a cast deeper in the expression is a person's text
-// and is kept. The Rust core does the same (crates/dbtablesketch-core/src/operations/enum_casts.rs).
-import type { Column, Enum, Id, Schema } from "@dbtablesketch/core-protocol";
+// The cast at the end of a default (`'pending'::order_status`) follows its enum's new name, and goes
+// when the enum becomes values on the column. Only that cast is read, as databases write it; a cast
+// deeper in the expression is a person's text and is kept. The Rust core does the same (crates/dbtablesketch-core/src/operations/enum_casts.rs).
+import type { Column, Default, Enum, Id, Schema } from "@dbtablesketch/core-protocol";
 
 import { postgresqlDialect } from "../export/sql/postgresql-dialect";
+import type { OperationContext } from "./operation-context";
 
 /** An enum's name with its schema's, null in the default schema. */
 export type EnumTypeName = { schemaName: string | null; name: string };
@@ -48,6 +49,21 @@ function newSchemaName(
   return after.schemaName ?? (before.schemaName === null ? defaultSchemaName : null);
 }
 
+type CastAtEnd = { start: string; writtenSchema: string | null; end: string };
+
+/** The cast at the expression's end when it names this enum, or null. */
+function castToEnum(expression: string, enumName: EnumTypeName): CastAtEnd | null {
+  const cast = castAtEnd.exec(expression)?.groups;
+  if (!cast || readName(cast.name!) !== enumName.name) {
+    return null;
+  }
+  const writtenSchema = cast.schema === undefined ? null : readName(cast.schema);
+  if (writtenSchema !== null && writtenSchema !== (enumName.schemaName ?? defaultSchemaName)) {
+    return null;
+  }
+  return { start: cast.start!, writtenSchema, end: cast.end! };
+}
+
 /** The expression with the enum's new name in the cast at its end, or as it was without one. */
 export function defaultWithRenamedEnum(
   expression: string,
@@ -57,15 +73,11 @@ export function defaultWithRenamedEnum(
   if (before.name === after.name && before.schemaName === after.schemaName) {
     return expression;
   }
-  const cast = castAtEnd.exec(expression)?.groups;
-  if (!cast || readName(cast.name!) !== before.name) {
+  const cast = castToEnum(expression, before);
+  if (!cast) {
     return expression;
   }
-  const writtenSchema = cast.schema === undefined ? null : readName(cast.schema);
-  if (writtenSchema !== null && writtenSchema !== (before.schemaName ?? defaultSchemaName)) {
-    return expression;
-  }
-  const schemaName = newSchemaName(writtenSchema, before, after);
+  const schemaName = newSchemaName(cast.writtenSchema, before, after);
   const prefix = schemaName === null ? "" : `${postgresqlDialect.quoteName(schemaName)}.`;
   return `${cast.start}${prefix}${postgresqlDialect.quoteName(after.name)}${cast.end}`;
 }
@@ -86,4 +98,47 @@ export function columnDefaultWithRenamedEnum(
 /** Whether a column's type is this named enum. */
 export function usesEnum(column: Column, enumId: Id): boolean {
   return "enum_id" in column.type && column.type.enum_id === enumId;
+}
+
+/** Writes the enum's new name in the defaults of the columns that use it. */
+export function renameEnumInDefaults(
+  { document, recorder, change }: OperationContext,
+  enumId: Id,
+  before: EnumTypeName,
+  after: EnumTypeName,
+): void {
+  for (const table of document.schema.tables) {
+    for (const column of table.columns) {
+      if (!usesEnum(column, enumId)) {
+        continue;
+      }
+      const newDefault = columnDefaultWithRenamedEnum(column.default, before, after);
+      if (newDefault !== column.default) {
+        recorder.setField(column, "default", newDefault);
+        change.touch(table.id);
+      }
+    }
+  }
+}
+
+/** One text in single quotes and the `::` of its cast. */
+const onlyText = /^[ \t\r\n]*'(?<text>(?:[^']|'')*)'[ \t\r\n]*::[ \t\r\n]*$/u;
+
+/**
+ * A default whose enum goes: a text with only the enum's cast becomes the plain text. Any other
+ * expression that ends with the cast (an array's too) is kept, and `keepsCast` says so.
+ */
+export function defaultWithoutEnum(
+  columnDefault: Default | null,
+  enumName: EnumTypeName,
+): { newDefault: Default | null; keepsCast: boolean } {
+  const cast =
+    columnDefault?.kind === "expression" ? castToEnum(columnDefault.value, enumName) : null;
+  if (!cast) {
+    return { newDefault: columnDefault, keepsCast: false };
+  }
+  const text = cast.end.includes("[") ? undefined : onlyText.exec(cast.start)?.groups?.text;
+  return text === undefined
+    ? { newDefault: columnDefault, keepsCast: true }
+    : { newDefault: { kind: "string", value: text.replaceAll("''", "'") }, keepsCast: false };
 }

@@ -96,7 +96,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Fixed
 
-- When an enum gets a new name or schema, also when an import renames it because the name is taken, the column defaults that cast to it (`'pending'::order_status`) follow it. Before, they kept the old name, so the exported SQL named a type that did not exist.
+- When an enum gets a new name or schema, also when its schema is renamed or deleted or an import renames the enum because the name is taken, the column defaults that cast to it (`'pending'::order_status`) follow it. When a diagram or an imported file changes from PostgreSQL to a database without named enums, such a default becomes the plain text `'pending'`, and a longer default that still casts to the enum is kept and listed, in the Issues panel or the import log. Before, they kept the old name, so the exported SQL named a type that did not exist.
 - SQL export for SQLite runs when a table has no columns yet, which SQLite refuses: the table is left out, and a comment in its place says so.
 - SQL export for MySQL and MariaDB runs when an enum has no values yet, a table has no columns yet or a foreign key sets null on a column that is never null, which both databases refuse: the enum is written as `varchar(255)`, the table or the action is left out, and a comment in its place says so.
 - On a SQLite diagram, the Issues panel's Add an id primary key now adds an `integer` key that counts up, as the id template does, instead of a `uuid`.

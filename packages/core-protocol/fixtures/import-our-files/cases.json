@@ -35,7 +35,7 @@
             "group Sales_copy #16a34a at 1541,20",
             "table core.customers in Sales at 100,80",
             "  id bigint",
-            "  name varchar(120)",
+            "  name varchar(120) default the text unknown",
             "  tags text[]",
             "  code char(8)",
             "  index (lower(name))",
@@ -57,7 +57,7 @@
             "  name varchar(40)",
             "table core.customers_copy in Sales_copy at 1581,80",
             "  id bigint",
-            "  name varchar(120)",
+            "  name varchar(120) default the text unknown",
             "  tags text[]",
             "  code char(8)",
             "  index (lower(name))",
@@ -117,7 +117,7 @@
             "group Sales #16a34a at 461,80",
             "table core.customers in Sales at 501,140",
             "  id bigint",
-            "  name varchar(120)",
+            "  name varchar(120) default the text unknown",
             "  tags text[]",
             "  code char(8)",
             "  index (lower(name))",
@@ -127,7 +127,7 @@
             "  id bigint",
             "  line int",
             "  customer_id bigint",
-            "  status enum default 'pending'::core.order_status",
+            "  status enum default the text pending",
             "  total decimal(8,2) check total >= 0",
             "  paid boolean",
             "  size enum",
@@ -202,7 +202,7 @@
             "group SALES_copy #2563eb at 1541,20",
             "table core.customers in Sales at 100,80",
             "  id bigint",
-            "  name varchar(120)",
+            "  name varchar(120) default the text unknown",
             "  tags text[]",
             "  code char(8)",
             "  index (lower(name))",
@@ -224,7 +224,7 @@
             "  name order_status",
             "table core.customers_copy in SALES_copy at 1581,80",
             "  id bigint",
-            "  name varchar(120)",
+            "  name varchar(120) default the text unknown",
             "  tags text[]",
             "  code char(8)",
             "  index (lower(name))",
@@ -312,7 +312,7 @@
             "  name order_status",
             "table core.customers in SALES at 1581,140",
             "  id bigint",
-            "  name varchar(120)",
+            "  name varchar(120) default the text unknown",
             "  tags text[]",
             "  code char(8)",
             "  index (lower(name))",
@@ -388,7 +388,7 @@
             "group Sales_copy #16a34a at 1541,20",
             "table core.customers in Sales at 100,80",
             "  id bigint",
-            "  name varchar(120)",
+            "  name varchar(120) default the text unknown",
             "  tags text[]",
             "  code char(8)",
             "  index (lower(name))",
@@ -410,7 +410,7 @@
             "  name varchar(40)",
             "table core.customers_copy in Sales_copy at 1581,80",
             "  id bigint",
-            "  name varchar(120)",
+            "  name varchar(120) default the text unknown",
             "  tags text[]",
             "  code char(8)",
             "  index (lower(name))",
@@ -1020,7 +1020,7 @@
             "group Sales #16a34a at 461,80",
             "table core.customers in Sales at 501,140",
             "  id bigint",
-            "  name varchar(120)",
+            "  name varchar(120) default the text unknown",
             "  tags text",
             "  code char(8)",
             "  index (lower(name))",
@@ -1030,10 +1030,133 @@
             "  id bigint",
             "  line integer",
             "  customer_id bigint",
-            "  status text default 'pending'::core.order_status check status IN ('pending', 'shipped')",
+            "  status text default the text pending check status IN ('pending', 'shipped')",
             "  total decimal(8,2) check total >= 0",
             "  paid boolean",
             "  size text check size IN ('small', 'large')",
+            "  index (id, line)",
+            "  index (customer_id, line)",
+            "table profiles at 501,480",
+            "  customer_id bigint",
+            "table tags at 80.5,140.25",
+            "  name varchar(40)",
+            "relationship orders(customer_id) > customers(id) bend 40,-60",
+            "relationship profiles(customer_id) > customers(id)",
+            "relationship customers(code) > tags(name) route 981,1161 480",
+            "note Read me in Sales at 1261,140",
+            "note without a name at 1261,320"
+          ]
+        }
+      },
+      {
+        "title": "a default loses its cast to an enum that becomes values in MySQL",
+        "canvas": {
+          "file": "valid/empty.dbts.json",
+          "set": {
+            "/dialect": "mysql"
+          }
+        },
+        "import": {
+          "file": "valid/every-field.dbts.json",
+          "set": {}
+        },
+        "on_conflict": "keep_both",
+        "expected": {
+          "dialect": "postgresql",
+          "warnings": [
+            {
+              "line": null,
+              "message": "customers.tags keeps text[], which has no exact match in MySQL"
+            }
+          ],
+          "conflicts": [],
+          "conflicting_groups": [],
+          "conflicting_enums": [],
+          "objects": [
+            "schema core",
+            "group Sales #16a34a at 461,80",
+            "table core.customers in Sales at 501,140",
+            "  id bigint",
+            "  name varchar(120) default the text unknown",
+            "  tags text[]",
+            "  code char(8)",
+            "  index (lower(name))",
+            "  index (name)",
+            "  records (id, name): 3 rows",
+            "table core.orders in Sales at 881,140",
+            "  id bigint",
+            "  line int",
+            "  customer_id bigint",
+            "  status enum default the text pending",
+            "  total decimal(8,2) check total >= 0",
+            "  paid boolean",
+            "  size enum",
+            "  index (id, line)",
+            "  index (customer_id, line)",
+            "table profiles at 501,480",
+            "  customer_id bigint",
+            "table tags at 80.5,140.25",
+            "  name varchar(40)",
+            "relationship orders(customer_id) > customers(id) bend 40,-60",
+            "relationship profiles(customer_id) > customers(id)",
+            "relationship customers(code) > tags(name) route 981,1161 480",
+            "note Read me in Sales at 1261,140",
+            "note without a name at 1261,320"
+          ]
+        }
+      },
+      {
+        "title": "a longer default that casts to an enum is kept and listed",
+        "canvas": {
+          "file": "valid/empty.dbts.json",
+          "set": {
+            "/dialect": "mysql"
+          }
+        },
+        "import": {
+          "file": "valid/every-field.dbts.json",
+          "set": {
+            "/schema/tables/1/columns/3/default": {
+              "kind": "expression",
+              "value": "lower('PENDING')::core.order_status"
+            }
+          }
+        },
+        "on_conflict": "keep_both",
+        "expected": {
+          "dialect": "postgresql",
+          "warnings": [
+            {
+              "line": null,
+              "message": "customers.tags keeps text[], which has no exact match in MySQL"
+            },
+            {
+              "line": null,
+              "message": "orders.status changed from order_status default lower('PENDING')::core.order_status to enum default lower('PENDING')::core.order_status, the nearest MySQL type"
+            }
+          ],
+          "conflicts": [],
+          "conflicting_groups": [],
+          "conflicting_enums": [],
+          "objects": [
+            "schema core",
+            "group Sales #16a34a at 461,80",
+            "table core.customers in Sales at 501,140",
+            "  id bigint",
+            "  name varchar(120) default the text unknown",
+            "  tags text[]",
+            "  code char(8)",
+            "  index (lower(name))",
+            "  index (name)",
+            "  records (id, name): 3 rows",
+            "table core.orders in Sales at 881,140",
+            "  id bigint",
+            "  line int",
+            "  customer_id bigint",
+            "  status enum default lower('PENDING')::core.order_status",
+            "  total decimal(8,2) check total >= 0",
+            "  paid boolean",
+            "  size enum",
             "  index (id, line)",
             "  index (customer_id, line)",
             "table profiles at 501,480",

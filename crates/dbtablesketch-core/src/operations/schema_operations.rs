@@ -5,7 +5,7 @@
 use serde_json::{Map, Value};
 
 use super::delete_objects::{delete_enum, delete_schema};
-use super::enum_casts::{EnumTypeName, column_default_with_renamed_enum};
+use super::enum_casts::{EnumTypeName, rename_enum_in_defaults};
 use super::{Operation, OperationContext};
 use crate::document_lookup::{
     require_enum, require_schema, require_schema_reference, require_unused_ids,
@@ -105,7 +105,7 @@ impl Operation for SchemaAdd {
     }
 }
 
-/// `schema.update { id, set }`.
+/// `schema.update { id, set }`. Defaults that cast to the schema's enums follow its name.
 pub struct SchemaUpdate;
 
 impl Operation for SchemaUpdate {
@@ -127,11 +127,30 @@ impl Operation for SchemaUpdate {
             "schema.update",
         )?;
         let schema_id = updated.id.clone();
+        let schemas = &document.schema.schemas;
+        let enums_before: Vec<(Id, EnumTypeName)> = document
+            .schema
+            .enums
+            .iter()
+            .filter(|named_enum| named_enum.schema_id.as_ref() == Some(&schema_id))
+            .map(|named_enum| {
+                let before = EnumTypeName::of(named_enum, schemas);
+                (named_enum.id.clone(), before)
+            })
+            .collect();
+        let new_schema_name = updated.name.clone();
         context.recorder.replace(
             context.document,
             move |document| &mut document.schema.schemas[schema_position],
             updated,
         );
+        for (enum_id, before) in enums_before {
+            let after = EnumTypeName {
+                schema_name: Some(new_schema_name.clone()),
+                name: before.name.clone(),
+            };
+            rename_enum_in_defaults(context, &enum_id, &before, &after);
+        }
         context.change.touch([schema_id.as_str()]);
         context.change.mark_schema_changed();
         Ok(())
@@ -222,20 +241,6 @@ impl Operation for EnumUpdate {
         let schemas = &document.schema.schemas;
         let before = EnumTypeName::of(&document.schema.enums[enum_position], schemas);
         let after = EnumTypeName::of(&updated, schemas);
-        let mut new_defaults = Vec::new();
-        for (table_position, table) in document.schema.tables.iter().enumerate() {
-            for (column_position, column) in table.columns.iter().enumerate() {
-                if !matches!(&column.column_type, ColumnType::NamedEnum { enum_id: used, .. } if *used == enum_id)
-                {
-                    continue;
-                }
-                let new_default =
-                    column_default_with_renamed_enum(column.default.as_ref(), &before, &after);
-                if new_default.is_some() {
-                    new_defaults.push((table_position, column_position, new_default));
-                }
-            }
-        }
         let tables_using_it: Vec<Id> = document
             .schema
             .tables
@@ -252,19 +257,11 @@ impl Operation for EnumUpdate {
             move |document| &mut document.schema.enums[enum_position],
             updated,
         );
-        for (table_position, column_position, new_default) in new_defaults {
-            context.recorder.replace(
-                context.document,
-                move |document| {
-                    &mut document.schema.tables[table_position].columns[column_position].default
-                },
-                new_default,
-            );
-        }
         context.change.touch([enum_id.as_str()]);
         context
             .change
             .touch(tables_using_it.iter().map(String::as_str));
+        rename_enum_in_defaults(context, &enum_id, &before, &after);
         context.change.mark_schema_changed();
         Ok(())
     }

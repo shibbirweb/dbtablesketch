@@ -1,22 +1,24 @@
-//! The cast at the end of a default (`'pending'::order_status`) follows its enum's new name
-//! (`enum-casts.ts` in the TypeScript core). Only that cast is rewritten, as databases write it;
-//! a cast deeper in the expression is a person's text and is kept.
+//! The cast at the end of a default (`'pending'::order_status`) follows its enum's new name, and
+//! goes when the enum becomes values on the column (`enum-casts.ts` in the TypeScript core). Only
+//! that cast is read, as databases write it; a cast deeper in the expression is a person's text
+//! and is kept.
 
+use super::OperationContext;
 use crate::export::sql::{PostgreSqlDialect, SqlDialect};
-use crate::model::{ColumnDefault, Enum, Schema};
+use crate::model::{ColumnDefault, ColumnType, Enum, Id, Schema};
 
 /// The schema `PostgreSQL` gives objects without one.
 const DEFAULT_SCHEMA_NAME: &str = "public";
 
 /// An enum's name with its schema's, none in the default schema.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct EnumTypeName {
+pub(crate) struct EnumTypeName {
     pub schema_name: Option<String>,
     pub name: String,
 }
 
 impl EnumTypeName {
-    pub(super) fn of(named_enum: &Enum, schemas: &[Schema]) -> Self {
+    pub(crate) fn of(named_enum: &Enum, schemas: &[Schema]) -> Self {
         let schema_name = named_enum
             .schema_id
             .as_ref()
@@ -109,6 +111,24 @@ fn cast_at_end(expression: &str) -> Option<CastAtEnd<'_>> {
         .find_map(|(position, colons)| read_cast(expression, position + colons.len()))
 }
 
+/// The cast at the expression's end when it names this enum (`castToEnum`).
+fn cast_to_enum<'text>(
+    expression: &'text str,
+    enum_name: &EnumTypeName,
+) -> Option<CastAtEnd<'text>> {
+    let schema_name = enum_name
+        .schema_name
+        .as_deref()
+        .unwrap_or(DEFAULT_SCHEMA_NAME);
+    cast_at_end(expression).filter(|cast| {
+        cast.name == enum_name.name
+            && cast
+                .schema_name
+                .as_deref()
+                .is_none_or(|written| written == schema_name)
+    })
+}
+
 /// The schema to write before the new name.
 fn new_schema_name<'name>(
     is_schema_written: bool,
@@ -135,16 +155,7 @@ fn default_with_renamed_enum(
     if before == after {
         return None;
     }
-    let cast = cast_at_end(expression)?;
-    let schema_before = before.schema_name.as_deref().unwrap_or(DEFAULT_SCHEMA_NAME);
-    if cast.name != before.name
-        || cast
-            .schema_name
-            .as_deref()
-            .is_some_and(|written| written != schema_before)
-    {
-        return None;
-    }
+    let cast = cast_to_enum(expression, before)?;
     let prefix = new_schema_name(cast.schema_name.is_some(), before, after)
         .map_or(String::new(), |schema_name| {
             format!("{}.", PostgreSqlDialect.quote_name(schema_name))
@@ -155,7 +166,7 @@ fn default_with_renamed_enum(
 
 /// The column's default after its enum's new name, or none when it stays as it is
 /// (`columnDefaultWithRenamedEnum`).
-pub(super) fn column_default_with_renamed_enum(
+pub(crate) fn column_default_with_renamed_enum(
     column_default: Option<&ColumnDefault>,
     before: &EnumTypeName,
     after: &EnumTypeName,
@@ -164,4 +175,81 @@ pub(super) fn column_default_with_renamed_enum(
         return None;
     };
     default_with_renamed_enum(value, before, after).map(|value| ColumnDefault::Expression { value })
+}
+
+/// Writes the enum's new name in the defaults of the columns that use it
+/// (`renameEnumInDefaults`).
+pub(crate) fn rename_enum_in_defaults(
+    context: &mut OperationContext<'_>,
+    enum_id: &Id,
+    before: &EnumTypeName,
+    after: &EnumTypeName,
+) {
+    let mut new_defaults = Vec::new();
+    for (table_position, table) in context.document.schema.tables.iter().enumerate() {
+        for (column_position, column) in table.columns.iter().enumerate() {
+            if !matches!(&column.column_type, ColumnType::NamedEnum { enum_id: used, .. } if used == enum_id)
+            {
+                continue;
+            }
+            let new_default =
+                column_default_with_renamed_enum(column.default.as_ref(), before, after);
+            if new_default.is_some() {
+                new_defaults.push((table_position, column_position, new_default));
+                context.change.touch([table.id.as_str()]);
+            }
+        }
+    }
+    for (table_position, column_position, new_default) in new_defaults {
+        context.recorder.replace(
+            context.document,
+            move |document| {
+                &mut document.schema.tables[table_position].columns[column_position].default
+            },
+            new_default,
+        );
+    }
+}
+
+/// What becomes of a default whose enum goes (`defaultWithoutEnum`).
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum DefaultWithoutEnum {
+    /// It has no cast to the enum.
+    Unchanged,
+    /// It was a text with only the enum's cast, and becomes the plain text.
+    Text(ColumnDefault),
+    /// Another expression, an array's too, that ends with the cast: it is kept.
+    KeepsCast,
+}
+
+/// The text when `start`, up to the type's name, is one text in single quotes and the `::` of its
+/// cast.
+fn only_text(start: &str) -> Option<String> {
+    const BLANKS: [char; 4] = [' ', '\t', '\r', '\n'];
+    let quoted = start
+        .trim_end_matches(BLANKS)
+        .strip_suffix("::")?
+        .trim_matches(BLANKS);
+    let text = quoted.strip_prefix('\'')?.strip_suffix('\'')?;
+    let without_pairs = text.replace("''", "");
+    (!without_pairs.contains('\'')).then(|| text.replace("''", "'"))
+}
+
+/// A default whose enum goes: a text with only the enum's cast becomes the plain text.
+pub(crate) fn default_without_enum(
+    column_default: Option<&ColumnDefault>,
+    enum_name: &EnumTypeName,
+) -> DefaultWithoutEnum {
+    let Some(ColumnDefault::Expression { value }) = column_default else {
+        return DefaultWithoutEnum::Unchanged;
+    };
+    let Some(cast) = cast_to_enum(value, enum_name) else {
+        return DefaultWithoutEnum::Unchanged;
+    };
+    if cast.end.contains('[') {
+        return DefaultWithoutEnum::KeepsCast;
+    }
+    only_text(cast.start).map_or(DefaultWithoutEnum::KeepsCast, |value| {
+        DefaultWithoutEnum::Text(ColumnDefault::String { value })
+    })
 }
