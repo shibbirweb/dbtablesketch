@@ -86,6 +86,10 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D9 (2026-12-23, adviser): only our own files are converted to the diagram's dialect. Reason: IM-11.4 asks it for them; SQL keeps its types as written, with the warning.
 - D10 (2026-12-23, part 2): a paste moves a hand-shaped line's `route` with its tables, in every paste. Reason: its runs are canvas positions and stayed where the copied line was (IM-11.3); a bend is relative and needs no move.
 - D11 (2026-12-23, part 2): the design preview's own import (`preview-import-source.ts`, `PreviewDiagram.applyImport`) takes over what Override does to groups and enums, although the Code section does not name it. Reason: it copies the core's result onto the preview, and would have kept the old group and the old values. Its look is unchanged.
+- D12 (2026-12-23, adviser): an import is laid out when it is applied, not when it is parsed. Reason: table heights depend on the session's view, and the layout is in `core.wasm` already.
+- D13 (2026-12-23, adviser): the layout gap of CV-06.1 is the 80 units an import keeps from the diagram today, on every side; with no side free the block goes right of the whole diagram. Reason: one distance for every import, and that place is always free.
+- D14 (2026-12-23, adviser): "from the origin" in CV-06.2 is where Reset all positions starts. Reason: the two then agree, and a reset after an import changes nothing.
+- D15 (2026-12-23, owner): the size budgets are raised once, to 400,000 (`core.wasm`), 820,000 (`import.wasm`) and 1,220,000 (both), in #911. D6 is settled with it. Reason: measured size plus about 10%, the rule that set them.
 
 ## Handoff
 
@@ -94,7 +98,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
   Part 1: `ParsedImport.outside_foreign_keys` holds the foreign keys whose table is not in the input. `linksToDiagram` / `links_to_diagram` finds their tables by name for the log (`import.parse`, `open`) and again in `import.apply`, which passes the relationships to `objects.paste` as `links_to_diagram`.
   Part 2: `convertImport` / `convert_import` gives our own files the diagram's dialect, in `import.parse` and again in `import.apply`. `conflicting_groups` and `conflicting_enums` are in the `import.parse` result; Keep both sends `renames_clashes` to `objects.paste` only when a group or enum clashes; Override deletes the groups with the tables and sends one `enum.update` for each clashing enum. The dialog lists groups and enums under the tables.
 - Left: parts 3 and 4. The adviser writes their Code sections just before each starts.
-- Decisions: D1 to D11.
+- Decisions: D1 to D15 (D12 to D14 are for part 3).
 - Files: `ts-core/import/` `links-to-diagram.ts`, `foreign-key-columns.ts`, `convert-import.ts`, and their Rust twins in `crates/dbtablesketch-core/src/import/`; the shared cases `packages/core-protocol/fixtures/import-links/cases.json` and `import-our-files/cases.json` (what the second expects is written by `WRITE_IMPORT_OUR_FILES_FIXTURES=1 bunx --bun vitest run src/lib/core/ts-core/import/our-files.test.ts` in `apps/web`; add a case there, not in one core); `09-core-interface.md`.
 - For the next parts: `linksToDiagram` returns the links before the paste, so part 3 can read from them which canvas tables an import links to; our JSON gives an empty list. The `objects` of the import-our-files cases hold positions, so part 3's placement changes them: rewrite them with the command and check that only positions differ. `Canvas` in `links_to_diagram_tests.rs` opens a file too (`Canvas::open`). `make-diagram-copy.ts` (copy into another diagram) imports our JSON, so it converts types and handles clashes the same way now.
 - `upgrade/blog-version-0` is refused, not imported: version 0 never shipped and only the format's tests have a step for it, so IM-11.5 covers versions 1 to 5.
