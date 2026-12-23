@@ -79,6 +79,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D4 (2026-12-23, adviser): tagging copies the saved document inside the storage, in the browser as on the server, so the port's `saveVersion` takes no bytes. Reason: a version is always a saved document (VH-01.2), and a copy made in one transaction cannot be of anything else.
 - D5 (2026-12-23, adviser): a version keeps its author's id, set to nothing when that account is deleted; the name is read when versions are listed. Reason: today the author is always the owner, whose deletion takes the diagram along, but teams (Phase 3) will have others.
 - D6 (2026-12-23, part 1): `diagram_versions` has a second index, on `author_user_id`. Reason: deleting an account looks for the versions its user tagged, as `diagram_favorites_user_id` does for favorites.
+- D7 (2026-12-23, adviser): reading one version answers its name, note, revision, time and author with the document. Reason: the preview's bar shows the name and the date (VH-03.1), and one request is enough.
 
 ## Handoff
 
@@ -86,6 +87,6 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - For part 2: the service makes the version's UUIDv7 and takes `created_at` from the `Clock` port; the repository checks neither the name nor the note. `tag` answers `TagOutcome` without the stored entry, so the 201 is built from the `NewVersion` and the signed-in user's name. `list` answers `None` for a diagram that is not the owner's, `find_document` and `delete` answer `None` and `false`. `author_name` is `None` only when the author's account is gone. The router tests over fakes have `NoVersionRepository` in `tests/common/mod.rs`. A new test file that opens a database goes in `databaseTestFiles` of `scripts/ci/server-tests-on-both-databases.ts`.
 - For part 3: this worktree has no WebAssembly modules yet, so `bun run check` stops on two missing modules in `apps/web/src/lib/core/`, and the script tests that build the app fail; run `bun run build:wasm` first, then `cargo clean`.
 - Left: parts 2 and 3.
-- Decisions: D1 to D6.
+- Decisions: D1 to D7 (D7 is for part 2).
 - Files: `crates/dbtablesketch-server/src/features/versions/repository.rs`, `src/infrastructure/db/`, `tests/version_repository.rs`.
 - Open questions: none.
