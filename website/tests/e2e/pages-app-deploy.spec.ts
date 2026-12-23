@@ -37,6 +37,15 @@ test.describe("the app on Pages", () => {
     await expectPathname(deepLinkPage, `${basePath}/app/d/${diagramId}`);
   });
 
+  test("VH-03.1 a deep link to a version's page opens the app at it", async ({ page }) => {
+    const diagramId = await createDiagramInApp(page);
+    const versionPath = `${basePath}/app/d/${diagramId}/versions/no-such-version`;
+    await page.goto(versionPath);
+    await expect(page.getByText("This version is not in this browser")).toBeVisible();
+    await expectPathname(page, versionPath);
+    await expect(page.getByTestId("not-found-title")).toHaveCount(0);
+  });
+
   test("PG-10.1 a deep link to a diagram this browser does not have opens the app, not the website's not found page", async ({
     page,
   }) => {

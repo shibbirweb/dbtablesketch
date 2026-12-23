@@ -6,7 +6,7 @@ import { generateDiagram, openDiagramFile, tableNode } from "./canvas-diagrams";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-const issuesPanel = (page: Page) => page.getByRole("complementary", { name: "Issues" });
+const issuesPanel = (page: Page) => page.getByRole("tabpanel", { name: "Issues" });
 
 const rowsInPage = (page: Page) =>
   page.getByTestId("issues-list").locator("li[data-issue-id]").count();
@@ -18,7 +18,7 @@ test("PF-01.3 with 5,000 issues the Issues panel keeps fewer than 100 rows in th
   // No table has a primary key: a warning for each of the 5,000 tables (and one for each line
   // that ends at a column that is not unique).
   await openDiagramFile(page, generateDiagram(5000, { withoutPrimaryKeysEvery: 1 }));
-  const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+  const issuesToggle = page.getByRole("button", { name: "Toggle the right panel" });
   if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
     await issuesToggle.click();
   }
@@ -27,7 +27,7 @@ test("PF-01.3 with 5,000 issues the Issues panel keeps fewer than 100 rows in th
   await expect(
     list.locator("li", { hasText: "table_0001 has no primary key" }).first(),
   ).toBeVisible();
-  const issueCount = Number(await issuesPanel(page).locator("h2 + span").first().textContent());
+  const issueCount = Number(await page.getByTestId("issues-tab-count").textContent());
   expect(issueCount).toBeGreaterThanOrEqual(5000);
   expect(await rowsInPage(page)).toBeLessThan(100);
 

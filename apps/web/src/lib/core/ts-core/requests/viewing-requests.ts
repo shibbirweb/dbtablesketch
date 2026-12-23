@@ -10,7 +10,7 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { CoreFailure } from "../core-failure";
-import { collectObjectIds } from "../document-lookup";
+import { collectObjectIds, everyObjectId } from "../document-lookup";
 import { isFiniteNumber, isRecord } from "../field-checks";
 import { indexEntryFor } from "../geometry";
 import { objectsInRect, RenderContext, renderObjects } from "../render-data";
@@ -45,12 +45,8 @@ export const viewingRequests: RequestHandlers = {
   "index.get": (_payload, state) => {
     const { document } = state.requireDocument();
     const entries: IndexEntry[] = [];
-    for (const object of [
-      ...document.schema.groups,
-      ...document.schema.tables,
-      ...document.schema.notes,
-    ]) {
-      const entry = indexEntryFor(document, object.id, state.view);
+    for (const id of everyObjectId(document)) {
+      const entry = indexEntryFor(document, id, state.view);
       if (entry) {
         entries.push(entry);
       }

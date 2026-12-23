@@ -796,7 +796,7 @@ lib/
 ├── commands/                   CommandRegistry, ShortcutManager, command definitions
 ├── i18n/                       messages
 ├── features/
-│   ├── shell/                  top bar, menu bar, status bar, panel layout
+│   ├── shell/                  top bar, menu bar, status bar, left and right panels
 │   ├── canvas/                 Canvas.svelte, nodes/, edges/, lasso/, minimap/, context-menu/
 │   ├── tables-panel/           virtualized table list, search, locate
 │   ├── inspector/              table editor, column rows, attributes, indexes, checks, bulk

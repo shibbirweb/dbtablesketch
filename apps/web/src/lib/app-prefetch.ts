@@ -2,19 +2,37 @@
 // has loaded every Phase 1 feature still works. A reload offline needs install (PG-18).
 import { preloadCode } from "$app/navigation";
 
+import { isServerMode } from "#lib/app-info.ts";
 import { keepWorkerScripts, prefetchCoreModule, prefetchImportModule } from "#lib/core";
-import { loadPreviewEditor } from "#lib/features/diagrams/sample-diagrams.ts";
+import {
+  loadPreviewEditor,
+  loadPreviewVersionPages,
+} from "#lib/features/diagrams/sample-diagrams.ts";
+import {
+  loadHistoryPanel,
+  loadVersionDialogs,
+  loadVersionHistoryState,
+} from "#lib/features/version-history/load-history-panel.ts";
+import { loadBrowserVersions, loadServerVersions } from "#lib/storage/load-version-storage.ts";
 
 export async function prefetchAppCode(): Promise<void> {
   await Promise.allSettled([
     preloadCode("/"),
     preloadCode("/d/[id]"),
+    // A version's page (VH-03).
+    preloadCode("/d/[id]/versions/[versionId]"),
     // Both workers' scripts and `core.wasm`, so a diagram opens with the network gone.
     keepWorkerScripts(),
     prefetchCoreModule(),
     // `import.wasm`, unless the browser asks to save data (CR-04.5).
     prefetchImportModule(),
     loadPreviewEditor?.(),
+    loadPreviewVersionPages?.(),
+    // The right panel's History tab (NV-04), its dialogs and its versions (VH-01, VH-02).
+    loadHistoryPanel(),
+    loadVersionDialogs(),
+    loadVersionHistoryState(),
+    isServerMode ? loadServerVersions() : loadBrowserVersions(),
   ]);
   // Marks the page once everything is loaded; the offline end-to-end tests wait for it.
   document.documentElement.dataset.appCodePrefetched = "true";

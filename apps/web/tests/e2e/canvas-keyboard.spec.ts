@@ -70,11 +70,11 @@ async function isInsideCanvas(page: Page, tableId: string): Promise<boolean> {
 
 /** Closes the Issues panel (open by default on a wide screen), so the canvas is wider. */
 async function closeIssuesPanel(page: Page) {
-  const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+  const issuesToggle = page.getByRole("button", { name: "Toggle the right panel" });
   if ((await issuesToggle.getAttribute("aria-pressed")) === "true") {
     await issuesToggle.click();
   }
-  await expect(page.getByRole("complementary", { name: "Issues" })).toHaveCount(0);
+  await expect(page.getByRole("tabpanel", { name: "Issues" })).toHaveCount(0);
 }
 
 /** The table whose comment icon has focus, or null. */

@@ -19,7 +19,7 @@ import {
 } from "#lib/storage/file-storage.ts";
 import { RecoveryDrafts } from "#lib/storage/recovery-drafts.ts";
 import { ServerStorage } from "#lib/storage/server-storage.ts";
-import type { StorageAdapter } from "#lib/storage/storage-adapter.ts";
+import { StorageError, type StorageAdapter } from "#lib/storage/storage-adapter.ts";
 import { StoragePersistence } from "#lib/storage/storage-persistence.svelte.ts";
 
 import { DiagramStorageController } from "./diagram-storage-controller.svelte.ts";
@@ -1606,6 +1606,73 @@ describe("DiagramStorageController", () => {
     expect(await controller.save()).toEqual({ ok: false, reason: "storage", problem: "conflict" });
     expect(controller.isConflictDialogOpen).toBe(true);
     expect(server.saves).toHaveLength(1);
+  });
+
+  test("VH-01.2 saving for a version writes unsaved changes, and nothing when all is saved", async () => {
+    const { controller, storage, session } = await browser().openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    expect(await controller.saveForVersion()).toEqual({ ok: false, reason: "never_saved" });
+    await saveInBrowser(controller);
+    const save = vi.spyOn(storage, "save");
+    expect(await controller.saveForVersion()).toEqual({ ok: true, fileProblem: null });
+    expect(save).not.toHaveBeenCalled();
+    // An edit still on its way to the core is saved too.
+    void session.apply("Rename diagram", [{ op: "diagram.update", set: { name: "Company blog" } }]);
+    expect(await controller.saveForVersion()).toEqual({ ok: true, fileProblem: null });
+    expect(save).toHaveBeenCalledOnce();
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+  });
+
+  test("VH-01.2 saving for a version waits for the save that runs", async () => {
+    const { controller, storage } = await browser().openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await saveInBrowser(controller);
+    await controller.rename("Company blog");
+    // The running save has the edit, but has not written it yet.
+    const writeToStorage = storage.save.bind(storage);
+    let letSaveWrite!: () => void;
+    const mayWrite = new Promise<void>((resolve) => {
+      letSaveWrite = resolve;
+    });
+    const save = vi.spyOn(storage, "save").mockImplementation(async (...saved) => {
+      await mayWrite;
+      await writeToStorage(...saved);
+    });
+    const runningSave = controller.save();
+    await vi.waitFor(() => expect(save).toHaveBeenCalledOnce());
+    let isAnswered = false;
+    const savingForVersion = controller.saveForVersion().then((result) => {
+      isAnswered = true;
+      return result;
+    });
+    await waitLongerThanAutosave();
+    expect(isAnswered).toBe(false);
+    letSaveWrite();
+    expect(await savingForVersion).toEqual({ ok: true, fileProblem: null });
+    expect((await runningSave).ok).toBe(true);
+    expect(save).toHaveBeenCalledOnce();
+    expect(textOf(await storage.load(blogId))).toContain('"name": "Company blog"');
+  });
+
+  test("VH-01.2 a conflict on tagging asks the question a save asks", async () => {
+    const server = fakeDiagramServer(blogWithAutosaveOffText);
+    const { controller } = await browser({ server }).openPage();
+    await controller.openSaved(blogId);
+    controller.reportVersionConflict(
+      new StorageError("conflict", "Changed.", { storedRevision: 2 }),
+    );
+    expect(controller.conflictQuestion).toEqual({ storedRevision: 2 });
+    expect(controller.isConflictDialogOpen).toBe(true);
+    // Until it is answered nothing is saved for a version, though nothing is unsaved here.
+    controller.closeConflictDialog();
+    expect(controller.hasUnsavedChanges).toBe(false);
+    expect(await controller.saveForVersion()).toEqual({
+      ok: false,
+      reason: "storage",
+      problem: "conflict",
+    });
+    expect(controller.isConflictDialogOpen).toBe(true);
+    expect(server.saves).toEqual([]);
   });
 
   test("SV-06.10 Reload opens the stored revision and drops this tab's changes", async () => {

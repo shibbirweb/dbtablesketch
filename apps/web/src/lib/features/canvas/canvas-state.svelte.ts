@@ -209,9 +209,16 @@ export class CanvasState {
   /** Whether a selected group's toolbar (color, Rename, Delete) is open, as in the preview. */
   isGroupToolbarShown = $state(false);
   readonly callbacks: CanvasCallbacks;
+  /**
+   * A canvas that is only looked at (a version's page, VH-03.1): never editable, and without the
+   * tools, menus and buttons that edit, where a read-only editor shows them disabled.
+   */
+  readonly isViewOnly: boolean;
 
-  constructor(callbacks: CanvasCallbacks) {
+  constructor(callbacks: CanvasCallbacks, { isViewOnly = false }: { isViewOnly?: boolean } = {}) {
     this.callbacks = callbacks;
+    this.isViewOnly = isViewOnly;
+    this.isEditable = !isViewOnly;
   }
 }
 

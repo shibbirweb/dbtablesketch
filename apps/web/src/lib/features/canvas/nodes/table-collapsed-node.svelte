@@ -53,5 +53,7 @@
     })}
   onFitWidth={() => canvas.callbacks.fitTableWidth(table.id)}
   onToggleLocked={table.stub ? undefined : () => canvas.callbacks.toggleTableLocked(table.id)}
-  onToggleCollapsed={table.stub ? undefined : () => canvas.callbacks.toggleTableCollapsed(table.id)}
+  onToggleCollapsed={table.stub || canvas.isViewOnly
+    ? undefined
+    : () => canvas.callbacks.toggleTableCollapsed(table.id)}
 />

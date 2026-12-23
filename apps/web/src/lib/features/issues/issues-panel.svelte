@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The Issues panel on the right (11-ui-architecture.md, Editor layout; EX-12): warnings and
+  // The right panel's Issues tab (11-ui-architecture.md, Editor layout; EX-12): warnings and
   // errors as they appear, each with a link to its table and, where there is an obvious one, a
   // one-click fix (add the primary key, add the index, link the foreign key). With many issues
   // only the rows in view are in the page (PF-01.3, `issues-window.ts`).
@@ -7,11 +7,9 @@
   import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
   import WandSparklesIcon from "@lucide/svelte/icons/wand-sparkles";
-  import XIcon from "@lucide/svelte/icons/x";
   import { onDestroy } from "svelte";
 
   import { messages } from "#lib/i18n/en.ts";
-  import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
 
   import { estimatedIssueRowHeight, issueOffsets, issueWindow } from "./issues-window.ts";
   import type { PanelIssue } from "./panel-issue.ts";
@@ -20,8 +18,6 @@
     issues,
     onLocateTable,
   }: { issues: PanelIssue[]; onLocateTable: (tableId: string) => void } = $props();
-
-  const editor = useLayoutState();
 
   // --- The virtual window (PF-01.3) ---
 
@@ -103,21 +99,6 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col">
-  <div class="flex h-10 shrink-0 items-center gap-2 border-b px-3">
-    <h2 class="text-sm font-semibold">{messages.issues}</h2>
-    <span class="rounded-full bg-muted px-1.5 font-mono text-[11px] text-muted-foreground">
-      {issues.length}
-    </span>
-    <button
-      type="button"
-      class="ml-auto rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-      aria-label={messages.closeIssuesPanel}
-      onclick={() => editor.setRightPanelOpen(false)}
-    >
-      <XIcon aria-hidden="true" class="size-4" />
-    </button>
-  </div>
-
   {#if issues.length === 0}
     <div class="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
       <CircleCheckIcon aria-hidden="true" class="size-6 text-blueprint" />

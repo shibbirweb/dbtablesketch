@@ -1913,8 +1913,9 @@
       return;
     }
     event.preventDefault();
-    // The rectangles drawing offers no menus until the view is back above the cut-off (D3).
-    if (isDrawingRectangles) {
+    // The rectangles drawing offers no menus until the view is back above the cut-off (D3), and
+    // a canvas that is only looked at has none (VH-03.1).
+    if (isDrawingRectangles || canvas.isViewOnly) {
       return;
     }
     const tableNode = element.closest<HTMLElement>(
@@ -1950,6 +1951,9 @@
   }
 
   canvas.callbacks.openRelationshipMenu = (relationshipId, clientX, clientY) => {
+    if (canvas.isViewOnly) {
+      return;
+    }
     contextMenu = {
       kind: "relationship",
       targetId: relationshipId,
@@ -2493,7 +2497,9 @@
     />
   {/if}
 
-  {#if selection.selectedRelationshipId && popupLayout}
+  <!-- A canvas that is only looked at highlights a selected line without its popup, whose every
+       control edits the line (VH-03.1). -->
+  {#if selection.selectedRelationshipId && popupLayout && !canvas.isViewOnly}
     <RelationshipPopup
       {session}
       {index}

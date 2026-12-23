@@ -3,7 +3,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { card } from "./canvas-behavior-pages";
 
-export const issuesPanel = (page: Page) => page.getByRole("complementary", { name: "Issues" });
+export const issuesPanel = (page: Page) => page.getByRole("tabpanel", { name: "Issues" });
 
 export const issueAbout = (page: Page, message: string) =>
   issuesPanel(page).locator("li", { hasText: message });
@@ -23,7 +23,7 @@ export const statusIssueCount = (page: Page) =>
 
 /** Opens the Issues panel when it is closed. */
 export async function openIssuesPanel(page: Page) {
-  const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+  const issuesToggle = page.getByRole("button", { name: "Toggle the right panel" });
   if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
     await issuesToggle.click();
   }

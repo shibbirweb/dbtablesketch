@@ -8,10 +8,12 @@ import { sharedDatabaseConnection } from "./browser-database.ts";
 import { BrowserStorage } from "./browser-storage.ts";
 import { FileLinks } from "./file-links.ts";
 import { FileStorage } from "./file-storage.ts";
+import { loadBrowserVersions, loadOnce, loadServerVersions } from "./load-version-storage.ts";
 import { RecoveryDrafts } from "./recovery-drafts.ts";
 import { ServerStorage } from "./server-storage.ts";
 import type { StorageAdapter } from "./storage-adapter.ts";
 import { StoragePersistence } from "./storage-persistence.svelte.ts";
+import type { VersionStorage } from "./version-storage.ts";
 
 export type AppStorage = {
   diagrams: StorageAdapter;
@@ -22,6 +24,8 @@ export type AppStorage = {
   files: FileStorage;
   /** Asks the browser to keep the app's storage on the first save (PG-08.8). */
   persistence: StoragePersistence;
+  /** Tagged versions (VH-01 to VH-04); the adapter is loaded on the first call and kept. */
+  versions: () => Promise<VersionStorage>;
 };
 
 const contextKey = Symbol("app-storage");
@@ -35,6 +39,10 @@ export function createBrowserAppStorage(): AppStorage {
     fileLinks: new FileLinks(database),
     files: new FileStorage(),
     persistence: new StoragePersistence(),
+    versions: loadOnce(async () => {
+      const { BrowserVersions } = await loadBrowserVersions();
+      return new BrowserVersions({ database });
+    }),
   };
 }
 
@@ -43,7 +51,15 @@ export function createBrowserAppStorage(): AppStorage {
  * this browser as in static mode, so crash recovery and Save as to a file keep working.
  */
 export function createServerAppStorage(): AppStorage {
-  return { ...createBrowserAppStorage(), diagrams: new ServerStorage() };
+  const diagrams = new ServerStorage();
+  return {
+    ...createBrowserAppStorage(),
+    diagrams,
+    versions: loadOnce(async () => {
+      const { ServerVersions } = await loadServerVersions();
+      return new ServerVersions({ diagrams });
+    }),
+  };
 }
 
 export function provideAppStorage(storage: AppStorage): AppStorage {

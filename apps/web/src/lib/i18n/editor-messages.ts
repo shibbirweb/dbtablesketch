@@ -298,4 +298,69 @@ export const editorMessages = {
     imported: (tableCount: number) =>
       `Imported ${tableCount} ${tableCount === 1 ? "table" : "tables"}`,
   },
+  /** The right panel's History tab (NV-04, VH-02). */
+  versionHistory: {
+    noVersions: "No versions yet.",
+    loading: "Loading versions...",
+    versions: "Versions",
+    versionRow: (versionName: string, taggedTime: string) => `${versionName}, tagged ${taggedTime}`,
+    versionActions: (versionName: string) => `Actions for version ${versionName}`,
+    openPreview: "Open preview",
+    restore: "Restore",
+    deleteVersion: "Delete version",
+    cancel: "Cancel",
+    tagVersion: "Tag a version",
+    tagDescription: "A named copy of the diagram as it is now, kept until you delete it.",
+    name: "Name",
+    note: "Note (optional)",
+    nameTooLong: (limit: number) => `The name can have at most ${limit} characters.`,
+    noteTooLong: (limit: number) => `The note can have at most ${limit} characters.`,
+    tag: "Tag",
+    tagging: "Tagging...",
+    /** Why nothing was tagged (VH-01.2). */
+    saveFirst: "The diagram is not saved yet. A version is a copy of the saved diagram.",
+    fileChanged: (fileName: string) =>
+      `${fileName} changed on disk, so the diagram was not saved. Choose what to keep, then try again.`,
+    notLoaded: "Version history could not be loaded. Check the connection and try again.",
+    storageProblems: {
+      full: "Browser storage is full. Free some space, for example by deleting versions or diagrams you no longer need, and try again.",
+      blocked:
+        "This browser does not let DBTableSketch store anything (private windows and some privacy settings block it), so it cannot keep versions.",
+      not_found: "This diagram is not saved here any more. It may have been deleted.",
+      offline: "Could not reach the server. Try again when the connection is back.",
+      failed: "Version history did not work this time. Try again.",
+    },
+    tagged: (versionName: string) => `Tagged "${versionName}"`,
+    deleteTitle: (versionName: string) => `Delete version "${versionName}"?`,
+    deleteDescription:
+      "The version is removed for good. The diagram and its other versions stay as they are.",
+    deleted: (versionName: string) => `Deleted version "${versionName}"`,
+    restoreTitle: (versionName: string) => `Restore ${versionName}?`,
+    restoreDescription: "The diagram is replaced by this version.",
+    tagCurrentFirst: "Tag the current diagram first",
+    beforeRestoring: (versionName: string) => `Before restoring ${versionName}`,
+    /** The undo step's name. */
+    restoreStep: "Restore version",
+    restored: (versionName: string) => `Restored "${versionName}"`,
+    versionGone: "This version is no longer there. It may have been deleted.",
+    /** A version's own page (VH-03). */
+    versionBar: "Version",
+    versionTitle: (versionName: string, taggedTime: string) =>
+      `Version ${versionName}, tagged ${taggedTime}`,
+    newerVersion: "This version was tagged by a newer app.",
+    versionNotFoundTitle: "This version is not in this browser",
+    versionNotFoundText:
+      "It may have been deleted, tagged in another browser, or the link may be wrong.",
+    versionNotFoundOnServerTitle: "This version is not on this server",
+    versionNotFoundOnServerText: "It may have been deleted, or the link may be wrong.",
+    versionNotOpenedTitle: "The version could not be opened",
+    /** What the design preview starts with. */
+    previewVersions: {
+      draft: { name: "First draft", note: "" },
+      reviewed: {
+        name: "Reviewed with the team",
+        note: "Groups and notes added after the review, before the first release.",
+      },
+    },
+  },
 };

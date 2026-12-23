@@ -15,11 +15,11 @@ import {
 test.use(parityPageOptions);
 test.describe.configure({ mode: "parallel" });
 
-const issueAbout = (message: string) => `aside[aria-label="Issues"] li:has-text("${message}")`;
+const issueAbout = (message: string) => `#right-panel-issues li:has-text("${message}")`;
 
 /** Opens the Issues panel when it is closed. */
 async function openIssuesPanel(page: Page) {
-  const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+  const issuesToggle = page.getByRole("button", { name: "Toggle the right panel" });
   if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
     await issuesToggle.click();
   }

@@ -93,3 +93,52 @@ describe("layout state comments collapsed", () => {
     expect(layout.areCommentsShown).toBe(true);
   });
 });
+
+describe("layout state right panel", () => {
+  const storedValues = new Map<string, string>();
+
+  beforeEach(() => {
+    storedValues.clear();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storedValues.get(key) ?? null,
+      setItem: (key: string, value: string) => storedValues.set(key, value),
+      removeItem: (key: string) => storedValues.delete(key),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("NV-04.1 the right panel's tab is Issues at first and remembered once chosen", () => {
+    const layout = new LayoutState();
+    expect(layout.rightPanelTab).toBe("issues");
+    layout.setRightPanelTab("history");
+    expect(new LayoutState().rightPanelTab).toBe("history");
+  });
+
+  test("NV-04.1 closing and opening the panel keeps its tab", () => {
+    const layout = new LayoutState();
+    layout.setRightPanelTab("history");
+    layout.setRightPanelOpen(false);
+    layout.setRightPanelOpen(true);
+    expect(layout.rightPanelTab).toBe("history");
+  });
+
+  test("NV-04.1 a remembered tab that does not exist is Issues", () => {
+    storedValues.set("dbtablesketch.editor-layout", JSON.stringify({ rightPanelTab: "comments" }));
+    expect(new LayoutState().rightPanelTab).toBe("issues");
+  });
+
+  test("NV-04.2 showing a tab opens the closed panel at it", () => {
+    const layout = new LayoutState();
+    layout.setRightPanelOpen(false);
+    layout.showRightPanelTab("history");
+    expect(layout.isRightPanelOpen).toBe(true);
+    expect(layout.rightPanelTab).toBe("history");
+    layout.setRightPanelOpen(false);
+    layout.showRightPanelTab("issues");
+    expect(layout.isRightPanelOpen).toBe(true);
+    expect(layout.rightPanelTab).toBe("issues");
+  });
+});

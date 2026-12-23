@@ -1,22 +1,15 @@
 // The editor's commands for a real diagram (11-ui-architecture.md, Commands, menus and shortcuts):
 // what the menu bar, the canvas controls and the keyboard run. Actions the editor does not have
 // yet are not registered, so they do not show in the menus.
-import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 import { tick } from "svelte";
 
 import { docsUrl } from "#lib/app-info.ts";
 import { snapStep } from "#lib/features/canvas/canvas-geometry.ts";
-import type { CanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
 import type { DiagramCommands } from "#lib/features/diagrams/diagram-commands.ts";
-import { focusCanvasRegionFromInside } from "#lib/features/shell/focus-outside-region.ts";
-import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
-import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
-import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
-import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
-import type { ViewportState } from "#lib/state/viewport-state.svelte.ts";
 
+import { createCanvasViewCommands, type CanvasViewDependencies } from "./canvas-view-commands.ts";
 import type { ClipboardActions } from "./clipboard-actions.svelte.ts";
 import type { ColumnActions } from "./column-actions.svelte.ts";
 import type { NoteAndGroupActions } from "./note-and-group-actions.ts";
@@ -25,7 +18,7 @@ import type { IndexActions } from "./index-actions.svelte.ts";
 import type { RelationshipActions } from "./relationship-actions.svelte.ts";
 import type { TableActions } from "./table-actions.svelte.ts";
 
-type Dependencies = {
+type Dependencies = CanvasViewDependencies & {
   diagramCommands: DiagramCommands;
   actions: TableActions;
   columnActions: ColumnActions;
@@ -35,8 +28,6 @@ type Dependencies = {
   notesAndGroups: NoteAndGroupActions;
   /** Adds a note, selects it and opens it for writing (SN-01, the design preview's). */
   addNoteForWriting: (position: { x: number; y: number }) => void;
-  /** The two tables a line joins, for zooming to a selected line (SE-08.2). */
-  lineTableIds: (relationshipId: string) => string[];
   /**
    * Goes back to the diagram list the way the top bar logo does, so the leave guard asks first
    * when there are unsaved changes (PG-08.7).
@@ -60,15 +51,10 @@ type Dependencies = {
   openFromDevice: () => void;
   /** File > Open > Browser... (PG-09.10, D7 of the saving plan): the saved diagrams dialog. */
   openFromBrowser: () => void;
+  /** File > Tag a version (VH-01.1): opens its dialog. */
+  tagVersion: () => void;
   /** File > Autosave (PG-17.2): whether it is on, and switching it, remembered in this browser. */
   autosave: { isOn: () => boolean; toggle: () => void };
-  /** Shows or hides comments on the canvas, resizing the tables (CO-12.3). */
-  setCommentsShown: (isShown: boolean) => void;
-  canvas: CanvasState;
-  index: DiagramIndex;
-  layout: LayoutState;
-  selection: SelectionState;
-  viewport: ViewportState;
   isEditable: () => boolean;
   /**
    * Server mode (D2 of the server-saving plan): the server is the only save place, so the
@@ -90,20 +76,6 @@ export const staticModeOnlyCommandIds: ReadonlySet<CommandId> = new Set<CommandI
   "file.autosave",
   "file.unlinkFile",
 ]);
-
-/**
- * What zoom to selection frames (SE-08.2): the selected tables, or a selected line's two tables.
- */
-function selectionZoomIds(
-  selection: SelectionState,
-  lineTableIds: (relationshipId: string) => string[],
-): string[] {
-  if (selection.selectedIds.length > 0) {
-    return [...selection.selectedIds];
-  }
-  const relationshipId = selection.selectedRelationshipId;
-  return relationshipId ? lineTableIds(relationshipId) : [];
-}
 
 /** Whether the browser can put the editor in fullscreen (CV-15.2 hides the action otherwise). */
 function canGoFullscreen(): boolean {
@@ -128,13 +100,12 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     clipboard,
     notesAndGroups,
     addNoteForWriting,
-    lineTableIds,
-    setCommentsShown,
     openShortcutsSheet,
     openAboutDialog,
     openPreferences,
     openFromDevice,
     openFromBrowser,
+    tagVersion,
     autosave,
     closeDiagram,
     startNewDiagram,
@@ -163,6 +134,11 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     }
   }
   const history = diagramCommands.history;
+  const canvasViewCommands = new Map(
+    createCanvasViewCommands(dependencies).map((command) => [command.id, command]),
+  );
+  /** A command that only changes the view, at its place in the palette's order. */
+  const canvasViewCommand = (commandId: CommandId) => canvasViewCommands.get(commandId)!;
 
   const commands: EditorCommand[] = [
     {
@@ -242,6 +218,18 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       label: labels.makeCopy,
       isAvailable: () => diagramCommands.canMakeCopy(),
       run: () => diagramCommands.makeCopy(),
+    },
+    {
+      id: "file.tagVersion",
+      label: editorMessages.versionHistory.tagVersion,
+      isAvailable: () => diagramCommands.canSave(),
+      run: tagVersion,
+    },
+    {
+      // Opens the right panel at History (NV-04.2).
+      id: "file.versionHistory",
+      label: labels.versionHistory,
+      run: () => layout.showRightPanelTab("history"),
     },
     {
       id: "file.settings",
@@ -377,13 +365,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       isAvailable: () => isEditable() && hasCopyableSelection(),
       run: () => void clipboard.duplicate(),
     },
-    {
-      id: "edit.selectAll",
-      label: labels.selectAll,
-      shortcut: "Mod+A",
-      isAvailable: () => index.tables.length > 0,
-      run: () => selection.selectMany(index.tables.map((entry) => entry.id)),
-    },
+    canvasViewCommand("edit.selectAll"),
     {
       id: "edit.search",
       label: labels.search,
@@ -432,26 +414,10 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
         }
       },
     },
-    {
-      id: "view.zoomIn",
-      label: messages.zoomIn,
-      shortcut: "=",
-      extraShortcuts: ["+"],
-      run: () => viewport.zoomIn(),
-    },
-    { id: "view.zoomOut", label: messages.zoomOut, shortcut: "-", run: () => viewport.zoomOut() },
-    {
-      id: "view.resetZoom",
-      label: messages.resetZoom,
-      shortcut: "Mod+0",
-      run: () => viewport.zoomTo(1),
-    },
-    {
-      id: "view.fitToView",
-      label: messages.fitToView,
-      shortcut: "Shift+1",
-      run: () => viewport.fitTo(index.bounds()),
-    },
+    canvasViewCommand("view.zoomIn"),
+    canvasViewCommand("view.zoomOut"),
+    canvasViewCommand("view.resetZoom"),
+    canvasViewCommand("view.fitToView"),
     {
       // Presentation mode (CV-20.1): the canvas alone with the selection cleared; once the
       // panels are gone the diagram is fitted to the bigger view, as in the design preview. The
@@ -468,21 +434,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
         );
       },
     },
-    {
-      id: "view.zoomToSelection",
-      label: messages.zoomToSelection,
-      shortcut: "Shift+2",
-      // The menu item waits for a selection; Shift+2 and the zoom menu with none still say why.
-      isEnabledInMenus: () => selectionZoomIds(selection, lineTableIds).length > 0,
-      run: () => {
-        const bounds = index.boundsOf(selectionZoomIds(selection, lineTableIds));
-        if (bounds) {
-          viewport.fitTo(bounds);
-        } else {
-          toast(messages.selectSomethingToZoom);
-        }
-      },
-    },
+    canvasViewCommand("view.zoomToSelection"),
     {
       id: "view.snapToGrid",
       get label() {
@@ -490,33 +442,9 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       },
       run: () => layout.toggleSnapToGrid(),
     },
-    {
-      // The grid (CV-02.3): the design preview's lines, or dots; remembered per user.
-      id: "view.gridStyle",
-      get label() {
-        return layout.gridStyle === "lines" ? labels.useDotGrid : labels.useLineGrid;
-      },
-      run: () => layout.setGridStyle(layout.gridStyle === "lines" ? "dots" : "lines"),
-    },
-    {
-      id: "view.comments",
-      get label() {
-        return layout.areCommentsShown ? labels.hideComments : labels.showComments;
-      },
-      run: () => setCommentsShown(!layout.areCommentsShown),
-    },
-    {
-      // Focus mode (CV-21): dims the tables not linked to the selected ones, as F does in the
-      // design preview.
-      id: "view.focusMode",
-      get label() {
-        return layout.isFocusModeOn
-          ? messages.commandPalette.actions.stopFocus
-          : messages.focusMode;
-      },
-      shortcut: "F",
-      run: () => layout.toggleFocusMode(),
-    },
+    canvasViewCommand("view.gridStyle"),
+    canvasViewCommand("view.comments"),
+    canvasViewCommand("view.focusMode"),
     {
       id: "view.collapseAllTables",
       label: messages.tableEditing.collapseAll,
@@ -529,16 +457,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       isAvailable: () => isEditable() && index.tables.length > 0,
       run: () => void actions.setAllTablesCollapsed(false),
     },
-    {
-      // The minimap (CV-04.1), shown or hidden as Alt/Option+M does in the design preview;
-      // remembered per user.
-      id: "view.minimap",
-      get label() {
-        return layout.isMinimapOpen ? labels.hideMinimap : labels.showMinimap;
-      },
-      shortcut: "Alt+M",
-      run: () => layout.toggleMinimap(),
-    },
+    canvasViewCommand("view.minimap"),
     {
       id: "view.leftPanel",
       label: messages.toggleLeftPanel,
@@ -553,22 +472,8 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     },
     // F6 and Shift+F6 move between the top bar, the panels, the canvas and the status bar
     // (TH-04.5), from text fields too.
-    {
-      id: "view.nextRegion",
-      label: messages.canvas.nextRegion,
-      shortcut: "F6",
-      worksWhileTyping: true,
-      isAvailable: () => !layout.isPresenting,
-      run: () => focusNextRegion(1),
-    },
-    {
-      id: "view.previousRegion",
-      label: messages.canvas.previousRegion,
-      shortcut: "Shift+F6",
-      worksWhileTyping: true,
-      isAvailable: () => !layout.isPresenting,
-      run: () => focusNextRegion(-1),
-    },
+    canvasViewCommand("view.nextRegion"),
+    canvasViewCommand("view.previousRegion"),
     {
       id: "view.memoryPanel",
       label: labels.memoryPanel,
@@ -588,28 +493,9 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: () => window.open(docsUrl, "_blank", "noopener"),
     },
     { id: "help.about", label: labels.about, run: openAboutDialog },
-    {
-      id: "canvas.selectTool",
-      label: messages.selectTool,
-      shortcut: "V",
-      run: () => (canvas.tool = "select"),
-    },
-    {
-      id: "canvas.panTool",
-      label: messages.panTool,
-      shortcut: "H",
-      run: () => (canvas.tool = "pan"),
-    },
-    {
-      id: "canvas.clearSelection",
-      label: messages.canvas.clearSelection,
-      shortcut: "Escape",
-      run: () => {
-        selection.clear();
-        // From inside the canvas, Escape also focuses the canvas region (TH-04.5).
-        focusCanvasRegionFromInside();
-      },
-    },
+    canvasViewCommand("canvas.selectTool"),
+    canvasViewCommand("canvas.panTool"),
+    canvasViewCommand("canvas.clearSelection"),
   ];
   // Arrow keys move the selected tables one grid step, four with Shift (SE-11.1).
   const nudges = [

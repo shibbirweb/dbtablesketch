@@ -1,14 +1,14 @@
 // Session requests: new, open, close, serialize, stats and cancel (09-core-interface.md). Files
 // are read and written by @dbtablesketch/file-format, so the core and the app agree on the format;
 // `open` of SQL makes a new diagram through the importer registry. `cancel` stops a running job.
-import type { FileProblemCode } from "@dbtablesketch/file-format";
 import { readDiagramFile, writeDiagramFile } from "@dbtablesketch/file-format";
-import type { ErrorCode, InputFormat, RequestResult } from "@dbtablesketch/core-protocol";
+import type { InputFormat, RequestResult } from "@dbtablesketch/core-protocol";
 
 import { CoreFailure } from "../core-failure";
 import type { CoreState } from "../core-state";
 import { checkSettings, newDiagram } from "../defaults";
 import { isDialect } from "../field-checks";
+import { fileProblemFailure } from "../file-problem-failure";
 import { newUuidV7 } from "../ids";
 import { detectImporter } from "../import";
 import { layOutImport } from "../import/import-placement";
@@ -25,15 +25,6 @@ import type { RequestHandlers } from "./request-handler";
 
 /** `performance.memory` is Chromium only and not in the standard types. */
 type PerformanceWithMemory = Performance & { memory?: { usedJSHeapSize: number } };
-
-const fileProblemErrors: Record<FileProblemCode, ErrorCode> = {
-  not_json: "parse_error",
-  not_a_diagram: "unsupported",
-  invalid_version: "parse_error",
-  missing_upgrade: "unsupported",
-  invalid_document: "parse_error",
-  unreadable_newer_version: "unsupported",
-};
 
 /** The formats `open` reads; DBML joins with its importer (CR-02.1). */
 export const openFormats = ["dbtablesketch", "sql", "rails"] as const;
@@ -126,10 +117,7 @@ export const sessionRequests: RequestHandlers = {
     }
     const read = readDiagramFile(payload.bytes);
     if (!read.ok) {
-      throw new CoreFailure(fileProblemErrors[read.problem.code], read.problem.message, {
-        problem: read.problem.code,
-        problems: read.problem.details,
-      });
+      throw fileProblemFailure(read.problem);
     }
     state.replaceDocument({ document: read.diagram, readOnly: read.readOnly });
     return { document_id: read.diagram.id, warnings: read.warnings, read_only: read.readOnly };

@@ -2958,11 +2958,11 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
-      const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+      const issuesToggle = page.getByRole("button", { name: "Toggle the right panel" });
       if ((await issuesToggle.getAttribute("aria-pressed")) === "true") {
         await issuesToggle.click();
       }
-      const issuesPanel = page.getByRole("complementary", { name: "Issues" });
+      const issuesPanel = page.getByRole("tabpanel", { name: "Issues" });
       await expect(issuesPanel).toHaveCount(0);
       const badge = card(page, "users").locator('[data-issue-badge="users"]');
       await expect(badge).toHaveCount(0);

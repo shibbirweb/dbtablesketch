@@ -19,7 +19,7 @@ const canvasType = (page: Page, tableId: string, columnId: string) =>
 const dialectMenuButton = (page: Page, dialectName: string) =>
   page.getByRole("button", { name: `Dialect: ${dialectName}. Change the dialect` });
 
-const issuesPanel = (page: Page) => page.getByRole("complementary", { name: "Issues" });
+const issuesPanel = (page: Page) => page.getByRole("tabpanel", { name: "Issues" });
 
 const issueAbout = (page: Page, message: string) =>
   issuesPanel(page).locator("li", { hasText: message });
@@ -33,7 +33,7 @@ async function switchDialect(page: Page, fromName: string, toName: string) {
 
 /** Opens the Issues panel when it is closed. */
 async function openIssuesPanel(page: Page) {
-  const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+  const issuesToggle = page.getByRole("button", { name: "Toggle the right panel" });
   if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
     await issuesToggle.click();
   }

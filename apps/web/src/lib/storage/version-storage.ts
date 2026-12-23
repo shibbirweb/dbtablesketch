@@ -2,8 +2,8 @@
 // version is a named copy of a saved diagram that stays until the user deletes it. Static mode
 // uses BrowserVersions (IndexedDB), server mode ServerVersions (`/api/diagrams/{id}/versions`).
 //
-// Nothing on the first page needs versions: the History panel (VH-02) loads the adapter with
-// `import()` when it opens, so do not import one from storage-context.ts or a page.
+// Nothing on the first page needs versions: `AppStorage.versions()` loads the adapter with
+// `import()` (load-version-storage.ts), so do not import one from storage-context.ts or a page.
 
 /** What the list shows about a version, without its document. */
 export type VersionSummary = {

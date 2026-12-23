@@ -9,7 +9,7 @@ import { readFixture } from "./design-parity-pages";
 
 const presentationBar = (page: Page) => page.getByRole("toolbar", { name: "Presentation tools" });
 const leftPanel = (page: Page) => page.getByRole("tablist", { name: "Left panel" });
-const issuesPanel = (page: Page) => page.getByRole("complementary", { name: "Issues" });
+const issuesPanel = (page: Page) => page.getByRole("tabpanel", { name: "Issues" });
 const presentButton = (page: Page) => page.getByRole("button", { name: "Present", exact: true });
 
 /** Which panels are open, to check presenting brings them back as they were. */
