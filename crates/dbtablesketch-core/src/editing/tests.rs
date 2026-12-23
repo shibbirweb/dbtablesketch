@@ -959,3 +959,26 @@ fn diagram_update_refuses_a_name_that_is_empty_after_trimming_spaces() {
     assert_eq!(renamed["ok"], json!(true), "{renamed}");
     assert_eq!(session.document()["name"], json!("  Shop  "));
 }
+
+// AC: DB-15.2
+#[test]
+fn nvarchar_max_keeps_max_through_an_update_a_save_and_an_open() {
+    let mut session = EditingSession::new();
+    session.send("new", json!({ "name": "Shop", "dialect": "sqlserver" }));
+    let nvarchar_max = json!({ "name": "nvarchar", "params": ["max"], "array_dims": 0 });
+    session.apply(json!([
+        { "op": "table.add", "table": { "id": "t-notes", "name": "notes", "columns": [
+            { "id": "c-notes-body", "name": "body" },
+        ] } },
+        { "op": "column.update", "id": "c-notes-body", "set": { "type": nvarchar_max } },
+    ]));
+    let saved = session.send("serialize", json!({ "format": "dbtablesketch" }));
+    let bytes = saved.last().expect("a response")["result"]["bytes"].clone();
+    let opened = session.send("open", json!({ "bytes": bytes }));
+    assert_eq!(opened.last().expect("a response")["ok"], json!(true));
+    let document = session.document();
+    assert_eq!(
+        document["schema"]["tables"][0]["columns"][0]["type"],
+        nvarchar_max
+    );
+}

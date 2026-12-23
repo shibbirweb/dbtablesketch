@@ -256,13 +256,42 @@ fn catalog_get_writes_types_as_the_typescript_core_does() {
     );
 }
 
+// AC: DB-15.2
 #[test]
-fn catalog_get_gives_empty_lists_for_sql_server() {
+fn catalog_get_says_which_sql_server_lengths_may_be_the_word_max() {
     let mut session = ClipboardSession::without_document();
-    let response = catalog_answer(&mut session, json!({ "dialect": "sqlserver" }));
+    let sqlserver = catalog_answer(&mut session, json!({ "dialect": "sqlserver" }));
+    let names_with_max = sqlserver["result"]["types"]
+        .as_array()
+        .expect("a list of types")
+        .iter()
+        .filter(|catalog_type| catalog_type["params"][0]["words"] == json!(["max"]))
+        .map(|catalog_type| catalog_type["name"].clone())
+        .collect::<Vec<_>>();
     assert_eq!(
-        response["result"],
-        json!({ "dialect": "sqlserver", "types": [], "functions": [] })
+        json!(names_with_max),
+        json!(["nvarchar", "varchar", "varbinary"])
+    );
+}
+
+// AC: DB-15.3
+#[test]
+fn catalog_get_lists_the_sql_server_default_functions() {
+    let mut session = ClipboardSession::without_document();
+    let sqlserver = catalog_answer(&mut session, json!({ "dialect": "sqlserver" }));
+    assert_eq!(
+        sqlserver["result"]["functions"],
+        json!([
+            "getdate",
+            "getutcdate",
+            "sysdatetime",
+            "sysutcdatetime",
+            "sysdatetimeoffset",
+            "current_timestamp",
+            "newid",
+            "newsequentialid",
+            "suser_sname",
+        ])
     );
 }
 

@@ -15,8 +15,9 @@ written as `JSON.stringify(catalog, null, 1)` and a newline.
 MariaDB has lists of its own (MySQL's types it documents, plus `uuid`,
 `inet6`, `inet4` and `xmltype`); SQLite lists one type per storage class and
 the common names it accepts, each description ending with the type's affinity;
-SQL Server has empty lists until it gets a catalog. To change a catalog, change both cores' lists, rewrite
-the files from the TypeScript core; then both tests must pass.
+SQL Server has the types Microsoft documents for columns, and a length that may
+be the word `max` says so in the parameter's `words`. To change a catalog,
+change both cores' lists, rewrite the files from the TypeScript core; then both tests must pass.
 
 `sqlite-affinity.json` is not a catalog: it maps type names to the affinity
 SQLite gives them, written by hand from the examples in

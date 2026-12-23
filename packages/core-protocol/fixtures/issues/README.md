@@ -19,7 +19,7 @@ they report every rule's code at least once, and `clean` reports none.
 | `duplicate-names` | Tables and columns named alike (case and spaces ignored, other schemas apart), a primary key set twice, relationship ends of different lengths |
 | `relationship-warnings` | Type mismatches (aliases and case count as the same type), targets that are not unique, optional ends both ways, many-to-many skipped |
 | `mysql-types` | Index names over 64 UTF-16 units, unknown types, enums without values (inline, a set, a named enum) |
-| `sqlserver` | No type catalog, the 128 character limit |
+| `sqlserver` | An unknown type, the 128 character limit |
 | `sqlite` | No type catalog, no limit |
 | `preview-warnings` | Unlinked `<name>_id` columns with their suggested links (plural forms, `parent_id`, case-sensitive names), foreign keys without an index, one-to-one keys that are not unique |
 

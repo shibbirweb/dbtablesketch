@@ -46,6 +46,16 @@ export function length(defaultLength: number | null, isRequired = false): TypePa
   return [{ name: "length", required: isRequired, default: defaultLength }];
 }
 
+/** A length that may also be the word `max` (SQL Server's `nvarchar(max)`, DB-15.2). */
+export function lengthOrMax(defaultLength: number): TypeParam[] {
+  return [{ name: "length", required: false, default: defaultLength, words: ["max"] }];
+}
+
+/** One precision without a default (`datetime2` without one has the most digits). */
+export function optionalPrecision(): TypeParam[] {
+  return [{ name: "precision", required: false, default: null }];
+}
+
 export function precisionAndScale(precision: number, scale: number): TypeParam[] {
   return [
     { name: "precision", required: false, default: precision },

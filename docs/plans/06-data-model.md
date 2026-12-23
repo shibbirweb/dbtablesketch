@@ -393,7 +393,7 @@ export and autocomplete in code mode.
 | --- | --- |
 | `name` | `varchar` |
 | `aliases` | `character varying` |
-| `params` | `[{ "name": "length", "required": false, "default": 255 }]` |
+| `params` | `[{ "name": "length", "required": false, "default": 255 }]`; `words` lists the words a parameter takes in place of a number (`["max"]` in SQL Server), left out when there are none |
 | `family` | `string` (used to convert types when the dialect changes) |
 | `supports` | `unsigned`, `auto_increment`, `identity`, `array` flags, and `values` for inline enum and set values |
 | `description` | `variable length, with a limit` (shown in the picker) |
@@ -402,7 +402,8 @@ The UI reads it with `catalog.get` (`09-core-interface.md`, Tools), which
 also lists the functions a default value may call per dialect, so the UI
 can infer the default's kind (CO-05). Phase 1 has MySQL (also used for
 MariaDB) and PostgreSQL; Phase 2 adds SQL Server (DB-15, with `max` as a
-length param, stored as the string `"max"`), MariaDB's own list (DB-11)
+length param, stored as the string `"max"`, and `cursor` and `table` left
+out as types of variables), MariaDB's own list (DB-11)
 and SQLite (DB-10, where a name outside the list takes the affinity
 SQLite's rules give it and is not an unknown type); a column type in neither the catalog (by name or
 alias) nor the named enums raises the `unknown_type` warning (CO-03.3,

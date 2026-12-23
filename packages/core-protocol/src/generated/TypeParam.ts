@@ -15,4 +15,9 @@ required: boolean,
 /**
  * The value used when none is given; `None` when there is no default.
  */
-default: number | null, };
+default: number | null, 
+/**
+ * Words the parameter takes in place of a number, in lower case (`max` in SQL Server's
+ * `nvarchar(max)`, DB-15.2). Written only when there are any.
+ */
+words?: Array<string>, };

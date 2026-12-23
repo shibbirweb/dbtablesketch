@@ -212,3 +212,29 @@ fn a_sqlite_foreign_key_matches_its_target_by_affinity() {
     assert_eq!(mismatch_count("int"), 0);
     assert_eq!(mismatch_count("text"), 1);
 }
+
+// AC: DB-15.2
+#[test]
+fn a_type_name_sql_server_does_not_have_is_an_unknown_type() {
+    let unknown_type_count = |type_name: &str| {
+        issue_count_with_key_types("sqlserver", type_name, type_name, "unknown_type")
+    };
+    assert_eq!(unknown_type_count("citext"), 3);
+    assert_eq!(unknown_type_count("NVARCHAR"), 0);
+}
+
+// AC: DB-15.2
+#[test]
+fn a_sql_server_foreign_key_matches_its_target_by_the_catalog_name() {
+    let mismatch_count = |key_type: &str, target_type: &str| {
+        issue_count_with_key_types(
+            "sqlserver",
+            key_type,
+            target_type,
+            "foreign_key_type_mismatch",
+        )
+    };
+    assert_eq!(mismatch_count("varchar", "nvarchar"), 1);
+    assert_eq!(mismatch_count("national char varying", "nvarchar"), 0);
+    assert_eq!(mismatch_count("numeric", "decimal"), 0);
+}

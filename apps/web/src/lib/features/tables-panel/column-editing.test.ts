@@ -22,11 +22,13 @@ import { defaultText, inferDefault } from "./default-values.ts";
 let client: CoreClient;
 let postgresql: TypeCatalog;
 let mysql: TypeCatalog;
+let sqlserver: TypeCatalog;
 
 beforeAll(async () => {
   client = startCoreWorker();
   postgresql = await client.request("catalog.get", { dialect: "postgresql" });
   mysql = await client.request("catalog.get", { dialect: "mysql" });
+  sqlserver = await client.request("catalog.get", { dialect: "sqlserver" });
 });
 
 afterAll(() => client.close());
@@ -64,6 +66,30 @@ function table(columns: Column[], indexes: Table["indexes"] = []): Table {
     records: null,
   };
 }
+
+describe("SQL Server defaults", () => {
+  test("DB-15.3 each default function of SQL Server is kept as a function", () => {
+    for (const functionCall of [
+      "getdate()",
+      "getutcdate()",
+      "sysdatetime()",
+      "sysutcdatetime()",
+      "sysdatetimeoffset()",
+      "CURRENT_TIMESTAMP",
+      "newid()",
+      "newsequentialid()",
+      "SUSER_SNAME()",
+    ]) {
+      const expression = { kind: "expression", value: functionCall } as const;
+      expect(inferDefault(functionCall, "date_time", sqlserver)).toEqual(expression);
+      expect(defaultText(expression, "date_time", sqlserver)).toBe(functionCall);
+    }
+    expect(inferDefault("now()", "date_time", sqlserver)).toEqual({
+      kind: "string",
+      value: "now()",
+    });
+  });
+});
 
 describe("type text", () => {
   test("CO-03.1 matching finds a type by an alias and ranks exact names first", () => {

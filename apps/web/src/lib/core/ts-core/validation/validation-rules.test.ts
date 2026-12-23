@@ -455,16 +455,45 @@ describe("unknown_type", () => {
     }
   });
 
-  test("EX-12.1 unknown_type is not checked in SQL Server, which has no type catalog yet", async () => {
+  test("DB-15.2 a type name SQL Server does not have is an unknown type", async () => {
     const core = await openedCore(blogIn("sqlserver"));
-    await apply(core.client, [
+    const emailType = (name: string): Operation[] => [
       {
         op: "column.update",
         id: "c-users-email",
-        set: { type: { name: "citext", params: [], array_dims: 0 } },
+        set: { type: { name, params: [], array_dims: 0 } },
+      },
+    ];
+    expect(await validated(core.client, "unknown_type")).toEqual([]);
+    const found = await issuesAfterChange(core, "unknown_type", emailType("citext"));
+    expect(found).toEqual([
+      {
+        code: "unknown_type",
+        message:
+          "users.email uses citext, which is not a SQL Server type; it is kept as a custom type",
+        object_ids: ["t-users", "c-users-email"],
       },
     ]);
-    expect(await validated(core.client, "unknown_type")).toEqual([]);
+    await expectClearedBy(core, "unknown_type", emailType("NVARCHAR"));
+  });
+
+  test("DB-15.2 a SQL Server foreign key of varchar does not match an nvarchar key, and numeric matches decimal", async () => {
+    const core = await openedCore(blogIn("sqlserver"));
+    const mismatchesOf = async (keyType: string, targetType: string) => {
+      const typeChange = (id: string, name: string): Operation => ({
+        op: "column.update",
+        id,
+        set: { type: { name, params: [50], array_dims: 0 } },
+      });
+      await apply(core.client, [
+        typeChange("c-posts-user", keyType),
+        typeChange("c-users-id", targetType),
+      ]);
+      return (await validated(core.client, "foreign_key_type_mismatch")).length;
+    };
+    expect(await mismatchesOf("varchar", "nvarchar")).toBe(1);
+    expect(await mismatchesOf("national char varying", "nvarchar")).toBe(0);
+    expect(await mismatchesOf("numeric", "decimal")).toBe(0);
   });
 });
 
