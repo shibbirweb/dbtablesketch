@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/import-dialog-steps` | 2026-12-24 |
 | Branch | `feat/import-dialog-steps` from `origin/develop` at `cbb72430`; each part pulls it first | 2026-12-24 |
 | Commits | `<type>:[#134] summary` | 2026-12-24 |
-| Pull request | PULL_REQUEST (draft; part 3 marks it ready) | 2026-12-24 |
+| Pull request | #961 (draft; part 3 marks it ready) | 2026-12-24 |
 | CI | every part | 2026-12-24 |
 | Issues | #134 (IM-14), with #128 (IM-08) and #857 (IM-16); part sub-issues #958 to #960 (label `part`) | 2026-12-24 |
 | Criteria | IM-14.1 to IM-14.6, IM-08.1 to IM-08.3, IM-16.1 to IM-16.5 (tests name them; the adviser ticks them at the fold) | 2026-12-24 |
