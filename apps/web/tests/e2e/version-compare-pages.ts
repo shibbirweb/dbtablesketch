@@ -12,6 +12,15 @@ export const nextChange = (page: Page) => page.getByRole("button", { name: "Next
 export const previousChange = (page: Page) => page.getByRole("button", { name: "Previous change" });
 export const exitCompare = (page: Page) => page.getByRole("button", { name: "Exit compare" });
 
+/** Canvas or List in the bar (VH-08.1). */
+export const compareView = (page: Page, viewName: "Canvas" | "List") =>
+  compareBar(page).getByRole("button", { name: viewName, exact: true });
+export const showUnchanged = (page: Page) => page.getByRole("checkbox", { name: "Show unchanged" });
+export const changeList = (page: Page) => page.getByTestId("compare-list");
+/** The list's rows with this text; not its heading or the space around the drawn rows. */
+export const listRow = (page: Page, text: string | RegExp) =>
+  changeList(page).locator("tr[data-row-key]", { hasText: text });
+
 /** Compare with current in the version's menu, with the History tab open (VH-02.3). */
 export async function compareWithCurrent(page: Page, versionName: string): Promise<void> {
   await page

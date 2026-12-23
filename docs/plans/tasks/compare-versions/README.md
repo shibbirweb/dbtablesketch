@@ -70,7 +70,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 The difference of two documents
 - [x] Part 2 Compare mode in the design preview (2026-12-24)
 - [x] Part 3 Compare mode in the editor (2026-12-24)
-- [ ] Part 4 The changes as a list
+- [x] Part 4 The changes as a list (2026-12-24)
 - [ ] Part 5 Choosing both sides
 
 ## Decisions
@@ -88,22 +88,27 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D11 (2026-12-24, part 2): a removed group is drawn around the tables it left without a group, and at its stored box when they are all in other groups. An enum has no place of its own on the canvas, so a step to it shows the first column that uses it. Reason: a region has no position but its tables'.
 - D12 (2026-12-24, part 3): Compare with current opens at once from a version's page, also in a tab that may not edit and while the recovery offer waits. Reason: comparing changes nothing, unlike Restore; the offer is still there after leaving. The first visit's question waits until compare mode is left.
 - D13 (2026-12-24, part 3): compare mode closes by itself, with a toast that says why, when the diagram behind is opened again (a core restart, Reload after a revision conflict, the file's version) or another tab takes the editing over. Reason: it would show a comparison with something that is not open here any more.
+- D14 (2026-12-24, part 4, the owner may change it): in the list a relationship is below the table with the foreign key, which is then listed even when it is the same itself (without a sign, as on the canvas). What is in a new or a removed table is not listed; its cell says how many columns it has. Reason: each counted change has exactly one row (VH-08.3), and the criterion opens only changed tables.
+- D15 (2026-12-24, part 4): Previous and Next keep the bar's order in the list too, so they can move up and down it. Reason: "2 of 24" is then the same change on the canvas and in the list (VH-05.3).
 
 ## Handoff
 
-- Done: parts 1 to 3. The real editor compares a version with the open diagram and its unsaved changes: Compare with current in the version's menu and on its page (`/d/<id>?compare=<version id>`, taken off the address once read), on both builds and in a read-only tab. Exit compare and Escape bring the editor back as it was, with focus on the version's row.
-- Checked by the adviser on 2026-12-24: every check on `890b3267` passed.
-- Left: parts 4 and 5. CHANGELOG has no line yet (part 5).
+- Done: parts 1 to 4. The real editor compares a version with the open diagram and its unsaved changes: Compare with current in the version's menu and on its page (`/d/<id>?compare=<version id>`, taken off the address once read), on both builds and in a read-only tab. Exit compare and Escape bring the editor back as it was, with focus on the version's row.
+- Checked by the adviser on 2026-12-24: every check on `890b3267` (part 3) passed.
+- Left: part 5. CHANGELOG has no line yet (part 5).
 - How it opens: `compareWithCurrent(versionId)` in `diagram-editor.svelte` reads both sides before anything shows: `VersionHistoryState.readForComparison` (a version that is gone or unreadable answers in words, shown as a toast) and `DiagramStorageController.readOpenDocument` (serialized without marking it saved; a newer app's file gives the bytes that were opened). `comparedVersion` then holds the summary, the loaded component and `readSides`.
 - For part 5 (choosing sides): `readForComparison` and `readOpenDocument` read any side; `comparedVersion` holds one version against the current diagram, so choosing both sides changes its shape and the names `CompareMode` takes. The effect that closes it watches the open diagram, which matters only while that is a side.
 - The editor stays mounted behind compare mode, `invisible` and `inert`: Svelte Flow sets `visibility: visible` on its nodes, so `invisible` alone does not hide them from the keyboard. Its canvas, F6 (`editorRegions`), shortcuts, paste and file drops (`isIgnored` on `FileDropTarget`) do nothing while it is there; the design preview does the same. Compare mode comes first on the page, before the editor. Tests must look inside `comparedCanvas(page)`, since the editor's nodes are still in the page.
 - Questions of the editor behind (revision conflict, leaving with unsaved changes) open over compare mode, and Escape then answers only them (`isMenuOrQuestionOpen` in `compare-mode.svelte`). A dialog part 4 or 5 adds inside `[data-compare-mode]` does not count as one there: Escape would leave compare mode.
-- For part 4: `compareSides` (`compare/compare-marks.ts`) gives `document`, `marks`, `changes`, `counts`, `placeOf` and `describe`; the list should read `changes`. `ReadOnlyCanvas.locate(place)` shows one. The state is in `compare-mode.svelte`. `changes` in the answer can name any field of an object but `id` and layout; `records` holds whole sample data, and `schema_id`, `group_id` and a type's `enum_id` hold ids to look up in the document of that side.
+- The list (part 4), in `compare/`: `change-list-rows.ts` makes the rows from `Comparison.changes` and the window of rows drawn; `change-words.ts` says what a cell and a changed field read, for drawn rows only (`fieldWords` is typed so that a compared field without words does not compile); `change-list.svelte` draws them. Words are in `i18n/compare-list-messages.ts`, outside the first load. `Comparison` now also has `base`, `other` and `drawnIdOf`.
+- `compare-mode.svelte` holds `view`, `isUnchangedShown`, the list's scroll position and the place the canvas goes to when it is shown again. The canvas stays mounted below the list, `inert`, with `isCovered` on `ReadOnlyCanvas` (only F6 and Ctrl/Cmd+S work then).
+- For part 5: the list's column headings are `baseName` and `otherName`, as the bar's title. The list takes one `comparison` for as long as it is on the page, so after Swap or another side give `ChangeList` and `ReadOnlyCanvas` a new key, and set `changeIndex` and `placeToShow` to null.
 - How marks are drawn: `CanvasState.changeMarks` puts `data-change` on the shared card, row, line, group and note; the look is in `canvas-ui/change-marks.css`, loaded with compare mode only; the colors are `--change-added`, `--change-changed` and `--change-removed` in `theme.css`.
 - The drawn document is `documentOfBothSides`, imported from `@dbtablesketch/file-format/both-sides` (and `knownDiagramParts` from `/known-parts`): through the package's index they would be in the first load.
 - Known limits: below 15% zoom with 500 or more tables (Optimized view) a mark is only a color; a collapsed table shows its own mark but not its rows'.
 - Tests: `version-compare.spec.ts` (static), `tests/server/version-compare.spec.ts`, `design-parity-version-compare.spec.ts` (bar and canvas of the online shop pair, both themes), compare mode on the real editor in `axe-every-screen.spec.ts`; steps in `version-compare-pages.ts`, and the core worker's in the new `core-worker-pages.ts`. Every core session has two workers, core and import, so the editor has two and four with compare mode open.
-- Decisions: D1 to D13.
+- Tests of the list: `change-list.test.ts` (every pair of part 1, through `compare-fixtures.ts`), `version-compare-list.spec.ts` (keyboard, stepping, 360 px, 2,000 tables), the list in the parity and axe specs.
+- Decisions: D1 to D15.
 - Files: `features/shell/diagram-editor.svelte`, `features/version-history/` (`version-history-state.svelte.ts`, `version-page.svelte`, `version-bar.svelte`, `compare/`), `features/diagrams/` (`diagram-storage-controller.svelte.ts`, `file-drop-target.svelte`), `features/canvas/canvas-keyboard.ts`, `features/shell/region-cycle.ts`.
-- Sizes: first load 206,861 of 210,000, all JavaScript 539,073 of 580,000; `core.wasm` 399,213 of 400,000 and `import.wasm` 818,291 of 820,000, both unchanged (no Rust changed).
+- Sizes: first load 207,125 of 210,000, all JavaScript 552,041 of 580,000 (with the import dialog of #134, merged from `develop`); `core.wasm` 399,213 of 400,000 and `import.wasm` 818,291 of 820,000, both unchanged (no Rust changed).
 - Open questions: none.

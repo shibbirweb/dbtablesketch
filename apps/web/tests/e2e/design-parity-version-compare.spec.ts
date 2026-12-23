@@ -1,5 +1,5 @@
-// Compare mode on the real editor matches the design preview pixel for pixel (VH-05.2), bar and
-// canvas, light and dark: the online shop pair of the core's `diff` fixtures, the older file as a
+// Compare mode on the real editor matches the design preview pixel for pixel (VH-05.2, VH-08.1), bar,
+// canvas and list, light and dark: the online shop pair of the core's `diff` fixtures, the older file as a
 // version and the newer one as the open diagram. The preview makes the same pair from its sample.
 import { readFileSync } from "node:fs";
 
@@ -15,8 +15,10 @@ import {
 } from "./design-parity-pages";
 import { saveInBrowser, withoutFileSystemAccess } from "./diagram-files";
 import {
+  changeList,
   compareCounts,
   comparedChange,
+  compareView,
   expectComparison,
   nextChange,
 } from "./version-compare-pages";
@@ -70,7 +72,7 @@ async function settle(page: Page): Promise<void> {
 test.use(parityPageOptions);
 
 for (const theme of themes) {
-  test(`VH-05.2 and CV-19.4 comparing the online shop pair matches the design preview in the ${theme} theme`, async ({
+  test(`VH-05.2, VH-08.1 and CV-19.4 comparing the online shop pair matches the design preview in the ${theme} theme`, async ({
     page: real,
     context,
   }, testInfo) => {
@@ -101,6 +103,11 @@ for (const theme of themes) {
       await expect(comparedChange(page)).toContainText("Column last_seen_at in users, added");
     }
     await compareScreens(`compare mode at a change ${theme}`);
+    for (const page of [preview, real]) {
+      await compareView(page, "List").click();
+      await expect(changeList(page)).toBeVisible();
+    }
+    await compareScreens(`compare mode as a list ${theme}`);
     expectNoDifferences(comparisons);
   });
 }

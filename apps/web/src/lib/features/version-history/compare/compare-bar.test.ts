@@ -11,6 +11,10 @@ const baseProps = {
   isComparing: false,
   counts: { added: 3, changed: 2, removed: 1 },
   currentChange: null,
+  view: "canvas" as const,
+  onView: doNothing,
+  isUnchangedShown: false,
+  onShowUnchanged: doNothing,
   onPrevious: doNothing,
   onNext: doNothing,
   onExit: doNothing,
@@ -59,5 +63,16 @@ describe("the bar of compare mode", () => {
   test("VH-05.2 it says that it is comparing until there is an answer", () => {
     expect(textOf({ ...baseProps, counts: null, isComparing: true })).toContain("Comparing...");
     expect(textOf({ ...baseProps, counts: null })).not.toContain("Comparing...");
+  });
+
+  test("VH-08.1 Canvas and List say which is shown, and Show unchanged is there for the list only", () => {
+    const pressedView = (view: "canvas" | "list") =>
+      /aria-pressed="true"[^>]*>\s*(?:<!--.*?-->)*\s*(\w+)/.exec(
+        render(CompareBar, { props: { ...baseProps, view } }).body,
+      )?.[1];
+    expect(pressedView("canvas")).toBe("Canvas");
+    expect(pressedView("list")).toBe("List");
+    expect(textOf(baseProps)).not.toContain("Show unchanged");
+    expect(textOf({ ...baseProps, view: "list" })).toContain("Show unchanged");
   });
 });

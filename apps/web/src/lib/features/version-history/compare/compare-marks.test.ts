@@ -1,27 +1,8 @@
 // What compare mode counts, marks, steps to and says (VH-05.2, VH-05.3), on the pairs the core's
 // `diff` is proven on (packages/core-protocol/fixtures/document-diff/).
-import { readdirSync, readFileSync } from "node:fs";
-
 import { describe, expect, test } from "vitest";
 
-import { compareSides } from "./compare-marks.ts";
-
-const pairsFolder = new URL(
-  "../../../../../../../packages/core-protocol/fixtures/document-diff/",
-  import.meta.url,
-);
-const pairNames = readdirSync(pairsFolder)
-  .filter((fileName) => fileName.endsWith(".diff.json"))
-  .map((fileName) => fileName.replace(".diff.json", ""));
-
-function comparePair(pairName: string) {
-  const readBytes = (side: string) =>
-    new Uint8Array(readFileSync(new URL(`${pairName}.${side}.dbts.json`, pairsFolder))).buffer;
-  const difference = JSON.parse(
-    readFileSync(new URL(`${pairName}.diff.json`, pairsFolder), "utf8"),
-  );
-  return compareSides(readBytes("base"), readBytes("other"), difference);
-}
+import { comparePair, pairNames } from "./compare-fixtures.ts";
 
 describe("the changes of the online shop pair", () => {
   const comparison = comparePair("online-shop");

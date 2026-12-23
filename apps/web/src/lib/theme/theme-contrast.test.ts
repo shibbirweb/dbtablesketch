@@ -255,7 +255,10 @@ describe.each(themeNames)("theme contrast in the %s theme", (themeName) => {
           foreground: token("foreground"),
           "muted-foreground": token("muted-foreground"),
           sign: color,
-          ...(surfaceName === "row and header" ? { warning: token("warning") } : {}),
+          // The list's Show on canvas (VH-08.1) is in the accent color on the row's surface.
+          ...(surfaceName === "row and header"
+            ? { warning: token("warning"), blueprint: token("blueprint") }
+            : {}),
         };
         for (const [textName, text] of Object.entries(textColors)) {
           pairs.push({

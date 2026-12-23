@@ -2,7 +2,7 @@
   // The bar above two compared versions (VH-05.2, VH-05.3): what is compared, how much was added,
   // changed and removed, each beside the sign and color it is drawn with, so the counts are the
   // legend, then Previous and Next through the changes and Exit compare. It wraps on a narrow
-  // screen and hides nothing.
+  // screen and hides nothing. Canvas and List choose how the changes are shown (VH-08.1).
   import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
   import GitCompareIcon from "@lucide/svelte/icons/git-compare";
@@ -14,7 +14,10 @@
     changeSigns,
     type ChangeMark,
   } from "#lib/features/canvas-ui/change-marks.ts";
+  import { compareListMessages } from "#lib/i18n/compare-list-messages.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
+
+  import type { CompareView } from "./compare-view.ts";
 
   type Props = {
     baseName: string;
@@ -25,6 +28,11 @@
     counts: Record<ChangeMark, number> | null;
     /** The change stepped to last, from 0, with its words; null before the first step. */
     currentChange: { index: number; text: string } | null;
+    view: CompareView;
+    onView: (view: CompareView) => void;
+    /** Whether the list has the tables that are the same too. */
+    isUnchangedShown: boolean;
+    onShowUnchanged: (isShown: boolean) => void;
     onPrevious: () => void;
     onNext: () => void;
     onExit: () => void;
@@ -36,12 +44,17 @@
     isComparing,
     counts,
     currentChange,
+    view,
+    onView,
+    isUnchangedShown,
+    onShowUnchanged,
     onPrevious,
     onNext,
     onExit,
   }: Props = $props();
   const labels = editorMessages.versionHistory.compare;
 
+  const views = ["canvas", "list"] as const satisfies readonly CompareView[];
   const marks = ["added", "changed", "removed"] as const;
   const changeCount = $derived(counts ? counts.added + counts.changed + counts.removed : 0);
 </script>
@@ -93,6 +106,34 @@
   </p>
 
   <div class="flex flex-wrap items-center gap-1.5">
+    {#if view === "list"}
+      <label class="mr-1.5 flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          class="size-4 shrink-0 accent-blueprint"
+          checked={isUnchangedShown}
+          onchange={(event) => onShowUnchanged(event.currentTarget.checked)}
+        />
+        {compareListMessages.showUnchanged}
+      </label>
+    {/if}
+    <div
+      role="group"
+      aria-label={compareListMessages.viewSwitch}
+      class="mr-1.5 flex items-center rounded-md border bg-background p-0.5"
+    >
+      {#each views as viewChoice (viewChoice)}
+        <button
+          type="button"
+          aria-pressed={view === viewChoice}
+          disabled={counts === null}
+          onclick={() => onView(viewChoice)}
+          class="rounded-[5px] px-2.5 py-0.5 text-xs text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none aria-pressed:bg-blueprint-soft aria-pressed:font-medium aria-pressed:text-blueprint"
+        >
+          {compareListMessages.views[viewChoice]}
+        </button>
+      {/each}
+    </div>
     <Button
       variant="outline"
       size="sm"

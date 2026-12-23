@@ -51,9 +51,11 @@
     session: CoreSession;
     /** What to mark as added, changed or removed (VH-05.2), the same while this is on the page. */
     changeMarks?: ChangeMarks;
+    /** Whether something is over it: its shortcuts then do nothing but move between the regions. */
+    isCovered?: boolean;
   };
 
-  let { session, changeMarks }: Props = $props();
+  let { session, changeMarks, isCovered = false }: Props = $props();
 
   // svelte-ignore state_referenced_locally
   const openedSession = session;
@@ -167,7 +169,9 @@
       event.preventDefault();
       return;
     }
-    commands.runShortcut(event);
+    if (!isCovered || event.key === "F6") {
+      commands.runShortcut(event);
+    }
   }
 </script>
 
