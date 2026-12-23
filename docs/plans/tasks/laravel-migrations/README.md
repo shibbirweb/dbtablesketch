@@ -134,4 +134,8 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
   - The SQL writer (`write-sql.ts`, `write_sql.rs`) can be taken by the statement (`SqlWriter`).
 - Left: nothing. The adviser merges, ticks EX-03 and folds the plan.
 - Decisions: D1 to D27.
+- Files: `apps/web/src/lib/features/import-export/` `editor-written-formats.ts`,
+  `editor-export-source.ts`, `editor-export-source.test.ts`;
+  `apps/web/tests/e2e/export-laravel.spec.ts`; `website/lib/landing/product-facts.ts` and its
+  test; `CHANGELOG.md`.
 - Open questions: none.
