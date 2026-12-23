@@ -69,7 +69,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 A module of its own (2026-12-23)
 - [x] Part 2 Everything the text says (2026-12-23)
-- [ ] Part 3 Refusals, files and speed
+- [x] Part 3 Refusals, files and speed (2026-12-23)
 - [ ] Part 4 DBML in the app
 
 ## Decisions
@@ -87,8 +87,22 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D11 (2026-12-23, part 3): only the first 1,000 missing names of a text get a "Did you mean". Reason: each is compared with up to 500 names; 10 MB of them would have taken about 19 s in one step, over the import worker's limit of 10 s.
 - D12 (2026-12-23, part 3): `columns_by_reference` keeps its open tables in a list instead of calling itself, in `core.wasm` too. Reason: a long chain of tables ended the call stack in every import and in Reset all positions; the columns are the same.
 - D13 (2026-12-23, part 3): `every-field` makes its round trip in MySQL. Reason: it is a PostgreSQL file with unsigned columns, which only MySQL and MariaDB read, as in the reader's own round trip test.
+- D14 (2026-12-23, part 3, the owner may change): the budget of a 1 MB DBML import is 1,500 ms (`import.dbmlMilliseconds`). Reason: CI measured 1,056 ms once; the SQL import took 967 ms in that run and 743 to 1,225 ms in 20 others, so the slowest runner would need about 1,340 ms, and 10% goes on top.
 
 ## Handoff
 
-- Done: parts 1 and 2. Part 3 is written and passes locally; its speed budget waits for CI's measurement, so it is not ticked.
-- Left: the budget `import.dbmlMilliseconds` from CI's measurement, then part 4.
+- Done: parts 1 to 3. A text with a syntax error is refused at the first one ("Line 6, column 3: ...", with `line` and `column` in the details), in the native core and in `dbml.wasm`. Mistakes of the model stay in the log. The parse is three steps (read, map, log and layout), between which the job reports and can be cancelled.
+- Round trip: the DBML texts of `fixtures/export/` (6 in `blog`, `empty` and `every-field`; the other files there have none) come back as they were (CM-10.3). `as_dbml_can_say` in `dbml/round_trip_tests.rs` is the one list of what DBML cannot say.
+- Published files: `fixtures/dbml-import/published/` has VaahCMS, SelfKey Identity Wallet and ExamForge (all MIT), imported whole, without a warning, with the counts taken line by line by a script without a grammar.
+- Speed: 1 MB in 1,056 ms in CI, fetch of the module included (`import-dbml-speed.spec.ts`; its steps are shared with SQL's in `import-speed-pages.ts`). 10 MB of ordinary tables takes about 0.5, 0.9 and 1 s in the three steps on the laptop, so a machine ten times slower reaches the worker's limit of 10 s a step.
+- Hostile texts: 34 kinds at 0.25 and 0.5 MB grow with their length, and 10 of them ran at 10 MB. The slowest step was 2.4 s (one relationship over every column). What is left is memory: 670 MB for 10 MB of ordinary tables, 1.9 GB at worst.
+- Sizes (gzip, CI on `5efe3c86`): `core.wasm` 397,557 of 400,000, `import.wasm` 818,317 of 820,000 (the Laravel Blueprint export came with `develop`), both 1,215,874 of 1,220,000, `dbml.wasm` 175,229 of 177,955. The refusal and the steps fit because `DbmlParse` writes its own `Debug`: a derived one put 8,000 bytes of the model's formatting into the module.
+- CI on `5efe3c86`: every check passed but the Mac ones. `rust (macos-latest)` was still queued, and `release build (aarch64-apple-darwin)` was cancelled without a runner, which alone failed `release passed`.
+- Left: part 4.
+- For part 4: no CHANGELOG line yet, and the dialog's format list has no DBML, though an uploaded `.dbml` file is detected and read already. A custom setting or `~partial` in a table is logged as "Not shown on the diagram yet" with its line, the words CM-05.6 fixes, which do not name it.
+- A `'...'` text over several lines is a syntax error, as in DBML itself; one published file (not kept) was refused for it.
+- A group with tables has only a small place of its own in the corner of the import, since the canvas draws it around its tables.
+- The TypeScript core's test of `import-links/cases.json` leaves the DBML cases out.
+- Decisions: D1 to D14 (D10 to D14 are part 3's).
+- Files: `crates/dbtablesketch-core/src/import/` (`dbml_parse.rs`, `dbml_layout.rs`, `dbml_importer.rs`, `dbml_importer_tests.rs`), `src/dbml/diagnostics/` (`first_syntax_error` in `mod.rs`, `reading_log.rs`), `src/dbml/mapping/mod.rs`, `src/tools/tidy_layout.rs`, `tests/dbml_import.rs`, `packages/core-protocol/fixtures/dbml-import/`, `crates/dbtablesketch-wasm/tests/wasm-core.test.ts`, `apps/web/tests/performance/`, `performance-budgets.json`.
+- Open questions: none.
