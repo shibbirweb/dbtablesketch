@@ -34,9 +34,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/version-storage` | 2026-12-23 |
 | Branch | `feat/version-storage` from `origin/develop` at `720deb8a`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#153] summary` | 2026-12-23 |
-| Pull request | TBD (draft; part 3 marks it ready) | 2026-12-23 |
+| Pull request | #907 (draft; part 3 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
-| Issues | #153 (VH-01), #154 (VH-02), #155 (VH-03); part sub-issues TBD to TBD under #153 (label `part`) | 2026-12-23 |
+| Issues | #153 (VH-01), #154 (VH-02), #155 (VH-03); part sub-issues #908 to #910 under #153 (label `part`) | 2026-12-23 |
 | Criteria | VH-01.3, VH-01.5, VH-02.2 in full; the tests of the halves name VH-01.4, VH-02.3 and VH-03.3 (the adviser ticks at the fold) | 2026-12-23 |
 
 ## Rules for every part
@@ -60,9 +60,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 | Part | File | Model | Issue | Output |
 |---|---|---|---|---|
-| 1 | `part-01-versions-in-the-database.md` | opus | TBD | A repository that tags, lists, reads and deletes versions in SQLite and PostgreSQL |
-| 2 | `part-02-versions-api.md` | opus | TBD | The four endpoints under `/api/diagrams/{diagram_id}/versions` |
-| 3 | `part-03-versions-in-the-web-app.md` | opus | TBD | The storage port's version methods, in the browser and against the server; the pull request ready |
+| 1 | `part-01-versions-in-the-database.md` | opus | #908 | A repository that tags, lists, reads and deletes versions in SQLite and PostgreSQL |
+| 2 | `part-02-versions-api.md` | opus | #909 | The four endpoints under `/api/diagrams/{diagram_id}/versions` |
+| 3 | `part-03-versions-in-the-web-app.md` | opus | #910 | The storage port's version methods, in the browser and against the server; the pull request ready |
 
 ## Status
 
