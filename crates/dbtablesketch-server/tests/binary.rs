@@ -9,7 +9,9 @@ mod common;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(unix)]
+use std::time::Instant;
 
 use common::{
     RunningServer, STARTUP_MESSAGE, TestDatabaseKind, data_folder_command, free_port,
