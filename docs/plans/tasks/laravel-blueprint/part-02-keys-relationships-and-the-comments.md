@@ -17,7 +17,7 @@ The draft has its foreign keys, relationships and indexes, says at its top what 
 - A `relationships:` entry is a kind with names separated by commas; `Model:name` gives the relationship a name of its own. A `uuid` column that ends with `_id` gets a `belongsTo` by itself.
 - From part 1 (Handoff): `blueprintDraft` gives `{ text, omissions }`, each omission `{ table, what }`; they are not written to the file yet, and table comments, checks and indexes are not among them. Tables, models and columns go by the draft's names (`draftModels`, `draftColumnNames`), which differ from the diagram's now and then.
 - A counting column in a key of several columns is `autoIncrement`, which is right only with the table's composite `primary` under `indexes:`; without it Laravel makes that column the whole key.
-- The drafts are for the release 2.13.0 (D6): read it in `~/prefetch/dbtablesketch/laravel-blueprint/scripts/probe/` or beside it, not the `v2.x` files of the Base table. PHP and Composer run on the laptop (Herd), and part 1's scripts build a draft and compare it.
+- The drafts are for the release 2.13.0 (D6): read it in `~/prefetch/dbtablesketch/laravel-blueprint/probe/vendor/laravel-shift/blueprint/`, not the `v2.x` files of the Base table. PHP and Composer run on the laptop (Herd), and part 1's scripts build a draft and compare it.
 - With `indexes:` in the file Blueprint no longer strips dashes at the start of lines (`Builder.php`).
 - `import.wasm` is at 806,531 of the 818,000 this plan stops at.
 - `indexes:` is a list of `index`, `unique`, `primary`, `fullText` or `spatialIndex` over column names; it has no name, order, length or expression.
