@@ -16,6 +16,10 @@ A version opens read-only on a page of its own in a new tab.
 - The shared view (SH-01.5) and snapshots will want the same read-only canvas later.
 - The static site answers an unknown path with the website's 404 page, which `website/public/app-redirect.js` sends on to the app; the server answers the app for any page path (check both for a path with four parts).
 - The sample's id opens the design preview through `sampleDiagramName`.
+- `open` answers `read_only` for a file of a newer app, which is how the page knows it (VH-04.4). A page of an older version opens it upgraded, and stores nothing.
+- `ServerVersions.load` and `BrowserVersions.load` reject with `not_found` for an unknown version or diagram.
+- The address `/d/<id>?restore=<version id>` does nothing until part 6; the bar's Restore links to it already, and its end-to-end test comes with part 6.
+- This part changes no Rust. The first load has about 4,700 bytes left: the page's route must not pull the editor or the canvas into it.
 
 ## Code
 
