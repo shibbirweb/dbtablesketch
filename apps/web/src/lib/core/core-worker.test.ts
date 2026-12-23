@@ -3,14 +3,53 @@
 // the TypeScript core stays in tests as the reference (CR-04.4, CR-04.12).
 import { describe, expect, test } from "vitest";
 
-import { conformanceChecks, runConformance } from "@dbtablesketch/core-protocol/conformance";
+import type { CoreMessage } from "@dbtablesketch/core-protocol";
+import {
+  type CheckResult,
+  conformanceChecks,
+  runConformance,
+  type Transport,
+} from "@dbtablesketch/core-protocol/conformance";
 import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-7.dbts.json?raw";
 
 import { CoreClient, CoreRequestError } from "./core-client";
+import type { CorePortMessage } from "./core-worker";
+import { transferablesOf } from "./transferables";
 import { workerTransport } from "./worker-transport";
 
 function startWorker(): Worker {
   return new Worker(new URL("./core-worker.ts", import.meta.url), { type: "module" });
+}
+
+/** A transport to a new core in `worker`, behind a port of its own (core-worker.ts). */
+function newCoreTransport(worker: Worker): Transport {
+  const { port1: port, port2: corePort } = new MessageChannel();
+  const message: CorePortMessage = { corePort };
+  worker.postMessage(message, [corePort]);
+  const listeners = new Set<(message: CoreMessage) => void>();
+  port.onmessage = (event: MessageEvent<CoreMessage>) => {
+    for (const listener of [...listeners]) {
+      listener(event.data);
+    }
+  };
+  return {
+    send: (request) => port.postMessage(request, transferablesOf(request.payload)),
+    onMessage(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    close: () => port.close(),
+  };
+}
+
+/** The whole conformance suite in one worker, each check with a new core. */
+async function runConformanceInWorker(): Promise<CheckResult[]> {
+  const worker = startWorker();
+  try {
+    return await runConformance(() => newCoreTransport(worker), { timeoutMilliseconds: 5000 });
+  } finally {
+    worker.terminate();
+  }
 }
 
 function startTypeScriptCoreClient(): CoreClient {
@@ -24,28 +63,35 @@ const dbmlCheckNames = conformanceChecks
 
 describe("core in a Web Worker", () => {
   test("CR-02.1 the TypeScript core answers in a Web Worker and passes every conformance check so far", async () => {
-    const results = await runConformance(() => workerTransport(startWorker()), {
-      timeoutMilliseconds: 5000,
-    });
+    const results = await runConformanceInWorker();
     expect(
       results.filter(
         (result) => result.status !== "passed" && !dbmlCheckNames.includes(result.name),
       ),
     ).toEqual([]);
     expect(results).toHaveLength(conformanceChecks.length);
-    // Every check starts its own worker, so the whole suite takes a few seconds.
   }, 30_000);
 
   test("CR-05.2 the TypeScript core passes every conformance check in a Web Worker and skips only DBML's", async () => {
-    const results = await runConformance(() => workerTransport(startWorker()), {
-      timeoutMilliseconds: 5000,
-    });
+    const results = await runConformanceInWorker();
     expect(
       results.filter((result) => result.status === "skipped").map((result) => result.name),
     ).toEqual(dbmlCheckNames);
     expect(results.filter((result) => result.status === "failed")).toEqual([]);
     expect(results).toHaveLength(conformanceChecks.length);
   }, 30_000);
+
+  test("CR-02.1 cores behind ports of their own in one worker share no document", async () => {
+    const worker = startWorker();
+    const [first, second] = [
+      new CoreClient(newCoreTransport(worker)),
+      new CoreClient(newCoreTransport(worker)),
+    ];
+    await first.request("new", { name: "Shop", dialect: "mysql" });
+    await expect(second.request("stats", {})).rejects.toMatchObject({ code: "no_document" });
+    expect((await first.request("diagram.summary", {})).name).toBe("Shop");
+    worker.terminate();
+  });
 
   test("the TypeScript core refuses DBML as unsupported", async () => {
     const client = startTypeScriptCoreClient();

@@ -912,9 +912,9 @@ Phase 1 (moved from Phase 2, owner, 2026-12-02, from the design preview).
 
 Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#10-panels-and-navigation), layout: [11-ui-architecture.md](../11-ui-architecture.md). Phase 1 ships the right panel with Issues only (EX-12); Phase 2 adds History (VH-02). The design preview gets the tabs first for the owner's look.
 
-- [ ] NV-04.1 The right panel has two tabs, Issues and History, one shown at a time; the top bar's toggle and View > Right panel (named "Toggle the right panel", in place of "Toggle the issues panel") open it at the last tab used, and its open state and tab are remembered in browser storage as the left panel's are (NV-01.1) (Playwright on both builds, with a reload).
-- [ ] NV-04.2 File > Version history and the command palette's Version history open the panel at History; the status bar's issue count and a table's warning badge (CV-23.1) open it at Issues.
-- [ ] NV-04.3 Below 1024 px wide the panel starts closed and opens over the canvas, as the Issues panel does today, and F6 reaches it among the regions (TH-04.5) on either tab (Playwright at 800 px).
+- [x] NV-04.1 The right panel has two tabs, Issues and History, one shown at a time; the top bar's toggle and View > Right panel (named "Toggle the right panel", in place of "Toggle the issues panel") open it at the last tab used, and its open state and tab are remembered in browser storage as the left panel's are (NV-01.1) (Playwright on both builds, with a reload). (#950)
+- [x] NV-04.2 File > Version history and the command palette's Version history open the panel at History; the status bar's issue count and a table's warning badge (CV-23.1) open it at Issues. (#950)
+- [x] NV-04.3 Below 1024 px wide the panel starts closed and opens over the canvas, as the Issues panel does today, and F6 reaches it among the regions (TH-04.5) on either tab (Playwright at 800 px). (#950)
 
 Later: Discussions (Phase 3, DS-01). Later: Proposals (Phase 4, PR-01). Later: AI chat (Phase 4, AI-01).
 
