@@ -89,6 +89,13 @@ export const importFormats: readonly ProductFormat[] = [
   },
 ];
 
+/** Where import takes a schema from; the ids are the import dialog's sources. */
+export const importSources: readonly { id: string; name: string }[] = [
+  { id: "paste", name: "pasted" },
+  { id: "upload", name: "uploaded" },
+  { id: "github", name: "fetched from a public GitHub repository" },
+];
+
 /** What the editor writes; the ids are the export registry's, with SQL counted once. */
 export const exportFormats: readonly ProductFormat[] = [
   {

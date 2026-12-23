@@ -1,18 +1,29 @@
-// The import dialog's flow (IM-14, IM-01 to IM-04) in three steps: Source (pasted text or an
-// uploaded file), Options (the format and dialect the core read it as, with overrides that read it
+// The import dialog's flow (IM-14, IM-01 to IM-04) in three steps: Source (pasted text, an
+// uploaded file or one on GitHub, fetched on Next, IM-16), Options (the format and dialect the core read it as, with overrides that read it
 // again, and the name clash choice) and Review (what Import will bring). It reaches a core only
 // through an `ImportSource`, so the design preview and the real editor share it. At most one
 // reading is kept: a new one discards the previous, and closing discards the last.
 import type { Dialect, InputFormat } from "@dbtablesketch/core-protocol";
 
 import {
+  parseGithubAddress,
+  type GithubFileLocation,
+} from "#lib/features/import-export/github-address.ts";
+import {
+  fetchGithubFile,
+  findGithubSchemaFiles,
+  GithubFetchError,
+  type FetchFunction,
+} from "#lib/features/import-export/github-schema-files.ts";
+import { editorMessages } from "#lib/i18n/editor-messages.ts";
+
+import {
   formatsWithDialect,
   type ImportConflictChoice,
   type ImportReading,
   type ImportSource,
+  type ImportSourceKind,
 } from "./import-source.ts";
-
-export type ImportSourceKind = "paste" | "upload";
 
 export type ImportStep = "source" | "options" | "review";
 
@@ -21,6 +32,9 @@ export const importSteps: readonly ImportStep[] = ["source", "options", "review"
 
 /** An uploaded or dropped file. Choosing a file again makes a new one, so it is read again. */
 type ImportFile = { name: string; bytes: ArrayBuffer };
+
+/** A file fetched from GitHub, and where it was found. */
+type GithubImportFile = ImportFile & { location: GithubFileLocation };
 
 /** What Source holds: the pasted text or the file. The same value is the same input. */
 type ImportInput = string | ImportFile;
@@ -41,6 +55,9 @@ function inputBytes(input: ImportInput): ArrayBuffer {
 }
 
 function problemMessage(error: unknown): string {
+  if (error instanceof GithubFetchError) {
+    return editorMessages.importDialog.github.problems[error.problem];
+  }
   return error instanceof Error ? error.message : String(error);
 }
 
@@ -48,6 +65,14 @@ export class ImportFlow {
   step = $state<ImportStep>("source");
   sourceKind = $state<ImportSourceKind>("paste");
   pastedText = $state("");
+  /** The address as it is typed; `changeGithubAddress` changes it. */
+  githubAddress = $state("");
+  /** The schema files found in a repository that has several, to pick one of (IM-16.2). */
+  githubFiles = $state.raw<readonly GithubFileLocation[]>([]);
+  /** The path picked among `githubFiles`. */
+  githubPath = $state<string | null>(null);
+  /** Whether GitHub is being asked: the address and the source can change, which stops it. */
+  isFetching = $state(false);
   isReading = $state(false);
   reading = $state.raw<ImportReading | null>(null);
   /** A parse_error or too_large message from the core, shown instead of a reading. */
@@ -61,6 +86,9 @@ export class ImportFlow {
   isSchemaHelpOpen = $state(false);
 
   #file = $state.raw<ImportFile | null>(null);
+  #githubFile = $state.raw<GithubImportFile | null>(null);
+  /** Stops the fetch on its way; a fetch whose controller is no longer this one is outdated. */
+  #fetchController: AbortController | null = null;
   /** The input whose format was detected: Options is about it, and Next does not detect it again. */
   #detectedInput = $state.raw<ImportInput | null>(null);
   /** Counts reads, so an answer to an older read that arrives late is discarded, not shown. */
@@ -69,10 +97,17 @@ export class ImportFlow {
   #fileNumber = 0;
 
   fileName = $derived(this.#file?.name ?? null);
-  /** What the chosen source holds, or null while it is empty. */
+  /** Where the file fetched from GitHub is, while GitHub is the source (IM-16.4). */
+  githubLocation = $derived(
+    this.sourceKind === "github" ? (this.#githubFile?.location ?? null) : null,
+  );
+  /** What the chosen source holds, or null while it is empty or not fetched yet. */
   #input = $derived.by((): ImportInput | null => {
     if (this.sourceKind === "upload") {
       return this.#file;
+    }
+    if (this.sourceKind === "github") {
+      return this.#githubFile;
     }
     return this.pastedText.trim() === "" ? null : this.pastedText;
   });
@@ -82,8 +117,12 @@ export class ImportFlow {
     return this.step === problemStep ? this.problem : null;
   });
   canGoNext = $derived.by((): boolean => {
-    if (this.isReading) {
+    if (this.isReading || this.isFetching) {
       return false;
+    }
+    if (this.step === "source" && this.sourceKind === "github") {
+      const isPickMissing = this.githubFiles.length > 0 && this.githubPath === null;
+      return this.githubAddress.trim() !== "" && !isPickMissing;
     }
     if (this.step === "source") {
       return this.#input !== null;
@@ -108,11 +147,33 @@ export class ImportFlow {
       (this.reading.conflicting_groups.length === 0 && this.reading.conflicting_enums.length === 0),
   );
 
-  constructor(readonly source: ImportSource) {}
+  constructor(
+    readonly source: ImportSource,
+    readonly fetchFile: FetchFunction = (url, options) => fetch(url, options),
+  ) {}
 
   /** Changes where the input comes from; what each source holds is kept. */
   chooseSource(sourceKind: ImportSourceKind): void {
+    this.#stopFetching();
     this.sourceKind = sourceKind;
+    this.problem = null;
+  }
+
+  /** Takes another GitHub address; Next fetches it, and what the last one gave is dropped. */
+  changeGithubAddress(address: string): void {
+    this.#stopFetching();
+    this.githubAddress = address;
+    this.githubFiles = [];
+    this.githubPath = null;
+    this.#githubFile = null;
+    this.problem = null;
+  }
+
+  /** Picks one of the schema files found in the repository; Next fetches it. */
+  pickGithubFile(path: string): void {
+    this.#stopFetching();
+    this.githubPath = path;
+    this.#githubFile = null;
     this.problem = null;
   }
 
@@ -141,6 +202,7 @@ export class ImportFlow {
    */
   async readFileBytes(fileName: string, bytes: ArrayBuffer): Promise<void> {
     this.#fileNumber += 1;
+    this.#stopFetching();
     const file = { name: fileName, bytes };
     this.sourceKind = "upload";
     this.#file = file;
@@ -159,13 +221,24 @@ export class ImportFlow {
       this.step = "review";
       return;
     }
+    if (this.sourceKind === "github" && this.#githubFile === null) {
+      const hasFetched = await this.#fetchFromGithub();
+      if (!hasFetched) {
+        return;
+      }
+    }
     const input = this.#input;
     if (input === null) {
       return;
     }
     if (input !== this.#detectedInput) {
-      if ((await this.#detect(input)) === "read") {
+      const outcome = await this.#detect(input);
+      if (outcome === "read") {
         this.step = "options";
+      }
+      if (outcome === "failed" && input === this.#githubFile) {
+        // Next asks GitHub again, where the file may be mended by then.
+        this.#githubFile = null;
       }
       return;
     }
@@ -213,11 +286,70 @@ export class ImportFlow {
   async close(): Promise<void> {
     this.#readNumber += 1;
     this.#fileNumber += 1;
+    this.#stopFetching();
     const reading = this.reading;
     this.#reset();
     if (reading) {
       await this.source.discard(reading.import_id);
     }
+  }
+
+  /**
+   * Fetches what the address names (IM-16.2, IM-16.3): its file, the only schema file of the
+   * repository or the picked one. A repository with several lists them and fetches none yet.
+   * Answers whether it has the file: not when it failed, was stopped or is still to be picked.
+   */
+  async #fetchFromGithub(): Promise<boolean> {
+    const address = parseGithubAddress(this.githubAddress);
+    if (address === null) {
+      this.#detectedInput = null;
+      this.problem = editorMessages.importDialog.github.unknownAddress;
+      return false;
+    }
+    const controller = new AbortController();
+    const options = { fetchFile: this.fetchFile, signal: controller.signal };
+    this.#fetchController = controller;
+    this.#detectedInput = null;
+    this.problem = null;
+    this.isFetching = true;
+    try {
+      let location = this.githubFiles.find((file) => file.path === this.githubPath);
+      if (address.kind === "file") {
+        location = address.file;
+      } else if (location === undefined) {
+        const files = await findGithubSchemaFiles(address, options);
+        if (controller !== this.#fetchController) {
+          return false;
+        }
+        if (files.length > 1) {
+          this.githubFiles = files;
+          return false;
+        }
+        location = files[0]!;
+      }
+      const bytes = await fetchGithubFile(location, options);
+      if (controller !== this.#fetchController) {
+        return false;
+      }
+      const name = location.path.split("/").at(-1) ?? location.path;
+      this.#githubFile = { name, bytes, location };
+      return true;
+    } catch (error) {
+      if (controller === this.#fetchController) {
+        this.problem = problemMessage(error);
+      }
+      return false;
+    } finally {
+      if (controller === this.#fetchController) {
+        this.#stopFetching();
+      }
+    }
+  }
+
+  #stopFetching(): void {
+    this.#fetchController?.abort();
+    this.#fetchController = null;
+    this.isFetching = false;
   }
 
   /** Reads a new input, detecting its format and dialect; the clash choice starts over. */
@@ -277,6 +409,7 @@ export class ImportFlow {
     this.sourceKind = "paste";
     this.pastedText = "";
     this.#file = null;
+    this.changeGithubAddress("");
     this.#detectedInput = null;
     this.isReading = false;
     this.reading = null;

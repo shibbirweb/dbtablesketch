@@ -234,7 +234,7 @@ export const editorMessages = {
   importDialog: {
     title: "Import",
     description:
-      "Paste or upload SQL, DBML, a Rails schema.rb or a diagram file. Nothing changes until Import.",
+      "Bring in SQL, DBML, a Rails schema.rb or a diagram file. Nothing changes until Import.",
     steps: "Steps",
     stepNames: { source: "Source", options: "Options", review: "Review" },
     stepAnnouncement: (stepNumber: number, stepTotal: number, stepName: string) =>
@@ -254,6 +254,40 @@ export const editorMessages = {
     reading: "Reading...",
     chooseFile: "Choose file",
     noFileChosen: "No file chosen",
+    github: {
+      name: "GitHub",
+      detail: "A public repository or a file in one",
+      addressLabel: "Repository or file address",
+      addressPlaceholder: "https://github.com/owner/repository",
+      addressHint:
+        "In a repository, the schema file of Rails or Laravel is looked for. Your browser asks GitHub for it, without signing in.",
+      fetching: "Asking GitHub...",
+      filesFound: (fileCount: number) => `${fileCount} schema files found. Pick one.`,
+      schemaFiles: {
+        "db/schema.rb": "Rails",
+        "db/structure.sql": "Rails, SQL",
+        "database/schema/mysql-schema.sql": "Laravel, MySQL",
+        "database/schema/pgsql-schema.sql": "Laravel, PostgreSQL",
+      },
+      /** Where a fetched file came from, on Options and Review (IM-16.4). */
+      fetchedFrom: (repositoryName: string, branch: string | null, path: string) =>
+        `${repositoryName}, ${branch === null ? "default branch" : `branch ${branch}`}: ${path}`,
+      fetchedFromBranchAndPath: (repositoryName: string, branchAndPath: string) =>
+        `${repositoryName}, branch and path ${branchAndPath}`,
+      unknownAddress: "Enter a GitHub repository or file address",
+      problems: {
+        file_not_found:
+          "GitHub has no such file. Check the address; a private repository cannot be read either.",
+        schema_not_found:
+          "No schema file was found: db/schema.rb, db/structure.sql, database/schema/mysql-schema.sql or database/schema/pgsql-schema.sql. Enter the address of the file itself, or check the repository: a missing or private one cannot be read.",
+        refused:
+          "GitHub refused the request, or has had too many from your network. Try again in a few minutes.",
+        unavailable: "GitHub answered with an error. Try again in a few minutes.",
+        unreachable: "GitHub could not be reached. Check your network connection and try again.",
+        too_large: "The file is over the 10 MB import limit",
+        too_slow: "GitHub took too long to send the file. Try again, or download it and upload it.",
+      },
+    },
     schemaHelp: {
       title: "How to get your schema",
       copy: "Copy",

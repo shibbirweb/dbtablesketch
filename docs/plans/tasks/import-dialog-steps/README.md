@@ -75,9 +75,12 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D2 (2026-12-24, adviser, the owner may change what the dialog looks like): both pages change together, since they render one component, without waiting for the owner's look. Reason: the owner's standing "never wait"; the design preview stays the place to look.
 - D3 (2026-12-24, adviser): GitHub is a source only once part 3 builds it; until then Source offers paste and upload. Reason: the app shows only what works.
 - D4 (2026-12-24, part 2): the Prisma command is `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script`, not IM-08.1's `--to-schema-datamodel`: Prisma 7 removed that flag (it says so when run) and its documentation has `--to-schema`. Prisma 8 (8.0.1, 2026-12-22) has no `migrate diff`. The help says it is for Prisma 7 and names the flag of Prisma 6 and older. The adviser rewords IM-08.1 at the fold.
+- D5 (2026-12-24, part 3): the branch of a file address is not tried reading by reading: every reading gives the same `raw.githubusercontent.com` address, and GitHub finds a branch with slashes itself (asked once by hand: `microsoft/vscode`, `release/1.90`). Review names the branch when the address says where it ends (`main`, `master`, `HEAD`, or a file at the top of the repository) and otherwise writes the branch and path together. A repository's `/tree/<branch>` is still read shortest first, at most five parts.
+- D6 (2026-12-24, part 3): an address needs its `https://` or `http://`, as IM-16.1 has it; `github.com/<owner>/<repository>` without one gets the message. Of several schema files none is picked beforehand, so Next stays off until one is.
 
 ## Handoff
 
+- Done: part 3's code and tests are pushed; its CI is not read yet, so the part is not ticked.
 - Done: part 2. CI on `d7a929fb` passed every check but two older tests (CR-04.6, IM-09.7), which expect one `role="status"` in the dialog; the commit that ticks this part makes the help's announcement a plain `aria-live` region, as the step announcement is.
 - Sizes on CI, gzip: first load 206,554 of 210,000, all JavaScript 532,847 of 580,000; `core.wasm` 397,135 of 400,000, `import.wasm` 818,341 of 820,000, `dbml.wasm` 175,231 of 177,955.
 - What it built: Source has "How to get your schema" below the input (`schema-help.svelte`, its list in `schema-commands.ts`): nine sources, the open diagram's database first, Copy on the eight that are commands. All six new fixtures import in both cores without a fault, so no Rust source changed, only its tests' counts.

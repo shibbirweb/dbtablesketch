@@ -9,6 +9,7 @@
 
   import ImportChoice from "./import-choice.svelte";
   import type { ImportFlow } from "./import-flow.svelte.ts";
+  import ImportGithubLocation from "./import-github-location.svelte";
   import { formatsWithDialect, type ImportConflictChoice } from "./import-source.ts";
 
   type Props = {
@@ -64,6 +65,7 @@
   <h3 {id} class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{text}</h3>
 {/snippet}
 
+<ImportGithubLocation {flow} />
 {#if flow.sourceKind === "upload" && flow.fileName !== null}
   <p class="shrink-0 truncate text-sm font-medium" data-import-file-name>{flow.fileName}</p>
 {/if}

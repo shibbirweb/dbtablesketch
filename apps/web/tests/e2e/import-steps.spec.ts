@@ -61,7 +61,7 @@ for (const side of sides) {
       await expect(steps).toHaveText([/Source/, /Options/, /Review/]);
       await expectStep(dialog, "Source");
       await expect(announcement(dialog)).toHaveText("Step 1 of 3: Source");
-      await expect(dialog.getByRole("radio")).toHaveCount(2);
+      await expect(dialog.getByRole("radio")).toHaveCount(3);
       await expect(dialog.getByRole("radio", { name: /^Paste text/ })).toBeChecked();
       await expect(backButton(dialog)).toHaveCount(0);
 
@@ -72,6 +72,10 @@ for (const side of sides) {
       await expect(nextButton(dialog)).toBeEnabled();
       await dialog.getByText("Upload a file", { exact: true }).click();
       await expect(nextButton(dialog)).toBeDisabled();
+      await dialog.getByText("GitHub", { exact: true }).click();
+      await expect(nextButton(dialog)).toBeDisabled();
+      await dialog.getByLabel("Repository or file address").fill("https://github.com/octocat/shop");
+      await expect(nextButton(dialog)).toBeEnabled();
       await dialog.getByText("Paste text", { exact: true }).click();
       await expect(pasteField(dialog)).toHaveValue(giftCardsSql);
 

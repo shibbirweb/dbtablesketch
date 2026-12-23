@@ -3,6 +3,11 @@
 // the dialog. Each reading is kept by the core until it is applied or discarded.
 import type { Dialect, InputFormat, RequestResult } from "@dbtablesketch/core-protocol";
 
+/** Where Source takes a schema from (IM-14.1), in the order the dialog offers them. */
+export const importSourceKinds = ["paste", "upload", "github"] as const;
+
+export type ImportSourceKind = (typeof importSourceKinds)[number];
+
 /** What the core read from the input: format, dialect, counts, log and name clashes. */
 export type ImportReading = RequestResult<"import.parse">;
 

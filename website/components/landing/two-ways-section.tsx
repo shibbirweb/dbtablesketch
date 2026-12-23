@@ -40,7 +40,7 @@ export function TwoWaysSection() {
           headingId="two-ways-heading"
           query="-- two ways to start, one diagram"
           title="Draw it or import it"
-          description="Draw tables and relationships on the canvas, or paste or drop a SQL dump, DBML or a Rails schema.rb: its tables and relationships land on the canvas, ready to edit, and one undo takes the whole import back."
+          description="Draw tables and relationships on the canvas, or paste, drop or fetch from GitHub a SQL dump, DBML or a Rails schema.rb: its tables and relationships land on the canvas, ready to edit, and one undo takes the whole import back."
         />
         <div className="mt-10 grid items-stretch gap-4 lg:grid-cols-[1fr_auto_1fr]">
           <figure
@@ -84,7 +84,8 @@ export function TwoWaysSection() {
             </figcaption>
             <SqlDumpSample />
             <p className="border-t px-4 py-2 text-xs text-fd-muted-foreground">
-              A dump from {namesInSentence(sqlImportDatabases)}, pasted or dropped into the app.
+              A dump from {namesInSentence(sqlImportDatabases)}, pasted, dropped or fetched from a
+              public GitHub repository.
             </p>
           </figure>
         </div>

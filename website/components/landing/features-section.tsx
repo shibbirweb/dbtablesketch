@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import {
   exportFormats,
   importFormats,
+  importSources,
   namesInSentence,
   sqlImportDatabases,
 } from "@/lib/landing/product-facts";
@@ -159,7 +160,7 @@ const featureCards: FeatureCard[] = [
   {
     id: "import-and-export",
     title: "Import and export",
-    description: `Import a SQL dump from ${namesInSentence(sqlImportDatabases)}, DBML, a Rails schema.rb or a diagram saved as JSON, and export ${namesInSentence(exportFormats, "and")}.`,
+    description: `Import a SQL dump from ${namesInSentence(sqlImportDatabases)}, DBML, a Rails schema.rb or a diagram saved as JSON, ${namesInSentence(importSources)}, and export ${namesInSentence(exportFormats, "and")}.`,
     Icon: ArrowLeftRightIcon,
     scene: ImportAndExportScene,
     isWide: true,

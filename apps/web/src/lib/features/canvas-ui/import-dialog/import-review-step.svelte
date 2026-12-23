@@ -1,9 +1,10 @@
 <script lang="ts">
   // The import dialog's last step: what Import will bring, with every warning and skipped
-  // statement and its line (IM-04.1, IM-14.4).
+  // statement and its line (IM-04.1, IM-14.4), and where a file from GitHub was found.
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
   import type { ImportFlow } from "./import-flow.svelte.ts";
+  import ImportGithubLocation from "./import-github-location.svelte";
 
   type Props = { flow: ImportFlow };
 
@@ -31,6 +32,7 @@
   );
 </script>
 
+<ImportGithubLocation {flow} />
 {#if reading}
   <section aria-labelledby="import-contents-heading" class="flex min-h-40 flex-1 flex-col gap-2">
     <h3

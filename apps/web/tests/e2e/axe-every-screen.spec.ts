@@ -13,7 +13,14 @@ import {
   saveInBrowser,
   withoutFileSystemAccess,
 } from "./diagram-files";
-import { expectStep, importDialog, pasteAndGoNext, showReview } from "./import-dialog-pages";
+import {
+  expectStep,
+  importDialog,
+  nextButton,
+  pasteAndGoNext,
+  showReview,
+} from "./import-dialog-pages";
+import { answerGithub } from "./import-github-pages";
 import { expectVersionPage } from "./version-pages";
 
 /** DBML with a `[` that is never closed, so it cannot be read. */
@@ -185,6 +192,7 @@ test.describe("axe on every screen", () => {
 
   for (const side of sides) {
     test(`TH-04.4 IM-14.1 the import dialog on each step (${side})`, async ({ page }) => {
+      await answerGithub(page, {}, { otherStatus: 200 });
       await openSample(page, side);
       await inBothThemes(page, async () => {
         await page.keyboard.press("ControlOrMeta+i");
@@ -194,6 +202,14 @@ test.describe("axe on every screen", () => {
         await dialog.getByRole("button", { name: "How to get your schema" }).click();
         await expect(dialog.locator("[data-schema-command]").first()).toBeVisible();
         await expectNoAxeViolations(page, `the import dialog with the schema help, ${side}`);
+        await dialog.getByText("GitHub", { exact: true }).click();
+        await dialog
+          .getByLabel("Repository or file address")
+          .fill("https://github.com/octocat/shop");
+        await nextButton(dialog).click();
+        await expect(dialog.getByText("4 schema files found. Pick one.")).toBeVisible();
+        await expectNoAxeViolations(page, `the import dialog with files on GitHub, ${side}`);
+        await dialog.getByText("Paste text", { exact: true }).click();
         await pasteAndGoNext(dialog, dbmlWithAnError);
         await expect(dialog.getByRole("alert")).toBeVisible();
         await expectNoAxeViolations(page, `the import dialog with a problem, ${side}`);

@@ -5,6 +5,7 @@ import { expect, test } from "bun:test";
 
 import { importers } from "../../../apps/web/src/lib/core/ts-core/import/index";
 import { flavorOfDialect } from "../../../apps/web/src/lib/core/ts-core/import/sql/sql-importer";
+import { importSourceKinds } from "../../../apps/web/src/lib/features/canvas-ui/import-dialog/import-source";
 import {
   coreWrittenFormats,
   sqlFormatDialects,
@@ -17,6 +18,7 @@ import {
   designDatabases,
   exportFormats,
   importFormats,
+  importSources,
   namesInSentence,
   productCounts,
   sqlExportDatabases,
@@ -69,6 +71,10 @@ test("WS-02.3 the import formats are the ones the import dialog names", () => {
   expect(idsOf(importFormats)).toEqual(
     ["dbml", ...importers.map((importer) => importer.format)].sort(),
   );
+});
+
+test("WS-02.3 the import sources are the ones the import dialog offers", () => {
+  expect(importSources.map((source) => source.id)).toEqual([...importSourceKinds]);
 });
 
 test("WS-02.3 SQL export writes the registry's SQL formats the editor can write", () => {

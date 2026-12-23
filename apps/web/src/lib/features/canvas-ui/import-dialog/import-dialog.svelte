@@ -63,10 +63,18 @@
   });
 
   async function goNext() {
+    const hadGithubFiles = flow.githubFiles.length > 0;
     await flow.goNext();
-    if (isOpen && flow.step === "source" && flow.stepProblem !== null) {
+    if (!isOpen || flow.step !== "source") {
+      return;
+    }
+    if (flow.stepProblem !== null) {
       await tick();
       stepElement?.querySelector<HTMLElement>("[data-import-input]")?.focus();
+    } else if (!hadGithubFiles && flow.githubFiles.length > 0) {
+      // The repository has several schema files: focus goes to the list to pick from (IM-16.2).
+      await tick();
+      stepElement?.querySelector<HTMLElement>("[data-import-github-files] input")?.focus();
     }
   }
 
@@ -87,6 +95,14 @@
       isImporting = false;
     }
   }
+
+  /** What Next is doing, or null: asking GitHub for a file, or reading the input. */
+  const progressText = $derived.by((): string | null => {
+    if (flow.isFetching) {
+      return labels.github.fetching;
+    }
+    return flow.isReading ? labels.reading : null;
+  });
 
   function problemText(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
@@ -123,7 +139,7 @@
         labels.stepNames[flow.step],
       )}
     </p>
-    <p class="sr-only" role="status">{flow.isReading ? labels.reading : ""}</p>
+    <p class="sr-only" role="status">{progressText ?? ""}</p>
 
     <form class="flex min-h-0 flex-1 flex-col" onsubmit={submitStep}>
       <div bind:this={stepElement} class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
@@ -153,7 +169,7 @@
           </Button>
         {:else}
           <Button type="submit" disabled={!flow.canGoNext}>
-            {flow.isReading ? labels.reading : labels.next}
+            {progressText ?? labels.next}
           </Button>
         {/if}
       </div>
