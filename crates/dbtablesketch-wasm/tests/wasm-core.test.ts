@@ -194,7 +194,9 @@ test("core.wasm answers hello as the Rust core, with the import requests and for
       "import.discard",
       "import:dbtablesketch",
       "import:sql",
+      "import:rails",
       "open:sql",
+      "open:rails",
     ]),
   );
   expect(glue.WasmCore.memoryBytes()).toBeGreaterThan(0);
@@ -361,7 +363,7 @@ test("a parse import.wasm cannot start reaches core.wasm as the request's failur
   );
   const parseRequest = onlyParseRequest(core);
   const parser = new importGlue.WasmImportParser(
-    JSON.stringify({ ...parseRequest, format: "rails" }),
+    JSON.stringify({ ...parseRequest, format: "dbml" }),
     noBytes,
   );
   const step = JSON.parse(parser.advance()) as ImportParseStep;
@@ -375,9 +377,39 @@ test("a parse import.wasm cannot start reaches core.wasm as the request's failur
   expect(answered?.ok).toBe(false);
   expect(answered?.error).toEqual({
     code: "unsupported",
-    message: "This core cannot import rails yet",
-    details: { format: "rails" },
+    message: "This core cannot import dbml yet",
+    details: { format: "dbml" },
   });
+  core.free();
+});
+
+test("IM-10.7 a Rails schema.rb crosses both modules, and one that is refused keeps its place", async () => {
+  const coreGlue = await loadModule("core");
+  const importGlue = await loadModule("import");
+  const core = new coreGlue.WasmCore("9.9.9");
+  call(core, 1, "new", { name: "Blog", dialect: "mysql" });
+  const schemaText = `ActiveRecord::Schema[8.1].define(version: 1) do
+  create_table "users", id: :uuid do |t|
+  end
+end
+`;
+  const parse = (requestId: number, text: string) =>
+    call(
+      core,
+      requestId,
+      "import.parse",
+      { bytes: { $bytes: 0 } },
+      [new TextEncoder().encode(text)],
+      importGlue,
+    );
+  const parsed = parse(2, schemaText);
+  expect(parsed.result).toMatchObject({
+    format: "rails",
+    dialect: "postgresql",
+    stats: { tables: 1, columns: 1 },
+  });
+  const refused = parse(3, schemaText.replace("  end\n", ""));
+  expect(refused.error).toMatchObject({ code: "parse_error", details: { line: 2, column: 35 } });
   core.free();
 });
 

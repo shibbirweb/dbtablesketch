@@ -1,17 +1,16 @@
-//! Indexes and foreign keys of a Rails `schema.rb` (IM-10.4; `rails-keys.ts` in the TypeScript
-//! core), whichever call makes them. They go into the builder SQL imports with, so a foreign key to
+//! Foreign keys and checks of a Rails `schema.rb` (IM-10.4, IM-10.5; `rails-keys.ts` in the
+//! TypeScript core), whichever call makes them. They go into the builder SQL imports with, so a foreign key to
 //! a table outside the file can still link to one on the canvas (IM-13).
 
-use super::rails_options::RailsOptions;
+use super::rails_options::{RailsOptions, name_of, names_of, value_in};
+use super::rails_singulars::singular_of;
+use super::rails_sql::read_sql_text;
 use super::rails_tables::RailsContext;
-use super::ruby_calls::RubyPair;
-use crate::import::sql::schema_builder::{WrittenForeignKey, WrittenIndex, WrittenIndexPart};
+use super::ruby_calls::{RubyCall, RubyPair, RubyValue};
+use crate::import::sql::column_definition::without_outer_parentheses;
+use crate::import::sql::schema_builder::WrittenForeignKey;
 use crate::import::sql::token_reader::QualifiedName;
-use crate::model::{Dialect, IndexKind, ReferentialAction, SortOrder};
-
-/// The longest index name Rails writes, in bytes; a longer one gets a hash
-/// (`max_index_name_size`).
-const LONGEST_INDEX_NAME: usize = 62;
+use crate::model::{Check, Dialect, ReferentialAction};
 
 /// The table's name as Rails has it: in PostgreSQL `auth.users` is a table of the schema `auth`.
 pub fn table_name_of(written: &str, dialect: Dialect) -> QualifiedName {
@@ -25,69 +24,6 @@ pub fn table_name_of(written: &str, dialect: Dialect) -> QualifiedName {
         schema: parts.0,
         name: parts.1.to_string(),
     }
-}
-
-/// The name Rails gives an index without one; `None` when it would be a hash
-/// (`generate_index_name`).
-fn generated_index_name(table_name: &str, column_names: &[String]) -> Option<String> {
-    let name = format!("index_{table_name}_on_{}", column_names.join("_and_"));
-    (name.len() <= LONGEST_INDEX_NAME).then_some(name)
-}
-
-/// An index as a call asks for it.
-#[derive(Debug)]
-pub struct WrittenRailsIndex<'pairs> {
-    pub column_names: Vec<String>,
-    /// The name without a `name:`; `None` for the one Rails makes of the columns.
-    pub name: Option<String>,
-    pub options: &'pairs [RubyPair],
-    pub line: u64,
-}
-
-/// Adds the index to the table.
-pub fn add_rails_index(
-    context: &mut RailsContext,
-    table_position: usize,
-    written: WrittenRailsIndex<'_>,
-) {
-    let builder = &mut context.builder;
-    let line = written.line;
-    let table_name = builder.table_mut(table_position).table.name.clone();
-    let mut options = RailsOptions::new(written.options, format!("Index on {table_name}"), line);
-    let is_unique = options.boolean_of("unique", builder) == Some(true);
-    let name = options
-        .name_of("name", builder)
-        .map(str::to_string)
-        .or(written.name)
-        .or_else(|| generated_index_name(&table_name, &written.column_names));
-    let index = WrittenIndex {
-        name,
-        kind: if is_unique {
-            IndexKind::Unique
-        } else {
-            IndexKind::Index
-        },
-        method: options.name_of("using", builder).map(str::to_lowercase),
-        parts: column_parts(written.column_names),
-        comment: options
-            .name_of("comment", builder)
-            .unwrap_or_default()
-            .to_string(),
-    };
-    builder.add_index(table_position, index, line);
-    options.warn_about_rest(&["if_exists", "if_not_exists", "algorithm"], builder);
-}
-
-/// The columns as the parts of an index, in rising order.
-pub fn column_parts(column_names: Vec<String>) -> Vec<WrittenIndexPart> {
-    column_names
-        .into_iter()
-        .map(|column_name| WrittenIndexPart::Column {
-            column_name,
-            order: SortOrder::Asc,
-            length: None,
-        })
-        .collect()
 }
 
 /// The actions Rails has (`action_sql` in `abstract/schema_creation.rb`).
@@ -158,4 +94,76 @@ pub fn add_rails_foreign_key(
         ],
         &mut context.builder,
     );
+}
+
+/// The columns of a foreign key: the ones of `column:`, or the singular of the table's name without
+/// its schema and the key's name (`foreign_key_options`); `None` when they cannot be read.
+fn foreign_key_columns(to_table: &str, options: &[RubyPair]) -> Option<Vec<String>> {
+    if let Some(column) = value_in(options, "column").filter(|column| **column != RubyValue::Nil) {
+        return names_of(column);
+    }
+    let key_names = match value_in(options, "primary_key") {
+        Some(primary_key @ RubyValue::List { .. }) => names_of(primary_key)?,
+        _ => vec!["id".to_string()],
+    };
+    let bare_name = to_table
+        .rsplit_once('.')
+        .map_or(to_table, |(_, bare_name)| bare_name);
+    let singular = singular_of(bare_name);
+    let columns = key_names.iter().map(|key| format!("{singular}_{key}"));
+    Some(columns.collect())
+}
+
+/// `t.foreign_key "users", column: "author_id"`.
+pub fn read_foreign_key(
+    context: &mut RailsContext,
+    table_position: usize,
+    call: &RubyCall,
+) -> bool {
+    let [written] = call.arguments.as_slice() else {
+        return false;
+    };
+    let Some(to_table) = name_of(written) else {
+        return false;
+    };
+    let Some(from_columns) = foreign_key_columns(to_table, &call.options) else {
+        return false;
+    };
+    let foreign_key = WrittenRailsForeignKey {
+        from_columns,
+        to_table: to_table.to_string(),
+        options: &call.options,
+        line: call.line,
+    };
+    add_rails_foreign_key(context, table_position, foreign_key);
+    true
+}
+
+/// `t.check_constraint "price > 0", name: "price_check"`; without a name Rails makes a hash.
+pub fn read_check_constraint(
+    context: &mut RailsContext,
+    table_position: usize,
+    call: &RubyCall,
+) -> bool {
+    let [written] = call.arguments.as_slice() else {
+        return false;
+    };
+    let written = name_of(written).unwrap_or_default().trim();
+    if written.is_empty() {
+        return false;
+    }
+    let builder = &mut context.builder;
+    let table_name = &builder.table_mut(table_position).table.name;
+    let mut options = RailsOptions::new(&call.options, format!("Check on {table_name}"), call.line);
+    let expression = read_sql_text(written, context.flavor, |reader| {
+        Some(reader.text_of(without_outer_parentheses(reader.tokens)))
+    });
+    let check = Check {
+        id: builder.make_id(),
+        name: options.name_of("name", builder).map(str::to_string),
+        expression: expression.unwrap_or_else(|| written.to_string()),
+    };
+    builder.table_mut(table_position).table.checks.push(check);
+    options.warn_about_rest(&["validate", "if_exists", "if_not_exists"], builder);
+    true
 }

@@ -4,12 +4,18 @@ Shared cases for the import of a Rails `schema.rb` (IM-10). Both cores must
 give exactly what these files say.
 
 - TypeScript: `apps/web/src/lib/core/ts-core/import/rails/rails-import-fixtures.test.ts`
-- Rust: `crates/dbtablesketch-core/tests/rails_import.rs`
+  and `rails-importer.test.ts` beside it
+- Rust: `crates/dbtablesketch-core/tests/rails_import.rs` and
+  `crates/dbtablesketch-core/src/import/rails/rails_importer_tests.rs`
 
 `cases.json` has a `name`, a `source` and, for each dialect in `results`,
 the objects and the import log. `types.json` has one `call` of a table's
 block for every Rails type and every size option, with the column it makes
 in each dialect.
+
+`detection.json` is written by hand: texts that are Rails or not, calls
+with the dialect they are read as, and Ruby that is refused with its place.
+`mastodon/` is Mastodon's own `schema.rb`; its README names its source.
 
 To add a case, write its `name`, its `source` and `results` with the
 dialects as keys and `null` as values. To add a type or a size, add it to

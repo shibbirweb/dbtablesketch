@@ -1,35 +1,42 @@
-// The tables of a Rails `schema.rb` (IM-10.2 to IM-10.4): `create_table` with its key and the calls
-// of its block. Each call has one reader, found by its name; a call without one is skipped with its
-// whole block and listed in the import log (D4). What Rails does with each is in
-// `abstract/schema_definitions.rb` and `abstract/schema_statements.rb` of its 8.1 adapters. The
-// Rust core's `rails_tables.rs` gives the same for `packages/core-protocol/fixtures/rails-import/`.
+// The calls of a Rails `schema.rb` (IM-10.2 to IM-10.6): `create_table` with its key and the calls
+// of its block, and the calls that add to a table, an enum or a schema. Each call has one reader,
+// found by its name; a call without one is skipped with its whole block and listed in the import
+// log (D4). What Rails does with each is in `abstract/schema_definitions.rb` and
+// `abstract/schema_statements.rb` of its 8.1 adapters. The Rust core's `rails_tables.rs` gives the
+// same for `packages/core-protocol/fixtures/rails-import/`.
 import type { Dialect } from "@dbtablesketch/core-protocol";
 
 import type { ParsedImport } from "../importer";
 import { flavorOfDialect } from "../sql/sql-importer";
 import { SqlSchemaBuilder, type ImportedTable } from "../sql/sql-schema-builder";
 import { addRailsColumn, type RailsContext } from "./rails-columns";
-import { addRailsForeignKey, addRailsIndex, tableNameOf } from "./rails-keys";
-import { nameOf, namesOf, RailsOptions } from "./rails-options";
+import {
+  addRailsIndex,
+  generatedIndexName,
+  readIndex,
+  readUniqueConstraint,
+} from "./rails-indexes";
+import { addRailsForeignKey, readCheckConstraint, readForeignKey, tableNameOf } from "./rails-keys";
+import { nameOf, namesOf, RailsOptions, valueIn } from "./rails-options";
 import { pluralOf } from "./rails-plurals";
 import { railsTypes } from "./rails-types";
-import { readRubyCalls, type RubyCall, type RubyPair, type RubyValue } from "./ruby-calls";
+import { readRubyCalls, type RubyCall, type RubyPair } from "./ruby-calls";
 
 /** How much of a skipped call's first argument the log shows. */
 const longestShownArgument = 60;
 
 /** Reads a call, or gives false when its arguments are not the ones it takes. */
 type SchemaReader = (context: RailsContext, call: RubyCall) => boolean;
-type TableReader = (context: RailsContext, imported: ImportedTable, call: RubyCall) => boolean;
+export type TableReader = (
+  context: RailsContext,
+  imported: ImportedTable,
+  call: RubyCall,
+) => boolean;
 
 const booleanPair = (key: string, value: boolean): RubyPair => ({
   key,
   value: { kind: "boolean", value },
 });
-
-/** The last value of the key, as Ruby has it. */
-const valueIn = (pairs: readonly RubyPair[], key: string): RubyValue | undefined =>
-  pairs.findLast((pair) => pair.key === key)?.value;
 
 const pairsOf = (pairs: readonly RubyPair[], keys: readonly string[]): RubyPair[] =>
   pairs.filter((pair) => keys.includes(pair.key));
@@ -145,8 +152,15 @@ function addReference(
   });
   const index = options.has("index") ? options.switchOf("index") : [];
   if (index) {
-    const indexName = polymorphic ? `index_${tableName}_on_${name}` : null;
-    addRailsIndex(context, imported, { columnNames, name: indexName, options: index, line });
+    const indexName = polymorphic
+      ? `index_${tableName}_on_${name}`
+      : generatedIndexName(imported, columnNames);
+    addRailsIndex(context, imported, {
+      columns: columnNames,
+      name: indexName,
+      options: index,
+      line,
+    });
   }
   const foreignKey = options.switchOf("foreign_key");
   if (!foreignKey || polymorphic) {
@@ -168,11 +182,16 @@ const tableReaders: ReadonlyMap<string, TableReader> = new Map([
     typeName,
     columnsOfType(typeName),
   ]),
+  ["enum", columnsOfType("enum")],
   ["column", readColumn],
   ["primary_key", readPrimaryKey],
   ["timestamps", readTimestamps],
   ["references", readReferences],
   ["belongs_to", readReferences],
+  ["index", readIndex],
+  ["foreign_key", readForeignKey],
+  ["check_constraint", readCheckConstraint],
+  ["unique_constraint", readUniqueConstraint],
 ]);
 
 /** Options of a table's own call that are for its key (`valid_primary_key_options`). */
@@ -241,22 +260,75 @@ const readCreateTable: SchemaReader = (context, call) => {
   return true;
 };
 
+/** `add_index "users", ["name"]`: the call of a block whose table is its first argument. */
+const onTable =
+  (what: string, reader: TableReader): SchemaReader =>
+  (context, call) => {
+    const { builder } = context;
+    const [writtenTable, ...rest] = call.arguments;
+    const name = nameOf(writtenTable);
+    const tableName = name === null ? null : tableNameOf(name, context);
+    if (tableName === null || builder.isSkippedView(tableName)) {
+      return false;
+    }
+    const imported = builder.requireTable(tableName, call.line, what);
+    return !imported || reader(context, imported, { ...call, arguments: rest });
+  };
+
+/** `create_enum "status", ["draft", "sent"]`. */
+const readCreateEnum: SchemaReader = (context, call) => {
+  const name = nameOf(call.arguments[0]);
+  const values = namesOf(call.arguments[1]);
+  if (name === null || values === null) {
+    return false;
+  }
+  context.builder.addEnum(tableNameOf(name, context), values);
+  return true;
+};
+
+const readCreateSchema: SchemaReader = ({ builder }, call) => {
+  const name = nameOf(call.arguments[0]);
+  if (name !== null) {
+    builder.addSchema(name);
+  }
+  return name !== null;
+};
+
+/** A view is skipped and its name kept, so an index on a materialized one is skipped too. */
+const readCreateView: SchemaReader = (context, call) => {
+  const name = nameOf(call.arguments[0]);
+  if (name !== null) {
+    context.builder.skipView(tableNameOf(name, context), call.line, callText(call));
+  }
+  return name !== null;
+};
+
 /** The readers of the calls of the schema itself, by name. */
 const schemaReaders: ReadonlyMap<string, SchemaReader> = new Map([
   ["create_table", readCreateTable],
+  ["create_enum", readCreateEnum],
+  ["create_schema", readCreateSchema],
+  ["create_view", readCreateView],
+  ["add_index", onTable("An index", readIndex)],
+  ["add_foreign_key", onTable("A foreign key", readForeignKey)],
+  ["add_check_constraint", onTable("A check", readCheckConstraint)],
+  ["add_unique_constraint", onTable("A unique constraint", readUniqueConstraint)],
 ]);
 
-/** A call as the import log shows it: its name and its first argument, such as `t.index ["a"]`. */
+/**
+ * A call as the import log shows it: its name and its first argument, such as `t.index ["a"]`. A
+ * text of several lines, such as a heredoc of SQL, is left out.
+ */
 function callText(call: RubyCall): string {
   const first = call.arguments[0];
   const names = namesOf(first);
   const called = call.receiver === null ? call.name : `${call.receiver}.${call.name}`;
-  if (!first || !names) {
+  if (!first || !names || names.some((name) => name.includes("\n"))) {
     return called;
   }
   const mark = first.kind === "symbol" ? ":" : "";
   const quote = first.kind === "symbol" ? "" : '"';
-  const listed = names.map((name) => `${quote}${name.replace(/[ \t\r\n]+/g, " ").trim()}${quote}`);
+  const listed = names.map((name) => `${quote}${name.replace(/[ \t\r]+/g, " ").trim()}${quote}`);
   const text = [...(first.kind === "list" ? `[${listed.join(", ")}]` : `${mark}${listed[0]!}`)];
   const shown =
     text.length > longestShownArgument
@@ -265,36 +337,50 @@ function callText(call: RubyCall): string {
   return `${called} ${shown}`;
 }
 
-function readSchemaCalls(context: RailsContext, calls: readonly RubyCall[]): void {
-  for (const call of calls) {
-    const reader = call.receiver === null ? schemaReaders.get(call.name) : undefined;
-    if (!reader?.(context, call)) {
-      context.builder.skip(call.line, callText(call));
-    }
-  }
-}
-
 /** Whether the call is `ActiveRecord::Schema[8.1].define`, around everything else. */
 const isSchema = (call: RubyCall) =>
   call.name === "define" && call.receiver === "ActiveRecord::Schema" && call.block !== null;
 
 /**
- * The tables of a `schema.rb` in the dialect's types; fails with `parse_error` where the Ruby cannot
- * be followed. SQL Server, which IM-10 leaves out, gets PostgreSQL's types.
+ * The calls inside the schema, the enums first, as a column can stand before its enum; fails with
+ * `parse_error` where the Ruby cannot be followed.
  */
-export function readRailsSchema(text: string, diagramDialect: Dialect): ParsedImport {
-  const dialect = diagramDialect === "sqlserver" ? "postgresql" : diagramDialect;
-  const builder = new SqlSchemaBuilder(flavorOfDialect[dialect]!);
-  const context: RailsContext = { builder, dialect };
-  for (const call of readRubyCalls(text)) {
-    readSchemaCalls(context, isSchema(call) ? call.block!.calls : [call]);
+export function readSchemaCalls(text: string): RubyCall[] {
+  const calls = readRubyCalls(text).flatMap((call) =>
+    isSchema(call) ? call.block!.calls : [call],
+  );
+  const isEnum = (call: RubyCall) => call.name === "create_enum";
+  return [...calls.filter(isEnum), ...calls.filter((call) => !isEnum(call))];
+}
+
+/**
+ * Reads the calls one after another into the dialect's types. SQL Server, which IM-10 leaves out,
+ * gets PostgreSQL's.
+ */
+export class RailsSchemaReading {
+  private readonly context: RailsContext;
+
+  constructor(diagramDialect: Dialect) {
+    const dialect = diagramDialect === "sqlserver" ? "postgresql" : diagramDialect;
+    this.context = { builder: new SqlSchemaBuilder(flavorOfDialect[dialect]!), dialect };
   }
-  return {
-    format: "rails",
-    dialect,
-    payload: builder.build(dialect),
-    warnings: builder.warnings,
-    skipped: builder.skipped,
-    outside_foreign_keys: builder.outsideForeignKeys,
-  };
+
+  read(call: RubyCall): void {
+    const reader = call.receiver === null ? schemaReaders.get(call.name) : undefined;
+    if (!reader?.(this.context, call)) {
+      this.context.builder.skip(call.line, callText(call));
+    }
+  }
+
+  finish(): ParsedImport {
+    const { builder, dialect } = this.context;
+    return {
+      format: "rails",
+      dialect,
+      payload: builder.build(dialect),
+      warnings: builder.warnings,
+      skipped: builder.skipped,
+      outside_foreign_keys: builder.outsideForeignKeys,
+    };
+  }
 }

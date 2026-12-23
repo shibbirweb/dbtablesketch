@@ -1,0 +1,176 @@
+{
+  "detected": [
+    {
+      "name": "the file as Rails writes it",
+      "source": "# This file is auto-generated.\n#\n\nActiveRecord::Schema[8.1].define(version: 1) do\nend\n",
+      "is_rails": true
+    },
+    {
+      "name": "without comments, before Rails 7",
+      "source": "ActiveRecord::Schema.define(version: 1) do\nend\n",
+      "is_rails": true
+    },
+    {
+      "name": "Windows line ends and a block comment",
+      "source": "# frozen\r\n\r\n=begin\r\nCREATE TABLE a (id int);\r\n=end\r\n  ActiveRecord::Schema.define do\r\nend",
+      "is_rails": true
+    },
+    {
+      "name": "SQL in a view",
+      "source": "ActiveRecord::Schema[8.1].define(version: 1) do\n  create_view \"a\", sql_definition: <<-SQL\n    CREATE TABLE b (id int);\n  SQL\nend\n",
+      "is_rails": true
+    },
+    {
+      "name": "SQL that names it in a comment",
+      "source": "-- ActiveRecord::Schema\nCREATE TABLE a (id int);",
+      "is_rails": false
+    },
+    {
+      "name": "another constant",
+      "source": "ActiveRecord::SchemaMigration.all",
+      "is_rails": false
+    },
+    {
+      "name": "a migration",
+      "source": "class CreateUsers < ActiveRecord::Migration[8.1]\nend",
+      "is_rails": false
+    },
+    { "name": "comments alone", "source": "# ActiveRecord::Schema", "is_rails": false },
+    { "name": "nothing", "source": "", "is_rails": false }
+  ],
+  "dialects": [
+    {
+      "name": "an extension",
+      "calls": "enable_extension \"plpgsql\"",
+      "chosen": null,
+      "diagram": "mysql",
+      "dialect": "postgresql"
+    },
+    {
+      "name": "an enum",
+      "calls": "create_enum \"a\", [\"b\"]",
+      "chosen": null,
+      "diagram": "sqlite",
+      "dialect": "postgresql"
+    },
+    {
+      "name": "a PostgreSQL type",
+      "calls": "create_table \"a\" do |t|\n t.jsonb \"b\"\nend",
+      "chosen": null,
+      "diagram": "mysql",
+      "dialect": "postgresql"
+    },
+    {
+      "name": "a PostgreSQL type of a written column",
+      "calls": "create_table \"a\" do |t|\n t.column \"b\", :inet\nend",
+      "chosen": null,
+      "diagram": "mysql",
+      "dialect": "postgresql"
+    },
+    {
+      "name": "a uuid key",
+      "calls": "create_table \"a\", id: :uuid",
+      "chosen": null,
+      "diagram": "mysql",
+      "dialect": "postgresql"
+    },
+    {
+      "name": "a uuid key with options",
+      "calls": "create_table \"a\", id: { type: :uuid }",
+      "chosen": null,
+      "diagram": "mysql",
+      "dialect": "postgresql"
+    },
+    {
+      "name": "a reference to a uuid key",
+      "calls": "create_table \"a\" do |t|\n t.references \"b\", type: :uuid\nend",
+      "chosen": null,
+      "diagram": "mysql",
+      "dialect": "postgresql"
+    },
+    {
+      "name": "an array",
+      "calls": "create_table \"a\" do |t|\n t.string \"b\", array: true\nend",
+      "chosen": null,
+      "diagram": "mysql",
+      "dialect": "postgresql"
+    },
+    {
+      "name": "columns only named like a type",
+      "calls": "create_table \"uuid\" do |t|\n t.string \"jsonb\", \"inet\"\n t.string \"xml\", array: false\nend",
+      "chosen": null,
+      "diagram": "sqlite",
+      "dialect": "sqlite"
+    },
+    {
+      "name": "a charset",
+      "calls": "create_table \"a\", charset: \"utf8mb4\"",
+      "chosen": null,
+      "diagram": "postgresql",
+      "dialect": "mysql"
+    },
+    {
+      "name": "MySQL's options",
+      "calls": "create_table \"a\", options: \"ENGINE=InnoDB ROW_FORMAT=DYNAMIC\"",
+      "chosen": null,
+      "diagram": null,
+      "dialect": "mysql"
+    },
+    {
+      "name": "MySQL's options in a MariaDB diagram",
+      "calls": "create_table \"a\", options: \"engine = InnoDB\"",
+      "chosen": null,
+      "diagram": "mariadb",
+      "dialect": "mariadb"
+    },
+    {
+      "name": "options of another database",
+      "calls": "create_table \"a\", options: \"STRICT, WITHOUT ROWID\"",
+      "chosen": null,
+      "diagram": "sqlite",
+      "dialect": "sqlite"
+    },
+    {
+      "name": "nothing to tell, the diagram's",
+      "calls": "create_table \"a\" do |t|\n t.string \"b\"\nend",
+      "chosen": null,
+      "diagram": "mariadb",
+      "dialect": "mariadb"
+    },
+    {
+      "name": "nothing to tell and no diagram",
+      "calls": "create_table \"a\"",
+      "chosen": null,
+      "diagram": null,
+      "dialect": "postgresql"
+    },
+    {
+      "name": "a SQL Server diagram",
+      "calls": "create_table \"a\"",
+      "chosen": null,
+      "diagram": "sqlserver",
+      "dialect": "postgresql"
+    },
+    {
+      "name": "the chosen one before all",
+      "calls": "enable_extension \"plpgsql\"\ncreate_table \"a\", charset: \"utf8mb4\"",
+      "chosen": "sqlite",
+      "diagram": "mysql",
+      "dialect": "sqlite"
+    }
+  ],
+  "refused": [
+    {
+      "name": "a do without its end",
+      "source": "ActiveRecord::Schema[8.1].define(version: 1) do\n  create_table \"a\" do |t|\n    t.string \"b\"\nend\n",
+      "line": 2,
+      "column": 20
+    },
+    {
+      "name": "a text without its end",
+      "source": "ActiveRecord::Schema.define do\n  create_table \"a\nend\n",
+      "line": 2,
+      "column": 16
+    }
+  ]
+}

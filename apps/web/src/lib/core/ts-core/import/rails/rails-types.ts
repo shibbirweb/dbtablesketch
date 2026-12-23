@@ -174,6 +174,17 @@ export const railsTypes: ReadonlyMap<string, RailsTypeRow> = new Map(
   }),
 );
 
+/** Whether only PostgreSQL has the Rails type: MySQL and SQLite get the nearest one for it. */
+export function isPostgresqlType(typeName: string): boolean {
+  const inDialect = railsTypes.get(typeName);
+  return (
+    inDialect !== undefined &&
+    !inDialect.postgresql.isNearest &&
+    inDialect.mysql.isNearest &&
+    inDialect.sqlite.isNearest
+  );
+}
+
 /** What holds an `array: true` column where there are no arrays, which only PostgreSQL has. */
 export const arrayStandIn = "json";
 

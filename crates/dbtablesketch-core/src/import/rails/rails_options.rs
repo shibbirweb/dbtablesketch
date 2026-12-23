@@ -142,6 +142,20 @@ impl<'pairs> RailsOptions<'pairs> {
         builder.warn(self.line, format!("{}: {message}", self.owner));
     }
 
+    /// Lists the options a diagram has no place for and that change what the owner does.
+    pub fn warn_about_not_kept(&mut self, keys: &[&'static str], builder: &mut SqlSchemaBuilder) {
+        for key in keys {
+            let value = self.value_of(key);
+            let is_off = matches!(
+                value,
+                None | Some(RubyValue::Nil | RubyValue::Boolean { value: false })
+            );
+            if !is_off {
+                self.warn(&format!("{key} is not kept"), builder);
+            }
+        }
+    }
+
     pub fn warn_not_understood(&self, key: &str, builder: &mut SqlSchemaBuilder) {
         self.warn(
             &format!("the option {key} was not understood and is left out"),

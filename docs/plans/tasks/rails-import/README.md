@@ -72,7 +72,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Reading the Ruby (2026-12-23)
 - [x] Part 2 Tables and columns (2026-12-23)
-- [ ] Part 3 Keys, indexes and the log
+- [x] Part 3 Keys, indexes and the log (2026-12-23)
 - [ ] Part 4 Rails in the dialog
 
 ## Decisions
@@ -96,19 +96,21 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D16 (2026-12-23, adviser): check constraints, `t.unique_constraint` and `create_schema` are read, though IM-10 does not name them. Reason: Rails writes them itself and the diagram has a place for each.
 - D17 (2026-12-23, adviser): IM-10.1's count of indexes is of the `t.index` lines; a composite primary key is a key, whatever the log's number counts. Reason: the criterion compares lines of the file.
 - D18 (2026-12-23, adviser): a unique index over one column stays a named index in a Rails import. Reason: Rails makes a unique index there, never a constraint, its name is in the file, and IM-10.1 counts it.
+- D19 (2026-12-23, part 3): every index of a Rails file keeps its own name, also `t.unique_constraint` over one column and two indexes over the same columns. Reason: IM-10.1 counts them; Mastodon has two that differ only by their `where:`, which the import leaves out.
+- D20 (2026-12-23, part 3): an `array: true` column makes the file PostgreSQL's too, and `charset:` or `ENGINE=`, `CHARSET=`, `ROW_FORMAT=` in `options:` make it MySQL's. Reason: only PostgreSQL has arrays; SQLite writes `options:` as well (`STRICT`).
+- D21 (2026-12-23, part 3): `open` reads a Rails file too, as it does SQL. Reason: its list was waiting for the importer.
 
 ## Handoff
 
-- Done: part 2. `readRailsSchema(text, dialect)` (TypeScript, `rails-tables.ts`) and `import::rails::read_rails_schema(&text, dialect)` (Rust) give a `ParsedImport` with the tables, keys and columns, the indexes and foreign keys of `t.references`, the log and `outside_foreign_keys`. Nothing calls it yet: the registry is as it was.
-- For part 3, one reader per call: `schemaReaders` / `SCHEMA_READERS` (now only `create_table`) and `tableReaders` / `TABLE_READERS` (`rails-tables.ts`, `rails_tables.rs`). A reader gives `false` when it cannot take the call's arguments; then, as without a reader, the call goes into `skipped` with its line, such as `t.index ["name"] in users`.
-- For part 3, shared already (`rails-keys.ts`, `rails_keys.rs`): `addRailsIndex` takes column names and the options `name`, `unique`, `using` and `comment`; `order:`, `length:`, `where:`, `opclass:`, `type:` and expressions are to be added (now a line "the option where was not understood and is left out"). `addRailsForeignKey` takes the columns, the table and `name`, `primary_key`, `on_delete`, `on_update`; `add_foreign_key` only has to find its table, and its default column needs the singular of the table's name (`foreign_key_column_for`), which `rails-plurals.ts` does not have.
-- For part 3, the builder is the SQL one: a unique index on one column becomes the column's `unique` flag and loses its name, so it is not in `stats.indexes`; IM-10.1 compares that count with the `t.index` lines. `t.enum` has no reader yet; `t.column "x", "my_enum"` already looks its enum up by name (`enumNames`), so `create_enum` only has to call `builder.addEnum`.
-- Options are read with `RailsOptions` (`rails-options.ts`): each read marks its key, and `warnAboutRest` lists what nobody asked for.
-- Tests: `packages/core-protocol/fixtures/rails-import/` (its README says how to add a case): 13 schemas and 95 calls, every row of the type table and every size option in all four dialects, the same in both cores. The table was read once by hand against Rails' 8.1 source.
-- Mastodon's file, by hand in both cores with equal results in every dialect: 123 tables, 1,079 columns (its 959 and 120 `id` keys; 3 tables have a composite key), no column skipped, no warning on PostgreSQL, 34 on the others (arrays, `jsonb`, `inet`). Skipped until part 3: 230 `t.index`, 166 `add_foreign_key`, 2 `add_index`, 2 `create_view`, 1 `enable_extension`.
-- Sizes (gzip, built on the laptop): `core.wasm` 363,994, `import.wasm` 741,179, both 1,105,173. The linker still leaves the reader out; part 3 will show what it adds.
-- Left: parts 3 and 4. The adviser writes their Code sections just before each starts.
-- Decisions: D10 to D14 are new.
-- Files: `apps/web/src/lib/core/ts-core/import/rails/rails-*.ts`, `crates/dbtablesketch-core/src/import/rails/rails_*.rs`, `crates/dbtablesketch-core/tests/rails_import.rs`. In `import/sql/` only visibility changed (`numericTypes`, `is_plain_decimal`, four modules).
-- Local checks: `bun run check` needs the wasm modules, built in this worktree with the CLI in `~/prefetch/dbtablesketch/wasm-bindgen/` (`WASM_BINDGEN=... bun scripts/build-wasm.ts --out apps/web/src/lib/core/wasm-modules`).
+- Done: part 3. The registry has `rails` between our JSON and SQL in both cores (`import:rails`, `open:rails`): `import.parse` detects a `schema.rb`, picks its dialect, reads it and refuses Ruby it cannot follow with `line` and `column`, through the outside parse too.
+- Read now: `add_foreign_key`, `t.foreign_key`, `t.index`, `add_index`, `create_enum`, `t.enum`, `create_schema`, and the checks and unique constraints of a table or added later. An `add_...` on a table that is not in the file is a warning, on a skipped view a skipped call. A skipped call never shows a text of several lines.
+- Mastodon's file: 123 tables, 166 relationships, 230 indexes and the three composite keys (`stats.indexes` is 233). The log has 52 warnings on PostgreSQL (45 `where:`, 6 `opclass:`, 1 `NULLS LAST`) and 5 skipped calls (1 `enable_extension`, 2 `create_view`, 2 `add_index` on the view `instances`). Both cores gave equal results in all four dialects (compared by hand with the built `import.wasm`).
+- Sizes (gzip, built on the laptop): `core.wasm` 364,299, `import.wasm` 780,027, both 1,144,326. Speed of the built `import.wasm`: 87 ms for 1.2 MB, 636 ms for 9.7 MB, growing with the length.
+- For part 4: the dialog's list (`import-dialog.svelte`, `formats`) has no `rails`, so a detected file shows an empty format there, and the dialect only shows for SQL; `ImportFlow.chooseFormat` passes a dialect only for `sql`. A file read in another dialect than the diagram's gets the general "kept as written" warning, as SQL does. The website's facts have the entry "Rails schema.rb"; the sentences in `features-section.tsx` and `how-it-works-section.tsx` still name only SQL and JSON. CHANGELOG has no line yet.
+- Known, left as it is: an operator class inside an expression (`lower(name) text_pattern_ops`) stays in the expression without a line in the log, as the SQL import reads it. The SQL reader of index parts takes the first and last parenthesis off `(a) || (b)`; PostgreSQL writes parentheses around such an expression, so no real file showed it.
+- Tests: `fixtures/rails-import/` (`cases.json`, `detection.json`, `mastodon/`), one Rails case in `import-links/cases.json`, a conformance check, `rails-importer.test.ts`, `rails_importer_tests.rs`, `tests/rails_import.rs`.
+- Left: part 4. The adviser writes its Code section just before it starts.
+- Decisions: D19 to D21 are new.
+- Files: new in both cores' `import/rails/`: indexes, singulars, dialect, SQL text, and the importer (`rails-importer.ts`; `mod.rs` and `rails_parse.rs`). In `import/sql/` the builder got `addIndexAsWritten` and a public `findEnum`, and `table_constraint` is visible to `import`.
+- Local checks: `bun run check` needs the wasm modules, built in this worktree with the CLI in `~/prefetch/dbtablesketch/wasm-bindgen/` (`WASM_BINDGEN=... bun scripts/build-wasm.ts --out apps/web/src/lib/core/wasm-modules`); they are built from this part's code.
 - Open questions: none.

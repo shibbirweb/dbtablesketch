@@ -8,16 +8,19 @@ use std::fs;
 use std::path::Path;
 
 use dbtablesketch_core::import::rails::read_rails_schema;
-use dbtablesketch_core::model::Dialect;
+use dbtablesketch_core::model::{Dialect, IndexKind};
 use serde_json::{Map, Value, json};
 
-fn shared_list(file_name: &str) -> Vec<Value> {
+fn shared_text(file_name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../packages/core-protocol/fixtures/rails-import")
         .join(file_name);
-    let text = fs::read_to_string(&path)
-        .unwrap_or_else(|error| panic!("{} can be read: {error}", path.display()));
-    serde_json::from_str(&text).expect("the fixture is a JSON list")
+    fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("{} can be read: {error}", path.display()))
+}
+
+fn shared_list(file_name: &str) -> Vec<Value> {
+    serde_json::from_str(&shared_text(file_name)).expect("the fixture is a JSON list")
 }
 
 fn dialect_named(name: &str) -> Dialect {
@@ -43,6 +46,8 @@ fn with_float_numbers(value: Value) -> Value {
 
 // AC: IM-10.2
 // AC: IM-10.4
+// AC: IM-10.5
+// AC: IM-10.6
 #[test]
 fn both_cores_import_the_same_tables() {
     let cases = shared_list("cases.json");
@@ -55,6 +60,7 @@ fn both_cores_import_the_same_tables() {
             let actual = with_float_numbers(json!({
                 "dialect": parsed.dialect,
                 "schemas": parsed.schema.schemas,
+                "enums": parsed.schema.enums,
                 "tables": parsed.schema.tables,
                 "relationships": parsed.schema.relationships,
                 "warnings": parsed.warnings,
@@ -100,4 +106,68 @@ fn both_cores_have_the_same_table_of_types() {
             assert_eq!(actual, expected, "{call} ({dialect})");
         }
     }
+}
+
+// AC: IM-10.1
+#[test]
+fn mastodons_schema_gives_the_tables_relationships_and_indexes_of_its_lines() {
+    let source = shared_text("mastodon/schema.rb");
+    let lines_starting = |start: &str| {
+        let lines = source.lines();
+        lines.filter(|line| line.starts_with(start)).count()
+    };
+    let parsed = read_rails_schema(&source, Dialect::Postgresql).expect("Mastodon's schema");
+    let tables = &parsed.schema.tables;
+    assert_eq!(tables.len(), lines_starting("  create_table "));
+    assert_eq!(tables.len(), 123);
+    let relationships = parsed.schema.relationships.len();
+    assert_eq!(relationships, lines_starting("  add_foreign_key "));
+    assert_eq!(relationships, 166);
+    // A composite primary key is an index of its own kind, which is no `t.index` line.
+    let indexes = tables.iter().flat_map(|table| &table.indexes);
+    let (keys, indexes): (Vec<_>, Vec<_>) =
+        indexes.partition(|index| index.kind == IndexKind::Primary);
+    assert_eq!(keys.len(), 3);
+    assert_eq!(indexes.len(), lines_starting("    t.index "));
+    assert_eq!(indexes.len(), 230);
+    assert_eq!(parsed.outside_foreign_keys, []);
+}
+
+// AC: IM-10.6
+#[test]
+fn mastodons_log_lists_what_is_left_out() {
+    let source = shared_text("mastodon/schema.rb");
+    let parsed = read_rails_schema(&source, Dialect::Postgresql).expect("Mastodon's schema");
+    let lines_with = |text: &str| source.lines().filter(|line| line.contains(text)).count();
+    let warnings_with = |text: &str| {
+        let warnings = parsed.warnings.iter();
+        warnings
+            .filter(|warning| warning.message.contains(text))
+            .count()
+    };
+    assert_eq!(warnings_with("rows where"), lines_with(" where: \""));
+    assert_eq!(
+        warnings_with("opclass is not kept"),
+        lines_with(" opclass: ")
+    );
+    assert_eq!(warnings_with("NULLS LAST"), 1);
+    assert_eq!(
+        parsed.warnings.len(),
+        lines_with(" where: \"") + lines_with(" opclass: ") + 1
+    );
+    let skipped: Vec<(Option<u64>, &str)> = parsed
+        .skipped
+        .iter()
+        .map(|skipped| (skipped.line, skipped.statement.as_str()))
+        .collect();
+    assert_eq!(
+        skipped,
+        [
+            (Some(15), "enable_extension \"pg_catalog.plpgsql\""),
+            (Some(1742), "create_view \"instances\""),
+            (Some(1764), "add_index \"instances\""),
+            (Some(1765), "add_index \"instances\""),
+            (Some(1767), "create_view \"user_ips\""),
+        ]
+    );
 }

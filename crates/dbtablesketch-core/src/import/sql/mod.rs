@@ -27,7 +27,7 @@ mod statement_kinds;
 #[cfg(feature = "import")]
 mod statement_splitter;
 #[cfg(feature = "import")]
-mod table_constraint;
+pub(super) mod table_constraint;
 #[cfg(all(test, feature = "import"))]
 mod tests;
 #[cfg(feature = "import")]

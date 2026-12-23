@@ -4,7 +4,7 @@
 // The Rust core's `rails_plurals.rs` has the same list.
 
 /** One rule: a word with this ending keeps the first `kept` letters of it and gets `added`. */
-type PluralRule = {
+export type EndingRule = {
   ending: string;
   kept: number;
   added: string;
@@ -14,13 +14,17 @@ type PluralRule = {
   notAfter?: string;
 };
 
-const rule = (ending: string, kept: number, added: string): PluralRule => ({ ending, kept, added });
-const wholeWord = (ending: string, kept: number, added: string): PluralRule => ({
+export const rule = (ending: string, kept: number, added: string): EndingRule => ({
+  ending,
+  kept,
+  added,
+});
+export const wholeWord = (ending: string, kept: number, added: string): EndingRule => ({
   ...rule(ending, kept, added),
   isWholeWord: true,
 });
 
-const pluralRules: readonly PluralRule[] = [
+const pluralRules: readonly EndingRule[] = [
   // The irregular words, each with its plural, which stays as it is.
   rule("zombies", 1, "ombies"),
   rule("zombie", 1, "ombies"),
@@ -78,7 +82,7 @@ const pluralRules: readonly PluralRule[] = [
   rule("", 0, "s"),
 ];
 
-/** Words that are their own plural, alone or after something that is no letter, digit or `_`. */
+/** Words that are their own plural and singular, alone or after something that is no letter, digit or `_`. */
 const uncountableWords = [
   "equipment",
   "information",
@@ -101,7 +105,7 @@ function isUncountable(word: string): boolean {
   );
 }
 
-function takesRule(word: string, { ending, isWholeWord, notAfter }: PluralRule): boolean {
+function takesRule(word: string, { ending, isWholeWord, notAfter }: EndingRule): boolean {
   const before = word.slice(0, Math.max(0, word.length - ending.length));
   if (word.slice(before.length).toLowerCase() !== ending) {
     return false;
@@ -114,11 +118,13 @@ function takesRule(word: string, { ending, isWholeWord, notAfter }: PluralRule):
   );
 }
 
-/** The word as Rails makes it plural: `category` is `categories`, `person` is `people`. */
-export function pluralOf(word: string): string {
-  if (word === "" || isUncountable(word)) {
-    return word;
-  }
-  const { ending, kept, added } = pluralRules.find((candidate) => takesRule(word, candidate))!;
-  return word.slice(0, word.length - ending.length + kept) + added;
+/** The word with the first rule its ending takes; the word itself when none does. */
+export function inflect(word: string, rules: readonly EndingRule[]): string {
+  const found = isUncountable(word)
+    ? undefined
+    : rules.find((candidate) => takesRule(word, candidate));
+  return found ? word.slice(0, word.length - found.ending.length + found.kept) + found.added : word;
 }
+
+/** The word as Rails makes it plural: `category` is `categories`, `person` is `people`. */
+export const pluralOf = (word: string): string => (word === "" ? "" : inflect(word, pluralRules));

@@ -6,10 +6,11 @@ import type { Column, Default } from "@dbtablesketch/core-protocol";
 import { dialectNames } from "../convert-import";
 import { numericTypes, readColumnType } from "../sql/column-definition";
 import type { ImportedTable, SqlSchemaBuilder } from "../sql/sql-schema-builder";
-import { splitStatements } from "../sql/sql-statements";
-import { TokenReader, type QualifiedName } from "../sql/token-reader";
+import type { QualifiedName } from "../sql/token-reader";
+import { addRailsIndex, generatedIndexName } from "./rails-indexes";
+import { tableNameOf } from "./rails-keys";
 import { RailsOptions } from "./rails-options";
-import { addRailsIndex } from "./rails-keys";
+import { readSqlText } from "./rails-sql";
 import { arrayStandIn, railsTypes, sizedType, type RailsDialect } from "./rails-types";
 import type { RubyPair, RubyValue } from "./ruby-calls";
 
@@ -39,6 +40,7 @@ const optionsWithoutPlace = [
   "scale",
   "first",
   "after",
+  "enum_type",
   "if_exists",
   "if_not_exists",
 ];
@@ -53,8 +55,12 @@ const plainDecimal = /^-?\d+(\.\d+)?$/;
 function findType(
   typeName: string,
   options: RailsOptions,
-  { dialect, builder }: RailsContext,
+  context: RailsContext,
 ): FoundType | null {
+  const { dialect, builder } = context;
+  if (typeName === "enum") {
+    return enumType(options, context);
+  }
   const typeInDialect = railsTypes.get(typeName)?.[dialect];
   if (!typeInDialect) {
     return readWrittenType(typeName, options, builder);
@@ -104,16 +110,30 @@ function readWrittenType(
   options: RailsOptions,
   builder: SqlSchemaBuilder,
 ): FoundType | null {
-  const statements = splitStatements(typeName, builder.flavor);
-  if (statements.length !== 1) {
-    return null;
+  return readSqlText(typeName, builder.flavor, (reader) => {
+    const read = readColumnType(reader);
+    if (read && !reader.isAtEnd) {
+      options.warn(`${reader.textOf(reader.rest())} was not understood and is left out`);
+    }
+    return read && { ...read, countsUp: read.isSerial };
+  });
+}
+
+/** `t.enum "status", enum_type: "order_status"`; the enums of the file are read before its tables. */
+function enumType(options: RailsOptions, context: RailsContext): FoundType {
+  const written = options.nameOf("enum_type");
+  const enumName = written === null ? null : tableNameOf(written, context);
+  const isDefined = enumName !== null && context.builder.findEnum(enumName) !== undefined;
+  if (!isDefined) {
+    const missing = written === null ? "it names no enum_type" : `enum ${written} is not defined`;
+    options.warn(`${missing}; it was imported as text`);
   }
-  const reader = new TokenReader(statements[0]!.tokens, builder.flavor, typeName);
-  const read = readColumnType(reader);
-  if (read && !reader.isAtEnd) {
-    options.warn(`${reader.textOf(reader.rest())} was not understood and is left out`);
-  }
-  return read && { ...read, countsUp: read.isSerial };
+  return {
+    type: { name: isDefined ? enumName.name : "text", params: [], array_dims: 0 },
+    unsigned: false,
+    countsUp: false,
+    enumName: isDefined ? enumName : null,
+  };
 }
 
 /** A value as JSON, the way Rails writes a `json` default; null when a part cannot be read. */
@@ -285,6 +305,8 @@ export function addRailsColumn(
     imported.enumNames.set(column.id, found.enumName);
   }
   if (index) {
-    addRailsIndex(context, imported, { columnNames: [name], name: null, options: index, line });
+    const columns = [name];
+    const indexName = generatedIndexName(imported, columns);
+    addRailsIndex(context, imported, { columns, name: indexName, options: index, line });
   }
 }

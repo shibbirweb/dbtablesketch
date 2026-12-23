@@ -4,7 +4,7 @@
 //! last defined first), so they give what Rails gives, `human` to `humen` included.
 
 /// One rule: a word with this ending keeps the first `kept` letters of it and gets `added`.
-struct PluralRule {
+pub struct EndingRule {
     ending: &'static str,
     kept: usize,
     added: &'static str,
@@ -14,8 +14,8 @@ struct PluralRule {
     not_after: Option<&'static str>,
 }
 
-const fn rule(ending: &'static str, kept: usize, added: &'static str) -> PluralRule {
-    PluralRule {
+pub const fn rule(ending: &'static str, kept: usize, added: &'static str) -> EndingRule {
+    EndingRule {
         ending,
         kept,
         added,
@@ -24,26 +24,26 @@ const fn rule(ending: &'static str, kept: usize, added: &'static str) -> PluralR
     }
 }
 
-const fn whole_word(ending: &'static str, kept: usize, added: &'static str) -> PluralRule {
-    PluralRule {
+pub const fn whole_word(ending: &'static str, kept: usize, added: &'static str) -> EndingRule {
+    EndingRule {
         is_whole_word: true,
         ..rule(ending, kept, added)
     }
 }
 
-const fn rule_not_after(
+pub const fn rule_not_after(
     ending: &'static str,
     kept: usize,
     added: &'static str,
     not_after: &'static str,
-) -> PluralRule {
-    PluralRule {
+) -> EndingRule {
+    EndingRule {
         not_after: Some(not_after),
         ..rule(ending, kept, added)
     }
 }
 
-const PLURAL_RULES: [PluralRule; 53] = [
+const PLURAL_RULES: [EndingRule; 53] = [
     // The irregular words, each with its plural, which stays as it is.
     rule("zombies", 1, "ombies"),
     rule("zombie", 1, "ombies"),
@@ -101,7 +101,7 @@ const PLURAL_RULES: [PluralRule; 53] = [
     rule("", 0, "s"),
 ];
 
-/// Words that are their own plural, alone or after something that is no letter, digit or `_`.
+/// Words that are their own plural and singular, alone or after something that is no letter, digit or `_`.
 const UNCOUNTABLE_WORDS: [&str; 10] = [
     "equipment",
     "information",
@@ -130,7 +130,7 @@ fn is_uncountable(word: &str) -> bool {
     })
 }
 
-fn takes_rule(word: &str, rule: &PluralRule) -> bool {
+fn takes_rule(word: &str, rule: &EndingRule) -> bool {
     let Some(before) = before_ending(word, rule.ending) else {
         return false;
     };
@@ -145,19 +145,29 @@ fn takes_rule(word: &str, rule: &PluralRule) -> bool {
     })
 }
 
-/// The word as Rails makes it plural: `category` is `categories`, `person` is `people`.
-pub fn plural_of(word: &str) -> String {
-    if word.is_empty() || is_uncountable(word) {
+/// The word with the first rule its ending takes; the word itself when none does.
+pub fn inflect(word: &str, rules: &[EndingRule]) -> String {
+    if is_uncountable(word) {
         return word.to_string();
     }
-    let rule = PLURAL_RULES.iter().find(|rule| takes_rule(word, rule));
-    rule.map_or_else(
-        || word.to_string(),
-        |rule| {
-            let kept = &word[..word.len() - rule.ending.len() + rule.kept];
-            format!("{kept}{}", rule.added)
-        },
-    )
+    rules
+        .iter()
+        .find(|rule| takes_rule(word, rule))
+        .map_or_else(
+            || word.to_string(),
+            |rule| {
+                let kept = &word[..word.len() - rule.ending.len() + rule.kept];
+                format!("{kept}{}", rule.added)
+            },
+        )
+}
+
+/// The word as Rails makes it plural: `category` is `categories`, `person` is `people`.
+pub fn plural_of(word: &str) -> String {
+    if word.is_empty() {
+        return String::new();
+    }
+    inflect(word, &PLURAL_RULES)
 }
 
 #[cfg(test)]

@@ -489,6 +489,13 @@ static RAILS_TYPES: [(&str, RailsTypeRow); 57] = [
     ),
 ];
 
+/// Whether only PostgreSQL has the Rails type: MySQL and SQLite get the nearest one for it.
+pub fn is_postgresql_type(type_name: &str) -> bool {
+    rails_type(type_name).is_some_and(|row| {
+        !row.postgresql.is_nearest && row.mysql.is_nearest && row.sqlite.is_nearest
+    })
+}
+
 /// The row of a Rails type.
 pub fn rails_type(type_name: &str) -> Option<&'static RailsTypeRow> {
     RAILS_TYPES

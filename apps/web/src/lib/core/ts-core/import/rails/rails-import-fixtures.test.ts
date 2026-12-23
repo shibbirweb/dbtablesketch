@@ -7,7 +7,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import type { Dialect } from "@dbtablesketch/core-protocol";
 import { describe, expect, test } from "vitest";
 
-import { readRailsSchema } from "./rails-tables";
+import type { ParsedImport } from "../importer";
+import { RailsSchemaReading, readSchemaCalls } from "./rails-tables";
 import { railsTypes, type RailsDialect } from "./rails-types";
 
 const fixturesFolder = new URL(
@@ -62,13 +63,22 @@ const sizedCalls = [
 
 const plainCalls = [...railsTypes.keys()].map((typeName) => `t.${typeName} "value"`);
 
+function readRailsSchema(source: string, dialect: Dialect): ParsedImport {
+  const reading = new RailsSchemaReading(dialect);
+  for (const call of readSchemaCalls(source)) {
+    reading.read(call);
+  }
+  return reading.finish();
+}
+
 function importResult(source: string, dialect: Dialect): unknown {
   const { payload, ...parsed } = readRailsSchema(source, dialect);
   const { warnings, skipped, outside_foreign_keys } = parsed;
-  const { schemas, tables, relationships } = payload.schema;
+  const { schemas, enums, tables, relationships } = payload.schema;
   return {
     dialect: parsed.dialect,
     schemas,
+    enums,
     tables,
     relationships,
     warnings,

@@ -2,17 +2,19 @@
 //! through the table of `rails_types.rs` or as SQL when it is written that way, then its options as
 //! Rails reads them (`abstract/schema_definitions.rb`, `new_column_definition`, 8.1).
 
-use super::rails_keys::{WrittenRailsIndex, add_rails_index};
+use super::rails_indexes::{
+    IndexColumns, WrittenRailsIndex, add_rails_index, generated_index_name,
+};
+use super::rails_keys::table_name_of;
 use super::rails_options::RailsOptions;
+use super::rails_sql::read_sql_text;
 use super::rails_tables::RailsContext;
 use super::rails_types::{ARRAY_STAND_IN, SizeOptions, WrittenPrecision, rails_type};
 use super::ruby_calls::{RubyPair, RubyValue};
 use crate::import::sql::column_definition::{
     NUMERIC_TYPES, is_plain_decimal, javascript_number, read_column_type,
 };
-use crate::import::sql::source_text::{SourceText, line_starts_of};
-use crate::import::sql::split_statements;
-use crate::import::sql::token_reader::{QualifiedName, TokenReader};
+use crate::import::sql::token_reader::QualifiedName;
 use crate::model::{Column, ColumnDefault, ColumnType, Dialect, TypeParameter};
 
 /// A column as a call asks for it.
@@ -35,7 +37,7 @@ struct FoundType {
 }
 
 /// Options that a column of a diagram has no place for.
-const OPTIONS_WITHOUT_PLACE: [&str; 10] = [
+const OPTIONS_WITHOUT_PLACE: [&str; 11] = [
     "collation",
     "charset",
     "size",
@@ -44,6 +46,7 @@ const OPTIONS_WITHOUT_PLACE: [&str; 10] = [
     "scale",
     "first",
     "after",
+    "enum_type",
     "if_exists",
     "if_not_exists",
 ];
@@ -66,6 +69,9 @@ fn find_type(
     options: &mut RailsOptions<'_>,
     context: &mut RailsContext,
 ) -> Option<FoundType> {
+    if type_name == "enum" {
+        return Some(enum_type(options, context));
+    }
     let dialect = context.dialect;
     let Some(row) = rails_type(type_name) else {
         return read_written_type(type_name, options, context);
@@ -132,28 +138,49 @@ fn read_written_type(
     options: &RailsOptions<'_>,
     context: &mut RailsContext,
 ) -> Option<FoundType> {
-    let statements = split_statements(type_name, context.flavor);
-    let [statement] = statements.as_slice() else {
-        return None;
-    };
-    let line_starts = line_starts_of(type_name);
-    let source = SourceText::new(type_name, &line_starts);
-    let mut reader = TokenReader::new(&statement.tokens, context.flavor, source);
-    let read = read_column_type(&mut reader)?;
-    if !reader.is_at_end() {
-        let rest = reader.rest();
-        let message = format!(
-            "{} was not understood and is left out",
-            reader.text_of(rest)
-        );
-        options.warn(&message, &mut context.builder);
-    }
-    Some(FoundType {
-        column_type: read.written.column_type,
-        unsigned: read.unsigned,
-        counts_up: read.is_serial,
-        enum_name: read.written.enum_name,
+    let builder = &mut context.builder;
+    read_sql_text(type_name, context.flavor, |reader| {
+        let read = read_column_type(reader)?;
+        if !reader.is_at_end() {
+            let rest = reader.rest();
+            let message = format!(
+                "{} was not understood and is left out",
+                reader.text_of(rest)
+            );
+            options.warn(&message, builder);
+        }
+        Some(FoundType {
+            column_type: read.written.column_type,
+            unsigned: read.unsigned,
+            counts_up: read.is_serial,
+            enum_name: read.written.enum_name,
+        })
     })
+}
+
+/// `t.enum "status", enum_type: "order_status"`; the enums of the file are read before its tables.
+fn enum_type(options: &mut RailsOptions<'_>, context: &mut RailsContext) -> FoundType {
+    let builder = &mut context.builder;
+    let written = options.name_of("enum_type", builder);
+    let enum_name = written
+        .map(|written| table_name_of(written, context.dialect))
+        .filter(|enum_name| builder.find_enum(enum_name).is_some());
+    if enum_name.is_none() {
+        let missing = written.map_or_else(
+            || "it names no enum_type".to_string(),
+            |written| format!("enum {written} is not defined"),
+        );
+        options.warn(&format!("{missing}; it was imported as text"), builder);
+    }
+    let type_name = enum_name
+        .as_ref()
+        .map_or("text", |enum_name| enum_name.name.as_str());
+    FoundType {
+        column_type: named_type(type_name.to_string(), Vec::new()),
+        unsigned: false,
+        counts_up: false,
+        enum_name,
+    }
 }
 
 /// The number without its underscores, when it is `-?\d+(\.\d+)?([eE][+-]?\d+)?`.
@@ -391,9 +418,11 @@ pub fn add_rails_column(
     }
     imported.table.columns.push(column);
     if let Some(index_options) = index {
+        let columns = IndexColumns::Names(vec![name.to_string()]);
+        let table_name = &context.builder.table_mut(table_position).table.name;
         let index = WrittenRailsIndex {
-            column_names: vec![name.to_string()],
-            name: None,
+            name: generated_index_name(table_name, &columns),
+            columns,
             options: index_options,
             line,
         };

@@ -32,6 +32,21 @@ const librarySql = [
   "CREATE TABLE copies (id integer PRIMARY KEY) INHERITS (books);",
 ].join("\n");
 
+/** A small Rails schema with an extension to skip, an index and a foreign key. */
+const libraryRailsSchema = [
+  "ActiveRecord::Schema[8.1].define(version: 2026_12_23_000000) do",
+  '  enable_extension "plpgsql"',
+  '  create_table "authors", force: :cascade do |t|',
+  '    t.string "name", null: false',
+  '    t.index ["name"], name: "index_authors_on_name", unique: true',
+  "  end",
+  '  create_table "books", force: :cascade do |t|',
+  '    t.bigint "author_id"',
+  "  end",
+  '  add_foreign_key "books", "authors", on_delete: :cascade',
+  "end",
+].join("\n");
+
 /** Waits a few event loop turns for the first `progress` event. */
 async function firstProgress(session: ConformanceSession) {
   for (let turn = 0; turn < 500; turn += 1) {
@@ -185,6 +200,44 @@ export const importExportChecks: ConformanceCheck[] = [
       expect(
         document.schema.relationships[0]?.on_delete === "cascade",
         "the foreign key was not imported",
+      );
+    },
+  },
+  {
+    name: "import.parse detects a Rails schema.rb: dialect, counts and skipped calls; Ruby it cannot follow fails with parse_error and its place",
+    requires: ["new", "serialize", "import.parse", "import.apply", "import:rails"],
+    covers: { requests: ["import.parse", "import.apply"], errors: ["parse_error"] },
+    async run(session) {
+      await session.call("new", { name: "Library", dialect: "mysql" });
+      const parsed = await session.call("import.parse", { bytes: textBytes(libraryRailsSchema) });
+      expect(
+        parsed.format === "rails" && parsed.dialect === "postgresql",
+        `read as ${parsed.format} ${parsed.dialect}`,
+      );
+      const { tables, columns, relationships, indexes } = parsed.stats;
+      expect(
+        tables === 2 && columns === 4 && relationships === 1 && indexes === 1,
+        `stats are ${JSON.stringify(parsed.stats)}`,
+      );
+      expect(
+        parsed.skipped.length === 1 && parsed.skipped[0]!.line === 2,
+        `skipped ${JSON.stringify(parsed.skipped)}`,
+      );
+      await session.call("import.apply", { import_id: parsed.import_id, on_conflict: "keep_both" });
+      const document = await session.document();
+      expect(
+        document.schema.relationships[0]?.on_delete === "cascade",
+        "the foreign key was not imported",
+      );
+      const withoutEnd = libraryRailsSchema.slice(0, -"\nend".length);
+      const failure = await session.refuse(
+        "import.parse",
+        { bytes: textBytes(withoutEnd) },
+        "parse_error",
+      );
+      expect(
+        failure.details?.line === 1 && typeof failure.details.column === "number",
+        `the failure is ${JSON.stringify(failure)}`,
       );
     },
   },

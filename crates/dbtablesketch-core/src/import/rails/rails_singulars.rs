@@ -1,0 +1,166 @@
+//! The singular of a word as Rails makes it (IM-10.5; `rails-singulars.ts` in the TypeScript core),
+//! for the column a foreign key without a `column:` means. The rules are the ones of
+//! `activesupport/lib/active_support/inflections.rb` (8.1), in the order Rails tries them (the
+//! last defined first), so they give what Rails gives, `caves` to `cafe` included.
+
+use super::rails_plurals::{EndingRule, inflect, rule, rule_not_after, whole_word};
+
+const SINGULAR_RULES: [EndingRule; 68] = [
+    // The irregular words, each with its singular, which stays as it is.
+    rule("zombies", 1, "ombie"),
+    rule("zombie", 1, "ombie"),
+    rule("moves", 1, "ove"),
+    rule("move", 1, "ove"),
+    rule("sexes", 1, "ex"),
+    rule("sex", 1, "ex"),
+    rule("children", 1, "hild"),
+    rule("child", 1, "hild"),
+    rule("men", 1, "an"),
+    rule("man", 1, "an"),
+    rule("people", 1, "erson"),
+    rule("person", 1, "erson"),
+    // The regular ones.
+    rule("databases", 8, ""),
+    rule("quizzes", 4, ""),
+    rule("matrices", 4, "ix"),
+    rule("vertices", 4, "ex"),
+    rule("indices", 3, "ex"),
+    whole_word("oxen", 2, ""),
+    rule("aliases", 5, ""),
+    rule("alias", 5, ""),
+    rule("statuses", 6, ""),
+    rule("status", 6, ""),
+    rule("octopus", 5, "us"),
+    rule("octopi", 5, "us"),
+    rule("virus", 3, "us"),
+    rule("viri", 3, "us"),
+    whole_word("axis", 1, "xis"),
+    whole_word("axes", 1, "xis"),
+    rule("crisis", 4, "is"),
+    rule("crises", 4, "is"),
+    rule("testis", 4, "is"),
+    rule("testes", 4, "is"),
+    rule("shoes", 4, ""),
+    rule("oes", 1, ""),
+    rule("buses", 3, ""),
+    rule("bus", 3, ""),
+    whole_word("mice", 1, "ouse"),
+    whole_word("lice", 1, "ouse"),
+    rule("xes", 1, ""),
+    rule("ches", 2, ""),
+    rule("sses", 2, ""),
+    rule("shes", 2, ""),
+    rule("movies", 1, "ovie"),
+    rule("series", 1, "eries"),
+    rule_not_after("ies", 0, "y", "aeiouy"),
+    rule("quies", 2, "y"),
+    rule("lves", 1, "f"),
+    rule("rves", 1, "f"),
+    rule("tives", 4, ""),
+    rule("hives", 4, ""),
+    rule_not_after("ves", 0, "fe", "f"),
+    // `analysis`, `basis`, `diagnosis`, `prognosis`, `synopsis`, `thesis` and `parenthesis`.
+    rule("analysis", 5, "sis"),
+    rule("analyses", 5, "sis"),
+    rule("basis", 2, "sis"),
+    rule("bases", 2, "sis"),
+    rule("diagnosis", 6, "sis"),
+    rule("diagnoses", 6, "sis"),
+    rule("prognosis", 6, "sis"),
+    rule("prognoses", 6, "sis"),
+    rule("synopsis", 5, "sis"),
+    rule("synopses", 5, "sis"),
+    rule("thesis", 3, "sis"),
+    rule("theses", 3, "sis"),
+    rule("ta", 1, "um"),
+    rule("ia", 1, "um"),
+    rule("news", 1, "ews"),
+    rule("ss", 2, ""),
+    rule("s", 0, ""),
+];
+
+/// The word as Rails makes it singular: `categories` is `category`, `people` is `person`.
+pub fn singular_of(word: &str) -> String {
+    inflect(word, &SINGULAR_RULES)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::singular_of;
+
+    // AC: IM-10.5
+    #[test]
+    fn words_become_singular_as_rails_makes_them() {
+        // The words of `rails-singulars.test.ts`.
+        for (word, singular) in [
+            ("users", "user"),
+            ("user", "user"),
+            ("Orders", "Order"),
+            ("categories", "category"),
+            ("soliloquies", "soliloquy"),
+            ("days", "day"),
+            ("order_statuses", "order_status"),
+            ("status", "status"),
+            ("aliases", "alias"),
+            ("alias", "alias"),
+            ("addresses", "address"),
+            ("address", "address"),
+            ("boxes", "box"),
+            ("branches", "branch"),
+            ("dishes", "dish"),
+            ("buses", "bus"),
+            ("bus", "bus"),
+            ("shoes", "shoe"),
+            ("tomatoes", "tomato"),
+            ("photos", "photo"),
+            ("data", "datum"),
+            ("media", "medium"),
+            ("news", "news"),
+            ("analyses", "analysis"),
+            ("analysis", "analysis"),
+            ("bases", "basis"),
+            ("databases", "database"),
+            ("parentheses", "parenthesis"),
+            ("theses", "thesis"),
+            ("crises", "crisis"),
+            ("testes", "testis"),
+            ("axes", "axis"),
+            ("wives", "wife"),
+            ("caves", "cafe"),
+            ("halves", "half"),
+            ("wharves", "wharf"),
+            ("archives", "archive"),
+            ("natives", "native"),
+            ("movies", "movie"),
+            ("matrices", "matrix"),
+            ("vertices", "vertex"),
+            ("indices", "index"),
+            ("mice", "mouse"),
+            ("oxen", "ox"),
+            ("quizzes", "quiz"),
+            ("octopi", "octopus"),
+            ("viri", "virus"),
+            ("people", "person"),
+            ("salespeople", "salesperson"),
+            ("men", "man"),
+            ("children", "child"),
+            ("sexes", "sex"),
+            ("moves", "move"),
+            ("zombies", "zombie"),
+            ("series", "series"),
+            ("tv_series", "tv_series"),
+            ("equipment", "equipment"),
+            ("sheep", "sheep"),
+            ("", ""),
+            // Mastodon's.
+            ("accounts", "account"),
+            ("statuses", "status"),
+            ("custom_filters", "custom_filter"),
+            ("media_attachments", "media_attachment"),
+            ("tags", "tag"),
+            ("web_push_subscriptions", "web_push_subscription"),
+        ] {
+            assert_eq!(singular_of(word), singular, "{word}");
+        }
+    }
+}

@@ -1,13 +1,17 @@
-//! The tables of a Rails `schema.rb` (IM-10.2 to IM-10.4; `rails-tables.ts` in the TypeScript core):
-//! `create_table` with its key and the calls of its block. Each call has one reader, found by its
-//! name; a call without one is skipped with its whole block and listed in the import log (D4). What
-//! Rails does with each is in `abstract/schema_definitions.rb` and
-//! `abstract/schema_statements.rb` of its 8.1 adapters.
+//! The calls of a Rails `schema.rb` (IM-10.2 to IM-10.6; `rails-tables.ts` in the TypeScript core):
+//! `create_table` with its key and the calls of its block, and the calls that add to a table, an
+//! enum or a schema. Each call has one reader, found by its name; a call without one is skipped
+//! with its whole block and listed in the import log (D4). What Rails does with each is in
+//! `abstract/schema_definitions.rb` and `abstract/schema_statements.rb` of its 8.1 adapters.
 
 use super::rails_columns::{WrittenColumn, add_rails_column};
+use super::rails_indexes::{
+    IndexColumns, WrittenRailsIndex, add_rails_index, column_parts, generated_index_name,
+    read_index, read_unique_constraint,
+};
 use super::rails_keys::{
-    WrittenRailsForeignKey, WrittenRailsIndex, add_rails_foreign_key, add_rails_index,
-    column_parts, table_name_of,
+    WrittenRailsForeignKey, add_rails_foreign_key, read_check_constraint, read_foreign_key,
+    table_name_of,
 };
 use super::rails_options::{RailsOptions, name_of, names_of, value_in};
 use super::rails_plurals::plural_of;
@@ -38,15 +42,37 @@ type SchemaReader = fn(&mut RailsContext, &RubyCall) -> bool;
 type TableReader = fn(&mut RailsContext, usize, &RubyCall) -> bool;
 
 /// The readers of the calls of the schema itself, by name.
-const SCHEMA_READERS: [(&str, SchemaReader); 1] = [("create_table", read_create_table)];
+const SCHEMA_READERS: [(&str, SchemaReader); 8] = [
+    ("create_table", read_create_table),
+    ("create_enum", read_create_enum),
+    ("create_schema", read_create_schema),
+    ("create_view", read_create_view),
+    ("add_index", |context, call| {
+        read_on_table(context, call, "An index", read_index)
+    }),
+    ("add_foreign_key", |context, call| {
+        read_on_table(context, call, "A foreign key", read_foreign_key)
+    }),
+    ("add_check_constraint", |context, call| {
+        read_on_table(context, call, "A check", read_check_constraint)
+    }),
+    ("add_unique_constraint", |context, call| {
+        read_on_table(context, call, "A unique constraint", read_unique_constraint)
+    }),
+];
 
 /// The readers of the calls in a table's block, by name; the names of the types come after them.
-const TABLE_READERS: [(&str, TableReader); 5] = [
+const TABLE_READERS: [(&str, TableReader); 10] = [
     ("column", read_column),
     ("primary_key", read_primary_key),
     ("timestamps", read_timestamps),
     ("references", read_references),
     ("belongs_to", read_references),
+    ("enum", read_columns_of_type),
+    ("index", read_index),
+    ("foreign_key", read_foreign_key),
+    ("check_constraint", read_check_constraint),
+    ("unique_constraint", read_unique_constraint),
 ];
 
 fn find_reader<Reader: Copy>(readers: &[(&str, Reader)], name: &str) -> Option<Reader> {
@@ -240,9 +266,13 @@ fn add_reference(context: &mut RailsContext, table_position: usize, name: &str, 
         Some(&[][..])
     };
     if let Some(index_options) = index {
+        let columns = IndexColumns::Names(column_names);
         let index = WrittenRailsIndex {
-            column_names,
-            name: polymorphic.map(|_| format!("index_{table_name}_on_{name}")),
+            name: match polymorphic {
+                Some(_) => Some(format!("index_{table_name}_on_{name}")),
+                None => generated_index_name(&table_name, &columns),
+            },
+            columns,
             options: index_options,
             line,
         };
@@ -371,15 +401,76 @@ fn read_create_table(context: &mut RailsContext, call: &RubyCall) -> bool {
     true
 }
 
-/// The text with each run of spaces and line ends as one space, and none around it.
+/// `add_index "users", ["name"]`: the call of a block whose table is its first argument.
+fn read_on_table(
+    context: &mut RailsContext,
+    call: &RubyCall,
+    what: &str,
+    reader: TableReader,
+) -> bool {
+    let Some((written_table, rest)) = call.arguments.split_first() else {
+        return false;
+    };
+    let Some(name) = name_of(written_table) else {
+        return false;
+    };
+    let table_name = table_name_of(name, context.dialect);
+    if context.builder.is_skipped_view(&table_name) {
+        return false;
+    }
+    let found = context.builder.require_table(&table_name, call.line, what);
+    let Some(table_position) = found else {
+        return true;
+    };
+    let call_on_table = RubyCall {
+        arguments: rest.to_vec(),
+        ..call.clone()
+    };
+    reader(context, table_position, &call_on_table)
+}
+
+/// `create_enum "status", ["draft", "sent"]`.
+fn read_create_enum(context: &mut RailsContext, call: &RubyCall) -> bool {
+    let name = call.arguments.first().and_then(name_of);
+    let values = call.arguments.get(1).and_then(names_of);
+    let (Some(name), Some(values)) = (name, values) else {
+        return false;
+    };
+    let enum_name = table_name_of(name, context.dialect);
+    context.builder.add_enum(&enum_name, values);
+    true
+}
+
+fn read_create_schema(context: &mut RailsContext, call: &RubyCall) -> bool {
+    let Some(name) = call.arguments.first().and_then(name_of) else {
+        return false;
+    };
+    context.builder.add_schema(name);
+    true
+}
+
+/// A view is skipped and its name kept, so an index on a materialized one is skipped too.
+fn read_create_view(context: &mut RailsContext, call: &RubyCall) -> bool {
+    let Some(name) = call.arguments.first().and_then(name_of) else {
+        return false;
+    };
+    let view_name = table_name_of(name, context.dialect);
+    context
+        .builder
+        .skip_view(&view_name, call.line, call_text(call));
+    true
+}
+
+/// The text with each run of blanks as one space, and none around it.
 fn on_one_line(text: &str) -> String {
-    text.split([' ', '\t', '\r', '\n'])
+    text.split([' ', '\t', '\r'])
         .filter(|word| !word.is_empty())
         .collect::<Vec<&str>>()
         .join(" ")
 }
 
-/// A call as the import log shows it: its name and its first argument, such as `t.index ["a"]`.
+/// A call as the import log shows it: its name and its first argument, such as `t.index ["a"]`. A
+/// text of several lines, such as a heredoc of SQL, is left out.
 fn call_text(call: &RubyCall) -> String {
     let called = match &call.receiver {
         Some(receiver) => format!("{receiver}.{}", call.name),
@@ -390,6 +481,7 @@ fn call_text(call: &RubyCall) -> String {
     };
     let text = match (first, names_of(first)) {
         (_, None) => return called,
+        (_, Some(names)) if names.iter().any(|name| name.contains('\n')) => return called,
         (RubyValue::List { .. }, Some(names)) => {
             let listed: Vec<String> = names
                 .iter()
@@ -406,54 +498,84 @@ fn call_text(call: &RubyCall) -> String {
     }
 }
 
-fn read_schema_calls(context: &mut RailsContext, calls: &[RubyCall]) {
-    for call in calls {
+/// The calls inside `ActiveRecord::Schema[8.1].define`, which is around everything else, or the
+/// call itself when it is another one.
+fn calls_of_schema(call: RubyCall) -> Vec<RubyCall> {
+    let is_schema =
+        call.name == "define" && call.receiver.as_deref() == Some("ActiveRecord::Schema");
+    match call.block {
+        Some(block) if is_schema => block.calls,
+        block => vec![RubyCall { block, ..call }],
+    }
+}
+
+/// The calls inside the schema, the enums first, as a column can stand before its enum; fails with
+/// `parse_error` where the Ruby cannot be followed.
+pub fn read_schema_calls(text: &str) -> Result<Vec<RubyCall>, CoreFailure> {
+    let written = read_ruby_calls(text)?;
+    let mut calls: Vec<RubyCall> = written.into_iter().flat_map(calls_of_schema).collect();
+    calls.sort_by_key(|call| call.name != "create_enum");
+    Ok(calls)
+}
+
+/// Reads the calls one after another into the dialect's types.
+#[derive(Debug)]
+pub struct RailsSchemaReading {
+    context: RailsContext,
+}
+
+impl RailsSchemaReading {
+    /// SQL Server, which IM-10 leaves out, gets PostgreSQL's types.
+    pub fn new(diagram_dialect: Dialect) -> Self {
+        let dialect = match diagram_dialect {
+            Dialect::Sqlserver => Dialect::Postgresql,
+            dialect => dialect,
+        };
+        let flavor = flavor_of_dialect(dialect).unwrap_or(SqlFlavor::PostgreSql);
+        Self {
+            context: RailsContext {
+                builder: SqlSchemaBuilder::new(flavor),
+                dialect,
+                flavor,
+            },
+        }
+    }
+
+    /// Reads one call; one nobody reads is skipped and listed.
+    pub fn read(&mut self, call: &RubyCall) {
         let reader = match call.receiver {
             None => find_reader(&SCHEMA_READERS, &call.name),
             Some(_) => None,
         };
-        if !reader.is_some_and(|reader| reader(context, call)) {
-            context.builder.skip(call.line, call_text(call));
+        if !reader.is_some_and(|reader| reader(&mut self.context, call)) {
+            self.context.builder.skip(call.line, call_text(call));
+        }
+    }
+
+    /// What the calls came to.
+    pub fn finish(self) -> ParsedImport {
+        let built = self.context.builder.build();
+        ParsedImport {
+            format: "rails".to_string(),
+            dialect: self.context.dialect,
+            schema: built.schema,
+            layout: built.layout,
+            warnings: built.warnings,
+            skipped: built.skipped,
+            outside_foreign_keys: built.outside_foreign_keys,
         }
     }
 }
 
-/// The calls inside `ActiveRecord::Schema[8.1].define`, which is around everything else.
-fn calls_of_schema(call: &RubyCall) -> Option<&[RubyCall]> {
-    let is_schema =
-        call.name == "define" && call.receiver.as_deref() == Some("ActiveRecord::Schema");
-    let block = call.block.as_ref().filter(|_| is_schema)?;
-    Some(&block.calls)
-}
-
-/// The tables of a `schema.rb` in the dialect's types; fails with `parse_error` where the Ruby
-/// cannot be followed. SQL Server, which IM-10 leaves out, gets PostgreSQL's types.
+/// The whole `schema.rb` in the dialect's types; fails with `parse_error` where the Ruby cannot be
+/// followed.
 pub fn read_rails_schema(
     text: &str,
     diagram_dialect: Dialect,
 ) -> Result<ParsedImport, CoreFailure> {
-    let dialect = match diagram_dialect {
-        Dialect::Sqlserver => Dialect::Postgresql,
-        dialect => dialect,
-    };
-    let flavor = flavor_of_dialect(dialect).unwrap_or(SqlFlavor::PostgreSql);
-    let mut context = RailsContext {
-        builder: SqlSchemaBuilder::new(flavor),
-        dialect,
-        flavor,
-    };
-    for call in &read_ruby_calls(text)? {
-        let calls = calls_of_schema(call).unwrap_or(std::slice::from_ref(call));
-        read_schema_calls(&mut context, calls);
+    let mut reading = RailsSchemaReading::new(diagram_dialect);
+    for call in &read_schema_calls(text)? {
+        reading.read(call);
     }
-    let built = context.builder.build();
-    Ok(ParsedImport {
-        format: "rails".to_string(),
-        dialect,
-        schema: built.schema,
-        layout: built.layout,
-        warnings: built.warnings,
-        skipped: built.skipped,
-        outside_foreign_keys: built.outside_foreign_keys,
-    })
+    Ok(reading.finish())
 }

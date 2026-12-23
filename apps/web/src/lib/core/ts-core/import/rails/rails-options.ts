@@ -19,6 +19,10 @@ export function namesOf(value: RubyValue | undefined): string[] | null {
   return names.length === value.values.length && names.length > 0 ? names : null;
 }
 
+/** The last value of the key, as Ruby has it when a key is written twice. */
+export const valueIn = (pairs: readonly RubyPair[], key: string): RubyValue | undefined =>
+  pairs.findLast((pair) => pair.key === key)?.value;
+
 export class RailsOptions {
   private readonly askedFor = new Set<string>();
 
@@ -34,10 +38,10 @@ export class RailsOptions {
     return this.pairs.some((pair) => pair.key === key);
   }
 
-  /** The value as written, `nil` included; the last one when the key is written twice, as in Ruby. */
+  /** The value as written, `nil` included. */
   valueOf(key: string): RubyValue | undefined {
     this.askedFor.add(key);
-    return this.pairs.findLast((pair) => pair.key === key)?.value;
+    return valueIn(this.pairs, key);
   }
 
   /** Reads a value with `read`; null for none, for `nil` and, with a line in the log, for others. */
@@ -86,6 +90,16 @@ export class RailsOptions {
 
   warn(message: string): void {
     this.builder.warn(this.line, `${this.owner}: ${message}`);
+  }
+
+  /** Lists the options a diagram has no place for and that change what the owner does. */
+  warnAboutNotKept(keys: readonly string[]): void {
+    for (const key of keys) {
+      const value = this.valueOf(key);
+      if (value && value.kind !== "nil" && !(value.kind === "boolean" && !value.value)) {
+        this.warn(`${key} is not kept`);
+      }
+    }
   }
 
   warnNotUnderstood(key: string): void {
