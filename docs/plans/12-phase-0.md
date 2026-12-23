@@ -173,7 +173,7 @@ script that does not exist yet:
 | `passed` | W3 | gate: runs always, fails unless every other job succeeded or was skipped; a pull request passes when GitHub had no macOS runner (owner, 2026-12-22), `develop` and `main` do not |
 | `version` | W4 | `bun scripts/version.ts check` |
 | `roadmap` | W6 | `bun scripts/roadmap/plan.ts --check` |
-| `e2e` | W8, in five shards since #428 | Playwright tests of the app (`app` 1/3 to 3/3, pixel comparisons `parity` 1/2 and 2/2), results uploaded on failure; the website's run is in `website.yml` (W9) |
+| `e2e` | W8, in five shards since #428 and eight since #895 | Playwright tests of the app (`app` 1/5 to 5/5, pixel comparisons `parity` 1/3 to 3/3), results uploaded on failure; the website's run is in `website.yml` (W9) |
 | `acceptance` | W5 | runs on every change: the script tests with a JUnit report, then `bun scripts/acceptance.ts --reports test-reports` |
 | `performance` | Phase 1, #402 | canvas speed budgets (PF-01.4, PF-01.5, PF-03.1) with Playwright, on canvas changes |
 | `sql` | Phase 1, #459 | exported SQL runs on MySQL 8.4, MariaDB 12.3 (#864) and PostgreSQL 15 and 19 |
@@ -344,7 +344,7 @@ Details settled in W7:
   editor at `/d/[id]`); `PUBLIC_APP_MODE=static`.
   Pages serves only the site's root `404.html`, so deep links work through
   the website's redirect (W9, `11-ui-architecture.md`)
-- The `e2e` CI job (since #428 the whole app suite in five shards), first
+- The `e2e` CI job (since #428 the whole app suite in shards, eight since #895), first
   with one Playwright smoke test: the shell loads under
   the Pages base path, the theme toggle works, axe finds no violations
 
