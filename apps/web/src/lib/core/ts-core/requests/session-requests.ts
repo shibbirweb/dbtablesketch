@@ -35,8 +35,8 @@ const fileProblemErrors: Record<FileProblemCode, ErrorCode> = {
   unreadable_newer_version: "unsupported",
 };
 
-/** The formats `open` reads; DBML and Rails join with their importers (CR-02.1). */
-export const openFormats = ["dbtablesketch", "sql"] as const;
+/** The formats `open` reads; DBML joins with its importer (CR-02.1). */
+export const openFormats = ["dbtablesketch", "sql", "rails"] as const;
 
 /** Our own files (and anything that looks like JSON) open as diagrams; other text is detected. */
 function detectOpenFormat(bytes: ArrayBuffer): InputFormat {
@@ -47,7 +47,7 @@ function detectOpenFormat(bytes: ArrayBuffer): InputFormat {
   return detectImporter(text)?.format ?? "dbtablesketch";
 }
 
-/** A new diagram made from another format (SQL), named after the file when the UI gives a name. */
+/** A new diagram made from another format (SQL, Rails), named after the file when the UI gives a name. */
 async function openImported(
   state: CoreState,
   bytes: ArrayBuffer,

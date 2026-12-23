@@ -19,9 +19,9 @@ use crate::editing::run_operations_with_paste;
 use crate::protocol::CoreFailure;
 use crate::session::{CoreState, OpenDocument, new_session_diagram};
 
-/// The formats `open` reads through the importer registry, beside our own. DBML and Rails join
-/// with their importers.
-pub const IMPORTED_OPEN_FORMATS: [&str; 1] = ["sql"];
+/// The formats `open` reads through the importer registry, beside our own. DBML joins with
+/// its importer.
+pub const IMPORTED_OPEN_FORMATS: [&str; 2] = ["sql", "rails"];
 
 /// The name of a diagram opened from another format when the request gives none.
 const IMPORTED_DIAGRAM_NAME: &str = "Imported diagram";

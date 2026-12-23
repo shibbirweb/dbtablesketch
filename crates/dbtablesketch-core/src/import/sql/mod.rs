@@ -8,7 +8,7 @@
 //! still recognizes SQL; everything that reads the statements sits behind the feature.
 
 #[cfg(feature = "import")]
-mod column_definition;
+pub(super) mod column_definition;
 mod dialect_detection;
 #[cfg(feature = "import")]
 mod generated_column_pre_pass;
@@ -17,9 +17,9 @@ mod identity_pre_pass;
 #[cfg(feature = "import")]
 mod index_on_only_pre_pass;
 #[cfg(feature = "import")]
-mod schema_builder;
+pub(super) mod schema_builder;
 #[cfg(feature = "import")]
-mod source_text;
+pub(super) mod source_text;
 #[cfg(feature = "import")]
 mod sql_parse;
 #[cfg(feature = "import")]
@@ -27,11 +27,11 @@ mod statement_kinds;
 #[cfg(feature = "import")]
 mod statement_splitter;
 #[cfg(feature = "import")]
-mod table_constraint;
+pub(super) mod table_constraint;
 #[cfg(all(test, feature = "import"))]
 mod tests;
 #[cfg(feature = "import")]
-mod token_reader;
+pub(super) mod token_reader;
 
 use super::Importer;
 #[cfg(feature = "import")]

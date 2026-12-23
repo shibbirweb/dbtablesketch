@@ -1,8 +1,8 @@
 // An import's foreign keys to tables on the canvas (IM-13). The cases are shared
 // (packages/core-protocol/fixtures/import-links/cases.json): each builds a canvas from SQL, imports
-// more SQL into it and lists the log and the relationships after. The Rust core runs the same file
+// more SQL (or another `format`) into it and lists the log and the relationships after. The Rust core runs the same file
 // (crates/dbtablesketch-core/src/import/links_to_diagram_tests.rs), so both cores link the same.
-import type { Diagram, Dialect, Id } from "@dbtablesketch/core-protocol";
+import type { Diagram, Dialect, Id, InputFormat } from "@dbtablesketch/core-protocol";
 import { inProcessTransport } from "@dbtablesketch/core-protocol/conformance";
 import { describe, expect, test } from "vitest";
 
@@ -12,6 +12,8 @@ import { createTypescriptCore } from "../index";
 
 type LinkCase = {
   title: string;
+  /** The format of the import; SQL when it is left out. */
+  format?: string;
   dialect: string;
   canvas: string[];
   import: string[];
@@ -50,9 +52,13 @@ async function startCanvas(dialect: string, sql: string[]): Promise<CoreClient> 
 }
 
 function parseSql(client: CoreClient, dialect: string, sql: string[]) {
+  return parseText(client, "sql", dialect, sql);
+}
+
+function parseText(client: CoreClient, format: string, dialect: string, lines: string[]) {
   return client.request("import.parse", {
-    bytes: bytesOf(sql.join("\n")),
-    format: "sql",
+    bytes: bytesOf(lines.join("\n")),
+    format: format as InputFormat,
     dialect: dialect as Dialect,
   });
 }
@@ -105,7 +111,8 @@ async function runCases(cases: LinkCase[]) {
   expect(cases.length).toBeGreaterThan(0);
   for (const linkCase of cases) {
     const client = await startCanvas(linkCase.dialect, linkCase.canvas);
-    const parsed = await parseSql(client, linkCase.dialect, linkCase.import);
+    const { format = "sql", dialect } = linkCase;
+    const parsed = await parseText(client, format, dialect, linkCase.import);
     expect(parsed.warnings, linkCase.title).toEqual(linkCase.warnings);
     expect(parsed.stats.relationships, linkCase.title).toBe(linkCase.parsed_relationships);
     if (linkCase.between) {

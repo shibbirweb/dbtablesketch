@@ -229,16 +229,16 @@ export const editorMessages = {
   importDialog: {
     title: "Import",
     description:
-      "Paste SQL or a diagram file, or upload one. Nothing changes until you choose Import.",
+      "Paste or upload SQL, a Rails schema.rb or a diagram file. Nothing changes until Import.",
     sourceStep: "1. Source",
     formatStep: "2. Format",
     contentsStep: "3. What will be imported",
     conflictsStep: "4. Name clashes",
     paste: "Paste text",
-    pasteDetail: "SQL or a .dbts.json file",
+    pasteDetail: "SQL, schema.rb or .dbts.json",
     upload: "Upload a file",
-    uploadDetail: ".sql or .json",
-    pasteLabel: "SQL or diagram file",
+    uploadDetail: ".sql, .rb or .json",
+    pasteLabel: "SQL, schema.rb or diagram file",
     pastePlaceholder: "CREATE TABLE ...",
     read: "Read",
     reading: "Reading...",
@@ -247,8 +247,9 @@ export const editorMessages = {
     dropToImport: "Drop the file to import it",
     readOnlyDiagram: "This diagram is read-only, so nothing can be imported into it.",
     format: "Format",
-    formats: { dbtablesketch: "Diagram file", sql: "SQL" },
+    formats: { dbtablesketch: "Diagram file", sql: "SQL", rails: "Rails schema.rb" },
     dialect: "SQL dialect",
+    database: "Database",
     dialects: { mysql: "MySQL", mariadb: "MariaDB", postgresql: "PostgreSQL", sqlite: "SQLite" },
     counts: (stats: {
       tables: number;

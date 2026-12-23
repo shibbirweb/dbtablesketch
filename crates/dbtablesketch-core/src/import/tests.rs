@@ -414,6 +414,7 @@ fn sql_parses_through_import_parse_in_its_detected_dialect_and_is_reported() {
         .expect("capabilities");
     assert!(capabilities.contains(&json!("import:dbtablesketch")));
     assert!(capabilities.contains(&json!("import:sql")));
+    assert!(capabilities.contains(&json!("import:rails")));
     let parsed = session.call(
         "import.parse",
         json!({ "bytes": text_bytes("\\restrict key\nCREATE TABLE orders (id SERIAL PRIMARY KEY);\nCREATE TABLE (;\n") }),

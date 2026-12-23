@@ -273,7 +273,7 @@ test("DM-07.3 Create with Import SQL opens the editor with the Import dialog; ap
   // The empty diagram is on the server before anything is imported.
   expect(await storedDiagram(page, diagramId)).toEqual({ revision: 1, name: "Gift cards" });
 
-  await dialog.getByLabel("SQL or diagram file").fill(giftCardsSql);
+  await dialog.getByLabel("SQL, schema.rb or diagram file").fill(giftCardsSql);
   await dialog.getByRole("button", { name: "Read" }).click();
   await expect(dialog.locator("[data-import-counts]")).toBeVisible();
   await dialog.getByRole("button", { name: "Import", exact: true }).click();

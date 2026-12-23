@@ -89,9 +89,13 @@ impl Canvas {
     }
 
     fn parse(&mut self, dialect: &Value, sql: &str) -> Value {
+        self.parse_text(&json!("sql"), dialect, sql)
+    }
+
+    fn parse_text(&mut self, format: &Value, dialect: &Value, text: &str) -> Value {
         self.call(
             "import.parse",
-            json!({ "bytes": { "$bytes": sql.as_bytes() }, "format": "sql", "dialect": dialect }),
+            json!({ "bytes": { "$bytes": text.as_bytes() }, "format": format, "dialect": dialect }),
         )
     }
 
@@ -201,7 +205,9 @@ fn run_cases(criterion: &str) {
         let title = &link_case["title"];
         let dialect = &link_case["dialect"];
         let mut canvas = Canvas::new(dialect, &joined_lines(&link_case["canvas"]));
-        let parsed = canvas.parse(dialect, &joined_lines(&link_case["import"]));
+        let sql_format = json!("sql");
+        let format = link_case.get("format").unwrap_or(&sql_format);
+        let parsed = canvas.parse_text(format, dialect, &joined_lines(&link_case["import"]));
         assert_eq!(parsed["warnings"], link_case["warnings"], "{title}");
         assert_eq!(
             parsed["stats"]["relationships"], link_case["parsed_relationships"],
