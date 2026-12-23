@@ -70,7 +70,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - [x] Part 1 Models and columns (2026-12-23)
 - [x] Part 2 Keys, relationships and the comments (2026-12-23)
 - [x] Part 3 Built and migrated in Laravel (2026-12-23)
-- [ ] Part 4 Blueprint in the dialog
+- [x] Part 4 Blueprint in the dialog (2026-12-23)
 
 ## Decisions
 
@@ -91,6 +91,11 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D15 (2026-12-23, part 3): two differences have no comment and `as-blueprint-makes-it.ts` names them: SQLite's `boolean` is Laravel's `tinyint(1)`, and PostgreSQL's `now()` is `CURRENT_TIMESTAMP`. Reason: they mean the same, so a comment would tell the user nothing.
 
 ## Handoff
+
+- Done: part 4, the last one. File > Export > Laravel Blueprint downloads `draft.yaml` in the editor (`coreWrittenFormats`), with a Vitest test (EX-04.1), `export-blueprint.spec.ts` (EX-04.1, EX-04.6, CI only), the website's export formats and the CHANGELOG line. No Rust changed. The pull request is marked ready once CI on the head commit passes.
+- Left: nothing for a part. The adviser merges, ticks EX-04.1 to EX-04.6 and folds the plan.
+
+From part 3:
 
 - Done: part 3. The `sql` job has one more step, `Exported Laravel Blueprint drafts build and migrate on <database>`: `blueprint-on-databases.test.ts` builds each golden file with `php artisan blueprint:build --only=migrations,models` (Blueprint 2.13.0, pinned next to Laravel in `apps/web/tests/laravel`), reads each model with `php -l`, migrates, and compares the schema that was made with the diagram (EX-04.5).
 - All ten golden files pass on MySQL 8.4, MariaDB 12.3, PostgreSQL 15 and 19, and SQLite, and neither Blueprint nor a database refused anything: the exporter and the golden files are as part 2 left them, and no Rust changed.

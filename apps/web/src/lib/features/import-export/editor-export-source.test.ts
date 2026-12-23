@@ -180,6 +180,30 @@ describe("editor export source", () => {
     expect([...files[0]!.bytes.slice(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
   });
 
+  test("EX-04.1 a diagram writes a Laravel Blueprint draft", async () => {
+    const source = await editorExportSource(await openEveryFieldSession());
+    const files = catchDownloads();
+    const format = formatNamed("laravelBlueprint");
+
+    expect(source.canWrite(format)).toBe(true);
+    expect(source.downloadNote(format, "Laravel Blueprint")).toBe(
+      editorMessages.exportDialog.editorNote,
+    );
+    await source.write({
+      format,
+      fileName: exportFileName("Every field", format),
+      diagramName: "Every field",
+      scope: wholeDiagram,
+      options: defaultOptions,
+    });
+
+    expect(files).toHaveLength(1);
+    expect(files[0]!.fileName).toBe("draft.yaml");
+    expect(files[0]!.mediaType).toBe("application/yaml");
+    expect(files[0]!.text).toMatch(/^models:$/m);
+    expect(files[0]!.text).toMatch(/^ {2}Customer:$/m);
+  });
+
   test("EX-01.1 a MariaDB diagram writes MariaDB SQL only", async () => {
     const session = await openSessionIn("mariadb");
     const source = await editorExportSource(session);
