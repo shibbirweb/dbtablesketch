@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/more-small-fixes` | 2026-12-23 |
 | Branch | `fix/more-small-fixes` from `origin/develop` at `347676a6`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#926] summary` | 2026-12-23 |
-| Pull request | #PR (draft; part 3 marks it ready) | 2026-12-23 |
+| Pull request | #930 (draft; part 3 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
 | Issues | #926; part sub-issues #927 to #929 (label `part`) | 2026-12-23 |
 | Criteria | none new; IM-11.2, SV-01.1, WS-02.3 and EX-02.2 keep their tests | 2026-12-23 |
