@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/laravel-blueprint` | 2026-12-23 |
 | Branch | `feat/laravel-blueprint` from `origin/develop` at `503cfe98`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#138] summary` | 2026-12-23 |
-| Pull request | #PR (draft; part 4 marks it ready) | 2026-12-23 |
+| Pull request | #937 (draft; part 4 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
 | Issues | #138 (EX-04); part sub-issues #933 to #936 (label `part`) | 2026-12-23 |
 | Criteria | EX-04.1 to EX-04.6 (tests name them; the adviser ticks them at the fold) | 2026-12-23 |
