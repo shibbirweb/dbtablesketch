@@ -1,0 +1,85 @@
+# import-dialog-steps The import dialog in three steps (#134)
+
+The import dialog asks one thing at a time: where the schema comes from (pasted, a file or GitHub, with help on how to get it), how to read it, and what it will bring. It covers IM-14.1 to IM-14.6, IM-08.1 to IM-08.3 and IM-16.1 to IM-16.5 in `docs/plans/acceptance/03-import-export.md`.
+
+The reading, the log, the clashes and applying are built (IM-01 to IM-04, IM-09 to IM-13); this task changes how the dialog leads through them, and adds a source.
+
+The work is three parts. Run each one in its own new session so the context stays small.
+
+## How to start a part
+
+The advisor (the adviser session in the main folder) starts each part in a new session by itself, checks it from these files and moves on until the plan is done.
+
+To start a part by hand, start a new session with one line:
+
+```
+Continue import-dialog-steps part N from docs/plans/tasks/import-dialog-steps/README.md.
+```
+
+The session then:
+
+1. Reads this README (rules, formats, Status, Handoff).
+2. Reads `part-NN-*.md` and only the files that part lists under "Read first".
+3. Does the steps in order, writes results into the shared files, ticks the part in Status and rewrites Handoff.
+4. Stops. It does not start the next part. Its last message starts with `Part N done: <one fact>` or `Part N blocked: <reason>`.
+
+From split-plan-skill a part session needs only its runner checklist, `.claude/skills/split-plan-skill/references/running-a-part.md`.
+
+This plan runs in delivery mode: every session also follows `.claude/skills/split-plan-skill/references/delivery-mode.md`, the section for its role.
+
+## Base
+
+| What | Value | Checked |
+|---|---|---|
+| Worktree | `worktrees/import-dialog-steps` | 2026-12-24 |
+| Branch | `feat/import-dialog-steps` from `origin/develop` at `cbb72430`; each part pulls it first | 2026-12-24 |
+| Commits | `<type>:[#134] summary` | 2026-12-24 |
+| Pull request | PULL_REQUEST (draft; part 3 marks it ready) | 2026-12-24 |
+| CI | every part | 2026-12-24 |
+| Issues | #134 (IM-14), with #128 (IM-08) and #857 (IM-16); part sub-issues #958 to #960 (label `part`) | 2026-12-24 |
+| Criteria | IM-14.1 to IM-14.6, IM-08.1 to IM-08.3, IM-16.1 to IM-16.5 (tests name them; the adviser ticks them at the fold) | 2026-12-24 |
+
+## Rules for every part
+
+- Follow `docs/plans/tasks/README.md`, Every part session (local checks, tests, commits, CI, end report line).
+- Commit only to `feat/import-dialog-steps`, push only to it, after every commit. Never merge, never rewrite history. After each push wait for CI on that commit and read its own check runs (`gh api "repos/shibbirweb/dbtablesketch/commits/<sha>/check-runs?per_page=100&filter=latest"`) before writing that CI is green. When a push gets only a few checks, look at `gh pr view <n> --json mergeable`: a conflict with `develop` stops CI; say so and end the part as blocked. Known flakes, re-run once (`gh run rerun <run> --failed`, newest commit only): SE-04.1, CV-25.4, an apt 403 while installing Playwright. A queued or cancelled `rust (macos-latest)` that no runner took does not keep a part from ending: say so.
+- Never close or edit the part issues; the adviser closes each once it has checked the part.
+- Another session may work in another worktree, on comparing versions (`features/version-history/`, `features/canvas-ui/` cards and lines, the core): change none of its files. The laptop has 8 GB of memory: one `cargo` command at a time.
+- The dialog is one component over `ImportFlow`, which the design preview and the real editor both render; every behavior test runs the same steps on both pages.
+- No Rust changes but for a fault a fixture shows, with a test. `import.wasm` has about 1,700 bytes left of its budget and `core.wasm` about 2,400.
+- Budgets are never raised: first load 210,000 with about 3,000 left (the dialog and `editor-messages.ts` are not in it, `en.ts` is), all JavaScript 580,000 with about 50,000 left. Write the sizes in Handoff after every part.
+- Never run Playwright locally. Human-readable names, no em-dash characters, temp files in `~/prefetch/dbtablesketch/import-dialog-steps/`.
+
+## Shared result files
+
+None: the output is the code and its tests. Handoff carries what the next part needs.
+
+## Parts
+
+| Part | File | Model | Issue | Output |
+|---|---|---|---|---|
+| 1 | `part-01-source-options-and-review.md` | opus | #958 | The import dialog in three steps on both pages, with every existing import test (IM-14.1 but for GitHub, IM-14.2 to IM-14.6) |
+| 2 | `part-02-how-to-get-your-schema.md` | opus | #959 | The help on the Source step with its commands and Copy, and a fixture for each command's output (IM-08.1 to IM-08.3) |
+| 3 | `part-03-import-from-github.md` | opus | #960 | GitHub as a source on both pages and both builds, CHANGELOG, website and the pull request ready (IM-14.1, IM-16.1 to IM-16.5) |
+
+## Status
+
+- [x] Plan drafted 2026-12-24.
+- [ ] Part 1 Source, Options and Review
+- [ ] Part 2 How to get your schema
+- [ ] Part 3 Import from GitHub
+
+## Decisions
+
+- D1 (2026-12-24, adviser): standing approvals apply (owner, 2026-12-03, 2026-12-05): parts commit and push to `feat/import-dialog-steps`, CI on every part, a draft pull request and part issues; the adviser merges on green. Reason: delivery mode.
+- D2 (2026-12-24, adviser, the owner may change what the dialog looks like): both pages change together, since they render one component, without waiting for the owner's look. Reason: the owner's standing "never wait"; the design preview stays the place to look.
+- D3 (2026-12-24, adviser): GitHub is a source only once part 3 builds it; until then Source offers paste and upload. Reason: the app shows only what works.
+
+## Handoff
+
+- Done: nothing yet; the plan is written.
+- Left: parts 1 to 3.
+- For part 1: start from this README and the part's Code section.
+- Decisions: D1 to D3.
+- Files: none yet.
+- Open questions: none.
