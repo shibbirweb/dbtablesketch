@@ -18,9 +18,9 @@ default = ["import", "framework-exports"]
 # applying are always built; without this feature an import job waits for the parse done outside
 # the core (`import/outside_parse.rs`).
 import = ["dep:sqlparser"]
-# The exporters of framework files (Laravel migrations): `import.wasm` has them, `core.wasm` is
-# built without them (D11). The core still lists their formats and checks their requests; without
-# this feature such an export waits for the one written outside the core
+# The exporters of framework files (Laravel migrations, Laravel Blueprint): `import.wasm` has
+# them, `core.wasm` is built without them (D11). The core still lists their formats and checks
+# their requests; without this feature such an export waits for the one written outside the core
 # (`export/outside_export.rs`).
 framework-exports = []
 # The TypeScript protocol types in `packages/core-protocol/src/generated/` (CR-03.13, D3 of the

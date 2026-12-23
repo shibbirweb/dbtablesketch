@@ -36,7 +36,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | CI | every part | 2026-12-23 |
 | Issues | #138 (EX-04); part sub-issues #933 to #936 (label `part`) | 2026-12-23 |
 | Criteria | EX-04.1 to EX-04.6 (tests name them; the adviser ticks them at the fold) | 2026-12-23 |
-| Blueprint's source | `~/prefetch/dbtablesketch/laravel-blueprint/source/`, the `v2.x` branch; the newest release is 2.13.0 (2025-11-13, MIT, `illuminate/*` 12 or newer) | 2026-12-23 |
+| Blueprint's source | `~/prefetch/dbtablesketch/laravel-blueprint/source/`, the `v2.x` branch; the newest release is 2.13.0 (2025-11-13, MIT, `illuminate/*` 12 or newer). The branch has more than the release (D6): the release is in `probe/vendor/laravel-shift/blueprint/` next to it | 2026-12-23 |
 
 ## Rules for every part
 
@@ -67,7 +67,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 ## Status
 
 - [x] Plan drafted 2026-12-23.
-- [ ] Part 1 Models and columns
+- [x] Part 1 Models and columns (2026-12-23)
 - [ ] Part 2 Keys, relationships and the comments
 - [ ] Part 3 Built and migrated in Laravel
 - [ ] Part 4 Blueprint in the dialog
@@ -79,11 +79,22 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D3 (2026-12-23, adviser): `meta: table` is written whenever our own plural of the model's name is not exactly the table's name, or we are not sure of it. Reason: a needless line is harmless, a missing one makes another table.
 - D4 (2026-12-23, adviser): the models stand in the order of their foreign keys, referenced tables first. Reason: Blueprint makes its migrations in the draft's order, and the databases refuse a key to a table that is not there.
 - D5 (2026-12-23, adviser): a `belongsTo` entry is written only when the foreign key's column ends with `_id`; for another name Blueprint makes the relationship itself from the column's `foreign:`. Reason: Blueprint looks for `<name>_id` for each entry and adds that column when it is missing.
+- D6 (2026-12-23, part 1): the drafts are written for the release 2.13.0, which part 3 pins, not for the `v2.x` branch. In the release `unsigned` on a `decimal` calls `unsignedDecimal()`, which Laravel 13 does not have, so the column is written without it and named as an omission; and `timestamps` takes no precision. Reason: people install the release.
+- D7 (2026-12-23, part 1): `timestamps` is left to Blueprint only when both columns are what it makes. On PostgreSQL that is `timestamp(0)`, so a plain `timestamp` or a `timestamptz` pair gets `timestamps: false` and stands as its columns. Where Blueprint makes them they come last in the table. Reason: the columns stay the diagram's.
+- D8 (2026-12-23, part 1): an enum PostgreSQL has as a type, and one SQLite has as a text with a check, is Blueprint's `enum`, which Laravel makes a text with a check on the same values there. On PostgreSQL the lost type is an omission. Reason: the values are kept.
 
 ## Handoff
 
-- Done: the plan. Nothing is built.
-- Left: parts 1 to 4.
-- Decisions: D1 to D5.
-- Files: none yet.
-- Open questions: none.
+- Done: part 1. `laravel_blueprint` writes `draft.yaml` in both cores, with a model per table, its columns and their modifiers. The online shop and the hard cases give the same text byte for byte in both (`core-equal-results.test.ts`), and `blueprint-columns.json` has every catalog type of the four dialects with its word or its reason.
+- Checked by hand against Blueprint 2.13.0 and Laravel 13.49.0 on the laptop (Herd has PHP 8.5 and Composer): each column of the fixture built and compiled to SQL next to the Laravel migration's, the eight drafts' migrations and models read by `php -l`, and the plurals compared with `Str::plural` over 210,000 words, none wrong. The scripts are `~/prefetch/dbtablesketch/laravel-blueprint/scripts/` (`compare.php`, `drafts.php`, `verify-names.ts`), Blueprint is in `probe/` next to them. No migration has run on a database yet: that is part 3.
+- Left: parts 2 to 4.
+- For part 2:
+  - `blueprintDraft(diagram, laravel)` (`blueprint_draft`) gives `{ text, omissions }`, each omission `{ table, what }` on one line, in the order of the models. The exporter does not write them yet. They hold `refusedTexts` too, whose sentences begin with a capital and name foreign keys.
+  - Use the names of the draft, not the diagram's: `draftColumnNames` for columns (`note.id` is `note_id`, a column `indexes` is `indexes_column`), `draftModels` for models and tables.
+  - A counting column in a key of several columns is `autoIncrement`, which is right only once the table has its composite `primary` under `indexes:`; without it Laravel makes that column the whole key.
+  - Not in the omissions yet: table comments, checks and indexes.
+  - With `indexes:` in the file Blueprint no longer strips dashes at the start of lines (`Builder.php`).
+- Sizes (gzip): `core.wasm` 391,983, `import.wasm` 806,531, both 1,198,514. Part 1 took 12,237 of `import.wasm`; 5,469 are left before the 812,000 this plan stops at, so part 2 has to be small or the adviser has to move that line (the budget is 820,000).
+- Decisions: D6 to D8.
+- Files: `ts-core/export/blueprint/`, `crates/dbtablesketch-core/src/export/blueprint/`, `laravel-column-cases.ts` and `tests/laravel_column_cases/` (the shared cases of the column fixtures), `blueprint-columns.json`.
+- Open questions: none that stop part 2. The stop line for `import.wasm` is the adviser's.

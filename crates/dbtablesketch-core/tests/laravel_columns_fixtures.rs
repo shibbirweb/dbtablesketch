@@ -3,72 +3,20 @@
 //! every type of each dialect's catalog.
 #![cfg(feature = "framework-exports")]
 
-use std::fs;
-use std::path::Path;
-
-use dbtablesketch_core::export::laravel::column_types::{LaravelDialect, laravel_dialect_for};
+use dbtablesketch_core::export::laravel::column_types::laravel_dialect_for;
 use dbtablesketch_core::export::laravel::columns::{
     LaravelColumnContext, column_statement, is_foreign_id_column, timestamps_statement,
 };
-use dbtablesketch_core::model::{Dialect, Enum, Table};
+use dbtablesketch_core::model::Dialect;
 use dbtablesketch_core::type_catalog::catalog_types;
 use serde_json::{Value, json};
 
+mod laravel_column_cases;
+
+use laravel_column_cases::{columns_of, dialect_of, fixture_list, named_enum_of, table_of};
+
 fn cases(list_name: &str) -> Vec<Value> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../packages/core-protocol/fixtures/export-files/laravel-columns.json");
-    let bytes =
-        fs::read(&path).unwrap_or_else(|error| panic!("{} can be read: {error}", path.display()));
-    let fixture: Value = serde_json::from_slice(&bytes).expect("a fixture is JSON");
-    fixture[list_name]
-        .as_array()
-        .expect("a list of cases")
-        .clone()
-}
-
-/// The fields of `changes` over those of `base`.
-fn merged(mut base: Value, changes: &Value) -> Value {
-    let fields = base.as_object_mut().expect("an object");
-    for (name, value) in changes.as_object().expect("an object") {
-        fields.insert(name.clone(), value.clone());
-    }
-    base
-}
-
-/// A table with the case's columns, each written as what differs from a plain one.
-fn table_of(columns: &[Value]) -> Table {
-    let columns: Vec<Value> = columns
-        .iter()
-        .enumerate()
-        .map(|(position, changes)| {
-            let plain = json!({
-                "name": "value", "nullable": false, "primary_key": false, "unique": false,
-                "auto_increment": false, "identity": null, "unsigned": false, "default": null,
-                "checks": [], "comment": "",
-            });
-            let mut column = merged(plain, changes);
-            column["id"] = json!(format!("column_{position}"));
-            if column["type"].get("enum_id").is_none() {
-                column["type"] = merged(json!({ "params": [], "array_dims": 0 }), &column["type"]);
-            }
-            column
-        })
-        .collect();
-    serde_json::from_value(json!({
-        "id": "table", "schema_id": null, "name": "products", "alias": null, "comment": "",
-        "color": null, "group_id": null, "columns": columns, "indexes": [], "checks": [],
-        "records": null,
-    }))
-    .expect("a table")
-}
-
-fn columns_of(case: &Value) -> &[Value] {
-    case["columns"].as_array().expect("columns")
-}
-
-fn dialect_of(case: &Value) -> &'static LaravelDialect {
-    let dialect: Dialect = serde_json::from_value(case["dialect"].clone()).expect("a dialect");
-    laravel_dialect_for(dialect).expect("a Laravel dialect")
+    fixture_list("laravel-columns.json", list_name)
 }
 
 // AC: EX-03.2
@@ -78,18 +26,7 @@ fn columns_are_the_typescript_statements_on_every_shared_case() {
     assert!(!statement_cases.is_empty(), "there are cases");
     for case in &statement_cases {
         let table = table_of(columns_of(case));
-        let named_enum: Option<Enum> = case.get("enum_values").map(|names| {
-            let values: Vec<Value> = names
-                .as_array()
-                .expect("enum values")
-                .iter()
-                .map(|name| json!({ "name": name, "comment": "" }))
-                .collect();
-            serde_json::from_value(json!({
-                "id": "enum", "schema_id": null, "name": "status", "values": values, "comment": "",
-            }))
-            .expect("an enum")
-        });
+        let named_enum = named_enum_of(case);
         let checks: Vec<String> = case.get("checks").map_or_else(Vec::new, |checks| {
             serde_json::from_value(checks.clone()).expect("check clauses")
         });

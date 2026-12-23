@@ -1,0 +1,7535 @@
+{
+  "columns": [
+    {
+      "name": "mysql tinyint",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint"
+          }
+        }
+      ],
+      "definition": "tinyInteger",
+      "omissions": []
+    },
+    {
+      "name": "mysql smallint",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          }
+        }
+      ],
+      "definition": "smallInteger",
+      "omissions": []
+    },
+    {
+      "name": "mysql mediumint",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumint"
+          }
+        }
+      ],
+      "definition": "mediumInteger",
+      "omissions": []
+    },
+    {
+      "name": "mysql int",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          }
+        }
+      ],
+      "definition": "integer",
+      "omissions": []
+    },
+    {
+      "name": "mysql bigint",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          }
+        }
+      ],
+      "definition": "bigInteger",
+      "omissions": []
+    },
+    {
+      "name": "mysql decimal",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal"
+          }
+        }
+      ],
+      "definition": "decimal:10,0",
+      "omissions": []
+    },
+    {
+      "name": "mysql decimal(10, 2)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "definition": "decimal:10,2",
+      "omissions": []
+    },
+    {
+      "name": "mysql float",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "float"
+          }
+        }
+      ],
+      "definition": "float:24",
+      "omissions": []
+    },
+    {
+      "name": "mysql double",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          }
+        }
+      ],
+      "definition": "double",
+      "omissions": []
+    },
+    {
+      "name": "mysql bit",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bit"
+          }
+        }
+      ],
+      "definition": "unsignedBigInteger",
+      "omissions": [
+        "value is written as unsignedBigInteger, since a draft cannot say bit"
+      ]
+    },
+    {
+      "name": "mysql bit(1)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bit",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "definition": "unsignedBigInteger",
+      "omissions": [
+        "value is written as unsignedBigInteger, since a draft cannot say bit(1)"
+      ]
+    },
+    {
+      "name": "mysql boolean",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "definition": "boolean",
+      "omissions": []
+    },
+    {
+      "name": "mysql varchar",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar"
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": []
+    },
+    {
+      "name": "mysql varchar(255)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": []
+    },
+    {
+      "name": "mysql char",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "char"
+          }
+        }
+      ],
+      "definition": "char:1",
+      "omissions": []
+    },
+    {
+      "name": "mysql char(1)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "char",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "definition": "char:1",
+      "omissions": []
+    },
+    {
+      "name": "mysql tinytext",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "tinytext"
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": [
+        "value is written as string:255, since a draft cannot say tinytext"
+      ]
+    },
+    {
+      "name": "mysql text",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": []
+    },
+    {
+      "name": "mysql mediumtext",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumtext"
+          }
+        }
+      ],
+      "definition": "mediumText",
+      "omissions": []
+    },
+    {
+      "name": "mysql longtext",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "longtext"
+          }
+        }
+      ],
+      "definition": "longText",
+      "omissions": []
+    },
+    {
+      "name": "mysql binary",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "binary"
+          }
+        }
+      ],
+      "definition": "binary:1,true",
+      "omissions": []
+    },
+    {
+      "name": "mysql binary(1)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "binary",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "definition": "binary:1,true",
+      "omissions": []
+    },
+    {
+      "name": "mysql varbinary",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary"
+          }
+        }
+      ],
+      "definition": "binary:255",
+      "omissions": []
+    },
+    {
+      "name": "mysql varbinary(255)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "definition": "binary:255",
+      "omissions": []
+    },
+    {
+      "name": "mysql tinyblob",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyblob"
+          }
+        }
+      ],
+      "definition": "binary:255",
+      "omissions": [
+        "value is written as binary:255, since a draft cannot say tinyblob"
+      ]
+    },
+    {
+      "name": "mysql blob",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "blob"
+          }
+        }
+      ],
+      "definition": "binary",
+      "omissions": []
+    },
+    {
+      "name": "mysql mediumblob",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumblob"
+          }
+        }
+      ],
+      "definition": "binary",
+      "omissions": [
+        "value is written as binary, since a draft cannot say mediumblob"
+      ]
+    },
+    {
+      "name": "mysql longblob",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "longblob"
+          }
+        }
+      ],
+      "definition": "binary",
+      "omissions": [
+        "value is written as binary, since a draft cannot say longblob"
+      ]
+    },
+    {
+      "name": "mysql enum",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "new",
+              "paid"
+            ]
+          }
+        }
+      ],
+      "definition": "enum:new,paid",
+      "omissions": []
+    },
+    {
+      "name": "mysql set",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "set",
+            "values": [
+              "new",
+              "paid"
+            ]
+          }
+        }
+      ],
+      "definition": "set:new,paid",
+      "omissions": []
+    },
+    {
+      "name": "mysql date",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "date"
+          }
+        }
+      ],
+      "definition": "date",
+      "omissions": []
+    },
+    {
+      "name": "mysql datetime",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          }
+        }
+      ],
+      "definition": "dateTime",
+      "omissions": []
+    },
+    {
+      "name": "mysql timestamp",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp"
+          }
+        }
+      ],
+      "definition": "timestamp",
+      "omissions": []
+    },
+    {
+      "name": "mysql time",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "time"
+          }
+        }
+      ],
+      "definition": "time",
+      "omissions": []
+    },
+    {
+      "name": "mysql year",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "year"
+          }
+        }
+      ],
+      "definition": "year",
+      "omissions": []
+    },
+    {
+      "name": "mysql json",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "json"
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": []
+    },
+    {
+      "name": "mysql geometry",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "geometry"
+          }
+        }
+      ],
+      "definition": "geometry",
+      "omissions": []
+    },
+    {
+      "name": "mysql point",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "point"
+          }
+        }
+      ],
+      "definition": "geometry:point",
+      "omissions": []
+    },
+    {
+      "name": "mysql linestring",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "linestring"
+          }
+        }
+      ],
+      "definition": "geometry:linestring",
+      "omissions": []
+    },
+    {
+      "name": "mysql polygon",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "polygon"
+          }
+        }
+      ],
+      "definition": "geometry:polygon",
+      "omissions": []
+    },
+    {
+      "name": "mysql multipoint",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "multipoint"
+          }
+        }
+      ],
+      "definition": "geometry:multipoint",
+      "omissions": []
+    },
+    {
+      "name": "mysql multilinestring",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "multilinestring"
+          }
+        }
+      ],
+      "definition": "geometry:multilinestring",
+      "omissions": []
+    },
+    {
+      "name": "mysql multipolygon",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "multipolygon"
+          }
+        }
+      ],
+      "definition": "geometry:multipolygon",
+      "omissions": []
+    },
+    {
+      "name": "mysql geometrycollection",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "geometrycollection"
+          }
+        }
+      ],
+      "definition": "geometry:geometrycollection",
+      "omissions": []
+    },
+    {
+      "name": "mysql vector",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "vector"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say vector"
+      ]
+    },
+    {
+      "name": "mysql vector(2048)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "vector",
+            "params": [
+              2048
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say vector(2048)"
+      ]
+    },
+    {
+      "name": "mariadb tinyint",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint"
+          }
+        }
+      ],
+      "definition": "tinyInteger",
+      "omissions": []
+    },
+    {
+      "name": "mariadb smallint",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          }
+        }
+      ],
+      "definition": "smallInteger",
+      "omissions": []
+    },
+    {
+      "name": "mariadb mediumint",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumint"
+          }
+        }
+      ],
+      "definition": "mediumInteger",
+      "omissions": []
+    },
+    {
+      "name": "mariadb int",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          }
+        }
+      ],
+      "definition": "integer",
+      "omissions": []
+    },
+    {
+      "name": "mariadb bigint",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          }
+        }
+      ],
+      "definition": "bigInteger",
+      "omissions": []
+    },
+    {
+      "name": "mariadb decimal",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal"
+          }
+        }
+      ],
+      "definition": "decimal:10,0",
+      "omissions": []
+    },
+    {
+      "name": "mariadb decimal(10, 2)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "definition": "decimal:10,2",
+      "omissions": []
+    },
+    {
+      "name": "mariadb float",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "float"
+          }
+        }
+      ],
+      "definition": "float:24",
+      "omissions": []
+    },
+    {
+      "name": "mariadb double",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          }
+        }
+      ],
+      "definition": "double",
+      "omissions": []
+    },
+    {
+      "name": "mariadb bit",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "bit"
+          }
+        }
+      ],
+      "definition": "unsignedBigInteger",
+      "omissions": [
+        "value is written as unsignedBigInteger, since a draft cannot say bit"
+      ]
+    },
+    {
+      "name": "mariadb bit(1)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "bit",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "definition": "unsignedBigInteger",
+      "omissions": [
+        "value is written as unsignedBigInteger, since a draft cannot say bit(1)"
+      ]
+    },
+    {
+      "name": "mariadb boolean",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "definition": "boolean",
+      "omissions": []
+    },
+    {
+      "name": "mariadb varchar",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar"
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": []
+    },
+    {
+      "name": "mariadb varchar(255)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": []
+    },
+    {
+      "name": "mariadb char",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "char"
+          }
+        }
+      ],
+      "definition": "char:1",
+      "omissions": []
+    },
+    {
+      "name": "mariadb char(1)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "char",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "definition": "char:1",
+      "omissions": []
+    },
+    {
+      "name": "mariadb tinytext",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "tinytext"
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": [
+        "value is written as string:255, since a draft cannot say tinytext"
+      ]
+    },
+    {
+      "name": "mariadb text",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": []
+    },
+    {
+      "name": "mariadb mediumtext",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumtext"
+          }
+        }
+      ],
+      "definition": "mediumText",
+      "omissions": []
+    },
+    {
+      "name": "mariadb longtext",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "longtext"
+          }
+        }
+      ],
+      "definition": "longText",
+      "omissions": []
+    },
+    {
+      "name": "mariadb binary",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "binary"
+          }
+        }
+      ],
+      "definition": "binary:1,true",
+      "omissions": []
+    },
+    {
+      "name": "mariadb binary(1)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "binary",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "definition": "binary:1,true",
+      "omissions": []
+    },
+    {
+      "name": "mariadb varbinary",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary"
+          }
+        }
+      ],
+      "definition": "binary:255",
+      "omissions": []
+    },
+    {
+      "name": "mariadb varbinary(255)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "definition": "binary:255",
+      "omissions": []
+    },
+    {
+      "name": "mariadb tinyblob",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyblob"
+          }
+        }
+      ],
+      "definition": "binary:255",
+      "omissions": [
+        "value is written as binary:255, since a draft cannot say tinyblob"
+      ]
+    },
+    {
+      "name": "mariadb blob",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "blob"
+          }
+        }
+      ],
+      "definition": "binary",
+      "omissions": []
+    },
+    {
+      "name": "mariadb mediumblob",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumblob"
+          }
+        }
+      ],
+      "definition": "binary",
+      "omissions": [
+        "value is written as binary, since a draft cannot say mediumblob"
+      ]
+    },
+    {
+      "name": "mariadb longblob",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "longblob"
+          }
+        }
+      ],
+      "definition": "binary",
+      "omissions": [
+        "value is written as binary, since a draft cannot say longblob"
+      ]
+    },
+    {
+      "name": "mariadb enum",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "new",
+              "paid"
+            ]
+          }
+        }
+      ],
+      "definition": "enum:new,paid",
+      "omissions": []
+    },
+    {
+      "name": "mariadb set",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "set",
+            "values": [
+              "new",
+              "paid"
+            ]
+          }
+        }
+      ],
+      "definition": "set:new,paid",
+      "omissions": []
+    },
+    {
+      "name": "mariadb date",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "date"
+          }
+        }
+      ],
+      "definition": "date",
+      "omissions": []
+    },
+    {
+      "name": "mariadb datetime",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          }
+        }
+      ],
+      "definition": "dateTime",
+      "omissions": []
+    },
+    {
+      "name": "mariadb timestamp",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp"
+          }
+        }
+      ],
+      "definition": "timestamp",
+      "omissions": []
+    },
+    {
+      "name": "mariadb time",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "time"
+          }
+        }
+      ],
+      "definition": "time",
+      "omissions": []
+    },
+    {
+      "name": "mariadb year",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "year"
+          }
+        }
+      ],
+      "definition": "year",
+      "omissions": []
+    },
+    {
+      "name": "mariadb json",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "json"
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": []
+    },
+    {
+      "name": "mariadb uuid",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "uuid"
+          }
+        }
+      ],
+      "definition": "uuid",
+      "omissions": []
+    },
+    {
+      "name": "mariadb inet6",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "inet6"
+          }
+        }
+      ],
+      "definition": "ipAddress",
+      "omissions": [
+        "value is written as ipAddress, since a draft cannot say inet6"
+      ]
+    },
+    {
+      "name": "mariadb inet4",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "inet4"
+          }
+        }
+      ],
+      "definition": "ipAddress",
+      "omissions": [
+        "value is written as ipAddress, since a draft cannot say inet4"
+      ]
+    },
+    {
+      "name": "mariadb geometry",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "geometry"
+          }
+        }
+      ],
+      "definition": "geometry",
+      "omissions": []
+    },
+    {
+      "name": "mariadb point",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "point"
+          }
+        }
+      ],
+      "definition": "geometry:point",
+      "omissions": []
+    },
+    {
+      "name": "mariadb linestring",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "linestring"
+          }
+        }
+      ],
+      "definition": "geometry:linestring",
+      "omissions": []
+    },
+    {
+      "name": "mariadb polygon",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "polygon"
+          }
+        }
+      ],
+      "definition": "geometry:polygon",
+      "omissions": []
+    },
+    {
+      "name": "mariadb multipoint",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "multipoint"
+          }
+        }
+      ],
+      "definition": "geometry:multipoint",
+      "omissions": []
+    },
+    {
+      "name": "mariadb multilinestring",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "multilinestring"
+          }
+        }
+      ],
+      "definition": "geometry:multilinestring",
+      "omissions": []
+    },
+    {
+      "name": "mariadb multipolygon",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "multipolygon"
+          }
+        }
+      ],
+      "definition": "geometry:multipolygon",
+      "omissions": []
+    },
+    {
+      "name": "mariadb geometrycollection",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "geometrycollection"
+          }
+        }
+      ],
+      "definition": "geometry:geometrycollection",
+      "omissions": []
+    },
+    {
+      "name": "mariadb vector",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "vector"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say vector"
+      ]
+    },
+    {
+      "name": "mariadb vector(2048)",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "vector",
+            "params": [
+              2048
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say vector(2048)"
+      ]
+    },
+    {
+      "name": "mariadb xmltype",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "xmltype"
+          }
+        }
+      ],
+      "definition": "longText",
+      "omissions": [
+        "value is written as longText, since a draft cannot say xmltype"
+      ]
+    },
+    {
+      "name": "postgresql smallint",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          }
+        }
+      ],
+      "definition": "smallInteger",
+      "omissions": []
+    },
+    {
+      "name": "postgresql smallint[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say smallint[]"
+      ]
+    },
+    {
+      "name": "postgresql integer",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          }
+        }
+      ],
+      "definition": "integer",
+      "omissions": []
+    },
+    {
+      "name": "postgresql integer[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "integer",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say integer[]"
+      ]
+    },
+    {
+      "name": "postgresql bigint",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          }
+        }
+      ],
+      "definition": "bigInteger",
+      "omissions": []
+    },
+    {
+      "name": "postgresql bigint[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say bigint[]"
+      ]
+    },
+    {
+      "name": "postgresql decimal",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal"
+          }
+        }
+      ],
+      "definition": "decimal:65,30",
+      "omissions": [
+        "value is written as decimal:65,30, since a draft cannot say decimal"
+      ]
+    },
+    {
+      "name": "postgresql decimal(10, 2)",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "definition": "decimal:10,2",
+      "omissions": []
+    },
+    {
+      "name": "postgresql decimal[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say decimal[]"
+      ]
+    },
+    {
+      "name": "postgresql real",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "real"
+          }
+        }
+      ],
+      "definition": "float:24",
+      "omissions": []
+    },
+    {
+      "name": "postgresql real[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "real",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say real[]"
+      ]
+    },
+    {
+      "name": "postgresql double precision",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "double precision"
+          }
+        }
+      ],
+      "definition": "double",
+      "omissions": []
+    },
+    {
+      "name": "postgresql double precision[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "double precision",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say double precision[]"
+      ]
+    },
+    {
+      "name": "postgresql smallserial",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallserial"
+          }
+        }
+      ],
+      "definition": "smallInteger",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "postgresql serial",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "serial"
+          }
+        }
+      ],
+      "definition": "integer",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "postgresql bigserial",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigserial"
+          }
+        }
+      ],
+      "definition": "bigInteger",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "postgresql money",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "money"
+          }
+        }
+      ],
+      "definition": "decimal:19,2",
+      "omissions": [
+        "value is written as decimal:19,2, since a draft cannot say money"
+      ]
+    },
+    {
+      "name": "postgresql money[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "money",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say money[]"
+      ]
+    },
+    {
+      "name": "postgresql varchar",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say varchar"
+      ]
+    },
+    {
+      "name": "postgresql varchar(255)",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": []
+    },
+    {
+      "name": "postgresql varchar[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say varchar[]"
+      ]
+    },
+    {
+      "name": "postgresql char",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "char"
+          }
+        }
+      ],
+      "definition": "char:1",
+      "omissions": []
+    },
+    {
+      "name": "postgresql char(1)",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "char",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "definition": "char:1",
+      "omissions": []
+    },
+    {
+      "name": "postgresql char[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "char",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say char[]"
+      ]
+    },
+    {
+      "name": "postgresql text",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": []
+    },
+    {
+      "name": "postgresql text[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say text[]"
+      ]
+    },
+    {
+      "name": "postgresql date",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "date"
+          }
+        }
+      ],
+      "definition": "date",
+      "omissions": []
+    },
+    {
+      "name": "postgresql date[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "date",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say date[]"
+      ]
+    },
+    {
+      "name": "postgresql time",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "time"
+          }
+        }
+      ],
+      "definition": "time:6",
+      "omissions": []
+    },
+    {
+      "name": "postgresql time[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say time[]"
+      ]
+    },
+    {
+      "name": "postgresql timetz",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timetz"
+          }
+        }
+      ],
+      "definition": "timeTz:6",
+      "omissions": []
+    },
+    {
+      "name": "postgresql timetz[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timetz",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say timetz[]"
+      ]
+    },
+    {
+      "name": "postgresql timestamp",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp"
+          }
+        }
+      ],
+      "definition": "timestamp:6",
+      "omissions": []
+    },
+    {
+      "name": "postgresql timestamp[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say timestamp[]"
+      ]
+    },
+    {
+      "name": "postgresql timestamptz",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamptz"
+          }
+        }
+      ],
+      "definition": "timestampTz:6",
+      "omissions": []
+    },
+    {
+      "name": "postgresql timestamptz[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamptz",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say timestamptz[]"
+      ]
+    },
+    {
+      "name": "postgresql interval",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "interval"
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": [
+        "value is written as string:255, since a draft cannot say interval"
+      ]
+    },
+    {
+      "name": "postgresql interval[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "interval",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say interval[]"
+      ]
+    },
+    {
+      "name": "postgresql boolean",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "definition": "boolean",
+      "omissions": []
+    },
+    {
+      "name": "postgresql boolean[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say boolean[]"
+      ]
+    },
+    {
+      "name": "postgresql uuid",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "uuid"
+          }
+        }
+      ],
+      "definition": "uuid",
+      "omissions": []
+    },
+    {
+      "name": "postgresql uuid[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "uuid",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say uuid[]"
+      ]
+    },
+    {
+      "name": "postgresql jsonb",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "jsonb"
+          }
+        }
+      ],
+      "definition": "jsonb",
+      "omissions": []
+    },
+    {
+      "name": "postgresql jsonb[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "jsonb",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say jsonb[]"
+      ]
+    },
+    {
+      "name": "postgresql json",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "json"
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": []
+    },
+    {
+      "name": "postgresql json[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "json",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say json[]"
+      ]
+    },
+    {
+      "name": "postgresql bytea",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bytea"
+          }
+        }
+      ],
+      "definition": "binary",
+      "omissions": []
+    },
+    {
+      "name": "postgresql bytea[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bytea",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say bytea[]"
+      ]
+    },
+    {
+      "name": "postgresql inet",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "inet"
+          }
+        }
+      ],
+      "definition": "ipAddress",
+      "omissions": []
+    },
+    {
+      "name": "postgresql inet[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "inet",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say inet[]"
+      ]
+    },
+    {
+      "name": "postgresql cidr",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "cidr"
+          }
+        }
+      ],
+      "definition": "ipAddress",
+      "omissions": [
+        "value is written as ipAddress, since a draft cannot say cidr"
+      ]
+    },
+    {
+      "name": "postgresql cidr[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "cidr",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say cidr[]"
+      ]
+    },
+    {
+      "name": "postgresql macaddr",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "macaddr"
+          }
+        }
+      ],
+      "definition": "macAddress",
+      "omissions": []
+    },
+    {
+      "name": "postgresql macaddr[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "macaddr",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say macaddr[]"
+      ]
+    },
+    {
+      "name": "postgresql xml",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "xml"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say xml"
+      ]
+    },
+    {
+      "name": "postgresql xml[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "xml",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say xml[]"
+      ]
+    },
+    {
+      "name": "postgresql tsvector",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsvector"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say tsvector"
+      ]
+    },
+    {
+      "name": "postgresql tsvector[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsvector",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say tsvector[]"
+      ]
+    },
+    {
+      "name": "postgresql point",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "point"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say point"
+      ]
+    },
+    {
+      "name": "postgresql point[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "point",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say point[]"
+      ]
+    },
+    {
+      "name": "postgresql bit",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bit"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say bit"
+      ]
+    },
+    {
+      "name": "postgresql bit(1)",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bit",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say bit(1)"
+      ]
+    },
+    {
+      "name": "postgresql bit[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bit",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say bit[]"
+      ]
+    },
+    {
+      "name": "postgresql varbit",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "varbit"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say varbit"
+      ]
+    },
+    {
+      "name": "postgresql varbit[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "varbit",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say varbit[]"
+      ]
+    },
+    {
+      "name": "postgresql line",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "line"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say line"
+      ]
+    },
+    {
+      "name": "postgresql line[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "line",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say line[]"
+      ]
+    },
+    {
+      "name": "postgresql lseg",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "lseg"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say lseg"
+      ]
+    },
+    {
+      "name": "postgresql lseg[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "lseg",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say lseg[]"
+      ]
+    },
+    {
+      "name": "postgresql box",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "box"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say box"
+      ]
+    },
+    {
+      "name": "postgresql box[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "box",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say box[]"
+      ]
+    },
+    {
+      "name": "postgresql path",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "path"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say path"
+      ]
+    },
+    {
+      "name": "postgresql path[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "path",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say path[]"
+      ]
+    },
+    {
+      "name": "postgresql polygon",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "polygon"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say polygon"
+      ]
+    },
+    {
+      "name": "postgresql polygon[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "polygon",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say polygon[]"
+      ]
+    },
+    {
+      "name": "postgresql circle",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "circle"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say circle"
+      ]
+    },
+    {
+      "name": "postgresql circle[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "circle",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say circle[]"
+      ]
+    },
+    {
+      "name": "postgresql geometry",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "geometry"
+          }
+        }
+      ],
+      "definition": "geometry",
+      "omissions": []
+    },
+    {
+      "name": "postgresql geometry[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "geometry",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say geometry[]"
+      ]
+    },
+    {
+      "name": "postgresql geography",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "geography"
+          }
+        }
+      ],
+      "definition": "geography",
+      "omissions": []
+    },
+    {
+      "name": "postgresql geography[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "geography",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say geography[]"
+      ]
+    },
+    {
+      "name": "postgresql macaddr8",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "macaddr8"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say macaddr8"
+      ]
+    },
+    {
+      "name": "postgresql macaddr8[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "macaddr8",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say macaddr8[]"
+      ]
+    },
+    {
+      "name": "postgresql tsquery",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsquery"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say tsquery"
+      ]
+    },
+    {
+      "name": "postgresql tsquery[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsquery",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say tsquery[]"
+      ]
+    },
+    {
+      "name": "postgresql jsonpath",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "jsonpath"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say jsonpath"
+      ]
+    },
+    {
+      "name": "postgresql jsonpath[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "jsonpath",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say jsonpath[]"
+      ]
+    },
+    {
+      "name": "postgresql pg_lsn",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "pg_lsn"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say pg_lsn"
+      ]
+    },
+    {
+      "name": "postgresql pg_lsn[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "pg_lsn",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say pg_lsn[]"
+      ]
+    },
+    {
+      "name": "postgresql pg_snapshot",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "pg_snapshot"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say pg_snapshot"
+      ]
+    },
+    {
+      "name": "postgresql pg_snapshot[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "pg_snapshot",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say pg_snapshot[]"
+      ]
+    },
+    {
+      "name": "postgresql txid_snapshot",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "txid_snapshot"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say txid_snapshot"
+      ]
+    },
+    {
+      "name": "postgresql txid_snapshot[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "txid_snapshot",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say txid_snapshot[]"
+      ]
+    },
+    {
+      "name": "postgresql int4range",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int4range"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say int4range"
+      ]
+    },
+    {
+      "name": "postgresql int4range[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int4range",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say int4range[]"
+      ]
+    },
+    {
+      "name": "postgresql int8range",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int8range"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say int8range"
+      ]
+    },
+    {
+      "name": "postgresql int8range[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int8range",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say int8range[]"
+      ]
+    },
+    {
+      "name": "postgresql numrange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "numrange"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say numrange"
+      ]
+    },
+    {
+      "name": "postgresql numrange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "numrange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say numrange[]"
+      ]
+    },
+    {
+      "name": "postgresql tsrange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsrange"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say tsrange"
+      ]
+    },
+    {
+      "name": "postgresql tsrange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsrange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say tsrange[]"
+      ]
+    },
+    {
+      "name": "postgresql tstzrange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tstzrange"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say tstzrange"
+      ]
+    },
+    {
+      "name": "postgresql tstzrange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tstzrange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say tstzrange[]"
+      ]
+    },
+    {
+      "name": "postgresql daterange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "daterange"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say daterange"
+      ]
+    },
+    {
+      "name": "postgresql daterange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "daterange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say daterange[]"
+      ]
+    },
+    {
+      "name": "postgresql int4multirange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int4multirange"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say int4multirange"
+      ]
+    },
+    {
+      "name": "postgresql int4multirange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int4multirange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say int4multirange[]"
+      ]
+    },
+    {
+      "name": "postgresql int8multirange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int8multirange"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say int8multirange"
+      ]
+    },
+    {
+      "name": "postgresql int8multirange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "int8multirange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say int8multirange[]"
+      ]
+    },
+    {
+      "name": "postgresql nummultirange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "nummultirange"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say nummultirange"
+      ]
+    },
+    {
+      "name": "postgresql nummultirange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "nummultirange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say nummultirange[]"
+      ]
+    },
+    {
+      "name": "postgresql tsmultirange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsmultirange"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say tsmultirange"
+      ]
+    },
+    {
+      "name": "postgresql tsmultirange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tsmultirange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say tsmultirange[]"
+      ]
+    },
+    {
+      "name": "postgresql tstzmultirange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tstzmultirange"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say tstzmultirange"
+      ]
+    },
+    {
+      "name": "postgresql tstzmultirange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "tstzmultirange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say tstzmultirange[]"
+      ]
+    },
+    {
+      "name": "postgresql datemultirange",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "datemultirange"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say datemultirange"
+      ]
+    },
+    {
+      "name": "postgresql datemultirange[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "datemultirange",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say datemultirange[]"
+      ]
+    },
+    {
+      "name": "postgresql enum",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "new",
+              "paid"
+            ]
+          }
+        }
+      ],
+      "enum_type_name": "products_value",
+      "definition": "enum:new,paid",
+      "omissions": [
+        "value is written as enum, since a draft cannot say products_value"
+      ]
+    },
+    {
+      "name": "postgresql enum[]",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "new",
+              "paid"
+            ],
+            "array_dims": 1
+          }
+        }
+      ],
+      "enum_type_name": "products_value",
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say products_value[]"
+      ]
+    },
+    {
+      "name": "sqlite integer",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          }
+        }
+      ],
+      "definition": "integer",
+      "omissions": []
+    },
+    {
+      "name": "sqlite real",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "real"
+          }
+        }
+      ],
+      "definition": "double",
+      "omissions": []
+    },
+    {
+      "name": "sqlite text",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": []
+    },
+    {
+      "name": "sqlite blob",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "blob"
+          }
+        }
+      ],
+      "definition": "binary",
+      "omissions": []
+    },
+    {
+      "name": "sqlite numeric",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "numeric"
+          }
+        }
+      ],
+      "definition": "decimal",
+      "omissions": []
+    },
+    {
+      "name": "sqlite numeric(10, 2)",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "numeric",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "definition": "decimal:10,2",
+      "omissions": []
+    },
+    {
+      "name": "sqlite int",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          }
+        }
+      ],
+      "definition": "integer",
+      "omissions": []
+    },
+    {
+      "name": "sqlite bigint",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          }
+        }
+      ],
+      "definition": "bigInteger",
+      "omissions": []
+    },
+    {
+      "name": "sqlite varchar",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar"
+          }
+        }
+      ],
+      "definition": "string",
+      "omissions": []
+    },
+    {
+      "name": "sqlite varchar(255)",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": []
+    },
+    {
+      "name": "sqlite boolean",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "definition": "boolean",
+      "omissions": []
+    },
+    {
+      "name": "sqlite date",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "date"
+          }
+        }
+      ],
+      "definition": "date",
+      "omissions": []
+    },
+    {
+      "name": "sqlite datetime",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          }
+        }
+      ],
+      "definition": "dateTime",
+      "omissions": []
+    },
+    {
+      "name": "sqlite decimal",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal"
+          }
+        }
+      ],
+      "definition": "decimal",
+      "omissions": []
+    },
+    {
+      "name": "sqlite decimal(10, 2)",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "definition": "decimal:10,2",
+      "omissions": []
+    },
+    {
+      "name": "sqlite double",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          }
+        }
+      ],
+      "definition": "double",
+      "omissions": []
+    },
+    {
+      "name": "sqlite float",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "float"
+          }
+        }
+      ],
+      "definition": "float",
+      "omissions": []
+    },
+    {
+      "name": "mysql: id() is the unsigned counting bigint key id",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint",
+            "params": [
+              20
+            ]
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true,
+          "comment": "The key"
+        }
+      ],
+      "definition": "id comment:\"The key\"",
+      "omissions": []
+    },
+    {
+      "name": "mariadb: id() is the unsigned counting bigint key id",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint",
+            "params": [
+              20
+            ]
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true,
+          "comment": "The key"
+        }
+      ],
+      "definition": "id comment:\"The key\"",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a signed counting id",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "bigInteger autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "mysql: an unsigned counting tinyint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "tinyint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "tinyIncrements",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a signed counting tinyint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "tinyint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "tinyInteger autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "mysql: an unsigned counting smallint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "smallint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "smallIncrements",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a signed counting smallint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "smallint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "smallInteger autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "mysql: an unsigned counting mediumint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "mediumint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "mediumIncrements",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a signed counting mediumint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "mediumint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "mediumInteger autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "mysql: an unsigned counting int key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "int"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "increments",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a signed counting int key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "integer autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "mysql: an unsigned counting bigint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "bigint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "bigInteger unsigned autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a signed counting bigint key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "number",
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "bigInteger autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a counting tinyint(1) is no boolean",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "tinyint",
+            "params": [
+              1
+            ]
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "tinyInteger autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a counting column of a key of two",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "integer unsigned autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a counting column next to the key, with a default it drops",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "nullable": true,
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "integer nullable default:1",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "mysql: a text does not count",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "auto_increment": true
+        }
+      ],
+      "definition": "text",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a counting smallint key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "smallint"
+          },
+          "primary_key": true,
+          "auto_increment": true
+        }
+      ],
+      "definition": "smallIncrements",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a counting smallint of a key of two",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          },
+          "primary_key": true,
+          "auto_increment": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "smallInteger autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a counting smallint without a key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          },
+          "auto_increment": true
+        }
+      ],
+      "definition": "smallInteger",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "postgresql: a counting integer key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true,
+          "auto_increment": true
+        }
+      ],
+      "definition": "increments",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a counting integer of a key of two",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true,
+          "auto_increment": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "integer autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a counting integer without a key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          },
+          "auto_increment": true
+        }
+      ],
+      "definition": "integer",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "postgresql: a counting bigint key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "auto_increment": true
+        }
+      ],
+      "definition": "id",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a counting bigint of a key of two",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "auto_increment": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "bigInteger autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a counting bigint without a key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true
+        }
+      ],
+      "definition": "bigInteger",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "postgresql: a counting smallserial key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "smallserial"
+          },
+          "primary_key": true,
+          "auto_increment": false
+        }
+      ],
+      "definition": "smallIncrements",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a counting smallserial of a key of two",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallserial"
+          },
+          "primary_key": true,
+          "auto_increment": false
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "smallInteger autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a counting smallserial without a key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "smallserial"
+          },
+          "auto_increment": false
+        }
+      ],
+      "definition": "smallInteger",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "postgresql: a counting serial key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "serial"
+          },
+          "primary_key": true,
+          "auto_increment": false
+        }
+      ],
+      "definition": "increments",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a counting serial of a key of two",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "serial"
+          },
+          "primary_key": true,
+          "auto_increment": false
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "integer autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a counting serial without a key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "serial"
+          },
+          "auto_increment": false
+        }
+      ],
+      "definition": "integer",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "postgresql: a counting bigserial key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigserial"
+          },
+          "primary_key": true,
+          "auto_increment": false
+        }
+      ],
+      "definition": "id",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a counting bigserial of a key of two",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigserial"
+          },
+          "primary_key": true,
+          "auto_increment": false
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "bigInteger autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a counting bigserial without a key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigserial"
+          },
+          "auto_increment": false
+        }
+      ],
+      "definition": "bigInteger",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "sqlite: a counting integer key id",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "integer"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "id",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a counting integer key of another name",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "increments",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a counting int key id",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "id",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a counting int key of another name",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "increments",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a counting bigint key id",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "id",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a counting bigint key of another name",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "increments",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a counting mediumint key id",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "mediumint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "id",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a counting mediumint key of another name",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "mediumint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "increments",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: only the whole key counts",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "integer",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a counting key with a check",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "integer"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "id",
+      "omissions": []
+    },
+    {
+      "name": "mysql: tinyint(1) is a boolean",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint",
+            "params": [
+              1
+            ]
+          },
+          "default": {
+            "kind": "boolean",
+            "value": true
+          }
+        }
+      ],
+      "definition": "boolean default:true",
+      "omissions": []
+    },
+    {
+      "name": "mysql: an unsigned tinyint(1) is not",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint",
+            "params": [
+              1
+            ]
+          },
+          "unsigned": true
+        }
+      ],
+      "definition": "tinyInteger unsigned",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a display width is left out",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "INTEGER",
+            "params": [
+              11
+            ]
+          }
+        }
+      ],
+      "definition": "integer",
+      "omissions": []
+    },
+    {
+      "name": "mysql: an unsigned bigint",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "unsigned": true
+        }
+      ],
+      "definition": "bigInteger unsigned",
+      "omissions": []
+    },
+    {
+      "name": "mysql: an unsigned decimal",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "numeric",
+            "params": [
+              8,
+              3
+            ]
+          },
+          "unsigned": true,
+          "nullable": true,
+          "default": {
+            "kind": "number",
+            "value": 0.5
+          },
+          "comment": "In kilograms"
+        }
+      ],
+      "definition": "decimal:8,3 nullable default:0.5 comment:\"In kilograms\"",
+      "omissions": [
+        "value is not unsigned, since Blueprint makes no unsigned decimal"
+      ]
+    },
+    {
+      "name": "mysql: a decimal with a precision alone",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              5
+            ]
+          }
+        }
+      ],
+      "definition": "decimal:5,0",
+      "omissions": []
+    },
+    {
+      "name": "mysql: an unsigned float with digits",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "float",
+            "params": [
+              7,
+              3
+            ]
+          },
+          "unsigned": true
+        }
+      ],
+      "definition": "double unsigned",
+      "omissions": [
+        "value is written as double, since a draft cannot say float(7, 3) UNSIGNED"
+      ]
+    },
+    {
+      "name": "mysql: unsigned means nothing on a text",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "unsigned": true
+        }
+      ],
+      "definition": "text",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a text with a length",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text",
+            "params": [
+              500
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say text(500)"
+      ]
+    },
+    {
+      "name": "mysql: a national type keeps its character set",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "nvarchar",
+            "params": [
+              40
+            ]
+          }
+        }
+      ],
+      "definition": "string:40",
+      "omissions": [
+        "value is written as string:40, since a draft cannot say nvarchar(40)"
+      ]
+    },
+    {
+      "name": "mysql: a varchar(0), which Laravel would make 255",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              0
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say varchar(0)"
+      ]
+    },
+    {
+      "name": "mysql: a word as a length",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              "max"
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say varchar(max)"
+      ]
+    },
+    {
+      "name": "mysql: an array is json",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": []
+    },
+    {
+      "name": "mysql: an unknown type",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "my type"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say my type"
+      ]
+    },
+    {
+      "name": "mysql: a named enum",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "enum_id": "enum",
+            "array_dims": 0
+          }
+        }
+      ],
+      "enum_values": [
+        "new",
+        "in transit"
+      ],
+      "definition": "enum:new,\"in transit\"",
+      "omissions": []
+    },
+    {
+      "name": "mysql: enum values that need escaping",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "it's",
+              "a\\b"
+            ]
+          },
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          }
+        }
+      ],
+      "definition": "string:255 default:\"it's\"",
+      "omissions": [
+        "value is written as string:255, since a draft cannot say its values"
+      ]
+    },
+    {
+      "name": "postgresql: a named enum with its schema",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "enum_id": "enum",
+            "array_dims": 0
+          },
+          "default": {
+            "kind": "string",
+            "value": "new"
+          }
+        }
+      ],
+      "enum_values": [
+        "new"
+      ],
+      "enum_type_name": "shop.\"Status\"",
+      "definition": "enum:new default:new",
+      "omissions": [
+        "value is written as enum, since a draft cannot say shop.\"Status\""
+      ]
+    },
+    {
+      "name": "postgresql: an array of a named enum",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "enum_id": "enum",
+            "array_dims": 2
+          }
+        }
+      ],
+      "enum_values": [
+        "new"
+      ],
+      "enum_type_name": "status",
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say status[][]"
+      ]
+    },
+    {
+      "name": "postgresql: a set is text",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "set",
+            "values": [
+              "a",
+              "b"
+            ]
+          }
+        }
+      ],
+      "definition": "enum:a,b",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a decimal with a precision alone",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "numeric",
+            "params": [
+              5
+            ]
+          }
+        }
+      ],
+      "definition": "decimal:5,0",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: bpchar has no limit",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bpchar"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say bpchar"
+      ]
+    },
+    {
+      "name": "postgresql: a vector",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "vector",
+            "params": [
+              1536
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say vector(1536)"
+      ]
+    },
+    {
+      "name": "postgresql: a shape with its coordinate system",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "geometry",
+            "params": [
+              "Point",
+              4326
+            ]
+          }
+        }
+      ],
+      "definition": "geometry:Point,4326",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a shape without one",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "geography",
+            "params": [
+              "Point"
+            ]
+          }
+        }
+      ],
+      "definition": "geography:Point,0",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: an enum is text",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "enum_id": "enum",
+            "array_dims": 0
+          }
+        }
+      ],
+      "enum_values": [
+        "new"
+      ],
+      "definition": "enum:new",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: another type name, as typed",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "Money",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "definition": "decimal:19,2",
+      "omissions": [
+        "value is written as decimal:19,2, since a draft cannot say Money(10, 2)"
+      ]
+    },
+    {
+      "name": "sqlite: a type name that would end the comment",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "a?>\nb"
+          }
+        }
+      ],
+      "definition": "decimal",
+      "omissions": [
+        "value is written as decimal, since a draft cannot say \"a?> b\""
+      ]
+    },
+    {
+      "name": "sqlite: a checked column",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "name": "price",
+          "type": {
+            "name": "numeric",
+            "params": [
+              10,
+              2
+            ]
+          },
+          "default": {
+            "kind": "number",
+            "value": 0
+          },
+          "comment": "In euros\n\nwithout ?> tax"
+        }
+      ],
+      "definition": "decimal:10,2 default:0",
+      "omissions": [
+        "price has no comment, since a draft cannot say In euros without ?> tax"
+      ]
+    },
+    {
+      "name": "sqlite: a checked column of now, where useCurrent() does nothing",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "dateTime useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a checked column of a type without a method",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          }
+        }
+      ],
+      "definition": "boolean",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a datetime of now",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "dateTime useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a datetime(3) of now",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "definition": "dateTime:3 useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a datetime(0) of a now without digits",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "definition": "dateTime useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a timestamp of now",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "timestamp useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a timestamp(3) of now",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "definition": "timestamp:3 useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a timestamp(0) of a now without digits",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "definition": "timestamp useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a time of now",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "time"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "time",
+      "omissions": [
+        "value has no default, since a draft cannot say CURRENT_TIMESTAMP"
+      ]
+    },
+    {
+      "name": "mysql: a time(3) of now",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "definition": "time:3",
+      "omissions": [
+        "value has no default, since a draft cannot say current_timestamp(3)"
+      ]
+    },
+    {
+      "name": "mysql: a time(0) of a now without digits",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "definition": "time",
+      "omissions": [
+        "value has no default, since a draft cannot say current_timestamp"
+      ]
+    },
+    {
+      "name": "postgresql: a timestamp of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "timestamp:6 useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a timestamp(3) of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "definition": "timestamp:3",
+      "omissions": [
+        "value has no default, since a draft cannot say current_timestamp(3)"
+      ]
+    },
+    {
+      "name": "postgresql: a timestamp(0) of a now without digits",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamp",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "definition": "timestamp useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a timestamptz of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamptz"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "timestampTz:6 useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a timestamptz(3) of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamptz",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "definition": "timestampTz:3",
+      "omissions": [
+        "value has no default, since a draft cannot say current_timestamp(3)"
+      ]
+    },
+    {
+      "name": "postgresql: a timestamptz(0) of a now without digits",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamptz",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "definition": "timestampTz useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a time of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "time"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "time:6",
+      "omissions": [
+        "value has no default, since a draft cannot say CURRENT_TIMESTAMP"
+      ]
+    },
+    {
+      "name": "postgresql: a time(3) of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "definition": "time:3",
+      "omissions": [
+        "value has no default, since a draft cannot say current_timestamp(3)"
+      ]
+    },
+    {
+      "name": "postgresql: a time(0) of a now without digits",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "definition": "time",
+      "omissions": [
+        "value has no default, since a draft cannot say current_timestamp"
+      ]
+    },
+    {
+      "name": "postgresql: a timetz of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timetz"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "timeTz:6",
+      "omissions": [
+        "value has no default, since a draft cannot say CURRENT_TIMESTAMP"
+      ]
+    },
+    {
+      "name": "postgresql: a timetz(3) of now",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timetz",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp(3)"
+          }
+        }
+      ],
+      "definition": "timeTz:3",
+      "omissions": [
+        "value has no default, since a draft cannot say current_timestamp(3)"
+      ]
+    },
+    {
+      "name": "postgresql: a timetz(0) of a now without digits",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timetz",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "definition": "timeTz",
+      "omissions": [
+        "value has no default, since a draft cannot say current_timestamp"
+      ]
+    },
+    {
+      "name": "sqlite: a datetime of now",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "dateTime useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a datetime(0) of a now without digits",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "definition": "dateTime",
+      "omissions": [
+        "value is written as dateTime, since a draft cannot say datetime(0)",
+        "value has no default, since a draft cannot say current_timestamp"
+      ]
+    },
+    {
+      "name": "sqlite: a date of now",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "date"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "date",
+      "omissions": [
+        "value has no default, since a draft cannot say CURRENT_TIMESTAMP"
+      ]
+    },
+    {
+      "name": "sqlite: a date(0) of a now without digits",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "date",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "definition": "date",
+      "omissions": [
+        "value is written as date, since a draft cannot say date(0)",
+        "value has no default, since a draft cannot say current_timestamp"
+      ]
+    },
+    {
+      "name": "mysql: nullable with a text default and a comment",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              40
+            ]
+          },
+          "nullable": true,
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          },
+          "comment": "It's a \\ name\nof two lines"
+        }
+      ],
+      "definition": "string:40 nullable default:\"it's\"",
+      "omissions": [
+        "value has no comment, since a draft cannot say It's a \\ name of two lines"
+      ]
+    },
+    {
+      "name": "mysql: a null default is not written",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "nullable": true,
+          "default": {
+            "kind": "null"
+          }
+        }
+      ],
+      "definition": "text nullable",
+      "omissions": []
+    },
+    {
+      "name": "mysql: an empty text",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": ""
+          }
+        }
+      ],
+      "definition": "text default:\"\"",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a backslash in a default",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "a\\b"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value has no default, since a draft cannot say 'a\\\\b'"
+      ]
+    },
+    {
+      "name": "mysql: a large number",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1e+21
+          }
+        }
+      ],
+      "definition": "double default:1e+21",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a negative number",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "default": {
+            "kind": "number",
+            "value": -5
+          }
+        }
+      ],
+      "definition": "bigInteger default:-5",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a false default",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          },
+          "default": {
+            "kind": "boolean",
+            "value": false
+          }
+        }
+      ],
+      "definition": "boolean default:false",
+      "omissions": []
+    },
+    {
+      "name": "mysql: an expression",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "lower('A')"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value has no default, since a draft cannot say (lower('A'))"
+      ]
+    },
+    {
+      "name": "mysql: a column of the key is never nullable",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "nullable": true
+        }
+      ],
+      "definition": "bigInteger primary",
+      "omissions": []
+    },
+    {
+      "name": "mariadb: nullable with a text default and a comment",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              40
+            ]
+          },
+          "nullable": true,
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          },
+          "comment": "It's a \\ name\nof two lines"
+        }
+      ],
+      "definition": "string:40 nullable default:\"it's\"",
+      "omissions": [
+        "value has no comment, since a draft cannot say It's a \\ name of two lines"
+      ]
+    },
+    {
+      "name": "mariadb: a null default is not written",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "nullable": true,
+          "default": {
+            "kind": "null"
+          }
+        }
+      ],
+      "definition": "text nullable",
+      "omissions": []
+    },
+    {
+      "name": "mariadb: an empty text",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": ""
+          }
+        }
+      ],
+      "definition": "text default:\"\"",
+      "omissions": []
+    },
+    {
+      "name": "mariadb: a backslash in a default",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "a\\b"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value has no default, since a draft cannot say 'a\\\\b'"
+      ]
+    },
+    {
+      "name": "mariadb: a large number",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1e+21
+          }
+        }
+      ],
+      "definition": "double default:1e+21",
+      "omissions": []
+    },
+    {
+      "name": "mariadb: a negative number",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "default": {
+            "kind": "number",
+            "value": -5
+          }
+        }
+      ],
+      "definition": "bigInteger default:-5",
+      "omissions": []
+    },
+    {
+      "name": "mariadb: a false default",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          },
+          "default": {
+            "kind": "boolean",
+            "value": false
+          }
+        }
+      ],
+      "definition": "boolean default:false",
+      "omissions": []
+    },
+    {
+      "name": "mariadb: an expression",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "lower('A')"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value has no default, since a draft cannot say (lower('A'))"
+      ]
+    },
+    {
+      "name": "mariadb: a column of the key is never nullable",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "nullable": true
+        }
+      ],
+      "definition": "bigInteger primary",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: nullable with a text default and a comment",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              40
+            ]
+          },
+          "nullable": true,
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          },
+          "comment": "It's a \\ name\nof two lines"
+        }
+      ],
+      "definition": "string:40 nullable default:\"it's\"",
+      "omissions": [
+        "value has no comment, since a draft cannot say It's a \\ name of two lines"
+      ]
+    },
+    {
+      "name": "postgresql: a null default is not written",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "nullable": true,
+          "default": {
+            "kind": "null"
+          }
+        }
+      ],
+      "definition": "text nullable",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: an empty text",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": ""
+          }
+        }
+      ],
+      "definition": "text default:\"\"",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a backslash in a default",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "a\\b"
+          }
+        }
+      ],
+      "definition": "text default:\"a\\b\"",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a large number",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1e+21
+          }
+        }
+      ],
+      "definition": "double default:1e+21",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a negative number",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "default": {
+            "kind": "number",
+            "value": -5
+          }
+        }
+      ],
+      "definition": "bigInteger default:-5",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: a false default",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          },
+          "default": {
+            "kind": "boolean",
+            "value": false
+          }
+        }
+      ],
+      "definition": "boolean default:false",
+      "omissions": []
+    },
+    {
+      "name": "postgresql: an expression",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "lower('A')"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value has no default, since a draft cannot say lower('A')"
+      ]
+    },
+    {
+      "name": "postgresql: a column of the key is never nullable",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "nullable": true
+        }
+      ],
+      "definition": "bigInteger primary",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: nullable with a text default and a comment",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              40
+            ]
+          },
+          "nullable": true,
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          },
+          "comment": "It's a \\ name\nof two lines"
+        }
+      ],
+      "definition": "string:40 nullable default:\"it's\"",
+      "omissions": [
+        "value has no comment, since a draft cannot say It's a \\ name of two lines"
+      ]
+    },
+    {
+      "name": "sqlite: a null default is not written",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "nullable": true,
+          "default": {
+            "kind": "null"
+          }
+        }
+      ],
+      "definition": "text nullable",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: an empty text",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": ""
+          }
+        }
+      ],
+      "definition": "text default:\"\"",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a backslash in a default",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "a\\b"
+          }
+        }
+      ],
+      "definition": "text default:\"a\\b\"",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a large number",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1e+21
+          }
+        }
+      ],
+      "definition": "double default:1e+21",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a negative number",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "default": {
+            "kind": "number",
+            "value": -5
+          }
+        }
+      ],
+      "definition": "bigInteger default:-5",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: a false default",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          },
+          "default": {
+            "kind": "boolean",
+            "value": false
+          }
+        }
+      ],
+      "definition": "boolean default:false",
+      "omissions": []
+    },
+    {
+      "name": "sqlite: an expression",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "lower('A')"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value has no default, since a draft cannot say (lower('A'))"
+      ]
+    },
+    {
+      "name": "sqlite: a column of the key is never nullable",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "nullable": true
+        }
+      ],
+      "definition": "bigInteger primary",
+      "omissions": []
+    },
+    {
+      "name": "mysql: a bit's number is not quoted",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bit"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "definition": "unsignedBigInteger default:1",
+      "omissions": [
+        "value is written as unsignedBigInteger, since a draft cannot say bit"
+      ]
+    },
+    {
+      "name": "sqlite: a blob's number is not quoted",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "name": "blob"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "definition": "binary",
+      "omissions": [
+        "value has no default, since a draft cannot say 1"
+      ]
+    },
+    {
+      "name": "mariadb: a uuid function",
+      "dialect": "mariadb",
+      "columns": [
+        {
+          "type": {
+            "name": "uuid"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "uuid()"
+          }
+        }
+      ],
+      "definition": "uuid",
+      "omissions": [
+        "value has no default, since a draft cannot say uuid()"
+      ]
+    },
+    {
+      "name": "draft, postgresql: a default of two words",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "in transit"
+          }
+        }
+      ],
+      "definition": "text default:\"in transit\"",
+      "omissions": []
+    },
+    {
+      "name": "draft, postgresql: a default with a colon",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "10:30"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value has no default, since a draft cannot say '10:30'"
+      ]
+    },
+    {
+      "name": "draft, postgresql: a default with a double quote",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "the \"new\" one"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value has no default, since a draft cannot say 'the \"new\" one'"
+      ]
+    },
+    {
+      "name": "draft, postgresql: a default with a line break",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "one\ntwo"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value has no default, since a draft cannot say 'one two'"
+      ]
+    },
+    {
+      "name": "draft, postgresql: a default that reads null",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "null"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value has no default, since a draft cannot say 'null'"
+      ]
+    },
+    {
+      "name": "draft, postgresql: a default with a quote at each end",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "'quoted'"
+          }
+        }
+      ],
+      "definition": "text default:\"'quoted'\"",
+      "omissions": []
+    },
+    {
+      "name": "draft, postgresql: a default with one quote",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          }
+        }
+      ],
+      "definition": "text default:\"it's\"",
+      "omissions": []
+    },
+    {
+      "name": "draft, postgresql: a default that begins a YAML comment",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "a #1"
+          }
+        }
+      ],
+      "definition": "text default:\"a #1\"",
+      "omissions": []
+    },
+    {
+      "name": "draft, postgresql: a default of other letters",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "déjà vu"
+          }
+        }
+      ],
+      "definition": "text default:\"déjà vu\"",
+      "omissions": []
+    },
+    {
+      "name": "draft, mysql: a comment with a colon",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "comment": "Status: open or closed"
+        }
+      ],
+      "definition": "integer",
+      "omissions": [
+        "value has no comment, since a draft cannot say Status: open or closed"
+      ]
+    },
+    {
+      "name": "draft, mysql: a comment with a double quote",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "comment": "The \"pen name\""
+        }
+      ],
+      "definition": "integer",
+      "omissions": [
+        "value has no comment, since a draft cannot say The \"pen name\""
+      ]
+    },
+    {
+      "name": "draft, mysql: a comment of two lines",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "comment": "One\r\ntwo"
+        }
+      ],
+      "definition": "integer",
+      "omissions": [
+        "value has no comment, since a draft cannot say One two"
+      ]
+    },
+    {
+      "name": "draft, mysql: a comment with quotes and a dollar",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "comment": "It's $5, or 'less'"
+        }
+      ],
+      "definition": "integer comment:\"It's $5, or 'less'\"",
+      "omissions": []
+    },
+    {
+      "name": "draft, mysql: a comment of one word",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "comment": "nullable"
+        }
+      ],
+      "definition": "integer comment:nullable",
+      "omissions": []
+    },
+    {
+      "name": "draft, mysql: enum values with spaces and digits",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "in transit",
+              "0",
+              "2nd",
+              ""
+            ]
+          }
+        }
+      ],
+      "definition": "enum:\"in transit\",\"0\",\"2nd\",\"\"",
+      "omissions": []
+    },
+    {
+      "name": "draft, mysql: enum values with a comma",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "a,b",
+              "c"
+            ]
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": [
+        "value is written as string:255, since a draft cannot say its values"
+      ]
+    },
+    {
+      "name": "draft, mysql: enum values with a colon",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "a:b"
+            ]
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": [
+        "value is written as string:255, since a draft cannot say its values"
+      ]
+    },
+    {
+      "name": "draft, mysql: enum values PHP would fill in",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "$price"
+            ]
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": [
+        "value is written as string:255, since a draft cannot say its values"
+      ]
+    },
+    {
+      "name": "draft, mysql: enum values JSON would escape",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "a/b"
+            ]
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": [
+        "value is written as string:255, since a draft cannot say its values"
+      ]
+    },
+    {
+      "name": "draft, mysql: enum values of other letters",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "café"
+            ]
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": [
+        "value is written as string:255, since a draft cannot say its values"
+      ]
+    },
+    {
+      "name": "draft, mysql: set values",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "set",
+            "values": [
+              "a",
+              "b"
+            ]
+          }
+        }
+      ],
+      "definition": "set:a,b",
+      "omissions": []
+    },
+    {
+      "name": "draft, mysql: set values with a space, which keep their quotes",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "set",
+            "values": [
+              "a b",
+              "c"
+            ]
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": [
+        "value is written as string:255, since a draft cannot say its values"
+      ]
+    },
+    {
+      "name": "draft, mysql: a set of only 0, which PHP takes for nothing",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "set",
+            "values": [
+              "0"
+            ]
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": [
+        "value is written as string:255, since a draft cannot say its values"
+      ]
+    },
+    {
+      "name": "draft, mysql: a set too long for a varchar(255)",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "set",
+            "values": [
+              "the value 0",
+              "the value 1",
+              "the value 2",
+              "the value 3",
+              "the value 4",
+              "the value 5",
+              "the value 6",
+              "the value 7",
+              "the value 8",
+              "the value 9",
+              "the value 10",
+              "the value 11",
+              "the value 12",
+              "the value 13",
+              "the value 14",
+              "the value 15",
+              "the value 16",
+              "the value 17",
+              "the value 18",
+              "the value 19",
+              "the value 20",
+              "the value 21",
+              "the value 22",
+              "the value 23",
+              "the value 24",
+              "the value 25",
+              "the value 26",
+              "the value 27",
+              "the value 28",
+              "the value 29",
+              "the value 30",
+              "the value 31",
+              "the value 32",
+              "the value 33",
+              "the value 34",
+              "the value 35",
+              "the value 36",
+              "the value 37",
+              "the value 38",
+              "the value 39"
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say its values"
+      ]
+    },
+    {
+      "name": "draft, postgresql: enum values a draft cannot say",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "enum_id": "enum",
+            "array_dims": 0
+          },
+          "default": {
+            "kind": "string",
+            "value": "a:b"
+          }
+        }
+      ],
+      "enum_values": [
+        "a:b"
+      ],
+      "enum_type_name": "status",
+      "definition": "string:255",
+      "omissions": [
+        "value is written as string:255, since a draft cannot say status",
+        "value has no default, since a draft cannot say 'a:b'"
+      ]
+    },
+    {
+      "name": "draft, sqlite: enum values a draft cannot say",
+      "dialect": "sqlite",
+      "columns": [
+        {
+          "type": {
+            "enum_id": "enum",
+            "array_dims": 0
+          }
+        }
+      ],
+      "enum_values": [
+        "it's"
+      ],
+      "definition": "text",
+      "omissions": [
+        "value takes any text, since a draft cannot say its values"
+      ]
+    },
+    {
+      "name": "draft, postgresql: now() is the current time",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "timestamptz"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "now()"
+          }
+        }
+      ],
+      "definition": "timestampTz:6 useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "draft, mysql: now() without the digits of the column",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "NOW()"
+          }
+        }
+      ],
+      "definition": "dateTime:3",
+      "omissions": [
+        "value has no default, since a draft cannot say NOW()"
+      ]
+    },
+    {
+      "name": "draft, mysql: a text that is a number with a zero in front",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "default": {
+            "kind": "string",
+            "value": "007"
+          }
+        }
+      ],
+      "definition": "integer",
+      "omissions": [
+        "value has no default, since a draft cannot say '007'"
+      ]
+    },
+    {
+      "name": "draft, mysql: a text that is a number",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "default": {
+            "kind": "string",
+            "value": "7"
+          }
+        }
+      ],
+      "definition": "integer default:7",
+      "omissions": []
+    },
+    {
+      "name": "draft, mysql: a boolean on an integer",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "default": {
+            "kind": "boolean",
+            "value": true
+          }
+        }
+      ],
+      "definition": "integer default:1",
+      "omissions": []
+    },
+    {
+      "name": "draft, postgresql: a text on a boolean",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          },
+          "default": {
+            "kind": "string",
+            "value": "yes"
+          }
+        }
+      ],
+      "definition": "boolean",
+      "omissions": [
+        "value has no default, since a draft cannot say 'yes'"
+      ]
+    },
+    {
+      "name": "draft, postgresql: the text true on a boolean",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          },
+          "default": {
+            "kind": "string",
+            "value": "true"
+          }
+        }
+      ],
+      "definition": "boolean default:true",
+      "omissions": []
+    },
+    {
+      "name": "draft, mysql: an unsigned decimal",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              8,
+              2
+            ]
+          },
+          "unsigned": true
+        }
+      ],
+      "definition": "decimal:8,2",
+      "omissions": [
+        "value is not unsigned, since Blueprint makes no unsigned decimal"
+      ]
+    },
+    {
+      "name": "draft, mysql: an unsigned double",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          },
+          "unsigned": true
+        }
+      ],
+      "definition": "double unsigned",
+      "omissions": []
+    },
+    {
+      "name": "draft, mysql: a default on a text that stands for another type",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "my type"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say my type",
+        "value has no default, since a draft cannot say 1"
+      ]
+    },
+    {
+      "name": "draft, mysql: a number on a bit",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "bit",
+            "params": [
+              8
+            ]
+          },
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "definition": "unsignedBigInteger default:1",
+      "omissions": [
+        "value is written as unsignedBigInteger, since a draft cannot say bit(8)"
+      ]
+    },
+    {
+      "name": "draft, postgresql: an array with a default",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "text",
+            "array_dims": 1
+          },
+          "default": {
+            "kind": "string",
+            "value": "{}"
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say text[]",
+        "value has no default, since a draft cannot say '{}'"
+      ]
+    },
+    {
+      "name": "draft, mysql: a unique column",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "unique": true
+        }
+      ],
+      "definition": "integer unique",
+      "omissions": []
+    },
+    {
+      "name": "draft, mysql: a key of a text",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              40
+            ]
+          },
+          "primary_key": true,
+          "unique": true,
+          "nullable": true
+        }
+      ],
+      "definition": "string:40 primary",
+      "omissions": []
+    },
+    {
+      "name": "draft, postgresql: a uuid key id",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "uuid"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "uuid primary",
+      "omissions": []
+    },
+    {
+      "name": "draft, mysql: a counting column outside the key",
+      "dialect": "mysql",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "unique": true
+        }
+      ],
+      "definition": "integer unique",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "draft, postgresql: a serial outside the key",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "serial"
+          }
+        }
+      ],
+      "definition": "integer",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "name": "mysql: an id and timestamps",
+      "dialect": "mysql",
+      "has_meta": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "after",
+          "type": {
+            "name": "integer"
+          }
+        }
+      ],
+      "lines": [
+        "    id: id",
+        "    after: integer"
+      ],
+      "omissions": []
+    },
+    {
+      "name": "mariadb: an id and timestamps",
+      "dialect": "mariadb",
+      "has_meta": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "after",
+          "type": {
+            "name": "integer"
+          }
+        }
+      ],
+      "lines": [
+        "    id: id",
+        "    after: integer"
+      ],
+      "omissions": []
+    },
+    {
+      "name": "postgresql: an id and timestamps",
+      "dialect": "postgresql",
+      "has_meta": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "after",
+          "type": {
+            "name": "integer"
+          }
+        }
+      ],
+      "lines": [
+        "    id: id",
+        "    created_at: timestamp:6 nullable",
+        "    updated_at: timestamp:6 nullable",
+        "    after: integer",
+        "    timestamps: false"
+      ],
+      "omissions": []
+    },
+    {
+      "name": "sqlite: an id and timestamps",
+      "dialect": "sqlite",
+      "has_meta": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "created_at",
+          "type": {
+            "name": "datetime"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "datetime"
+          },
+          "nullable": true
+        },
+        {
+          "name": "after",
+          "type": {
+            "name": "integer"
+          }
+        }
+      ],
+      "lines": [
+        "    id: id",
+        "    after: integer"
+      ],
+      "omissions": []
+    },
+    {
+      "name": "postgresql: timestamps without digits of a second",
+      "dialect": "postgresql",
+      "has_meta": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp",
+            "params": [
+              0
+            ]
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp",
+            "params": [
+              0
+            ]
+          },
+          "nullable": true
+        }
+      ],
+      "lines": [
+        "    id: id"
+      ],
+      "omissions": []
+    },
+    {
+      "name": "mysql: timestamps of another type",
+      "dialect": "mysql",
+      "has_meta": false,
+      "columns": [
+        {
+          "name": "created_at",
+          "type": {
+            "name": "datetime"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "datetime"
+          },
+          "nullable": true
+        }
+      ],
+      "lines": [
+        "    id: false",
+        "    created_at: dateTime nullable",
+        "    updated_at: dateTime nullable",
+        "    timestamps: false"
+      ],
+      "omissions": []
+    },
+    {
+      "name": "mysql: timestamps with a default",
+      "dialect": "mysql",
+      "has_meta": false,
+      "columns": [
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true,
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "    id: false",
+        "    created_at: timestamp nullable",
+        "    updated_at: timestamp nullable useCurrent",
+        "    timestamps: false"
+      ],
+      "omissions": []
+    },
+    {
+      "name": "mysql: only created_at",
+      "dialect": "mysql",
+      "has_meta": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "created_at",
+          "type": {
+            "name": "timestamp"
+          },
+          "nullable": true
+        }
+      ],
+      "lines": [
+        "    id: id",
+        "    created_at: timestamp nullable",
+        "    timestamps: false"
+      ],
+      "omissions": []
+    },
+    {
+      "name": "mysql: an id that is no key",
+      "dialect": "mysql",
+      "has_meta": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "integer"
+          }
+        }
+      ],
+      "lines": [
+        "    id: integer",
+        "    timestamps: false"
+      ],
+      "omissions": []
+    },
+    {
+      "name": "postgresql: no columns",
+      "dialect": "postgresql",
+      "has_meta": false,
+      "columns": [],
+      "lines": [
+        "    id: false",
+        "    timestamps: false"
+      ],
+      "omissions": []
+    },
+    {
+      "name": "mysql: names Blueprint reads as its own",
+      "dialect": "mysql",
+      "has_meta": false,
+      "columns": [
+        {
+          "name": "meta",
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "timestamps",
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "softdeletes",
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "indexes",
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "indexes_column",
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "Timestamps",
+          "type": {
+            "name": "integer"
+          }
+        }
+      ],
+      "lines": [
+        "    id: false",
+        "    meta: integer",
+        "    timestamps_column: integer",
+        "    softdeletes_column: integer",
+        "    indexes_column: integer",
+        "    indexes_column_2: integer",
+        "    Timestamps: integer",
+        "    timestamps: false"
+      ],
+      "omissions": [
+        "timestamps is named timestamps_column, since a draft cannot name it so",
+        "softdeletes is named softdeletes_column, since a draft cannot name it so",
+        "indexes is named indexes_column, since a draft cannot name it so",
+        "indexes_column is named indexes_column_2, since a draft cannot name it so"
+      ]
+    },
+    {
+      "name": "mysql: a column meta next to a meta",
+      "dialect": "mysql",
+      "has_meta": true,
+      "columns": [
+        {
+          "name": "meta",
+          "type": {
+            "name": "integer"
+          }
+        }
+      ],
+      "lines": [
+        "    id: false",
+        "    meta_column: integer",
+        "    timestamps: false"
+      ],
+      "omissions": [
+        "meta is named meta_column, since a draft cannot name it so"
+      ]
+    },
+    {
+      "name": "mysql: names Laravel or PHP would split",
+      "dialect": "mysql",
+      "has_meta": false,
+      "columns": [
+        {
+          "name": "it's",
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "a.b",
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "a->b",
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "a as b",
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "a\\b",
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "*",
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "true",
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "two words",
+          "type": {
+            "name": "integer"
+          }
+        }
+      ],
+      "lines": [
+        "    id: false",
+        "    it_s: integer",
+        "    a_b: integer",
+        "    a_b_2: integer",
+        "    a_as_b: integer",
+        "    a_b_3: integer",
+        "    _: integer",
+        "    'true': integer",
+        "    'two words': integer",
+        "    timestamps: false"
+      ],
+      "omissions": [
+        "it's is named it_s, since a draft cannot name it so",
+        "a.b is named a_b, since a draft cannot name it so",
+        "a->b is named a_b_2, since a draft cannot name it so",
+        "a as b is named a_as_b, since a draft cannot name it so",
+        "a\\b is named a_b_3, since a draft cannot name it so",
+        "* is named _, since a draft cannot name it so"
+      ]
+    }
+  ],
+  "models": [
+    {
+      "schema": null,
+      "tables": [
+        "users",
+        "orders",
+        "order_items",
+        "categories",
+        "addresses",
+        "boxes",
+        "branches",
+        "days",
+        "movies",
+        "product_variants",
+        "UserProfiles",
+        "invoices",
+        "purchases",
+        "warehouses",
+        "statuses",
+        "people",
+        "children",
+        "media",
+        "news",
+        "foods",
+        "leaves",
+        "analyses",
+        "photos",
+        "heroes",
+        "matrices"
+      ],
+      "models": [
+        {
+          "name": "User",
+          "table": "users",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "Order",
+          "table": "orders",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "OrderItem",
+          "table": "order_items",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "Category",
+          "table": "categories",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "Address",
+          "table": "addresses",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "Box",
+          "table": "boxes",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "Branch",
+          "table": "branches",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "Day",
+          "table": "days",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "Movie",
+          "table": "movies",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "ProductVariant",
+          "table": "product_variants",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "UserProfile",
+          "table": "UserProfiles",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "Invoice",
+          "table": "invoices",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "Purchase",
+          "table": "purchases",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "Warehouse",
+          "table": "warehouses",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "Status",
+          "table": "statuses",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "Person",
+          "table": "people",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "Child",
+          "table": "children",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "Medium",
+          "table": "media",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "News",
+          "table": "news",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "Food",
+          "table": "foods",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "Leaf",
+          "table": "leaves",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "Analysis",
+          "table": "analyses",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "Photo",
+          "table": "photos",
+          "names_table": false,
+          "refused_name": null
+        },
+        {
+          "name": "Hero",
+          "table": "heroes",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "Matrix",
+          "table": "matrices",
+          "names_table": true,
+          "refused_name": null
+        }
+      ]
+    },
+    {
+      "schema": null,
+      "tables": [
+        "user",
+        "users",
+        "Users"
+      ],
+      "models": [
+        {
+          "name": "User",
+          "table": "user",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "User2",
+          "table": "users",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "User3",
+          "table": "Users",
+          "names_table": true,
+          "refused_name": null
+        }
+      ]
+    },
+    {
+      "schema": null,
+      "tables": [
+        "lists",
+        "classes",
+        "models",
+        "2fa_codes",
+        "2024",
+        "",
+        "---",
+        "élèves",
+        "a.b",
+        "it's",
+        "a_b"
+      ],
+      "models": [
+        {
+          "name": "TableList",
+          "table": "lists",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "TableClass",
+          "table": "classes",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "TableModel",
+          "table": "models",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "Table2faCode",
+          "table": "2fa_codes",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "Table2024",
+          "table": "2024",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "Table",
+          "table": "_",
+          "names_table": true,
+          "refused_name": ""
+        },
+        {
+          "name": "Table2",
+          "table": "---",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "Élève",
+          "table": "élèves",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "AB",
+          "table": "a_b",
+          "names_table": true,
+          "refused_name": "a.b"
+        },
+        {
+          "name": "ItS",
+          "table": "it_s",
+          "names_table": true,
+          "refused_name": "it's"
+        },
+        {
+          "name": "AB2",
+          "table": "a_b_2",
+          "names_table": true,
+          "refused_name": "a_b"
+        }
+      ]
+    },
+    {
+      "schema": "shop",
+      "tables": [
+        "orders",
+        "a.b"
+      ],
+      "models": [
+        {
+          "name": "Order",
+          "table": "shop.orders",
+          "names_table": true,
+          "refused_name": null
+        },
+        {
+          "name": "AB",
+          "table": "shop.a_b",
+          "names_table": true,
+          "refused_name": "shop.a.b"
+        }
+      ]
+    }
+  ]
+}
