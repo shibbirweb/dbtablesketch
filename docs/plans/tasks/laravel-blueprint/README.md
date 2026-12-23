@@ -48,7 +48,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - What a word in the draft makes is read in Blueprint's source, and what a method makes in Laravel's (`~/prefetch/dbtablesketch/laravel-migrations/laravel-source/`), never from memory.
 - The exporter stands behind the `framework-exports` feature, so it is in `import.wasm` and not in `core.wasm`.
 - Rust tests carry `// AC: <id>` directly above the test function, not inside its body.
-- Budgets (gzip): `core.wasm` 400,000 (391,947 on `develop`), `import.wasm` 820,000 (794,284), both 1,220,000 (1,186,231). Never raise one. Stop as blocked above 812,000 for `import.wasm`, and write the sizes in Handoff after every part that changes Rust.
+- Budgets (gzip): `core.wasm` 400,000 (391,947 on `develop`), `import.wasm` 820,000 (794,284), both 1,220,000 (1,186,231). Never raise one. Stop as blocked above 818,000 for `import.wasm` (D9), and write the sizes in Handoff after every part that changes Rust.
 - Never run Playwright locally. Human-readable names, no em-dash characters, temp files in `~/prefetch/dbtablesketch/laravel-blueprint/`.
 
 ## Shared result files
@@ -82,6 +82,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D6 (2026-12-23, part 1): the drafts are written for the release 2.13.0, which part 3 pins, not for the `v2.x` branch. In the release `unsigned` on a `decimal` calls `unsignedDecimal()`, which Laravel 13 does not have, so the column is written without it and named as an omission; and `timestamps` takes no precision. Reason: people install the release.
 - D7 (2026-12-23, part 1): `timestamps` is left to Blueprint only when both columns are what it makes. On PostgreSQL that is `timestamp(0)`, so a plain `timestamp` or a `timestamptz` pair gets `timestamps: false` and stands as its columns. Where Blueprint makes them they come last in the table. Reason: the columns stay the diagram's.
 - D8 (2026-12-23, part 1): an enum PostgreSQL has as a type, and one SQLite has as a text with a check, is Blueprint's `enum`, which Laravel makes a text with a check on the same values there. On PostgreSQL the lost type is an omission. Reason: the values are kept.
+- D9 (2026-12-23, adviser): the line this plan stops at for `import.wasm` moves from 812,000 to 818,000. Reason: it was the adviser's, to notice early; the budget of 820,000, which the owner approved, stays.
 
 ## Handoff
 
@@ -94,7 +95,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
   - A counting column in a key of several columns is `autoIncrement`, which is right only once the table has its composite `primary` under `indexes:`; without it Laravel makes that column the whole key.
   - Not in the omissions yet: table comments, checks and indexes.
   - With `indexes:` in the file Blueprint no longer strips dashes at the start of lines (`Builder.php`).
-- Sizes (gzip): `core.wasm` 391,983, `import.wasm` 806,531, both 1,198,514. Part 1 took 12,237 of `import.wasm`; 5,469 are left before the 812,000 this plan stops at, so part 2 has to be small or the adviser has to move that line (the budget is 820,000).
+- Sizes (gzip): `core.wasm` 391,983, `import.wasm` 806,531, both 1,198,514. Part 1 took 12,237 of `import.wasm`; 11,469 are left before the 818,000 this plan stops at (D9).
 - Decisions: D6 to D8.
 - Files: `ts-core/export/blueprint/`, `crates/dbtablesketch-core/src/export/blueprint/`, `laravel-column-cases.ts` and `tests/laravel_column_cases/` (the shared cases of the column fixtures), `blueprint-columns.json`.
-- Open questions: none that stop part 2. The stop line for `import.wasm` is the adviser's.
+- Open questions: none.
