@@ -108,8 +108,9 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - Tests: `apps/web/tests/e2e/import-rails.spec.ts` (IM-10.7, IM-10.6 and a dropped file on both pages; IM-10.1 with Mastodon's file and one Undo on the real page), one case in `import-flow.svelte.test.ts`. `import-dialog-pages.ts` has a new `choosePastedText`, for text that may be refused.
 - Website: the hero, features, how it works, quick start, two ways and the page description name Rails. CHANGELOG has its line under Added.
 - Rust did not change in this part, so part 3's module sizes hold: `core.wasm` 364,299, `import.wasm` 780,027, both 1,144,326 (gzip).
-- Left, for the adviser: check CI on the head commit, merge #920, tick IM-10.1 to IM-10.7 at the fold (IM-10.2 and IM-10.4 may get "(`integer` on SQLite)", D10), look at IM-13.1's Rails half, close the part issues, archive the plan.
+- Left: for the adviser, check CI on the head commit, merge #920, tick IM-10.1 to IM-10.7 at the fold (IM-10.2 and IM-10.4 may get "(`integer` on SQLite)", D10), look at IM-13.1's Rails half, close the part issues, archive the plan.
 - Known, left as it is: when a file is refused, the Format choice shows empty, as it did for our own files, since the core's error does not say which format it tried. An operator class inside an expression stays in it without a line in the log, as the SQL import reads it.
 - When `feat/sqlserver-dialect` merges after this, its tests that find the paste field need the new label.
 - Decisions: none new.
+- Files: `canvas-ui/import-dialog/` (dialog, flow, source), `i18n/editor-messages.ts`, `tests/e2e/import-rails.spec.ts` and `import-dialog-pages.ts`, `website/components/landing/`, `website/app/layout.tsx`, `CHANGELOG.md`.
 - Open questions: none.
