@@ -13,7 +13,7 @@ use std::collections::HashSet;
 use rowan::{TextRange, TextSize};
 
 use super::mapping::MappedText;
-use super::parser::ParsedText;
+use super::parser::{ParsedText, SyntaxProblem};
 use super::syntax_kind::SyntaxKind;
 use super::syntax_tree::{NodeView, SyntaxNode};
 use super::syntax_view::{
@@ -91,12 +91,59 @@ pub fn diagnose(
     dialect: Dialect,
 ) -> Vec<Diagnostic> {
     let lines = LineStarts::new(source);
-    with_utf16_places(source, find_all(source, &lines, parsed, mapped, dialect))
+    let mut findings = find_in_model(&lines, parsed, mapped, dialect);
+    // One mistake is one message.
+    let broken_lines: HashSet<usize> = parsed
+        .problems
+        .iter()
+        .map(|problem| lines.line_of(problem.range.start()))
+        .collect();
+    findings.retain(|finding| !broken_lines.contains(&lines.line_of(finding.range.start())));
+    findings.extend(
+        parsed
+            .problems
+            .iter()
+            .map(|problem| Finding::error(problem.range, syntax_problem_message(source, problem))),
+    );
+    sort_by_place(&mut findings);
+    with_utf16_places(source, findings)
 }
 
-/// Everything there is to tell, in the order of the text.
-fn find_all(
-    source: &str,
+/// The sentence for a mistake of the grammar in `source`.
+fn syntax_problem_message(source: &str, problem: &SyntaxProblem) -> String {
+    let written = source.get(std::ops::Range::<usize>::from(problem.range));
+    messages::syntax_message(problem.kind, written.unwrap_or_default())
+}
+
+fn sort_by_place(findings: &mut [Finding]) {
+    findings.sort_by_key(|finding| (finding.range.start(), finding.range.end()));
+}
+
+/// The first mistake of the grammar in a text, for a reader that takes no broken text (IM-09.7).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SyntaxError {
+    /// The line it starts on, counted from 1.
+    pub line: u32,
+    /// The column it starts at, counted from 1 in UTF-16 units.
+    pub column: u32,
+    /// The sentence for people.
+    pub message: String,
+}
+
+/// The first mistake of the grammar in `source`; `None` when it has none.
+pub fn first_syntax_error(source: &str, parsed: &ParsedText) -> Option<SyntaxError> {
+    let problem = parsed.problems.first()?;
+    let text_before = source.get(..problem.range.start().into())?;
+    let (line, column) = line_and_column(text_before, u32::MAX);
+    Some(SyntaxError {
+        line,
+        column,
+        message: syntax_problem_message(source, problem),
+    })
+}
+
+/// What the model and the settings have to tell, in no order.
+fn find_in_model(
     lines: &LineStarts,
     parsed: &ParsedText,
     mapped: &MappedText,
@@ -118,19 +165,6 @@ fn find_all(
     }
     check_tree(&parsed.tree, &mut findings);
     check_database_type(&parsed.tree, dialect, &mut findings);
-    // One mistake is one message.
-    let broken_lines: HashSet<usize> = parsed
-        .problems
-        .iter()
-        .map(|problem| lines.line_of(problem.range.start()))
-        .collect();
-    findings.retain(|finding| !broken_lines.contains(&lines.line_of(finding.range.start())));
-    findings.extend(parsed.problems.iter().map(|problem| {
-        let written = source.get(std::ops::Range::<usize>::from(problem.range));
-        let message = messages::syntax_message(problem.kind, written.unwrap_or_default());
-        Finding::error(problem.range, message)
-    }));
-    findings.sort_by_key(|finding| (finding.range.start(), finding.range.end()));
     findings
 }
 

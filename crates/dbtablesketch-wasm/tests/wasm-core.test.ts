@@ -675,8 +675,75 @@ test("IM-09.1 IM-09.6 dbml.wasm reads every DBML fixture as the native core does
       JSON.stringify({ format: "dbml", dialect, diagram_dialect: null }),
       readFixture(`${name}.dbml`),
     );
-    const step = JSON.parse(parser.advance()) as ImportParseStep;
+    const step = advanceToEnd(parser);
     parser.free();
     expect(step, name).toEqual({ finished: JSON.parse(readFixture(`${name}.json`).toString()) });
   }
+});
+
+/** One DBML text read by `dbml.wasm` to its end. */
+async function readDbml(text: string): Promise<ImportParseStep | { thrown: unknown }> {
+  const dbmlGlue = await loadModule("dbml");
+  const parser = new dbmlGlue.WasmImportParser(
+    JSON.stringify({ format: "dbml", dialect: "postgresql", diagram_dialect: null }),
+    new TextEncoder().encode(text),
+  );
+  const step = advanceToEnd(parser);
+  if (!("thrown" in step)) {
+    parser.free();
+  }
+  return step;
+}
+
+test("IM-09.7 a DBML text with a syntax error is refused at its line and column, across both modules", async () => {
+  const coreGlue = await loadModule("core");
+  const dbmlGlue = await loadModule("dbml");
+  const core = new coreGlue.WasmCore("9.9.9");
+  call(core, 1, "new", { name: "Blog", dialect: "postgresql" });
+  const text = "Table users {\n  id int [pk]\n}\nTable posts {\n  id int\n  title\n}\n";
+  const refused = call(
+    core,
+    2,
+    "import.parse",
+    { bytes: { $bytes: 0 } },
+    [new TextEncoder().encode(text)],
+    dbmlGlue,
+  );
+  expect(refused.error).toEqual({
+    code: "parse_error",
+    message: 'Line 6, column 3: Column "title" needs a type, for example "title text".',
+    details: { line: 6, column: 3 },
+  });
+  expect(tableNames(core, 3)).toEqual([]);
+  core.free();
+});
+
+const hostileBytes = 10 * 1024 * 1024;
+
+/** `part` over and over, as long as the largest import. */
+const repeated = (part: string) => part.repeat(Math.floor(hostileBytes / part.length));
+
+for (const { name, text, line } of [
+  { name: "open braces", text: () => repeated("{"), line: 1 },
+  { name: "nested notes", text: () => `Table a {\n${repeated("Note {\n")}`, line: 2 },
+]) {
+  test(`IM-09.7 10 MB of ${name} is refused with its place, not a crash`, async () => {
+    const step = await readDbml(text().slice(0, hostileBytes));
+    expect(step).toMatchObject({ failed: { code: "parse_error", details: { line } } });
+  });
+}
+
+test("IM-09.7 a table with a name of 10 MB is read, not a crash", async () => {
+  const ending = " {\n  id int\n}\n";
+  const step = await readDbml(`Table ${"a".repeat(hostileBytes - 100)}${ending}`);
+  expect(Object.keys(step)).toEqual(["finished"]);
+});
+
+test("IM-09.7 a chain of 20,000 tables, each on the next, is read with a note, not a crash", async () => {
+  const tables = Array.from(
+    { length: 20_000 },
+    (_, index) => `Table t${index} {\n  id int [pk, ref: > t${index + 1}.id]\n}\n`,
+  );
+  const step = await readDbml(`${tables.join("")}Note about {\n  'A chain'\n}\n`);
+  expect(Object.keys(step)).toEqual(["finished"]);
 });

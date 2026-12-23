@@ -92,3 +92,61 @@ fn every_text_is_imported_as_its_fixture_says() {
         .filter(|entry| entry.path().extension().is_some_and(|end| end == "dbml"));
     assert_eq!(text_files.count(), cases.len(), "every text has its case");
 }
+
+/// Files others published, with their license beside them, and what was counted in each text line
+/// by line without a grammar: tables, columns, relationships, enums, enum values and indexes.
+const PUBLISHED_FILES: [(&str, Dialect, [usize; 6]); 3] = [
+    ("vaahcms", Dialect::Mysql, [27, 411, 62, 0, 0, 170]),
+    ("identity-wallet", Dialect::Sqlite, [30, 299, 22, 0, 0, 4]),
+    ("examforge", Dialect::Mysql, [15, 122, 18, 8, 30, 24]),
+];
+
+// AC: IM-09.1
+#[test]
+fn published_files_are_imported_whole() {
+    for (name, dialect, counts) in PUBLISHED_FILES {
+        let text = fixture_text(&format!("published/{name}/schema.dbml"));
+        let parsed = import_dbml(text, None);
+        let schema = &parsed.schema;
+        let columns = schema.tables.iter().map(|table| table.columns.len());
+        let indexes = schema.tables.iter().map(|table| table.indexes.len());
+        let enum_values = schema.enums.iter().map(|found| found.values.len());
+        let imported_counts = [
+            schema.tables.len(),
+            columns.sum(),
+            schema.relationships.len(),
+            schema.enums.len(),
+            enum_values.sum(),
+            indexes.sum(),
+        ];
+        assert_eq!(imported_counts, counts, "{name}");
+        assert_eq!(parsed.dialect, dialect, "{name}");
+        assert_eq!(
+            (parsed.warnings, parsed.skipped),
+            (vec![], vec![]),
+            "{name}"
+        );
+    }
+}
+
+// AC: IM-09.7
+#[test]
+fn the_text_is_read_in_steps() {
+    let mut parse = DbmlImporter
+        .start(ImportInput {
+            text: "Table a {\n  id int\n}\n".to_owned(),
+            bytes: Vec::new(),
+            dialect: None,
+            diagram_dialect: None,
+            failed_statements: Vec::new(),
+        })
+        .expect("this build reads the format");
+    let mut environment = StoppedClock;
+    let mut steps = Vec::new();
+    while let Ok(ImportStep::Working { done, total }) =
+        parse.advance(&mut WorkSlice::new(&mut environment))
+    {
+        steps.push((done, total));
+    }
+    assert_eq!(steps, [(1, 3), (2, 3)]);
+}

@@ -1,5 +1,9 @@
 //! A DBML import under way: the text becomes the objects, their layout and the import log (IM-09).
 
+use std::fmt;
+
+use serde_json::{Map, Value};
+
 use super::dbml_layout::dbml_layout;
 use super::sql::flavor_of_dialect;
 use super::{
@@ -7,36 +11,92 @@ use super::{
     Importer, ParsedImport, SkippedStatement,
 };
 use crate::dbml::{
-    LogEntry, MappedText, OutsideRelationship, ParsedText, map_to_schema, named_dialect, parse,
-    reading_log,
+    LogEntry, MappedText, OutsideRelationship, ParsedText, SyntaxError, first_syntax_error,
+    map_to_schema, named_dialect, parse, reading_log,
 };
 use crate::jobs::WorkSlice;
 use crate::model::Dialect;
-use crate::protocol::CoreFailure;
+use crate::protocol::{CoreFailure, ErrorCode};
 
 /// DBML's default schema, which is the diagram's own in every dialect (D15 of the dbml-parser
 /// plan).
 const DEFAULT_SCHEMA_NAME: &str = "public";
 
-/// The parse: the text is read in one slice.
-#[derive(Debug)]
+/// The parse: one step a slice, so the job reports and can be cancelled between them.
 struct DbmlParse {
     input: ImportInput,
+    next_step: NextStep,
 }
+
+/// Written by hand: a derived one would put the formatting of the whole model into `dbml.wasm`.
+impl fmt::Debug for DbmlParse {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("DbmlParse")
+    }
+}
+
+/// The step to take next, with what the ones before it made.
+enum NextStep {
+    ReadText,
+    MapToSchema(ParsedText),
+    WriteLog(ParsedText, Box<MappedText>, Dialect),
+}
+
+/// How many steps `NextStep` has.
+const STEP_COUNT: u64 = 3;
 
 /// Starts the parse of the input; nothing is read until it is advanced.
 pub(super) fn start_dbml_parse(input: ImportInput) -> Box<dyn ImportParse> {
-    Box::new(DbmlParse { input })
+    Box::new(DbmlParse {
+        input,
+        next_step: NextStep::ReadText,
+    })
 }
 
 impl ImportParse for DbmlParse {
     fn advance(&mut self, _slice: &mut WorkSlice<'_>) -> Result<ImportStep, CoreFailure> {
-        let parsed = parse(&self.input.text);
-        let dialect = self.dialect_of(&parsed);
-        let mapped = map_to_schema(&parsed, dialect);
-        let imported = parsed_import(&self.input.text, &parsed, mapped, dialect);
-        Ok(ImportStep::Finished(Box::new(imported)))
+        let text = &self.input.text;
+        let (done, next_step) = match std::mem::replace(&mut self.next_step, NextStep::ReadText) {
+            NextStep::ReadText => {
+                let parsed = parse(text);
+                if let Some(error) = first_syntax_error(text, &parsed) {
+                    return Err(refusal(error));
+                }
+                (1, NextStep::MapToSchema(parsed))
+            }
+            NextStep::MapToSchema(parsed) => {
+                let dialect = self.dialect_of(&parsed);
+                let mapped = Box::new(map_to_schema(&parsed, dialect));
+                (2, NextStep::WriteLog(parsed, mapped, dialect))
+            }
+            NextStep::WriteLog(parsed, mapped, dialect) => {
+                let imported = parsed_import(text, &parsed, *mapped, dialect);
+                return Ok(ImportStep::Finished(Box::new(imported)));
+            }
+        };
+        self.next_step = next_step;
+        Ok(ImportStep::Working {
+            done,
+            total: STEP_COUNT,
+        })
     }
+}
+
+/// Refuses the text (IM-09.7).
+fn refusal(error: SyntaxError) -> CoreFailure {
+    let SyntaxError {
+        line,
+        column,
+        message,
+    } = error;
+    CoreFailure::with_details(
+        ErrorCode::ParseError,
+        format!("Line {line}, column {column}: {message}"),
+        Map::from_iter([
+            ("line".to_owned(), Value::from(line)),
+            ("column".to_owned(), Value::from(column)),
+        ]),
+    )
 }
 
 impl DbmlParse {

@@ -83,19 +83,12 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D7 (2026-12-23, part 2): the notes stand below the height the tidy layout gives the tables, which the import works out (`dbml_layout.rs`, `tidy_height`). Reason: `import.apply` moves only the tables, and a change to that would go into `core.wasm`; the whole tidy layout in `dbml.wasm` took it 8,291 bytes over its budget.
 - D8 (2026-12-23, part 2): a `Ref` to a table the text lacks is looked up on the canvas only when the text's own table has the foreign key. The other direction, `<>` and a name the text has in another case stay a warning ("There is no table ..."). Reason: `ImportedForeignKey` starts at a table of the import, and a name in another case is more likely a mistake in the text.
 - D9 (2026-12-23, part 2): a `Ref` linked to the canvas gets its kind and its optional side from the keys and columns, as SQL's do, not from `-` or `?`; its color and note are not kept. Reason: `ImportedForeignKey` has no field for them, and a new one would go into `core.wasm`.
+- D10 (2026-12-23, part 3): a text is refused with "Line L, column C: " and the sentence of the error, and `line` and `column` in the details. Reason: the sentences are whole ones, so the place cannot stand inside them as in Rails' messages.
+- D11 (2026-12-23, part 3): only the first 1,000 missing names of a text get a "Did you mean". Reason: each is compared with up to 500 names; 10 MB of them would have taken about 19 s in one step, over the import worker's limit of 10 s.
+- D12 (2026-12-23, part 3): `columns_by_reference` keeps its open tables in a list instead of calling itself, in `core.wasm` too. Reason: a long chain of tables ended the call stack in every import and in Reset all positions; the columns are the same.
+- D13 (2026-12-23, part 3): `every-field` makes its round trip in MySQL. Reason: it is a PostgreSQL file with unsigned columns, which only MySQL and MariaDB read, as in the reader's own round trip test.
 
 ## Handoff
 
-- Done: parts 1 and 2. Every object of a DBML text is imported and laid out, with the log. 13 texts in `packages/core-protocol/fixtures/dbml-import/` cover the forms of IM-09.1 to IM-09.6; the native core and `dbml.wasm` give the same for each. IM-13.1 and IM-13.2 have DBML cases in `import-links/cases.json`.
-- Checked by the adviser on 2026-12-23: every check on `3d4e3649` passed but two macOS jobs that waited for a Mac; part 3's push runs them again.
-- Left: parts 3 and 4.
-- How it goes: `import/dbml_parse.rs` reads the text (`parse`, `named_dialect`, `map_to_schema`), `dbml/diagnostics/reading_log.rs` makes the log (warnings, left out blocks, lines of the outside foreign keys), `import/dbml_layout.rs` the layout. `import/dbml_importer.rs` keeps the detection. The mapping has `outside_relationships` beside its problems; code mode still sees the "There is no table" error.
-- Sizes (gzip, built locally): `core.wasm` 397,403 of 400,000, `import.wasm` 795,639 of 820,000, both 1,193,042 of 1,220,000, `dbml.wasm` 176,033 of 177,955.
-- For part 3, **`dbml.wasm` has 1,922 bytes left** for the refusal and the steps. If they do not fit, the budget is the owner's or the adviser's to decide. Laying the notes out in `import.apply` (`laid_out`, which gets their places from `tidy_positions` and drops them) would free some of it (not measured; all of `dbml_layout.rs` is about 5,000), but it goes into `core.wasm`, which the rules keep for detection.
-- For part 3: the parse is still one slice, and an error in the text is still a warning. `columns_by_reference` calls itself once per table of a chain of references, now in `dbml.wasm` too, so a hostile text can be one long chain.
-- For part 4: no CHANGELOG line yet, and the dialog's format list has no DBML. A custom setting or `~partial` in a table is logged as "Not shown on the diagram yet" with its line, the words CM-05.6 fixes, which do not name it.
-- A group with tables has only a small place of its own in the corner of the import, since the canvas draws it around its tables.
-- The TypeScript core's test of `import-links/cases.json` leaves the DBML cases out.
-- Decisions: D1 to D9.
-- Files: `crates/dbtablesketch-core/src/import/` (`dbml_parse.rs`, `dbml_layout.rs`, `dbml_importer.rs`, `dbml_importer_tests.rs`), `src/dbml/diagnostics/reading_log.rs`, `src/dbml/mapping/outside_relationships.rs`, `tests/dbml_import.rs`, `packages/core-protocol/fixtures/dbml-import/`, `crates/dbtablesketch-wasm/tests/wasm-core.test.ts`.
-- Open questions: none.
+- Done: parts 1 and 2. Part 3 is written and passes locally; its speed budget waits for CI's measurement, so it is not ticked.
+- Left: the budget `import.dbmlMilliseconds` from CI's measurement, then part 4.

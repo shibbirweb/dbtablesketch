@@ -213,8 +213,14 @@ struct Mapping {
     /// Where each name stands for the first time.
     first_places: HashMap<DefinedName, TextSize>,
     problems: Vec<MappingProblem>,
+    /// How many missing names were compared with the known ones.
+    suggestion_count: usize,
     outside_relationships: Vec<OutsideRelationship>,
 }
+
+/// How many missing names of a text get a suggestion. Each is compared with up to 500 names, so
+/// in 10 MB of names that do not exist the search would take longer than all the rest.
+const LARGEST_SUGGESTION_COUNT: usize = 1_000;
 
 impl Mapping {
     fn new(dialect: Dialect) -> Self {
@@ -229,8 +235,15 @@ impl Mapping {
             table_lookup: TableLookup::default(),
             first_places: HashMap::new(),
             problems: Vec::new(),
+            suggestion_count: 0,
             outside_relationships: Vec::new(),
         }
+    }
+
+    /// Whether one more missing name may be compared with the known ones.
+    fn takes_suggestion(&mut self) -> bool {
+        self.suggestion_count += 1;
+        self.suggestion_count <= LARGEST_SUGGESTION_COUNT
     }
 
     fn report(&mut self, range: TextRange, kind: MappingProblemKind) {
@@ -275,7 +288,11 @@ impl Mapping {
             && let Some(range) = range_of_names(parts)
         {
             let name = dotted_text(parts);
-            let similar_name = self.table_lookup.similar_name(&name);
+            let similar_name = if self.takes_suggestion() {
+                self.table_lookup.similar_name(&name)
+            } else {
+                None
+            };
             self.report(
                 range,
                 MappingProblemKind::MissingTable { name, similar_name },
@@ -295,13 +312,18 @@ impl Mapping {
     }
 
     fn report_missing_column(&mut self, mapped_table: &MappedTable, column: &WrittenName) {
-        let column_names = mapped_table.columns_by_name.keys().map(String::as_str);
+        let similar_name = if self.takes_suggestion() {
+            let column_names = mapped_table.columns_by_name.keys().map(String::as_str);
+            similar_name(&column.text, column_names)
+        } else {
+            None
+        };
         self.report(
             column.range,
             MappingProblemKind::MissingColumn {
                 table_name: mapped_table.qualified_name.text(),
                 column_name: column.text.clone(),
-                similar_name: similar_name(&column.text, column_names),
+                similar_name,
             },
         );
     }

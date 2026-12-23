@@ -34,7 +34,7 @@ fn put_space_after_backslashes(expression: &mut String) {
 }
 
 /// The schema that the writer's text of `schema` can stand for: what DBML cannot say is taken out.
-pub(super) fn as_dbml_can_say(mut schema: SchemaSection) -> SchemaSection {
+pub(crate) fn as_dbml_can_say(mut schema: SchemaSection) -> SchemaSection {
     keep_named_schemas(&mut schema);
     let known_enum_ids: HashSet<Id> = schema.enums.iter().map(|found| found.id.clone()).collect();
     for table in &mut schema.tables {
@@ -274,7 +274,7 @@ pub(super) fn with_ids_by_order(schema: &SchemaSection) -> Value {
 }
 
 /// The first lines of JSON where the two schemas differ, with those before them.
-fn first_difference(read: &SchemaSection, expected: &SchemaSection) -> Option<String> {
+pub(crate) fn first_difference(read: &SchemaSection, expected: &SchemaSection) -> Option<String> {
     let (read, expected) = (with_ids_by_order(read), with_ids_by_order(expected));
     if read == expected {
         return None;
@@ -320,7 +320,7 @@ fn check_round_trip(name: &str, schema: &SchemaSection, dialect: Dialect) {
     assert_eq!(write_dbml(&mapped.schema), second_text, "{name}");
 }
 
-pub(super) fn schema_in_json(text: &str) -> SchemaSection {
+pub(crate) fn schema_in_json(text: &str) -> SchemaSection {
     let mut document: Value = serde_json::from_str(text).expect("a JSON document");
     // A file, and a fixture with a project, have the schema beside other fields.
     let schema = document.get_mut("schema").map(Value::take);

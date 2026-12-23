@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
+use crate::dbml::round_trip_tests::{as_dbml_can_say, first_difference, schema_in_json};
 use crate::geometry::{IndexEntries, ViewOptions};
 use crate::import::detect_importer;
 use crate::import::links_to_diagram_tests::Canvas;
@@ -421,4 +422,170 @@ fn the_name_and_the_note_of_a_project_are_not_applied() {
         (after.name, after.description, after.dialect),
         (before.name, before.description, before.dialect)
     );
+}
+
+/// The response to the import of `text`, which can be a failure. A refused text leaves the diagram
+/// as it was.
+fn import_response(text: &str) -> Value {
+    let mut canvas = empty_canvas("postgresql");
+    let before = canvas.diagram();
+    let response = canvas.respond(
+        "import.parse",
+        json!({ "bytes": { "$bytes": text.as_bytes() }, "format": "dbml" }),
+    );
+    assert_eq!(canvas.diagram(), before);
+    response
+}
+
+// AC: IM-09.7
+#[test]
+fn a_text_with_a_syntax_error_is_refused_at_the_first_one() {
+    for (text, line, column, message) in [
+        (
+            "Table users {\n  id int\n  name\n}\nTable posts {\n  ]\n}\n",
+            3,
+            3,
+            "Column \"name\" needs a type, for example \"name text\".",
+        ),
+        // The block's own mistake is found last and stands first.
+        (
+            "Table users {\n  id int\n  name\n  age int\n",
+            1,
+            1,
+            "Table users has no closing }.",
+        ),
+        // Columns count in UTF-16 units, and a Windows line end is one line end.
+        (
+            "Table a {\r\n  id int [note: '\u{1f642}', default: 'x]\r\n}\r\n",
+            2,
+            32,
+            "This text has no closing quote (').",
+        ),
+        (
+            "Tabel users {\n  id int\n}\n",
+            1,
+            1,
+            "\"Tabel\" is no block DBML knows. Did you mean \"Table\"?",
+        ),
+    ] {
+        let response = import_response(text);
+        assert_eq!(response["ok"], false, "{text}");
+        let expected = json!({
+            "code": "parse_error",
+            "message": format!("Line {line}, column {column}: {message}"),
+            "details": { "line": line, "column": column },
+        });
+        assert_eq!(response["error"], expected, "{text}");
+    }
+}
+
+// AC: IM-09.7
+#[test]
+fn only_mistakes_of_the_grammar_refuse_a_text() {
+    let mut logged_files = Vec::new();
+    for (path, text) in fixtures_in("src/dbml/fixtures", &["dbml"]) {
+        let file_name = path.file_name().and_then(|name| name.to_str());
+        let file_name = file_name.expect("a UTF-8 name");
+        if !file_name.starts_with("invalid-") {
+            continue;
+        }
+        let response = import_response(&text);
+        if response["ok"] == true {
+            assert_ne!(response["result"]["warnings"], json!([]), "{file_name}");
+            logged_files.push(file_name.to_owned());
+        } else {
+            let details = &response["error"]["details"];
+            assert!(details["line"].is_u64() && details["column"].is_u64());
+        }
+    }
+    logged_files.sort();
+    assert_eq!(
+        logged_files,
+        [
+            "invalid-duplicate-column.dbml",
+            "invalid-duplicate-table.dbml",
+            "invalid-ref-missing-column.dbml",
+            "invalid-ref-missing-table.dbml",
+            "invalid-unknown-setting.dbml",
+        ]
+    );
+}
+
+// AC: CM-10.3
+#[test]
+fn our_own_dbml_files_come_back_as_they_were() {
+    let mut text_count = 0;
+    for (path, fixture) in fixtures_in("../../packages/core-protocol/fixtures/export", &["json"]) {
+        let entries: Value = serde_json::from_str(&fixture).expect("JSON");
+        let entries = entries.as_array().map(Vec::as_slice).unwrap_or_default();
+        for entry in entries.iter().filter(|entry| entry["format"] == "dbml") {
+            let whole_diagram = entries
+                .iter()
+                .find(|other| other["format"] == "json" && other["scope"] == "all")
+                .and_then(|other| other["text"].as_str())
+                .expect("the whole diagram");
+            // Our own file of the same scope has also what DBML cannot say.
+            let mut source = Canvas::open(whole_diagram);
+            // This one has unsigned columns, which only MySQL and MariaDB read.
+            let dialect = if path.ends_with("every-field.json") {
+                Dialect::Mysql
+            } else {
+                source.diagram().dialect
+            };
+            let exported = source.call(
+                "export",
+                json!({ "format": "json", "scope": entry["scope"], "options": {} }),
+            );
+            let exported = exported["bytes"]["$bytes"].as_str().expect("a text");
+
+            let mut canvas = Canvas::without_diagram();
+            canvas.call("new", json!({ "name": "Empty", "dialect": dialect }));
+            let parsed = parse_dbml(&mut canvas, entry["text"].as_str().expect("a text"));
+            canvas.apply_import(&parsed, &json!("keep_both"));
+            // `as_dbml_can_say` is the one list of what a diagram has and DBML cannot say.
+            let expected = as_dbml_can_say(schema_in_json(exported));
+            let difference = first_difference(&canvas.diagram().schema, &expected);
+            assert_eq!(difference, None, "{} {}", path.display(), entry["scope"]);
+            text_count += 1;
+        }
+    }
+    assert_eq!(text_count, 6);
+}
+
+// AC: IM-09.7
+#[test]
+fn a_chain_of_tables_longer_than_the_call_stack_is_imported() {
+    let table_count = 5_000;
+    let mut text = String::from("Note about {\n  'A chain'\n}\n");
+    for number in 0..table_count {
+        let next = number + 1;
+        text.push_str(&format!(
+            "Table t{number} {{\n  id int [pk, ref: > t{next}.id]\n}}\n"
+        ));
+    }
+    text.push_str(&format!("Table t{table_count} {{\n  id int [pk]\n}}\n"));
+    let mut canvas = empty_canvas("postgresql");
+    let parsed = parse_dbml(&mut canvas, &text);
+    canvas.apply_import(&parsed, &json!("keep_both"));
+    let schema = canvas.diagram().schema;
+    assert_eq!(schema.tables.len(), table_count + 1);
+    assert_eq!(schema.relationships.len(), table_count);
+}
+
+// AC: IM-09.7
+#[test]
+fn only_the_first_thousand_missing_names_get_a_suggestion() {
+    let mut text = String::from("Table users {\n  id int\n}\n");
+    for _ in 0..1_001 {
+        text.push_str("Ref: users.idd > users.id\n");
+    }
+    let response = import_response(&text);
+    let warnings = response["result"]["warnings"].as_array().expect("a list");
+    assert_eq!(warnings.len(), 1_001);
+    let sentence = "Table \"users\" has no column \"idd\".";
+    assert_eq!(
+        warnings[999]["message"],
+        format!("{sentence} Did you mean \"id\"?")
+    );
+    assert_eq!(warnings[1_000]["message"], sentence);
 }

@@ -48,6 +48,8 @@
     "sqlBytes": 1048576,
     "longestTaskMilliseconds": 50,
     "milliseconds": 1350,
+    "dbmlBytes": 1048576,
+    "dbmlMilliseconds": 1350,
     "attempts": 2
   },
   "bundle": {

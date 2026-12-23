@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use rowan::TextRange;
 
 use super::messages::shown;
-use super::{LineStarts, find_all};
+use super::{LineStarts, find_in_model, sort_by_place};
 use crate::dbml::mapping::MappedText;
 use crate::dbml::parser::ParsedText;
 use crate::model::Dialect;
@@ -39,8 +39,9 @@ fn header_text(source: &str, header_range: TextRange) -> String {
     shown(header.strip_suffix('{').unwrap_or(header).trim_end())
 }
 
-/// The log of `source`. `parsed` and `mapped` are what the parser and the mapping made of it, and
-/// `dialect` is the one it was read in.
+/// The log of `source`, a text without a syntax error (`first_syntax_error`). `parsed` and
+/// `mapped` are what the parser and the mapping made of it, and `dialect` is the one it was read
+/// in.
 pub fn reading_log(
     source: &str,
     parsed: &ParsedText,
@@ -57,7 +58,9 @@ pub fn reading_log(
     let missing_tables: HashSet<TextRange> = outside_ranges.iter().copied().collect();
     let mut warnings = Vec::new();
     let mut left_out_blocks = Vec::new();
-    for finding in find_all(source, &lines, parsed, mapped, dialect) {
+    let mut findings = find_in_model(&lines, parsed, mapped, dialect);
+    sort_by_place(&mut findings);
+    for finding in findings {
         let line = line_of(finding.range);
         if finding.is_left_out_block {
             let text = header_text(source, finding.range);
