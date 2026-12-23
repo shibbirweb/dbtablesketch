@@ -64,7 +64,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 | 1 | `part-01-types.md` | opus | #914 | SQL Server's type catalog and functions in both cores (DB-15.2, DB-15.3 in the core) |
 | 2 | `part-02-conversions-and-cascades.md` | opus | #915 | `dialect.change` to and from SQL Server, and the rule for two cascading paths (DB-15.9, DB-15.8) |
 | 3 | `part-03-detection-and-import.md` | opus | #916 | Scripts of SQL Server and Azure SQL detected and imported (DB-15.4 to DB-15.6) |
-| 4 | `part-04-sql-writer-on-sql-server.md` | opus | #917 | SQL Server's SQL writer, run on a server in the CI `sql` job; the SQL export without what MySQL and MariaDB refuse (DB-15.7) |
+| 4 | `part-04-sql-writer-on-sql-server.md` | opus | #917 | SQL Server's SQL writer, checked by importing it back (DB-15.7 but for the run on a server, D21); the SQL export without what MySQL and MariaDB refuse |
 | 5 | `part-05-sql-server-in-the-app.md` | opus | #918 | SQL Server in every dialect choice, its column templates (DB-15.1, DB-15.3 on screen), CHANGELOG, the pull request ready |
 
 ## Status
@@ -98,6 +98,10 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D18 (2026-12-23, part 3): UTF-16 is read, not refused, in `textOf` (`import/parse-import.ts`) and `text_of` (`import/parse_import.rs`), outside `import/sql/`. Reason: the rule to stay out was for the import into a diagram task, which is merged and its worktree gone; the Rails import does not touch these files.
 - D19 (2026-12-23, part 3): SQL Server is detected when it has more signs than MySQL and PostgreSQL, or as many and none of the signs a script of SQL Server never holds (backticks, `ENGINE=`, `AUTO_INCREMENT`, dump headers, `nextval(`). SQLite's one sign still wins first, unless the text has `IDENTITY(`, `NONCLUSTERED`, `SET ANSI_NULLS` or `sp_addextendedproperty`. Reason: `NVARCHAR`, `DATETIME` and `[names]` are shared.
 - D20 (2026-12-23, part 3): `sysname` is imported as `nvarchar(128)` that is never null, without a line in the log. Reason: Microsoft's nchar and nvarchar page says it is exactly that.
+- D21 (2026-12-23, adviser): the writer is built without a server, and its run in CI is a task of its own once the owner has accepted Microsoft's license terms (D5). Reason: the owner asked to keep going and has not answered that question; DB-15.7 stays open until the run.
+- D22 (2026-12-23, adviser): the writer goes into `core.wasm` beside the others, up to 396,000 bytes. Reason: it is one more dialect of a writer that is there; the budget is 400,000.
+- D23 (2026-12-23, adviser): a unique key over a column that may be null is a filtered unique index. Reason: SQL Server takes only one null in a unique key, the other databases any number; the owner may change it.
+- D24 (2026-12-23, adviser): a filtered unique index of SQL Server that only leaves out the nulls of its own columns is imported as a unique key. Reason: it says exactly what a unique key says in the other databases, and D23 writes it; without this an export would not import back the same.
 
 ## Handoff
 
