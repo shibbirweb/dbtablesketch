@@ -16,6 +16,9 @@ A text with a syntax error is refused at its place, our own exports come back as
 - The DBML export and the reader round trip in Rust (`round_trip_tests.rs`); CM-10.3 asks the same through export and import.
 - 2,000 tables took 243 ms in WebAssembly on a busy laptop. The import runs as a job with progress and cancel, one slice of about 20 ms a turn; the reader has no slices.
 - The import limit is 10 MB (IM-06.2); a text over it is refused before reading.
+- Part 2 split the import: `import/dbml_parse.rs` reads (one slice, `DbmlParse::advance`), `dbml/diagnostics/reading_log.rs` makes the log, `import/dbml_layout.rs` the layout; `dbml_importer.rs` keeps only the detection, which `core.wasm` has.
+- `dbml.wasm` has 1,922 bytes left of its budget, and the refusal and the steps go into it. Find room in the module's own code first and measure early. If it does not fit, end the part as blocked with the measured size of each piece and what leaving it out would mean; leave every budget as it is and put nothing of this into `core.wasm`.
+- `columns_by_reference` (`tools/tidy_layout.rs`) calls itself once per table of a chain of references: a long chain is one of the hostile texts of point 5, in this module and in `core.wasm`, which has the same function for every diagram.
 
 ## Code
 

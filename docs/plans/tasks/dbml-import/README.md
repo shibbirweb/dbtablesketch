@@ -87,6 +87,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 ## Handoff
 
 - Done: parts 1 and 2. Every object of a DBML text is imported and laid out, with the log. 13 texts in `packages/core-protocol/fixtures/dbml-import/` cover the forms of IM-09.1 to IM-09.6; the native core and `dbml.wasm` give the same for each. IM-13.1 and IM-13.2 have DBML cases in `import-links/cases.json`.
+- Checked by the adviser on 2026-12-23: every check on `3d4e3649` passed but two macOS jobs that waited for a Mac; part 3's push runs them again.
 - Left: parts 3 and 4.
 - How it goes: `import/dbml_parse.rs` reads the text (`parse`, `named_dialect`, `map_to_schema`), `dbml/diagnostics/reading_log.rs` makes the log (warnings, left out blocks, lines of the outside foreign keys), `import/dbml_layout.rs` the layout. `import/dbml_importer.rs` keeps the detection. The mapping has `outside_relationships` beside its problems; code mode still sees the "There is no table" error.
 - Sizes (gzip, built locally): `core.wasm` 397,403 of 400,000, `import.wasm` 795,639 of 820,000, both 1,193,042 of 1,220,000, `dbml.wasm` 176,033 of 177,955.
