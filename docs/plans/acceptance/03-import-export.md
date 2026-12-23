@@ -62,9 +62,9 @@ Phase 1.
 
 Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#14-import). The user docs wait for 1.0.0; this feature is the help inside the import dialog.
 
-- [ ] IM-08.1 The import dialog's Source step (IM-14.1) has a "How to get your schema" help that lists one command per source, each with the dialect it is for: `mysqldump --no-data`, `mariadb-dump --no-data`, `SHOW CREATE TABLE`, `pg_dump --schema-only`, SQL Server Management Studio's Generate Scripts (schema only), `sqlite3 <file> .schema`, `php artisan schema:dump`, `prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script`, and Rails `bin/rails db:schema:dump` (`db/schema.rb`, or `db/structure.sql` with `schema_format = :sql`); a test checks each command's text. The design preview gets the help first for the owner's look.
-- [ ] IM-08.2 Each command has a Copy button that puts the exact command on the clipboard and shows Copied (a test reads the clipboard).
-- [ ] IM-08.3 The output of each command not already covered by a fixture imports without errors, one fixture each with its table count checked: `SHOW CREATE TABLE` statements (MySQL), `php artisan schema:dump` for MySQL and for PostgreSQL (its `migrations` rows skipped and listed, IM-06.1), `prisma migrate diff --script` for MySQL and for PostgreSQL, and Rails `structure.sql` (its `schema_migrations` rows skipped and listed). The others have theirs: IM-05.5, DB-02.3, DB-10.6, DB-15.4 and IM-10.1.
+- [x] IM-08.1 The import dialog's Source step (IM-14.1) has a "How to get your schema" help that lists one command per source, each with the dialect it is for: `mysqldump --no-data`, `mariadb-dump --no-data`, `SHOW CREATE TABLE`, `pg_dump --schema-only`, SQL Server Management Studio's Generate Scripts (schema only), `sqlite3 <file> .schema`, `php artisan schema:dump`, `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script` (Prisma 7; the help names the flag of Prisma 6), and Rails `bin/rails db:schema:dump` (`db/schema.rb`, or `db/structure.sql` with `schema_format = :sql`); a test checks each command's text. The design preview gets the help first for the owner's look. (#961)
+- [x] IM-08.2 Each command has a Copy button that puts the exact command on the clipboard and shows Copied (a test reads the clipboard). (#961)
+- [x] IM-08.3 The output of each command not already covered by a fixture imports without errors, one fixture each with its table count checked: `SHOW CREATE TABLE` statements (MySQL), `php artisan schema:dump` for MySQL and for PostgreSQL (its `migrations` rows skipped and listed, IM-06.1), `prisma migrate diff --script` for MySQL and for PostgreSQL, and Rails `structure.sql` (its `schema_migrations` rows skipped and listed). The others have theirs: IM-05.5, DB-02.3, DB-10.6, DB-15.4 and IM-10.1. (#961)
 
 ## IM-09 DBML import
 
@@ -122,22 +122,22 @@ Phase 2, static and server mode, every import source. Plan: [02-feature-inventor
 
 Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#14-import). It grows from the Phase 1 import dialog (`features/canvas-ui/import-dialog/`), which both canvases render; behavior tests run the same steps on both pages. The design preview gets the dialog first for the owner's look.
 
-- [ ] IM-14.1 The import dialog has three steps, Source, Options and Review, with a step indicator naming the current one; Source offers paste, upload and GitHub (IM-16), and Next is disabled while the source is empty.
-- [ ] IM-14.2 Next on Source reads the input; a read error keeps the dialog on Source with the message, line and column (or IM-06.2's size message).
-- [ ] IM-14.3 Options shows the detected format and dialect with their overrides (IM-02.1) and, only when there are name clashes, the clash list and choice (IM-03.1); changing a format or dialect reads the input again.
-- [ ] IM-14.4 Review shows the counts, warnings and skipped statements with their lines (IM-04.1) and the Import button, which applies the import and closes the dialog.
-- [ ] IM-14.5 Back returns to the previous step with every choice kept (text, file, GitHub address, format, dialect, clash choice); changing the input on Source reads it again on Next, and closing the dialog at any step discards the reading.
-- [ ] IM-14.6 A file dropped on the editor (IM-01.2) or opened with File > Open as an import opens the dialog on Options with the file already read; focus moves to the first control of each step.
+- [x] IM-14.1 The import dialog has three steps, Source, Options and Review, with a step indicator naming the current one; Source offers paste, upload and GitHub (IM-16), and Next is disabled while the source is empty. (#961)
+- [x] IM-14.2 Next on Source reads the input; a read error keeps the dialog on Source with the message, line and column (or IM-06.2's size message). (#961)
+- [x] IM-14.3 Options shows the detected format and dialect with their overrides (IM-02.1) and, only when there are name clashes, the clash list and choice (IM-03.1); changing a format or dialect reads the input again. (#961)
+- [x] IM-14.4 Review shows the counts, warnings and skipped statements with their lines (IM-04.1) and the Import button, which applies the import and closes the dialog. (#961)
+- [x] IM-14.5 Back returns to the previous step with every choice kept (text, file, GitHub address, format, dialect, clash choice); changing the input on Source reads it again on Next, and closing the dialog at any step discards the reading. (#961)
+- [x] IM-14.6 A file dropped on the editor (IM-01.2) or opened with File > Open as an import opens the dialog on Options with the file already read; focus moves to the first control of each step. (#961)
 
 ## IM-16 Import from GitHub
 
 Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#30-our-additions) (the GitHub source of IM-01, which is Phase 1). Files are fetched by the browser in both modes; tests answer GitHub's addresses with fixtures, so CI makes no request to GitHub.
 
-- [ ] IM-16.1 The GitHub source takes a repository address (`https://github.com/<owner>/<repository>`, with `/tree/<branch>` optional), a file address (`/blob/<branch>/<path>`) or a `raw.githubusercontent.com` address; anything else shows "Enter a GitHub repository or file address" and fetches nothing.
-- [ ] IM-16.2 For a repository address the dialog looks for `db/schema.rb`, `db/structure.sql`, `database/schema/mysql-schema.sql` and `database/schema/pgsql-schema.sql` on the branch (the default branch, through `HEAD`, when none is named): one found is read, several found are listed to pick one, none found gives a message naming the four paths.
-- [ ] IM-16.3 Files are fetched from `raw.githubusercontent.com` without signing in and without the GitHub API (which allows 60 requests an hour without a token); in server mode the request goes from the browser, never through the app's server (a test checks the hosts the page requests).
-- [ ] IM-16.4 A fetched file is read as an uploaded one: format and dialect detection (IM-02.1) and the size limit (IM-06.2, checked from the response's length before its body is read when GitHub sends one); the Review step names the repository, branch and path.
-- [ ] IM-16.5 A missing repository or file, a refused or rate-limited request, and no network each show their own message, and the dialog stays on Source.
+- [x] IM-16.1 The GitHub source takes a repository address (`https://github.com/<owner>/<repository>`, with `/tree/<branch>` optional), a file address (`/blob/<branch>/<path>`) or a `raw.githubusercontent.com` address; anything else shows "Enter a GitHub repository or file address" and fetches nothing. (#961)
+- [x] IM-16.2 For a repository address the dialog looks for `db/schema.rb`, `db/structure.sql`, `database/schema/mysql-schema.sql` and `database/schema/pgsql-schema.sql` on the branch (the default branch, through `HEAD`, when none is named): one found is read, several found are listed to pick one, none found gives a message naming the four paths. (#961)
+- [x] IM-16.3 Files are fetched from `raw.githubusercontent.com` without signing in and without the GitHub API (which allows 60 requests an hour without a token); in server mode the request goes from the browser, never through the app's server (a test checks the hosts the page requests). (#961)
+- [x] IM-16.4 A fetched file is read as an uploaded one: format and dialect detection (IM-02.1) and the size limit (IM-06.2, checked from the response's length before its body is read when GitHub sends one); the Review step names the repository, branch and path. (#961)
+- [x] IM-16.5 A missing repository or file, a refused or rate-limited request, and no network each show their own message, and the dialog stays on Source. (#961)
 
 Later: private repositories, through a GitHub connection (Phase 5, PG-15). Opening a `#gh=` link reads through this source (PG-04).
 
