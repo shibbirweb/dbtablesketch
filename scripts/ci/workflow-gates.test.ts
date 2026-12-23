@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 
 import { areasFor } from "./changes";
-import { failedJobs, macosCheckName, withoutMissingMacos } from "./gate";
+import { failedJobs, macosCheckName } from "./gate";
 import { readWorkflows, type Workflow, workflowProblems } from "./workflow-gates";
 
 const workflowsFolder = join(import.meta.dir, "..", "..", ".github", "workflows");
@@ -102,14 +102,13 @@ describe("ci.yml", () => {
     expect(ciWorkflow.jobs.rust?.["runs-on"]).toContain("'ubuntu-latest'");
   });
 
-  test("DR-02.1 the macOS job is a no-op without Rust changes and on every pull request", () => {
+  test("DR-02.1 the macOS job runs only on main, and is a no-op without Rust changes", () => {
     const macosJob = ciWorkflow.jobs["rust-macos"] as {
       "runs-on"?: string;
       env?: Record<string, string>;
       steps?: { if?: string; run?: string }[];
     };
-    const runsOnMacos =
-      "needs.changes.outputs.rust == 'true' && github.event_name != 'pull_request'";
+    const runsOnMacos = "needs.changes.outputs.rust == 'true' && github.ref == 'refs/heads/main'";
     expect(macosJob.env?.RUNS_ON_MACOS).toBe(`\${{ ${runsOnMacos} }}`);
     expect(macosJob["runs-on"]).toBe(`\${{ ${runsOnMacos} && 'macos-latest' || 'ubuntu-latest' }}`);
     const [noOp, ...real] = macosJob.steps ?? [];
@@ -360,32 +359,5 @@ describe("gate", () => {
       "b: failure",
     ]);
     expect(failedJobs({ a: { result: "cancelled" } })).toEqual(["a: cancelled"]);
-  });
-
-  test("DR-02.2 a pull request passes without macOS only when no runner took the job", () => {
-    // What GitHub gave a job no runner took on 2026-12-22 (run 51123843543).
-    const needs = { rust: { result: "success" }, "rust-macos": { result: "abandoned" } };
-    const macosJob = (conclusion: string, runner_id: number | null) => () => [
-      { name: macosCheckName, conclusion, runner_id },
-    ];
-    const failuresOn = (eventName: string, readJobs: ReturnType<typeof macosJob>) =>
-      failedJobs(withoutMissingMacos(needs, eventName, readJobs));
-
-    expect(failuresOn("pull_request", macosJob("cancelled", 0))).toEqual([]);
-    expect(failuresOn("pull_request", macosJob("cancelled", null))).toEqual([]);
-    // Cancelled while it ran, and a shortage on develop, still fail.
-    expect(failuresOn("pull_request", macosJob("cancelled", 7))).toEqual(["rust-macos: abandoned"]);
-    expect(failuresOn("push", macosJob("cancelled", 0))).toEqual(["rust-macos: abandoned"]);
-    expect(failuresOn("pull_request", () => [])).toEqual(["rust-macos: abandoned"]);
-
-    const cancelledNeeds = { "rust-macos": { result: "cancelled" } };
-    expect(
-      failedJobs(withoutMissingMacos(cancelledNeeds, "pull_request", macosJob("cancelled", 0))),
-    ).toEqual([]);
-
-    const failedNeeds = { "rust-macos": { result: "failure" } };
-    expect(
-      failedJobs(withoutMissingMacos(failedNeeds, "pull_request", macosJob("failure", 0))),
-    ).toEqual(["rust-macos: failure"]);
   });
 });

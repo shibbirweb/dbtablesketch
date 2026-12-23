@@ -250,6 +250,19 @@ in [HISTORY.md](HISTORY.md).
   #157, `tasks/compare-versions/` on its branch, five parts). Next:
   links and tools pages (PG-04, IM-12, TL-01). Pull requests run no Mac job any more (owner, 2026-12-24):
   `develop` tests macOS when GitHub has a Mac, a release builds for it.
+- The owner answered every open question up to 1.0.0 (2026-12-24), so
+  nothing below waits for them: SQL Server's container is accepted, in CI
+  only (DB-15.7, EX-03.4, EX-04.4 can be built); the adviser publishes the
+  first beta now, one after each milestone and 1.0.0; size budgets may be
+  raised as needed, as little as possible, speed budgets not; three changes
+  to the design preview (undo messages above the canvas controls, `int
+  unsigned` for the MySQL id key, AdonisJS 7 and 6); new screens are
+  designed, shown in the preview and built at once; D8 decided; no extra
+  install channels for 1.0.0.
+- The first beta, `0.1.0-beta.1`, is in work: `develop` and betas no longer
+  need a Mac (owner, 2026-12-24, on `fix/beta-without-macos` for #276),
+  then Prepare release, first dry. Once a Mac is free, `release.yml` by hand
+  for the tag adds the macOS files. **Before 1.0.0 macOS must pass.**
 - The import dialog in three steps merged and folded (#961 for #134, #128
   and #857, part issues #958 to #960; plan in
   `archive/import-dialog-steps/`, choices in its D1 to D4 and on). Prisma 8
@@ -581,5 +594,9 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   comparison branch (#956). The server's binary had no release settings:
   link-time optimization and no symbols make it smaller, so no budget is
   raised.
+- 2026-12-24: GitHub had no Mac for days, and `develop`'s gate and every
+  release waited for one. Now only `main` and a stable release do (#276),
+  so the first beta can go out. The owner answered every open question up
+  to 1.0.0 and wants no stop before it.
 - 2026-12-24: The import dialog in three steps merged (#961, three parts): 14
   criteria ticked, 645 / 843; the plan archived.

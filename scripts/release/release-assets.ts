@@ -13,8 +13,8 @@
 //
 // `targets` prints the build matrix (`{ "include": [...] }`) and writes it as `matrix` to
 // GITHUB_OUTPUT when that is set. `plan` decides for release.yml's `changes` job whether the
-// five builds run and with what: a call from Publish beta or Publish stable (CALLED_CHANNEL set)
-// builds its version, publishing unless it is a dry run, and a call with no version builds
+// five builds run and with what: a call from Publish beta (without the macOS targets) or Publish
+// stable (CALLED_CHANNEL set) builds its version, publishing unless it is a dry run, and a call with no version builds
 // nothing; a run by hand for an existing tag (DISPATCH_TAG) rebuilds that tag from its commit and
 // replaces its release's assets (DR-05.8); a run by hand without a tag and a pull request that
 // changes release.yml or its scripts (without the macOS targets) build the workspace version as a
@@ -238,6 +238,20 @@ export function binaryReleasePlan(context: BinaryReleaseRunContext): BinaryRelea
   };
 }
 
+/**
+ * Whether a run builds the two macOS targets. A beta and a pull request do without them, since
+ * GitHub is often short of Macs and nothing may wait for one (owner, 2026-12-24); a stable release
+ * always has them, and so has a run by hand, which adds them to a beta once a Mac is free.
+ */
+export function hasMacosBuildsFor(run: { eventName: string; calledChannel: string }): boolean {
+  return run.eventName !== "pull_request" && run.calledChannel !== "beta";
+}
+
+/** Whether a release may come without this target's archive: a beta without the macOS ones. */
+function canBeLeftOut(releaseTarget: ReleaseTarget, channel: ReleaseChannel): boolean {
+  return channel === "beta" && releaseTarget.os === "macos";
+}
+
 /** The runner a target's job takes when nothing builds: every no-op job runs here (D7). */
 export const noBuildRunner = "ubuntu-latest";
 
@@ -246,8 +260,7 @@ export type ReleaseBuildJob = ReleaseTarget & { builds: boolean };
 
 /**
  * The build matrix: the five targets on their own runners, or on `ubuntu-latest` when nothing
- * builds (D7). A pull request has no macOS builds, since GitHub is often short of Macs (owner,
- * 2026-12-24); a release always has them.
+ * builds (D7), and the macOS ones there too on a run without macOS builds (`hasMacosBuildsFor`).
  */
 export function buildMatrix(
   shouldBuild: boolean,
@@ -389,6 +402,9 @@ export function manifestProblems(manifest: unknown): string[] {
   }
   for (const releaseTarget of releaseTargets) {
     const records = checked.archives.filter((record) => record.target === releaseTarget.target);
+    if (records.length === 0 && canBeLeftOut(releaseTarget, checked.channel)) {
+      continue;
+    }
     if (records.length !== 1) {
       problems.push(
         `/archives lists ${releaseTarget.target} ${records.length} times instead of once`,
@@ -508,22 +524,31 @@ export function writeSha256Sums(folder: string): string {
   return sumsPath;
 }
 
-/** The archive records of the five targets' archives in the folder; throws when one is missing. */
+/**
+ * The archive records of the targets' archives in the folder; throws when one is missing that the
+ * version's channel cannot leave out.
+ */
 export function archiveRecordsIn(folder: string, version: string): ArchiveRecord[] {
-  return releaseTargets.map((releaseTarget) => {
+  const channel = releaseChannelOf(version);
+  return releaseTargets.flatMap((releaseTarget) => {
     const fileName = archiveFileName(version, releaseTarget);
     const filePath = join(folder, fileName);
     if (!existsSync(filePath)) {
+      if (canBeLeftOut(releaseTarget, channel)) {
+        return [];
+      }
       throw new Error(`${folder} has no ${fileName}`);
     }
-    return {
-      target: releaseTarget.target,
-      os: releaseTarget.os,
-      architecture: releaseTarget.architecture,
-      file_name: fileName,
-      size: statSync(filePath).size,
-      sha256: sha256OfFile(filePath),
-    };
+    return [
+      {
+        target: releaseTarget.target,
+        os: releaseTarget.os,
+        architecture: releaseTarget.architecture,
+        file_name: fileName,
+        size: statSync(filePath).size,
+        sha256: sha256OfFile(filePath),
+      },
+    ];
   });
 }
 
@@ -782,7 +807,10 @@ if (import.meta.main) {
       }
     } else if (command === "plan") {
       const dispatchTag = process.env.DISPATCH_TAG ?? "";
-      const hasMacosBuilds = process.env.EVENT_NAME !== "pull_request";
+      const hasMacosBuilds = hasMacosBuildsFor({
+        eventName: process.env.EVENT_NAME ?? "",
+        calledChannel: process.env.CALLED_CHANNEL ?? "",
+      });
       const plan = binaryReleasePlan({
         calledChannel: process.env.CALLED_CHANNEL ?? "",
         calledVersion: process.env.CALLED_VERSION ?? "",

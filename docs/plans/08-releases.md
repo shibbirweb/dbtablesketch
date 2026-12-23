@@ -101,12 +101,12 @@ bun scripts/version.ts notes 0.4.0
 
 | Workflow | Trigger | Does |
 | --- | --- | --- |
-| `ci.yml` | push to `develop` / `main`, pull requests | Rust (fmt, clippy, tests on Linux, macOS, Windows), WASM build and size budget, app and website (lint, typecheck, unit, Playwright, build), version check, docs check, acceptance check |
+| `ci.yml` | push to `develop` / `main`, pull requests | Rust (fmt, clippy, tests on Linux and Windows, and on macOS on `main` only), WASM build and size budget, app and website (lint, typecheck, unit, Playwright, build), version check, docs check, acceptance check |
 | `release-prepare.yml` (Prepare release) | manual on `develop`: `bump`, `dry_run` (default `true`, prints the version and notes only) | Refuses while CI on `develop` is not green, a code scanning alert is open or a release is in progress; works out the version, writes it everywhere, dates the changelog for a stable; opens `chore:[REL-N] release X.Y.Z[-beta.N]` from `release/vX.Y.Z[-beta.N]` with the notes as description. An optional `RELEASE_TOKEN` secret lets CI start on that pull request; without it the workflow asks to close and reopen it once |
 | `beta-publish.yml` (Publish beta) | CI finished on `develop`; by hand is a dry run | Unpublished beta version on `develop`, CI passed on a push, no open code scanning alert: GitHub pre-release with `[Unreleased]` as body, checked word for word; then calls `release.yml`, which attaches the server archives, `SHA256SUMS` and `release-manifest.json` and calls `docker.yml` for the image (DR-05.7) |
 | `stable-promote.yml` (Promote stable) | CI finished on `develop`; by hand is a dry run | Untagged stable version on `develop`: opens the `develop` to `main` pull request (merge commit, never squash) |
 | `stable-publish.yml` (Publish stable) | CI finished on `main`; by hand is a dry run | Untagged stable on `main`, CI passed on a push, no open code scanning alert: GitHub release marked latest with its dated changelog section; then calls `release.yml`, which attaches the server archives, `SHA256SUMS` and `release-manifest.json` and calls `docker.yml` for the image (DR-05.7) |
-| `release.yml` | called by the publish workflows, or by hand to rebuild; a dry run on pull requests that change it | Builds server binaries for every target (Linux `x86_64` and `aarch64` musl, macOS `aarch64` and `x86_64`, Windows `x86_64`), `SHA256SUMS`, `release-manifest.json`, build provenance attestations and Docker images; runs the binary tests on every platform before anything is published; the version must match the tag; then starts `website.yml` so `/download/` shows the release (DR-05, WS-07). No code signing before the extra channels are decided |
+| `release.yml` | called by the publish workflows, or by hand to rebuild; a dry run on pull requests that change it | Builds server binaries for every target (Linux `x86_64` and `aarch64` musl, macOS `aarch64` and `x86_64`, Windows `x86_64`; a beta without the macOS ones, which a run by hand for its tag adds once GitHub has a Mac free), `SHA256SUMS`, `release-manifest.json`, build provenance attestations and Docker images; runs the binary tests on every platform before anything is published; the version must match the tag; then starts `website.yml` so `/download/` shows the release (DR-05, WS-07). No code signing before the extra channels are decided |
 | `docker.yml` | push to `develop`, pull requests, release | Builds and tests the image every time; publishes tags only from a release |
 | `website.yml` | see `07-site.md` | Builds every docs version (each with its `/app/`) and deploys GitHub Pages |
 
@@ -158,7 +158,11 @@ plans are plain bullet lists. Full rules are in `AGENTS.md`.
 - Phase 1b: release workflows for the server binary and Docker image;
   update check
 - Phases 2 to 4: a beta per phase or more often
-- Before 1.0: decide extra install channels; first stable `1.0.0` promoted
+- A beta after each milestone, `0.1.0-beta.1` first, run by the adviser
+  after a dry run (owner, 2026-12-24)
+- Before 1.0: macOS passes, its Rust tests and both binaries (owner,
+  2026-12-24); no extra install channels for 1.0.0 (owner, 2026-12-24);
+  first stable `1.0.0` promoted
   to `main`, which then becomes the default branch
 - With the first stable release, the design preview leaves GitHub Pages
   (owner, 2026-12-01): set `PUBLIC_DESIGN_PREVIEW=false` for every Pages
