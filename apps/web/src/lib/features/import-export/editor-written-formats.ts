@@ -11,9 +11,10 @@ export const sqlFormatDialects: Record<string, Dialect[]> = {
   sqlite: ["sqlite"],
 };
 
-/** The registry's text formats the core writes as they are. */
-export const coreTextFormats: Record<string, CoreExportFormat> = {
+/** The registry's formats whose file, text or zip, the core writes itself. */
+export const coreWrittenFormats: Record<string, CoreExportFormat> = {
   json: "json",
   dbml: "dbml",
   markdownForAi: "markdown_ai",
+  laravelMigrations: "laravel",
 };

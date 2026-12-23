@@ -74,7 +74,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - [x] Part 3 The migration files (2026-12-23; `core.wasm` is over its budget, left red for the adviser, see Handoff)
 - [x] Part 4 Framework exports in the second module (2026-12-23; `core.wasm` is under its budget again)
 - [x] Part 5 Run in Laravel (2026-12-23)
-- [ ] Part 6 Laravel in the dialog
+- [x] Part 6 Laravel in the dialog (2026-12-23)
 
 ## Decisions
 
@@ -108,55 +108,30 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 ## Handoff
 
-- Done: part 5. The `sql` job of CI runs the nine golden files with `php artisan migrate` in a
-  Laravel 13.49.0 app (`apps/web/tests/laravel/`, see its README) on MySQL 8.4, MariaDB 12.3,
-  PostgreSQL 15 and 19 and SQLite, imports the dump, compares it with the diagram and rolls back.
-  They all pass here too, on containers of each.
-- **Faults the databases found**, fixed in both cores with the golden files written again:
-  - MySQL and MariaDB refuse `ON DELETE SET NULL` on a column that is never null (D25).
-  - MySQL and MariaDB refuse an enum without values (D26).
-  - D20 and D21 are built. The PostgreSQL hard cases have a `jsonb` column with a `?` in a check and
-    in an index.
-- How the comparison works: `schemaOutline` (`laravel/schema-outline.ts`) writes a diagram by names
-  and in one spelling; `asLaravelMakesIt` (`laravel/as-laravel-makes-it.ts`) holds every difference
-  that is on purpose, each with its reason. A dropped action and a lost `nullable()` in a golden
-  file made the test fail (tried).
-- What the comparison cannot see: the name of a unique key of one column, and a second unique key of
-  the same column, since the importer keeps a flag; the exact types on SQLite, compared by affinity;
-  comments on indexes other than MySQL's and MariaDB's.
-- **Not solved, seen in MySQL's dump:** a table written as SQL gets the database's own collation,
-  Blueprint's tables get the one of Laravel's settings (`utf8mb4_unicode_ci`). A foreign key of a
-  text column between two such tables should fail on MySQL; no golden file has one (not run).
-- **The SQL export has the faults of D25 and D26 too** (`enum()`, `SET NULL` on a column that is never
-  null): it was not changed, since it is not this task's. For the adviser to plan.
-- **Sizes** (gzip, built locally): `core.wasm` 349,562 of 360,000 (as before), `import.wasm` 740,235
-  of 750,000 (738,941 before), both 1,089,797 of 1,100,000. No budget changed. **About 10,000 bytes
-  are left** for Blueprint (EX-04) and AdonisJS (EX-05).
-- For part 6: `export.test.ts` takes `adonis` as the format no core writes;
-  `editor-export-source.test.ts` still says the editor cannot write `laravelMigrations`. In the app
-  the export needs `import.wasm`, which loads when the app is idle or when the export asks for it.
-  Such an export sends `progress` events (0 of 1, then 1 of 1) and can be cancelled. When the module
-  cannot load, the message is "The export module could not load: <reason>".
+- Done: part 6, the last. File > Export downloads the Laravel migrations in the editor, the website
+  lists the format, CHANGELOG has its line, pull request #887 is ready. `coreTextFormats` is now
+  `coreWrittenFormats`, since one of its formats is a zip. No Rust changed.
+- Tests: `EX-03.1` in `editor-export-source.test.ts`; `EX-03.1` and `EX-03.6` end to end in
+  `apps/web/tests/e2e/export-laravel.spec.ts`.
+- The dialog's texts for the format were left as they are (shared with the preview). "One migration
+  class per table" is what each table gets; PostgreSQL's schemas and types (D12) and the keys of a
+  cycle are one more file each.
+- `origin/develop` moved by 14 commits during the task (#894, small fixes); it was not merged into
+  the branch, which merges without conflicts.
+- For the adviser to plan: the SQL export has the faults of D25 and D26 (`enum()` without values,
+  `SET NULL` on a column that is never null) on MySQL and MariaDB.
+- Not solved (part 5): on MySQL a table written as SQL gets the database's own collation, not
+  Blueprint's, so a foreign key of a text column between two such tables should fail (not run).
+- **Sizes** (gzip, part 5's build): `core.wasm` 349,562 of 360,000, `import.wasm` 740,235 of
+  750,000, both 1,089,797 of 1,100,000. **About 10,000 bytes are left** for EX-04 and EX-05.
 - For EX-04 and EX-05:
-  - A new framework format: its exporter in `FRAMEWORK_EXPORTERS` and its name in
-    `FRAMEWORK_EXPORT_FORMATS` (`export/mod.rs`); nothing in the wasm crate or the web app changes.
+  - A new framework format: its exporter in `FRAMEWORK_EXPORTERS`, its name in
+    `FRAMEWORK_EXPORT_FORMATS` (`export/mod.rs`) and in `coreWrittenFormats`.
   - The database of the job and its client are in `ts-core/export/database-under-test.ts`, for their
     tests too; the containers have a port now (`SQL_DATABASE_PORT`).
   - `refused-by-database.ts` (`refused_by_database.rs`) gives the diagram without what its database
     refuses; it needs only two fields of the Laravel dialect.
-  - The SQL writer (`write-sql.ts`, `write_sql.rs`) can be taken by the statement (`SqlWriter`:
-    `tableStatementList`, `addIndexStatement`, `foreignKeyClause` and the like).
-- Left: part 6. The adviser writes its Code section just before it starts.
-- Decisions: D1 to D27 (D25 to D27 are part 5's).
-- Files: `apps/web/tests/laravel/`; `apps/web/src/lib/core/ts-core/export/`
-  `laravel-on-databases.test.ts`, `database-under-test.ts`, `sql-on-databases.test.ts`, and in
-  `laravel/` `refused-by-database.ts`, `as-laravel-makes-it.ts`, `schema-outline.ts`,
-  `laravel-exporter.ts`, `laravel-keys.ts`, `migration-file.ts`;
-  `crates/dbtablesketch-core/src/export/laravel/` `refused_by_database.rs`, `migration_writer.rs`,
-  `migration_file.rs`, `keys.rs`; `.github/workflows/ci.yml` (`sql`).
-- Local setup: this worktree has `apps/web/src/lib/core/wasm-modules/` (git-ignored), built from
-  this part's Rust. When Rust changes, build it again, or the tests that run the WASM core fail or
-  test old code:
-  `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/dbml-rs-spike/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`.
-  Never run cargo next to the web tests: `core-worker.test.ts` then passes its 30 seconds.
+  - The SQL writer (`write-sql.ts`, `write_sql.rs`) can be taken by the statement (`SqlWriter`).
+- Left: nothing. The adviser merges, ticks EX-03 and folds the plan.
+- Decisions: D1 to D27.
 - Open questions: none.

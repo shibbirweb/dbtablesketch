@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- File > Export has Laravel migrations: it downloads `<diagram>-laravel-migrations.zip`, with one migration per table for Laravel 13, with keys, indexes, foreign keys and checks, for MySQL, MariaDB, PostgreSQL and SQLite diagrams, for the whole diagram, the selected tables or one group.
 - File > Export has Markdown for AI: it downloads the schema as `<diagram>-for-ai.md`, a Markdown file made to be pasted into an AI assistant, with the tables and their columns, keys, indexes and checks, the relationships, enums, groups and notes, for the whole diagram, the selected tables or one group.
 - SQLite is a database of its own: pick it for a new diagram, with a link to `/app/?driver=sqlite` or from the status bar, with its types and the affinity of each in the type picker, and any other type name kept as you type it. The output of `.schema` and dumps from `sqlite3` are recognized and imported as SQLite, SQL export writes the SQL SQLite accepts, and a diagram can be switched to SQLite and from it to the other databases.
 - MariaDB is a database of its own: pick it for a new diagram, with a link to `/app/?driver=mariadb` or from the status bar, with its types `uuid`, `inet4` and `inet6` in the type picker. A dump from `mariadb-dump` is recognized and imported as MariaDB, and SQL export writes the SQL MariaDB accepts.
