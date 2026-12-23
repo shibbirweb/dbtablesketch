@@ -11,24 +11,25 @@
   type Props = {
     openDialog: VersionDialog | null;
     onClose: () => void;
-    /** Tag and Delete resolve to why it did not work, which the dialog says, or to null. */
+    /** Tag, Restore and Delete resolve to why it did not work, which the dialog says, or to null. */
     onTag: (input: VersionInput) => Promise<string | null>;
-    /** Left out while the page cannot restore; it then never opens the question. */
-    onRestore?: (version: VersionSummary, isCurrentTaggedFirst: boolean) => Promise<void>;
+    onRestore: (version: VersionSummary, isCurrentTaggedFirst: boolean) => Promise<string | null>;
     onDelete: (version: VersionSummary) => Promise<string | null>;
+    /** The versions known to be a newer app's, which cannot be restored (VH-04.4). */
+    newerVersionIds?: readonly string[];
   };
 
-  let { openDialog, onClose, onTag, onRestore, onDelete }: Props = $props();
+  let { openDialog, onClose, onTag, onRestore, onDelete, newerVersionIds }: Props = $props();
 </script>
 
 <TagVersionDialog isOpen={openDialog?.kind === "tag"} {onClose} {onTag} />
-{#if onRestore}
-  <RestoreVersionDialog
-    version={openDialog?.kind === "restore" ? openDialog.version : null}
-    {onClose}
-    {onRestore}
-  />
-{/if}
+<RestoreVersionDialog
+  version={openDialog?.kind === "restore" ? openDialog.version : null}
+  isFromNewerApp={openDialog?.kind === "restore" &&
+    (newerVersionIds?.includes(openDialog.version.id) ?? false)}
+  {onClose}
+  {onRestore}
+/>
 <DeleteVersionDialog
   version={openDialog?.kind === "delete" ? openDialog.version : null}
   {onClose}

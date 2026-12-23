@@ -44,14 +44,36 @@ export async function tagVersion(page: Page, versionName: string, note = ""): Pr
 /** Delete version in the version's menu, confirmed. */
 export async function deleteVersion(page: Page, versionName: string): Promise<void> {
   await versionRow(page, versionName).press("Shift+F10");
-  // What does not work yet, such as Restore, is not offered.
-  await expect(page.getByRole("menuitem")).toHaveText(["Open preview", "Delete version"]);
+  // What does not work yet, such as Compare with current, is not offered.
+  await expect(page.getByRole("menuitem")).toHaveText([
+    "Open preview",
+    "Restore",
+    "Delete version",
+  ]);
   await page.getByRole("menuitem", { name: "Delete version" }).click();
   await page
     .getByRole("dialog", { name: `Delete version "${versionName}"?` })
     .getByRole("button", { name: "Delete version", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
+export const restoreQuestion = (page: Page, versionName: string) =>
+  page.getByRole("dialog", { name: `Restore ${versionName}?` });
+export const tagCurrentFirst = (page: Page) =>
+  page.getByRole("checkbox", { name: "Tag the current diagram first" });
+/** The question's own Restore button. */
+export const confirmRestore = (page: Page, versionName: string) =>
+  restoreQuestion(page, versionName).getByRole("button", { name: "Restore" });
+
+/** Restore in the version's menu: its question is open, with the box checked (VH-04.1). */
+export async function askToRestoreVersion(page: Page, versionName: string): Promise<void> {
+  await versionRow(page, versionName).press("Shift+F10");
+  await page.getByRole("menuitem", { name: "Restore" }).click();
+  await expect(restoreQuestion(page, versionName)).toContainText(
+    "The diagram is replaced by this version.",
+  );
+  await expect(tagCurrentFirst(page)).toBeChecked();
 }
 
 /** Open preview in the version's menu (VH-03.1); returns the new tab, with its canvas drawn. */

@@ -320,7 +320,7 @@ export const editorMessages = {
     /** Why nothing was tagged (VH-01.2). */
     saveFirst: "The diagram is not saved yet. A version is a copy of the saved diagram.",
     fileChanged: (fileName: string) =>
-      `${fileName} changed on disk, so the diagram was not saved. Choose what to keep, then tag again.`,
+      `${fileName} changed on disk, so the diagram was not saved. Choose what to keep, then try again.`,
     notLoaded: "Version history could not be loaded. Check the connection and try again.",
     storageProblems: {
       full: "Browser storage is full. Free some space, for example by deleting versions or diagrams you no longer need, and try again.",
@@ -342,6 +342,7 @@ export const editorMessages = {
     /** The undo step's name. */
     restoreStep: "Restore version",
     restored: (versionName: string) => `Restored "${versionName}"`,
+    versionGone: "This version is no longer there. It may have been deleted.",
     /** A version's own page (VH-03). */
     versionBar: "Version",
     versionTitle: (versionName: string, taggedTime: string) =>

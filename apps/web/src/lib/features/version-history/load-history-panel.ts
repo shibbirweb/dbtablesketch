@@ -6,9 +6,11 @@ export const loadVersionDialogs = () => import("./version-dialogs.svelte");
 
 /** The classes behind the real editor's versions; the design preview keeps its own in memory. */
 export async function loadVersionHistoryState() {
-  const [{ VersionHistoryState }, { saveBeforeTagging }] = await Promise.all([
-    import("./version-history-state.svelte.ts"),
-    import("./save-before-tagging.ts"),
-  ]);
-  return { VersionHistoryState, saveBeforeTagging };
+  const [{ VersionHistoryState }, { saveBeforeTagging }, { replaceWithVersion }] =
+    await Promise.all([
+      import("./version-history-state.svelte.ts"),
+      import("./save-before-tagging.ts"),
+      import("./replace-with-version.ts"),
+    ]);
+  return { VersionHistoryState, saveBeforeTagging, replaceWithVersion };
 }

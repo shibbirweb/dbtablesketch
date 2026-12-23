@@ -115,7 +115,10 @@
     loadVersionDialogs,
     loadVersionHistoryState,
   } from "#lib/features/version-history/load-history-panel.ts";
-  import { openVersionPage } from "#lib/features/version-history/version-addresses.ts";
+  import {
+    openVersionPage,
+    restoreSearchParameter,
+  } from "#lib/features/version-history/version-addresses.ts";
   import type { VersionDialog } from "#lib/features/version-history/version-dialog.ts";
   import type { VersionHistoryState } from "#lib/features/version-history/version-history-state.svelte.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
@@ -440,7 +443,7 @@
     }
   }
 
-  // Version history (VH-01, VH-02) over the build's version storage. Its classes, like its dialogs,
+  // Version history (VH-01, VH-02, VH-04) over the build's version storage. Its classes, like its dialogs,
   // are loaded when versions are first needed, so they are not part of the first load.
   let versionHistory = $state.raw<VersionHistoryState | null>(null);
   let versionHistoryLoading: Promise<VersionHistoryState> | null = null;
@@ -464,7 +467,7 @@
 
   function openVersionHistory(): Promise<VersionHistoryState> {
     versionHistoryLoading ??= loadVersionHistoryState()
-      .then(({ VersionHistoryState, saveBeforeTagging }) => {
+      .then(({ VersionHistoryState, saveBeforeTagging, replaceWithVersion }) => {
         const state = new VersionHistoryState({
           diagramId,
           openStorage: storage.versions,
@@ -477,6 +480,20 @@
             }),
           readOnlyReason: versionsReadOnlyReason,
           reportConflict: (error) => controller.reportVersionConflict(error),
+          replaceDocument: (documentText) =>
+            replaceWithVersion(
+              {
+                session,
+                controller,
+                onReplaced: () => {
+                  selection.clear();
+                  // An earlier switch's report is about columns that are not here any more.
+                  dialectActions.switchReport = null;
+                },
+                reportSaveResult: diagramCommands.reportSaveResult,
+              },
+              documentText,
+            ),
           isOnServer: isServerMode,
         });
         if (isEditorClosed) {
@@ -555,6 +572,78 @@
       (state) => state.remove(version),
       editorMessages.versionHistory.deleted(version.name),
     );
+
+  const restoreVersion = (version: VersionSummary, isCurrentTaggedFirst: boolean) =>
+    changeVersions(
+      (state) => state.restore(version, isCurrentTaggedFirst),
+      editorMessages.versionHistory.restored(version.name),
+    );
+
+  /**
+   * The version a version's page asked to restore (`?restore=`, VH-04.1), until the question is
+   * asked: once the diagram can be changed here, so after Edit here while another tab has it open,
+   * and after the recovery offer is answered, since restoring saves.
+   */
+  let versionIdToRestore = $state<string | null>(null);
+  let isTakingOverEditing = $state(false);
+  $effect(() => {
+    const versionId = versionIdToRestore;
+    if (
+      versionId === null ||
+      versionsReadOnlyReason() !== null ||
+      isTakingOverEditing ||
+      controller.recoveryDraft !== null ||
+      isFirstVisitOpen
+    ) {
+      return;
+    }
+    untrack(() => {
+      versionIdToRestore = null;
+      void askToRestore(versionId);
+    });
+  });
+
+  async function askToRestore(versionId: string): Promise<void> {
+    const labels = editorMessages.versionHistory;
+    let state: VersionHistoryState;
+    try {
+      state = await openVersionHistory();
+    } catch {
+      toast.error(labels.notLoaded);
+      return;
+    }
+    const found = await state.find(versionId);
+    if (isEditorClosed) {
+      return;
+    }
+    if (typeof found === "string") {
+      toast.error(found);
+    } else if (found !== null) {
+      openVersionDialog({ kind: "restore", version: found });
+    } else {
+      toast.error(
+        isServerMode ? labels.versionNotFoundOnServerTitle : labels.versionNotFoundTitle,
+        {
+          description: isServerMode
+            ? labels.versionNotFoundOnServerText
+            : labels.versionNotFoundText,
+        },
+      );
+    }
+  }
+
+  /** Takes `?restore=` off the address, so a reload asks nothing, and returns the version's id. */
+  function takeVersionIdToRestore(): string | null {
+    const versionId = page.url.searchParams.get(restoreSearchParameter);
+    if (versionId === null) {
+      return null;
+    }
+    const address = new URL(page.url.href);
+    address.searchParams.delete(restoreSearchParameter);
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address, already resolved
+    replaceState(address, page.state);
+    return versionId;
+  }
 
   /** File > Import (IM-01): read and applied by the editor's own core session. */
   const importFlow = new ImportFlow(createEditorImportSource({ session, layout, index, viewport }));
@@ -919,6 +1008,7 @@
       .then(() => opening)
       .then((file) => (file ? controller.openFile(file) : controller.openSaved(diagramId)))
       .then(async () => {
+        const requestedVersionId = takeVersionIdToRestore();
         if (controller.status === "ready") {
           rememberLastDiagram(diagramId);
           await tabLock.start();
@@ -926,6 +1016,8 @@
             openPendingImport(pendingImport);
           }
         }
+        // Not before the tab lock has said whether another tab edits the diagram.
+        versionIdToRestore = requestedVersionId;
       });
     return () => clearInterval(clock);
   });
@@ -990,9 +1082,14 @@
 
   /** "Edit here" (PG-08.6): take editing over, then reload what the other tab saved. */
   async function editHere() {
-    await tabLock.takeOver();
-    if (controller.savedAt) {
-      await controller.openSaved(diagramId);
+    isTakingOverEditing = true;
+    try {
+      await tabLock.takeOver();
+      if (controller.savedAt) {
+        await controller.openSaved(diagramId);
+      }
+    } finally {
+      isTakingOverEditing = false;
     }
     toast(messages.tabLock.editingHere);
   }
@@ -1488,6 +1585,8 @@
                       versionId: version.id,
                     }),
                   )}
+                newerVersionIds={versionHistory?.newerVersionIds}
+                onRestore={(version) => openVersionDialog({ kind: "restore", version })}
                 onDelete={(version) => openVersionDialog({ kind: "delete", version })}
               />
             {/await}
@@ -1686,7 +1785,9 @@
         : null}
       onClose={() => (versionDialog = null)}
       onTag={tagVersion}
+      onRestore={restoreVersion}
       onDelete={deleteVersion}
+      newerVersionIds={versionHistory?.newerVersionIds}
     />
   {/await}
 {/if}

@@ -357,12 +357,16 @@
     return null;
   }
 
-  async function restoreVersion(version: VersionSummary, isCurrentTaggedFirst: boolean) {
+  async function restoreVersion(
+    version: VersionSummary,
+    isCurrentTaggedFirst: boolean,
+  ): Promise<null> {
     // The selected objects may not be in the version.
     editor.select(null);
     versions.restore(version, isCurrentTaggedFirst);
     versions.openDialog = null;
     toast(editorMessages.versionHistory.restored(version.name));
+    return null;
   }
 
   async function deleteVersion(version: VersionSummary): Promise<null> {

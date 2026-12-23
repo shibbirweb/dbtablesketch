@@ -23,6 +23,8 @@
      * then disabled and the tab says why. Null when it can be changed.
      */
     readOnlyReason?: string | null;
+    /** The versions known to be a newer app's: their Restore is disabled and says so (VH-04.4). */
+    newerVersionIds?: readonly string[];
     onTag?: () => void;
     onOpenPreview?: (version: VersionSummary) => void;
     onRestore?: (version: VersionSummary) => void;
@@ -34,6 +36,7 @@
     isLoading = false,
     problem = null,
     readOnlyReason = null,
+    newerVersionIds,
     onTag,
     onOpenPreview,
     onRestore,
@@ -106,6 +109,7 @@
           onActivate={() => (activeVersion = { id: version.id, index })}
           onMoveTo={focusVersionAt}
           isReadOnly={readOnlyReason !== null}
+          isFromNewerApp={newerVersionIds?.includes(version.id) ?? false}
           {onOpenPreview}
           {onRestore}
           {onDelete}

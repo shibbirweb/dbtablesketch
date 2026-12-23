@@ -23,6 +23,8 @@
     onMoveTo: (index: number) => void;
     /** Disables Restore and Delete version; the tab says why. */
     isReadOnly?: boolean;
+    /** Disables Restore, which says why (VH-04.4). */
+    isFromNewerApp?: boolean;
     onOpenPreview?: (version: VersionSummary) => void;
     onRestore?: (version: VersionSummary) => void;
     onDelete?: (version: VersionSummary) => void;
@@ -36,6 +38,7 @@
     onActivate,
     onMoveTo,
     isReadOnly = false,
+    isFromNewerApp = false,
     onOpenPreview,
     onRestore,
     onDelete,
@@ -174,8 +177,18 @@
           </DropdownMenu.Item>
         {/if}
         {#if onRestore}
-          <DropdownMenu.Item disabled={isReadOnly} onSelect={() => onRestore(version)}>
-            {labels.restore}
+          <DropdownMenu.Item
+            disabled={isReadOnly || isFromNewerApp}
+            onSelect={() => onRestore(version)}
+          >
+            {#if isFromNewerApp}
+              <span class="flex flex-col">
+                <span>{labels.restore}</span>
+                <span class="text-xs">{labels.newerVersion}</span>
+              </span>
+            {:else}
+              {labels.restore}
+            {/if}
           </DropdownMenu.Item>
         {/if}
         {#if onDelete}

@@ -1,7 +1,11 @@
-// The real editor's versions (VH-01, VH-02) over a storage whose answers each test decides: what
-// happens when saving, tagging, listing or deleting fails, and when an answer comes late.
+// The real editor's versions (VH-01, VH-02, VH-04) over a storage whose answers each test decides: what
+// happens when saving, tagging, listing, restoring or deleting fails, and when an answer comes late.
 import { describe, expect, test, vi } from "vitest";
 
+import blogText from "../../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
+import newerBlogText from "../../../../../../packages/file-format/fixtures/newer/blog-version-7.dbts.json?raw";
+import unreadableNewerText from "../../../../../../packages/file-format/fixtures/newer/tables-as-map-version-7.dbts.json?raw";
+import olderBlogText from "../../../../../../packages/file-format/fixtures/upgrade/blog-version-1.dbts.json?raw";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 import { StorageError } from "#lib/storage/storage-adapter.ts";
@@ -34,6 +38,8 @@ function heldAnswer<Answer>() {
 type SetUpOptions = {
   isOnServer?: boolean;
   readOnlyReason?: string | null;
+  /** The text of the document every version has. */
+  documentText?: string;
   saveDiagram?: () => Promise<string | null>;
 };
 
@@ -46,21 +52,28 @@ function setUp(options: SetUpOptions = {}) {
     tag: vi.fn<VersionStorage["tag"]>(async (_diagramId: string, { name }: VersionInput) =>
       versionNamed(name),
     ),
-    load: vi.fn<VersionStorage["load"]>(),
+    load: vi.fn<VersionStorage["load"]>(async () => ({
+      summary: versionNamed("First"),
+      bytes: new TextEncoder().encode(options.documentText ?? blogText).buffer as ArrayBuffer,
+    })),
     remove: vi.fn<VersionStorage["remove"]>(async () => undefined),
   };
   const reportConflict = vi.fn();
   const saveDiagram = vi.fn(options.saveDiagram ?? (async () => null));
+  const replaceDocument = vi.fn<(documentText: string) => Promise<void>>(async () => undefined);
+  let readOnlyReason = options.readOnlyReason ?? null;
+  const becomeReadOnly = (reason: string) => (readOnlyReason = reason);
   const history = new VersionHistoryState({
     diagramId: "blog",
     openStorage: async () => storage,
     saveDiagram,
-    readOnlyReason: () => options.readOnlyReason ?? null,
+    readOnlyReason: () => readOnlyReason,
     reportConflict,
+    replaceDocument,
     isOnServer: options.isOnServer ?? false,
   });
   const names = () => history.versions.map(({ name }) => name);
-  return { storage, reportConflict, saveDiagram, history, names };
+  return { storage, reportConflict, saveDiagram, replaceDocument, becomeReadOnly, history, names };
 }
 
 describe("VersionHistoryState", () => {
@@ -195,5 +208,91 @@ describe("VersionHistoryState", () => {
     expect(saveDiagram).not.toHaveBeenCalled();
     expect(storage.tag).not.toHaveBeenCalled();
     expect(storage.remove).not.toHaveBeenCalled();
+  });
+
+  test("VH-04.1 a version is found by its id without the list", async () => {
+    const { history, storage } = setUp();
+    expect(await history.find("id-First")).toEqual(versionNamed("First"));
+    expect(storage.load).toHaveBeenCalledWith("blog", "id-First");
+    storage.load.mockRejectedValueOnce(new StorageError("not_found", "No such version."));
+    expect(await history.find("unknown")).toBeNull();
+    storage.load.mockRejectedValueOnce(new StorageError("offline", "No answer."));
+    expect(await history.find("id-First")).toBe(problems.offline);
+    expect(storage.list).not.toHaveBeenCalled();
+  });
+
+  test("VH-04.1 restoring tags the diagram first only when asked, then replaces it", async () => {
+    const { history, names, storage, saveDiagram, replaceDocument } = setUp();
+    await history.load();
+    expect(await history.restore(versionNamed("First"), false)).toBeNull();
+    expect(storage.load).toHaveBeenCalledWith("blog", "id-First");
+    expect(saveDiagram).not.toHaveBeenCalled();
+    expect(storage.tag).not.toHaveBeenCalled();
+    expect(replaceDocument).toHaveBeenLastCalledWith(blogText);
+
+    expect(await history.restore(versionNamed("First"), true)).toBeNull();
+    expect(names()).toEqual(["Before restoring First", "Second", "First"]);
+    expect(saveDiagram).toHaveBeenCalledOnce();
+    expect(storage.tag.mock.invocationCallOrder[0]).toBeLessThan(
+      replaceDocument.mock.invocationCallOrder[1] ?? 0,
+    );
+  });
+
+  test("VH-04.1 a version that is gone, or a tag that fails, stops before anything is replaced", async () => {
+    const { history, storage, saveDiagram, replaceDocument } = setUp();
+    storage.load.mockRejectedValueOnce(new StorageError("not_found", "No such version."));
+    expect(await history.restore(versionNamed("First"), true)).toBe(
+      editorMessages.versionHistory.versionGone,
+    );
+    storage.load.mockRejectedValueOnce(new StorageError("offline", "No answer."));
+    expect(await history.restore(versionNamed("First"), true)).toBe(problems.offline);
+    expect(saveDiagram).not.toHaveBeenCalled();
+    expect(storage.tag).not.toHaveBeenCalled();
+
+    storage.tag.mockRejectedValueOnce(new StorageError("full", "Quota"));
+    expect(await history.restore(versionNamed("First"), true)).toBe(problems.full);
+    saveDiagram.mockResolvedValueOnce("Not saved");
+    expect(await history.restore(versionNamed("First"), true)).toBe("Not saved");
+    expect(replaceDocument).not.toHaveBeenCalled();
+  });
+
+  test("VH-04.1 a refused replacement says why, and editing taken over meanwhile stops it", async () => {
+    const { history, saveDiagram, replaceDocument, becomeReadOnly } = setUp();
+    replaceDocument.mockRejectedValueOnce(new Error("The core refused it."));
+    expect(await history.restore(versionNamed("First"), false)).toBe("The core refused it.");
+    replaceDocument.mockClear();
+    saveDiagram.mockImplementationOnce(async () => {
+      becomeReadOnly("Open elsewhere");
+      return null;
+    });
+    expect(await history.restore(versionNamed("First"), true)).toBe("Open elsewhere");
+    expect(await history.restore(versionNamed("First"), false)).toBe("Open elsewhere");
+    expect(replaceDocument).not.toHaveBeenCalled();
+  });
+
+  test("VH-04.4 a newer app's version is not restored, tags nothing and is remembered", async () => {
+    for (const documentText of [newerBlogText, unreadableNewerText]) {
+      const { history, storage, saveDiagram, replaceDocument } = setUp({ documentText });
+      expect(history.newerVersionIds).toEqual([]);
+      expect(await history.restore(versionNamed("First"), true)).toBe(
+        "This version was tagged by a newer app.",
+      );
+      expect(history.newerVersionIds).toEqual(["id-First"]);
+      expect(saveDiagram).not.toHaveBeenCalled();
+      expect(storage.tag).not.toHaveBeenCalled();
+      expect(replaceDocument).not.toHaveBeenCalled();
+    }
+  });
+
+  test("VH-04.4 an older version goes to the core as it is stored; a broken one goes nowhere", async () => {
+    const older = setUp({ documentText: olderBlogText });
+    expect(await older.history.restore(versionNamed("First"), false)).toBeNull();
+    expect(older.replaceDocument).toHaveBeenCalledWith(olderBlogText);
+    const broken = setUp({ documentText: "{" });
+    expect(await broken.history.restore(versionNamed("First"), true)).toBe(
+      "The file is not valid JSON.",
+    );
+    expect(broken.storage.tag).not.toHaveBeenCalled();
+    expect(broken.replaceDocument).not.toHaveBeenCalled();
   });
 });
