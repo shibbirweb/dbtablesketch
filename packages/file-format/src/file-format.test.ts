@@ -9,7 +9,6 @@ import {
   currentFormatVersion,
   diagramFileName,
   isDiagramFileName,
-  knownDiagramParts,
   readDiagramFile,
   schemaProblems,
   upgradeDocument,
@@ -20,6 +19,7 @@ import {
   type FileProblemCode,
   type UpgradeStep,
 } from "./index";
+import { knownDiagramParts } from "./known-parts";
 
 const packageFolder = join(import.meta.dirname, "..");
 const fixturesFolder = join(packageFolder, "fixtures");

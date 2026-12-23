@@ -24,11 +24,16 @@ function keyIconOf(column: ColumnRender): KeyIcon {
   return column.indexed ? "index" : null;
 }
 
-export function cardTableOf(table: TableRender, width: number): TableCardTable {
+/** `color` is the CSS color to draw it in: its own, unless compare mode marks it (VH-05.2). */
+export function cardTableOf(
+  table: TableRender,
+  width: number,
+  color: string = tableColorStyle(table.color),
+): TableCardTable {
   return {
     id: table.id,
     name: table.name,
-    color: tableColorStyle(table.color),
+    color,
     comment: table.comment,
     hasComment: table.has_comment,
     width,

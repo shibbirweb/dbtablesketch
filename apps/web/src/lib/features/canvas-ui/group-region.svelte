@@ -17,6 +17,7 @@
 
   import { messages } from "#lib/i18n/en.ts";
 
+  import type { ChangeMark } from "./change-marks.ts";
   import GroupRegionView from "./group-region-view.svelte";
 
   type Props = {
@@ -31,6 +32,8 @@
     width: number;
     tableCount: number;
     isSelected: boolean;
+    /** What compare mode says of the group (VH-05.2). */
+    change?: ChangeMark;
     /** The canvas zoom, so the toolbar and its toggle stay the same size on screen. */
     zoom: number;
     /** Set when the toolbar, the menu or the Inspector asks for the name field on the canvas. */
@@ -63,6 +66,7 @@
     width,
     tableCount,
     isSelected,
+    change,
     zoom,
     startRenaming,
     isToolbarShown,
@@ -205,6 +209,7 @@
   {color}
   {tableCount}
   {isSelected}
+  {change}
   class={extraClass}
   style={extraStyle}
   headerAttributes={{

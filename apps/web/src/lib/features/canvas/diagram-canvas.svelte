@@ -41,7 +41,6 @@
   import CanvasView from "./canvas-view.svelte";
   import { groupRegionFor } from "./flow-elements.ts";
   import { useCanvasState } from "./canvas-state.svelte.ts";
-  import { tableColorStyle } from "./table-colors.ts";
 
   type Props = {
     session: CoreSession;
@@ -100,7 +99,7 @@
               y: region.y,
               width: region.w,
               height: region.h,
-              color: tableColorStyle(group.color),
+              color: canvas.colorOf("group", group.id, group.color),
             },
           ]
         : [];
@@ -113,7 +112,7 @@
       y: table.y,
       width: table.w,
       height: table.h,
-      color: tableColorStyle(table.color),
+      color: canvas.colorOf("table", table.id, table.color),
     })),
   );
   const minimapNotes = $derived(
@@ -126,9 +125,11 @@
         width: note.w,
         height: note.h,
         color: `var(--note-${
-          note.color && (noteColorNames as readonly string[]).includes(note.color)
-            ? note.color
-            : "yellow"
+          canvas.changeMarks
+            ? "gray"
+            : note.color && (noteColorNames as readonly string[]).includes(note.color)
+              ? note.color
+              : "yellow"
         })`,
       })),
   );

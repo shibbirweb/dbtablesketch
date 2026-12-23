@@ -6,11 +6,19 @@
 import type { Id, RelationshipRoute } from "@dbtablesketch/core-protocol";
 import { getContext, setContext, tick } from "svelte";
 
+import {
+  changeColor,
+  type ChangeMark,
+  type ChangeMarks,
+  type MarkedKind,
+} from "#lib/features/canvas-ui/change-marks.ts";
 import type { ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
 import type { HoveredLine } from "#lib/features/canvas-ui/line-hover.ts";
 import type { ManualRoute } from "#lib/features/canvas-ui/manual-route.ts";
 import type { NoteResizeHandle } from "#lib/features/canvas-ui/note-styles.ts";
 import { IdFlags } from "#lib/state/id-flags.svelte.ts";
+
+import { tableColorStyle } from "./table-colors.ts";
 
 export type CanvasTool = "select" | "pan";
 
@@ -215,10 +223,37 @@ export class CanvasState {
    */
   readonly isViewOnly: boolean;
 
-  constructor(callbacks: CanvasCallbacks, { isViewOnly = false }: { isViewOnly?: boolean } = {}) {
+  /**
+   * What differs between two versions, while they are compared (VH-05.2). The objects' own colors
+   * are left out then, so a color always says what happened to an object.
+   */
+  readonly changeMarks: ChangeMarks | null;
+
+  constructor(
+    callbacks: CanvasCallbacks,
+    {
+      isViewOnly = false,
+      changeMarks = null,
+    }: { isViewOnly?: boolean; changeMarks?: ChangeMarks | null } = {},
+  ) {
+    this.changeMarks = changeMarks;
     this.callbacks = callbacks;
     this.isViewOnly = isViewOnly;
     this.isEditable = !isViewOnly;
+  }
+
+  /** What compare mode says of an object; undefined when it is the same, and when not comparing. */
+  changeOf(kind: MarkedKind, id: Id): ChangeMark | undefined {
+    return this.changeMarks?.[kind].get(id);
+  }
+
+  /** The CSS color a table, group or line is drawn with: its own, or its mark's. */
+  colorOf(kind: MarkedKind, id: Id, color: string | null): string {
+    if (this.changeMarks === null) {
+      return tableColorStyle(color);
+    }
+    const change = this.changeOf(kind, id);
+    return change ? changeColor(change) : tableColorStyle(null);
   }
 }
 

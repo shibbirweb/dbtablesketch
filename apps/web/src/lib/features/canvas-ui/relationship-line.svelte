@@ -9,6 +9,7 @@
   import type { Snippet } from "svelte";
   import type { SVGAttributes } from "svelte/elements";
 
+  import type { ChangeMark } from "./change-marks.ts";
   import {
     crowsFootPath,
     endLabel,
@@ -31,6 +32,8 @@
     isHighlighted: boolean;
     isDimmed?: boolean;
     isFlowReversed?: boolean;
+    /** What compare mode says of the line (VH-05.2). */
+    change?: ChangeMark;
     /** A CSS color for the line, its ends and its end labels; unset, the line is muted. */
     color?: string;
     class?: string;
@@ -50,6 +53,7 @@
     isHighlighted,
     isDimmed = false,
     isFlowReversed = false,
+    change,
     color,
     class: extraClass = "",
     attributes = {},
@@ -66,6 +70,7 @@
 <g
   {...attributes}
   data-dimmed={isDimmed ? "" : undefined}
+  data-change={change}
   style={color ? `color: ${color};` : undefined}
   data-line-color={color ? "" : undefined}
   class="{color

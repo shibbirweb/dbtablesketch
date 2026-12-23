@@ -239,6 +239,46 @@ describe.each(themeNames)("theme contrast in the %s theme", (themeName) => {
     expect(failingPairs(pairs)).toEqual([]);
   });
 
+  test("VH-05.2 compare mode's signs and the text beside them pass 4.5:1 where they are drawn", () => {
+    // `change-marks.css` and `compare-bar.svelte`: the mark's color over the card at 12% on a row,
+    // a header and the legend; a group's header as every group color; a note's paper is gray.
+    const pairs: ColorPair[] = [];
+    for (const mark of ["added", "changed", "removed"]) {
+      const color = token(`change-${mark}`);
+      const region = overSurface(color, 0.06, token("canvas"));
+      const surfaces = {
+        "row and header": tableHeaderOf(themeName, `var(--change-${mark})`, color),
+        "group header": overSurface(color, 0.14, region),
+      };
+      for (const [surfaceName, surface] of Object.entries(surfaces)) {
+        const textColors = {
+          foreground: token("foreground"),
+          "muted-foreground": token("muted-foreground"),
+          sign: color,
+          ...(surfaceName === "row and header" ? { warning: token("warning") } : {}),
+        };
+        for (const [textName, text] of Object.entries(textColors)) {
+          pairs.push({
+            name: `${textName} on the ${mark} ${surfaceName}`,
+            text,
+            surface,
+            minimum: textContrast,
+          });
+        }
+      }
+      // The sign of a note and of a line's label, and a line's end labels.
+      for (const surfaceToken of ["note-gray", "card", "canvas"]) {
+        pairs.push({
+          name: `the ${mark} sign on --${surfaceToken}`,
+          text: color,
+          surface: token(surfaceToken),
+          minimum: textContrast,
+        });
+      }
+    }
+    expect(failingPairs(pairs)).toEqual([]);
+  });
+
   test("TH-01.2 note text passes 4.5:1 on each of the 8 note colors", () => {
     expect(noteColorNames).toHaveLength(8);
     const pairs = noteColorNames.map((name) => ({

@@ -3,11 +3,11 @@
   // never saved and with no core. It keeps the preview's canvas, panels and history until
   // relationships, groups and notes have their real slices (owner, 2026-11-30); real diagrams
   // open in DiagramEditor (features/shell/diagram-editor.svelte).
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
 
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
-  import { goto } from "$app/navigation";
+  import { goto, replaceState } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
 
@@ -54,7 +54,11 @@
     loadHistoryPanel,
     loadVersionDialogs,
   } from "#lib/features/version-history/load-history-panel.ts";
-  import { openVersionPage } from "#lib/features/version-history/version-addresses.ts";
+  import { loadCompareMode } from "#lib/features/version-history/compare/load-compare-mode.ts";
+  import {
+    compareSearchParameter,
+    openVersionPage,
+  } from "#lib/features/version-history/version-addresses.ts";
   import type { VersionDialog } from "#lib/features/version-history/version-dialog.ts";
   import { focusCanvasRegionFromInside } from "#lib/features/shell/focus-outside-region.ts";
   import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
@@ -100,6 +104,7 @@
   import { providePreviewDiagram } from "./preview-diagram.svelte.ts";
   import { choosePreviewFolder } from "./preview-folder.ts";
   import { PreviewSaving } from "./preview-saving.svelte.ts";
+  import { readPreviewSides } from "./preview-comparison.ts";
   import { PreviewVersions } from "./preview-versions.svelte.ts";
   import { dialectNames } from "./preview-dialects.ts";
   import { diagramIssues } from "./preview-issues.ts";
@@ -374,6 +379,29 @@
     versions.openDialog = null;
     toast(editorMessages.versionHistory.deleted(version.name));
     return null;
+  }
+
+  /**
+   * The version compare mode shows (VH-05), over the editor, which stays as it was behind it. It
+   * always draws the online shop pair. A version's page asks for it with `?compare=`.
+   */
+  let comparedVersion = $state.raw<VersionSummary | null>(
+    versions.versions.find(
+      (version) => version.id === page.url.searchParams.get(compareSearchParameter),
+    ) ?? null,
+  );
+
+  async function exitCompare(): Promise<void> {
+    const versionId = comparedVersion?.id;
+    comparedVersion = null;
+    if (page.url.searchParams.has(compareSearchParameter)) {
+      const address = new URL(page.url.href);
+      address.searchParams.delete(compareSearchParameter);
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address, already resolved
+      replaceState(address, page.state);
+    }
+    await tick();
+    document.getElementById(`version-row-${versionId}`)?.focus();
   }
 
   // Undo feedback (feature 21): a toast says what undo or redo changed, with the opposite action.
@@ -689,6 +717,10 @@
   }
 
   function handleShortcut(event: KeyboardEvent) {
+    // Compare mode has its own keys, and nothing behind it changes (VH-05.4).
+    if (comparedVersion !== null) {
+      return;
+    }
     if (editor.isPresenting) {
       handlePresentationShortcut(event);
       return;
@@ -937,7 +969,19 @@
 
 <FileDropTarget onFile={importDroppedFile} dropMessage={editorMessages.importDialog.dropToImport} />
 
-<div class="flex h-dvh flex-col overflow-hidden">
+{#if comparedVersion}
+  {#await loadCompareMode() then { default: CompareMode }}
+    <CompareMode
+      class="fixed inset-0 z-50"
+      baseName={comparedVersion.name}
+      otherName={editorMessages.versionHistory.compare.currentDiagram}
+      readSides={readPreviewSides}
+      onExit={() => void exitCompare()}
+    />
+  {/await}
+{/if}
+
+<div class="flex h-dvh flex-col overflow-hidden {comparedVersion ? 'invisible' : ''}">
   {#if !editor.isPresenting}
     <EditorTopBar
       diagramName={diagram.settings.name}
@@ -990,6 +1034,7 @@
                   resolve("/d/[id]/versions/[versionId]", { id: diagramId, versionId: version.id }),
                 )}
               onRestore={(version) => openVersionDialog({ kind: "restore", version })}
+              onCompare={(version) => (comparedVersion = version)}
               onDelete={(version) => openVersionDialog({ kind: "delete", version })}
             />
           {/await}
@@ -1064,7 +1109,7 @@
     onSaveAndOpen={() => void saveAndOpen()}
   />
   <FirstVisitDialog
-    isOpen={isFirstVisitOpen}
+    isOpen={isFirstVisitOpen && comparedVersion === null}
     canWriteFiles={storage.files.canWriteFiles}
     onAnswer={answerFirstVisit}
   />

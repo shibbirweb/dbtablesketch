@@ -3,7 +3,8 @@
 // and compared as JSON: one table of the kinds of objects and one list of the fields that are only
 // looks, as in the Rust core (crates/dbtablesketch-core/src/tools/document_diff.rs).
 import type { RequestResult } from "@dbtablesketch/core-protocol";
-import { knownDiagramParts, readDiagramFile } from "@dbtablesketch/file-format";
+import { readDiagramFile } from "@dbtablesketch/file-format";
+import { knownDiagramParts } from "@dbtablesketch/file-format/known-parts";
 
 import { CoreFailure } from "./core-failure";
 import { fileProblemFailure } from "./file-problem-failure";

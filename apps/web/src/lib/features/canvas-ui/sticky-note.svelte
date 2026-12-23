@@ -10,8 +10,10 @@
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import { tick } from "svelte";
 
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
 
+  import type { ChangeMark } from "./change-marks.ts";
   import NoteView from "./note-view.svelte";
   import {
     noteColorNames,
@@ -29,6 +31,8 @@
     fontSize: NoteFontSize;
     box: NoteBounds;
     isSelected: boolean;
+    /** What compare mode says of the note (VH-05.2). */
+    change?: ChangeMark;
     startEditing: boolean;
     /** The canvas zoom, so the toolbar and handles stay the same size on screen. */
     zoom: number;
@@ -57,6 +61,7 @@
     fontSize,
     box,
     isSelected,
+    change,
     startEditing,
     zoom,
     isEditable = true,
@@ -143,13 +148,17 @@
   color="var(--note-{colorName})"
   fontSize={noteFontSizes[fontSize]}
   {isSelected}
+  {change}
   class="focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none {extraClass}"
   style={extraStyle}
   attributes={{
     role: "button",
     tabindex: 0,
     "aria-pressed": isSelected,
-    "aria-label": text ? messages.noteLabel(text) : messages.emptyNote,
+    "aria-label": editorMessages.withChange(
+      text ? messages.noteLabel(text) : messages.emptyNote,
+      change,
+    ),
     onpointerdown: (event) => {
       if (!isEditing) {
         onNodePointerDown(event, id);

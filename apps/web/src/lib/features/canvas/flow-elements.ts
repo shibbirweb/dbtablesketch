@@ -36,8 +36,10 @@ import type {
 } from "@dbtablesketch/core-protocol";
 import { Position, type Edge, type Node, type NodeHandle } from "@xyflow/svelte";
 
+import type { ChangeMark } from "#lib/features/canvas-ui/change-marks.ts";
 import { lineLabelText, type LineLabels } from "#lib/features/canvas-ui/line-label.ts";
 import { groupHeaderHeight, groupPadding } from "#lib/features/canvas-ui/table-geometry.ts";
+import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { ColumnDisplay } from "#lib/state/layout-state.svelte.ts";
 
@@ -288,7 +290,12 @@ export type SelectionOptions = {
 };
 
 /** A group from the light index with its tables, wherever they are (GR-01). */
-export type GroupSource = { group: IndexEntry; tables: readonly IndexEntry[] };
+export type GroupSource = {
+  group: IndexEntry;
+  tables: readonly IndexEntry[];
+  /** Where to draw it with no tables: compare mode's removed groups only (VH-05.2). */
+  emptyRegion?: Rect;
+};
 
 export type BuildOptions = SelectionOptions & {
   detail: Detail;
@@ -308,6 +315,8 @@ export type BuildOptions = SelectionOptions & {
   /** What lines are labelled with (RL-10.3), and the dialect that names their constraints. */
   lineLabels?: LineLabels;
   dialect?: Dialect | "";
+  /** What compare mode says of each table (VH-05.2), for its accessible name. */
+  tableChanges?: ReadonlyMap<Id, ChangeMark>;
   /**
    * Positions and widths a drag or resize gave, kept until the core answers, so a rebuild in
    * between does not jump the table back (Interaction rules).
@@ -383,8 +392,11 @@ function reuse<Element>(
  * What a screen reader calls a table on the canvas, at every level: "Table users, 6 columns,
  * 2 relationships" (TH-04.3), the design preview's name.
  */
-export function tableAccessibleLabel(table: TableRender): string {
-  return messages.tableNodeLabel(table.name, table.column_count, table.relationship_count);
+export function tableAccessibleLabel(table: TableRender, change?: ChangeMark): string {
+  return editorMessages.withChange(
+    messages.tableNodeLabel(table.name, table.column_count, table.relationship_count),
+    change,
+  );
 }
 
 /** A table's node, the previous object while its render data, selection and settings are the same. */
@@ -437,7 +449,9 @@ function tableNodeFor(
         // only the name and the column count, which the label holds, so it is named by the
         // node's own label and its card has no hidden one: hundreds mount in a pan (PF-01.4).
         ariaRole: "button",
-        ...(nodeType === "table-collapsed" ? { ariaLabel: tableAccessibleLabel(table) } : {}),
+        ...(nodeType === "table-collapsed"
+          ? { ariaLabel: tableAccessibleLabel(table, context.tableChanges?.get(table.id)) }
+          : {}),
         domAttributes: {
           "aria-pressed": isSelected,
           "aria-roledescription": undefined,
@@ -925,9 +939,9 @@ export function buildFlowElements(
   };
 
   for (const groupSource of options.groups ?? []) {
-    const region = groupRegionFor(groupSource.tables, (tableId, entry) =>
-      drawnBoxOf(context, tableId, entry),
-    );
+    const region =
+      groupRegionFor(groupSource.tables, (tableId, entry) => drawnBoxOf(context, tableId, entry)) ??
+      groupSource.emptyRegion;
     if (!region || (options.rect && !rectanglesMeet(region, options.rect))) {
       continue;
     }

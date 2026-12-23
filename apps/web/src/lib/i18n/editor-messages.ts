@@ -299,6 +299,9 @@ export const editorMessages = {
       `Imported ${tableCount} ${tableCount === 1 ? "table" : "tables"}`,
   },
   /** The right panel's History tab (NV-04, VH-02). */
+  /** What a screen reader calls an object compare mode marks (VH-05.2): "Table users, changed". */
+  withChange: (label: string, change?: "added" | "changed" | "removed") =>
+    change ? `${label}, ${change}` : label,
   versionHistory: {
     noVersions: "No versions yet.",
     loading: "Loading versions...",
@@ -354,6 +357,43 @@ export const editorMessages = {
     versionNotFoundOnServerTitle: "This version is not on this server",
     versionNotFoundOnServerText: "It may have been deleted, or the link may be wrong.",
     versionNotOpenedTitle: "The version could not be opened",
+    compareWithCurrent: "Compare with current",
+    /** Compare mode (VH-05). */
+    compare: {
+      bar: "Compare versions",
+      title: (baseName: string, otherName: string) => `${baseName} compared with ${otherName}`,
+      currentDiagram: "the current diagram",
+      loading: "Comparing...",
+      failed: "The versions could not be compared.",
+      noDifference: "No differences",
+      counts: {
+        added: (count: number) => `${count} added`,
+        changed: (count: number) => `${count} changed`,
+        removed: (count: number) => `${count} removed`,
+      },
+      previous: "Previous change",
+      next: "Next change",
+      previousShort: "Previous",
+      nextShort: "Next",
+      exit: "Exit compare",
+      position: (position: number, changeCount: number) => `${position} of ${changeCount}`,
+      /** What a step says: "Column email_address in users, changed". */
+      change: (objectText: string, change: "added" | "changed" | "removed") =>
+        `${objectText}, ${change}`,
+      objects: {
+        enum: (objectName: string) => `Enum ${objectName}`,
+        table: (objectName: string) => `Table ${objectName}`,
+        column: (objectName: string, tableName: string) => `Column ${objectName} in ${tableName}`,
+        index: (objectName: string, tableName: string) => `Index ${objectName} in ${tableName}`,
+        check: (objectName: string, tableName: string) => `Check ${objectName} in ${tableName}`,
+        relationship: (objectName: string) => `Relationship ${objectName}`,
+        group: (objectName: string) => `Group ${objectName}`,
+        note: (objectName: string) => `Note ${objectName}`,
+      },
+      ends: (from: string, to: string) => `${from} to ${to}`,
+      unnamed: "without a name",
+      emptyNote: "without text",
+    },
     /** What the design preview starts with. */
     previewVersions: {
       draft: { name: "First draft", note: "" },

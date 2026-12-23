@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 
 import type { VersionSummary } from "#lib/storage/version-storage.ts";
 
-import { restoreVersionAddress } from "./version-addresses.ts";
+import { compareVersionAddress, restoreVersionAddress } from "./version-addresses.ts";
 import VersionBar from "./version-bar.svelte";
 import { describeTaggedTime } from "./version-time.ts";
 
@@ -25,8 +25,20 @@ describe("the bar of a version's page", () => {
     });
     expect(body).toContain(`Version Reviewed, tagged ${describeTaggedTime(version.taggedAt)}`);
     expect(body).toMatch(/<a[^>]*href="\/d\/shop\?restore=reviewed"/);
-    // Comparing versions is not built, so it is not offered.
+    // Without an editor that compares, it is not offered.
     expect(body).not.toContain("Compare");
+  });
+
+  test("VH-03.1 Compare with current goes to the editor, for a newer app's version too", () => {
+    const compareAddress = compareVersionAddress("/d/shop", version.id);
+    for (const isFromNewerApp of [false, true]) {
+      const { body } = render(VersionBar, {
+        props: { version, restoreAddress, compareAddress, isFromNewerApp },
+      });
+      expect(body).toMatch(
+        /<a[^>]*href="\/d\/shop\?compare=reviewed"[^>]*>[^<]*(<!--.*?-->)*Compare with current/,
+      );
+    }
   });
 
   test("VH-04.4 a version of a newer app says so and its Restore is disabled", () => {

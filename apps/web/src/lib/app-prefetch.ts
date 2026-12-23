@@ -8,6 +8,7 @@ import {
   loadPreviewEditor,
   loadPreviewVersionPages,
 } from "#lib/features/diagrams/sample-diagrams.ts";
+import { loadCompareMode } from "#lib/features/version-history/compare/load-compare-mode.ts";
 import {
   loadHistoryPanel,
   loadVersionDialogs,
@@ -32,6 +33,8 @@ export async function prefetchAppCode(): Promise<void> {
     loadHistoryPanel(),
     loadVersionDialogs(),
     loadVersionHistoryState(),
+    // Compare mode (VH-05).
+    loadCompareMode(),
     isServerMode ? loadServerVersions() : loadBrowserVersions(),
   ]);
   // Marks the page once everything is loaded; the offline end-to-end tests wait for it.

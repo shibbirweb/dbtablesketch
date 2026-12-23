@@ -1,0 +1,62 @@
+// The HTML of compare mode's bar (VH-05.2), rendered without a browser.
+import { render } from "svelte/server";
+import { describe, expect, test } from "vitest";
+
+import CompareBar from "./compare-bar.svelte";
+
+const doNothing = () => {};
+const baseProps = {
+  baseName: "Reviewed",
+  otherName: "the current diagram",
+  isComparing: false,
+  counts: { added: 3, changed: 2, removed: 1 },
+  currentChange: null,
+  onPrevious: doNothing,
+  onNext: doNothing,
+  onExit: doNothing,
+};
+
+/** The page's text without its tags. */
+function textOf(props: Parameters<typeof render<typeof CompareBar>>[1]["props"]): string {
+  return render(CompareBar, { props })
+    .body.replace(/<!--.*?-->/gs, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/\s+/g, " ");
+}
+
+describe("the bar of compare mode", () => {
+  test("VH-05.2 it says what is compared and the counts, each beside its sign", () => {
+    expect(textOf(baseProps)).toContain("Reviewed compared with the current diagram");
+    expect(textOf(baseProps)).toContain("3 added, 2 changed, 1 removed");
+    const { body } = render(CompareBar, { props: baseProps });
+    expect([...body.matchAll(/data-legend-sign="(.)"/g)].map((match) => match[1])).toEqual([
+      "+",
+      "~",
+      "\u2212",
+    ]);
+    expect(body).not.toMatch(/<button[^>]*\sdisabled(=""|[\s>])/);
+  });
+
+  test("VH-05.3 a step is said as a status, with its place among the changes", () => {
+    const { body } = render(CompareBar, {
+      props: { ...baseProps, currentChange: { index: 1, text: "Table orders, removed" } },
+    });
+    expect(body).toContain('role="status"');
+    expect(
+      textOf({ ...baseProps, currentChange: { index: 1, text: "Table orders, removed" } }),
+    ).toContain("2 of 6: Table orders, removed");
+  });
+
+  test("VH-05.2 two equal versions say so and have nothing to step through", () => {
+    const props = { ...baseProps, counts: { added: 0, changed: 0, removed: 0 } };
+    expect(textOf(props)).toContain("No differences");
+    expect(
+      render(CompareBar, { props }).body.match(/<button[^>]*\sdisabled(=""|[\s>])/g),
+    ).toHaveLength(2);
+  });
+
+  test("VH-05.2 it says that it is comparing until there is an answer", () => {
+    expect(textOf({ ...baseProps, counts: null, isComparing: true })).toContain("Comparing...");
+    expect(textOf({ ...baseProps, counts: null })).not.toContain("Comparing...");
+  });
+});

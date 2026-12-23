@@ -9,7 +9,7 @@
   // `table-rectangles.ts`.
   import type { Id, IndexEntry } from "@dbtablesketch/core-protocol";
 
-  import { tableColorStyle } from "./table-colors.ts";
+  import { useCanvasState } from "./canvas-state.svelte.ts";
   import {
     type RectangleLine,
     type RectangleTable,
@@ -29,6 +29,8 @@
   };
 
   let { tables, lines, view, selectedTableIds }: Props = $props();
+
+  const canvas = useCanvasState();
 
   /** How much of a table's color the rectangle takes over the card color, as in the minimap. */
   const tableColorShare = 55;
@@ -51,7 +53,7 @@
   let themeVersion = $state(0);
 
   const rectangleTables = $derived(
-    tables.map((entry) => nameOnlyRectangle(entry, tableColorStyle(entry.color))),
+    tables.map((entry) => nameOnlyRectangle(entry, canvas.colorOf("table", entry.id, entry.color))),
   );
   const tablesById = $derived(new Map(rectangleTables.map((table) => [table.id, table])));
 

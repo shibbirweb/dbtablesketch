@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 The difference of two documents
-- [ ] Part 2 Compare mode in the design preview
+- [x] Part 2 Compare mode in the design preview
 - [ ] Part 3 Compare mode in the editor
 - [ ] Part 4 The changes as a list
 - [ ] Part 5 Choosing both sides
@@ -83,17 +83,22 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D6 (2026-12-24, part 1): `diff` takes two files only; the payload with version ids is gone from the protocol. Reason: the core does no I/O and knows no versions; the caller reads both sides from storage.
 - D7 (2026-12-24, part 1): what is in an added or removed table is listed with it, a note's `font_size` is layout, and a changed `schema_id` is listed while renaming a named schema is not (VH-05.1 has no such kind). Reason: the criterion lists every added and removed column, and calls size layout.
 - D8 (2026-12-24, adviser): the bar counts, and Previous and Next step through, every object of the answer but those inside an added or a removed table (one new table is one addition) and a table whose `changes` are empty (what changed in it is counted itself). Such a table is still drawn as changed. The list shows the same numbers (VH-08.3). Reason: a count then says how many things there are to look at, and nothing is counted twice.
+- D9 (2026-12-24, part 2): D8 holds for columns as for tables: a column whose `changes` are empty is not counted (its check is), nor is a check that came or went with its column. Reason: D8's own, nothing is counted twice.
+- D10 (2026-12-24, part 2, the owner may change it): the counts are the legend, each beside its sign and color ("+ 9 added"); in compare mode tables, groups, lines and notes lose their own colors, so a color always says what happened; a line shows its sign at its middle. Reason: one row of the bar less, and it fits at 360 px.
+- D11 (2026-12-24, part 2): a removed group is drawn around the tables it left without a group, and at its stored box when they are all in other groups. An enum has no place of its own on the canvas, so a step to it shows the first column that uses it. Reason: a region has no position but its tables'.
 
 ## Handoff
 
-- Done: part 1. `diff` answers in the Rust core (`crates/dbtablesketch-core/src/tools/document_diff.rs`) and the TypeScript core (`apps/web/src/lib/core/ts-core/document-diff.ts`), the same on the eleven pairs in `packages/core-protocol/fixtures/document-diff/`, also from `core.wasm` in its worker. The answer is described under Tools in `docs/plans/09-core-interface.md`; its types are `DiffResult`, `DiffObject`, `DiffChangedObject`, `DiffFieldChange` and `DiffObjectKind`.
-- Checked by the adviser on 2026-12-24: every check on `d4ea54dc` passed.
-- Left: parts 2 to 5.
-- For part 2: draw the pair `online-shop.base.dbts.json` and `online-shop.other.dbts.json`. It has 14 added, 12 changed and 10 removed objects, with the new ones on free places. D8 says what the bar counts (an added table's columns are in `added` too; leave them out by their `table_id`) and what a table with empty `changes` is. `column_order` marks the table, not a column's row; a changed `group_id` is a real change, listed on the table.
-- For parts 2 and 3: `readDiagramFile` gives a newer app's document with fields this version does not know; `knownDiagramParts` (`packages/file-format`) leaves them out, as the core does before it compares.
-- For part 4: `changes` can name any field of an object but `id` and layout; `records` holds whole sample data, `schema_id`, `group_id` and `enum_id` in a type hold ids to look up in the document of that side.
-- Decisions: D1 to D8.
-- Files: the two `diff` implementations above with `document_diff_fixtures.rs`, `document-diff-fixtures.test.ts` and `document-diff-equal-results.test.ts`, `conformance/checks/diff-checks.ts` (its two checks are listed in the harness's `passing-checks.txt`), `packages/file-format/src/known-parts.ts`, `require_bytes` in `protocol/bytes.rs` (shared by `open`, `import.parse` and `diff`).
-- The slow `CR-02.1` test: each of its 124 checks started a worker that compiled the file format's schema again. The suite now runs in one worker with a new core behind a port of its own for each check (`core-worker.ts`): 8 s became 0.3 s on the laptop, no check dropped.
-- Sizes: with the DBML import merged in from `develop`, `core.wasm` is 399,213 of 400,000 bytes (787 left; `diff` itself costs 2,090, measured before the merge) and `import.wasm` 818,291. JavaScript: first load 206,565 of 210,000 and all 529,732 of 580,000; nothing of `diff` is in it yet.
+- Done: part 1 (`diff` in both cores, checked by the adviser) and part 2. The design preview has compare mode: Compare with current in a version's menu and on its page (`/d/online-shop?compare=<version id>`) opens the online shop pair (9 added, 9 changed, 6 removed), whichever version is chosen and whatever was edited.
+- Left: parts 3 to 5.
+- For part 3, what is ready: `compare/compare-mode.svelte` is the whole screen (its own core session, `diff`, the drawn document, bar, stepping round at the ends, Escape, a message when it fails). It takes `baseName`, `otherName`, `readSides` (the two files' bytes, older first) and `onExit`, so the editor only has to give those and hide what is behind it. `preview-editor.svelte` shows how: `fixed inset-0` over an `invisible` editor whose key handler returns early, and focus back on the version's row. Load it with `loadCompareMode()`.
+- For part 3, what is left: `onCompare` on the real `HistoryPanel` (no callback, no menu item), `isCompareOffered` on `VersionPage` (the route gives it for samples only; drop the prop once both editors compare) and `compareSearchParameter` in `diagram-editor.svelte`. In the design preview the first-visit question waits until compare mode is left; the real editor needs the same.
+- For part 3's pixel comparison: both pages draw compare mode with the same component and the real canvas.
+- For part 4: `compareSides` (`compare/compare-marks.ts`) gives `document`, `marks`, `changes`, `counts`, `placeOf` and `describe`; the list should read `changes`. `ReadOnlyCanvas.locate(place)` shows one. There is no `compare-state.svelte.ts`: the state is in `compare-mode.svelte`. `changes` in the answer can name any field of an object but `id` and layout; `records` holds whole sample data, and `schema_id`, `group_id` and a type's `enum_id` hold ids to look up in the document of that side.
+- How marks are drawn: `CanvasState.changeMarks` (`changeOf`, `colorOf`) puts `data-change` on the shared card, row, line, group and note; the look is in `canvas-ui/change-marks.css`, loaded with compare mode only; the colors are `--change-added`, `--change-changed` and `--change-removed` in `theme.css`, their contrast proven in `theme-contrast.test.ts`.
+- The drawn document is `documentOfBothSides` in `packages/file-format/src/both-sides.ts`, imported from `@dbtablesketch/file-format/both-sides` (and `knownDiagramParts` from `/known-parts`): through the package's index they would be in the first load.
+- Known limits: below 15% zoom with 500 or more tables (Optimized view) tables are plain rectangles, where a mark is only a color; the counts, the steps and the list say the same in words. A collapsed table shows its own mark but not its rows'.
+- Decisions: D1 to D11.
+- Files: `features/version-history/compare/` (`compare-mode.svelte`, `compare-bar.svelte`, `compare-marks.ts`, `load-compare-mode.ts`), `canvas-ui/change-marks.ts` and `.css`, `packages/file-format/src/both-sides.ts`, `design-preview/preview-comparison.ts`; end-to-end `version-compare-preview.spec.ts` with its steps in `version-compare-pages.ts`, and compare mode in `axe-every-screen.spec.ts`.
+- Sizes: first load 207,165 of 210,000 (600 more than before this part, 2,835 left), all JavaScript 544,229 of 580,000; `core.wasm` 399,213 of 400,000 and `import.wasm` 818,291 of 820,000, both unchanged.
 - Open questions: none.

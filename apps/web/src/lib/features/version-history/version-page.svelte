@@ -17,7 +17,7 @@
   import { storageProblemOf } from "#lib/storage/storage-adapter.ts";
   import type { LoadedVersion, VersionSummary } from "#lib/storage/version-storage.ts";
 
-  import { restoreVersionAddress } from "./version-addresses.ts";
+  import { compareVersionAddress, restoreVersionAddress } from "./version-addresses.ts";
   import VersionBar from "./version-bar.svelte";
 
   type Props = {
@@ -25,9 +25,11 @@
     versionId: string;
     /** Reads the version, from the build's storage or the design preview's sample. */
     loadVersion: (diagramId: string, versionId: string) => Promise<LoadedVersion>;
+    /** Whether the editor behind it can compare versions (VH-05). */
+    isCompareOffered?: boolean;
   };
 
-  let { diagramId, versionId, loadVersion }: Props = $props();
+  let { diagramId, versionId, loadVersion, isCompareOffered = false }: Props = $props();
   const labels = editorMessages.versionHistory;
 
   const session = new CoreSession(startCoreWorker());
@@ -78,6 +80,9 @@
     <VersionBar
       {version}
       restoreAddress={restoreVersionAddress(resolve("/d/[id]", { id: diagramId }), version.id)}
+      compareAddress={isCompareOffered
+        ? compareVersionAddress(resolve("/d/[id]", { id: diagramId }), version.id)
+        : undefined}
       isFromNewerApp={session.isReadOnly}
     />
     <main class="flex min-h-0 min-w-0 flex-1">

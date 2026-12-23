@@ -16,6 +16,11 @@
   const diagramId = $derived(page.params.id ?? "");
   const versionId = $derived(page.params.versionId ?? "");
 
+  /** Only the design preview has compare mode for now (part 2 of the compare versions plan). */
+  const isCompareOffered = $derived(
+    loadPreviewVersionPages !== undefined && sampleDiagramName(diagramId) !== undefined,
+  );
+
   async function loadVersion(diagramId: string, versionId: string): Promise<LoadedVersion> {
     const sampleName = sampleDiagramName(diagramId);
     if (sampleName !== undefined && loadPreviewVersionPages !== undefined) {
@@ -28,5 +33,5 @@
 </script>
 
 {#key `${diagramId}/${versionId}`}
-  <VersionPage {diagramId} {versionId} {loadVersion} />
+  <VersionPage {diagramId} {versionId} {loadVersion} {isCompareOffered} />
 {/key}

@@ -13,6 +13,7 @@ import {
   saveInBrowser,
   withoutFileSystemAccess,
 } from "./diagram-files";
+import { expectComparison } from "./version-compare-pages";
 import { expectVersionPage } from "./version-pages";
 
 const colorSchemes = ["light", "dark"] as const;
@@ -246,6 +247,14 @@ test.describe("axe on every screen", () => {
     await page.goto(`${basePath}/d/online-shop/versions/no-such-version`);
     await expect(page.getByTestId("editor-problem")).toBeVisible();
     await inBothThemes(page, () => expectNoAxeViolations(page, "a version that is not there"));
+  });
+
+  test("TH-04.4 compare mode on the design preview", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop?compare=first-draft`);
+    await expectComparison(page, "First draft");
+    await inBothThemes(page, () => expectNoAxeViolations(page, "compare mode"));
+    await page.getByRole("button", { name: "Next change" }).click();
+    await inBothThemes(page, () => expectNoAxeViolations(page, "compare mode at a change"));
   });
 
   // The preview links columns inline in the Tables list.
