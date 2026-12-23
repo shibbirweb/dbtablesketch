@@ -60,7 +60,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 |---|---|---|---|---|
 | 1 | `part-01-the-framework-exports-move.md` | opus | #965 | `export.wasm`, built, measured and fetched as `import.wasm` is, with the Laravel and Blueprint exports out of `import.wasm`; the small savings in every module |
 | 2 | `part-02-sql-and-markdown-leave-the-core.md` | opus | #966 | The SQL and Markdown exports written in `export.wasm`, the same bytes as before, with the room they leave in `core.wasm` |
-| 3 | `part-03-speed-failures-and-the-docs.md` | opus | #967 | Previews as fast as before, what happens without the module, the decision and the budgets written down; the pull request ready |
+| 3 | `part-03-speed-failures-and-the-docs.md` | opus | #967 | Exports as fast as before, what happens without the module, the decision and the budgets written down; the pull request ready |
 
 ## Status
 
@@ -81,6 +81,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - Done: part 1. `export.wasm` writes the Laravel and Blueprint exports, `import.wasm` exports only its parser, and every golden file comes out of the built module byte for byte (`crates/dbtablesketch-wasm/tests/`). It is fetched at idle after `import.wasm`, under Save-Data only by an export; a failed load is tried again by the next export; a parse and an export wait only for their own module.
 - Sizes on CI (gzip bytes; before part 1 in brackets): `core.wasm` 395,766 (397,135) of 400,000; `import.wasm` 729,861 (818,341) of 820,000; both 1,125,627 (1,215,476) of 1,220,000; `dbml.wasm` 175,204 (175,231) of 177,955; `export.wasm` 206,386 of 216,706, its size and 5% (D3). All four are 1,507,217, under 2,000,000. First load, measured locally: 206,609 of 210,000. The Docker image passes its check; read its size in the `docker image` job's log.
+- Checked by the adviser on 2026-12-24: every check on `2ad7c8d6` (part 1) passed, CV-25.4 on its one re-run (44.4% of frames dropped the first time, 42% allowed).
+- For parts 2 and 3: the export dialog has no text preview, as their files said at first; Download asks for one file.
 - Left: parts 2 and 3.
 - For part 2: the schema text and the build paths are already shortened in every module, so the room left in `core.wasm` comes from the exporters that move. `export.wasm` is over its budget once they are in it: set `exportGzipBytes` again by D3 from CI's modules (`gh run download <run> -n wasm-modules`). `scripts/build-wasm.ts` runs `cargo fetch` first, to name cargo's folders in `--remap-path-prefix`.
 - For part 3: a module that cannot load still answers with "The export module could not load: <the browser's words>"; D11 in `04-decisions.md` and CR-04.1 still say `import.wasm` writes the framework exports or that there are two builds.
