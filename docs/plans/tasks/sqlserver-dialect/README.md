@@ -125,6 +125,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - Still true from parts 1 to 3: `bit` has the family boolean, `rowversion` binary (`timestamp` is its alias, a counter), `xml` other; `nvarchar(max)` is `nvarchar` with the param `"max"`. Conversions are lists in `dialect-conversions.ts` and `conversions.rs`; they read `cast(getdate() as date)` but not the `CONVERT([date],getdate())` that Generate Scripts writes. `localtime` is not rewritten. `generate-scripts.sql` and `azure-sql.sql` were written by us, not by a server (verify against a real one).
 - Sizes (gzip): `core.wasm` 391,749 (budget 400,000, stop line 396,000; the writer added 6,477), `import.wasm` 755,441 (budget 820,000), both 1,147,190 (budget 1,220,000). The first load was not measured locally; CI checks its budget.
 - Building the modules locally needs the pinned `wasm-bindgen` on `PATH` (`~/prefetch/dbtablesketch/wasm-bindgen/`), then `bun run build:wasm` in `apps/web`; without them 23 test files fail. Run prettier from the repository's root: from `apps/web` it does not see `.prettierignore` and rewrites the import fixtures' README and license files.
+- Part 5 started: the merge with the Rails import did not compile (`rails_tables.rs` read `flavor_of_dialect` as an `Option`, which part 3 made plain); fixed, and every local check passes.
 - Left: part 5. The adviser writes its Code section just before it starts.
 - Decisions: D1 to D31 (D25 to D31 are this part's).
 - Open questions: may CI run Microsoft's SQL Server container (D5)? Asked by the adviser.

@@ -362,7 +362,7 @@ export class RailsSchemaReading {
 
   constructor(diagramDialect: Dialect) {
     const dialect = diagramDialect === "sqlserver" ? "postgresql" : diagramDialect;
-    this.context = { builder: new SqlSchemaBuilder(flavorOfDialect[dialect]!), dialect };
+    this.context = { builder: new SqlSchemaBuilder(flavorOfDialect[dialect]), dialect };
   }
 
   read(call: RubyCall): void {
