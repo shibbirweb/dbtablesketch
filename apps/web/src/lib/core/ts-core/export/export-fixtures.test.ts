@@ -13,6 +13,7 @@ import { describe, expect, test } from "vitest";
 import { CoreClient } from "../../core-client";
 import { createTypescriptCore } from "../index";
 import { markdownHardDiagram } from "./markdown-ai-hard-cases";
+import { sqlserverHardCases } from "./sqlserver-hard-cases";
 
 type ExportRequest = { format: ExportFormat; scope: Scope; options: Record<string, unknown> };
 
@@ -35,23 +36,16 @@ const onlineShopFixturesFolder = new URL(
 
 const sqlImportFixturesFolder = new URL("../import/sql/fixtures/", import.meta.url);
 
-/**
- * The SQL import fixtures, by path, with the dialect each one opens in. SQL Server's wait for its SQL
- * writer (DB-15.7).
- */
-const sqlImportFixtures = Object.fromEntries(
-  Object.entries(
-    JSON.parse(
-      readFileSync(
-        new URL(
-          "../../../../../../../packages/core-protocol/fixtures/sql-statements/statement-lines.json",
-          import.meta.url,
-        ),
-        "utf8",
-      ),
-    ) as Record<string, { dialect: string }>,
-  ).filter(([, { dialect }]) => dialect !== "sqlserver"),
-);
+/** The SQL import fixtures, by path, with the dialect each one opens in. */
+const sqlImportFixtures = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../../../../../../packages/core-protocol/fixtures/sql-statements/statement-lines.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+) as Record<string, { dialect: string }>;
 
 const isWritingFixtures = process.env.WRITE_EXPORT_FIXTURES === "1";
 
@@ -62,18 +56,20 @@ const looseNoteId = "01a2291d-7571-715b-aa06-dc34ffeeda87";
 /** The posts table of `blog`: alone it leaves out its relationship to users. */
 const postsTableId = "01a2291d-7571-713b-bbb7-9ca1f3ea590a";
 
+const transactionalDialects = ["postgresql", "sqlite", "sqlserver"];
+
 /** Every SQL option on; a transaction only where the dialect runs DDL in one. */
 function everySqlOption(dialect: string): Record<string, unknown> {
   return {
     include_records: true,
     include_drop_statements: true,
     include_comments: true,
-    ...(dialect === "postgresql" || dialect === "sqlite" ? { wrap_in_transaction: true } : {}),
+    ...(transactionalDialects.includes(dialect) ? { wrap_in_transaction: true } : {}),
   };
 }
 
-/** The online shop in each dialect (`fixtures/online-shop/`), as Markdown for AI (EX-10.4). */
-const onlineShopDialects = ["mysql", "mariadb", "postgresql", "sqlite"];
+/** The online shop in each dialect (`fixtures/online-shop/`), as Markdown for AI (EX-10.4) and SQL. */
+const onlineShopDialects = ["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"];
 
 /** Two tables of the online shop with foreign keys to each other and to tables outside. */
 const orderTableIds = ["orders", "order_items"];
@@ -114,13 +110,23 @@ const exportRequestsByCase: Record<string, ExportRequest[]> = {
   ],
 };
 
-/** `markdownHardDiagram` as a file, so the Rust core opens the same diagram. */
-const hardTextDiagramFile = new URL("diagrams/markdown-hard-text.dbts.json", exportFixturesFolder);
+/** The diagrams made for a hard case, each as a file, so the Rust core opens the same one. */
+const hardDiagrams = {
+  "markdown-hard-text": markdownHardDiagram(),
+  "sqlserver-hard-cases": sqlserverHardCases(),
+};
 
-const onlineShopRequests: ExportRequest[] = [
-  { format: "markdown_ai", scope: "all", options: {} },
-  { format: "markdown_ai", scope: { ids: orderTableIds }, options: {} },
-];
+function hardDiagramFile(caseName: keyof typeof hardDiagrams): URL {
+  return new URL(`diagrams/${caseName}.dbts.json`, exportFixturesFolder);
+}
+
+function onlineShopRequests(dialect: string): ExportRequest[] {
+  return [
+    { format: "markdown_ai", scope: "all", options: {} },
+    { format: "markdown_ai", scope: { ids: orderTableIds }, options: {} },
+    { format: "sql", scope: "all", options: everySqlOption(dialect) },
+  ];
+}
 
 /** Every case with the file its diagram is in. */
 const exportCases: { caseName: string; diagramFile: URL; exportRequests: ExportRequest[] }[] = [
@@ -132,14 +138,23 @@ const exportCases: { caseName: string; diagramFile: URL; exportRequests: ExportR
   ...onlineShopDialects.map((dialect) => ({
     caseName: `online-shop-${dialect}`,
     diagramFile: new URL(`${dialect}.dbts.json`, onlineShopFixturesFolder),
-    exportRequests: onlineShopRequests,
+    exportRequests: onlineShopRequests(dialect),
   })),
   {
     caseName: "markdown-hard-text",
-    diagramFile: hardTextDiagramFile,
+    diagramFile: hardDiagramFile("markdown-hard-text"),
     exportRequests: [
       { format: "markdown_ai", scope: "all", options: {} },
       { format: "markdown_ai", scope: { ids: ["t-lines"] }, options: {} },
+    ],
+  },
+  {
+    caseName: "sqlserver-hard-cases",
+    diagramFile: hardDiagramFile("sqlserver-hard-cases"),
+    exportRequests: [
+      { format: "sql", scope: "all", options: everySqlOption("sqlserver") },
+      { format: "sql", scope: "all", options: {} },
+      { format: "sql", scope: "all", options: { include_comments: false } },
     ],
   },
 ];
@@ -175,14 +190,17 @@ function checkExportFile(exportFile: URL, entries: ExportEntry[]): void {
 }
 
 describe("shared export fixtures", () => {
-  test("the diagram file of markdown-hard-text is the hard diagram", () => {
-    const fileText = `${JSON.stringify(markdownHardDiagram(), null, 2)}\n`;
-    if (isWritingFixtures) {
-      mkdirSync(new URL("./", hardTextDiagramFile), { recursive: true });
-      writeFileSync(hardTextDiagramFile, fileText);
-    }
-    expect(readFileSync(hardTextDiagramFile, "utf8")).toBe(fileText);
-  });
+  for (const caseName of ["markdown-hard-text", "sqlserver-hard-cases"] as const) {
+    test(`the diagram file of ${caseName} is the hard diagram`, () => {
+      const file = hardDiagramFile(caseName);
+      const fileText = `${JSON.stringify(hardDiagrams[caseName], null, 2)}\n`;
+      if (isWritingFixtures) {
+        mkdirSync(new URL("./", file), { recursive: true });
+        writeFileSync(file, fileText);
+      }
+      expect(readFileSync(file, "utf8")).toBe(fileText);
+    });
+  }
 
   for (const { caseName, diagramFile, exportRequests } of exportCases) {
     test(`the export file of ${caseName} matches the export request`, async () => {

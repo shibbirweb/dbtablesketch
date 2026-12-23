@@ -248,7 +248,12 @@ impl StatementKind for CreateIndex {
             return;
         };
         let mut comment = String::new();
-        let mut is_unique = kind_word == "UNIQUE";
+        let mut kind = if kind_word == "UNIQUE" {
+            IndexKind::Unique
+        } else {
+            IndexKind::Index
+        };
+        let parts = read_index_parts(reader, parts);
         while !reader.is_at_end() {
             let option_line = reader.line();
             // SQL Server's `USING` names the grid of a spatial index, not a kind of index.
@@ -257,25 +262,24 @@ impl StatementKind for CreateIndex {
             } else if reader.accept_words(&["COMMENT"]) {
                 comment = reader.read_string().unwrap_or_default();
             } else if reader.accept_words(&["WHERE"]) {
-                let table_name = builder.table_mut(table_position).table.name.clone();
-                let named = index_name
-                    .clone()
-                    .unwrap_or_else(|| format!("on {table_name}"));
-                read_index_condition(reader, builder, &named, is_unique, option_line);
-                is_unique = false;
+                kind = read_index_condition(
+                    reader,
+                    builder,
+                    table_position,
+                    index_name.as_deref(),
+                    kind,
+                    &parts,
+                    option_line,
+                );
             } else {
                 reader.skip_one();
             }
         }
         let index = WrittenIndex {
             name: index_name,
-            kind: if is_unique {
-                IndexKind::Unique
-            } else {
-                IndexKind::Index
-            },
+            kind,
             method,
-            parts: read_index_parts(reader, parts),
+            parts,
             comment,
         };
         builder.add_index(table_position, index, line);

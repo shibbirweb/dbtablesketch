@@ -179,7 +179,8 @@ const createIndex: StatementKind = {
       return;
     }
     let comment = "";
-    let isUnique = kindWord === "UNIQUE";
+    let kind: "unique" | "index" = kindWord === "UNIQUE" ? "unique" : "index";
+    const indexParts = readIndexParts(reader, parts);
     while (!reader.isAtEnd) {
       const line = reader.line;
       // SQL Server's `USING` names the grid of a spatial index, not a kind of index.
@@ -188,9 +189,8 @@ const createIndex: StatementKind = {
       } else if (reader.acceptWords("COMMENT")) {
         comment = reader.readString() ?? "";
       } else if (reader.acceptWords("WHERE")) {
-        const named = `Index ${indexName ?? "on " + imported.table.name}`;
-        readIndexCondition(reader, builder, named, isUnique, line);
-        isUnique = false;
+        const index = { name: indexName, kind, parts: indexParts };
+        kind = readIndexCondition(reader, { imported, builder }, index, line);
       } else {
         reader.skipOne();
       }
@@ -199,9 +199,9 @@ const createIndex: StatementKind = {
       imported,
       {
         name: indexName,
-        kind: isUnique ? "unique" : "index",
+        kind,
         method,
-        parts: readIndexParts(reader, parts),
+        parts: indexParts,
         comment,
       },
       statement.line,

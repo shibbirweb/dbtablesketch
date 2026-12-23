@@ -15,10 +15,11 @@ byte.
 Each `<case>.json` belongs to the diagram
 `packages/file-format/fixtures/valid/<case>.dbts.json` (each
 `online-shop-<dialect>.json` to `../online-shop/<dialect>.dbts.json`, and
-`markdown-hard-text.json` to `diagrams/markdown-hard-text.dbts.json`, which
-the TypeScript test writes from `markdown-ai-hard-cases.ts`), and each
+`markdown-hard-text.json` and `sqlserver-hard-cases.json` to the file of
+that name in `diagrams/`, which the TypeScript test writes from
+`markdown-ai-hard-cases.ts` and `sqlserver-hard-cases.ts`), and each
 `sql-import/<fixture>.json` to the diagram that `open` makes of one of the
-15 SQL import fixtures that are not SQL Server's, whose SQL is not written yet (`apps/web/src/lib/core/ts-core/import/sql/fixtures/`,
+19 SQL import fixtures (`apps/web/src/lib/core/ts-core/import/sql/fixtures/`,
 named as in `../sql-import/`: `real-dumps/pagila/postgresql.sql` is
 `real-dumps-pagila-postgresql.sql.json`). Each file holds a list of
 entries, `{ "format", "scope", "options", "filename", "mime", "text" }`:
@@ -31,9 +32,10 @@ and the answer, with its bytes as UTF-8 text. The files are written with
 | `blog` | JSON, DBML and SQL (PostgreSQL) of the whole diagram; DBML and SQL of the posts table alone; SQL with every option on; Markdown for AI of the whole diagram and of the posts table |
 | `empty` | JSON, DBML and SQL (MySQL) of a diagram with no objects; SQL with every option but the transaction, which MySQL refuses; Markdown for AI, which has no section |
 | `every-field` | JSON of the whole diagram; of the Sales group, which brings its tables, its note, the enum and schema they use and the one relationship between them, and leaves out the relationships to tables outside; of a table and a note outside the group (no relationship, enum or schema); the same for DBML; SQL (PostgreSQL) of the whole diagram with the default options, with every option on and without comments, and of the Sales group; Markdown for AI of the same three scopes |
-| `online-shop-*` | Markdown for AI of the online shop in each dialect, whole and of two tables with foreign keys to tables outside |
+| `online-shop-*` | Markdown for AI of the online shop in each dialect, whole and of two tables with foreign keys to tables outside; its SQL with every option on, where MySQL, MariaDB and SQL Server leave out what they refuse (an enum without values, `SET NULL` on a column that is never null) |
 | `markdown-hard-text` | Markdown for AI of a diagram whose names, comments and SQL hold what Markdown reads as its own (pipes, backslashes, backticks, HTML, line breaks), with composite keys, two schemas and names above U+FFFF; whole and of one table |
-| `sql-import/*` | SQL of each SQL import fixture's diagram in its own dialect (MySQL, MariaDB, PostgreSQL or SQLite), with the default options and with every option on (no transaction for MySQL and MariaDB) |
+| `sqlserver-hard-cases` | SQL of a SQL Server diagram with every kind of object, with every option on, with the default options and without comments |
+| `sql-import/*` | SQL of each SQL import fixture's diagram in its own dialect (MySQL, MariaDB, PostgreSQL, SQLite or SQL Server), with the default options and with every option on (no transaction for MySQL and MariaDB) |
 
 The requests live in `exportRequestsByCase` and `exportCases` in the TypeScript test (the
 `sql-import/` requests in the same test's loop over the SQL fixtures). To add

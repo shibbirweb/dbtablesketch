@@ -2,7 +2,7 @@
 // `unsigned`, and named enums written as inline `enum(...)` values.
 import type { Column, Default } from "@dbtablesketch/core-protocol";
 
-import type { SqlColumnContext, SqlDialect } from "./sql-dialect";
+import { usualSqlRules, type SqlColumnContext, type SqlDialect } from "./sql-dialect";
 
 /**
  * A string literal. NUL and Ctrl-Z are written as `\0` and `\Z`, as mysqldump writes them: the
@@ -26,6 +26,7 @@ function typeParams(params: (number | string)[]): string {
 }
 
 export const mysqlDialect: SqlDialect = {
+  ...usualSqlRules,
   maximumNameLength: 64,
   dialects: ["mysql"],
   quoteName: (name) => `\`${name.replaceAll("`", "``")}\``,
@@ -79,7 +80,6 @@ export const mysqlDialect: SqlDialect = {
   createIndex: () => "",
   writesIndexPrefixLength: true,
   takesOneUnnamedColumnCheck: false,
-  hasExpressionIndexes: true,
   expressionPart: (expression) => `(${expression})`,
   tableOptions: (table) => (table.comment ? ` COMMENT=${quoteText(table.comment)}` : ""),
   dropTables: (tableNames) =>
@@ -97,4 +97,7 @@ export const mysqlDialect: SqlDialect = {
   commentLines: false,
   indexNamesAreGlobal: false,
   foreignKeySwitch: null,
+  createSchema: () => "",
+  takesSetNullOnRequiredColumns: false,
+  takesEnumsWithoutValues: false,
 };

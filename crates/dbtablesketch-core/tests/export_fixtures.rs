@@ -1,7 +1,7 @@
 //! The shared export fixtures (`packages/core-protocol/fixtures/export/`): for each `<case>.json`
 //! the Rust core opens `<case>.dbts.json` from the valid file format fixtures (for
-//! `online-shop-<dialect>` the online shop fixture in that dialect, for `markdown-hard-text` the
-//! file in `diagrams/`), sends each entry's
+//! `online-shop-<dialect>` the online shop fixture in that dialect, for `markdown-hard-text` and
+//! `sqlserver-hard-cases` the file in `diagrams/`), sends each entry's
 //! `export` request and must answer with exactly its `filename`, `mime` and text, byte for byte.
 //! Each `sql-import/<fixture>.json` does the same with the diagram a SQL import fixture opens as.
 //! The TypeScript core's test (`ts-core/export/export-fixtures.test.ts`) writes and checks the
@@ -81,10 +81,15 @@ fn export_entries(case_name: &str) -> Vec<Value> {
 
 /// A core with the file at `file_path` (from the repository root) open, once `open` has answered.
 fn core_with_file(file_path: &str) -> Core {
+    core_with_bytes(read_bytes(&repository_path(file_path)), file_path)
+}
+
+/// A core with these bytes open; `what` names them when they do not open.
+fn core_with_bytes(bytes: Vec<u8>, what: &str) -> Core {
     let mut core = Core::new("0.0.0");
     let request = json!({
         "v": 1, "id": 1, "type": "open",
-        "payload": { "bytes": Bytes(read_bytes(&repository_path(file_path))).into_json() },
+        "payload": { "bytes": Bytes(bytes).into_json() },
     });
     let mut environment = FixedEnvironment::new();
     let mut messages = core.handle_message(&request, &mut environment);
@@ -96,7 +101,7 @@ fn core_with_file(file_path: &str) -> Core {
         .iter()
         .find(|message| message.get("ok").is_some())
         .expect("a response to open");
-    assert_eq!(response["ok"], json!(true), "{file_path} opens: {response}");
+    assert_eq!(response["ok"], json!(true), "{what} opens: {response}");
     core
 }
 
@@ -136,9 +141,8 @@ fn check_case(core: &mut Core, case_name: &str, formats: &[&str]) -> usize {
 
 /// The file a case's diagram is in, from the repository root.
 fn diagram_path(case_name: &str) -> String {
-    if case_name == "markdown-hard-text" {
-        return "packages/core-protocol/fixtures/export/diagrams/markdown-hard-text.dbts.json"
-            .to_owned();
+    if ["markdown-hard-text", "sqlserver-hard-cases"].contains(&case_name) {
+        return format!("packages/core-protocol/fixtures/export/diagrams/{case_name}.dbts.json");
     }
     match case_name.strip_prefix("online-shop-") {
         Some(dialect) => {
@@ -167,22 +171,18 @@ fn check_exports(formats: &[&str]) -> usize {
 #[test]
 fn markdown_for_ai_gives_the_typescript_bytes_on_every_shared_case() {
     let checked = check_exports(&["markdown_ai"]);
-    assert_eq!(checked, 16, "every Markdown for AI export");
+    assert_eq!(checked, 18, "every Markdown for AI export");
 }
 
 /// The paths of the SQL import fixtures the core exports as SQL, such as
-/// `real-dumps/pagila/postgresql.sql`. SQL Server's wait for its SQL writer (DB-15.7).
+/// `real-dumps/pagila/postgresql.sql`.
 #[cfg(feature = "import")]
 fn sql_import_fixture_paths() -> Vec<String> {
     let path =
         repository_path("packages/core-protocol/fixtures/sql-statements/statement-lines.json");
     let fixtures: serde_json::Map<String, Value> =
         serde_json::from_slice(&read_bytes(&path)).expect("the statement lines are a JSON object");
-    fixtures
-        .iter()
-        .filter(|(_, fixture)| fixture["dialect"] != "sqlserver")
-        .map(|(path, _)| path.clone())
-        .collect()
+    fixtures.keys().cloned().collect()
 }
 
 // AC: CR-03.8
@@ -200,10 +200,12 @@ fn dbml_export_gives_the_typescript_bytes_on_every_shared_case() {
 }
 
 // AC: CR-03.7
+// AC: DB-15.7 (the case `sqlserver-hard-cases`)
+// AC: EX-02.2 (the cases `online-shop-mysql` and `online-shop-mariadb`)
 #[test]
 fn sql_export_gives_the_typescript_bytes_on_every_file_format_fixture() {
     let checked = check_exports(&["sql"]);
-    assert!(checked >= 9, "only {checked} SQL exports were checked");
+    assert!(checked >= 17, "only {checked} SQL exports were checked");
 }
 
 // AC: CR-03.7
@@ -211,7 +213,7 @@ fn sql_export_gives_the_typescript_bytes_on_every_file_format_fixture() {
 #[test]
 fn sql_export_gives_the_typescript_bytes_on_every_import_fixture_diagram() {
     let fixture_paths = sql_import_fixture_paths();
-    assert_eq!(fixture_paths.len(), 15, "every SQL import fixture");
+    assert_eq!(fixture_paths.len(), 19, "every SQL import fixture");
     let mut checked = 0;
     for fixture_path in fixture_paths {
         let mut core = core_with_file(&format!(
@@ -220,5 +222,50 @@ fn sql_export_gives_the_typescript_bytes_on_every_import_fixture_diagram() {
         let case_name = format!("sql-import/{}", fixture_path.replace('/', "-"));
         checked += check_case(&mut core, &case_name, &["sql"]);
     }
-    assert_eq!(checked, 30, "two SQL exports per import fixture");
+    assert_eq!(checked, 38, "two SQL exports per import fixture");
+}
+
+/// The SQL of the script once it is open, with every option on and without the line of its name.
+#[cfg(feature = "import")]
+fn exported_again(script: &str) -> String {
+    let mut core = core_with_bytes(script.as_bytes().to_vec(), "an exported script");
+    let request = json!({
+        "v": 1, "id": 2, "type": "export",
+        "payload": {
+            "format": "sql", "scope": "all",
+            "options": {
+                "include_records": true, "include_drop_statements": true,
+                "include_comments": true, "wrap_in_transaction": true,
+            },
+        },
+    });
+    let messages = core.handle_message(&request, &mut FixedEnvironment::new());
+    let response = messages.last().expect("a response to export");
+    let bytes = Bytes::from_json(&response["result"]["bytes"]).expect("the export's bytes");
+    let text = String::from_utf8(bytes.0).expect("an export is UTF-8");
+    let (_, script) = text.split_once('\n').expect("a line with the name");
+    script.to_owned()
+}
+
+// AC: DB-15.7
+#[cfg(feature = "import")]
+#[test]
+fn an_exported_sql_server_script_imports_back_the_same() {
+    for case_name in [
+        "sqlserver-hard-cases",
+        "online-shop-sqlserver",
+        "sql-import/sqlserver-scripts-adventureworks.sql",
+        "sql-import/sqlserver-scripts-generate-scripts.sql",
+    ] {
+        let entries = export_entries(case_name);
+        let exported = entries
+            .iter()
+            .find(|entry| entry["options"]["wrap_in_transaction"] == json!(true))
+            .and_then(|entry| entry["text"].as_str())
+            .expect("an export with every option");
+        // What a script cannot say (an enum, a row, a color) is gone from the first import on.
+        let first = exported_again(exported);
+        assert!(first.starts_with("-- SQL for sqlserver"), "{case_name}");
+        assert_eq!(exported_again(&first), first, "{case_name}");
+    }
 }

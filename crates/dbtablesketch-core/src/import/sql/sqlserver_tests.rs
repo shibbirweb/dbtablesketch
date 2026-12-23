@@ -491,3 +491,42 @@ fn sql_of_another_dialect_that_holds_a_sign_of_sql_server_keeps_its_dialect() {
         assert_eq!(detect_sql_dialect(text), dialect, "{text}");
     }
 }
+
+// AC: DB-15.7
+#[test]
+fn a_unique_index_that_only_leaves_out_its_own_nulls_is_a_unique_key() {
+    let parsed = import_small(
+        "CREATE TABLE [t] ([a] int NULL, [b] int NULL, [c] int NOT NULL);
+GO
+CREATE UNIQUE INDEX [one] ON [t] ([a]) WHERE ([a] IS NOT NULL);
+CREATE UNIQUE INDEX [both] ON [t] ([a], [b]) WHERE [a] IS NOT NULL AND [b] IS NOT NULL;
+CREATE UNIQUE INDEX [required] ON [t] ([a], [c]) WHERE [a] IS NOT NULL WITH (FILLFACTOR = 80);
+CREATE UNIQUE INDEX [one of two] ON [t] ([b], [a]) WHERE [a] IS NOT NULL;
+CREATE UNIQUE INDEX [another column] ON [t] ([c], [a]) WHERE [a] IS NOT NULL AND [b] IS NOT NULL;
+CREATE UNIQUE INDEX [a value] ON [t] ([c], [b]) WHERE [b] IS NOT NULL AND [c] > 0;
+",
+    );
+    let table = only_table(&parsed);
+    let unique: Vec<bool> = table.columns.iter().map(|column| column.unique).collect();
+    assert_eq!(unique, [true, false, false]);
+    let indexes: Vec<(&str, bool)> = table
+        .indexes
+        .iter()
+        .map(|index| {
+            let name = index.name.as_deref().unwrap_or_default();
+            (name, index.kind == crate::model::IndexKind::Unique)
+        })
+        .collect();
+    assert_eq!(
+        indexes,
+        [
+            ("both", true),
+            ("required", true),
+            ("one of two", false),
+            ("another column", false),
+            ("a value", false),
+        ]
+    );
+    let warned_lines: Vec<u64> = warnings_of(&parsed).iter().map(|(line, _)| *line).collect();
+    assert_eq!(warned_lines, [6, 7, 8]);
+}

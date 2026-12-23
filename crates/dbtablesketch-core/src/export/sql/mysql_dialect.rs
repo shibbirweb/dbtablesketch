@@ -199,10 +199,6 @@ impl SqlDialect for MySqlDialect {
         false
     }
 
-    fn has_expression_indexes(&self) -> bool {
-        true
-    }
-
     fn expression_part(&self, expression: &str) -> String {
         format!("({expression})")
     }
@@ -229,6 +225,14 @@ impl SqlDialect for MySqlDialect {
     }
 
     fn has_transactional_ddl(&self) -> bool {
+        false
+    }
+
+    fn takes_set_null_on_required_columns(&self) -> bool {
+        false
+    }
+
+    fn takes_enums_without_values(&self) -> bool {
         false
     }
 }

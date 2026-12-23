@@ -5,7 +5,7 @@ import type { Column, ColumnType, Default } from "@dbtablesketch/core-protocol";
 
 import { typeWordsNeedingQuotes } from "../../sqlite-reserved-words";
 import { sqliteAffinity } from "../../type-catalog/sqlite-affinity";
-import type { SqlDialect } from "./sql-dialect";
+import { usualSqlRules, type SqlDialect } from "./sql-dialect";
 
 /** The defaults SQLite takes without parentheses. */
 const bareDefaultExpression = /^current_(timestamp|date|time)$/i;
@@ -42,6 +42,7 @@ function plainType(type: ColumnType): Extract<ColumnType, { name: string }> | nu
 }
 
 export const sqliteDialect: SqlDialect = {
+  ...usualSqlRules,
   // SQLite has no limit of its own; MySQL's keeps generated names readable.
   maximumNameLength: 64,
   dialects: ["sqlite"],
@@ -78,7 +79,6 @@ export const sqliteDialect: SqlDialect = {
   },
   writesIndexPrefixLength: false,
   takesOneUnnamedColumnCheck: false,
-  hasExpressionIndexes: true,
   expressionPart: (expression) => `(${expression})`,
   tableOptions: () => "",
   // SQLite drops one table per statement.
@@ -104,4 +104,5 @@ export const sqliteDialect: SqlDialect = {
   commentLines: true,
   indexNamesAreGlobal: true,
   foreignKeySwitch: { off: "PRAGMA foreign_keys = OFF;", on: "PRAGMA foreign_keys = ON;" },
+  createSchema: () => "",
 };

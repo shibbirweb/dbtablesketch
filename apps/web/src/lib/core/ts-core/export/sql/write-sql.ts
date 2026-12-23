@@ -5,7 +5,8 @@
 // rows as `INSERT`s when asked, the foreign keys as `ALTER TABLE` statements, so tables may refer
 // to each other in any order, and `COMMIT;` last when wrapping. Schemas are never dropped. SQLite
 // (DB-10.5) has its keys, foreign keys and checks inside `CREATE TABLE` and its comments as `--`
-// lines; the writer asks the dialect's fields, never its name.
+// lines, and SQL Server (DB-15.7) its script in batches; the writer asks the dialect's fields, never
+// its name. What the database refuses is left out, with a `--` line above the table.
 import type {
   Check,
   Column,
@@ -14,13 +15,20 @@ import type {
   Id,
   Index,
   RecordValue,
+  ReferentialAction,
   Relationship,
   Table,
 } from "@dbtablesketch/core-protocol";
 
 import { generatedIndexName, shortenedName } from "../../index-names";
 import { primaryKeyColumnIds } from "../primary-key";
-import type { SqlColumnContext, SqlDialect } from "./sql-dialect";
+import { documentWithoutRefused, refusedTexts } from "../refused-by-database";
+import {
+  hasExpressionPart,
+  type DescribedPlace,
+  type SqlColumnContext,
+  type SqlDialect,
+} from "./sql-dialect";
 
 /** The export dialog's SQL options (09-core-interface.md, Export). */
 export type SqlWriteOptions = {
@@ -56,6 +64,8 @@ export class SqlWriter {
   constructor(
     private readonly document: Diagram,
     readonly sql: SqlDialect,
+    /** The document with what the database refuses, which `document` is without. */
+    private readonly wholeDocument: Diagram = document,
   ) {
     const schema = document.schema;
     this.schemaNames = new Map(schema.schemas.map((namespace) => [namespace.id, namespace.name]));
@@ -137,24 +147,28 @@ export class SqlWriter {
           .map((table) => this.recordStatements(table))
           .filter((statement) => statement !== null)
       : [];
+    const { batches, transaction } = this.sql;
+    if (batches) {
+      blocks.push(batches.start);
+    }
     const foreignKeySwitch =
       dropStatements !== null || inserts.length > 0 ? this.sql.foreignKeySwitch : null;
     if (foreignKeySwitch) {
       blocks.push(foreignKeySwitch.off);
     }
     if (options.wrapInTransaction) {
-      blocks.push("BEGIN;");
+      blocks.push(transaction.begin);
     }
     if (dropStatements !== null) {
-      blocks.push(dropStatements);
+      blocks.push(batches ? `${dropStatements}\n${batches.end}` : dropStatements);
     }
-    const schemas = this.schemaStatements();
+    const schemas = this.schemaStatements(options.includeDropStatements);
     if (schemas.length > 0) {
       blocks.push(schemas.join("\n"));
     }
     blocks.push(...this.enumTypeStatements());
     for (const table of this.document.schema.tables) {
-      blocks.push(this.tableStatements(table));
+      blocks.push([...this.refusedLines(table), this.tableStatements(table)].join("\n"));
     }
     blocks.push(...inserts);
     const foreignKeys = this.document.schema.relationships
@@ -164,18 +178,30 @@ export class SqlWriter {
       blocks.push(foreignKeys.join("\n"));
     }
     if (options.wrapInTransaction) {
-      blocks.push("COMMIT;");
+      blocks.push(transaction.commit);
     }
     if (foreignKeySwitch) {
       blocks.push(foreignKeySwitch.on);
     }
+    if (batches) {
+      blocks.push(batches.end);
+    }
     return `${blocks.join("\n\n")}\n`;
   }
 
-  schemaStatements(): string[] {
+  /** The schemas, made only where they are missing when `isRepeatable`. */
+  schemaStatements(isRepeatable = false): string[] {
     return this.sql.hasSchemas
-      ? this.document.schema.schemas.map(
-          (namespace) => `CREATE SCHEMA IF NOT EXISTS ${this.sql.quoteName(namespace.name)};`,
+      ? this.document.schema.schemas.map((schema) => this.sql.createSchema(schema, isRepeatable))
+      : [];
+  }
+
+  /** What the table has otherwise than the diagram, as `--` lines. */
+  private refusedLines(table: Table): string[] {
+    const wholeTable = this.wholeDocument.schema.tables.find(({ id }) => id === table.id);
+    return wholeTable
+      ? refusedTexts(wholeTable, this.wholeDocument, this.sql).map(
+          (text) => `-- ${onOneLine(text)}`,
         )
       : [];
   }
@@ -253,10 +279,15 @@ export class SqlWriter {
     }));
     const addLine = (text: string, comment = "") => lines.push({ text, comment });
     if (primaryKey.length > 0 && keyInColumn === null) {
-      const keyName = table.indexes.find((index) => index.kind === "primary")?.name;
+      const keyIndex = table.indexes.find((index) => index.kind === "primary");
+      const keyName = keyIndex?.name;
       const constraint =
         keyName && this.sql.namesPrimaryKeys ? `CONSTRAINT ${this.sql.quoteName(keyName)} ` : "";
-      addLine(`${constraint}PRIMARY KEY (${this.columnNames(table, primaryKey)})`);
+      const isOrdered = this.sql.ordersPrimaryKeys && keyIndex?.parts.length === primaryKey.length;
+      const keyParts = isOrdered
+        ? this.indexParts(table, keyIndex)
+        : this.columnNames(table, primaryKey);
+      addLine(`${constraint}PRIMARY KEY (${keyParts})`);
     }
     const checksOutsideColumns = table.columns.flatMap((column) =>
       this.writesOwnChecks(column) ? [] : column.checks,
@@ -266,19 +297,36 @@ export class SqlWriter {
     }
     const statement = (text: string): TableStatement => ({ text, isComment: false });
     const commentLine = (text: string): TableStatement => ({ text, isComment: true });
-    const separateIndexes: TableStatement[] = [];
+    const separateIndexes: TableStatement[] = table.columns
+      .filter((column) => this.isUniqueWithNulls(table, column))
+      .map((column) => {
+        const index = uniqueIndexOf(column);
+        const name = this.indexName(table, index);
+        return statement(this.uniqueIndexWithoutNulls(table, index, name));
+      });
     const leftOutIndexes: TableStatement[] = [];
+    const describedKeys: { part: DescribedPlace["part"]; comment: string }[] = [];
     for (const index of table.indexes) {
       if (index.kind === "primary") {
         continue;
       }
       const parts = this.indexParts(table, index);
-      if (this.isUniqueKeyInTable(index)) {
-        addLine(`${this.constraintName(index.name)}UNIQUE (${parts})`, index.comment);
+      const named = { ...index, name: this.indexName(table, index) };
+      const describe = (kind: "index" | "constraint") =>
+        describedKeys.push({ part: { kind, name: named.name }, comment: index.comment });
+      if (this.isUniqueKeyInTable(index) && this.nullableKeyColumns(table, index).length > 0) {
+        separateIndexes.push(statement(this.uniqueIndexWithoutNulls(table, index, named.name)));
+        describe("index");
         continue;
       }
-      const named = { ...index, name: this.indexName(table, index) };
-      if (this.isLeftOut(index)) {
+      if (this.isUniqueKeyInTable(index)) {
+        // A key needs a name to have a comment.
+        const name = this.sql.describe && index.comment ? named.name : index.name;
+        addLine(`${this.constraintName(name)}UNIQUE (${parts})`, index.comment);
+        describe("constraint");
+        continue;
+      }
+      if (this.isLeftOut(table, index)) {
         leftOutIndexes.push(commentLine(`-- ${this.leftOutIndexText(table, index)}`));
       } else if (this.sql.inlineIndex) {
         addLine(this.sql.inlineIndex(named, parts));
@@ -287,6 +335,7 @@ export class SqlWriter {
           ...this.commentLinesOf(index.comment).map(commentLine),
           statement(this.sql.createIndex(named, tableName, parts)),
         );
+        describe("index");
       }
     }
     if (this.sql.foreignKeysInTable) {
@@ -310,7 +359,25 @@ export class SqlWriter {
       ...separateIndexes,
       ...leftOutIndexes,
     ];
-    if (!this.sql.commentsInline && !this.sql.commentLines) {
+    const { describe } = this.sql;
+    if (describe) {
+      const described = [
+        { part: null, comment: table.comment },
+        ...table.columns.map(({ name, comment }) => ({
+          part: { kind: "column" as const, name },
+          comment,
+        })),
+        ...describedKeys,
+      ];
+      const schemaName = this.schemaName(table.schema_id) ?? null;
+      statements.push(
+        ...described
+          .filter(({ comment }) => comment !== "")
+          .map(({ part, comment }) =>
+            statement(describe({ schemaName, tableName: table.name, part }, comment)),
+          ),
+      );
+    } else if (!this.sql.commentsInline && !this.sql.commentLines) {
       if (table.comment) {
         statements.push(
           statement(`COMMENT ON TABLE ${tableName} IS ${this.sql.quoteText(table.comment)};`),
@@ -330,15 +397,68 @@ export class SqlWriter {
   }
 
   /** Whether the dialect cannot have the index at all (MariaDB, on an expression). */
-  isLeftOut(index: Index): boolean {
-    return !this.sql.hasExpressionIndexes && hasExpressionPart(index);
+  isLeftOut(table: Table, index: Index): boolean {
+    return this.sql.refusedIndexReason(index, table) !== null;
+  }
+
+  /** Whether the column says `NOT NULL`. */
+  private isRequired(table: Table, column: Column): boolean {
+    // Where nullable columns say so too, a key's column and a counting one may not.
+    return (
+      !column.nullable ||
+      (this.sql.writesNullAfterCounter &&
+        (this.counterOf(column) !== null || primaryKeyColumnIds(table).includes(column.id)))
+    );
+  }
+
+  private counterOf(column: Column): string | null {
+    return column.auto_increment ? this.sql.autoIncrement(column) : null;
+  }
+
+  /**
+   * The columns whose nulls a unique key has to leave out; none for a key that a foreign key names,
+   * which has to hold every row.
+   */
+  private nullableKeyColumns(table: Table, index: Index): Column[] {
+    if (!this.sql.uniqueKeysTakeOneNull) {
+      return [];
+    }
+    const columnIds = index.parts.flatMap((part) => ("column_id" in part ? [part.column_id] : []));
+    const isReferenced = this.document.schema.relationships.some(
+      ({ kind, to }) =>
+        kind !== "many_to_many" &&
+        to.table_id === table.id &&
+        to.column_ids.length === columnIds.length &&
+        to.column_ids.every((columnId) => columnIds.includes(columnId)),
+    );
+    return isReferenced
+      ? []
+      : table.columns.filter(
+          (column) => columnIds.includes(column.id) && !this.isRequired(table, column),
+        );
+  }
+
+  /** Whether a unique column is written as an index of the rows without nulls. */
+  private isUniqueWithNulls(table: Table, column: Column): boolean {
+    return (
+      column.unique &&
+      !column.primary_key &&
+      this.nullableKeyColumns(table, uniqueIndexOf(column)).length > 0
+    );
+  }
+
+  private uniqueIndexWithoutNulls(table: Table, index: Index, name: string): string {
+    const condition = this.nullableKeyColumns(table, index)
+      .map((column) => `${this.sql.quoteName(column.name)} IS NOT NULL`)
+      .join(" AND ");
+    return `CREATE UNIQUE INDEX ${this.sql.quoteName(name)} ON ${this.tableName(table)} (${this.indexParts(table, index)}) WHERE ${condition};`;
   }
 
   /** Why an index is not written, on one line. */
   leftOutIndexText(table: Table, index: Index): string {
-    return `Index ${this.indexName(table, index)} on ${table.name} is on an expression, which MariaDB does not index, so it is not written`.replace(
-      /[\r\n]+/g,
-      " ",
+    const reason = this.sql.refusedIndexReason(index, table) ?? "";
+    return onOneLine(
+      `Index ${this.indexName(table, index)} on ${table.name} ${reason}, so it is not written`,
     );
   }
 
@@ -448,17 +568,18 @@ export class SqlWriter {
       this.sql.quoteName(column.name),
       this.sql.columnType(column, this.columnContext(table, column)),
     ];
-    const counter = column.auto_increment ? this.sql.autoIncrement(column) : null;
-    if (!column.nullable) {
-      words.push("NOT NULL");
+    const counter = this.counterOf(column);
+    const isRequired = this.isRequired(table, column);
+    if (this.sql.writesNullAfterCounter) {
+      words.push(...(counter ? [counter] : []), isRequired ? "NOT NULL" : "NULL");
+    } else {
+      words.push(...(isRequired ? ["NOT NULL"] : []), ...(counter ? [counter] : []));
     }
     // A counting column takes its values from the counter, not from a default.
-    if (counter) {
-      words.push(counter);
-    } else if (column.default) {
+    if (!counter && column.default) {
       words.push(`DEFAULT ${this.sql.defaultValue(column.default)}`);
     }
-    if (column.unique && !column.primary_key) {
+    if (column.unique && !column.primary_key && !this.isUniqueWithNulls(table, column)) {
       words.push("UNIQUE");
     }
     const checks = this.writesOwnChecks(column)
@@ -488,7 +609,7 @@ export class SqlWriter {
       return String(value);
     }
     if (typeof value === "boolean") {
-      return value ? "TRUE" : "FALSE";
+      return this.sql.defaultValue({ kind: "boolean", value });
     }
     return value.expression;
   }
@@ -501,7 +622,23 @@ export class SqlWriter {
     const rows = table.records.rows.map(
       (row) => `  (${row.map((value) => this.recordValue(value)).join(", ")})`,
     );
-    return `INSERT INTO ${tableName} (${this.columnNames(table, table.records.columns)}) VALUES\n${rows.join(",\n")};`;
+    const columnNames = this.columnNames(table, table.records.columns);
+    const rowsPerInsert = this.sql.maximumInsertRows ?? rows.length;
+    const statements: string[] = [];
+    for (let start = 0; start < rows.length; start += rowsPerInsert) {
+      const insertedRows = rows.slice(start, start + rowsPerInsert).join(",\n");
+      statements.push(`INSERT INTO ${tableName} (${columnNames}) VALUES\n${insertedRows};`);
+    }
+    const { columns } = table.records;
+    const hasCounterValues = table.columns.some(
+      (column) => columns.includes(column.id) && this.counterOf(column) !== null,
+    );
+    const counterSwitch = hasCounterValues ? this.sql.counterSwitch?.(tableName) : null;
+    if (counterSwitch) {
+      statements.unshift(counterSwitch.on);
+      statements.push(counterSwitch.off);
+    }
+    return statements.join("\n");
   }
 
   /** `[CONSTRAINT n ]FOREIGN KEY (...) REFERENCES ...`, or null when no key can be written. */
@@ -511,11 +648,13 @@ export class SqlWriter {
     if (!from || !to || relationship.kind === "many_to_many") {
       return null;
     }
+    const actionWords = (action: ReferentialAction) =>
+      referentialActionWords[action === "restrict" && !this.sql.hasRestrict ? "no_action" : action];
     const onDelete = relationship.on_delete
-      ? ` ON DELETE ${referentialActionWords[relationship.on_delete]}`
+      ? ` ON DELETE ${actionWords(relationship.on_delete)}`
       : "";
     const onUpdate = relationship.on_update
-      ? ` ON UPDATE ${referentialActionWords[relationship.on_update]}`
+      ? ` ON UPDATE ${actionWords(relationship.on_update)}`
       : "";
     return (
       `${this.constraintName(relationship.name)}FOREIGN KEY ` +
@@ -547,8 +686,21 @@ export function manyToManyText(from: Table, to: Table): string {
   return `${from.name} and ${to.name} are many-to-many: that needs a join table, so no foreign key is written`;
 }
 
-function hasExpressionPart(index: Index): boolean {
-  return index.parts.some((part) => "expression" in part);
+/** The text with its line breaks turned into spaces, for a comment of one line. */
+export function onOneLine(text: string): string {
+  return text.replace(/[\r\n]+/g, " ");
+}
+
+/** A column's unique key as an index, without a name. */
+function uniqueIndexOf(column: Column): Index {
+  return {
+    id: column.id,
+    name: null,
+    kind: "unique",
+    method: null,
+    parts: [{ column_id: column.id, order: "asc" }],
+    comment: "",
+  };
 }
 
 /** An `enum` column that keeps its values on the column (MySQL style, CO-09.1). */
@@ -564,7 +716,7 @@ function isInlineEnum(
 
 /**
  * A copy of the diagram with every table and column comment left out, and the index comments where
- * they would be `--` lines too.
+ * they would be `--` lines or statements too, with those of the schemas.
  */
 function withoutComments(document: Diagram, sql: SqlDialect): Diagram {
   const copy = structuredClone(document);
@@ -573,16 +725,19 @@ function withoutComments(document: Diagram, sql: SqlDialect): Diagram {
     for (const column of table.columns) {
       column.comment = "";
     }
-    if (sql.commentLines) {
+    if (sql.commentLines || sql.describe) {
       for (const index of table.indexes) {
         index.comment = "";
       }
     }
+  }
+  for (const schema of copy.schema.schemas) {
+    schema.comment = "";
   }
   return copy;
 }
 
 export function writeSql(document: Diagram, sql: SqlDialect, options: SqlWriteOptions): string {
   const written = options.includeComments ? document : withoutComments(document, sql);
-  return new SqlWriter(written, sql).write(options);
+  return new SqlWriter(documentWithoutRefused(written, sql), sql, written).write(options);
 }

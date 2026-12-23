@@ -1,9 +1,9 @@
-//! SQL export (EX-02; `sql-exporter.ts`; DB-10, DB-11: MySQL, MariaDB, PostgreSQL and SQLite), in
+//! SQL export (EX-02; `sql-exporter.ts`; DB-10, DB-11, DB-15: MySQL, MariaDB, PostgreSQL, SQLite and SQL Server), in
 //! the diagram's own dialect, since types are written as they are in the diagram. Options
 //! (`09-core-interface.md`, Export): `include_records` writes the sample rows as `INSERT`
 //! statements (`06-data-model.md`, Records), `include_drop_statements` drops the tables and enum
 //! types first, `include_comments` (on by default) keeps the table and column comments, in SQLite
-//! the index comments too, and `wrap_in_transaction` puts the script inside `BEGIN;` and `COMMIT;`
+//! and SQL Server the index comments too, and `wrap_in_transaction` puts the script inside `BEGIN;` and `COMMIT;`
 //! where the dialect runs DDL in a transaction.
 
 mod mariadb_dialect;
@@ -13,6 +13,9 @@ mod sql_dialect;
 mod sqlite_dialect;
 #[cfg(test)]
 mod sqlite_tests;
+mod sqlserver_dialect;
+#[cfg(test)]
+mod sqlserver_tests;
 #[cfg(test)]
 mod tests;
 mod write_sql;
@@ -27,8 +30,11 @@ use crate::protocol::{CoreFailure, ErrorCode};
 pub use mariadb_dialect::MariaDbDialect;
 pub use mysql_dialect::MySqlDialect;
 pub use postgresql_dialect::PostgreSqlDialect;
-pub use sql_dialect::{ForeignKeySwitch, SqlColumnContext, SqlDialect};
+pub use sql_dialect::{
+    Batches, DescribedPlace, ForeignKeySwitch, SqlColumnContext, SqlDialect, Transaction,
+};
 pub use sqlite_dialect::SqliteDialect;
+pub use sqlserver_dialect::SqlServerDialect;
 pub use write_sql::{
     SqlWriteOptions, SqlWriter, TableStatement, many_to_many_text, on_one_line,
     referential_action_words, write_sql,
@@ -40,6 +46,7 @@ pub static SQL_DIALECTS: &[&dyn SqlDialect] = &[
     &MariaDbDialect,
     &PostgreSqlDialect,
     &SqliteDialect,
+    &SqlServerDialect,
 ];
 
 /// A type's params as SQL writes them, `(10, 2)`, or nothing without params. Numbers are written
@@ -69,7 +76,7 @@ fn sql_dialect_for(dialect: Dialect) -> Result<&'static dyn SqlDialect, CoreFail
             CoreFailure::with_details(
                 ErrorCode::Unsupported,
                 format!(
-                    "SQL export writes MySQL, MariaDB, PostgreSQL and SQLite for now, not {}",
+                    "SQL export does not write {}",
                     dialect_name.as_str().unwrap_or_default()
                 ),
                 Map::from_iter([("dialect".to_string(), dialect_name)]),

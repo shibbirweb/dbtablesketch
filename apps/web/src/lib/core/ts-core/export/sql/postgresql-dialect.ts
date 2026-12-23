@@ -2,7 +2,7 @@
 // tables, identity columns, arrays, `CREATE INDEX` and `COMMENT ON` after each table.
 import type { Column, Default } from "@dbtablesketch/core-protocol";
 
-import type { SqlColumnContext, SqlDialect } from "./sql-dialect";
+import { usualSqlRules, type SqlColumnContext, type SqlDialect } from "./sql-dialect";
 
 /** Words PostgreSQL reserves; a name spelled like one is quoted. */
 const reservedWords = new Set(
@@ -33,6 +33,7 @@ function typeParams(params: (number | string)[]): string {
 }
 
 export const postgresqlDialect: SqlDialect = {
+  ...usualSqlRules,
   maximumNameLength: 63,
   dialects: ["postgresql"],
   quoteName: (name) =>
@@ -81,7 +82,6 @@ export const postgresqlDialect: SqlDialect = {
   },
   writesIndexPrefixLength: false,
   takesOneUnnamedColumnCheck: false,
-  hasExpressionIndexes: true,
   expressionPart: (expression) => `(${expression})`,
   tableOptions: () => "",
   dropTables: (tableNames) => `DROP TABLE IF EXISTS ${tableNames.join(", ")} CASCADE;`,
@@ -94,4 +94,5 @@ export const postgresqlDialect: SqlDialect = {
   commentLines: false,
   indexNamesAreGlobal: false,
   foreignKeySwitch: null,
+  createSchema: ({ name }) => `CREATE SCHEMA IF NOT EXISTS ${postgresqlDialect.quoteName(name)};`,
 };

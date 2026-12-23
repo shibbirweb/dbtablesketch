@@ -2,7 +2,7 @@
 //! column types and counters, defaults, comments, where indexes go, dropping and transactions. A
 //! new dialect is a new type in [`super::SQL_DIALECTS`], written against this trait.
 
-use crate::model::{Column, ColumnDefault, Dialect, Enum, Index, Table};
+use crate::model::{Column, ColumnDefault, Dialect, Enum, Index, IndexPart, Schema, Table};
 
 /// What a column's type needs beyond the column itself.
 #[derive(Debug, Clone, Copy, Default)]
@@ -20,6 +20,35 @@ pub struct ForeignKeySwitch {
     pub off: &'static str,
     /// The line after it.
     pub on: &'static str,
+}
+
+/// The lines around a script that runs whole or not at all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Transaction {
+    /// The lines before the script.
+    pub begin: &'static str,
+    /// The line after it.
+    pub commit: &'static str,
+}
+
+/// What a script in batches starts with, and the line that ends each batch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Batches {
+    /// The lines every script starts with.
+    pub start: &'static str,
+    /// The line that ends a batch.
+    pub end: &'static str,
+}
+
+/// A table, or one thing in it, that a comment describes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DescribedPlace<'name> {
+    /// `None` for the dialect's default schema.
+    pub schema_name: Option<&'name str>,
+    /// The table.
+    pub table_name: &'name str,
+    /// The kind of the thing in the table (`COLUMN`, `INDEX`, `CONSTRAINT`) and its name.
+    pub part: Option<(&'static str, &'name str)>,
 }
 
 /// One SQL dialect the exporter writes.
@@ -70,8 +99,11 @@ pub trait SqlDialect: Sync {
     /// the table.
     fn takes_one_unnamed_column_check(&self) -> bool;
 
-    /// Takes an index on an expression (not MariaDB).
-    fn has_expression_indexes(&self) -> bool;
+    /// Why the dialect cannot have an index (on an expression in MariaDB), as what follows its
+    /// name: "is on an expression, which MariaDB does not index"; `None` when it can.
+    fn refused_index_reason(&self, _index: &Index, _table: &Table) -> Option<&'static str> {
+        None
+    }
 
     /// An expression index part as written in the dialect.
     fn expression_part(&self, expression: &str) -> String;
@@ -127,4 +159,92 @@ pub trait SqlDialect: Sync {
     fn foreign_key_switch(&self) -> Option<ForeignKeySwitch> {
         None
     }
+
+    /// The lines that start and end a transaction.
+    fn transaction(&self) -> Transaction {
+        Transaction {
+            begin: "BEGIN;",
+            commit: "COMMIT;",
+        }
+    }
+
+    /// For scripts that clients send in batches (SQL Server): the lines every script starts with,
+    /// and the line that ends a batch, which follows the DROP statements and the script; or `None`.
+    fn batches(&self) -> Option<Batches> {
+        None
+    }
+
+    /// Makes a schema, or, when `is_repeatable`, only one that is not there yet.
+    fn create_schema(&self, schema: &Schema, _is_repeatable: bool) -> String {
+        format!(
+            "CREATE SCHEMA IF NOT EXISTS {};",
+            self.quote_name(&schema.name)
+        )
+    }
+
+    /// Comments are statements of the dialect's own, which `describe` gives, instead of
+    /// `COMMENT ON` (SQL Server).
+    fn has_descriptions(&self) -> bool {
+        false
+    }
+
+    /// The statement for the comment of a table, or of the column, index or constraint in it.
+    fn describe(&self, _place: &DescribedPlace<'_>, _comment: &str) -> String {
+        String::new()
+    }
+
+    /// Writes `NULL` as well as `NOT NULL`, and both after the counter (SQL Server).
+    fn writes_null_after_counter(&self) -> bool {
+        false
+    }
+
+    /// A unique key takes one row with null (SQL Server) instead of any number, so a key over a
+    /// column that may be null is a unique index of the rows without nulls.
+    fn unique_keys_take_one_null(&self) -> bool {
+        false
+    }
+
+    /// Keeps the order of a primary key's columns, `DESC` (SQL Server).
+    fn orders_primary_keys(&self) -> bool {
+        false
+    }
+
+    /// Has the action `RESTRICT`; SQL Server has only `NO ACTION`, which does the same there.
+    fn has_restrict(&self) -> bool {
+        true
+    }
+
+    /// The lines before and after rows that bring values for the table's counter (SQL Server), or
+    /// `None`.
+    fn counter_switch(&self, _table_name: &str) -> Option<(String, String)> {
+        None
+    }
+
+    /// The most rows one `INSERT` takes (1,000 in SQL Server), or `None`.
+    fn maximum_insert_rows(&self) -> Option<usize> {
+        None
+    }
+
+    /// A foreign key may set null a column that is never null, which fails later (not in MySQL).
+    fn takes_set_null_on_required_columns(&self) -> bool {
+        true
+    }
+
+    /// An enum may have no values yet (not in MySQL).
+    fn takes_enums_without_values(&self) -> bool {
+        true
+    }
+
+    /// Only one column of a table may count, and a second one is written without its counter.
+    fn counts_one_column(&self) -> bool {
+        false
+    }
+}
+
+/// Whether a part of the index is an expression.
+pub fn has_expression_part(index: &Index) -> bool {
+    index
+        .parts
+        .iter()
+        .any(|part| matches!(part, IndexPart::Expression { .. }))
 }

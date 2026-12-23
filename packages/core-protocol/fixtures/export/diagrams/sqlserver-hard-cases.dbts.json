@@ -1,0 +1,1146 @@
+{
+  "format": "dbtablesketch",
+  "format_version": 6,
+  "id": "d-blog",
+  "name": "Hard cases",
+  "description": "",
+  "dialect": "sqlserver",
+  "settings": {
+    "default_table_color": "auto",
+    "default_column_type": {
+      "name": "bigint",
+      "params": [],
+      "array_dims": 0
+    },
+    "comments_collapsed": false,
+    "autosave_seconds": null,
+    "relationship_style": "labels"
+  },
+  "schema": {
+    "schemas": [
+      {
+        "id": "s-lending",
+        "name": "lending",
+        "comment": "What's on loan"
+      },
+      {
+        "id": "s-odd",
+        "name": "odd ] name",
+        "comment": ""
+      }
+    ],
+    "enums": [
+      {
+        "id": "e-status",
+        "schema_id": null,
+        "name": "loan_status",
+        "values": [
+          {
+            "name": "out",
+            "comment": ""
+          },
+          {
+            "name": "it's late",
+            "comment": ""
+          }
+        ],
+        "comment": ""
+      }
+    ],
+    "tables": [
+      {
+        "id": "loans",
+        "schema_id": "s-lending",
+        "name": "loans",
+        "alias": null,
+        "comment": "Books on loan\nand when they're due",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "loans.id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": {
+              "seed": 1000,
+              "increment": 10
+            },
+            "unsigned": false,
+            "default": null,
+            "checks": [
+              {
+                "id": "k-id",
+                "name": null,
+                "expression": "[id] > 0"
+              }
+            ],
+            "comment": "Counts up"
+          },
+          {
+            "id": "loans.ticket",
+            "name": "ticket",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "number",
+              "value": 7
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "loans.member_id",
+            "name": "member_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "loans.previous_loan_id",
+            "name": "previous_loan_id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "loans.shelf_room",
+            "name": "shelf_room",
+            "type": {
+              "name": "nvarchar",
+              "params": [
+                40
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "loans.shelf_number",
+            "name": "shelf_number",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "loans.code",
+            "name": "code",
+            "type": {
+              "name": "varchar",
+              "params": [
+                40
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "loans.receipt",
+            "name": "receipt",
+            "type": {
+              "name": "nvarchar",
+              "params": [
+                40
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "loans.status",
+            "name": "status",
+            "type": {
+              "enum_id": "e-status",
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "it's late"
+            },
+            "checks": [
+              {
+                "id": "k-status",
+                "name": "status_filled",
+                "expression": "[status] <> N''"
+              }
+            ],
+            "comment": "Where the loan is\nin its life"
+          },
+          {
+            "id": "loans.past",
+            "name": "past",
+            "type": {
+              "enum_id": "e-status",
+              "array_dims": 1
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "loans.genres",
+            "name": "genres",
+            "type": {
+              "name": "set",
+              "params": [],
+              "array_dims": 0,
+              "values": [
+                "novel",
+                "poetry"
+              ]
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "loans.fee",
+            "name": "fee",
+            "type": {
+              "name": "decimal",
+              "params": [
+                8,
+                2
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": {
+              "kind": "number",
+              "value": 0.5
+            },
+            "checks": [
+              {
+                "id": "k-fee-low",
+                "name": null,
+                "expression": "[fee] >= 0"
+              },
+              {
+                "id": "k-fee-high",
+                "name": null,
+                "expression": "[fee] < 100"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "loans.is_open",
+            "name": "is_open",
+            "type": {
+              "name": "bit",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "boolean",
+              "value": true
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "loans.returned_at",
+            "name": "returned_at",
+            "type": {
+              "name": "datetime2",
+              "params": [
+                0
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "null"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "loans.lent_at",
+            "name": "lent_at",
+            "type": {
+              "name": "datetime2",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "expression",
+              "value": "sysdatetime()"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "loans.token",
+            "name": "token",
+            "type": {
+              "name": "uniqueidentifier",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "expression",
+              "value": "newid()"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "loans.note",
+            "name": "note",
+            "type": {
+              "name": "nvarchar",
+              "params": [
+                "max"
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-shelf",
+            "name": "one_per_shelf",
+            "kind": "unique",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "loans.shelf_room",
+                "order": "asc"
+              },
+              {
+                "column_id": "loans.shelf_number",
+                "order": "desc"
+              }
+            ],
+            "comment": "One loan per place"
+          },
+          {
+            "id": "i-member-day",
+            "name": "one_per_day",
+            "kind": "unique",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "loans.member_id",
+                "order": "asc"
+              },
+              {
+                "column_id": "loans.lent_at",
+                "order": "desc"
+              },
+              {
+                "column_id": "loans.returned_at",
+                "order": "asc"
+              }
+            ],
+            "comment": "One a day"
+          },
+          {
+            "id": "i-by-date",
+            "name": "by ] date",
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "loans.lent_at",
+                "order": "desc"
+              },
+              {
+                "column_id": "loans.code",
+                "order": "asc",
+                "length": 10
+              }
+            ],
+            "comment": "Newest first"
+          },
+          {
+            "id": "i-code",
+            "name": null,
+            "kind": "unique",
+            "method": null,
+            "parts": [
+              {
+                "expression": "lower([code])",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-note",
+            "name": "words",
+            "kind": "index",
+            "method": "fulltext",
+            "parts": [
+              {
+                "column_id": "loans.note",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [
+          {
+            "id": "k-loans",
+            "name": "fee_when_open",
+            "expression": "[is_open] = 1 OR [fee] > 0"
+          },
+          {
+            "id": "k-self",
+            "name": null,
+            "expression": "[previous_loan_id] <> [id]"
+          }
+        ],
+        "records": {
+          "columns": [
+            "loans.id",
+            "loans.member_id",
+            "loans.previous_loan_id",
+            "loans.shelf_room",
+            "loans.shelf_number",
+            "loans.code",
+            "loans.is_open",
+            "loans.lent_at"
+          ],
+          "rows": [
+            [
+              1000,
+              1,
+              1010,
+              "north",
+              4,
+              "a-1",
+              true,
+              {
+                "expression": "sysdatetime()"
+              }
+            ],
+            [
+              1010,
+              null,
+              null,
+              "north",
+              5,
+              "it's 2",
+              false,
+              "2026-12-23 10:00:00"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "members",
+        "schema_id": null,
+        "name": "members",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "members.id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "members.order",
+            "name": "order",
+            "type": {
+              "name": "nvarchar",
+              "params": [
+                60
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "members.badge",
+            "name": "badge",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "members.tier",
+            "name": "tier",
+            "type": {
+              "name": "enum",
+              "params": [],
+              "array_dims": 0,
+              "values": [
+                "basic",
+                "it's gold"
+              ]
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "basic"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "members.room",
+            "name": "room",
+            "type": {
+              "name": "nvarchar",
+              "params": [
+                40
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "members.home",
+            "name": "home",
+            "type": {
+              "name": "geography",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "members.plan",
+            "name": "plan",
+            "type": {
+              "name": "geometry",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-pair",
+            "name": null,
+            "kind": "unique",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "members.order",
+                "order": "asc"
+              },
+              {
+                "column_id": "members.tier",
+                "order": "asc"
+              }
+            ],
+            "comment": "Named for its comment"
+          },
+          {
+            "id": "i-home",
+            "name": "by_home",
+            "kind": "index",
+            "method": "spatial",
+            "parts": [
+              {
+                "column_id": "members.home",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-plan",
+            "name": "by_plan",
+            "kind": "index",
+            "method": "spatial",
+            "parts": [
+              {
+                "column_id": "members.plan",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": {
+          "columns": [
+            "members.id",
+            "members.order",
+            "members.badge",
+            "members.room"
+          ],
+          "rows": [
+            [
+              1,
+              "first",
+              12,
+              "north"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "shelves",
+        "schema_id": "s-lending",
+        "name": "shelves",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "shelves.room",
+            "name": "room",
+            "type": {
+              "name": "nvarchar",
+              "params": [
+                40
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "shelves.number",
+            "name": "number",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "shelves.serial",
+            "name": "serial",
+            "type": {
+              "name": "numeric",
+              "params": [
+                12
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-shelves-key",
+            "name": "shelves_key",
+            "kind": "primary",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "shelves.room",
+                "order": "asc"
+              },
+              {
+                "column_id": "shelves.number",
+                "order": "desc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": {
+          "columns": [
+            "shelves.room",
+            "shelves.number"
+          ],
+          "rows": [
+            [
+              "north",
+              4
+            ],
+            [
+              "north",
+              5
+            ]
+          ]
+        }
+      },
+      {
+        "id": "rooms",
+        "schema_id": null,
+        "name": "rooms",
+        "alias": null,
+        "comment": "Where the shelves are",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "rooms.code",
+            "name": "code",
+            "type": {
+              "name": "nvarchar",
+              "params": [
+                40
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "rooms.badge",
+            "name": "badge",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": {
+          "columns": [
+            "rooms.code"
+          ],
+          "rows": [
+            [
+              "north"
+            ]
+          ]
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-member",
+        "name": "loan_member",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "loans",
+          "column_ids": [
+            "loans.member_id"
+          ]
+        },
+        "to": {
+          "table_id": "members",
+          "column_ids": [
+            "members.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_null",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-previous",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "loans",
+          "column_ids": [
+            "loans.previous_loan_id"
+          ]
+        },
+        "to": {
+          "table_id": "loans",
+          "column_ids": [
+            "loans.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "restrict",
+        "on_update": "no_action",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-shelf",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "loans",
+          "column_ids": [
+            "loans.shelf_room",
+            "loans.shelf_number"
+          ]
+        },
+        "to": {
+          "table_id": "shelves",
+          "column_ids": [
+            "shelves.room",
+            "shelves.number"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "restrict",
+        "on_update": "cascade",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-room",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "shelves",
+          "column_ids": [
+            "shelves.room"
+          ]
+        },
+        "to": {
+          "table_id": "rooms",
+          "column_ids": [
+            "rooms.code"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-member-room",
+        "name": "member_room",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "members",
+          "column_ids": [
+            "members.room"
+          ]
+        },
+        "to": {
+          "table_id": "rooms",
+          "column_ids": [
+            "rooms.code"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_null",
+        "on_update": "no_action",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-badge",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "rooms",
+          "column_ids": [
+            "rooms.badge"
+          ]
+        },
+        "to": {
+          "table_id": "members",
+          "column_ids": [
+            "members.badge"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-visits",
+        "name": null,
+        "kind": "many_to_many",
+        "from": {
+          "table_id": "members",
+          "column_ids": [
+            "members.id"
+          ]
+        },
+        "to": {
+          "table_id": "rooms",
+          "column_ids": [
+            "rooms.code"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      }
+    ],
+    "groups": [],
+    "notes": []
+  },
+  "layout": {
+    "tables": {
+      "loans": {
+        "x": 0,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "members": {
+        "x": 360,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "shelves": {
+        "x": 720,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "rooms": {
+        "x": 1080,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      }
+    },
+    "groups": {},
+    "notes": {},
+    "relationships": {}
+  },
+  "meta": {
+    "created_at": "2026-11-29T10:00:00Z",
+    "updated_at": "2026-11-29T10:05:00Z",
+    "app_version": "0.1.0"
+  }
+}

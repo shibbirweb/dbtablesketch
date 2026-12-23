@@ -18,7 +18,7 @@ use super::token_reader::{
     TokenKind, TokenReader, has_value, is_symbol_token, is_word_token, kind_of, split_at_commas,
     value_of,
 };
-use crate::model::{Check, ColumnType, IndexKind, SortOrder};
+use crate::model::{Check, ColumnType, IndexKind, SortOrder, Table};
 
 /// Words that start a table-level key, index or check rather than a column, in each dialect.
 /// MySQL reserves all of its words; PostgreSQL has no `KEY`, `INDEX`, `FULLTEXT` or `SPATIAL`
@@ -147,22 +147,73 @@ pub fn read_index_parts(
         .collect()
 }
 
-/// Reads the condition of an index on some of the rows, after its `WHERE`, and warns that it is not
-/// kept. The index is no longer unique then: a unique key would refuse rows the database takes; a
-/// plain index only promises less.
+/// Whether the condition only leaves out the rows with a null in the index's own columns. A unique
+/// index of SQL Server says with it what a unique key says in the other databases (DB-15.7).
+fn leaves_out_only_nulls(
+    reader: &TokenReader<'_, '_>,
+    condition: &[TokenWithSpan],
+    parts: &[WrittenIndexPart],
+    table: &Table,
+) -> bool {
+    let mut condition_reader = reader.reader_for(without_outer_parentheses(condition));
+    let mut without_nulls: Vec<Option<usize>> = Vec::new();
+    loop {
+        let name = condition_reader.read_name().unwrap_or_default();
+        without_nulls.push(find_column_position(table, &name));
+        if !condition_reader.accept_words(&["IS", "NOT", "NULL"]) {
+            return false;
+        }
+        if !condition_reader.accept_words(&["AND"]) {
+            break;
+        }
+    }
+    let columns: Vec<Option<usize>> = parts
+        .iter()
+        .map(|part| match part {
+            WrittenIndexPart::Column { column_name, .. } => {
+                find_column_position(table, column_name)
+            }
+            WrittenIndexPart::Expression { .. } => None,
+        })
+        .collect();
+    condition_reader.is_at_end()
+        && without_nulls
+            .iter()
+            .all(|column| column.is_some() && columns.contains(column))
+        && columns.iter().all(|column| {
+            column.is_some_and(|position| {
+                without_nulls.contains(column) || !table.columns[position].nullable
+            })
+        })
+}
+
+/// Reads the condition of an index on some of the rows, after its `WHERE`, and gives the kind the
+/// index has without it. A condition that is not kept has a warning, and the index is no longer
+/// unique then: a unique key would refuse rows the database takes; a plain index only promises less.
 pub fn read_index_condition(
     reader: &mut TokenReader<'_, '_>,
     builder: &mut SqlSchemaBuilder,
-    named: &str,
-    is_unique: bool,
+    table_position: usize,
+    name: Option<&str>,
+    kind: IndexKind,
+    parts: &[WrittenIndexPart],
     line: u64,
-) {
+) -> IndexKind {
     // SQL Server writes the index's storage after the condition.
     let condition = if reader.flavor == SqlFlavor::SqlServer {
         reader.read_until(|next| next.is_any_word(&["WITH", "ON"]))
     } else {
         reader.rest()
     };
+    let is_unique = kind == IndexKind::Unique;
+    let table = &builder.table_mut(table_position).table;
+    if is_unique
+        && reader.flavor == SqlFlavor::SqlServer
+        && leaves_out_only_nulls(reader, condition, parts, table)
+    {
+        return IndexKind::Unique;
+    }
+    let named = name.map_or_else(|| format!("on {}", table.name), str::to_owned);
     let condition = reader.text_of(condition);
     builder.warn(
         line,
@@ -176,6 +227,7 @@ pub fn read_index_condition(
             )
         },
     );
+    IndexKind::Index
 }
 
 /// SQL Server's `DEFAULT value FOR column` in `ALTER TABLE ... ADD`.
@@ -209,22 +261,25 @@ fn read_default_for_column(
 fn read_index_options(
     reader: &mut TokenReader<'_, '_>,
     index: &mut WrittenIndex,
-    table_name: &str,
+    table_position: usize,
     builder: &mut SqlSchemaBuilder,
 ) {
+    let table_name = builder.table_mut(table_position).table.name.clone();
     while !reader.is_at_end() {
-        if accept_conflict_clause(reader, builder, table_name) {
+        if accept_conflict_clause(reader, builder, &table_name) {
             continue;
         }
         let line = reader.line();
         if reader.flavor == SqlFlavor::SqlServer && reader.accept_words(&["WHERE"]) {
-            let named = index
-                .name
-                .clone()
-                .unwrap_or_else(|| format!("on {table_name}"));
-            let is_unique = index.kind == IndexKind::Unique;
-            read_index_condition(reader, builder, &named, is_unique, line);
-            index.kind = IndexKind::Index;
+            index.kind = read_index_condition(
+                reader,
+                builder,
+                table_position,
+                index.name.as_deref(),
+                index.kind,
+                &index.parts,
+                line,
+            );
         } else if reader.is_word(&["USING"]) {
             if let Some(method) = read_method(reader) {
                 index.method = Some(method);
@@ -385,7 +440,7 @@ pub fn read_table_constraint(
         return true;
     };
     index.parts = read_index_parts(reader, parts);
-    read_index_options(reader, &mut index, &table_name, builder);
+    read_index_options(reader, &mut index, table_position, builder);
     let is_primary = index.kind == IndexKind::Primary;
     builder.add_index(table_position, index, line);
     if is_primary && reader.flavor == SqlFlavor::Sqlite {

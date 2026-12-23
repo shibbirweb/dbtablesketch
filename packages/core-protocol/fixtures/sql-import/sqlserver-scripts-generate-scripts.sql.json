@@ -369,7 +369,7 @@
        },
        "nullable": true,
        "primary_key": false,
-       "unique": false,
+       "unique": true,
        "auto_increment": false,
        "identity": null,
        "unsigned": false,
@@ -437,21 +437,7 @@
        "comment": ""
       }
      ],
-     "indexes": [
-      {
-       "id": "sql-import-34",
-       "name": "UX_Members_Email",
-       "kind": "index",
-       "method": null,
-       "parts": [
-        {
-         "column_id": "sql-import-20",
-         "order": "asc"
-        }
-       ],
-       "comment": ""
-      }
-     ],
+     "indexes": [],
      "checks": [],
      "records": null
     },
@@ -643,12 +629,12 @@
      ],
      "checks": [
       {
-       "id": "sql-import-35",
+       "id": "sql-import-34",
        "name": "CK_Loans_DueOn",
        "expression": "[DueOn]>=CONVERT([date],[LentAt])"
       },
       {
-       "id": "sql-import-36",
+       "id": "sql-import-35",
        "name": null,
        "expression": "[State]='returned' OR [State]='open'"
       }
@@ -658,7 +644,7 @@
    ],
    "relationships": [
     {
-     "id": "sql-import-37",
+     "id": "sql-import-36",
      "name": "FK_Loans_Books",
      "kind": "many_to_one",
      "from": {
@@ -681,7 +667,7 @@
      "comment": ""
     },
     {
-     "id": "sql-import-38",
+     "id": "sql-import-37",
      "name": "FK_Loans_Members",
      "kind": "many_to_one",
      "from": {
@@ -748,10 +734,6 @@
   {
    "line": 48,
    "message": "Column Books.AddedOn is computed from (CONVERT([date],[AddedAt])); it is imported as a plain column"
-  },
-  {
-   "line": 135,
-   "message": "Index UX_Members_Email is unique only for rows where ([Email] IS NOT NULL); it was imported as a plain index"
   }
  ],
  "skipped": [

@@ -146,7 +146,7 @@ describe("whole scripts", () => {
   test("DB-15.4 a script as Generate Scripts writes it imports with everything it holds", async () => {
     const { parsed, diagram, issueCodes } = await importScript(generatedScript);
     expect(parsed.dialect).toBe("sqlserver");
-    expect(parsed.stats).toMatchObject({ tables: 3, columns: 27, relationships: 2, indexes: 3 });
+    expect(parsed.stats).toMatchObject({ tables: 3, columns: 27, relationships: 2, indexes: 2 });
     expect(
       diagram.schema.tables.map((table) => [schemaNameOf(diagram, table), table.name]),
     ).toEqual([
@@ -164,6 +164,8 @@ describe("whole scripts", () => {
     });
     expect(columnOf(diagram, "Members", "Id").identity).toEqual({ seed: 1000, increment: 10 });
     expect(columnOf(diagram, "Books", "Isbn").unique).toBe(true);
+    // A unique index of the rows with an email, which is what a unique key means elsewhere.
+    expect(columnOf(diagram, "Members", "Email").unique).toBe(true);
     expect(columnOf(diagram, "Books", "Summary")).toMatchObject({
       type: { name: "nvarchar", params: ["max"] },
       nullable: true,
@@ -248,11 +250,6 @@ describe("whole scripts", () => {
         line: 48,
         message:
           "Column Books.AddedOn is computed from (CONVERT([date],[AddedAt])); it is imported as a plain column",
-      },
-      {
-        line: 135,
-        message:
-          "Index UX_Members_Email is unique only for rows where ([Email] IS NOT NULL); it was imported as a plain index",
       },
     ]);
     expect(issueCodes).not.toContain("unknown_type");

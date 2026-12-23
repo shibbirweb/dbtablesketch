@@ -65,7 +65,7 @@ const EXPECTED_COUNTS: [(&str, ImportCounts); 19] = [
     ("sqlserver-scripts/chinook.sql", counts(11, 64, 11, 12)),
     (
         "sqlserver-scripts/generate-scripts.sql",
-        counts(3, 27, 2, 3),
+        counts(3, 27, 2, 2),
     ),
     ("sqlserver-scripts/azure-sql.sql", counts(2, 10, 1, 1)),
 ];
