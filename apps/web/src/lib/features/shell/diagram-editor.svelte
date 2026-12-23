@@ -110,6 +110,7 @@
     provideExpandedTables,
   } from "#lib/features/tables-panel/expanded-tables.svelte.ts";
   import TablesPanel from "#lib/features/tables-panel/tables-panel.svelte";
+  import type { CompareSide } from "#lib/features/version-history/compare/compare-side.ts";
   import { loadCompareMode } from "#lib/features/version-history/compare/load-compare-mode.ts";
   import {
     loadHistoryPanel,
@@ -652,18 +653,24 @@
   }
 
   /**
-   * The version compare mode shows against the open diagram (VH-05), over the editor, which stays
-   * as it was behind it, out of reach. Both sides are read before it opens.
+   * The version compare mode was opened with (VH-05), over the editor, which stays as it was behind
+   * it, out of reach. It starts against the open diagram; other sides are chosen in it (VH-08.2).
    */
   type ComparedVersion = {
     summary: VersionSummary;
     CompareMode: Awaited<ReturnType<typeof loadCompareMode>>["default"];
-    readSides: () => Promise<{ base: ArrayBuffer; other: ArrayBuffer }>;
-    /** What the open diagram was then: compare mode closes when it is opened again or taken over. */
-    openCount: number;
-    wasEditingHere: boolean;
+    history: VersionHistoryState;
+    readSide: (side: CompareSide) => Promise<ArrayBuffer | string>;
   };
   let comparedVersion = $state.raw<ComparedVersion | null>(null);
+  /** Whether the open diagram is a side: compare mode closes when it is opened again or taken over. */
+  let isCurrentCompared = $state(true);
+  const openDiagramNow = () => ({
+    openCount: session.openCount,
+    wasEditingHere: tabLock.isEditingHere,
+  });
+  /** What the open diagram was when compare mode read it last. */
+  let comparedDiagram = $state.raw({ openCount: 0, wasEditingHere: false });
   /** From a version's page: the first visit's question waits until compare mode is left. */
   let isCompareRequested = $state(page.url.searchParams.has(compareSearchParameter));
   let lastCompareRequest = 0;
@@ -686,19 +693,26 @@
         toast.error(version);
         return;
       }
-      const { openCount } = session;
-      const wasEditingHere = tabLock.isEditingHere;
-      const sides = { base: version.bytes, other: await controller.readOpenDocument() };
-      if (isDropped()) {
-        return;
-      }
-      comparedVersion = {
-        summary: version.summary,
-        CompareMode,
-        readSides: async () => sides,
-        openCount,
-        wasEditingHere,
+      // From a version's page the list was never asked for.
+      void history.load();
+      const readSide = async (side: CompareSide) => {
+        try {
+          if (side.kind === "current") {
+            comparedDiagram = openDiagramNow();
+            return await controller.readOpenDocument();
+          }
+          if (side.versionId === version.summary.id) {
+            return version.bytes;
+          }
+          const otherVersion = await history.readForComparison(side.versionId);
+          return typeof otherVersion === "string" ? otherVersion : otherVersion.bytes;
+        } catch {
+          return editorMessages.versionHistory.compare.failed;
+        }
       };
+      isCurrentCompared = true;
+      comparedDiagram = openDiagramNow();
+      comparedVersion = { summary: version.summary, CompareMode, history, readSide };
     } catch {
       if (!isDropped()) {
         toast.error(editorMessages.versionHistory.compare.failed);
@@ -716,16 +730,17 @@
   }
 
   // The diagram behind compare mode was opened again (a core restart, a conflict's Reload) or
-  // another tab took the editing over: the comparison is no longer with what is open here.
+  // another tab took the editing over: the comparison is no longer with what is open here. Two
+  // versions stay as they are.
   $effect(() => {
-    if (comparedVersion === null) {
+    if (comparedVersion === null || !isCurrentCompared) {
       return;
     }
     const labels = editorMessages.versionHistory.compare;
     let reason: string;
-    if (controller.status !== "ready" || session.openCount !== comparedVersion.openCount) {
+    if (controller.status !== "ready" || session.openCount !== comparedDiagram.openCount) {
       reason = labels.closedByReopening;
-    } else if (comparedVersion.wasEditingHere && !tabLock.isEditingHere) {
+    } else if (comparedDiagram.wasEditingHere && !tabLock.isEditingHere) {
       reason = labels.closedByTakeOver;
     } else {
       return;
@@ -734,6 +749,17 @@
       void exitCompare();
       toast(reason);
     });
+  });
+
+  /** What compare mode offers; the version it was opened with also before the list has come. */
+  const versionsToCompare = $derived.by(() => {
+    if (comparedVersion === null) {
+      return [];
+    }
+    const { history, summary } = comparedVersion;
+    return history.versions.some(({ id }) => id === summary.id)
+      ? history.versions
+      : [summary, ...history.versions];
   });
 
   /** File > Import (IM-01): read and applied by the editor's own core session. */
@@ -1576,27 +1602,34 @@
 {#if comparedVersion}
   <comparedVersion.CompareMode
     class="fixed inset-0 z-50"
-    baseName={comparedVersion.summary.name}
-    otherName={editorMessages.versionHistory.compare.currentDiagram}
-    readSides={comparedVersion.readSides}
+    versions={versionsToCompare}
+    startSides={{
+      base: { kind: "version", versionId: comparedVersion.summary.id },
+      other: { kind: "current" },
+    }}
+    readSide={comparedVersion.readSide}
+    onCurrentCompared={(isCompared) => (isCurrentCompared = isCompared)}
     onExit={() => void exitCompare()}
   />
 {/if}
 
 {#if controller.status !== "ready"}
-  <EditorStatePage problem={openingProblem}>
-    {#if controller.recoveryDraft}
-      <p class="max-w-md text-sm" data-testid="recovery-offer">
-        {messages.recovery.foundWithoutSave}
-      </p>
-      <div class="flex gap-2">
-        <Button onclick={restoreRecoveredChanges}>{messages.recovery.restore}</Button>
-        <Button variant="outline" onclick={() => controller.discardRecoveryDraft()}>
-          {messages.recovery.discard}
-        </Button>
-      </div>
-    {/if}
-  </EditorStatePage>
+  <!-- Two compared versions stay in front of it. -->
+  <div class="contents" inert={comparedVersion !== null}>
+    <EditorStatePage problem={openingProblem}>
+      {#if controller.recoveryDraft}
+        <p class="max-w-md text-sm" data-testid="recovery-offer">
+          {messages.recovery.foundWithoutSave}
+        </p>
+        <div class="flex gap-2">
+          <Button onclick={restoreRecoveredChanges}>{messages.recovery.restore}</Button>
+          <Button variant="outline" onclick={() => controller.discardRecoveryDraft()}>
+            {messages.recovery.discard}
+          </Button>
+        </div>
+      {/if}
+    </EditorStatePage>
+  </div>
 {:else}
   <!-- Svelte Flow sets its nodes visible itself, so only `inert` keeps them out of reach. -->
   <div

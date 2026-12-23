@@ -1,5 +1,5 @@
 // Steps of the compare mode tests (VH-05).
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export const compareBar = (page: Page) => page.getByRole("banner", { name: "Compare versions" });
 export const compareCounts = (page: Page) => page.getByTestId("compare-counts");
@@ -21,6 +21,25 @@ export const changeList = (page: Page) => page.getByTestId("compare-list");
 export const listRow = (page: Page, text: string | RegExp) =>
   changeList(page).locator("tr[data-row-key]", { hasText: text });
 
+export const olderSide = (page: Page) => page.getByRole("combobox", { name: "Older side" });
+export const newerSide = (page: Page) => page.getByRole("combobox", { name: "Newer side" });
+export const swapSides = (page: Page) => page.getByRole("button", { name: "Swap sides" });
+
+/** Chooses a version by its name, or "Current diagram", in a side's selector (VH-08.2). */
+export async function chooseSide(selector: Locator, sideName: string): Promise<void> {
+  const choice = selector.locator("option", {
+    hasText: new RegExp(`^\\s*${sideName}(, tagged .*)?\\s*$`),
+  });
+  await selector.selectOption((await choice.getAttribute("value")) ?? "");
+}
+
+/** The pair on the screen, by the names the title says; not one still on its way. */
+export async function expectSides(page: Page, baseName: string, otherName: string): Promise<void> {
+  await expect(page.getByTestId("compare-title")).toHaveText(
+    `${baseName} compared with ${otherName}`,
+  );
+}
+
 /** Compare with current in the version's menu, with the History tab open (VH-02.3). */
 export async function compareWithCurrent(page: Page, versionName: string): Promise<void> {
   await page
@@ -32,9 +51,7 @@ export async function compareWithCurrent(page: Page, versionName: string): Promi
 
 /** Compare mode is open on this version and its canvas is drawn. */
 export async function expectComparison(page: Page, versionName: string): Promise<void> {
-  await expect(page.getByTestId("compare-title")).toHaveText(
-    `${versionName} compared with the current diagram`,
-  );
+  await expectSides(page, versionName, "the current diagram");
   await expect(comparedCanvas(page).locator("[data-table-node]").first()).toBeVisible();
   await expect(page.getByTestId("drawing-progress")).toHaveCount(0);
 }

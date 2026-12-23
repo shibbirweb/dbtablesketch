@@ -1,8 +1,10 @@
 <script lang="ts">
-  // The bar above two compared versions (VH-05.2, VH-05.3): what is compared, how much was added,
+  // The bar above two compared versions (VH-05.2, VH-05.3): the two sides, each chosen in a selector,
+  // and Swap (VH-08.2), how much was added,
   // changed and removed, each beside the sign and color it is drawn with, so the counts are the
   // legend, then Previous and Next through the changes and Exit compare. It wraps on a narrow
   // screen and hides nothing. Canvas and List choose how the changes are shown (VH-08.1).
+  import ArrowLeftRightIcon from "@lucide/svelte/icons/arrow-left-right";
   import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
   import GitCompareIcon from "@lucide/svelte/icons/git-compare";
@@ -17,11 +19,24 @@
   import { compareListMessages } from "#lib/i18n/compare-list-messages.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
+  import {
+    sideFromKey,
+    sideKey,
+    swapSides,
+    type CompareSides,
+    type SideChoice,
+  } from "./compare-side.ts";
   import type { CompareView } from "./compare-view.ts";
 
   type Props = {
+    /** The names of the pair on the screen, for a screen reader's title. */
     baseName: string;
     otherName: string;
+    /** What each selector offers. */
+    choices: readonly SideChoice[];
+    /** What the selectors show; another pair may still be on its way. */
+    chosen: CompareSides;
+    onChoose: (sides: CompareSides) => void;
     /** Whether the versions are still being read and compared. */
     isComparing: boolean;
     /** How many changes of each kind; null until the versions are compared. */
@@ -41,6 +56,9 @@
   let {
     baseName,
     otherName,
+    choices,
+    chosen,
+    onChoose,
     isComparing,
     counts,
     currentChange,
@@ -59,16 +77,38 @@
   const changeCount = $derived(counts ? counts.added + counts.changed + counts.removed : 0);
 </script>
 
+{#snippet sideSelector(side: keyof CompareSides)}
+  <select
+    aria-label={compareListMessages.sides[side]}
+    title={choices.find(({ key }) => key === sideKey(chosen[side]))?.label}
+    value={sideKey(chosen[side])}
+    onchange={(event) => onChoose({ ...chosen, [side]: sideFromKey(event.currentTarget.value) })}
+    class="h-7 w-60 max-w-full min-w-0 rounded-md border bg-background px-2 text-sm text-ellipsis focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+  >
+    {#each choices as { key, label } (key)}
+      <option value={key}>{label}</option>
+    {/each}
+  </select>
+{/snippet}
+
 <header
   data-editor-region="compare-bar"
   aria-label={labels.bar}
   class="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-b bg-card px-3 py-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
 >
-  <div class="flex max-w-full min-w-0 items-center gap-2">
+  <h1 class="sr-only" data-testid="compare-title">{labels.title(baseName, otherName)}</h1>
+  <div class="flex max-w-full min-w-0 flex-wrap items-center gap-1.5">
     <GitCompareIcon aria-hidden="true" class="size-4 shrink-0 text-muted-foreground" />
-    <h1 class="min-w-0 text-sm font-medium wrap-anywhere" data-testid="compare-title">
-      {labels.title(baseName, otherName)}
-    </h1>
+    {@render sideSelector("base")}
+    <Button
+      variant="outline"
+      size="sm"
+      aria-label={compareListMessages.swapSides}
+      onclick={() => onChoose(swapSides(chosen))}
+    >
+      <ArrowLeftRightIcon aria-hidden="true" class="size-3.5" />{compareListMessages.swap}
+    </Button>
+    {@render sideSelector("other")}
   </div>
 
   {#if counts}

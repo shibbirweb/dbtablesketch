@@ -104,7 +104,7 @@
   import { providePreviewDiagram } from "./preview-diagram.svelte.ts";
   import { choosePreviewFolder } from "./preview-folder.ts";
   import { PreviewSaving } from "./preview-saving.svelte.ts";
-  import { readPreviewSides } from "./preview-comparison.ts";
+  import { readPreviewSide } from "./preview-comparison.ts";
   import { PreviewVersions } from "./preview-versions.svelte.ts";
   import { dialectNames } from "./preview-dialects.ts";
   import { diagramIssues } from "./preview-issues.ts";
@@ -383,7 +383,7 @@
 
   /**
    * The version compare mode shows (VH-05), over the editor, which stays as it was behind it. It
-   * always draws the online shop pair. A version's page asks for it with `?compare=`.
+   * always draws the online shop pair, any version as the older shop. A version's page asks for it with `?compare=`.
    */
   let comparedVersion = $state.raw<VersionSummary | null>(
     versions.versions.find(
@@ -977,9 +977,12 @@
   {#await loadCompareMode() then { default: CompareMode }}
     <CompareMode
       class="fixed inset-0 z-50"
-      baseName={comparedVersion.name}
-      otherName={editorMessages.versionHistory.compare.currentDiagram}
-      readSides={readPreviewSides}
+      versions={versions.versions}
+      startSides={{
+        base: { kind: "version", versionId: comparedVersion.id },
+        other: { kind: "current" },
+      }}
+      readSide={readPreviewSide}
       onExit={() => void exitCompare()}
     />
   {/await}

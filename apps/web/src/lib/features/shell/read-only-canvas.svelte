@@ -44,7 +44,11 @@
   import { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { SelectionState, provideSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { TableSearch, provideTableSearch } from "#lib/state/table-search.svelte.ts";
-  import { ViewportState, provideViewportState } from "#lib/state/viewport-state.svelte.ts";
+  import {
+    ViewportState,
+    provideViewportState,
+    type Viewport,
+  } from "#lib/state/viewport-state.svelte.ts";
 
   type Props = {
     /** The session has the document open and stays the same while this is on the page. */
@@ -53,9 +57,11 @@
     changeMarks?: ChangeMarks;
     /** Whether something is over it: its shortcuts then do nothing but move between the regions. */
     isCovered?: boolean;
+    /** Where to look at first; without it the whole diagram is fitted. */
+    startView?: Viewport | null;
   };
 
-  let { session, changeMarks, isCovered = false }: Props = $props();
+  let { session, changeMarks, isCovered = false, startView = null }: Props = $props();
 
   // svelte-ignore state_referenced_locally
   const openedSession = session;
@@ -64,7 +70,8 @@
   const index = provideDiagramIndex(new DiagramIndex());
   const renderCache = new RenderCache();
   const selection = provideSelectionState(new SelectionState());
-  const viewport = provideViewportState(new ViewportState(null));
+  // svelte-ignore state_referenced_locally
+  const viewport = provideViewportState(new ViewportState(null, startView));
   const viewPreferences = new ViewPreferences();
   // The canvas reads its actions from context; each refuses to edit through `isEditable`.
   const editing = { session: openedSession, index, selection, layout, isEditable };
@@ -141,6 +148,12 @@
     void loadIndex().then(() => {
       if (!isClosed) {
         documentVersion = 1;
+        // After the canvas has its first view, which it takes in the frame it is drawn in.
+        requestAnimationFrame(() => {
+          if (placeToLocate && !isClosed) {
+            locate(placeToLocate);
+          }
+        });
       }
     });
   });
@@ -149,8 +162,21 @@
     isClosed = true;
   });
 
+  /** Where the canvas looks; null before it has a view. */
+  export function currentView(): Viewport | null {
+    return documentVersion === 0 ? null : { x: viewport.x, y: viewport.y, zoom: viewport.zoom };
+  }
+
+  /** What to locate once the document is drawn. */
+  let placeToLocate: CanvasPlace | null = null;
+
   /** Brings a place into view and selects it, as the editor locates a table (CV-08.1). */
-  export function locate({ objectIds, columnId, relationshipId }: CanvasPlace): void {
+  export function locate(place: CanvasPlace): void {
+    if (documentVersion === 0) {
+      placeToLocate = place;
+      return;
+    }
+    const { objectIds, columnId, relationshipId } = place;
     const [firstId] = objectIds;
     if (relationshipId !== undefined) {
       selection.selectRelationship(relationshipId);

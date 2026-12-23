@@ -58,15 +58,20 @@ export class ViewportState {
   width = $state(0);
   height = $state(0);
   readonly #diagramId: string | null;
+  readonly #startView: Viewport | null;
   #driver: ViewportDriver | null = null;
   #saveTimer: ReturnType<typeof setTimeout> | null = null;
   /** Where a glide is heading, so a key pressed during it steps on from there. */
   #glideTarget: Viewport | null = null;
   #glideTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** Without a diagram id the view is not saved: every opening fits the diagram (VH-03.2). */
-  constructor(diagramId: string | null) {
+  /**
+   * Without a diagram id the view is not saved: every opening starts at `startView`, or fits the
+   * diagram (VH-03.2).
+   */
+  constructor(diagramId: string | null, startView: Viewport | null = null) {
     this.#diagramId = diagramId;
+    this.#startView = startView;
   }
 
   attach(driver: ViewportDriver | null): void {
@@ -76,7 +81,7 @@ export class ViewportState {
   /** The viewport saved for this diagram, or null the first time it is opened. */
   restore(): Viewport | null {
     if (this.#diagramId === null) {
-      return null;
+      return this.#startView;
     }
     try {
       const saved = JSON.parse(

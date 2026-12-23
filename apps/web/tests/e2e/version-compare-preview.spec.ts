@@ -13,8 +13,11 @@ import {
   compareView,
   compareWithCurrent,
   expectComparison,
+  newerSide,
   nextChange,
+  olderSide,
   previousChange,
+  swapSides,
 } from "./version-compare-pages";
 
 const versionRow = (page: Page, versionName: string) =>
@@ -169,7 +172,9 @@ test("VH-05.2 at 360 px the bar wraps, and shows everything inside the screen", 
   await openComparison(page);
   await nextChange(page).click();
   for (const part of [
-    page.getByTestId("compare-title"),
+    olderSide(page),
+    swapSides(page),
+    newerSide(page),
     compareCounts(page),
     comparedChange(page),
     compareView(page, "Canvas"),

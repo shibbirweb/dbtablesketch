@@ -8,6 +8,15 @@ const doNothing = () => {};
 const baseProps = {
   baseName: "Reviewed",
   otherName: "the current diagram",
+  choices: [
+    { key: "current", label: "Current diagram" },
+    { key: "version:reviewed", label: "Reviewed, tagged Dec 24, 2026, 4:01 AM" },
+  ],
+  chosen: {
+    base: { kind: "version" as const, versionId: "reviewed" },
+    other: { kind: "current" as const },
+  },
+  onChoose: doNothing,
   isComparing: false,
   counts: { added: 3, changed: 2, removed: 1 },
   currentChange: null,
@@ -40,6 +49,23 @@ describe("the bar of compare mode", () => {
       "\u2212",
     ]);
     expect(body).not.toMatch(/<button[^>]*\sdisabled(=""|[\s>])/);
+  });
+
+  test("VH-08.2 each side has a selector with every choice and its own chosen, and Swap between them", () => {
+    const { body } = render(CompareBar, { props: baseProps });
+    const selectors = body.split("<select").slice(1);
+    expect(selectors).toHaveLength(2);
+    expect(selectors[0]).toContain('aria-label="Older side"');
+    expect(selectors[1]).toContain('aria-label="Newer side"');
+    const chosenKeys = selectors.map(
+      (selector) => /value="([^"]*)"[^>]*\sselected/.exec(selector)?.[1],
+    );
+    expect(chosenKeys).toEqual(["version:reviewed", "current"]);
+    for (const selector of selectors) {
+      expect(selector).toContain("Current diagram");
+      expect(selector).toContain("Reviewed, tagged Dec 24, 2026, 4:01 AM");
+    }
+    expect(selectors[0]).toContain('aria-label="Swap sides"');
   });
 
   test("VH-05.3 a step is said as a status, with its place among the changes", () => {

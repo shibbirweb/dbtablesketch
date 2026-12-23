@@ -5,6 +5,8 @@
 // would add their whole size to the app.
 import type { Column, Diagram, Relationship } from "@dbtablesketch/core-protocol";
 
+import type { CompareSide } from "#lib/features/version-history/compare/compare-side.ts";
+
 import { documentFromSample } from "./preview-document.ts";
 import { previewSampleFor } from "./preview-samples.ts";
 
@@ -179,7 +181,8 @@ function bytesOf(diagram: Diagram): ArrayBuffer {
   return new TextEncoder().encode(JSON.stringify(diagram)).buffer as ArrayBuffer;
 }
 
-export async function readPreviewSides(): Promise<{ base: ArrayBuffer; other: ArrayBuffer }> {
+/** The current diagram is the later shop, and every version the older one (VH-08.2). */
+export async function readPreviewSide(side: CompareSide): Promise<ArrayBuffer> {
   const older = olderShop();
-  return { base: bytesOf(older), other: bytesOf(newerShop(older)) };
+  return bytesOf(side.kind === "current" ? newerShop(older) : older);
 }

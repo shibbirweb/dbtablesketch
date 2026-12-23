@@ -67,6 +67,10 @@ async function settle(page: Page): Promise<void> {
   await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
   await page.mouse.move(0, 0);
   await page.evaluate(async () => {
+    // The two pages tagged their versions at different times.
+    for (const choice of document.querySelectorAll("[data-compare-mode] option")) {
+      choice.textContent = (choice.textContent ?? "").replace(/, tagged .*$/s, "");
+    }
     await document.fonts.ready;
   });
   await page.waitForTimeout(400);

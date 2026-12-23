@@ -1,6 +1,12 @@
-// The words of compare mode's list (VH-08), loaded with compare mode only. A change reads as
+// The words of compare mode's list and of choosing its sides (VH-08), loaded with compare mode only. A change reads as
 // "price: decimal(8,2) to decimal(10,2)"; the values come from `compare/change-words.ts`.
 export const compareListMessages = {
+  /** The two selectors at the top of the bar (VH-08.2), for a screen reader. */
+  sides: { base: "Older side", other: "Newer side" },
+  /** As a choice; in a sentence it is `editorMessages.versionHistory.compare.currentDiagram`. */
+  currentDiagram: "Current diagram",
+  swap: "Swap",
+  swapSides: "Swap sides",
   viewSwitch: "Show the changes as",
   views: { canvas: "Canvas", list: "List" },
   showUnchanged: "Show unchanged",

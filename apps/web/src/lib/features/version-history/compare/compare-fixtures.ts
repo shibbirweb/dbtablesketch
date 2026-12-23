@@ -13,11 +13,13 @@ export const pairNames = readdirSync(pairsFolder)
   .filter((fileName) => fileName.endsWith(".diff.json"))
   .map((fileName) => fileName.replace(".diff.json", ""));
 
+export function readPairSide(pairName: string, side: "base" | "other"): ArrayBuffer {
+  return new Uint8Array(readFileSync(new URL(`${pairName}.${side}.dbts.json`, pairsFolder))).buffer;
+}
+
 export function comparePair(pairName: string): Comparison {
-  const readBytes = (side: string) =>
-    new Uint8Array(readFileSync(new URL(`${pairName}.${side}.dbts.json`, pairsFolder))).buffer;
   const difference = JSON.parse(
     readFileSync(new URL(`${pairName}.diff.json`, pairsFolder), "utf8"),
   );
-  return compareSides(readBytes("base"), readBytes("other"), difference);
+  return compareSides(readPairSide(pairName, "base"), readPairSide(pairName, "other"), difference);
 }
