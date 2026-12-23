@@ -71,7 +71,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - [x] Part 1 Links to existing tables (2026-12-23)
 - [x] Part 2 Our own files (2026-12-23; `js` fails for the size budgets alone, D6)
 - [x] Part 3 One block beside the tables (2026-12-23)
-- [ ] Part 4 On the real page
+- [x] Part 4 On the real page (2026-12-23)
 
 ## Decisions
 
@@ -96,18 +96,20 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 ## Handoff
 
-- Done: parts 1 to 3, in both cores.
+- Done: all four parts, parts 1 to 3 in both cores.
   Part 1: `ParsedImport.outside_foreign_keys` holds the foreign keys whose table is not in the input. `linksToDiagram` / `links_to_diagram` finds their tables by name for the log and again in `import.apply`.
   Part 2: `convertImport` / `convert_import` gives our own files the diagram's dialect; clashing groups and enums are listed, renamed (Keep both) or replaced (Override).
   Part 3: `layOutImport` / `laid_out` lays out every format but ours by relationships when it is applied or opened, and `importPosition` / `import_position` picks the side. `import.apply` takes an optional `snap_step`, checked as in `layout.auto`. A `position` in the request still wins.
-- Left: part 4's CI. Its code, tests and CHANGELOG lines are written; the pull request is not ready yet.
-- Decisions: D1 to D17 (D16 and D17 are part 3's).
+  Part 4: end-to-end tests on both pages in `apps/web/tests/e2e/import-into-diagram.spec.ts`, with the steps it shares with `import-dialog.spec.ts` in `import-dialog-pages.ts`; the view fits an import into an empty diagram (`editor-import-source.ts`, D18); the clash choices say "objects" when a group or enum clashes (`hasOnlyTableConflicts` in `import-flow.svelte.ts`); two CHANGELOG lines.
+- Left: the adviser's merge of #901 and the fold. Tests on the real page name IM-13.1, IM-13.2, IM-13.4, IM-11.1, IM-11.2, IM-11.4 and CV-06.1 to CV-06.3; IM-13.3, IM-11.3 and IM-11.5 are tested in the cores. Before ticking IM-13.1, note that its DBML and Rails fixtures wait for IM-09 and IM-10.
+- Decisions: D1 to D18 (D18 is part 4's).
 - Files: of part 3, `ts-core/import/import-placement.ts` and `crates/dbtablesketch-core/src/import/import_placement.rs`; `tidyPositions` / `tidy_positions` in the two auto layout files, shared with Reset all positions; `IndexEntries::of` in `geometry.rs`; `gridStep` in `layout-state.svelte.ts`; the shared cases `packages/core-protocol/fixtures/import-placement/cases.json` (positions written by `WRITE_IMPORT_PLACEMENT_FIXTURES=1 bunx --bun vitest run src/lib/core/ts-core/import/import-placement.test.ts` in `apps/web`; the side of each case is written by hand); `09-core-interface.md`, Where an import goes.
 - Fixtures: in `import-our-files/cases.json` only positions changed (`WRITE_IMPORT_OUR_FILES_FIXTURES=1`, `our-files.test.ts`). `import-links/cases.json` holds no positions, so it did not change.
 - Speed (release build on the laptop, 750 chained tables of 30 columns, about the 1 MiB file): the layout takes 2 ms and the placement 1 ms of 160 ms for the whole `import.apply`; without them it is about 157 ms.
-- For part 4: `open` of an SQL file has no `snap_step`, so a new diagram starts at (80, 80) in whole units, and Reset all positions with snapping on moves it by up to half a step. An import into an empty diagram with snapping on starts at (84, 84). The app's callers send the grid, but no test on this laptop runs them (they need the WebAssembly modules): check the grid on the real page.
+- Review of the whole branch (source, interface doc): nothing to fix.
+- `open` of an SQL file has no `snap_step`, so a new diagram starts at (80, 80) in whole units, and Reset all positions with snapping on moves it by up to half a step. An import into an empty diagram with snapping on starts at (84, 84).
 - `upgrade/blog-version-0` is refused, not imported: version 0 never shipped and only the format's tests have a step for it, so IM-11.5 covers versions 1 to 5.
-- Sizes (CI, `114d58dd`): `core.wasm` 364,063 of 400,000 bytes (362,285 before part 3), `import.wasm` 740,703 of 820,000, both 1,104,766 of 1,220,000. First load 206,879 of 210,000 bytes (206,851 before part 3): it has little room, so the dashboard loads `LayoutState`, which it reads the grid step from, only when it copies; a static import took the page 250 bytes over.
+- Sizes (CI, `b79ac0c6`): `core.wasm` 364,063 of 400,000 bytes and `import.wasm` 740,703 of 820,000, as after part 3; first load 207,019 of 210,000 (206,879 after part 3). It has little room, so the dashboard loads `LayoutState`, which it reads the grid step from, only when it copies.
 - The laptop has no `wasm-bindgen`, so the modules' tests, every `apps/web` test that starts the real core and `apps/web`'s typecheck (two missing-module errors) pass only in CI. Sizes can be compared without it: `cargo build -p dbtablesketch-wasm --target wasm32-unknown-unknown --profile wasm-release --locked`, then `gzip -9c` of the `.wasm` (about 14,000 bytes over CI's number).
-- CI on part 3's last code commit `114d58dd` (`develop` with #911 merged in): 59 checks passed, `js`, `performance` and `passed` too; only `rust (macos-latest)` did not run, cancelled without a runner. The 1 MiB import took 776 ms of 1,350 in `performance` on `f2b1a15d` (apply 364 ms).
-- Open questions: two small ones for the owner, neither changed: the dialog's choices still read "Imported tables get a new name" and "Existing tables are replaced" when only a group or enum clashes; and a default that casts to a renamed enum (`'pending'::core.order_status`) keeps the old name in its text.
+- CI on part 4's last code commit `b79ac0c6` (`develop` with #907 merged in): 58 checks passed, `js`, `performance`, every `e2e` shard and CodeQL too; only `rust (macos-latest)` had not run, still queued without a runner. The 1 MiB import took 748 ms of 1,350 (apply 347 ms).
+- Open question for the owner, not changed: a default that casts to a renamed enum (`'pending'::core.order_status`) keeps the old name in its text.
