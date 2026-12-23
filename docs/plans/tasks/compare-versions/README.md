@@ -94,7 +94,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Handoff
 
 - Done: parts 1 to 4. The real editor compares a version with the open diagram and its unsaved changes: Compare with current in the version's menu and on its page (`/d/<id>?compare=<version id>`, taken off the address once read), on both builds and in a read-only tab. Exit compare and Escape bring the editor back as it was, with focus on the version's row.
-- Checked by the adviser on 2026-12-24: every check on `890b3267` (part 3) passed.
+- Checked by the adviser on 2026-12-24: every check on `890b3267` (part 3) and on `96770b09` (part 4) passed.
 - Left: part 5. CHANGELOG has no line yet (part 5).
 - How it opens: `compareWithCurrent(versionId)` in `diagram-editor.svelte` reads both sides before anything shows: `VersionHistoryState.readForComparison` (a version that is gone or unreadable answers in words, shown as a toast) and `DiagramStorageController.readOpenDocument` (serialized without marking it saved; a newer app's file gives the bytes that were opened). `comparedVersion` then holds the summary, the loaded component and `readSides`.
 - For part 5 (choosing sides): `readForComparison` and `readOpenDocument` read any side; `comparedVersion` holds one version against the current diagram, so choosing both sides changes its shape and the names `CompareMode` takes. The effect that closes it watches the open diagram, which matters only while that is a side.
