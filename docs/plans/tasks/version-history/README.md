@@ -73,7 +73,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 2 The screens in the design preview (2026-12-23)
 - [x] Part 3 Tag and list versions (2026-12-23)
 - [x] Part 4 Replace the document in the core (2026-12-23)
-- [ ] Part 5 The page of a version
+- [x] Part 5 The page of a version (2026-12-23)
 - [ ] Part 6 Restore a version
 
 ## Decisions
@@ -99,10 +99,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 to 4, and part 5's code. Part 4: `document.replace { json }` in both cores (`operations/document_operations.rs`, `ts-core/operations/document-operations.ts`), one undo step, the open diagram's id kept. A version of a newer app fails with `unsupported` and "This version was tagged by a newer app."; an unreadable one with the failure `open` gives.
+- Done: parts 1 to 5. Part 4: `document.replace { json }` in both cores (`operations/document_operations.rs`, `ts-core/operations/document-operations.ts`), one undo step, the open diagram's id kept. A version of a newer app fails with `unsupported` and "This version was tagged by a newer app."; an unreadable one with the failure `open` gives.
 - The real editor tags, lists and deletes versions on both builds: `VersionHistoryState` over `AppStorage.versions()`, which loads `BrowserVersions` or `ServerVersions` once. Tagging saves first (`saveBeforeTagging`, `DiagramStorageController.saveForVersion`), and a save that fails tags nothing. Its criteria are VH-01.1, VH-01.2, VH-01.4, VH-02.1 and VH-02.3's deletion.
-- CI: 59 of the 60 check runs on `2d0c9eb6` passed, `passed`, performance and CodeQL among them; `rust (macos-latest)` was cancelled, so the core's tests have not run on macOS in CI for this commit.
-- Checked by the adviser on 2026-12-23: every check on `3d235f77` passed but `rust (macos-latest)`, which was cancelled.
+- CI: 58 of the 59 check runs on `f8289fdc` (part 5) passed, `passed`, performance and CodeQL among them; `rust (macos-latest)` was still queued without a runner. Part 5 changed no Rust.
 - Left: part 6.
 - The wiring in `diagram-editor.svelte`: `openVersionHistory()` loads the state, `openVersionDialog(dialog)` opens a dialog, `changeVersions(change, doneMessage)` runs a change and closes the dialog once it worked. `versionsReadOnlyReason()` is null when the diagram can be changed. The dialogs are rendered outside the editor's `ready` block, so Tag a version keeps its fields while Reload opens the saved diagram again.
 - `onTag` and `onDelete` of `version-dialogs.svelte` resolve to why it did not work, which the dialog says, or to null. `HistoryPanel` takes `readOnlyReason` in place of `canTag`; it disables Tag a version, Restore and Delete version.
