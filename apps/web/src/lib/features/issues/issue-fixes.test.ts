@@ -141,6 +141,26 @@ describe("Issues panel fixes", () => {
     ]);
   });
 
+  test("DB-15.3 Add an id primary key on SQL Server adds an int id that counts up", async () => {
+    const reviews = table("reviews", [column("rating")]);
+    const { context, applied } = fakeContext([reviews], ["reviews"], "sqlserver");
+
+    issueFix(issue("table_without_primary_key", ["reviews"]), context)?.apply();
+
+    await vi.waitFor(() => expect(applied).toHaveLength(1));
+    expect(applied[0]!.operations).toEqual([
+      {
+        op: "column.add",
+        table_id: "reviews",
+        index: 0,
+        column: {
+          ...countingColumn("new-1", "id"),
+          type: { name: "int", params: [], array_dims: 0 },
+        },
+      },
+    ]);
+  });
+
   test("EX-12.5 Add an id primary key on SQLite stops the old key counting", async () => {
     const oldKey = column("code", {
       type: { name: "integer", params: [], array_dims: 0 },

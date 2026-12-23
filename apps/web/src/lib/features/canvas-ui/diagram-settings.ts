@@ -4,6 +4,7 @@
 import type { RelationshipStyle } from "@dbtablesketch/core-protocol";
 
 import type { TableColorName } from "#lib/features/canvas/table-colors.ts";
+import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 
 export type DiagramSettingsValues = {
@@ -21,12 +22,16 @@ export type DiagramSettingsValues = {
 
 /**
  * A type the Default column type picker offers; `defaultParams` when the type takes params,
- * `paramNames` the catalog's param names in order and `takesValues` for enum and set types.
+ * `paramNames` the catalog's param names in order, `paramWords` the words each param takes in place
+ * of a number (`max`), `takesZeroPrecision` when a precision may be 0 (`datetime2(0)`) and
+ * `takesValues` for enum and set types.
  */
 export type DiagramSettingsColumnType = {
   name: string;
   defaultParams?: string;
   paramNames?: string[];
+  paramWords?: string[][];
+  takesZeroPrecision?: boolean;
   takesValues?: boolean;
 };
 
@@ -59,12 +64,18 @@ export function paramNamesOf(columnType: DiagramSettingsColumnType): string[] {
   return defaultParams.split(",").length === 1 ? ["length"] : ["precision", "scale"];
 }
 
+/** Whether the dialog shows the params field for a type: it takes params, with or without defaults. */
+export function takesParams(columnType: DiagramSettingsColumnType | undefined): boolean {
+  return columnType !== undefined && paramNamesOf(columnType).length > 0;
+}
+
 const wholeNumberPattern = /^\d+$/;
 
 /**
  * Why the params do not fit the type (DM-05.4, decision D4), or null when they do: no more params
- * than the type has; a length or precision is a whole number of 1 or more; a scale is a whole
- * number from 0 up to the precision. A custom type and an enum or set type are not checked.
+ * than the type has; a length or precision is a whole number of 1 or more, or a word the type takes
+ * there (`max`); a date or time's precision may be 0; a scale is a whole number from 0 up to the
+ * precision. A custom type and an enum or set type are not checked.
  */
 export function columnTypeParamsProblem(
   columnType: DiagramSettingsColumnType | undefined,
@@ -83,17 +94,26 @@ export function columnTypeParamsProblem(
   }
   for (const [index, param] of params.entries()) {
     const paramName = paramNames[index];
+    const words = columnType.paramWords?.[index] ?? [];
+    if (words.includes(param.toLowerCase())) {
+      continue;
+    }
     const isWholeNumber = wholeNumberPattern.test(param);
     if (paramName === "scale") {
       const precision = Number(params[0]);
       if (!isWholeNumber || Number(param) > precision) {
         return labels.scaleMustFitPrecision;
       }
-    } else if (!isWholeNumber || Number(param) === 0) {
-      if (paramName === "precision") {
-        return labels.precisionMustBeWholeNumber;
+    } else if (paramName === "precision") {
+      if (!isWholeNumber || (Number(param) === 0 && !columnType.takesZeroPrecision)) {
+        return columnType.takesZeroPrecision
+          ? editorMessages.settingsTypeParams.precisionFromZero
+          : labels.precisionMustBeWholeNumber;
       }
-      return labels.lengthMustBeWholeNumber;
+    } else if (!isWholeNumber || Number(param) === 0) {
+      return words.length > 0
+        ? editorMessages.settingsTypeParams.lengthOrWord(words.join(" or "))
+        : labels.lengthMustBeWholeNumber;
     }
   }
   return null;

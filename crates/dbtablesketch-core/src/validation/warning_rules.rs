@@ -9,8 +9,7 @@ use crate::model::{
     RelationshipKind, Table,
 };
 use crate::type_catalog::{
-    TypeAttribute, find_catalog_type, has_type_catalog, is_known_type_name, sqlite_affinity,
-    takes_any_type_name,
+    TypeAttribute, find_catalog_type, is_known_type_name, sqlite_affinity, takes_any_type_name,
 };
 
 use super::{Issue, Severity, SuggestedLink, ValidationRule, name_key};
@@ -336,9 +335,6 @@ impl ValidationRule for UnknownType {
     }
 
     fn check(&self, document: &Diagram) -> Vec<Issue> {
-        if !has_type_catalog(document.dialect) {
-            return Vec::new();
-        }
         let no_enum_names = HashMap::new();
         let mut issues = Vec::new();
         for table in &document.schema.tables {

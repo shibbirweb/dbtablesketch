@@ -18,6 +18,7 @@ mod outside_export;
 #[cfg(all(test, not(feature = "framework-exports")))]
 mod outside_export_tests;
 pub mod primary_key;
+mod refused_by_database;
 pub mod sql;
 pub mod table_order;
 #[cfg(test)]

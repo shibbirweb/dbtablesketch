@@ -123,7 +123,8 @@ export function typeSupports(
 
 /**
  * Reads typed text as a column type: a catalog name or alias becomes the catalog's name, typed
- * params are kept (numbers as numbers), missing params take the catalog's defaults, enum and set
+ * params are kept (numbers as numbers, a word the type takes in the catalog's letter case, as in
+ * `nvarchar(max)`, DB-15.2), missing params take the catalog's defaults, enum and set
  * params are their values, and brackets count as array dimensions. Empty text gives null.
  */
 export function parseTypeText(typeText: string, catalog: TypeCatalog | null): ColumnType | null {
@@ -137,7 +138,13 @@ export function parseTypeText(typeText: string, catalog: TypeCatalog | null): Co
   if (catalogType?.supports.includes("values")) {
     return { name, params: [], array_dims: arrayDims, values: (parts.params ?? []).map(unquote) };
   }
-  const typedParams = (parts.params ?? []).map((param) => {
+  const typedParams = (parts.params ?? []).map((param, position) => {
+    const word = catalogType?.params[position]?.words?.find(
+      (candidate) => candidate === param.toLowerCase(),
+    );
+    if (word !== undefined) {
+      return word;
+    }
     const number = Number(param);
     return param !== "" && Number.isFinite(number) ? number : unquote(param);
   });

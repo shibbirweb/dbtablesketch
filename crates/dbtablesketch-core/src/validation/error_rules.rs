@@ -4,8 +4,12 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::document_lookup::{ObjectKind, collect_object_ids};
-use crate::model::{ColumnType, Diagram, Id, IndexKind, IndexPart, Table};
+use crate::model::{
+    ColumnType, Diagram, Dialect, Id, IndexKind, IndexPart, ReferentialAction, RelationshipKind,
+    Table,
+};
 
+use super::cascade_tree::{CascadeConflict, CascadeTree};
 use super::{Issue, Severity, ValidationRule, name_key};
 
 /// Groups items by a key, keeping the order in which each key first appears (a JavaScript `Map`).
@@ -334,5 +338,97 @@ impl ValidationRule for RelationshipColumnCount {
                 )
             })
             .collect()
+    }
+}
+
+/// Dialects that refuse a second cascading path to a table (SQL Server's error 1785, DB-15.8).
+const DIALECTS_REFUSING_CASCADE_PATHS: &[Dialect] = &[Dialect::Sqlserver];
+
+/// Whether the action goes on to the referencing table: only these three do (Microsoft's 1785).
+fn starts_cascade(action: Option<ReferentialAction>) -> bool {
+    matches!(
+        action,
+        Some(
+            ReferentialAction::Cascade | ReferentialAction::SetNull | ReferentialAction::SetDefault
+        )
+    )
+}
+
+/// Foreign keys the database refuses because their action would reach a table twice. They are
+/// taken in document order, as a script creates them, so each problem is listed once, on the key
+/// that closes it. Deletes and updates each have a tree of their own.
+pub struct MultipleCascadePaths;
+
+impl ValidationRule for MultipleCascadePaths {
+    fn code(&self) -> &'static str {
+        "multiple_cascade_paths"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        if !DIALECTS_REFUSING_CASCADE_PATHS.contains(&document.dialect) {
+            return Vec::new();
+        }
+        let tables = &document.schema.tables;
+        let table_positions: HashMap<&str, usize> = tables
+            .iter()
+            .enumerate()
+            .map(|(position, table)| (table.id.as_str(), position))
+            .collect();
+        let mut deletes = CascadeTree::new(tables.len());
+        let mut updates = CascadeTree::new(tables.len());
+        let mut issues = Vec::new();
+        for relationship in &document.schema.relationships {
+            let (Some(&referencing), Some(&referenced)) = (
+                table_positions.get(relationship.from.table_id.as_str()),
+                table_positions.get(relationship.to.table_id.as_str()),
+            ) else {
+                continue;
+            };
+            if relationship.kind == RelationshipKind::ManyToMany {
+                continue;
+            }
+            let mut trees: Vec<&mut CascadeTree> = Vec::new();
+            if starts_cascade(relationship.on_delete) {
+                trees.push(&mut deletes);
+            }
+            if starts_cascade(relationship.on_update) {
+                trees.push(&mut updates);
+            }
+            let conflict = trees
+                .iter_mut()
+                .find_map(|tree| tree.conflict_of(referenced, referencing));
+            let Some(CascadeConflict {
+                start,
+                reached,
+                is_circle,
+            }) = conflict
+            else {
+                for tree in trees {
+                    tree.add(referenced, referencing);
+                }
+                continue;
+            };
+            let start_name = &tables[start].name;
+            let reached_name = &tables[reached].name;
+            let problem = if !is_circle {
+                format!("{reached_name} is reached from {start_name} by two cascading foreign keys")
+            } else if start == reached {
+                format!("{reached_name} is reached from itself by a cascading foreign key")
+            } else {
+                format!(
+                    "{reached_name} and {start_name} reach each other by cascading foreign keys"
+                )
+            };
+            issues.push(Issue::new(
+                self.code(),
+                format!("{problem}, which SQL Server refuses"),
+                vec![relationship.id.clone(), relationship.from.table_id.clone()],
+            ));
+        }
+        issues
     }
 }

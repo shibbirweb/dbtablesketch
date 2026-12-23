@@ -59,6 +59,9 @@ export type ImportedTable = {
   foreignKeys: WrittenForeignKey[];
 };
 
+/** A type the script makes itself: the type behind it, and whether it takes null. */
+export type ScriptType = { type: ColumnType; nullable: boolean };
+
 /** The space between imported tables in the import layout (IM-05.6). */
 const layoutGap = 80;
 
@@ -72,6 +75,8 @@ export class SqlSchemaBuilder {
   private readonly tables = new Map<string, ImportedTable>();
   /** Views and materialized views passed over, so statements on them are skipped, not warned. */
   private readonly skippedViews = new Set<string>();
+  /** SQL Server's `CREATE TYPE ... FROM`, by name. */
+  private readonly scriptTypes = new Map<string, ScriptType>();
   private nextId = 1;
 
   constructor(readonly flavor: SqlFlavor) {}
@@ -111,6 +116,23 @@ export class SqlSchemaBuilder {
 
   addSchema(schemaName: string): void {
     this.schemaIdFor(schemaName);
+  }
+
+  /** Sets the comment of a schema; the flavor's default schema has none in a diagram. */
+  setSchemaComment(schemaName: string, comment: string): void {
+    const schemaId = this.schemaIdFor(schemaName);
+    const schema = [...this.schemas.values()].find((candidate) => candidate.id === schemaId);
+    if (schema) {
+      schema.comment = comment;
+    }
+  }
+
+  addScriptType(name: QualifiedName, scriptType: ScriptType): void {
+    this.scriptTypes.set(this.lookupKey(name), scriptType);
+  }
+
+  findScriptType(name: QualifiedName): ScriptType | undefined {
+    return this.scriptTypes.get(this.lookupKey(name));
   }
 
   addEnum(name: QualifiedName, values: string[]): void {
@@ -169,8 +191,8 @@ export class SqlSchemaBuilder {
     return matches.length === 1 ? matches[0] : undefined;
   }
 
-  /** A view's key; unlike a table's, it never adds its schema to the diagram. */
-  private viewKey(name: QualifiedName): string {
+  /** The key of a view or a script's type; unlike a table's, it never adds its schema. */
+  private lookupKey(name: QualifiedName): string {
     const schemaName =
       name.schema === null || isDefaultSchema(this.flavor, name.schema) ? "" : nameKey(name.schema);
     return `${schemaName}.${nameKey(name.name)}`;
@@ -178,13 +200,13 @@ export class SqlSchemaBuilder {
 
   /** Lists a view or materialized view as skipped and remembers its name. */
   skipView(name: QualifiedName, line: number, statement: string): void {
-    this.skippedViews.add(this.viewKey(name));
+    this.skippedViews.add(this.lookupKey(name));
     this.skip(line, statement);
   }
 
   /** Whether the name is a view passed over earlier, such as a materialized view with an index. */
   isSkippedView(name: QualifiedName): boolean {
-    return this.findTable(name) === undefined && this.skippedViews.has(this.viewKey(name));
+    return this.findTable(name) === undefined && this.skippedViews.has(this.lookupKey(name));
   }
 
   /** Finds the table or warns that a statement refers to a table that is not defined. */

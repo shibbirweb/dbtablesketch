@@ -9,6 +9,5 @@ mod laravel_exporter;
 mod migration_file;
 mod migration_writer;
 pub mod php_text;
-mod refused_by_database;
 
 pub use laravel_exporter::LaravelExporter;

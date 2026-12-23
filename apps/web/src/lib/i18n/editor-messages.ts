@@ -2,6 +2,11 @@
 // import, shortcuts, memory and presentation. They are a file of their own because the start page loads `en.ts` whole, and its
 // first load has a budget (PF-03.1); the start page must never import this file.
 export const editorMessages = {
+  // Params of the default column type that only some types take (DM-05.4, DB-15.2)
+  settingsTypeParams: {
+    lengthOrWord: (words: string) => `The length must be a whole number of 1 or more, or ${words}.`,
+    precisionFromZero: "The precision must be a whole number of 0 or more.",
+  },
   // SQLite takes any type name and gives it an affinity (DB-10.3)
   sqliteTypes: {
     affinityOf: (typeText: string, affinity: string) => `${typeText}: ${affinity} affinity`,
@@ -250,7 +255,13 @@ export const editorMessages = {
     formats: { dbtablesketch: "Diagram file", sql: "SQL", rails: "Rails schema.rb" },
     dialect: "SQL dialect",
     database: "Database",
-    dialects: { mysql: "MySQL", mariadb: "MariaDB", postgresql: "PostgreSQL", sqlite: "SQLite" },
+    dialects: {
+      mysql: "MySQL",
+      mariadb: "MariaDB",
+      postgresql: "PostgreSQL",
+      sqlite: "SQLite",
+      sqlserver: "SQL Server",
+    },
     counts: (stats: {
       tables: number;
       columns: number;

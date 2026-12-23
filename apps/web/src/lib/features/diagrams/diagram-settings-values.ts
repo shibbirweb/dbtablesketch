@@ -109,7 +109,8 @@ export function settingsOperationsOf(changes: DiagramSettingsChanges): Operation
 
 /**
  * The dialect's types for the Default column type picker: default params without parentheses, the
- * param names when the type has params (DM-05.4) and `takesValues` for enum and set types.
+ * param names and words when the type has params (DM-05.4), whether a precision may be 0, which it
+ * may for a date or time (`datetime2(0)`, no digits after the seconds), and `takesValues` for enum and set types.
  */
 export function settingsColumnTypesOf(catalog: TypeCatalog | null): DiagramSettingsColumnType[] {
   return (catalog?.types ?? []).map((catalogType) => {
@@ -120,6 +121,15 @@ export function settingsColumnTypesOf(catalog: TypeCatalog | null): DiagramSetti
     }
     if (catalogType.params.length > 0) {
       columnType.paramNames = catalogType.params.map((param) => param.name);
+    }
+    if (catalogType.params.some((param) => (param.words ?? []).length > 0)) {
+      columnType.paramWords = catalogType.params.map((param) => param.words ?? []);
+    }
+    if (
+      catalogType.family === "date_time" &&
+      catalogType.params.some((param) => param.name === "precision")
+    ) {
+      columnType.takesZeroPrecision = true;
     }
     if (catalogType.supports.includes("values")) {
       columnType.takesValues = true;

@@ -262,7 +262,7 @@ pub(super) fn index_statements(
         writer,
         names,
     } = context;
-    if writer.is_left_out(index) {
+    if writer.is_left_out(table, index) {
         return KeyStatements {
             in_table: php_comment_lines(&writer.left_out_index_text(table, index)),
             after: Vec::new(),

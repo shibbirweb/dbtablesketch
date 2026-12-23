@@ -7,22 +7,24 @@ use sqlparser::tokenizer::TokenWithSpan;
 
 use super::SqlFlavor;
 use super::column_definition::{
-    accept_conflict_clause, javascript_number, read_references, skip_check_options,
+    accept_conflict_clause, default_from, javascript_number, read_references, skip_check_options,
     without_outer_parentheses,
 };
 use super::schema_builder::{
     SqlSchemaBuilder, WrittenIndex, WrittenIndexPart, find_column_position,
 };
+use super::sqlserver_columns::{ends_sqlserver_default, skip_clustering};
 use super::token_reader::{
     TokenKind, TokenReader, has_value, is_symbol_token, is_word_token, kind_of, split_at_commas,
     value_of,
 };
-use crate::model::{Check, IndexKind, SortOrder};
+use crate::model::{Check, ColumnType, IndexKind, SortOrder, Table};
 
 /// Words that start a table-level key, index or check rather than a column, in each dialect.
 /// MySQL reserves all of its words; PostgreSQL has no `KEY`, `INDEX`, `FULLTEXT` or `SPATIAL`
 /// keys, so there they are plain column names that pg_dump writes unquoted. SQLite has only the
-/// words every dialect has.
+/// words every dialect has. SQL Server's `DEFAULT ... FOR column` is one only when a table is
+/// altered.
 fn table_constraint_words(flavor: SqlFlavor) -> &'static [&'static str] {
     match flavor {
         SqlFlavor::MySql => &[
@@ -47,6 +49,16 @@ fn table_constraint_words(flavor: SqlFlavor) -> &'static [&'static str] {
             "LIKE",
         ],
         SqlFlavor::Sqlite => &["CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK"],
+        SqlFlavor::SqlServer => &[
+            "CONSTRAINT",
+            "PRIMARY",
+            "UNIQUE",
+            "FOREIGN",
+            "CHECK",
+            "INDEX",
+            "DEFAULT",
+            "PERIOD",
+        ],
     }
 }
 
@@ -61,6 +73,10 @@ pub fn starts_table_constraint(reader: &TokenReader<'_, '_>) -> bool {
             || reader
                 .peek(1)
                 .is_some_and(|token| is_symbol_token(&token.token, "("));
+    }
+    // Nor does SQL Server reserve PERIOD, which names the columns of a versioned table.
+    if reader.is_word(&["PERIOD"]) {
+        return reader.is_word(&["PERIOD", "FOR"]);
     }
     true
 }
@@ -131,18 +147,140 @@ pub fn read_index_parts(
         .collect()
 }
 
+/// Whether the condition only leaves out the rows with a null in the index's own columns. A unique
+/// index of SQL Server says with it what a unique key says in the other databases (DB-15.7).
+fn leaves_out_only_nulls(
+    reader: &TokenReader<'_, '_>,
+    condition: &[TokenWithSpan],
+    parts: &[WrittenIndexPart],
+    table: &Table,
+) -> bool {
+    let mut condition_reader = reader.reader_for(without_outer_parentheses(condition));
+    let mut without_nulls: Vec<Option<usize>> = Vec::new();
+    loop {
+        let name = condition_reader.read_name().unwrap_or_default();
+        without_nulls.push(find_column_position(table, &name));
+        if !condition_reader.accept_words(&["IS", "NOT", "NULL"]) {
+            return false;
+        }
+        if !condition_reader.accept_words(&["AND"]) {
+            break;
+        }
+    }
+    let columns: Vec<Option<usize>> = parts
+        .iter()
+        .map(|part| match part {
+            WrittenIndexPart::Column { column_name, .. } => {
+                find_column_position(table, column_name)
+            }
+            WrittenIndexPart::Expression { .. } => None,
+        })
+        .collect();
+    condition_reader.is_at_end()
+        && without_nulls
+            .iter()
+            .all(|column| column.is_some() && columns.contains(column))
+        && columns.iter().all(|column| {
+            column.is_some_and(|position| {
+                without_nulls.contains(column) || !table.columns[position].nullable
+            })
+        })
+}
+
+/// Reads the condition of an index on some of the rows, after its `WHERE`, and gives the kind the
+/// index has without it. A condition that is not kept has a warning, and the index is no longer
+/// unique then: a unique key would refuse rows the database takes; a plain index only promises less.
+pub fn read_index_condition(
+    reader: &mut TokenReader<'_, '_>,
+    builder: &mut SqlSchemaBuilder,
+    table_position: usize,
+    name: Option<&str>,
+    kind: IndexKind,
+    parts: &[WrittenIndexPart],
+    line: u64,
+) -> IndexKind {
+    // SQL Server writes the index's storage after the condition.
+    let condition = if reader.flavor == SqlFlavor::SqlServer {
+        reader.read_until(|next| next.is_any_word(&["WITH", "ON"]))
+    } else {
+        reader.rest()
+    };
+    let is_unique = kind == IndexKind::Unique;
+    let table = &builder.table_mut(table_position).table;
+    if is_unique
+        && reader.flavor == SqlFlavor::SqlServer
+        && leaves_out_only_nulls(reader, condition, parts, table)
+    {
+        return IndexKind::Unique;
+    }
+    let named = name.map_or_else(|| format!("on {}", table.name), str::to_owned);
+    let condition = reader.text_of(condition);
+    builder.warn(
+        line,
+        if is_unique {
+            format!(
+                "Index {named} is unique only for rows where {condition}; it was imported as a plain index"
+            )
+        } else {
+            format!(
+                "Index {named} only covers rows where {condition}; it was imported for every row"
+            )
+        },
+    );
+    IndexKind::Index
+}
+
+/// SQL Server's `DEFAULT value FOR column` in `ALTER TABLE ... ADD`.
+fn read_default_for_column(
+    reader: &mut TokenReader<'_, '_>,
+    table_position: usize,
+    builder: &mut SqlSchemaBuilder,
+) {
+    let line = reader.line();
+    let written = reader.read_expression(ends_sqlserver_default);
+    reader.accept_words(&["FOR"]);
+    let column_name = reader.read_name().unwrap_or_default();
+    let table = &mut builder.table_mut(table_position).table;
+    if let Some(position) = find_column_position(table, &column_name) {
+        let column = &mut table.columns[position];
+        let type_name = match &column.column_type {
+            ColumnType::Named { name, .. } => name.as_str(),
+            ColumnType::NamedEnum { .. } => "",
+        };
+        column.default = default_from(written, reader, type_name).value;
+        return;
+    }
+    let message = format!(
+        "Default on {} names column {column_name}, which does not exist; it was not imported",
+        table.name
+    );
+    builder.warn(line, message);
+}
+
 /// Reads index options after the parts: `COMMENT`, `WITH (...)`, `INCLUDE (...)` and the like.
 fn read_index_options(
     reader: &mut TokenReader<'_, '_>,
     index: &mut WrittenIndex,
-    table_name: &str,
+    table_position: usize,
     builder: &mut SqlSchemaBuilder,
 ) {
+    let table_name = builder.table_mut(table_position).table.name.clone();
     while !reader.is_at_end() {
-        if accept_conflict_clause(reader, builder, table_name) {
+        if accept_conflict_clause(reader, builder, &table_name) {
             continue;
         }
-        if reader.is_word(&["USING"]) {
+        let line = reader.line();
+        if reader.flavor == SqlFlavor::SqlServer && reader.accept_words(&["WHERE"]) {
+            index.kind = read_index_condition(
+                reader,
+                builder,
+                table_position,
+                index.name.as_deref(),
+                index.kind,
+                &index.parts,
+                line,
+            );
+        } else if reader.is_word(&["USING"]) {
             if let Some(method) = read_method(reader) {
                 index.method = Some(method);
             }
@@ -225,7 +363,12 @@ pub fn read_table_constraint(
         }
         return true;
     }
+    if reader.flavor == SqlFlavor::SqlServer && reader.accept_words(&["DEFAULT"]) {
+        read_default_for_column(reader, table_position, builder);
+        return true;
+    }
     if reader.accept_words(&["CHECK"]) {
+        reader.accept_words(&["NOT", "FOR", "REPLICATION"]);
         if let Some(expression) = reader.read_parenthesized() {
             let check = Check {
                 id: builder.make_id(),
@@ -238,7 +381,7 @@ pub fn read_table_constraint(
         accept_conflict_clause(reader, builder, &table_name);
         return true;
     }
-    if reader.is_any_word(&["EXCLUDE", "LIKE"]) {
+    if reader.is_any_word(&["EXCLUDE", "LIKE", "PERIOD"]) {
         let rest = reader.rest();
         builder.warn(
             line,
@@ -272,11 +415,19 @@ pub fn read_table_constraint(
     } else {
         reader.next_token();
     }
+    skip_clustering(reader);
     if reader.is_name()
         && !reader.is_word(&["USING"])
         && let Some(name) = reader.read_name()
     {
         index.name = Some(name);
+    }
+    if reader.flavor == SqlFlavor::SqlServer {
+        // `INDEX name UNIQUE NONCLUSTERED (columns)`
+        if reader.accept_words(&["UNIQUE"]) {
+            index.kind = IndexKind::Unique;
+        }
+        skip_clustering(reader);
     }
     if let Some(method) = read_method(reader) {
         index.method = Some(method);
@@ -289,7 +440,7 @@ pub fn read_table_constraint(
         return true;
     };
     index.parts = read_index_parts(reader, parts);
-    read_index_options(reader, &mut index, &table_name, builder);
+    read_index_options(reader, &mut index, table_position, builder);
     let is_primary = index.kind == IndexKind::Primary;
     builder.add_index(table_position, index, line);
     if is_primary && reader.flavor == SqlFlavor::Sqlite {

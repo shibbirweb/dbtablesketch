@@ -3,8 +3,6 @@
 // real Tables list and the design preview read them from here, so they add the same columns.
 import type { Dialect } from "@dbtablesketch/core-protocol";
 
-import { usesMysqlRules } from "./mysql-rules.ts";
-
 export type ColumnTemplateName = "id" | "timestamps" | "softDelete";
 
 export const columnTemplateNames: ColumnTemplateName[] = ["id", "timestamps", "softDelete"];
@@ -40,14 +38,19 @@ function templateColumn(
 }
 
 /** Whose types and functions a template uses. */
-export type TemplateRules = "mysql" | "postgresql" | "sqlite";
+export type TemplateRules = "mysql" | "postgresql" | "sqlite" | "sqlserver";
 
-/** The rules of a diagram's dialect: MariaDB shares MySQL's, and SQLite has its own (D20). */
+const templateRulesByDialect: Record<Dialect, TemplateRules> = {
+  mysql: "mysql",
+  mariadb: "mysql",
+  postgresql: "postgresql",
+  sqlite: "sqlite",
+  sqlserver: "sqlserver",
+};
+
+/** The rules of a diagram's dialect: MariaDB shares MySQL's. */
 export function templateRulesOf(dialect: Dialect | ""): TemplateRules {
-  if (dialect === "sqlite") {
-    return "sqlite";
-  }
-  return usesMysqlRules(dialect) ? "mysql" : "postgresql";
+  return dialect === "" ? "postgresql" : templateRulesByDialect[dialect];
 }
 
 /** What the templates' columns are made of under each dialect's rules. */
@@ -76,6 +79,11 @@ const templateParts: Record<
     idColumn: templateColumn("id", "integer", { isPrimaryKey: true, isAutoIncrement: true }),
     timestampType: "datetime",
     now: "CURRENT_TIMESTAMP",
+  },
+  sqlserver: {
+    idColumn: templateColumn("id", "int", { isPrimaryKey: true, isAutoIncrement: true }),
+    timestampType: "datetime2",
+    now: "sysdatetime()",
   },
 };
 

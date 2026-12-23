@@ -1,10 +1,12 @@
 // A column's default value with its kind inferred as it is typed (CO-05, 06-data-model.md,
 // Default): a function the dialect knows is an expression (exported unquoted), a number on a
-// numeric column is a number, `true` and `false` on a boolean column are booleans, `null` is
+// numeric column is a number, as 1 and 0 are on SQL Server's `bit`, `true` and `false` on a boolean column are booleans, `null` is
 // null, and anything in single quotes, or any other text, is a string (exported quoted).
-import type { CatalogType, Default, TypeCatalog } from "@dbtablesketch/core-protocol";
+import type { CatalogType, Default, Dialect, TypeCatalog } from "@dbtablesketch/core-protocol";
 
 const numericFamilies = new Set<CatalogType["family"]>(["integer", "decimal", "float"]);
+/** Dialects whose boolean type holds the numbers 1 and 0, which is how their scripts write it. */
+const dialectsWithNumbersAsBooleans: readonly Dialect[] = ["sqlserver"];
 const numberPattern = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
 const functionPattern = /^([a-z_][a-z0-9_]*)\s*(\(.*\))?$/is;
 
@@ -34,6 +36,13 @@ export function inferDefault(
     return { kind: "expression", value: trimmed };
   }
   if (family && numericFamilies.has(family) && numberPattern.test(trimmed)) {
+    return { kind: "number", value: Number(trimmed) };
+  }
+  const takesOneAndZero =
+    family === "boolean" &&
+    catalog !== null &&
+    dialectsWithNumbersAsBooleans.includes(catalog.dialect);
+  if (takesOneAndZero && /^[01]$/.test(trimmed)) {
     return { kind: "number", value: Number(trimmed) };
   }
   if (family === "boolean" && /^(true|false)$/i.test(trimmed)) {

@@ -92,7 +92,7 @@ async function openKeyAttributes(page: Page, tableName: string) {
   return attributesRow;
 }
 
-test("DB-10.1 a new diagram can be SQLite, and the status bar's menu lists the four databases", async ({
+test("DB-10.1 a new diagram can be SQLite, and the status bar's menu lists it", async ({
   page,
 }) => {
   await page.goto(`${basePath}/`);
@@ -109,6 +109,7 @@ test("DB-10.1 a new diagram can be SQLite, and the status bar's menu lists the f
     "MySQL",
     "MariaDB",
     "SQLite",
+    "SQL Server",
   ]);
   await expect(page.getByRole("menuitemradio", { name: "SQLite" })).toBeChecked();
   await page.keyboard.press("Escape");

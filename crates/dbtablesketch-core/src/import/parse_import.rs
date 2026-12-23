@@ -37,11 +37,27 @@ pub type ImportCompletion = Box<
     ) -> Result<Value, CoreFailure>,
 >;
 
-/// The input as text: UTF-8 (invalid bytes replaced, as `TextDecoder` does) without a leading byte
-/// order mark.
+/// The input as text, without its byte order mark: UTF-8, or UTF-16 when it starts with the mark
+/// of one, as the scripts SQL Server Management Studio saves can. Invalid bytes are replaced, as
+/// `TextDecoder` does.
 pub fn text_of(bytes: &[u8]) -> String {
-    let text = String::from_utf8_lossy(bytes);
-    text.strip_prefix('\u{feff}').unwrap_or(&text).to_string()
+    let utf16_unit: fn([u8; 2]) -> u16 = match bytes {
+        [0xff, 0xfe, ..] => u16::from_le_bytes,
+        [0xfe, 0xff, ..] => u16::from_be_bytes,
+        _ => {
+            let text = String::from_utf8_lossy(bytes);
+            return text.strip_prefix('\u{feff}').unwrap_or(&text).to_string();
+        }
+    };
+    let (pairs, rest) = bytes[2..].as_chunks::<2>();
+    let units = pairs.iter().map(|pair| utf16_unit(*pair));
+    let mut text: String = char::decode_utf16(units)
+        .map(|character| character.unwrap_or(char::REPLACEMENT_CHARACTER))
+        .collect();
+    if !rest.is_empty() {
+        text.push(char::REPLACEMENT_CHARACTER);
+    }
+    text
 }
 
 /// Checks the request before any work, so a bad one fails at once without starting a job: the

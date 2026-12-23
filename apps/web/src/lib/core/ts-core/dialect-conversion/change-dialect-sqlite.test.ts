@@ -5,6 +5,7 @@ import { blogDiagram } from "@dbtablesketch/core-protocol/conformance";
 import { describe, expect, test } from "vitest";
 
 import { typeCatalog } from "../type-catalog";
+import { wordsNeedingQuotes } from "../sqlite-reserved-words";
 import { type SqliteAffinity, sqliteAffinity } from "../type-catalog/sqlite-affinity";
 import {
   changeDialect,
@@ -215,7 +216,9 @@ describe("dialect.change to SQLite", () => {
 
   test("DB-10.8 a check quotes only the names SQLite cannot read bare", () => {
     const writtenNames = ["Status_2", "current_date", "Order", "2nd", "first name", 'a"b', "état"];
-    expect(writtenNames.map((name) => valuesCheckExpression(name, ["a"]))).toEqual([
+    expect(
+      writtenNames.map((name) => valuesCheckExpression(name, ["a"], wordsNeedingQuotes)),
+    ).toEqual([
       "Status_2 IN ('a')",
       `"current_date" IN ('a')`,
       `"Order" IN ('a')`,

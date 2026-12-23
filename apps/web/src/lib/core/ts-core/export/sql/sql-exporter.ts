@@ -1,10 +1,10 @@
-// SQL export (EX-02, DB-10, DB-11: MySQL, MariaDB, PostgreSQL and SQLite), in the diagram's own
+// SQL export (EX-02, DB-10, DB-11, DB-15: MySQL, MariaDB, PostgreSQL, SQLite and SQL Server), in the diagram's own
 // dialect, since types are written as they are in the diagram. Options (09-core-interface.md,
 // Export): `include_records` writes the sample rows as `INSERT` statements (06-data-model.md,
 // Records), `include_drop_statements` drops the tables and enum types first, `include_comments` (on
-// by default) keeps the table and column comments, in SQLite the index comments too, and
-// `wrap_in_transaction` puts the script inside `BEGIN;` and `COMMIT;` where the dialect runs DDL in
-// a transaction.
+// by default) keeps the table and column comments, in SQLite and SQL Server the index comments too,
+// and `wrap_in_transaction` puts the script inside `BEGIN;` and `COMMIT;` where the dialect runs DDL
+// in a transaction.
 import type { Dialect } from "@dbtablesketch/core-protocol";
 
 import { CoreFailure } from "../../core-failure";
@@ -16,6 +16,7 @@ import { mysqlDialect } from "./mysql-dialect";
 import { postgresqlDialect } from "./postgresql-dialect";
 import type { SqlDialect } from "./sql-dialect";
 import { sqliteDialect } from "./sqlite-dialect";
+import { sqlserverDialect } from "./sqlserver-dialect";
 import { writeSql, type SqlWriteOptions } from "./write-sql";
 
 /** The dialects SQL export writes; a new dialect is a new entry here. */
@@ -24,18 +25,13 @@ export const sqlDialects: readonly SqlDialect[] = [
   mariadbDialect,
   postgresqlDialect,
   sqliteDialect,
+  sqlserverDialect,
 ];
 
 function sqlDialectFor(dialect: Dialect): SqlDialect {
   const sql = sqlDialects.find((candidate) => candidate.dialects.includes(dialect));
   if (!sql) {
-    throw new CoreFailure(
-      "unsupported",
-      `SQL export writes MySQL, MariaDB, PostgreSQL and SQLite for now, not ${dialect}`,
-      {
-        dialect,
-      },
-    );
+    throw new CoreFailure("unsupported", `SQL export does not write ${dialect}`, { dialect });
   }
   return sql;
 }

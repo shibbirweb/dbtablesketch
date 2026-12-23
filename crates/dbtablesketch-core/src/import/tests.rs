@@ -430,11 +430,11 @@ fn sql_parses_through_import_parse_in_its_detected_dialect_and_is_reported() {
         "{parsed}"
     );
     assert_eq!(parsed["result"]["skipped"][0]["line"], json!(3), "{parsed}");
-    let refused = session.call(
+    let chosen = session.call(
         "import.parse",
         json!({ "bytes": text_bytes("CREATE TABLE a (id int);"), "dialect": "sqlserver" }),
     );
-    assert_eq!(error_code(&refused), &json!("unsupported"));
+    assert_eq!(chosen["result"]["dialect"], json!("sqlserver"), "{chosen}");
 }
 
 /// A MySQL dump with a warning (a redefined table) and two skipped statements, whose `open`

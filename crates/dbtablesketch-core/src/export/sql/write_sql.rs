@@ -5,18 +5,22 @@
 //! comments, then the sample rows as `INSERT`s when asked, the foreign keys as `ALTER TABLE`
 //! statements, so tables may refer to each other in any order, and `COMMIT;` last when wrapping.
 //! Schemas are never dropped. SQLite (DB-10.5) has its keys, foreign keys and checks inside
-//! `CREATE TABLE` and its comments as `--` lines; the writer asks the dialect's methods, never its
-//! name.
+//! `CREATE TABLE` and its comments as `--` lines, and SQL Server (DB-15.7) its script in batches;
+//! the writer asks the dialect's methods, never its name. What the database refuses is left out,
+//! with a `--` line above the table.
 
 use std::collections::{HashMap, HashSet};
 
-use super::sql_dialect::{SqlColumnContext, SqlDialect};
+use super::sql_dialect::{DescribedPlace, SqlColumnContext, SqlDialect, has_expression_part};
 use crate::export::primary_key::primary_key_column_ids;
+use crate::export::refused_by_database::{
+    document_without_refused, is_refused_table, refused_texts, refuses_nothing,
+};
 use crate::file_format::javascript_number_text;
 use crate::index_names::{generated_index_name, shortened_name};
 use crate::model::{
-    Check, Column, ColumnType, Diagram, Enum, Id, Index, IndexKind, IndexPart, RecordValue,
-    ReferentialAction, Relationship, RelationshipKind, SortOrder, Table,
+    Check, Column, ColumnDefault, ColumnType, Diagram, Enum, Id, Index, IndexKind, IndexPart,
+    RecordValue, ReferentialAction, Relationship, RelationshipKind, SortOrder, Table,
 };
 
 /// The export dialog's SQL options (`09-core-interface.md`, Export).
@@ -97,6 +101,8 @@ impl TableStatement {
 /// Writes a diagram's SQL, whole or by the statement (the Laravel migrations take them one by one).
 pub struct SqlWriter<'writer> {
     document: &'writer Diagram,
+    /// The document with what the database refuses, which `document` is without.
+    whole_document: &'writer Diagram,
     /// The dialect the SQL is in.
     pub sql: &'writer dyn SqlDialect,
     schema_names: HashMap<&'writer str, &'writer str>,
@@ -114,6 +120,7 @@ impl<'writer> SqlWriter<'writer> {
         let schema = &document.schema;
         Self {
             document,
+            whole_document: document,
             sql,
             schema_names: schema
                 .schemas
@@ -209,6 +216,9 @@ impl<'writer> SqlWriter<'writer> {
         } else {
             Vec::new()
         };
+        let batches = self.sql.batches();
+        let transaction = self.sql.transaction();
+        blocks.extend(batches.map(|batches| batches.start.to_string()));
         let foreign_key_switch = if drop_statements.is_some() || !inserts.is_empty() {
             self.sql.foreign_key_switch()
         } else {
@@ -218,16 +228,23 @@ impl<'writer> SqlWriter<'writer> {
             blocks.push(foreign_key_switch.off.to_string());
         }
         if options.wrap_in_transaction {
-            blocks.push("BEGIN;".to_string());
+            blocks.push(transaction.begin.to_string());
         }
-        blocks.extend(drop_statements);
-        let schemas = self.schema_statements();
+        blocks.extend(drop_statements.map(|statements| match batches {
+            Some(batches) => format!("{statements}\n{}", batches.end),
+            None => statements,
+        }));
+        let schemas = self.schema_statements(options.include_drop_statements);
         if !schemas.is_empty() {
             blocks.push(schemas.join("\n"));
         }
         blocks.extend(self.enum_type_statements());
         for table in &schema.tables {
-            blocks.push(self.table_statements(table));
+            let mut lines = self.refused_lines(table);
+            if !is_refused_table(table, self.sql) {
+                lines.push(self.table_statements(table));
+            }
+            blocks.push(lines.join("\n"));
         }
         blocks.extend(inserts);
         let foreign_keys: Vec<String> = schema
@@ -239,28 +256,38 @@ impl<'writer> SqlWriter<'writer> {
             blocks.push(foreign_keys.join("\n"));
         }
         if options.wrap_in_transaction {
-            blocks.push("COMMIT;".to_string());
+            blocks.push(transaction.commit.to_string());
         }
         if let Some(foreign_key_switch) = foreign_key_switch {
             blocks.push(foreign_key_switch.on.to_string());
         }
+        blocks.extend(batches.map(|batches| batches.end.to_string()));
         format!("{}\n", blocks.join("\n\n"))
     }
 
-    /// The `CREATE SCHEMA` statements, none where the dialect has no schemas.
-    pub fn schema_statements(&self) -> Vec<String> {
+    /// The `CREATE SCHEMA` statements, none where the dialect has no schemas; they make only the
+    /// schemas that are missing when `is_repeatable`.
+    pub fn schema_statements(&self, is_repeatable: bool) -> Vec<String> {
         if !self.sql.has_schemas() {
             return Vec::new();
         }
         let schemas = &self.document.schema.schemas;
         schemas
             .iter()
-            .map(|namespace| {
-                format!(
-                    "CREATE SCHEMA IF NOT EXISTS {};",
-                    self.sql.quote_name(&namespace.name)
-                )
-            })
+            .map(|namespace| self.sql.create_schema(namespace, is_repeatable))
+            .collect()
+    }
+
+    /// What the table has otherwise than the diagram, as `--` lines.
+    fn refused_lines(&self, table: &Table) -> Vec<String> {
+        let whole_tables = &self.whole_document.schema.tables;
+        whole_tables
+            .iter()
+            .find(|whole_table| whole_table.id == table.id)
+            .map(|whole_table| refused_texts(whole_table, self.whole_document, self.sql))
+            .unwrap_or_default()
+            .iter()
+            .map(|text| format!("-- {}", on_one_line(text)))
             .collect()
     }
 
@@ -376,10 +403,11 @@ impl<'writer> SqlWriter<'writer> {
             })
             .collect();
         if !primary_key.is_empty() && key_in_column.is_none() {
-            let key_name = table
+            let key_index = table
                 .indexes
                 .iter()
-                .find(|index| index.kind == IndexKind::Primary)
+                .find(|index| index.kind == IndexKind::Primary);
+            let key_name = key_index
                 .and_then(|index| index.name.as_deref())
                 .filter(|name| !name.is_empty());
             let constraint = match key_name {
@@ -388,9 +416,16 @@ impl<'writer> SqlWriter<'writer> {
                 }
                 _ => String::new(),
             };
+            let key_parts = match key_index {
+                Some(index)
+                    if self.sql.orders_primary_keys() && index.parts.len() == primary_key.len() =>
+                {
+                    self.index_parts(table, index)
+                }
+                _ => self.column_names(table, &primary_key),
+            };
             lines.push(DefinitionLine::without_comment(format!(
-                "{constraint}PRIMARY KEY ({})",
-                self.column_names(table, &primary_key)
+                "{constraint}PRIMARY KEY ({key_parts})"
             )));
         }
         let checks_outside_columns = table
@@ -401,30 +436,52 @@ impl<'writer> SqlWriter<'writer> {
         for check in checks_outside_columns.chain(&table.checks) {
             lines.push(DefinitionLine::without_comment(self.check_clause(check)));
         }
-        let mut separate_indexes: Vec<TableStatement> = Vec::new();
+        let mut separate_indexes: Vec<TableStatement> = table
+            .columns
+            .iter()
+            .filter(|column| self.is_unique_with_nulls(table, column))
+            .map(|column| {
+                let index = unique_index_of(column);
+                let name = self.index_name(table, &index);
+                TableStatement::sql(self.unique_index_without_nulls(table, &index, &name))
+            })
+            .collect();
         let mut left_out_indexes: Vec<TableStatement> = Vec::new();
+        // The kind, name and comment of each key and index with a statement.
+        let mut described_keys: Vec<(&'static str, String, &str)> = Vec::new();
         for index in &table.indexes {
             if index.kind == IndexKind::Primary {
                 continue;
             }
             let parts = self.index_parts(table, index);
+            let index_name = self.index_name(table, index);
             if is_unique_key_in_table(self.sql, index) {
+                if !self.nullable_key_columns(table, index).is_empty() {
+                    let text = self.unique_index_without_nulls(table, index, &index_name);
+                    separate_indexes.push(TableStatement::sql(text));
+                    described_keys.push(("INDEX", index_name, &index.comment));
+                    continue;
+                }
+                // A key needs a name to have a comment.
+                let name = if self.sql.has_descriptions() && !index.comment.is_empty() {
+                    Some(index_name.as_str())
+                } else {
+                    index.name.as_deref()
+                };
                 lines.push(DefinitionLine {
-                    text: format!(
-                        "{}UNIQUE ({parts})",
-                        self.constraint_name(index.name.as_deref())
-                    ),
+                    text: format!("{}UNIQUE ({parts})", self.constraint_name(name)),
                     comment: &index.comment,
                 });
+                described_keys.push(("CONSTRAINT", index_name, &index.comment));
                 continue;
             }
-            if self.is_left_out(index) {
+            if self.is_left_out(table, index) {
                 let reason = self.left_out_index_text(table, index);
                 left_out_indexes.push(TableStatement::comment(format!("-- {reason}")));
                 continue;
             }
             let named = Index {
-                name: Some(self.index_name(table, index)),
+                name: Some(index_name.clone()),
                 ..index.clone()
             };
             match self.sql.inline_index(&named, &parts) {
@@ -437,6 +494,7 @@ impl<'writer> SqlWriter<'writer> {
                         &table_name,
                         &parts,
                     )));
+                    described_keys.push(("INDEX", index_name, &index.comment));
                 }
             }
         }
@@ -470,7 +528,29 @@ impl<'writer> SqlWriter<'writer> {
         )));
         statements.extend(separate_indexes);
         statements.extend(left_out_indexes);
-        if !self.sql.comments_inline() && !self.sql.comment_lines() {
+        if self.sql.has_descriptions() {
+            let columns = table.columns.iter().map(|column| {
+                (
+                    Some(("COLUMN", column.name.as_str())),
+                    column.comment.as_str(),
+                )
+            });
+            let keys = described_keys
+                .iter()
+                .map(|(kind, name, comment)| (Some((*kind, name.as_str())), *comment));
+            let described = std::iter::once((None, table.comment.as_str()))
+                .chain(columns)
+                .chain(keys)
+                .filter(|(_, comment)| !comment.is_empty());
+            for (part, comment) in described {
+                let place = DescribedPlace {
+                    schema_name: self.schema_name(table.schema_id.as_ref()),
+                    table_name: &table.name,
+                    part,
+                };
+                statements.push(TableStatement::sql(self.sql.describe(&place, comment)));
+            }
+        } else if !self.sql.comments_inline() && !self.sql.comment_lines() {
             if !table.comment.is_empty() {
                 statements.push(TableStatement::sql(format!(
                     "COMMENT ON TABLE {table_name} IS {};",
@@ -491,16 +571,99 @@ impl<'writer> SqlWriter<'writer> {
     }
 
     /// Whether the dialect cannot have the index at all (MariaDB, on an expression).
-    pub fn is_left_out(&self, index: &Index) -> bool {
-        has_expression_part(index) && !self.sql.has_expression_indexes()
+    pub fn is_left_out(&self, table: &Table, index: &Index) -> bool {
+        self.sql.refused_index_reason(index, table).is_some()
+    }
+
+    /// Whether the column says `NOT NULL`. Where nullable columns say so too, a key's column and a
+    /// counting one may not.
+    fn is_required(&self, table: &Table, column: &Column) -> bool {
+        !column.nullable
+            || (self.sql.writes_null_after_counter()
+                && (self.counter_of(column).is_some()
+                    || primary_key_column_ids(table).contains(&column.id)))
+    }
+
+    fn counter_of(&self, column: &Column) -> Option<String> {
+        if column.auto_increment {
+            self.sql.auto_increment(column)
+        } else {
+            None
+        }
+        .filter(|counter| !counter.is_empty())
+    }
+
+    /// The columns whose nulls a unique key has to leave out; none for a key that a foreign key
+    /// names, which has to hold every row.
+    fn nullable_key_columns<'table>(
+        &self,
+        table: &'table Table,
+        index: &Index,
+    ) -> Vec<&'table Column> {
+        if !self.sql.unique_keys_take_one_null() {
+            return Vec::new();
+        }
+        let is_in_key = |id: &Id| {
+            index
+                .parts
+                .iter()
+                .any(|part| matches!(part, IndexPart::Column { column_id, .. } if column_id == id))
+        };
+        let is_referenced = self
+            .document
+            .schema
+            .relationships
+            .iter()
+            .any(|relationship| {
+                let to = &relationship.to;
+                relationship.kind != RelationshipKind::ManyToMany
+                    && to.table_id == table.id
+                    && to.column_ids.len() == index.parts.len()
+                    && to.column_ids.iter().all(is_in_key)
+            });
+        if is_referenced {
+            return Vec::new();
+        }
+        table
+            .columns
+            .iter()
+            .filter(|column| is_in_key(&column.id) && !self.is_required(table, column))
+            .collect()
+    }
+
+    /// Whether a unique column is written as an index of the rows without nulls.
+    fn is_unique_with_nulls(&self, table: &Table, column: &Column) -> bool {
+        column.unique
+            && !column.primary_key
+            && !self
+                .nullable_key_columns(table, &unique_index_of(column))
+                .is_empty()
+    }
+
+    fn unique_index_without_nulls(&self, table: &Table, index: &Index, name: &str) -> String {
+        let conditions: Vec<String> = self
+            .nullable_key_columns(table, index)
+            .iter()
+            .map(|column| format!("{} IS NOT NULL", self.sql.quote_name(&column.name)))
+            .collect();
+        format!(
+            "CREATE UNIQUE INDEX {} ON {} ({}) WHERE {};",
+            self.sql.quote_name(name),
+            self.table_name(table),
+            self.index_parts(table, index),
+            conditions.join(" AND ")
+        )
     }
 
     /// Why an index is not written, on one line.
     pub fn left_out_index_text(&self, table: &Table, index: &Index) -> String {
         on_one_line(&format!(
-            "Index {} on {} is on an expression, which MariaDB does not index, so it is not written",
+            "Index {} on {} {}, so it is not written",
             self.index_name(table, index),
-            table.name
+            table.name,
+            self.sql
+                .refused_index_reason(index, table)
+                .unwrap_or_default()
         ))
     }
 
@@ -696,22 +859,21 @@ impl<'writer> SqlWriter<'writer> {
             self.sql.quote_name(&column.name),
             self.sql.column_type(column, &context),
         ];
-        let counter = if column.auto_increment {
-            self.sql.auto_increment(column)
+        let counter = self.counter_of(column);
+        let has_counter = counter.is_some();
+        let is_required = self.is_required(table, column);
+        if self.sql.writes_null_after_counter() {
+            words.extend(counter);
+            words.push(if is_required { "NOT NULL" } else { "NULL" }.to_string());
         } else {
-            None
-        }
-        .filter(|counter| !counter.is_empty());
-        if !column.nullable {
-            words.push("NOT NULL".to_string());
+            words.extend(is_required.then(|| "NOT NULL".to_string()));
+            words.extend(counter);
         }
         // A counting column takes its values from the counter, not from a default.
-        if let Some(counter) = counter {
-            words.push(counter);
-        } else if let Some(default) = &column.default {
+        if let (false, Some(default)) = (has_counter, &column.default) {
             words.push(format!("DEFAULT {}", self.sql.default_value(default)));
         }
-        if column.unique && !column.primary_key {
+        if column.unique && !column.primary_key && !self.is_unique_with_nulls(table, column) {
             words.push("UNIQUE".to_string());
         }
         let checks: Vec<String> = if self.writes_own_checks(column) {
@@ -743,13 +905,9 @@ impl<'writer> SqlWriter<'writer> {
             RecordValue::Null => "NULL".to_string(),
             RecordValue::Text(text) => self.sql.quote_text(text),
             RecordValue::Number(number) => javascript_number_text(*number),
-            RecordValue::Boolean(boolean) => {
-                if *boolean {
-                    "TRUE".to_string()
-                } else {
-                    "FALSE".to_string()
-                }
-            }
+            RecordValue::Boolean(boolean) => self
+                .sql
+                .default_value(&ColumnDefault::Boolean { value: *boolean }),
             RecordValue::Expression { expression } => expression.clone(),
         }
     }
@@ -769,11 +927,25 @@ impl<'writer> SqlWriter<'writer> {
                 format!("  ({})", values.join(", "))
             })
             .collect();
-        Some(format!(
-            "INSERT INTO {table_name} ({}) VALUES\n{};",
-            self.column_names(table, &records.columns),
-            rows.join(",\n")
-        ))
+        let column_names = self.column_names(table, &records.columns);
+        let rows_per_insert = self.sql.maximum_insert_rows().unwrap_or(rows.len());
+        let mut statements: Vec<String> = rows
+            .chunks(rows_per_insert)
+            .map(|rows| {
+                format!(
+                    "INSERT INTO {table_name} ({column_names}) VALUES\n{};",
+                    rows.join(",\n")
+                )
+            })
+            .collect();
+        let has_counter_values = table.columns.iter().any(|column| {
+            records.columns.contains(&column.id) && self.counter_of(column).is_some()
+        });
+        if has_counter_values && let Some((on, off)) = self.sql.counter_switch(&table_name) {
+            statements.insert(0, on);
+            statements.push(off);
+        }
+        Some(statements.join("\n"))
     }
 
     /// `[CONSTRAINT n ]FOREIGN KEY (...) REFERENCES ...`, or `None` when no key can be written.
@@ -784,12 +956,15 @@ impl<'writer> SqlWriter<'writer> {
             return None;
         }
         let name = self.constraint_name(relationship.name.as_deref());
-        let on_delete = relationship.on_delete.map_or_else(String::new, |action| {
-            format!(" ON DELETE {}", referential_action_words(action))
-        });
-        let on_update = relationship.on_update.map_or_else(String::new, |action| {
-            format!(" ON UPDATE {}", referential_action_words(action))
-        });
+        let action_words = |event: &str, action: Option<ReferentialAction>| match action {
+            None => String::new(),
+            Some(ReferentialAction::Restrict) if !self.sql.has_restrict() => {
+                format!(" ON {event} NO ACTION")
+            }
+            Some(action) => format!(" ON {event} {}", referential_action_words(action)),
+        };
+        let on_delete = action_words("DELETE", relationship.on_delete);
+        let on_update = action_words("UPDATE", relationship.on_update);
         Some(format!(
             "{name}FOREIGN KEY ({}) REFERENCES {} ({}){on_delete}{on_update}",
             self.column_names(from, &relationship.from.column_ids),
@@ -830,11 +1005,20 @@ pub fn many_to_many_text(from: &Table, to: &Table) -> String {
     )
 }
 
-fn has_expression_part(index: &Index) -> bool {
-    index
-        .parts
-        .iter()
-        .any(|part| matches!(part, IndexPart::Expression { .. }))
+/// A column's unique key as an index, without a name.
+fn unique_index_of(column: &Column) -> Index {
+    Index {
+        id: column.id.clone(),
+        name: None,
+        kind: IndexKind::Unique,
+        method: None,
+        parts: vec![IndexPart::Column {
+            column_id: column.id.clone(),
+            order: SortOrder::Asc,
+            length: None,
+        }],
+        comment: String::new(),
+    }
 }
 
 fn is_unique_key_in_table(sql: &dyn SqlDialect, index: &Index) -> bool {
@@ -906,7 +1090,7 @@ fn order_words(order: SortOrder) -> &'static str {
 }
 
 /// A copy of the diagram with every table and column comment left out, and the index comments where
-/// they would be `--` lines too.
+/// they would be `--` lines or statements too, with those of the schemas.
 fn without_comments(document: &Diagram, sql: &dyn SqlDialect) -> Diagram {
     let mut copy = document.clone();
     for table in &mut copy.schema.tables {
@@ -914,21 +1098,32 @@ fn without_comments(document: &Diagram, sql: &dyn SqlDialect) -> Diagram {
         for column in &mut table.columns {
             column.comment = String::new();
         }
-        if sql.comment_lines() {
+        if sql.comment_lines() || sql.has_descriptions() {
             for index in &mut table.indexes {
                 index.comment = String::new();
             }
         }
+    }
+    for schema in &mut copy.schema.schemas {
+        schema.comment = String::new();
     }
     copy
 }
 
 /// The diagram as SQL in the given dialect, with the export dialog's options.
 pub fn write_sql(document: &Diagram, sql: &dyn SqlDialect, options: SqlWriteOptions) -> String {
-    if options.include_comments {
-        SqlWriter::new(document, sql).write(options)
+    let copy;
+    let written = if options.include_comments {
+        document
     } else {
-        let written = without_comments(document, sql);
-        SqlWriter::new(&written, sql).write(options)
+        copy = without_comments(document, sql);
+        &copy
+    };
+    if refuses_nothing(sql) {
+        return SqlWriter::new(written, sql).write(options);
     }
+    let taken_document = document_without_refused(written, sql);
+    let mut writer = SqlWriter::new(&taken_document, sql);
+    writer.whole_document = written;
+    writer.write(options)
 }

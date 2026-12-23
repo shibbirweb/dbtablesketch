@@ -10,7 +10,7 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { columnTypeText } from "../column-type-text";
-import { findCatalogType, hasTypeCatalog, isKnownType, takesAnyTypeName } from "../type-catalog";
+import { findCatalogType, isKnownType, takesAnyTypeName } from "../type-catalog";
 import { sqliteAffinity } from "../type-catalog/sqlite-affinity";
 import { nameKey, type ValidationRule } from "./validation-rule";
 
@@ -173,9 +173,6 @@ const noEnumNames: ReadonlyMap<string, string> = new Map();
  * as the design preview's custom type issue.
  */
 function unknownType(document: Diagram): Issue[] {
-  if (!hasTypeCatalog(document.dialect)) {
-    return [];
-  }
   return document.schema.tables.flatMap((table) =>
     table.columns
       .filter((column) => !isKnownType(document.dialect, column.type))

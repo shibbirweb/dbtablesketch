@@ -10,6 +10,12 @@ import type {
   WrittenForeignKey,
 } from "./sql-schema-builder";
 import { isDefaultSchema, readsDoubleQuotedStrings, type Token } from "./sql-statements";
+import {
+  acceptSqlserverColumnOption,
+  endsSqlserverDefault,
+  readSqlserverColumnType,
+  readSqlserverComputedType,
+} from "./sqlserver-columns";
 import { splitAtCommas, type TokenReader } from "./token-reader";
 
 /** Words that may follow a type's first word and belong to its name. */
@@ -125,9 +131,11 @@ const sqliteColumnConstraintWords = [
 
 export type ColumnContext = { imported: ImportedTable; builder: SqlSchemaBuilder };
 
-type ReadColumnType = WrittenColumnType & {
+export type ReadColumnType = WrittenColumnType & {
   isSerial: boolean;
   unsigned: boolean;
+  /** Whether the type itself says if the column takes null, as a type of SQL Server's can. */
+  nullable?: boolean;
   /** Whether the column was written without a type, which only SQLite allows. */
   isUntyped?: boolean;
 };
@@ -299,7 +307,9 @@ export function readDefault(
 ): { value: Default | null; countsUp: boolean } {
   // The first token is always the value (`DEFAULT NULL`); words after `::` belong to the cast.
   const tokens = reader.readExpression(
-    (next) => next.isAnyWord(columnOptionWords) && !next.followsSymbol("::"),
+    (next) =>
+      (next.isAnyWord(columnOptionWords) && !next.followsSymbol("::")) ||
+      endsSqlserverDefault(next),
   );
   return defaultFrom(tokens, reader, typeName);
 }
@@ -381,7 +391,7 @@ export function withoutOuterParentheses(tokens: Token[]): Token[] {
   return inner;
 }
 
-function closingParenthesisOf(tokens: Token[]): number {
+export function closingParenthesisOf(tokens: Token[]): number {
   let depth = 0;
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index]!;
@@ -412,7 +422,14 @@ function readColumnOptions(
       constraintName = reader.readName();
       continue;
     }
-    if (reader.acceptWords("NOT", "NULL")) {
+    if (reader.flavor === "sqlserver" && reader.isWord("FOREIGN", "KEY", "REFERENCES")) {
+      // The words before REFERENCES may be left out, so the name of the constraint stays.
+      reader.acceptWords("FOREIGN", "KEY");
+      continue;
+    }
+    if (acceptSqlserverColumnOption(reader, column)) {
+      // Taken: an identity, or an option with nothing to keep.
+    } else if (reader.acceptWords("NOT", "NULL")) {
       column.nullable = false;
     } else if (reader.acceptWords("NULL")) {
       column.nullable = true;
@@ -443,6 +460,7 @@ function readColumnOptions(
         imported.foreignKeys.push(foreignKey);
       }
     } else if (reader.acceptWords("CHECK")) {
+      reader.acceptWords("NOT", "FOR", "REPLICATION");
       const expression = reader.readParenthesized();
       if (expression) {
         column.checks.push({
@@ -567,6 +585,21 @@ function untypedColumnType(reader: TokenReader): ReadColumnType | null {
   };
 }
 
+/** Reads what a column holds; SQL Server writes an expression for a computed one, and no type. */
+function readTypeOfColumn(
+  reader: TokenReader,
+  columnName: string,
+  context: ColumnContext,
+): ReadColumnType | null {
+  if (reader.flavor !== "sqlserver") {
+    return readColumnType(reader);
+  }
+  const columnLabel = `${context.imported.table.name}.${columnName}`;
+  return reader.isWord("AS")
+    ? readSqlserverComputedType(reader, context.builder, columnLabel)
+    : readSqlserverColumnType(reader, context.builder, columnLabel);
+}
+
 /** Reads a whole column definition into the table; false when it is not one. */
 export function readColumnDefinition(reader: TokenReader, context: ColumnContext): boolean {
   const nameLine = reader.line;
@@ -574,7 +607,7 @@ export function readColumnDefinition(reader: TokenReader, context: ColumnContext
   if (name === null) {
     return false;
   }
-  const written = readColumnType(reader) ?? untypedColumnType(reader);
+  const written = readTypeOfColumn(reader, name, context) ?? untypedColumnType(reader);
   if (!written) {
     context.builder.warn(
       reader.line,
@@ -592,7 +625,7 @@ export function readColumnDefinition(reader: TokenReader, context: ColumnContext
     id: context.builder.makeId(),
     name,
     type: written.type,
-    nullable: !written.isSerial,
+    nullable: written.nullable ?? !written.isSerial,
     primary_key: false,
     unique: written.isSerial && reader.flavor === "mysql",
     auto_increment: written.isSerial,

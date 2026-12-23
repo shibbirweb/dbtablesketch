@@ -59,7 +59,7 @@ async function openEveryFieldSession(): Promise<CoreSession> {
 }
 
 /** The editor's session with the every-field diagram open as a diagram of another dialect. */
-async function openSessionIn(dialect: "mariadb" | "sqlite"): Promise<CoreSession> {
+async function openSessionIn(dialect: "mariadb" | "sqlite" | "sqlserver"): Promise<CoreSession> {
   const session = new CoreSession(startCoreWorker());
   sessions.push(session);
   await session.start("test");
@@ -234,12 +234,32 @@ describe("editor export source", () => {
     expect(files[0]!.text).not.toContain("ALTER TABLE");
   });
 
+  test("DB-15.1 a SQL Server diagram writes SQL Server SQL only", async () => {
+    const source = await editorExportSource(await openSessionIn("sqlserver"));
+    const files = catchDownloads();
+
+    expect(source.canWrite(formatNamed("sqlServer"))).toBe(true);
+    expect(source.canWrite(formatNamed("postgresql"))).toBe(false);
+
+    await source.write({
+      format: formatNamed("sqlServer"),
+      fileName: "every-field-sql-server.sql",
+      diagramName: "Every field",
+      scope: wholeDiagram,
+      options: defaultOptions,
+    });
+
+    expect(files).toHaveLength(1);
+    expect(files[0]!.text).toMatch(/CREATE TABLE [^\n]*\[orders\]/);
+  });
+
   test("SQL in another dialect says to switch the dialect", async () => {
     const source = await editorExportSource(await openEveryFieldSession());
 
     expect(source.canWrite(formatNamed("mysql"))).toBe(false);
     expect(source.canWrite(formatNamed("mariadb"))).toBe(false);
     expect(source.canWrite(formatNamed("sqlite"))).toBe(false);
+    expect(source.canWrite(formatNamed("sqlServer"))).toBe(false);
     expect(source.downloadNote(formatNamed("mysql"), "MySQL")).toBe(
       "This diagram is PostgreSQL. Switch its dialect to export MySQL.",
     );

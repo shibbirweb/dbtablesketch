@@ -9,7 +9,15 @@ import { exportFileName } from "../export-file-name";
 import type { Exporter } from "../exporter";
 import { dialectDisplayNames } from "../dialect-display-names";
 import { primaryKeyColumnIds } from "../primary-key";
-import { manyToManyText, SqlWriter } from "../sql/write-sql";
+import {
+  documentWithoutRefused,
+  foreignKeyText,
+  isRefusedEnum,
+  refusedActions,
+  refusedActionText,
+  refusedEnumText,
+} from "../refused-by-database";
+import { manyToManyText, onOneLine, SqlWriter } from "../sql/write-sql";
 import { tablesByDependency } from "../table-order";
 import { zipMimeType } from "../zip-file";
 import { laravelDialectFor, type LaravelDialect } from "./laravel-column-types";
@@ -45,7 +53,6 @@ import {
   type PhpBlock,
 } from "./migration-file";
 import { phpCommentLines, phpText } from "./php-text";
-import { documentWithoutRefused, isRefusedEnum, refusedActions } from "./refused-by-database";
 
 /** A foreign key of the export with the table it names. */
 type ForeignKey = { relationship: Relationship; to: Table };
@@ -233,12 +240,8 @@ class MigrationWriter {
     const { enums } = this.wholeDocument.schema;
     const columns = this.wholeTables.get(id)?.columns ?? [];
     return columns
-      .filter((column) => isRefusedEnum(column, enums, this.laravel))
-      .map(({ name }) =>
-        onOneLine(
-          `The column ${name} is an enum without values, which ${dialectDisplayNames[this.document.dialect]} refuses, so it is a varchar(255)`,
-        ),
-      );
+      .filter((column) => isRefusedEnum(column, enums, this.laravel.sql))
+      .map((column) => onOneLine(refusedEnumText(column, this.document.dialect)));
   }
 
   /** What the table's file says of its relationships otherwise than the diagram, and why. */
@@ -253,18 +256,12 @@ class MigrationWriter {
       if (!isForeignKey(relationship)) {
         return isExported ? [onOneLine(manyToManyText(table, to))] : [];
       }
-      const name = relationship.name ? ` ${relationship.name}` : "";
-      const fromColumns = columnNamesOf(table, relationship.from.column_ids).join(", ");
-      const toColumns = columnNamesOf(to, relationship.to.column_ids).join(", ");
-      const foreignKey = `The foreign key${name} (${fromColumns}) to ${to.name} (${toColumns})`;
+      const foreignKey = foreignKeyText(relationship, table, to);
       if (!isExported) {
         return [onOneLine(`${foreignKey} is left out, since ${to.name} is not in this export`)];
       }
-      const dialectName = dialectDisplayNames[this.document.dialect];
-      return refusedActions(relationship, table, this.laravel).map((action) =>
-        onOneLine(
-          `${foreignKey} has no ${action === "on_delete" ? "ON DELETE" : "ON UPDATE"} SET NULL, which ${dialectName} refuses on a column that is never null`,
-        ),
+      return refusedActions(relationship, table, this.laravel.sql).map((action) =>
+        onOneLine(refusedActionText(foreignKey, action, this.document.dialect)),
       );
     });
   }
@@ -553,10 +550,6 @@ function postgresqlKeyName(tableName: string): string {
   return `${start}${suffix}`;
 }
 
-function onOneLine(text: string): string {
-  return text.replace(/[\r\n]+/g, " ");
-}
-
 export const laravelExporter: Exporter = {
   format: "laravel",
   write({ document, wholeDocument, exportedAt }) {
@@ -570,7 +563,7 @@ export const laravelExporter: Exporter = {
       );
     }
     const migrations = new MigrationWriter(
-      documentWithoutRefused(document, laravel),
+      documentWithoutRefused(document, laravel.sql),
       wholeDocument,
       laravel,
     ).migrations();

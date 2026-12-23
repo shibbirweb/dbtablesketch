@@ -279,9 +279,6 @@ test.describe("Landing page", () => {
     // Text badges only: no logos, and every icon is decorative.
     await expect(worksWith.locator("img")).toHaveCount(0);
     await expect(worksWith.locator('svg:not([aria-hidden="true"])')).toHaveCount(0);
-
-    const sectionText = await worksWith.innerText();
-    expect(sectionText).not.toContain("SQL Server");
   });
 
   test("WS-02.1 the quick start opens the app in the browser", async ({ page }) => {
@@ -331,14 +328,13 @@ test.describe("Landing page", () => {
       await expect(featureCard.getByRole("heading", { level: 3 })).toBeVisible();
     }
 
-    // Only what the static mode editor does today (D5, D7): no later phase, no unreachable dialect.
+    // Only what the static mode editor does today (D5, D7): no later phase.
     // Markdown for AI is a format that works today, so only its exact name may say AI.
     const markdownFormatName = exportFormats.find((format) => format.id === "markdownForAi")!.name;
     const sectionText = (await features.innerText()).replaceAll(markdownFormatName, "");
     const laterWords = [
       /self-host/i,
       /github pages/i,
-      /sql server/i,
       /code mode/i,
       /docker/i,
       /\bteams?\b/i,

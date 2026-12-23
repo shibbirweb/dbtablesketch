@@ -3,7 +3,13 @@
 // causes it, and clears it after the fix. Codes the operations refuse to create start from a file
 // that is opened. The editor's side (the Issues panel, badges, export) is in
 // apps/web/tests/e2e/issues-schema.spec.ts.
-import type { Diagram, Issue, IssueList, Operation } from "@dbtablesketch/core-protocol";
+import type {
+  Diagram,
+  Issue,
+  IssueList,
+  Operation,
+  Relationship,
+} from "@dbtablesketch/core-protocol";
 import {
   blogDiagram,
   encodeDocument,
@@ -13,6 +19,7 @@ import { describe, expect, test } from "vitest";
 
 import { CoreClient } from "../../core-client";
 import { createTypescriptCore } from "../index";
+import { validateDocument, validationRules } from "./index";
 
 type Dialect = Diagram["dialect"];
 
@@ -257,6 +264,162 @@ describe("relationship_column_count", () => {
   });
 });
 
+describe("multiple_cascade_paths", () => {
+  type CascadingKey = [
+    from: string,
+    to: string,
+    onDelete: Relationship["on_delete"],
+    onUpdate?: Relationship["on_update"],
+  ];
+
+  /** Tables named by the keys between them, each key named `<from>_<to>_<position>`. */
+  function diagramWithKeys(keys: CascadingKey[], dialect: Dialect = "sqlserver"): Diagram {
+    const diagram = blogIn(dialect);
+    const template = diagram.schema.tables[0]!;
+    const relationship = diagram.schema.relationships[0]!;
+    const tableNames = [...new Set(keys.flatMap(([from, to]) => [to, from]))];
+    diagram.schema.tables = tableNames.map((name) => ({
+      ...structuredClone(template),
+      id: `t-${name}`,
+      name,
+      indexes: [],
+      columns: [{ ...structuredClone(template.columns[0]!), id: `c-${name}` }],
+    }));
+    diagram.schema.relationships = keys.map(([from, to, onDelete, onUpdate], position) => ({
+      ...structuredClone(relationship),
+      id: `r-${from}-${to}-${position}`,
+      from: { table_id: `t-${from}`, column_ids: [`c-${from}`] },
+      to: { table_id: `t-${to}`, column_ids: [`c-${to}`] },
+      on_delete: onDelete,
+      on_update: onUpdate ?? null,
+    }));
+    diagram.layout.tables = {};
+    return diagram;
+  }
+
+  const cascadeIssues = (keys: CascadingKey[], dialect?: Dialect) =>
+    withCode(validateDocument(diagramWithKeys(keys, dialect)), "multiple_cascade_paths").map(
+      (issue) => [issue.message, issue.object_ids[0]],
+    );
+
+  const twoKeys = (reached: string, start: string) =>
+    `${reached} is reached from ${start} by two cascading foreign keys, which SQL Server refuses`;
+
+  test("DB-15.8 two cascading keys between the same tables are an error on SQL Server only, cleared by no action", async () => {
+    const keys: CascadingKey[] = [
+      ["orders", "users", "cascade"],
+      ["orders", "users", "cascade"],
+    ];
+    const core = await openedCore(diagramWithKeys(keys));
+    const { errors } = await core.client.request("validate", {});
+    expect(errors).toEqual([
+      {
+        code: "multiple_cascade_paths",
+        message: twoKeys("orders", "users"),
+        object_ids: ["r-orders-users-1", "t-orders"],
+      },
+    ]);
+    await expectClearedBy(core, "multiple_cascade_paths", [
+      { op: "relationship.update", id: "r-orders-users-1", set: { on_delete: "no_action" } },
+    ]);
+    for (const dialect of ["postgresql", "mysql", "mariadb", "sqlite"] as const) {
+      expect(cascadeIssues(keys, dialect), dialect).toEqual([]);
+    }
+  });
+
+  test("DB-15.8 a diamond is one error, on the key that closes it, from the nearest table", () => {
+    const diamond: CascadingKey[] = [
+      ["companies", "countries", "cascade"],
+      ["teams", "companies", "cascade"],
+      ["offices", "companies", "cascade"],
+      ["desks", "teams", "cascade"],
+      ["desks", "offices", "cascade"],
+      ["lamps", "desks", "cascade"],
+    ];
+    expect(cascadeIssues(diamond)).toEqual([[twoKeys("desks", "companies"), "r-desks-offices-4"]]);
+    // Closed by a key at the top, the table below that comes twice is named.
+    const closedAtTheTop = [...diamond.slice(3), ...diamond.slice(0, 3)];
+    expect(cascadeIssues(closedAtTheTop)).toEqual([
+      [twoKeys("desks", "companies"), "r-offices-companies-5"],
+    ]);
+  });
+
+  test("DB-15.8 a circle and a table that cascades to itself are one error each", () => {
+    expect(
+      cascadeIssues([
+        ["books", "authors", "cascade"],
+        ["pages", "books", "cascade"],
+        ["authors", "pages", "cascade"],
+        ["categories", "categories", "set_null"],
+      ]),
+    ).toEqual([
+      [
+        "authors and pages reach each other by cascading foreign keys, which SQL Server refuses",
+        "r-authors-pages-2",
+      ],
+      [
+        "categories is reached from itself by a cascading foreign key, which SQL Server refuses",
+        "r-categories-categories-3",
+      ],
+    ]);
+  });
+
+  test("DB-15.8 set null and set default count as cascade does, no action and restrict end a path", () => {
+    for (const action of ["cascade", "set_null", "set_default"] as const) {
+      expect(
+        cascadeIssues([
+          ["orders", "users", "cascade"],
+          ["orders", "users", action],
+        ]),
+        action,
+      ).toHaveLength(1);
+    }
+    for (const action of ["no_action", "restrict", null] as const) {
+      expect(
+        cascadeIssues([
+          ["teams", "companies", "cascade"],
+          ["desks", "companies", "cascade"],
+          ["desks", "teams", action],
+          ["teams", "teams", action],
+        ]),
+        String(action),
+      ).toEqual([]);
+    }
+  });
+
+  test("DB-15.8 deletes and updates are each followed on their own", () => {
+    expect(
+      cascadeIssues([
+        ["orders", "users", "cascade", null],
+        ["orders", "users", null, "cascade"],
+      ]),
+    ).toEqual([]);
+    expect(
+      cascadeIssues([
+        ["orders", "users", "cascade", "cascade"],
+        ["orders", "users", "no_action", "cascade"],
+      ]),
+    ).toEqual([[twoKeys("orders", "users"), "r-orders-users-1"]]);
+  });
+
+  test("DB-15.8 a chain of 2,000 tables is checked quickly, whatever the order of its keys", () => {
+    const chain = Array.from({ length: 2000 }, (_, position): CascadingKey => [
+      `table_${position + 1}`,
+      `table_${position}`,
+      "cascade",
+    ]);
+    for (const keys of [chain, [...chain].reverse()]) {
+      const diagram = diagramWithKeys(keys);
+      const rule = validationRules.find(
+        (candidate) => candidate.code === "multiple_cascade_paths",
+      )!;
+      const startedAt = performance.now();
+      expect(rule.check(diagram)).toEqual([]);
+      expect(performance.now() - startedAt).toBeLessThan(200);
+    }
+  });
+});
+
 describe("table_without_primary_key", () => {
   test("EX-12.1 table_without_primary_key is reported with the table, worded as the preview, and cleared by setting a primary key", async () => {
     const core = await openedCore(blogIn());
@@ -455,16 +618,45 @@ describe("unknown_type", () => {
     }
   });
 
-  test("EX-12.1 unknown_type is not checked in SQL Server, which has no type catalog yet", async () => {
+  test("DB-15.2 a type name SQL Server does not have is an unknown type", async () => {
     const core = await openedCore(blogIn("sqlserver"));
-    await apply(core.client, [
+    const emailType = (name: string): Operation[] => [
       {
         op: "column.update",
         id: "c-users-email",
-        set: { type: { name: "citext", params: [], array_dims: 0 } },
+        set: { type: { name, params: [], array_dims: 0 } },
+      },
+    ];
+    expect(await validated(core.client, "unknown_type")).toEqual([]);
+    const found = await issuesAfterChange(core, "unknown_type", emailType("citext"));
+    expect(found).toEqual([
+      {
+        code: "unknown_type",
+        message:
+          "users.email uses citext, which is not a SQL Server type; it is kept as a custom type",
+        object_ids: ["t-users", "c-users-email"],
       },
     ]);
-    expect(await validated(core.client, "unknown_type")).toEqual([]);
+    await expectClearedBy(core, "unknown_type", emailType("NVARCHAR"));
+  });
+
+  test("DB-15.2 a SQL Server foreign key of varchar does not match an nvarchar key, and numeric matches decimal", async () => {
+    const core = await openedCore(blogIn("sqlserver"));
+    const mismatchesOf = async (keyType: string, targetType: string) => {
+      const typeChange = (id: string, name: string): Operation => ({
+        op: "column.update",
+        id,
+        set: { type: { name, params: [50], array_dims: 0 } },
+      });
+      await apply(core.client, [
+        typeChange("c-posts-user", keyType),
+        typeChange("c-users-id", targetType),
+      ]);
+      return (await validated(core.client, "foreign_key_type_mismatch")).length;
+    };
+    expect(await mismatchesOf("varchar", "nvarchar")).toBe(1);
+    expect(await mismatchesOf("national char varying", "nvarchar")).toBe(0);
+    expect(await mismatchesOf("numeric", "decimal")).toBe(0);
   });
 });
 

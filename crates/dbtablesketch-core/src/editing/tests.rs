@@ -369,23 +369,12 @@ fn deleting_a_schema_moves_its_tables_and_enums_and_a_used_enum_is_kept() {
 }
 
 #[test]
-fn dialect_change_refuses_unknown_and_unconvertible_dialects() {
+fn dialect_change_refuses_an_unknown_dialect_and_keeps_the_same_one() {
     let mut session = EditingSession::new();
     let unknown = session.apply(json!([{ "op": "dialect.change", "dialect": "oracle" }]));
     assert_eq!(
         error_of(&unknown)["message"],
         json!("dialect.change: unknown dialect oracle")
-    );
-    let unconvertible = session.apply(json!([{ "op": "dialect.change", "dialect": "sqlserver" }]));
-    let error = error_of(&unconvertible);
-    assert_eq!(error["code"], json!("unsupported"));
-    assert_eq!(
-        error["message"],
-        json!("This core cannot convert a diagram from postgresql to sqlserver yet")
-    );
-    assert_eq!(
-        error["details"],
-        json!({ "from": "postgresql", "to": "sqlserver", "op_index": 0 })
     );
     let same = session.apply(json!([{ "op": "dialect.change", "dialect": "postgresql" }]));
     assert_eq!(
@@ -958,4 +947,27 @@ fn diagram_update_refuses_a_name_that_is_empty_after_trimming_spaces() {
     ]));
     assert_eq!(renamed["ok"], json!(true), "{renamed}");
     assert_eq!(session.document()["name"], json!("  Shop  "));
+}
+
+// AC: DB-15.2
+#[test]
+fn nvarchar_max_keeps_max_through_an_update_a_save_and_an_open() {
+    let mut session = EditingSession::new();
+    session.send("new", json!({ "name": "Shop", "dialect": "sqlserver" }));
+    let nvarchar_max = json!({ "name": "nvarchar", "params": ["max"], "array_dims": 0 });
+    session.apply(json!([
+        { "op": "table.add", "table": { "id": "t-notes", "name": "notes", "columns": [
+            { "id": "c-notes-body", "name": "body" },
+        ] } },
+        { "op": "column.update", "id": "c-notes-body", "set": { "type": nvarchar_max } },
+    ]));
+    let saved = session.send("serialize", json!({ "format": "dbtablesketch" }));
+    let bytes = saved.last().expect("a response")["result"]["bytes"].clone();
+    let opened = session.send("open", json!({ "bytes": bytes }));
+    assert_eq!(opened.last().expect("a response")["ok"], json!(true));
+    let document = session.document();
+    assert_eq!(
+        document["schema"]["tables"][0]["columns"][0]["type"],
+        nvarchar_max
+    );
 }

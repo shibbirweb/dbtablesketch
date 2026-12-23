@@ -251,10 +251,6 @@ export type LaravelDialect = {
   hasUnsigned: boolean;
   /** A table may have no columns (PostgreSQL). */
   takesTablesWithoutColumns: boolean;
-  /** A foreign key may set null a column that is never null, which fails later (not in MySQL). */
-  takesSetNullOnRequiredColumns: boolean;
-  /** An enum may have no values yet (not in MySQL). */
-  takesEnumsWithoutValues: boolean;
   /** `CURRENT_TIMESTAMP` has to have the column's precision (MySQL). */
   currentTimeHasPrecision: boolean;
   /** A counting column may be an identity, which need not be a key (PostgreSQL). */
@@ -296,8 +292,6 @@ const mysql: LaravelDialect = {
   isAnotherType: (typeName) => /^(nchar|nvarchar|national)/.test(typeName),
   hasUnsigned: true,
   takesTablesWithoutColumns: false,
-  takesSetNullOnRequiredColumns: false,
-  takesEnumsWithoutValues: false,
   currentTimeHasPrecision: true,
   hasIdentity: false,
   countsOnlyAsKey: false,
@@ -345,8 +339,6 @@ export const laravelDialects: readonly LaravelDialect[] = [
     isAnotherType: (typeName) => typeName === "bpchar",
     hasUnsigned: false,
     takesTablesWithoutColumns: true,
-    takesSetNullOnRequiredColumns: true,
-    takesEnumsWithoutValues: true,
     currentTimeHasPrecision: false,
     hasIdentity: true,
     countsOnlyAsKey: false,
@@ -366,8 +358,6 @@ export const laravelDialects: readonly LaravelDialect[] = [
     isAnotherType: () => false,
     hasUnsigned: false,
     takesTablesWithoutColumns: false,
-    takesSetNullOnRequiredColumns: true,
-    takesEnumsWithoutValues: true,
     currentTimeHasPrecision: false,
     hasIdentity: false,
     countsOnlyAsKey: true,

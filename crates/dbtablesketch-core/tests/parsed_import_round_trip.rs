@@ -33,7 +33,7 @@ fn repository_folder(relative_path: &str) -> PathBuf {
         .join(relative_path)
 }
 
-/// The 15 SQL fixtures, by their path in the TypeScript core's fixture folder.
+/// The 19 SQL fixtures, by their path in the TypeScript core's fixture folder.
 fn sql_fixture_paths() -> Vec<String> {
     let path =
         repository_folder("packages/core-protocol/fixtures/sql-statements/statement-lines.json");
@@ -75,7 +75,7 @@ fn assert_round_trips(fixture_name: &str, parsed: &ParsedImport) {
 #[test]
 fn every_sql_fixture_reads_back_from_its_json_unchanged() {
     let fixture_paths = sql_fixture_paths();
-    assert_eq!(fixture_paths.len(), 15, "the 15 SQL fixtures");
+    assert_eq!(fixture_paths.len(), 19, "the 19 SQL fixtures");
     let fixture_folder = repository_folder("apps/web/src/lib/core/ts-core/import/sql/fixtures");
     for fixture_path in &fixture_paths {
         let bytes = fs::read(fixture_folder.join(fixture_path))

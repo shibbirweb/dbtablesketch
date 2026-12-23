@@ -1,5 +1,7 @@
-// EX-02.2, DB-11.2 (MariaDB), DB-10.5 (SQLite): the SQL the exporter writes runs without errors on
+// EX-02.2, DB-11.2 (MariaDB), DB-10.5 (SQLite), DB-15.7 (SQL Server): the SQL the exporter writes runs without errors on
 // real databases (./database-under-test.ts). Without a database every test is skipped.
+import { readFileSync } from "node:fs";
+
 import { encodeDocument, inProcessTransport } from "@dbtablesketch/core-protocol/conformance";
 import { describe, expect, test } from "vitest";
 
@@ -11,6 +13,7 @@ import chinookMysqlDump from "../import/sql/fixtures/real-dumps/chinook/mysql.sq
 import chinookPostgresqlDump from "../import/sql/fixtures/real-dumps/chinook/postgresql.sql?raw";
 import mediawikiMysqlDump from "../import/sql/fixtures/real-dumps/mediawiki/mysql.sql?raw";
 import sakilaMysqlDump from "../import/sql/fixtures/real-dumps/sakila/mysql.sql?raw";
+import adventureworksScript from "../import/sql/fixtures/sqlserver-scripts/adventureworks.sql?raw";
 import librarySqliteSchema from "../import/sql/fixtures/sqlite-schema/library.sql?raw";
 import { createTypescriptCore } from "../index";
 import {
@@ -26,6 +29,7 @@ import {
 } from "./database-under-test";
 import { mariadbHardCases } from "./mariadb-hard-cases";
 import { sqliteHardCases } from "./sqlite-hard-cases";
+import { sqlserverHardCases } from "./sqlserver-hard-cases";
 
 type ExportFixture = {
   slug: string;
@@ -40,7 +44,20 @@ type ExportFixture = {
 const criterionOfDialect: Partial<Record<TestedDialect, string>> = {
   mariadb: "DB-11.2",
   sqlite: "DB-10.5",
+  sqlserver: "DB-15.7",
 };
+
+/** The dialects that run DDL in a transaction, so "every option" has one. */
+const transactionalDialects: readonly TestedDialect[] = ["postgresql", "sqlite", "sqlserver"];
+
+/** The online shop in a dialect, with an enum without values and a SET NULL MySQL refuses (EX-02.2). */
+function onlineShop(dialect: TestedDialect): ArrayBuffer {
+  const file = new URL(
+    `../../../../../../../packages/core-protocol/fixtures/online-shop/${dialect}.dbts.json`,
+    import.meta.url,
+  );
+  return bytesOf(readFileSync(file, "utf8"));
+}
 
 const exportFixtures: ExportFixture[] = [
   { slug: "shop_mysql", dialect: "mysql", source: shopMysqlDump },
@@ -63,6 +80,17 @@ const exportFixtures: ExportFixture[] = [
     source: encodeDocument(sqliteHardCases()),
     hasRecords: true,
   },
+  { slug: "online_shop_mysql", dialect: "mysql", source: onlineShop("mysql") },
+  { slug: "online_shop_mariadb", dialect: "mariadb", source: onlineShop("mariadb") },
+  // CI has no SQL Server yet, so these are skipped there.
+  { slug: "online_shop_sqlserver", dialect: "sqlserver", source: onlineShop("sqlserver") },
+  { slug: "adventureworks_sqlserver", dialect: "sqlserver", source: adventureworksScript },
+  {
+    slug: "hard_cases_sqlserver",
+    dialect: "sqlserver",
+    source: encodeDocument(sqlserverHardCases()),
+    hasRecords: true,
+  },
   // Left out (core-handoff D8): pagila and adventureworks type columns with domains (`year`,
   // `"Flag"`, `"Name"`), which the importer skips on purpose (IM-05.5), so their export cannot
   // run on a database without those domains. Both ran once the domains were created first.
@@ -83,6 +111,9 @@ function scriptInFreshDatabase(
   if (dialect === "sqlite") {
     // Each run has an empty database in memory; the check lists every row that breaks a key.
     return `PRAGMA foreign_keys = ON;\n${sql}\nPRAGMA foreign_key_check;\n`;
+  }
+  if (dialect === "sqlserver") {
+    return `CREATE DATABASE ${freshDatabaseName};\nGO\nUSE ${freshDatabaseName};\nGO\n${sql}`;
   }
   return dialect === "postgresql"
     ? `CREATE DATABASE ${freshDatabaseName};\n\\connect ${freshDatabaseName}\n${sql}`
@@ -142,7 +173,7 @@ describe("SQL export on real databases", () => {
             include_records: fixture.hasRecords ?? false,
             include_drop_statements: true,
             include_comments: true,
-            wrap_in_transaction: fixture.dialect === "postgresql" || fixture.dialect === "sqlite",
+            wrap_in_transaction: transactionalDialects.includes(fixture.dialect),
           },
         });
         const exportedSql = new TextDecoder().decode(exported.bytes);

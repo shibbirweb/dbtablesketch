@@ -3,10 +3,17 @@
 // LOCK, GRANT, ownership) are passed over quietly; everything else the importer does not read
 // (views, triggers, functions, procedures, INSERT and COPY data) is listed as skipped (IM-06.1).
 import { findColumn } from "../foreign-key-columns";
-import { readColumnDefinition, readDefault } from "./column-definition";
+import { readColumnDefinition, readDefault, type ColumnContext } from "./column-definition";
 import type { SqlSchemaBuilder } from "./sql-schema-builder";
-import type { SqlStatement } from "./sql-statements";
-import { readIndexParts, readTableConstraint, startsTableConstraint } from "./table-constraint";
+import type { SqlStatement, Token } from "./sql-statements";
+import { skipClustering } from "./sqlserver-columns";
+import { sqlserverStatementKinds } from "./sqlserver-statements";
+import {
+  readIndexCondition,
+  readIndexParts,
+  readTableConstraint,
+  startsTableConstraint,
+} from "./table-constraint";
 import { splitAtCommas, type TokenReader } from "./token-reader";
 
 export type StatementKind = {
@@ -36,7 +43,7 @@ function createsObject(reader: TokenReader, objectWords: string[]): boolean {
   let offset = 1;
   while (
     reader.peek(offset)?.kind === "word" &&
-    ["OR", "REPLACE", "GLOBAL", "LOCAL", "TEMPORARY", "TEMP", "UNLOGGED"].includes(
+    ["OR", "REPLACE", "ALTER", "GLOBAL", "LOCAL", "TEMPORARY", "TEMP", "UNLOGGED"].includes(
       reader.peek(offset)!.value.toUpperCase(),
     )
   ) {
@@ -50,6 +57,18 @@ function createsObject(reader: TokenReader, objectWords: string[]): boolean {
 function skipCreateWords(reader: TokenReader, objectWord: string): void {
   while (!reader.isAtEnd && !reader.acceptWords(objectWord)) {
     reader.next();
+  }
+}
+
+/** Reads the parts of a table; the columns first, so keys written before a column still find it. */
+function readTableParts(reader: TokenReader, tokens: Token[], context: ColumnContext): void {
+  const parts = splitAtCommas(tokens);
+  const isConstraint = (part: Token[]) => startsTableConstraint(reader.readerFor(part));
+  for (const part of parts.filter((candidate) => !isConstraint(candidate))) {
+    readColumnDefinition(reader.readerFor(part), context);
+  }
+  for (const part of parts.filter(isConstraint)) {
+    readTableConstraint(reader.readerFor(part), context);
   }
 }
 
@@ -71,21 +90,13 @@ const createTable: StatementKind = {
       builder.skip(statement.line, statementSummary(reader));
       return;
     }
+    if (reader.flavor === "sqlserver" && name.name.startsWith("#")) {
+      // A temporary table, gone when the script ends.
+      builder.skip(statement.line, statementSummary(reader));
+      return;
+    }
     const imported = builder.addTable(name, statement.line);
-    const context = { imported, builder };
-    const columnParts = splitAtCommas(definitions).filter(
-      (part) => !startsTableConstraint(reader.readerFor(part)),
-    );
-    const constraintParts = splitAtCommas(definitions).filter((part) =>
-      startsTableConstraint(reader.readerFor(part)),
-    );
-    // Columns first, so keys written before a column still find it.
-    for (const part of columnParts) {
-      readColumnDefinition(reader.readerFor(part), context);
-    }
-    for (const part of constraintParts) {
-      readTableConstraint(reader.readerFor(part), context);
-    }
+    readTableParts(reader, definitions, { imported, builder });
     readTableOptions(reader, builder, imported.table.name, (comment) => {
       imported.table.comment = comment;
     });
@@ -129,10 +140,18 @@ const createIndex: StatementKind = {
     createsObject(reader, ["INDEX"]) ||
     createsObject(reader, ["UNIQUE", "INDEX"]) ||
     createsObject(reader, ["FULLTEXT", "INDEX"]) ||
-    createsObject(reader, ["SPATIAL", "INDEX"]),
+    createsObject(reader, ["SPATIAL", "INDEX"]) ||
+    (reader.flavor === "sqlserver" &&
+      ["CLUSTERED", "NONCLUSTERED"].some(
+        (clustering) =>
+          createsObject(reader, [clustering, "INDEX"]) ||
+          createsObject(reader, ["UNIQUE", clustering, "INDEX"]),
+      )),
   read(reader, builder, statement) {
     reader.next();
+    skipClustering(reader);
     const kindWord = reader.isWord("INDEX") ? "INDEX" : reader.next()!.value.toUpperCase();
+    skipClustering(reader);
     reader.acceptWords("INDEX");
     reader.acceptWords("CONCURRENTLY");
     reader.acceptWords("IF", "NOT", "EXISTS");
@@ -160,24 +179,18 @@ const createIndex: StatementKind = {
       return;
     }
     let comment = "";
-    let isUnique = kindWord === "UNIQUE";
+    let kind: "unique" | "index" = kindWord === "UNIQUE" ? "unique" : "index";
+    const indexParts = readIndexParts(reader, parts);
     while (!reader.isAtEnd) {
       const line = reader.line;
-      if (reader.acceptWords("USING")) {
+      // SQL Server's `USING` names the grid of a spatial index, not a kind of index.
+      if (reader.flavor !== "sqlserver" && reader.acceptWords("USING")) {
         method = reader.next()?.value.toLowerCase() ?? method;
       } else if (reader.acceptWords("COMMENT")) {
         comment = reader.readString() ?? "";
       } else if (reader.acceptWords("WHERE")) {
-        const named = `Index ${indexName ?? "on " + imported.table.name}`;
-        const condition = reader.textOf(reader.rest());
-        builder.warn(
-          line,
-          isUnique
-            ? `${named} is unique only for rows where ${condition}; it was imported as a plain index`
-            : `${named} only covers rows where ${condition}; it was imported for every row`,
-        );
-        // A unique key would refuse rows the database takes; a plain index only promises less.
-        isUnique = false;
+        const index = { name: indexName, kind, parts: indexParts };
+        kind = readIndexCondition(reader, { imported, builder }, index, line);
       } else {
         reader.skipOne();
       }
@@ -186,9 +199,9 @@ const createIndex: StatementKind = {
       imported,
       {
         name: indexName,
-        kind: isUnique ? "unique" : "index",
+        kind,
         method,
-        parts: readIndexParts(reader, parts),
+        parts: indexParts,
         comment,
       },
       statement.line,
@@ -210,11 +223,34 @@ const alterTable: StatementKind = {
       builder.skip(statement.line, statementSummary(reader));
       return;
     }
+    if (
+      reader.flavor === "sqlserver" &&
+      name &&
+      reader.isWord("DROP") &&
+      !builder.findTable(name)
+    ) {
+      // A script that makes its tables again first drops what an older run left.
+      return;
+    }
     const imported = name ? builder.requireTable(name, statement.line, "ALTER TABLE") : undefined;
     if (!imported) {
       return;
     }
     const context = { imported, builder };
+    if (reader.flavor === "sqlserver") {
+      if (!reader.acceptWords("WITH", "CHECK")) {
+        reader.acceptWords("WITH", "NOCHECK");
+      }
+      if (reader.acceptWords("ADD")) {
+        // One `ADD` is for every part after it.
+        readTableParts(reader, reader.rest(), context);
+        return;
+      }
+      if (reader.isAnyWord(["CHECK", "NOCHECK"])) {
+        // `CHECK CONSTRAINT name` switches a constraint on.
+        return;
+      }
+    }
     for (const action of splitAtCommas(reader.rest())) {
       const actionReader = reader.readerFor(action);
       const line = actionReader.line;
@@ -320,7 +356,11 @@ const createEnumType: StatementKind = {
 
 const createSchema: StatementKind = {
   name: "CREATE SCHEMA",
-  matches: (reader) => reader.isWord("CREATE", "SCHEMA") && reader.flavor === "postgresql",
+  matches: (reader) =>
+    reader.isWord("CREATE", "SCHEMA") &&
+    (reader.flavor === "postgresql" ||
+      // `CREATE SCHEMA AUTHORIZATION owner` names no schema.
+      (reader.flavor === "sqlserver" && !reader.isWord("CREATE", "SCHEMA", "AUTHORIZATION"))),
   read(reader, builder) {
     reader.next();
     reader.next();
@@ -474,6 +514,7 @@ const otherStatement: StatementKind = {
 };
 
 export const statementKinds: readonly StatementKind[] = [
+  ...sqlserverStatementKinds,
   createTable,
   createIndex,
   alterTable,

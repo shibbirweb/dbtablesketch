@@ -1,6 +1,7 @@
 <script lang="ts">
   // A column's attributes row under its row in the Tables list (CO-04.2), shared by the editor
-  // and the design preview: the default value, auto increment (an identity column on PostgreSQL)
+  // and the design preview: the default value, auto increment (an identity column on PostgreSQL
+  // and SQL Server)
   // and unsigned where the caller says the column takes them. The caller saves each change as
   // one undo step. The default saves when the field is left or on Enter.
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
@@ -17,7 +18,7 @@
     /** Whether the row offers auto increment and unsigned for this column. */
     showsAutoIncrement: boolean;
     showsUnsigned: boolean;
-    /** Whether it is called auto increment; PostgreSQL makes it an identity column. */
+    /** Whether it is called auto increment; PostgreSQL and SQL Server make it an identity column. */
     saysAutoIncrement: boolean;
     isDisabled?: boolean;
     onDefaultValueChange: (defaultValue: string) => void;

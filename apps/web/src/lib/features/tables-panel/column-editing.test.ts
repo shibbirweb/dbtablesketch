@@ -22,11 +22,13 @@ import { defaultText, inferDefault } from "./default-values.ts";
 let client: CoreClient;
 let postgresql: TypeCatalog;
 let mysql: TypeCatalog;
+let sqlserver: TypeCatalog;
 
 beforeAll(async () => {
   client = startCoreWorker();
   postgresql = await client.request("catalog.get", { dialect: "postgresql" });
   mysql = await client.request("catalog.get", { dialect: "mysql" });
+  sqlserver = await client.request("catalog.get", { dialect: "sqlserver" });
 });
 
 afterAll(() => client.close());
@@ -64,6 +66,30 @@ function table(columns: Column[], indexes: Table["indexes"] = []): Table {
     records: null,
   };
 }
+
+describe("SQL Server defaults", () => {
+  test("DB-15.3 each default function of SQL Server is kept as a function", () => {
+    for (const functionCall of [
+      "getdate()",
+      "getutcdate()",
+      "sysdatetime()",
+      "sysutcdatetime()",
+      "sysdatetimeoffset()",
+      "CURRENT_TIMESTAMP",
+      "newid()",
+      "newsequentialid()",
+      "SUSER_SNAME()",
+    ]) {
+      const expression = { kind: "expression", value: functionCall } as const;
+      expect(inferDefault(functionCall, "date_time", sqlserver)).toEqual(expression);
+      expect(defaultText(expression, "date_time", sqlserver)).toBe(functionCall);
+    }
+    expect(inferDefault("now()", "date_time", sqlserver)).toEqual({
+      kind: "string",
+      value: "now()",
+    });
+  });
+});
 
 describe("type text", () => {
   test("CO-03.1 matching finds a type by an alias and ranks exact names first", () => {
@@ -106,6 +132,17 @@ describe("type text", () => {
       params: [12, 4],
       array_dims: 0,
     });
+  });
+
+  test("DB-15.2 max is kept as a length in lower case, whatever case it is typed in", () => {
+    for (const typedText of ["nvarchar(max)", "NVARCHAR(MAX)", "nvarchar( Max )"]) {
+      expect(parseTypeText(typedText, sqlserver)).toEqual({
+        name: "nvarchar",
+        params: ["max"],
+        array_dims: 0,
+      });
+    }
+    expect(parseTypeText("varchar(MAX)", postgresql)).toMatchObject({ params: ["MAX"] });
   });
 
   test("CO-03.3 an unknown name is kept as typed, as a custom type", () => {
@@ -231,6 +268,22 @@ describe("default values", () => {
     expect(inferDefault("TRUE", "boolean", postgresql)).toEqual({ kind: "boolean", value: true });
     expect(inferDefault("null", "integer", postgresql)).toEqual({ kind: "null" });
     expect(inferDefault("", "integer", postgresql)).toBeNull();
+  });
+
+  test("DB-15.3 1 and 0 are numbers on SQL Server's bit, and text on PostgreSQL's types as before", () => {
+    for (const value of [1, 0]) {
+      const number = { kind: "number", value } as const;
+      expect(inferDefault(String(value), "boolean", sqlserver)).toEqual(number);
+      expect(defaultText(number, "boolean", sqlserver)).toBe(String(value));
+      expect(inferDefault(String(value), "boolean", postgresql)).toEqual({
+        kind: "string",
+        value: String(value),
+      });
+    }
+    const bitOfPostgresql = postgresql.types.find((type) => type.name === "bit");
+    expect(inferDefault("1", bitOfPostgresql?.family, postgresql)?.kind).toBe("string");
+    expect(inferDefault("2", "boolean", sqlserver)).toEqual({ kind: "string", value: "2" });
+    expect(inferDefault("true", "boolean", sqlserver)).toEqual({ kind: "boolean", value: true });
   });
 
   test("CO-05.3 single quotes force a string, and such a string is shown in quotes again", () => {

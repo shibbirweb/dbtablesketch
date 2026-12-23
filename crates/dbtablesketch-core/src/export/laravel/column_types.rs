@@ -335,10 +335,6 @@ pub struct LaravelDialect {
     pub has_unsigned: bool,
     /// A table may have no columns (PostgreSQL).
     pub takes_tables_without_columns: bool,
-    /// A foreign key may set null a column that is never null, which fails later (not in MySQL).
-    pub takes_set_null_on_required_columns: bool,
-    /// An enum may have no values yet (not in MySQL).
-    pub takes_enums_without_values: bool,
     /// `CURRENT_TIMESTAMP` has to have the column's precision (MySQL).
     pub current_time_has_precision: bool,
     /// A counting column may be an identity, which need not be a key (PostgreSQL).
@@ -494,8 +490,6 @@ const MYSQL: LaravelDialect = LaravelDialect {
     },
     has_unsigned: true,
     takes_tables_without_columns: false,
-    takes_set_null_on_required_columns: false,
-    takes_enums_without_values: false,
     current_time_has_precision: true,
     has_identity: false,
     counts_only_as_key: false,
@@ -524,8 +518,6 @@ pub static LARAVEL_DIALECTS: &[LaravelDialect] = &[
         is_another_type: |type_name| type_name == "bpchar",
         has_unsigned: false,
         takes_tables_without_columns: true,
-        takes_set_null_on_required_columns: true,
-        takes_enums_without_values: true,
         current_time_has_precision: false,
         has_identity: true,
         counts_only_as_key: false,
@@ -543,8 +535,6 @@ pub static LARAVEL_DIALECTS: &[LaravelDialect] = &[
         is_another_type: |_| false,
         has_unsigned: false,
         takes_tables_without_columns: false,
-        takes_set_null_on_required_columns: true,
-        takes_enums_without_values: true,
         current_time_has_precision: false,
         has_identity: false,
         counts_only_as_key: true,

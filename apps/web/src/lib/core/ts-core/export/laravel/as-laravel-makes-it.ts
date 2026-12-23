@@ -13,10 +13,10 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { primaryKeyColumnIds } from "../primary-key";
+import { documentWithoutRefused } from "../refused-by-database";
 import { SqlWriter } from "../sql/write-sql";
 import { catalogTypeName, laravelDialectFor } from "./laravel-column-types";
 import { isForeignKey, keyNames } from "./laravel-keys";
-import { documentWithoutRefused } from "./refused-by-database";
 
 /** PostgreSQL's types whose digits of a second Laravel always writes (D9). */
 const postgresqlMoments = new Set(["time", "timetz", "timestamp", "timestamptz"]);
@@ -31,7 +31,7 @@ export function asLaravelMakesIt(diagram: Diagram): Diagram {
   const isMysqlFamily = laravel.hasUnsigned;
   const isMariadb = diagram.dialect === "mariadb";
   // MySQL's refused actions and enums without values, which the files' comments name (D25, D26).
-  const document = documentWithoutRefused(diagram, laravel);
+  const document = documentWithoutRefused(diagram, sql);
   const writer = new SqlWriter(document, sql);
   // The names of the keys that have none, and on SQLite of the indexes whose name is taken.
   const names = keyNames(document, writer);
@@ -142,7 +142,7 @@ export function asLaravelMakesIt(diagram: Diagram): Diagram {
     indexes: [
       // MariaDB has no indexes on expressions, which the file says.
       ...table.indexes
-        .filter((index) => !writer.isLeftOut(index))
+        .filter((index) => !writer.isLeftOut(table, index))
         .map((index) => madeIndex(table, index)),
       ...foreignKeyIndexes(table),
     ],

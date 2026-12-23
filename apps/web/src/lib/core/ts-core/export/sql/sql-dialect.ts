@@ -1,7 +1,15 @@
 // What differs between the SQL dialects the exporter writes (EX-02): quoting, column types and
 // counters, defaults, comments, where indexes go, dropping and transactions. A new dialect is a
 // new entry in the registry (./sql-exporter.ts), written against this shape.
-import type { Column, Default, Dialect, Enum, Index, Table } from "@dbtablesketch/core-protocol";
+import type {
+  Column,
+  Default,
+  Dialect,
+  Enum,
+  Index,
+  Schema,
+  Table,
+} from "@dbtablesketch/core-protocol";
 
 export type SqlColumnContext = {
   /** The enum a column uses, when its type is a named enum. */
@@ -39,8 +47,11 @@ export type SqlDialect = {
   writesIndexPrefixLength: boolean;
   /** Takes a column's check only alone, unnamed and after the comment (MariaDB); others go in the table. */
   takesOneUnnamedColumnCheck: boolean;
-  /** Takes an index on an expression (not MariaDB). */
-  hasExpressionIndexes: boolean;
+  /**
+   * Why the dialect cannot have an index (on an expression in MariaDB), as what follows its name:
+   * "is on an expression, which MariaDB does not index"; null when it can.
+   */
+  refusedIndexReason: (index: Index, table: Table) => string | null;
   /** An expression index part as written in the dialect. */
   expressionPart: (expression: string) => string;
   /** Options after the closing parenthesis of `CREATE TABLE`. */
@@ -71,4 +82,71 @@ export type SqlDialect = {
    * on, outside the transaction (SQLite), or null.
    */
   foreignKeySwitch: { off: string; on: string } | null;
+  /** The lines that start and end a transaction. */
+  transaction: { begin: string; commit: string };
+  /**
+   * For scripts that clients send in batches (SQL Server): the lines every script starts with, and
+   * the line that ends a batch, which follows the DROP statements and the script; or null.
+   */
+  batches: { start: string; end: string } | null;
+  /** Makes a schema, or, when `isRepeatable`, only one that is not there yet. */
+  createSchema: (schema: Schema, isRepeatable: boolean) => string;
+  /**
+   * The statement for the comment of a table, or of the column, index or constraint in it, or null
+   * where the script has `COMMENT ON` or keeps comments elsewhere.
+   */
+  describe: ((place: DescribedPlace, comment: string) => string) | null;
+  /** Writes `NULL` as well as `NOT NULL`, and both after the counter (SQL Server). */
+  writesNullAfterCounter: boolean;
+  /**
+   * A unique key takes one row with null (SQL Server) instead of any number, so a key over a column
+   * that may be null is a unique index of the rows without nulls.
+   */
+  uniqueKeysTakeOneNull: boolean;
+  /** Keeps the order of a primary key's columns, `DESC` (SQL Server). */
+  ordersPrimaryKeys: boolean;
+  /** Has the action `RESTRICT`; SQL Server has only `NO ACTION`, which does the same there. */
+  hasRestrict: boolean;
+  /** The lines around rows that bring values for the table's counter (SQL Server), or null. */
+  counterSwitch: ((tableName: string) => { off: string; on: string }) | null;
+  /** The most rows one `INSERT` takes (1,000 in SQL Server), or null. */
+  maximumInsertRows: number | null;
+  /** A foreign key may set null a column that is never null, which fails later (not in MySQL). */
+  takesSetNullOnRequiredColumns: boolean;
+  /** An enum may have no values yet (not in MySQL). */
+  takesEnumsWithoutValues: boolean;
+  /** Creates a table without columns; one that is refused (MySQL) is left out. */
+  createsTablesWithoutColumns: boolean;
+  /** Only one column of a table may count, and a second one is written without its counter. */
+  countsOneColumn: boolean;
 };
+
+/** A table, or one thing in it, that a comment describes. */
+export type DescribedPlace = {
+  /** Null for the dialect's default schema. */
+  schemaName: string | null;
+  tableName: string;
+  part: { kind: "column" | "index" | "constraint"; name: string } | null;
+};
+
+/** What a dialect does unless it says otherwise. */
+export const usualSqlRules = {
+  refusedIndexReason: () => null,
+  transaction: { begin: "BEGIN;", commit: "COMMIT;" },
+  batches: null,
+  describe: null,
+  writesNullAfterCounter: false,
+  uniqueKeysTakeOneNull: false,
+  ordersPrimaryKeys: false,
+  hasRestrict: true,
+  counterSwitch: null,
+  maximumInsertRows: null,
+  takesSetNullOnRequiredColumns: true,
+  takesEnumsWithoutValues: true,
+  createsTablesWithoutColumns: true,
+  countsOneColumn: false,
+} satisfies Partial<SqlDialect>;
+
+export function hasExpressionPart(index: Index): boolean {
+  return index.parts.some((part) => "expression" in part);
+}

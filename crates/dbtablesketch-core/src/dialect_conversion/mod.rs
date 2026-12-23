@@ -10,9 +10,11 @@ pub use change_dialect::{
     convert_named_type, converted_default,
 };
 pub use conversions::{
-    DIALECT_CONVERSIONS, DIALECTS_WITH_NAMED_ENUMS, DialectConversion, TypeMapping,
-    find_dialect_conversion,
+    DIALECT_CONVERSIONS, DIALECTS_WITH_NAMED_ENUMS, DialectConversion, MappedParams, StandInType,
+    TypeLimit, TypeMapping, ValuesAsChecks, find_dialect_conversion,
 };
 
 #[cfg(test)]
 mod sqlite_tests;
+#[cfg(test)]
+mod sqlserver_tests;

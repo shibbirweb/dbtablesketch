@@ -165,7 +165,7 @@ export function indexStatements(
   index: Index,
   { laravel, writer, names }: MigrationContext,
 ): KeyStatements {
-  if (writer.isLeftOut(index)) {
+  if (writer.isLeftOut(table, index)) {
     return { inTable: phpCommentLines(writer.leftOutIndexText(table, index)), after: [] };
   }
   const { sql } = laravel;

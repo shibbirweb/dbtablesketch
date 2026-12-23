@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 
 import type { Diagram } from "@dbtablesketch/core-protocol";
 
-export type TestedDialect = Exclude<Diagram["dialect"], "sqlserver">;
+export type TestedDialect = Diagram["dialect"];
 
 export const databaseContainer = process.env.SQL_DATABASE_CONTAINER ?? "";
 export const databaseDialect = process.env.SQL_DATABASE_DIALECT ?? "";
@@ -45,6 +45,14 @@ export function runInContainer(command: readonly string[], input = ""): ProgramR
 export function clientCommand(dialect: string): string[] {
   if (dialect === "postgresql") {
     return ["psql", "--username=postgres", "--set=ON_ERROR_STOP=1", "--quiet"];
+  }
+  if (dialect === "sqlserver") {
+    // `sqlcmd` ends at the first error (-b), keeps `$(...)` in a text as it is (-x) and trusts the
+    // certificate the server made for itself (-C). It reads the script from its input; the password
+    // is the container's own.
+    const program =
+      '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -x -C';
+    return ["sh", "-c", `cat > /tmp/script.sql && ${program} -i /tmp/script.sql`];
   }
   // MariaDB's image has its own client and no `mysql`.
   const clientName = dialect === "mariadb" ? "mariadb" : "mysql";

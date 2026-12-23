@@ -13,14 +13,16 @@ use super::columns::{
 use super::keys::{
     KeyNames, KeyStatements, MigrationContext, column_names_of, constrained_calls,
     foreign_key_call, foreign_key_sql, index_statements, is_foreign_key, is_foreign_key_writable,
-    is_split_name, is_split_table, own_name, php_names, table_reference,
+    is_split_name, is_split_table, php_names, table_reference,
 };
 use super::migration_file::{
     Migration, PhpBlock, database_statement, has_placeholder, schema_call,
 };
 use super::php_text::{php_comment_lines, php_text};
-use super::refused_by_database::{is_refused_enum, refused_actions};
 use crate::export::primary_key::primary_key_column_ids;
+use crate::export::refused_by_database::{
+    foreign_key_text, is_refused_enum, refused_action_texts, refused_enum_text,
+};
 use crate::export::sql::{SqlWriter, many_to_many_text, on_one_line};
 use crate::export::table_order::tables_by_dependency;
 use crate::model::{Column, Diagram, Id, IndexKind, IndexPart, Relationship, Table};
@@ -119,7 +121,7 @@ impl<'document> MigrationWriter<'document> {
                 .map(|statement| database_statement(statement))
                 .collect()
         };
-        let schemas = in_php(writer.schema_statements());
+        let schemas = in_php(writer.schema_statements(false));
         let types = in_php(writer.enum_type_statements());
         if schemas.is_empty() && types.is_empty() {
             return None;
@@ -299,14 +301,8 @@ impl<'document> MigrationWriter<'document> {
         whole_table
             .columns
             .iter()
-            .filter(|column| is_refused_enum(column, enums, self.context.laravel))
-            .map(|column| {
-                on_one_line(&format!(
-                    "The column {} is an enum without values, which {} refuses, so it is a varchar(255)",
-                    column.name,
-                    self.document.dialect.display_name()
-                ))
-            })
+            .filter(|column| is_refused_enum(column, enums, self.context.laravel.sql))
+            .map(|column| on_one_line(&refused_enum_text(column, self.document.dialect)))
             .collect()
     }
 
@@ -327,32 +323,18 @@ impl<'document> MigrationWriter<'document> {
                 }
                 continue;
             }
-            let name = own_name(relationship).map_or_else(String::new, |name| format!(" {name}"));
-            let foreign_key = format!(
-                "The foreign key{name} ({}) to {} ({})",
-                column_names_of(table, &relationship.from.column_ids).join(", "),
-                to.name,
-                column_names_of(to, &relationship.to.column_ids).join(", ")
-            );
             if !is_exported {
                 comments.push(on_one_line(&format!(
-                    "{foreign_key} is left out, since {} is not in this export",
+                    "{} is left out, since {} is not in this export",
+                    foreign_key_text(relationship, table, to),
                     to.name
                 )));
                 continue;
             }
-            let refused = refused_actions(relationship, table, self.context.laravel);
-            for (is_refused, words) in [
-                (refused.on_delete, "ON DELETE"),
-                (refused.on_update, "ON UPDATE"),
-            ] {
-                if is_refused {
-                    comments.push(on_one_line(&format!(
-                        "{foreign_key} has no {words} SET NULL, which {} refuses on a column that is never null",
-                        self.document.dialect.display_name()
-                    )));
-                }
-            }
+            let dialect = self.document.dialect;
+            let sql = self.context.laravel.sql;
+            let texts = refused_action_texts(relationship, table, to, dialect, sql);
+            comments.extend(texts.iter().map(|text| on_one_line(text)));
         }
         comments
     }

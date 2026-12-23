@@ -1,22 +1,26 @@
-//! The check that stands in for an enum's values in a dialect without enums (DB-10.8;
+//! The check that stands in for an enum's values in a dialect without enums (DB-10.8, DB-15.9;
 //! `values-check.ts` in the TypeScript core): `status IN ('draft', 'it''s')`.
 
-use crate::sqlite_reserved_words::needs_quotes_as_name;
+use crate::sqlite_reserved_words::holds_word;
 
-fn needs_quotes(column_name: &str) -> bool {
+fn needs_quotes(column_name: &str, words_needing_quotes: &str) -> bool {
     let has_plain_characters = column_name
         .chars()
         .all(|character| character.is_ascii_alphanumeric() || character == '_');
     let starts_as_a_name = column_name
         .starts_with(|character: char| character.is_ascii_alphabetic() || character == '_');
-    !has_plain_characters || !starts_as_a_name || needs_quotes_as_name(column_name)
+    !has_plain_characters || !starts_as_a_name || holds_word(words_needing_quotes, column_name)
 }
 
 /// The expression that lets the column hold only these values (`valuesCheckExpression`). The
 /// name stays bare when it can, since MySQL reads a name in double quotes as text and the check
 /// outlives a later switch to MySQL.
-pub fn values_check_expression(column_name: &str, values: &[String]) -> String {
-    let written_name = if needs_quotes(column_name) {
+pub fn values_check_expression(
+    column_name: &str,
+    values: &[String],
+    words_needing_quotes: &str,
+) -> String {
+    let written_name = if needs_quotes(column_name, words_needing_quotes) {
         format!("\"{}\"", column_name.replace('"', "\"\""))
     } else {
         column_name.to_string()
@@ -31,6 +35,8 @@ pub fn values_check_expression(column_name: &str, values: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sqlite_reserved_words::WORDS_NEEDING_QUOTES;
+    use crate::sqlserver_reserved_words::SQLSERVER_RESERVED_WORDS;
 
     // AC: DB-10.8
     #[test]
@@ -45,8 +51,23 @@ mod tests {
             ("état", "\"état\""),
         ] {
             assert_eq!(
-                values_check_expression(column_name, &["it's".to_string(), "b".to_string()]),
+                values_check_expression(
+                    column_name,
+                    &["it's".to_string(), "b".to_string()],
+                    WORDS_NEEDING_QUOTES
+                ),
                 format!("{written_name} IN ('it''s', 'b')")
+            );
+        }
+    }
+
+    // AC: DB-15.9
+    #[test]
+    fn a_check_quotes_the_names_sql_server_reserves() {
+        for (column_name, written_name) in [("Plan", "\"Plan\""), ("status", "status")] {
+            assert_eq!(
+                values_check_expression(column_name, &["a".to_string()], SQLSERVER_RESERVED_WORDS),
+                format!("{written_name} IN ('a')")
             );
         }
     }

@@ -3,7 +3,7 @@
 //! (MariaDB 12.3).
 
 use super::mysql_dialect::MySqlDialect;
-use super::sql_dialect::{SqlColumnContext, SqlDialect};
+use super::sql_dialect::{SqlColumnContext, SqlDialect, has_expression_part};
 use crate::model::{Column, ColumnDefault, Dialect, Index, Table};
 
 /// The UUID functions, written as they are in a default (in any letter case).
@@ -85,8 +85,8 @@ impl SqlDialect for MariaDbDialect {
         true
     }
 
-    fn has_expression_indexes(&self) -> bool {
-        false
+    fn refused_index_reason(&self, index: &Index, _table: &Table) -> Option<&'static str> {
+        has_expression_part(index).then_some("is on an expression, which MariaDB does not index")
     }
 
     fn expression_part(&self, expression: &str) -> String {
@@ -107,5 +107,17 @@ impl SqlDialect for MariaDbDialect {
 
     fn has_transactional_ddl(&self) -> bool {
         MySqlDialect.has_transactional_ddl()
+    }
+
+    fn takes_set_null_on_required_columns(&self) -> bool {
+        false
+    }
+
+    fn creates_tables_without_columns(&self) -> bool {
+        false
+    }
+
+    fn takes_enums_without_values(&self) -> bool {
+        false
     }
 }

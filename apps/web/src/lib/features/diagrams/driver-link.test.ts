@@ -41,6 +41,15 @@ describe("driver link", () => {
     }
   });
 
+  test("DB-15.1 sqlsrv asks for a SQL Server diagram", () => {
+    for (const driver of ["sqlsrv", "SQLSRV"]) {
+      expect(dialectOfDriverLink(linkTo(`?driver=${driver}`))).toMatchObject({
+        dialect: "sqlserver",
+        isKnown: true,
+      });
+    }
+  });
+
   test("DB-05.1 an unknown or empty value falls back to MySQL and is not known", () => {
     expect(dialectOfDriverLink(linkTo("?driver=oracle"))).toEqual({
       dialect: "mysql",

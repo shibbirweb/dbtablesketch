@@ -3,13 +3,14 @@ import type { Dialect } from "@dbtablesketch/core-protocol";
 /** The address parameter of a driver link: `/app/?driver=pgsql` (DB-05.1). */
 export const driverSearchParameter = "driver";
 
-/** `?driver=` values (DB-05.1, DB-02.2, DB-10.1, plan D5); matched without case. */
+/** `?driver=` values (DB-05.1, DB-02.2, DB-10.1, DB-15.1, plan D5); matched without case. */
 const dialectsByDriver: Record<string, Dialect> = {
   pgsql: "postgresql",
   postgresql: "postgresql",
   mysql: "mysql",
   mariadb: "mariadb",
   sqlite: "sqlite",
+  sqlsrv: "sqlserver",
 };
 
 export type DriverLink = {
