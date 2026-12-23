@@ -2,8 +2,11 @@
 //! hasher, clock, release source) and a state that serves them. Each test binary uses only some of these.
 #![allow(dead_code)]
 
+mod running_server;
 mod test_database;
 
+#[allow(unused_imports)]
+pub use running_server::*;
 #[allow(unused_imports)]
 pub use test_database::*;
 
