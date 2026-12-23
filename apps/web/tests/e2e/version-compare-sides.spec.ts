@@ -139,7 +139,7 @@ test("VH-08.2 the list stays open with its switch over another pair, and turns w
   await expect(compareCounts(page)).toHaveText("6 added, 9 changed, 9 removed");
   await expect(changeList(page)).toBeVisible();
   await expect(showUnchanged(page)).toBeChecked();
-  await expect(changeList(page).getByRole("columnheader")).toHaveText([currentName, "First draft"]);
+  await expect(changeList(page).locator("thead th")).toHaveText([currentName, "First draft"]);
   await expect(listRow(page, "Table archived_orders")).toHaveAttribute("data-change", "added");
   await expect(listRow(page, "Table wishlists")).toHaveAttribute("data-change", "removed");
 

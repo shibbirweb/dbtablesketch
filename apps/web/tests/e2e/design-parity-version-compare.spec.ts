@@ -72,6 +72,15 @@ async function settle(page: Page): Promise<void> {
       choice.textContent = (choice.textContent ?? "").replace(/, tagged .*$/s, "");
     }
     await document.fonts.ready;
+    // Both canvases are drawn afresh: after a move Chrome keeps parts drawn at an earlier place, and
+    // a line's end is then smoothed a little differently from one page to the other.
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const canvasArea = document.querySelector<HTMLElement>("[data-compare-mode] main")!;
+    canvasArea.style.contentVisibility = "hidden";
+    await nextFrame();
+    await nextFrame();
+    canvasArea.style.contentVisibility = "";
+    await nextFrame();
   });
   await page.waitForTimeout(400);
 }
