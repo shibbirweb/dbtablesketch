@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 241 features accepted, 589 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
+| **Feature acceptance** | 0 / 241 features accepted, 596 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -215,7 +215,8 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     DB-11; #864) and so did SQLite (DB-10; #873); the DBML parser
     (CM-03 and CM-05 in the core; #880) and Markdown for AI (EX-10; #882);
     Laravel migrations (EX-03; #887) merged; imports into
-    a diagram that has tables (IM-13, IM-11, CV-06; #901) merged; SQL Server (DB-15;
+    a diagram that has tables (IM-13, IM-11, CV-06; #901) and the Rails import (IM-10;
+    #920) merged; SQL Server (DB-15;
     #913) is in work. Waiting for the owner: the first
     beta (DR-04.2); the design preview's AdonisJS choice (5 and 4 to 7
     and 6, EX-05.2); and a look at the new screens the Phase 2 criteria
@@ -246,9 +247,15 @@ in [HISTORY.md](HISTORY.md).
 - Phase 2 building (owner, 2026-12-22 and 2026-12-23: "keep going until
   the milestone is done"), independent tasks in at most two worktrees
   (owner, 2026-12-23). In work: SQL Server as a dialect (#913 for
-  #856, `tasks/sqlserver-dialect/` on its branch, five parts). Its part 4
-  waits for the owner: CI running Microsoft's SQL Server container
-  accepts its license terms.
+  #856, `tasks/sqlserver-dialect/` on its branch, five parts). Its SQL
+  writer is built without a server: running the export on Microsoft's SQL
+  Server container accepts its license terms, which waits for the owner,
+  so DB-15.7 stays open until then (D21 of its plan).
+- The Rails import merged and folded (#920 for #130, part issues #921 to
+  #924; plan in `archive/rails-import/`, choices in its D1 to D22): a
+  `schema.rb` is pasted, uploaded or dropped on an open diagram. The owner
+  may change D8 (`string` without a length on PostgreSQL). File > Open
+  takes it once `.dbml` comes (IM-09.7).
 - Imports into a diagram that has tables merged and folded (#901 for #133,
   #131 and #6, part issues #902 to #905; plan in
   `archive/import-into-diagram/`, choices in its D1 to D18). The owner may
@@ -521,3 +528,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   #133, #131 and #6, four parts): 11 criteria ticked, 589 / 843, IM-13.1
   waits for DBML and Rails; the plan archived. SQL Server as a dialect
   started (#913 for #856), its types done.
+- 2026-12-23: The Rails `schema.rb` import merged (#920 for #130, four
+  parts): 7 criteria ticked, 596 / 843, IM-13.1 waits for DBML; the plan
+  archived.
