@@ -5,7 +5,7 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 
 ## Current position
 
@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 241 features accepted, 609 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
+| **Feature acceptance** | 0 / 241 features accepted, 631 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -246,10 +246,25 @@ in [HISTORY.md](HISTORY.md).
 
 - Phase 2 building (owner, 2026-12-22 and 2026-12-23: "keep going until
   the milestone is done"), independent tasks in at most two worktrees
-  (owner, 2026-12-23). In work: DBML import (#942 for #129,
-  `tasks/dbml-import/` on its branch, four parts; part 1, the reader in
-  a module of its own, `dbml.wasm`, is done). Next: version history
-  (NV-04, VH-01 to VH-04), whose storage merged in #907.
+  (owner, 2026-12-23). In work: comparing versions (#956 for
+  #157, `tasks/compare-versions/` on its branch, five parts). Next: the
+  import dialog in three steps with its help and GitHub (IM-14, IM-08,
+  IM-16). Pull requests run no Mac job any more (owner, 2026-12-24):
+  `develop` tests macOS when GitHub has a Mac, a release builds for it.
+- Version history merged and folded (#950 for #153 to #156 and #97, part
+  issues #944 to #949; plan in `archive/version-history/`, choices in its
+  D1 to D21): File > Tag a version, the History tab, a read-only page for
+  each version, Restore as one undo step. VH-02.3 and VH-03.1 wait for
+  Compare with current. For the owner: a look at the screens on the
+  design preview, where Restore on a version's page does not ask yet.
+- DBML import merged and folded (#942 for #129, part issues #938 to #941;
+  plan in `archive/dbml-import/`, choices in its D1 to D16): DBML is
+  pasted, uploaded, dropped or opened as a file, read by `dbml.wasm`, a
+  third module fetched only then (175,229 of its 177,955 bytes);
+  `schema.rb` opens as a file too. The owner may change D3 (that module's
+  budget) and D14 (1 MB in 1,500 ms). Left: a file nothing recognizes is
+  refused with "The file is not valid JSON."; `import.wasm` is at 818,317
+  of its 820,000 bytes.
 - Small fixes merged and folded (#930 for #926, part issues #927 to #929
   and #931; plan in `archive/more-small-fixes/`). Watch CV-25.4 (dropped
   frames at 15% zoom): it failed once there and passed on a re-run.
@@ -272,8 +287,7 @@ in [HISTORY.md](HISTORY.md).
 - The Rails import merged and folded (#920 for #130, part issues #921 to
   #924; plan in `archive/rails-import/`, choices in its D1 to D22): a
   `schema.rb` is pasted, uploaded or dropped on an open diagram. The owner
-  may change D8 (`string` without a length on PostgreSQL). File > Open
-  takes it once `.dbml` comes (IM-09.7).
+  may change D8 (`string` without a length on PostgreSQL).
 - Imports into a diagram that has tables merged and folded (#901 for #133,
   #131 and #6, part issues #902 to #905; plan in
   `archive/import-into-diagram/`, choices in its D1 to D18). The owner may
@@ -551,3 +565,11 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   (#937 for #138).
 - 2026-12-23: The Laravel Blueprint export merged (#937 for #138, four
   parts): 5 criteria ticked, 609 / 843; the plan archived.
+- 2026-12-24: The DBML import merged (#942 for #129, four parts): 8
+  criteria ticked, 617 / 843; the plan archived. Version history in work
+  (#950 for #153).
+- 2026-12-24: Version history merged (#950 for #153, six parts): 14 criteria
+  ticked, 631 / 843, VH-02.3 and VH-03.1 wait for Compare with current;
+  the plan archived.
+- 2026-12-24: The TypeScript core's conformance test runs in one worker:
+  it had timed out three times at 30 s on slow runners (#942, #957).

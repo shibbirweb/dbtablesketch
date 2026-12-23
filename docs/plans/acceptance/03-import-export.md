@@ -70,13 +70,13 @@ Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-i
 
 Phase 2, static and server mode, every dialect. Plan: [02-feature-inventory.md](../02-feature-inventory.md#14-import). DBML is read by code mode's parser in the Rust core ([05-code-mode.md](../05-code-mode.md), D15), so DBML import reads what code mode reads; the criteria name behavior, not the parser.
 
-- [ ] IM-09.1 A DBML fixture imports tables with their columns, types and params, `pk`, `not null`, `unique`, `increment`, defaults with their kind (number, `'string'`, `` `expression` ``, `true`, `false`, `null`), table settings (`headercolor` as the table color) and table and column `Note`s as comments; the import log's counts of tables, columns, relationships and indexes equal the fixture's.
-- [ ] IM-09.2 `Ref`s in the long form, the short form and inline (`ref: > users.id`), named or not, become relationships with their kind (`<`, `>`, `-`, `<>` as many to many), composite column lists and `delete:` and `update:` actions (RL-06, RL-07), one fixture per form.
-- [ ] IM-09.3 `Enum` blocks become enums with their values, and columns typed with an enum use it; names with a schema (`core.users`, `core.status`) go into that schema (DB-09), kept hidden where the dialect has no schemas (DB-09.7).
-- [ ] IM-09.4 `indexes { }` blocks become indexes: single and composite columns, expression parts, `[desc]`, and the settings `pk` (a composite primary key), `unique`, `name` and `type`; `checks { }` and column `check:` become checks (CO-20).
-- [ ] IM-09.5 A `TableGroup` becomes a group with its tables, color and note; a `Note name { '...' }` block becomes a sticky note with its text; `Records` become the table's sample rows; a `Project` block's `database_type` is detected as the dialect (IM-02.1).
-- [ ] IM-09.6 Constructs the diagram does not hold (`TablePartial`, `DiagramView`, `Dependency` and other Phase 5 DBML) are skipped and listed in the log with their line numbers; the rest of the file imports.
-- [ ] IM-09.7 DBML with a syntax error is refused with the message, line and column of the first error, and nothing is imported; a `.dbml` file opens in the import dialog by upload, by File > Open and by drop (PG-09.1).
+- [x] IM-09.1 A DBML fixture imports tables with their columns, types and params, `pk`, `not null`, `unique`, `increment`, defaults with their kind (number, `'string'`, `` `expression` ``, `true`, `false`, `null`), table settings (`headercolor` as the table color) and table and column `Note`s as comments; the import log's counts of tables, columns, relationships and indexes equal the fixture's. (#942)
+- [x] IM-09.2 `Ref`s in the long form, the short form and inline (`ref: > users.id`), named or not, become relationships with their kind (`<`, `>`, `-`, `<>` as many to many), composite column lists and `delete:` and `update:` actions (RL-06, RL-07), one fixture per form. (#942)
+- [x] IM-09.3 `Enum` blocks become enums with their values, and columns typed with an enum use it; names with a schema (`core.users`, `core.status`) go into that schema (DB-09), kept hidden where the dialect has no schemas (DB-09.7). (#942)
+- [x] IM-09.4 `indexes { }` blocks become indexes: single and composite columns, expression parts, `[desc]`, and the settings `pk` (a composite primary key), `unique`, `name` and `type`; `checks { }` and column `check:` become checks (CO-20). (#942)
+- [x] IM-09.5 A `TableGroup` becomes a group with its tables, color and note; a `Note name { '...' }` block becomes a sticky note with its text; `Records` become the table's sample rows; a `Project` block's `database_type` is detected as the dialect (IM-02.1). (#942)
+- [x] IM-09.6 Constructs the diagram does not hold (`TablePartial`, `DiagramView`, `Dependency` and other Phase 5 DBML) are skipped and listed in the log with their line numbers; the rest of the file imports. (#942)
+- [x] IM-09.7 DBML with a syntax error is refused with the message, line and column of the first error, and nothing is imported; a `.dbml` file opens in the import dialog by upload, by File > Open and by drop (PG-09.1). (#942)
 
 ## IM-10 Rails schema.rb import
 
@@ -113,7 +113,7 @@ Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-i
 
 Phase 2, static and server mode, every import source. Plan: [02-feature-inventory.md](../02-feature-inventory.md#14-import).
 
-- [ ] IM-13.1 A foreign key in the import to a table that is not in the import but is on the canvas (same name, same schema) becomes a relationship to that table's referenced columns, and the log lists it as linked to an existing table; one fixture each for SQL, DBML `Ref` and Rails `add_foreign_key`, imported into a diagram holding `users (id)`. (SQL in #901, Rails in #920; the DBML fixture comes with IM-09.)
+- [x] IM-13.1 A foreign key in the import to a table that is not in the import but is on the canvas (same name, same schema) becomes a relationship to that table's referenced columns, and the log lists it as linked to an existing table; one fixture each for SQL, DBML `Ref` and Rails `add_foreign_key`, imported into a diagram holding `users (id)`. (SQL in #901, Rails in #920, DBML in #942)
 - [x] IM-13.2 When neither the import nor the canvas has the referenced table or column, no relationship is made, the column still imports, and the log lists the foreign key with its line and the missing name. (#901)
 - [x] IM-13.3 When the import also has the referenced table, the foreign key points to the imported one: with Keep both to its renamed copy, with Override to the overriding table (IM-03.1). (#901)
 - [x] IM-13.4 Undoing the import (IM-03.3) removes the links to existing tables with it, and the existing tables are unchanged. (#901)
