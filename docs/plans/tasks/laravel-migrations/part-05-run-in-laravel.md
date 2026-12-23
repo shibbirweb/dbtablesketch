@@ -1,4 +1,4 @@
-# Part 4: Run in Laravel
+# Part 5: Run in Laravel
 
 ## Goal
 
@@ -6,7 +6,7 @@ A CI job runs every golden file with `php artisan migrate` in a Laravel 13 app o
 
 ## Read first
 
-1. This plan's README and part 3's Handoff.
+1. This plan's README and part 4's Handoff.
 2. `docs/plans/acceptance/03-import-export.md`, EX-03.5 (`grep -n`).
 3. The files the Code section names.
 

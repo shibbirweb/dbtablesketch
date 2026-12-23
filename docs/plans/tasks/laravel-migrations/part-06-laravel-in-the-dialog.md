@@ -1,4 +1,4 @@
-# Part 5: Laravel in the dialog
+# Part 6: Laravel in the dialog
 
 ## Goal
 
@@ -6,7 +6,7 @@ Choosing Laravel migrations in the export dialog downloads the zip. The last par
 
 ## Read first
 
-1. This plan's README and part 4's Handoff.
+1. This plan's README and part 5's Handoff.
 2. `docs/plans/acceptance/03-import-export.md`, EX-03.1 and EX-03.6 (`grep -n`).
 3. The files the Code section names.
 

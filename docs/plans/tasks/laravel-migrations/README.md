@@ -4,7 +4,7 @@ EX-03: File > Export writes the schema as Laravel 13 migrations, one file per ta
 
 The dialog lists the format already (`laravelMigrations`), so no screen changes.
 
-The work is five parts. Run each one in its own new session so the context stays small.
+The work is six parts. Run each one in its own new session so the context stays small.
 
 ## How to start a part
 
@@ -34,9 +34,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/laravel-migrations` | 2026-12-23 |
 | Branch | `feat/laravel-migrations` from `origin/develop` at `052ff683`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#137] summary` | 2026-12-23 |
-| Pull request | #887 (draft; part 5 marks it ready) | 2026-12-23 |
+| Pull request | #887 (draft; part 6 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
-| Issues | #137 (EX-03); part sub-issues #888 to #892 (label `part`) | 2026-12-23 |
+| Issues | #137 (EX-03); part sub-issues #888 to #890, #899, #891 and #892 (label `part`) | 2026-12-23 |
 | Criteria | EX-03.1 to EX-03.6 (tests name them; the adviser ticks them at the fold) | 2026-12-23 |
 
 ## Rules for every part
@@ -62,8 +62,9 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 | 1 | `part-01-exports-of-many-files.md` | opus | #888 | An exporter can give several files, which leave the core as one zip, with the export's time; tables in the order of their foreign keys |
 | 2 | `part-02-columns.md` | opus | #889 | Every catalog type of each dialect as a Blueprint column with its settings (EX-03.2) |
 | 3 | `part-03-migration-files.md` | opus | #890 | The files: keys, indexes, foreign keys, cycles, checks, enums, scope, golden zips (EX-03.1, EX-03.3, EX-03.4, EX-03.6) |
-| 4 | `part-04-run-in-laravel.md` | opus | #891 | A CI job runs the golden files in a Laravel 13 app on each database and rolls them back (EX-03.5) |
-| 5 | `part-05-laravel-in-the-dialog.md` | sonnet | #892 | The format downloads in the editor, CHANGELOG, the pull request ready |
+| 4 | `part-04-framework-exports-in-the-second-module.md` | opus | #899 | The browser writes framework exports in `import.wasm`, so `core.wasm` is under its budget again |
+| 5 | `part-05-run-in-laravel.md` | opus | #891 | A CI job runs the golden files in a Laravel 13 app on each database and rolls them back (EX-03.5) |
+| 6 | `part-06-laravel-in-the-dialog.md` | sonnet | #892 | The format downloads in the editor, CHANGELOG, the pull request ready |
 
 ## Status
 
@@ -71,8 +72,9 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - [x] Part 1 Exports of many files (2026-12-23)
 - [x] Part 2 Columns (2026-12-23)
 - [x] Part 3 The migration files (2026-12-23; `core.wasm` is over its budget, left red for the adviser, see Handoff)
-- [ ] Part 4 Run in Laravel
-- [ ] Part 5 Laravel in the dialog
+- [ ] Part 4 Framework exports in the second module
+- [ ] Part 5 Run in Laravel
+- [ ] Part 6 Laravel in the dialog
 
 ## Decisions
 
@@ -94,6 +96,9 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D16 (2026-12-23, part 3): a MySQL or MariaDB table whose counting column has a key other than the first of the primary one is written as SQL. Reason: the database takes the column only with its key, and Laravel adds that key later.
 - D17 (2026-12-23, part 3): a MySQL index with a comment is a `DB::statement`. Reason: Blueprint has no comment for an index, and the SQL export keeps it.
 - D18 (2026-12-23, part 3): a single index or foreign key with a name Laravel splits is a `DB::statement`; the whole table is SQL only when its own name or a column's is split, or on SQLite a foreign key's. Reason: the rest of the table stays readable.
+- D19 (2026-12-23, adviser): the browser writes framework exports in `import.wasm`, and no budget is raised. Reason: they are used now and then, `core.wasm` loads before anything shows, and the way there and back exists for imports.
+- D20 (2026-12-23, adviser): the file of a table without columns creates nothing on MySQL, MariaDB and SQLite and says so in a comment; its `down()` stays. Reason: those databases refuse such a table, and one empty table would stop every migration after it.
+- D21 (2026-12-23, adviser): SQL with a `?` in it runs with `DB::unprepared`. Reason: PDO takes a `?` for a value to fill in, also as PostgreSQL's operator.
 
 ## Handoff
 
@@ -107,7 +112,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
   check stays red. The 37,678 bytes are this exporter with part 2's columns, which were in no
   module before. No one function stands out in the build's names, so a few edits will not
   save the 21,607 bytes.
-- For part 4:
+- For part 5 (running the files):
   - **`archived_orders` of the online shop has no columns**, so its file has an empty
     `Schema::create`. Laravel then sends `create table "archived_orders" ()`: SQLite refuses it
     (seen: `near ")": syntax error`), MySQL and MariaDB should too, and PostgreSQL should take it
@@ -127,10 +132,10 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
   public with `tableStatementList`, `schemaStatements`, `enumTypeStatements`,
   `dropTypeStatements`, `indexName`, `addIndexStatement`, `checkClause`, `valuesChecks`,
   `columnContext` and `foreignKeyClause`. The SQL fixtures did not change. EX-05 can use it.
-- For part 5: `export.test.ts` now takes `adonis` as the format no core writes;
+- For part 6: `export.test.ts` now takes `adonis` as the format no core writes;
   `editor-export-source.test.ts` still says the editor cannot write `laravelMigrations`.
-- Left: parts 4 and 5. The adviser writes the Code section of each just before it starts.
-- Decisions: D1 to D18 (D14 to D18 are part 3's).
+- Left: parts 4 to 6. The adviser writes the Code sections of parts 5 and 6 just before each starts.
+- Decisions: D1 to D21 (D14 to D18 are part 3's, D19 to D21 the adviser's for parts 4 and 5).
 - Files: `ts-core/export/laravel/` `laravel-exporter.ts` (the files and tables), `laravel-keys.ts`
   (names, indexes, foreign keys), `migration-file.ts` (one PHP file, file names),
   `laravel-hard-cases.ts`, `laravel-exporter.test.ts`;
@@ -144,4 +149,4 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
   test old code:
   `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/dbml-rs-spike/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`.
   Never run cargo next to the web tests: `core-worker.test.ts` then passes its 30 seconds.
-- Open questions: how to fit `core.wasm` (a module of its own for exports, or a higher budget).
+- Open questions: none (the size is part 4's, D19).
