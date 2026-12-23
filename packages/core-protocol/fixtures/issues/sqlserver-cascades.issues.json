@@ -1,0 +1,30 @@
+{
+  "errors": [
+    {
+      "code": "multiple_cascade_paths",
+      "message": "orders is reached from users by two cascading foreign keys, which SQL Server refuses",
+      "object_ids": ["r-order_seller", "t-orders"]
+    },
+    {
+      "code": "multiple_cascade_paths",
+      "message": "desks is reached from companies by two cascading foreign keys, which SQL Server refuses",
+      "object_ids": ["r-desk_office", "t-desks"]
+    },
+    {
+      "code": "multiple_cascade_paths",
+      "message": "books and authors reach each other by cascading foreign keys, which SQL Server refuses",
+      "object_ids": ["r-book_author", "t-books"]
+    },
+    {
+      "code": "multiple_cascade_paths",
+      "message": "categories is reached from itself by a cascading foreign key, which SQL Server refuses",
+      "object_ids": ["r-category_parent", "t-categories"]
+    },
+    {
+      "code": "multiple_cascade_paths",
+      "message": "invoices is reached from users by two cascading foreign keys, which SQL Server refuses",
+      "object_ids": ["r-invoice_approver", "t-invoices"]
+    }
+  ],
+  "warnings": []
+}

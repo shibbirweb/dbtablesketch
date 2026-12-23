@@ -3,6 +3,7 @@
 //! editing. A new rule is a new type in its severity's file and one line in `VALIDATION_RULES`,
 //! never a branch in a growing `match` (AGENTS.md, Architecture).
 
+mod cascade_tree;
 mod error_rules;
 mod validate_request;
 mod warning_rules;
@@ -89,6 +90,7 @@ pub static VALIDATION_RULES: &[&dyn ValidationRule] = &[
     &error_rules::DuplicateColumnName,
     &error_rules::MultiplePrimaryKeys,
     &error_rules::RelationshipColumnCount,
+    &error_rules::MultipleCascadePaths,
     &warning_rules::TableWithoutPrimaryKey,
     &warning_rules::ForeignKeyTypeMismatch,
     &warning_rules::RelationshipTargetNotUnique,

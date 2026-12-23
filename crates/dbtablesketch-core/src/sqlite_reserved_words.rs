@@ -4,7 +4,7 @@
 /// Words `sqlite3` 3.51.0 refuses as a bare column name in a check, of the keywords at
 /// <https://www.sqlite.org/lang_keywords.html>, and the three it reads there as today's date or
 /// time.
-const WORDS_NEEDING_QUOTES: &str = "add all alter and as autoincrement between case cast check \
+pub const WORDS_NEEDING_QUOTES: &str = "add all alter and as autoincrement between case cast check \
     collate commit constraint create current_date current_time current_timestamp default \
     deferrable delete distinct drop else escape except exists foreign from group having in index \
     insert intersect into is isnull join limit not nothing notnull null on or order primary raise \
@@ -15,7 +15,8 @@ const WORDS_NEEDING_QUOTES: &str = "add all alter and as autoincrement between c
 const MORE_WORDS_NEEDING_QUOTES_IN_TYPES: &str =
     "cross full indexed inner left natural outer right";
 
-fn holds_word(words: &str, wanted: &str) -> bool {
+/// Whether the words, written with spaces between them, hold this one in any letter case.
+pub fn holds_word(words: &str, wanted: &str) -> bool {
     words
         .split_whitespace()
         .any(|word| word.eq_ignore_ascii_case(wanted))

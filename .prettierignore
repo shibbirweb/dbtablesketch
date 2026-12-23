@@ -63,6 +63,9 @@ crates/dbtablesketch-core/src/dbml/fixtures/documents/
 # Catalogs, written by catalog-fixtures.test.ts exactly as typeCatalog returns them.
 packages/core-protocol/fixtures/catalog/
 
+# Conversions, written by conversion-fixtures.test.ts with one conversion on each line.
+packages/core-protocol/fixtures/dialect-conversion/
+
 # Auto layout cases, written by auto-layout-fixtures.test.ts exactly as autoLayoutOperations returns them.
 packages/core-protocol/fixtures/auto-layout/
 

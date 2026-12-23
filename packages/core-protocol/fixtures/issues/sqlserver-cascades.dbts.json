@@ -1,0 +1,1179 @@
+{
+  "format": "dbtablesketch",
+  "format_version": 6,
+  "id": "d-cascades",
+  "name": "Cascades",
+  "description": "",
+  "dialect": "sqlserver",
+  "settings": {
+    "default_table_color": "auto",
+    "default_column_type": {
+      "name": "bigint",
+      "params": [],
+      "array_dims": 0
+    },
+    "comments_collapsed": false,
+    "autosave_seconds": null,
+    "relationship_style": "labels"
+  },
+  "schema": {
+    "schemas": [],
+    "enums": [],
+    "tables": [
+      {
+        "id": "t-users",
+        "schema_id": null,
+        "name": "users",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "c-users-id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-orders",
+        "schema_id": null,
+        "name": "orders",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "c-orders-id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-order_user",
+            "name": "order_user_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-order_seller",
+            "name": "order_seller_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-order_user",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-order_user",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-order_seller",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-order_seller",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-companies",
+        "schema_id": null,
+        "name": "companies",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "c-companies-id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-teams",
+        "schema_id": null,
+        "name": "teams",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "c-teams-id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-team_company",
+            "name": "team_company_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-team_company",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-team_company",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-offices",
+        "schema_id": null,
+        "name": "offices",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "c-offices-id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-office_company",
+            "name": "office_company_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-office_company",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-office_company",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-desks",
+        "schema_id": null,
+        "name": "desks",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "c-desks-id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-desk_team",
+            "name": "desk_team_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-desk_office",
+            "name": "desk_office_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-desk_team",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-desk_team",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-desk_office",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-desk_office",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-books",
+        "schema_id": null,
+        "name": "books",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "c-books-id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-book_author",
+            "name": "book_author_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-book_author",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-book_author",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-authors",
+        "schema_id": null,
+        "name": "authors",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "c-authors-id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-author_book",
+            "name": "author_book_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-author_book",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-author_book",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-categories",
+        "schema_id": null,
+        "name": "categories",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "c-categories-id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-category_parent",
+            "name": "category_parent_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-category_parent",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-category_parent",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-invoices",
+        "schema_id": null,
+        "name": "invoices",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "c-invoices-id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-invoice_user",
+            "name": "invoice_user_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-invoice_payer",
+            "name": "invoice_payer_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-invoice_approver",
+            "name": "invoice_approver_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-invoice_user",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-invoice_user",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-invoice_payer",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-invoice_payer",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-invoice_approver",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-invoice_approver",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "t-reviews",
+        "schema_id": null,
+        "name": "reviews",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "c-reviews-id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-review_user",
+            "name": "review_user_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "c-review_editor",
+            "name": "review_editor_key",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-review_user",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-review_user",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-review_editor",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "c-review_editor",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-order_user",
+        "name": "order_user",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-orders",
+          "column_ids": ["c-order_user"]
+        },
+        "to": {
+          "table_id": "t-users",
+          "column_ids": ["c-users-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-order_seller",
+        "name": "order_seller",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-orders",
+          "column_ids": ["c-order_seller"]
+        },
+        "to": {
+          "table_id": "t-users",
+          "column_ids": ["c-users-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-team_company",
+        "name": "team_company",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-teams",
+          "column_ids": ["c-team_company"]
+        },
+        "to": {
+          "table_id": "t-companies",
+          "column_ids": ["c-companies-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-office_company",
+        "name": "office_company",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-offices",
+          "column_ids": ["c-office_company"]
+        },
+        "to": {
+          "table_id": "t-companies",
+          "column_ids": ["c-companies-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-desk_team",
+        "name": "desk_team",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-desks",
+          "column_ids": ["c-desk_team"]
+        },
+        "to": {
+          "table_id": "t-teams",
+          "column_ids": ["c-teams-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-desk_office",
+        "name": "desk_office",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-desks",
+          "column_ids": ["c-desk_office"]
+        },
+        "to": {
+          "table_id": "t-offices",
+          "column_ids": ["c-offices-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_null",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-author_book",
+        "name": "author_book",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-authors",
+          "column_ids": ["c-author_book"]
+        },
+        "to": {
+          "table_id": "t-books",
+          "column_ids": ["c-books-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-book_author",
+        "name": "book_author",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-books",
+          "column_ids": ["c-book_author"]
+        },
+        "to": {
+          "table_id": "t-authors",
+          "column_ids": ["c-authors-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_default",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-category_parent",
+        "name": "category_parent",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-categories",
+          "column_ids": ["c-category_parent"]
+        },
+        "to": {
+          "table_id": "t-categories",
+          "column_ids": ["c-categories-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-invoice_user",
+        "name": "invoice_user",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-invoices",
+          "column_ids": ["c-invoice_user"]
+        },
+        "to": {
+          "table_id": "t-users",
+          "column_ids": ["c-users-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-invoice_payer",
+        "name": "invoice_payer",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-invoices",
+          "column_ids": ["c-invoice_payer"]
+        },
+        "to": {
+          "table_id": "t-users",
+          "column_ids": ["c-users-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": "cascade",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-invoice_approver",
+        "name": "invoice_approver",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-invoices",
+          "column_ids": ["c-invoice_approver"]
+        },
+        "to": {
+          "table_id": "t-users",
+          "column_ids": ["c-users-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "no_action",
+        "on_update": "cascade",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-review_user",
+        "name": "review_user",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-reviews",
+          "column_ids": ["c-review_user"]
+        },
+        "to": {
+          "table_id": "t-users",
+          "column_ids": ["c-users-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "restrict",
+        "on_update": "no_action",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-review_editor",
+        "name": "review_editor",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "t-reviews",
+          "column_ids": ["c-review_editor"]
+        },
+        "to": {
+          "table_id": "t-users",
+          "column_ids": ["c-users-id"]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      }
+    ],
+    "groups": [],
+    "notes": []
+  },
+  "layout": {
+    "tables": {
+      "t-users": {
+        "x": 0,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-orders": {
+        "x": 320,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-companies": {
+        "x": 640,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-teams": {
+        "x": 960,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-offices": {
+        "x": 0,
+        "y": 260,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-desks": {
+        "x": 320,
+        "y": 260,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-books": {
+        "x": 640,
+        "y": 260,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-authors": {
+        "x": 960,
+        "y": 260,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-categories": {
+        "x": 0,
+        "y": 520,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-invoices": {
+        "x": 320,
+        "y": 520,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "t-reviews": {
+        "x": 640,
+        "y": 520,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      }
+    },
+    "groups": {},
+    "notes": {},
+    "relationships": {}
+  },
+  "meta": {
+    "created_at": "2026-11-29T10:00:00Z",
+    "updated_at": "2026-11-29T10:05:00Z",
+    "app_version": "0.1.0"
+  }
+}

@@ -551,7 +551,10 @@ from the canvas, which only holds what is on screen
 Issue codes (settled 2026-11-30, `06-data-model.md`, Validation): errors
 `missing_reference`, `duplicate_table_name` (same schema, names compared
 without case), `duplicate_column_name`, `multiple_primary_keys` (column
-flags plus primary indexes above one), `relationship_column_count`;
+flags plus primary indexes above one), `relationship_column_count`,
+`multiple_cascade_paths` (SQL Server diagrams only: a cascading foreign key
+that reaches a table twice or closes a circle; object ids: the relationship
+and its `from` table; added 2026-12-23, DB-15.8);
 warnings `table_without_primary_key`, `foreign_key_type_mismatch` (the
 catalog types differ, an alias counting as its type's name, or the array
 dimensions differ; updated 2026-12-11), `relationship_target_not_unique`, `optional_mismatch`,

@@ -426,6 +426,12 @@ Errors (the document is inconsistent)
 - More than one primary key definition in a table (flags plus a primary
   index)
 - Relationship column counts differ between `from` and `to`
+- SQL Server only: a foreign key whose cascading action (`cascade`,
+  `set_null`, `set_default`) reaches a table twice, or closes a circle,
+  which the server refuses (its error 1785, DB-15.8). Deletes and updates
+  are followed on their own; `no_action`, `restrict` and none end a path.
+  Keys are taken in document order and each problem is listed once, on the
+  key that closes it
 
 Warnings (valid, but probably a mistake)
 - Table without a primary key

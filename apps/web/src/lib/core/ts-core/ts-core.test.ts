@@ -108,7 +108,7 @@ describe("TypeScript core, in process", () => {
     client.close();
   });
 
-  test("DB-14.2 dialect.change is a capability; a pair with no conversion is refused", async () => {
+  test("DB-14.2 dialect.change is a capability; an unknown dialect is refused", async () => {
     const client = startInProcessCore();
     await client.request("open", { bytes: encodeDocument(blogDiagram()) });
     const { capabilities } = await client.request("hello", { client_version: "test" });
@@ -117,15 +117,11 @@ describe("TypeScript core, in process", () => {
       .request("apply", {
         label: "Change dialect",
         merge_key: null,
-        ops: [{ op: "dialect.change", dialect: "sqlserver" }],
+        ops: [{ op: "dialect.change", dialect: "oracle" as "mysql" }],
       })
       .catch((error: unknown) => error);
-    expect((failure as CoreRequestError).code).toBe("unsupported");
-    expect((failure as CoreRequestError).details).toMatchObject({
-      from: "postgresql",
-      to: "sqlserver",
-      op_index: 0,
-    });
+    expect((failure as CoreRequestError).code).toBe("invalid_op");
+    expect((failure as CoreRequestError).details).toMatchObject({ op_index: 0 });
     client.close();
   });
 

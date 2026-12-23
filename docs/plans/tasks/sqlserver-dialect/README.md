@@ -71,7 +71,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Types (2026-12-23)
-- [ ] Part 2 Conversions and cascades
+- [x] Part 2 Conversions and cascades (2026-12-23)
 - [ ] Part 3 Detection and import
 - [ ] Part 4 SQL writer on SQL Server
 - [ ] Part 5 SQL Server in the app
@@ -87,19 +87,24 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D7 (2026-12-23, adviser): text goes to SQL Server as `nvarchar`, not `varchar`. Reason: the other databases hold every language in `varchar`; SQL Server's holds one code page and counts bytes. The owner may change it.
 - D8 (2026-12-23, adviser): the current time becomes `sysdatetime()`, and `sysdatetimeoffset()` on a column with a time zone. Reason: DB-15.9 names the first, and only the second keeps the zone.
 - D9 (2026-12-23, adviser): the rule for two cascading paths is an error, for SQL Server only. Reason: the server refuses the table (DB-15.8); the others take it.
+- D10 (2026-12-23, part 2): the cascade rule adds the foreign keys one by one in document order and refuses the one that closes a second path or a circle, instead of one pass per start table. Reason: a pass per start table lists one circle once per table of it, and the server also refuses the key that comes last; a chain of 2,000 tables stays quick because a key between two unconnected groups needs no walk.
+- D11 (2026-12-23, part 2): `set_null` and `set_default` count as `cascade` does, and only no action ends a path. Reason: Microsoft's Cascading Referential Integrity Constraints (SQL Server 2008 R2) says a branch ends where NO ACTION is specified or the default, and error 1785's page speaks of all cascading actions.
+- D12 (2026-12-23, part 2): a bare `decimal` of MySQL and MariaDB becomes `decimal(10,0)`, exact, and only PostgreSQL's and SQLite's become `decimal(38,10)`. Reason: MySQL's holds 10 digits and no decimals. SQL Server's own bare `decimal` becomes `decimal(18,0)`, and its bare `nvarchar` or `varchar` a `varchar(1)`, for the same reason.
+- D13 (2026-12-23, part 2): the check of an enum's values quotes the words SQL Server reserves (`plan`, `user`, `file`). Reason: its list has many that SQLite's lacks, and `plan IN (...)` is refused.
 
 ## Handoff
 
-- Done: part 1. `sqlserver-types.ts` and `sqlserver_types.rs` hold 34 types and 9 default functions, equal through `fixtures/catalog/sqlserver.json`. Tests named DB-15.2 and DB-15.3 are in both cores. Local checks passed: vitest, `bun run check`, `cargo test` and clippy of the core.
-- How `max` is said: a type parameter has a new optional field `words` (`["max"]` on the length of `nvarchar`, `varchar` and `varbinary`), left out when empty, so the other four catalogs did not change. The document stores `["max"]`, lower case.
-- Every dialect has a catalog now, so `hasTypeCatalog` and `has_type_catalog` are gone and `unknown_type` runs for all. `fixtures/issues/sqlserver.issues.json` gained the `citext` issue for that reason.
-- For part 2: `bit` has the family boolean, `uniqueidentifier` uuid, `rowversion` binary (`timestamp` is its alias in SQL Server, a counter and not a time), `money` decimal, `xml` other. `nvarchar(max)` is `nvarchar` with the param `"max"`, family string; the family text has only the old `text` and `ntext`, so text must be mapped to `nvarchar(max)` by name.
-- For parts 3 and 5: the word is not brought to lower case anywhere yet. `parseTypeText` (`tables-panel/column-type-text.ts`), the DBML reader (`dbml/type_text.rs`) and the SQL import keep `MAX` as typed; use the catalog's `words`.
-- For part 5, on screen: `columnTypeParamsProblem` (`canvas-ui/diagram-settings.ts`) refuses `max` as a length and `0` as a precision, which `datetime2(0)`, `time(0)` and `datetimeoffset(0)` need; `settingsColumnTypesOf` (`diagrams/diagram-settings-values.ts`) passes only the parameter names, not `words`; the settings dialog hides the params field for a type without default params (`float`, `time`, `datetime2`, `datetimeoffset`). `inferDefault` (`tables-panel/default-values.ts`) reads `1` on a `bit` column as text, since its family is boolean; `true` and `false` are booleans.
-- Not in the catalog: the second parameter of `vector` (`float16`, a preview in SQL Server 2025). `vector` defaults to 1998, the most dimensions the documentation allows.
-- Sizes (gzip): `core.wasm` 350,451, `import.wasm` 741,036, both 1,091,487. The first load was not measured locally; CI checks its budget.
+- Done: parts 1 and 2. Every pair of dialects converts now, 20 of them, and `multiple_cascade_paths` is an error on SQL Server diagrams. Tests named DB-15.8 and DB-15.9 are in both cores. Passed locally: all of vitest, `bun test ./scripts`, `bun run check`, `cargo test` and clippy of the core.
+- Conversions are lists in `dialect-conversions.ts` and `conversions.rs`; `DialectConversion` gained `typeLimits`, `defaultFunctionsByType`, and `valuesBecomeChecks` as data (the type for values, the type for arrays, the words to quote). Both cores read `packages/core-protocol/fixtures/dialect-conversion/sqlserver.json`; its README has the command that rewrites it.
+- D8 is done by the column's new type: `now()` becomes `sysdatetimeoffset()` on a `datetimeoffset` column and `sysdatetime()` on any other. The current date and time of day become `cast(sysdatetime() as date)` and `as time`.
+- The online shop as a SQL Server diagram: no errors, and the 8 warnings it already has in PostgreSQL but for `coupon_kind`'s missing values, which has no enum left to report. 7 inexact columns: 4 enums to `nvarchar(255)` (`payments.method`, `coupons.kind`, `shipments.status`, `shipment_events.status`), `audit_events.before_values` and `after_values` (`jsonb` to `nvarchar(max)`), and `ip_address` (`inet` to `nvarchar(45)`). Its keys are `uniqueidentifier`, its times `datetimeoffset`.
+- For part 3: `max` is matched in any letter case by the conversions, but the word is still not brought to lower case by `parseTypeText` (`tables-panel/column-type-text.ts`), the DBML reader (`dbml/type_text.rs`) or the SQL import; use the catalog's `words`. The conversions read `cast(getdate() as date)` but not the `CONVERT([date],getdate())` that Generate Scripts writes.
+- For part 4, to run on the server (verify): that a `SET NULL` key above a `CASCADE` key counts as one path (D11 follows the documentation), and that a circle over `ON UPDATE` only is refused. `sqlserverReservedWords` (`sqlserver_reserved_words.rs`) is there for the writer. A check may name a column in double quotes. Boolean defaults stay `true` and `false` in the document, which `bit` does not take. `localtime` is not rewritten, since it is a date and time in MySQL and a time in PostgreSQL. The online shop fixtures (`online-shop-fixtures.test.ts`) have no SQL Server file yet.
+- For part 5, on screen: `columnTypeParamsProblem` (`canvas-ui/diagram-settings.ts`) refuses `max` as a length and `0` as a precision, which `datetime2(0)`, `time(0)` and `datetimeoffset(0)` need; `settingsColumnTypesOf` (`diagrams/diagram-settings-values.ts`) passes only the parameter names, not `words`; the settings dialog hides the params field for a type without default params (`float`, `time`, `datetime2`, `datetimeoffset`). `inferDefault` (`tables-panel/default-values.ts`) reads `1` on a `bit` column as text, since its family is boolean. No CHANGELOG line yet: nothing offers SQL Server on screen before part 5.
+- From part 1, still true: `bit` has the family boolean, `rowversion` binary (`timestamp` is its alias, a counter), `xml` other; `nvarchar(max)` is `nvarchar` with the param `"max"`, family string. The second parameter of `vector` is not in the catalog.
+- Sizes (gzip): `core.wasm` 370,615 (part 1: 350,451; budget 400,000), `import.wasm` 740,981, both 1,111,596 (budget 1,220,000). `core.wasm` has 29,385 left, and part 4's writer goes into it. The first load was not measured locally; CI checks its budget.
 - Building the modules locally needs the pinned `wasm-bindgen` on `PATH` (`~/prefetch/dbtablesketch/wasm-bindgen/`), then `bun run build:wasm` in `apps/web`; without them 23 test files fail.
-- Left: parts 2 to 5. The adviser writes the Code sections of parts 2 to 5 just before each starts.
-- Decisions: D1 to D9 (D7 to D9 are for part 2).
-- Files: the two catalogs, `catalog-type.ts`, `catalog_type.rs`, both registries and `warning-rules`, their tests, the fixtures above, `06-data-model.md`.
+- Left: parts 3 to 5. The adviser writes the Code section of each just before it starts.
+- Decisions: D10 to D13.
+- Files: the lists above, `change-dialect.ts`, `values-check.ts`, `sqlserver-reserved-words.ts`, `validation/cascade-tree.ts` and `error-rules.ts` with their Rust twins, `fixtures/issues/sqlserver-cascades`, `06-data-model.md`, `09-core-interface.md`.
 - Open questions: may CI run Microsoft's SQL Server container (D5)? Asked by the adviser.

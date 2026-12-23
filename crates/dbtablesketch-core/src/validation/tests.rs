@@ -4,7 +4,8 @@
 
 use serde_json::{Value, json};
 
-use super::{Severity, VALIDATION_RULES};
+use super::error_rules::MultipleCascadePaths;
+use super::{Severity, VALIDATION_RULES, ValidationRule};
 use crate::Core;
 use crate::core::tests::FixedEnvironment;
 
@@ -55,7 +56,7 @@ fn every_rule_is_registered_once_errors_first() {
         .iter()
         .position(|rule| rule.severity() == Severity::Warning)
         .expect("a warning rule");
-    assert_eq!(first_warning, 5);
+    assert_eq!(first_warning, 6);
     assert!(
         VALIDATION_RULES[first_warning..]
             .iter()
@@ -70,7 +71,7 @@ fn every_rule_is_registered_once_errors_first() {
             rule.code()
         );
     }
-    assert_eq!(VALIDATION_RULES.len(), 15);
+    assert_eq!(VALIDATION_RULES.len(), 16);
 }
 
 #[test]
@@ -237,4 +238,162 @@ fn a_sql_server_foreign_key_matches_its_target_by_the_catalog_name() {
     assert_eq!(mismatch_count("varchar", "nvarchar"), 1);
     assert_eq!(mismatch_count("national char varying", "nvarchar"), 0);
     assert_eq!(mismatch_count("numeric", "decimal"), 0);
+}
+
+/// The `multiple_cascade_paths` issues of foreign keys given as (from, to, on delete, on update),
+/// each as its message and its relationship's id, `r-<position>`.
+fn cascade_issues(
+    dialect: &str,
+    keys: &[(&str, &str, Option<&str>, Option<&str>)],
+) -> Vec<(String, String)> {
+    let mut session = ValidationSession::new();
+    session.send("new", json!({ "name": "Shop", "dialect": dialect }));
+    let mut table_names: Vec<&str> = Vec::new();
+    for (from, to, ..) in keys {
+        for name in [to, from] {
+            if !table_names.contains(name) {
+                table_names.push(name);
+            }
+        }
+    }
+    let tables = table_names.iter().map(|name| {
+        json!({ "op": "table.add", "table": { "id": format!("t-{name}"), "name": name,
+            "columns": [{ "id": format!("c-{name}"), "name": "id",
+                "type": { "name": "bigint", "params": [], "array_dims": 0 }, "primary_key": true }],
+        } })
+    });
+    let relationships =
+        keys.iter()
+            .enumerate()
+            .map(|(position, (from, to, on_delete, on_update))| {
+                json!({ "op": "relationship.add", "relationship": {
+                "id": format!("r-{position}"), "name": format!("key_{position}"),
+                "kind": "many_to_one",
+                "from": { "table_id": format!("t-{from}"), "column_ids": [format!("c-{from}")] },
+                "to": { "table_id": format!("t-{to}"), "column_ids": [format!("c-{to}")] },
+                "on_delete": on_delete, "on_update": on_update,
+            } })
+            });
+    let applied = session.apply(tables.chain(relationships).collect());
+    assert_eq!(response(&applied)["ok"], json!(true), "{applied:?}");
+    let validated = session.send("validate", json!({}));
+    response(&validated)["result"]["errors"]
+        .as_array()
+        .expect("the errors")
+        .iter()
+        .filter(|issue| issue["code"] == json!("multiple_cascade_paths"))
+        .map(|issue| {
+            let text = |value: &Value| value.as_str().expect("a text").to_string();
+            (text(&issue["message"]), text(&issue["object_ids"][0]))
+        })
+        .collect()
+}
+
+const CASCADE: Option<&str> = Some("cascade");
+
+// AC: DB-15.8
+#[test]
+fn two_cascading_keys_between_the_same_tables_are_an_error_on_sql_server_only() {
+    let keys = [
+        ("orders", "users", CASCADE, None),
+        ("orders", "users", CASCADE, None),
+    ];
+    let expected =
+        "orders is reached from users by two cascading foreign keys, which SQL Server refuses";
+    assert_eq!(
+        cascade_issues("sqlserver", &keys),
+        [(expected.to_string(), "r-1".to_string())]
+    );
+    for dialect in ["postgresql", "mysql", "mariadb", "sqlite"] {
+        assert_eq!(cascade_issues(dialect, &keys), [], "{dialect}");
+    }
+}
+
+// AC: DB-15.8
+#[test]
+fn a_diamond_a_circle_and_a_self_reference_are_one_error_each() {
+    let found = cascade_issues(
+        "sqlserver",
+        &[
+            ("teams", "companies", CASCADE, None),
+            ("offices", "companies", CASCADE, None),
+            ("desks", "teams", CASCADE, None),
+            ("desks", "offices", Some("set_null"), None),
+            ("books", "authors", CASCADE, None),
+            ("authors", "books", Some("set_default"), None),
+            ("categories", "categories", CASCADE, None),
+        ],
+    );
+    let expected = [
+        (
+            "desks is reached from companies by two cascading foreign keys",
+            "r-3",
+        ),
+        (
+            "authors and books reach each other by cascading foreign keys",
+            "r-5",
+        ),
+        (
+            "categories is reached from itself by a cascading foreign key",
+            "r-6",
+        ),
+    ]
+    .map(|(problem, id)| {
+        (
+            format!("{problem}, which SQL Server refuses"),
+            id.to_string(),
+        )
+    });
+    assert_eq!(found, expected);
+}
+
+// AC: DB-15.8
+#[test]
+fn no_action_ends_a_path_and_deletes_and_updates_are_followed_on_their_own() {
+    for ending in [Some("no_action"), Some("restrict"), None] {
+        let keys = [
+            ("teams", "companies", CASCADE, None),
+            ("desks", "companies", CASCADE, None),
+            ("desks", "teams", ending, None),
+            ("teams", "teams", ending, None),
+        ];
+        assert_eq!(cascade_issues("sqlserver", &keys), [], "{ending:?}");
+    }
+    let one_each = [
+        ("orders", "users", CASCADE, None),
+        ("orders", "users", None, CASCADE),
+    ];
+    assert_eq!(cascade_issues("sqlserver", &one_each), []);
+}
+
+// AC: DB-15.8
+#[test]
+fn a_chain_of_2000_tables_is_checked_quickly() {
+    let mut session = ValidationSession::new();
+    session.send("new", json!({ "name": "Chain", "dialect": "sqlserver" }));
+    let tables = (0..=2000).map(|number| {
+        json!({ "op": "table.add", "table": { "id": format!("t-{number}"),
+            "name": format!("table_{number}"), "columns": [{ "id": format!("c-{number}"),
+                "name": "id", "type": { "name": "bigint", "params": [], "array_dims": 0 } }],
+        } })
+    });
+    let relationships = (0..2000).map(|number| {
+        let next = number + 1;
+        json!({ "op": "relationship.add", "relationship": {
+            "id": format!("r-{number}"), "name": format!("key_{number}"), "kind": "many_to_one",
+            "from": { "table_id": format!("t-{next}"), "column_ids": [format!("c-{next}")] },
+            "to": { "table_id": format!("t-{number}"), "column_ids": [format!("c-{number}")] },
+            "on_delete": "cascade", "on_update": null,
+        } })
+    });
+    session.apply(tables.chain(relationships).collect());
+    let open = session.core.state_for_tests().open.as_ref();
+    let mut document = open.expect("a document").diagram.clone();
+    assert_eq!(document.schema.relationships.len(), 2000);
+    for _ in 0..2 {
+        let started_at = std::time::Instant::now();
+        assert_eq!(MultipleCascadePaths.check(&document), []);
+        assert!(started_at.elapsed() < std::time::Duration::from_millis(200));
+        document.schema.relationships.reverse();
+    }
 }
