@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/version-history` | 2026-12-23 |
 | Branch | `feat/version-history` from `origin/develop` at `bfe13102`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#153] summary` | 2026-12-23 |
-| Pull request | PULL_REQUEST (draft; part 6 marks it ready) | 2026-12-23 |
+| Pull request | #950 (draft; part 6 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
 | Issues | #153 (VH-01), with VH-02, VH-03, VH-04 and NV-04; part sub-issues #944 to #949 (label `part`) | 2026-12-23 |
 | Criteria | NV-04.1 to NV-04.3, VH-01.1, VH-01.2, VH-01.4, VH-02.1, VH-02.3, VH-02.4, VH-03.1 to VH-03.3, VH-04.1 to VH-04.4 (tests name them; the adviser ticks them at the fold) | 2026-12-23 |
