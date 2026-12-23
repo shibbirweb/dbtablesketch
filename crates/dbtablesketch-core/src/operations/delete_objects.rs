@@ -8,6 +8,7 @@
 use serde_json::{Map, Value, json};
 
 use super::OperationContext;
+use super::enum_casts::{EnumTypeName, rename_enum_in_defaults};
 use crate::document_lookup::{
     find_table_position, ids_in_table, owned_ids, require_check, require_column, require_enum,
     require_index, require_note, require_relationship, require_schema,
@@ -210,8 +211,8 @@ pub fn delete_check(
     Ok(())
 }
 
-/// Deletes a schema; its tables and enums move to the dialect's default schema
-/// (`deleteSchema`).
+/// Deletes a schema; its tables and enums move to the dialect's default schema, and defaults that
+/// cast to those enums lose the schema's name (`deleteSchema`).
 pub fn delete_schema(
     context: &mut OperationContext<'_>,
     schema_id: Option<&Value>,
@@ -225,6 +226,17 @@ pub fn delete_schema(
     let enum_positions: Vec<usize> = (0..context.document.schema.enums.len())
         .filter(|&position| in_schema(&context.document.schema.enums[position].schema_id))
         .collect();
+    for &enum_position in &enum_positions {
+        let schema = &context.document.schema;
+        let named_enum = &schema.enums[enum_position];
+        let enum_id = named_enum.id.clone();
+        let before = EnumTypeName::of(named_enum, &schema.schemas);
+        let after = EnumTypeName {
+            schema_name: None,
+            name: before.name.clone(),
+        };
+        rename_enum_in_defaults(context, &enum_id, &before, &after);
+    }
     for table_position in table_positions {
         let table_id = context.document.schema.tables[table_position].id.clone();
         context.recorder.replace(

@@ -2,7 +2,8 @@
 //! (`crate::clipboard`) at a position with new ids. A pasted table whose name is taken gets
 //! `_copy` (then `_copy_2`, ...); enums and schemas join the ones with the same name in this
 //! diagram, or are added. With `renames_clashes` (Keep both of our own files, IM-11.2) an enum or
-//! group whose name is taken gets `_copy` as tables do. Types are kept as they were copied.
+//! group whose name is taken gets `_copy` as tables do. Types are kept as they were copied; a
+//! default that casts to an enum follows the name the enum has here.
 //!
 //! New ids come from the context in the TypeScript core's order (each schema and enum added,
 //! each group, then per table its id, its columns, their checks, its indexes and its checks, then
@@ -12,6 +13,7 @@ use std::collections::HashMap;
 
 use serde_json::{Map, Value};
 
+use super::enum_casts::{EnumTypeName, column_default_with_renamed_enum};
 use super::note_operations::DEFAULT_NOTE_COLOR;
 use super::relationship_operations::{build_relationship, require_end};
 use super::table_operations::{TakenNames, require_position};
@@ -118,6 +120,8 @@ struct Paste<'payload, 'context, 'run> {
     payload: &'payload ClipboardPayload,
     context: &'context mut OperationContext<'run>,
     id_map: IdMap,
+    /// The name each copied enum had and the one it has here, by its copied id.
+    enum_names: HashMap<Id, (EnumTypeName, EnumTypeName)>,
     shift: Shift,
 }
 
@@ -169,6 +173,30 @@ impl Paste<'_, '_, '_> {
         Ok(())
     }
 
+    /// The name a copied enum had where it was copied.
+    fn copied_enum_name(&self, named_enum: &Value, name: &str) -> EnumTypeName {
+        let schema_name = text_field(named_enum, "schema_id").and_then(|schema_id| {
+            let copied_name = self
+                .payload
+                .schema
+                .schemas
+                .iter()
+                .find(|namespace| text_field(namespace, "id") == Some(schema_id))
+                .and_then(|namespace| text_field(namespace, "name"));
+            let schemas_here = &self.document().schema.schemas;
+            copied_name.map(str::to_string).or_else(|| {
+                schemas_here
+                    .iter()
+                    .find(|namespace| namespace.id == schema_id)
+                    .map(|namespace| namespace.name.clone())
+            })
+        });
+        EnumTypeName {
+            schema_name,
+            name: name.to_string(),
+        }
+    }
+
     fn paste_enums(&mut self, renames_clashes: bool) -> Result<(), CoreFailure> {
         let mut taken_names = TakenNames::default();
         for named_enum in &self.document().schema.enums {
@@ -182,6 +210,7 @@ impl Paste<'_, '_, '_> {
             };
             let schema_id =
                 text_field(named_enum, "schema_id").map(|schema_id| self.id_map.mapped(schema_id));
+            let copied_name = self.copied_enum_name(named_enum, name);
             let existing = self
                 .document()
                 .schema
@@ -190,9 +219,14 @@ impl Paste<'_, '_, '_> {
                 .find(|candidate| {
                     candidate.schema_id == schema_id && name_key(&candidate.name) == name_key(name)
                 })
-                .map(|existing| existing.id.clone());
-            if let Some(existing_id) = existing.filter(|_| !renames_clashes) {
+                .map(|existing| {
+                    let name_here = EnumTypeName::of(existing, &self.document().schema.schemas);
+                    (existing.id.clone(), name_here)
+                });
+            if let Some((existing_id, name_here)) = existing.filter(|_| !renames_clashes) {
                 self.id_map.set(copied_id, &existing_id);
+                self.enum_names
+                    .insert(copied_id.to_string(), (copied_name, name_here));
                 continue;
             }
             // The name as it is, unless it is taken and clashes are renamed.
@@ -205,6 +239,9 @@ impl Paste<'_, '_, '_> {
             let added: Enum =
                 serde_json::from_value(fields).map_err(|_| invalid_payload_part("enum"))?;
             self.id_map.set(copied_id, &added.id);
+            let name_here = EnumTypeName::of(&added, &self.document().schema.schemas);
+            self.enum_names
+                .insert(copied_id.to_string(), (copied_name, name_here));
             let added_id = added.id.clone();
             let end = self.document().schema.enums.len();
             self.context.recorder.insert_at(
@@ -309,6 +346,12 @@ impl Paste<'_, '_, '_> {
             for column in &mut table.columns {
                 column.id = self.id_map.mapped(&column.id);
                 if let ColumnType::NamedEnum { enum_id, .. } = &mut column.column_type {
+                    let new_default = self.enum_names.get(enum_id).and_then(|(before, after)| {
+                        column_default_with_renamed_enum(column.default.as_ref(), before, after)
+                    });
+                    if new_default.is_some() {
+                        column.default = new_default;
+                    }
                     *enum_id = self.id_map.mapped(enum_id);
                 }
                 for check in &mut column.checks {
@@ -554,6 +597,7 @@ impl Operation for ObjectsPaste {
             payload,
             context,
             id_map: IdMap::default(),
+            enum_names: HashMap::new(),
         };
         paste.paste_schemas()?;
         paste.paste_enums(renames_clashes)?;

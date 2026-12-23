@@ -13,6 +13,7 @@ import {
   schemaFieldChecks,
 } from "../field-checks";
 import { deleteEnum, deleteSchema } from "./delete-objects";
+import { enumTypeName, renameEnumInDefaults, usesEnum } from "./enum-casts";
 import type { OperationHandlers } from "./operation-context";
 
 function requireNew<Kind extends object>(value: unknown, where: string): Kind & { id: string } {
@@ -36,14 +37,26 @@ export const schemaOperations: OperationHandlers = {
     change.touch(id);
     change.markSchemaChanged();
   },
-  "schema.update": (operation, { document, recorder, change }) => {
+  "schema.update": (operation, context) => {
+    const { document, recorder, change } = context;
     const namespace = document.schema.schemas.find((candidate) => candidate.id === operation.id);
     if (!namespace) {
       throw new CoreFailure("not_found", `Schema ${operation.id} does not exist`, {
         id: operation.id,
       });
     }
+    const enumsBefore = document.schema.enums
+      .filter((namedEnum) => namedEnum.schema_id === namespace.id)
+      .map((namedEnum) => ({
+        namedEnum,
+        before: enumTypeName(namedEnum, document.schema.schemas),
+      }));
     applyFieldChanges(namespace, operation.set, schemaFieldChecks, recorder, "schema.update");
+    // Defaults that cast to the schema's enums follow its name.
+    for (const { namedEnum, before } of enumsBefore) {
+      const after = enumTypeName(namedEnum, document.schema.schemas);
+      renameEnumInDefaults(context, namedEnum.id, before, after);
+    }
     change.touch(namespace.id);
     change.markSchemaChanged();
   },
@@ -71,26 +84,27 @@ export const schemaOperations: OperationHandlers = {
     change.touch(id);
     change.markSchemaChanged();
   },
-  "enum.update": (operation, { document, recorder, change }) => {
+  "enum.update": (operation, context) => {
+    const { document, recorder, change } = context;
     const namedEnum = document.schema.enums.find((candidate) => candidate.id === operation.id);
     if (!namedEnum) {
       throw new CoreFailure("not_found", `Enum ${operation.id} does not exist`, {
         id: operation.id,
       });
     }
+    const before = enumTypeName(namedEnum, document.schema.schemas);
     applyFieldChanges(namedEnum, operation.set, enumFieldChecks, recorder, "enum.update");
     requireSchemaReference(document, namedEnum.schema_id);
     change.touch(namedEnum.id);
-    // Columns show the enum's name, so tables using it are touched too.
+    const after = enumTypeName(namedEnum, document.schema.schemas);
+    // Columns show the enum's name, so tables using it are touched too, and defaults that cast to
+    // the enum follow its name.
     for (const table of document.schema.tables) {
-      if (
-        table.columns.some(
-          (column) => "enum_id" in column.type && column.type.enum_id === namedEnum.id,
-        )
-      ) {
+      if (table.columns.some((column) => usesEnum(column, namedEnum.id))) {
         change.touch(table.id);
       }
     }
+    renameEnumInDefaults(context, namedEnum.id, before, after);
     change.markSchemaChanged();
   },
   "enum.delete": (operation, context) => {

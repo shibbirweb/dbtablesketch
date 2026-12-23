@@ -2,10 +2,11 @@
 //! diagram's dialect and converts what the other dialect writes differently, as the design
 //! preview's switch does: every column type becomes the nearest type in the registry (unknown
 //! types are kept), known default functions are rewritten, and enums move between named enums,
-//! values on the column and a check of the values. A column also loses `unsigned` and auto
-//! increment where the dialect has no place for them (DB-10.8). Reports every column whose type
-//! had no exact match or that lost one of these. Every change goes through the recorder, so the
-//! switch is one undo step.
+//! values on the column and a check of the values, where a default's cast to the enum goes too. A
+//! column also loses `unsigned` and auto increment where the dialect has no place for them
+//! (DB-10.8). Reports every column whose type had no exact match, that lost one of these or whose
+//! default still casts to its enum. Every change goes through the recorder, so the switch is one
+//! undo step.
 
 use std::collections::HashMap;
 
@@ -22,7 +23,7 @@ use crate::model::{
     Check, Column, ColumnDefault, ColumnType, Diagram, Dialect, Enum, EnumValue, Id, IndexKind,
     IndexPart, Table, TypeParameter,
 };
-use crate::operations::OperationContext;
+use crate::operations::{DefaultWithoutEnum, EnumTypeName, OperationContext, default_without_enum};
 use crate::protocol::{CoreFailure, ErrorCode};
 use crate::type_catalog::{
     SqliteAffinity, TypeAttribute, TypeFamily, find_catalog_type, normalized_type_name,
@@ -267,6 +268,7 @@ fn is_whole_primary_key(table: &Table, column: &Column) -> bool {
 struct DialectChange {
     conversion: &'static DialectConversion,
     enum_names: HashMap<Id, String>,
+    enum_type_names: HashMap<Id, EnumTypeName>,
     enum_values: HashMap<Id, Vec<String>>,
     columns_without_exact_match: Vec<ColumnWithoutExactMatch>,
 }
@@ -279,6 +281,13 @@ impl DialectChange {
             enum_names: enums
                 .iter()
                 .map(|named_enum| (named_enum.id.clone(), named_enum.name.clone()))
+                .collect(),
+            enum_type_names: enums
+                .iter()
+                .map(|named_enum| {
+                    let type_name = EnumTypeName::of(named_enum, &context.document.schema.schemas);
+                    (named_enum.id.clone(), type_name)
+                })
                 .collect(),
             enum_values: enums
                 .iter()
@@ -418,6 +427,20 @@ impl DialectChange {
         }
     }
 
+    /// What becomes of the default of a column whose named enum becomes values
+    /// (`defaultWithoutItsEnum`).
+    fn default_without_its_enum(&self, column: &Column) -> DefaultWithoutEnum {
+        let ColumnType::NamedEnum { enum_id, .. } = &column.column_type else {
+            return DefaultWithoutEnum::Unchanged;
+        };
+        match self.enum_type_names.get(enum_id) {
+            Some(enum_name) if !self.has_named_enums_after() => {
+                default_without_enum(column.default.as_ref(), enum_name)
+            }
+            _ => DefaultWithoutEnum::Unchanged,
+        }
+    }
+
     fn convert_column(
         &mut self,
         context: &mut OperationContext<'_>,
@@ -443,7 +466,20 @@ impl DialectChange {
         } else {
             converted.column_type
         };
-        let new_default = converted_default(column.default.as_ref(), &new_type, self.conversion);
+        // A default that still casts to the enum is one the new dialect does not read.
+        let mut kept_default = String::new();
+        let new_default = match self.default_without_its_enum(&column) {
+            DefaultWithoutEnum::Text(text) => Some(text),
+            DefaultWithoutEnum::KeepsCast => {
+                if let Some(ColumnDefault::Expression { value }) = &column.default {
+                    kept_default = format!(" default {value}");
+                }
+                None
+            }
+            DefaultWithoutEnum::Unchanged => {
+                converted_default(column.default.as_ref(), &new_type, self.conversion)
+            }
+        };
         let loses_unsigned = self.conversion.drops_unsigned && column.unsigned;
         let stops_counting = counts_only_integer_key && column.auto_increment && !is_counting_key;
         let touched = [column.id.clone(), table.id.clone()];
@@ -505,7 +541,7 @@ impl DialectChange {
                 check,
             );
         }
-        if !converted.is_exact || loses_unsigned || stops_counting {
+        if !converted.is_exact || loses_unsigned || stops_counting || !kept_default.is_empty() {
             let [column_id, table_id] = touched;
             self.columns_without_exact_match
                 .push(ColumnWithoutExactMatch {
@@ -513,8 +549,11 @@ impl DialectChange {
                     column_id,
                     table_name,
                     column_name: column.name,
-                    old_type: old_type_text,
-                    new_type: column_type_text(&new_type, &self.enum_names),
+                    old_type: format!("{old_type_text}{kept_default}"),
+                    new_type: format!(
+                        "{}{kept_default}",
+                        column_type_text(&new_type, &self.enum_names)
+                    ),
                 });
         }
     }

@@ -15,6 +15,8 @@ pub use conversions::{
 };
 
 #[cfg(test)]
+mod enum_defaults_tests;
+#[cfg(test)]
 mod sqlite_tests;
 #[cfg(test)]
 mod sqlserver_tests;

@@ -2,8 +2,9 @@
 // other dialect writes differently, as the design preview's switch does (`setDialect`): every
 // column type becomes the nearest type in the registry (unknown types are kept), known default
 // functions are rewritten, and enums move between named enums, values on the column and a check of
-// the values. A column also loses `unsigned` and auto increment where the dialect has no place for
-// them (DB-10.8). Returns every column whose type had no exact match or that lost one of these.
+// the values, where a default's cast to the enum goes too. A column also loses `unsigned` and auto
+// increment where the dialect has no place for them (DB-10.8). Returns every column whose type had
+// no exact match, that lost one of these or whose default still casts to its enum.
 import type {
   Check,
   Column,
@@ -19,6 +20,7 @@ import type {
 
 import { columnTypeText } from "../column-type-text";
 import { CoreFailure } from "../core-failure";
+import { defaultWithoutEnum, enumTypeName } from "../operations/enum-casts";
 import type { OperationContext } from "../operations/operation-context";
 import { findCatalogType, takesAnyTypeName } from "../type-catalog";
 import { sqliteAffinity } from "../type-catalog/sqlite-affinity";
@@ -228,6 +230,20 @@ class DialectChange {
     return type.name.trim().toLowerCase() === "enum" ? (type.values ?? []) : [];
   }
 
+  /** The column's default without the cast to a named enum that becomes values. */
+  private defaultWithoutItsEnum(column: Column): ReturnType<typeof defaultWithoutEnum> {
+    const namedEnum =
+      "enum_id" in column.type && !this.toNamedEnums
+        ? this.enumsById.get(column.type.enum_id)
+        : undefined;
+    return namedEnum
+      ? defaultWithoutEnum(
+          column.default,
+          enumTypeName(namedEnum, this.context.document.schema.schemas),
+        )
+      : { newDefault: column.default, keepsCast: false };
+  }
+
   /** The values an enum column loses become one more check on it (DB-10.8, DB-15.9). */
   private addValuesCheck(
     table: Table,
@@ -256,7 +272,8 @@ class DialectChange {
     const losesUnsigned = dropsUnsigned === true && column.unsigned;
     const stopsCounting =
       countsOnlyIntegerPrimaryKey === true && column.auto_increment && !isCountingKey;
-    const newDefault = convertDefault(column.default, newType, this.conversion);
+    const withoutEnum = this.defaultWithoutItsEnum(column);
+    const newDefault = convertDefault(withoutEnum.newDefault, newType, this.conversion);
     if (JSON.stringify(newType) !== JSON.stringify(column.type)) {
       recorder.setField(column, "type", newType);
       change.touch(column.id, table.id);
@@ -276,15 +293,20 @@ class DialectChange {
     if (valuesBecomeChecks && checkedValues.length > 0) {
       this.addValuesCheck(table, column, checkedValues, valuesBecomeChecks.wordsNeedingQuotes);
     }
-    if (!converted.isExact || losesUnsigned || stopsCounting) {
+    if (!converted.isExact || losesUnsigned || stopsCounting || withoutEnum.keepsCast) {
       const lostAttributes = `${losesUnsigned ? " unsigned" : ""}${stopsCounting ? " auto_increment" : ""}`;
+      // A default that still casts to the enum is one the new dialect does not read.
+      const keptDefault =
+        withoutEnum.keepsCast && newDefault?.kind === "expression"
+          ? ` default ${newDefault.value}`
+          : "";
       this.columnsWithoutExactMatch.push({
         table_id: table.id,
         column_id: column.id,
         table_name: table.name,
         column_name: column.name,
-        old_type: `${oldTypeText}${lostAttributes}`,
-        new_type: columnTypeText(newType, this.enumNames),
+        old_type: `${oldTypeText}${lostAttributes}${keptDefault}`,
+        new_type: `${columnTypeText(newType, this.enumNames)}${keptDefault}`,
       });
     }
   }

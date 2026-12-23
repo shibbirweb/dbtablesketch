@@ -29,6 +29,7 @@ pub const TEST_DATABASE_NAME_PREFIX: &str = "dbtablesketch_test_";
 /// passes: each is about SQLite itself (its file, WAL mode, the data folder) or about the binary
 /// on its default database (address, signals, startup warnings). As `file::test_name`.
 pub const SQLITE_ONLY_TESTS: &[&str] = &[
+    "binary::a_server_whose_port_is_taken_starts_on_another_one",
     "binary::sv_01_1_the_api_and_the_app_answer_on_the_address_from_the_flags",
     "binary::sv_01_1_the_api_and_the_app_answer_on_the_address_from_the_environment",
     "binary::sv_01_8_a_first_run_creates_the_default_data_folder_and_redirects_to_setup",

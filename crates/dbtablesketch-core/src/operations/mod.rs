@@ -7,6 +7,9 @@ mod bulk_operations;
 mod column_operations;
 mod delete_objects;
 mod diagram_operations;
+mod enum_casts;
+#[cfg(test)]
+mod enum_casts_tests;
 mod group_operations;
 mod index_operations;
 mod layout_operations;
@@ -24,6 +27,7 @@ use serde_json::{Map, Value};
 
 use crate::protocol::CoreFailure;
 
+pub(crate) use enum_casts::{DefaultWithoutEnum, EnumTypeName, default_without_enum};
 pub use note_operations::DEFAULT_NOTE_COLOR;
 pub use operation_context::{ChangeTracker, OperationContext};
 pub use operation_types::*;
