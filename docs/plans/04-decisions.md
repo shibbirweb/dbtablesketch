@@ -334,6 +334,11 @@ Approach (recommended, open)
   is replaced from the compiled module without touching the document.
   The DBML parser lives where code mode (D15) runs: `core.wasm`, with the
   open document (spike #308); `import.wasm` keeps the SQL and Rails parsers
+- `import.wasm` also writes the framework exports (Laravel migrations, later
+  Blueprint and AdonisJS; decided 2026-12-23, #137): like the parsers they
+  are used after the first moments and only now and then, while `core.wasm`
+  loads before anything shows. The other exports stay in `core.wasm`. The
+  file keeps its name
 - The full diagram model lives in WASM memory; the UI receives only what is
   on screen, so the model is not duplicated in JS
 - Viewport culling: only tables in view are rendered (CV-03)

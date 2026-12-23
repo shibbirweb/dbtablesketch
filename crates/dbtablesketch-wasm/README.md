@@ -7,9 +7,11 @@ decisions D10 and D11). One crate, built twice:
   the import sessions included; the app loads it at startup and its worker
   talks only to it. Exports `WasmCore`.
 - `import`: with the `import` feature, which carries the import parsers
-  (`sqlparser` and the importers). It runs in its own import worker, so a
-  parse that never returns can be stopped by ending that worker, and is
-  fetched later, when idle or on an import. Exports only `WasmImportParser`.
+  (`sqlparser` and the importers) and the framework exports (Laravel
+  migrations). It runs in its own import worker, so a parse that never
+  returns can be stopped by ending that worker, and is fetched later, when
+  idle or on an import or such an export. Exports only `WasmImportParser`
+  and `WasmExportWriter`.
 
 `WasmCore` has the same entry points as `dbtablesketch_core::Core`, through
 `wasm-bindgen`: `new WasmCore(appVersion)`, `handleMessage(messageJson,
@@ -46,6 +48,21 @@ An import crosses both modules:
    next `runPendingWork()` calls send the same `progress` events and answer
    a parse in process sends. A step for a job that was cancelled or has
    answered is dropped (the call returns false).
+
+A framework export crosses both modules too:
+
+1. `export` of such a format in `core` checks the format, the options and
+   the scope, sends one `progress` event and waits.
+2. `takeExportRequest()` gives the export to write, once: `requestJson`
+   (`{ job_id, request_id, format, scope, options, exported_at }`) and
+   `documentBytes`, the open document as its file's JSON.
+3. In the import worker, `WasmExportWriter.write(requestJson,
+   documentBytes)` writes it in one call and returns `filename`, `mime` and
+   `bytes`, or `failureJson`.
+4. Back in `core`, `deliverExportResult(jobId, filename, mime, bytes)` or
+   `deliverExportFailure(jobId, failureJson)` hands it over, and the next
+   `runPendingWork()` answers the request. An export for a job that was
+   cancelled is dropped (the call returns false).
 
 ## Build
 
@@ -129,10 +146,11 @@ emits no second copy next to the workers.
 
 `wasm-core.ts` adapts `WasmCore` to the worker's messages (the bytes beside
 the JSON, one job slice per event loop turn) and runs each parse through an
-`ImportParserHost` (`import-parser-host.ts`): in the core worker
-`importWorkerParserHost` sends the parse and its bytes (copied: it keeps
+`ImportModuleHost` (`import-module-host.ts`): in the core worker
+`importWorkerHost` sends the parse and its bytes (copied: it keeps
 them to send the parse again) to the import worker, where
-`serveImportParses` runs it one slice per turn and sends back each step.
+`serveImportModuleWork` runs it one slice per turn and sends back each step.
+A framework export goes through the same host in one turn of its own.
 
 The page replaces the import worker (`import-worker-restarts.ts`) when
 `import.wasm` crashes (a stack overflow or a trap) and when a running parse
@@ -143,7 +161,9 @@ with the reason (`previousWorkerStop`): after a crash on a statement it
 sends that parse again with the statement in `failed_statements` (up to 10
 statements, then the import fails), and every other parse unchanged; after
 a crash outside any statement, or the time limit, the parse fails with a
-message.
+message. An export that crashed the module or ran past the limit fails with
+a message; a parse beside it is sent again, and so is an export when a parse
+stopped the worker.
 
 The `wasm-release` profile (root `Cargo.toml`) inherits `release` with
 `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"` and

@@ -397,10 +397,10 @@ describe("JSON and DBML export, scope and refusals", () => {
     const client = startCore();
     await client.request("open", { bytes: encodeDocument(blogDiagramFromNewerVersion()) });
     expect((await exportText(client, "sql")).text).toContain("CREATE TABLE users");
-    const laravel = await client
-      .request("export", { format: "laravel", scope: "all", options: {} })
+    const adonis = await client
+      .request("export", { format: "adonis", scope: "all", options: {} })
       .catch((error: CoreRequestError) => error.code);
-    expect(laravel).toBe("unsupported");
+    expect(adonis).toBe("unsupported");
     await client.request("new", { name: "Notes", dialect: "sqlserver" });
     const sqlserver = await client
       .request("export", { format: "sql", scope: "all", options: {} })

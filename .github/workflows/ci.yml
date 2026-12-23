@@ -611,7 +611,9 @@ jobs:
   # the one list of supported database versions (MySQL LTS, MariaDB LTS, the oldest and newest
   # supported PostgreSQL major, and SQLite). Each database runs as a service container; the test
   # feeds the exported SQL to the container's own client with docker exec. SQLite runs in the
-  # runner's own `sqlite3`, without a container.
+  # runner's own `sqlite3`, without a container. EX-03.5: the exported Laravel migrations then run
+  # and roll back on the same database, in the Laravel app of apps/web/tests/laravel with the
+  # runner's own PHP, which reaches the container by its port.
   sql:
     name: sql (${{ matrix.database.name }})
     needs: changes
@@ -622,23 +624,29 @@ jobs:
           - name: MySQL 8.4
             dialect: mysql
             image: mysql:8.4
+            port: 3306
             health: --health-cmd "mysqladmin ping --host=127.0.0.1 --user=root --password=root" --health-interval 5s --health-timeout 5s --health-retries 30
           - name: MariaDB 12.3
             dialect: mariadb
             image: mariadb:12.3
+            port: 3306
             health: --health-cmd "mariadb-admin ping --host=127.0.0.1 --user=root --password=root" --health-interval 5s --health-timeout 5s --health-retries 30
           - name: PostgreSQL 15
             dialect: postgresql
             image: postgres:15
+            port: 5432
             health: --health-cmd "pg_isready --username=postgres" --health-interval 5s --health-timeout 5s --health-retries 30
           - name: PostgreSQL 19
             dialect: postgresql
             image: postgres:19
+            port: 5432
             health: --health-cmd "pg_isready --username=postgres" --health-interval 5s --health-timeout 5s --health-retries 30
-          # No container: an empty image starts no service, and the runner has `sqlite3`.
+          # No container: an empty image starts no service (so its port is not used), and the
+          # runner has `sqlite3`.
           - name: SQLite 3
             dialect: sqlite
             image: ""
+            port: 3306
             health: ""
     runs-on: ubuntu-latest
     services:
@@ -647,6 +655,8 @@ jobs:
         env:
           MYSQL_ROOT_PASSWORD: root
           POSTGRES_PASSWORD: postgres
+        ports:
+          - ${{ matrix.database.port }}
         options: ${{ matrix.database.health }}
     steps:
       - if: needs.changes.outputs.js != 'true'
@@ -672,6 +682,29 @@ jobs:
           SQL_DATABASE_CONTAINER: ${{ job.services.database.id }}
           SQL_DATABASE_DIALECT: ${{ matrix.database.dialect }}
           SQL_DATABASE_NAME: ${{ matrix.database.name }}
+      - if: needs.changes.outputs.js == 'true'
+        name: PHP's version and database drivers
+        run: |
+          php --version
+          php --modules | grep pdo_
+      - if: needs.changes.outputs.js == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ hashFiles('apps/web/tests/laravel/composer.lock') }}
+      - if: needs.changes.outputs.js == 'true'
+        name: Install the Laravel app
+        working-directory: apps/web/tests/laravel
+        run: composer install --no-interaction --no-progress
+      - if: needs.changes.outputs.js == 'true'
+        name: Exported Laravel migrations run on ${{ matrix.database.name }}
+        working-directory: apps/web
+        run: bunx --bun vitest run --silent=false src/lib/core/ts-core/export/laravel-on-databases.test.ts
+        env:
+          SQL_DATABASE_CONTAINER: ${{ job.services.database.id }}
+          SQL_DATABASE_DIALECT: ${{ matrix.database.dialect }}
+          SQL_DATABASE_NAME: ${{ matrix.database.name }}
+          SQL_DATABASE_PORT: ${{ job.services.database.ports[matrix.database.port] }}
 
   passed:
     if: always()

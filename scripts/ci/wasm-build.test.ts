@@ -76,7 +76,10 @@ describe("WebAssembly build in CI", () => {
       dependencies: Record<string, { "default-features"?: boolean }>;
     };
     expect(crateManifest.features.default).toEqual([]);
-    expect(crateManifest.features.import).toEqual(["dbtablesketch-core/import"]);
+    expect(crateManifest.features.import).toEqual([
+      "dbtablesketch-core/import",
+      "dbtablesketch-core/framework-exports",
+    ]);
     expect(crateManifest.dependencies["dbtablesketch-core"]?.["default-features"]).toBe(false);
   });
 

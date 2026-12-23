@@ -400,6 +400,6 @@ export const markdownAiExporter: Exporter = {
   write: ({ document, wholeDocument }) => ({
     filename: exportFileName(document.name, "-for-ai.md"),
     mime: "text/markdown",
-    text: new MarkdownWriter(document, wholeDocument).write(),
+    content: new MarkdownWriter(document, wholeDocument).write(),
   }),
 };

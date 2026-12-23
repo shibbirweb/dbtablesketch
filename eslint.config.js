@@ -20,6 +20,7 @@ export default tseslint.config(
       "apps/web/src/lib/core/wasm-modules/",
       "**/test-results/",
       "**/playwright-report/",
+      "apps/web/tests/laravel/vendor/",
       "worktrees/",
       "**/.next/",
       "website/out/",

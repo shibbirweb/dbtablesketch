@@ -1,6 +1,6 @@
 [package]
 name = "dbtablesketch-wasm"
-description = "The DBTableSketch core as WebAssembly for the browser: core.wasm, and import.wasm with the import parsers"
+description = "The DBTableSketch core as WebAssembly for the browser: core.wasm, and import.wasm with the import parsers and the framework exports"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,9 +16,10 @@ workspace = true
 
 [features]
 default = []
-# The import parsers (D11): `import.wasm` is built with them and exports only `WasmImportParser`;
-# `core.wasm` is built without them and exports `WasmCore`.
-import = ["dbtablesketch-core/import"]
+# The import parsers and the framework exports (D11): `import.wasm` is built with them and exports
+# only `WasmImportParser` and `WasmExportWriter`; `core.wasm` is built without them and exports
+# `WasmCore`.
+import = ["dbtablesketch-core/import", "dbtablesketch-core/framework-exports"]
 
 [dependencies]
 dbtablesketch-core = { path = "../dbtablesketch-core", default-features = false }

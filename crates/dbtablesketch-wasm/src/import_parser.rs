@@ -1,4 +1,4 @@
-//! `import.wasm`'s one export (D1 of the rust-core-wasm plan): the import parsers, run in their
+//! The import parsers of `import.wasm` (D1 of the rust-core-wasm plan), run in their
 //! own import worker so a parse that never returns costs only that worker. The worker takes a
 //! parse request from `core.wasm` (`takeImportParseRequests`), makes a parser with it and the
 //! request's bytes, and calls `advance` until the parse ends, handing each step to `core.wasm`:

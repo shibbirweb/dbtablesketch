@@ -1,10 +1,6 @@
 // EX-02.2, DB-11.2 (MariaDB), DB-10.5 (SQLite): the SQL the exporter writes runs without errors on
-// real databases. CI's `sql` job starts each database of its matrix (.github/workflows/ci.yml, the
-// one list of supported versions) as a service container and sets the variables below; without them
-// every test is skipped. SQLite needs no container: with `SQL_DATABASE_DIALECT=sqlite` the scripts
-// run in the `sqlite3` of this machine.
+// real databases (./database-under-test.ts). Without a database every test is skipped.
 import { encodeDocument, inProcessTransport } from "@dbtablesketch/core-protocol/conformance";
-import { spawnSync } from "node:child_process";
 import { describe, expect, test } from "vitest";
 
 import { CoreClient } from "../../core-client";
@@ -17,28 +13,31 @@ import mediawikiMysqlDump from "../import/sql/fixtures/real-dumps/mediawiki/mysq
 import sakilaMysqlDump from "../import/sql/fixtures/real-dumps/sakila/mysql.sql?raw";
 import librarySqliteSchema from "../import/sql/fixtures/sqlite-schema/library.sql?raw";
 import { createTypescriptCore } from "../index";
+import {
+  clientCommand,
+  databaseDialect,
+  databaseName,
+  hasDatabase,
+  isSqlite,
+  runInContainer,
+  runProgram,
+  type ProgramRun,
+  type TestedDialect,
+} from "./database-under-test";
 import { mariadbHardCases } from "./mariadb-hard-cases";
 import { sqliteHardCases } from "./sqlite-hard-cases";
 
-type ExportDialect = "mysql" | "mariadb" | "postgresql" | "sqlite";
-
 type ExportFixture = {
   slug: string;
-  dialect: ExportDialect;
+  dialect: TestedDialect;
   /** What the core opens: a dump's SQL, or an encoded diagram. */
   source: string | ArrayBuffer;
   /** Writes the sample rows too. */
   hasRecords?: boolean;
 };
 
-const databaseContainer = process.env.SQL_DATABASE_CONTAINER ?? "";
-const databaseDialect = process.env.SQL_DATABASE_DIALECT ?? "";
-const databaseName = process.env.SQL_DATABASE_NAME ?? "a database";
-const isSqlite = databaseDialect === "sqlite";
-const hasDatabase = databaseContainer !== "" || isSqlite;
-
 /** The criterion a dialect's runs prove, where it is not EX-02.2. */
-const criterionOfDialect: Partial<Record<ExportDialect, string>> = {
+const criterionOfDialect: Partial<Record<TestedDialect, string>> = {
   mariadb: "DB-11.2",
   sqlite: "DB-10.5",
 };
@@ -76,18 +75,8 @@ function bytesOf(source: string | ArrayBuffer): ArrayBuffer {
     : source.slice(0);
 }
 
-/** The container's own client, so its version always matches the server. */
-function clientCommand(dialect: string): string[] {
-  if (dialect === "postgresql") {
-    return ["psql", "--username=postgres", "--set=ON_ERROR_STOP=1", "--quiet"];
-  }
-  // MariaDB's image has its own client and no `mysql`.
-  const clientName = dialect === "mariadb" ? "mariadb" : "mysql";
-  return [clientName, "--user=root", "--password=root", "--batch"];
-}
-
 function scriptInFreshDatabase(
-  dialect: ExportDialect,
+  dialect: TestedDialect,
   freshDatabaseName: string,
   sql: string,
 ): string {
@@ -100,15 +89,10 @@ function scriptInFreshDatabase(
     : `CREATE DATABASE ${freshDatabaseName};\nUSE ${freshDatabaseName};\n${sql}`;
 }
 
-function runOnDatabase(script: string): { exitCode: number; output: string } {
-  const [program, ...programArguments] = isSqlite
-    ? ["sqlite3", "-bail", ":memory:"]
-    : ["docker", "exec", "--interactive", databaseContainer, ...clientCommand(databaseDialect)];
-  const run = spawnSync(program!, programArguments, { input: script, encoding: "utf8" });
-  return {
-    exitCode: run.status ?? 1,
-    output: `${run.stdout ?? ""}${run.stderr ?? ""}${run.error?.message ?? ""}`,
-  };
+function runOnDatabase(script: string): ProgramRun {
+  return isSqlite
+    ? runProgram("sqlite3", ["-bail", ":memory:"], { input: script })
+    : runInContainer(clientCommand(databaseDialect), script);
 }
 
 /** Runs the script and expects no error, and in SQLite no output: no row breaks a foreign key. */

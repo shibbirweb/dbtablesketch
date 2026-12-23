@@ -244,7 +244,8 @@ in [HISTORY.md](HISTORY.md).
 - Phase 2 building (owner, 2026-12-22 and 2026-12-23: "keep going until
   the milestone is done"), independent tasks in at most two worktrees
   (owner, 2026-12-23). In work: Laravel migrations (#887 for #137,
-  `tasks/laravel-migrations/` on its branch, five parts).
+  `tasks/laravel-migrations/` on its branch, six parts; framework
+  exports are written in `import.wasm`, D19 there).
 - For the owner, before code mode calls the parser: with the DBML reader
   `core.wasm` is 432,512 bytes gzip (336,642 without it, measured
   2026-12-23), over `coreGzipBytes` (360,000), and both modules together
@@ -268,11 +269,14 @@ in [HISTORY.md](HISTORY.md).
   by the new required check `sql (SQLite 3)`, and SQLite in every dialect
   choice. The owner may change D3 (the preview keeps two databases), D8
   (UUID defaults become 32 hex digits) and D20 (the templates' types).
-- Found and not fixed yet: a partial unique index imports as a full
-  unique key in every dialect (only a warning says so); the Issues
-  panel's "Add an id primary key" adds a `uuid` on SQLite too; the app's
-  e2e shards take 5.4 to 6.9 minutes, over the 4 at which a shard is
-  added.
+- Small fixes merged (#895 for #894, part issues #896 to #898; plan in
+  `archive/small-fixes/`): a unique index over some rows imports as a
+  plain index with a warning (D2, the owner may change it), Add an id
+  primary key adds a counting `integer` on SQLite, SE-10.1 (the minimap
+  lay over the table it presses) and PG-11.2 no longer flake, and the
+  end-to-end tests run in eight jobs of 4 to 6 minutes. For the owner: on
+  MySQL that id key is a `uuid`, a type MySQL does not have, on both
+  canvases; the adviser recommends the id template's `int unsigned`.
 - For the owner: after a click on Undo in the canvas controls, the undo
   message covers Redo and stays while the pointer is on it, on both
   canvases. The message has a Redo button of its own. Moving the message
@@ -317,8 +321,8 @@ in [HISTORY.md](HISTORY.md).
   weekly limit (owner's `/usage` readings).
 - E2E in CI only (2026-12-04, owner, #428 merged: the laptop hung while
   part sessions ran Playwright): sessions never run Playwright locally;
-  the e2e job runs as five shards at once (`e2e (app 1/3)` to
-  `e2e (app 3/3)`, `e2e (parity 1/2)`, `e2e (parity 2/2)`, about 3
+  the e2e job runs as eight shards at once (`e2e (app 1/5)` to
+  `e2e (app 5/5)`, `e2e (parity 1/3)` to `e2e (parity 3/3)`, about 5
   minutes each instead of 12 in one job), required by the ruleset; CI
   artifacts are kept 1 day. Every task's pull request opens as a draft
   when its branch is created, so CI checks each part's push; the last
@@ -418,8 +422,8 @@ in [HISTORY.md](HISTORY.md).
   after local Rust builds. SvelteKit 3: options in `apps/web/vite.config.ts`,
   `#lib/...` imports, `packages/ui` used as source.
 - CI jobs: `changes`, `rust` (Linux, Windows), `rust-macos`, `js`, `docs`, `pr`,
-  `version`, `acceptance`, `roadmap`, `e2e (app 1/3)` to `e2e (app 3/3)`
-  and `e2e (parity 1/2)`, `e2e (parity 2/2)` (five
+  `version`, `acceptance`, `roadmap`, `e2e (app 1/5)` to `e2e (app 5/5)`
+  and `e2e (parity 1/3)` to `e2e (parity 3/3)` (eight
   shards at once, Playwright `fullyParallel`, since 2026-12-04), `performance`
   and the `passed` gate, plus
   CodeQL (actions, JavaScript and TypeScript, Rust). W9 adds `website.yml`:
@@ -475,3 +479,5 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   both plans archived. The two ran side by side. SE-10.1 (real) timed out
   twice on `develop` once and passed on the next commit. Laravel
   migrations started (#887); EX-03.2 names `rawColumn` now.
+- 2026-12-23: Small fixes merged (#895 for #894, three parts). The
+  required checks name the eight end-to-end jobs.

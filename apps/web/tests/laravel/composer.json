@@ -1,0 +1,17 @@
+{
+  "name": "dbtablesketch/laravel-migrations-check",
+  "type": "project",
+  "description": "The Laravel app that runs the exported migrations in CI.",
+  "license": "AGPL-3.0-only",
+  "require": {
+    "php": "^8.3",
+    "laravel/framework": "13.49.0"
+  },
+  "config": {
+    "platform": {
+      "php": "8.3.0"
+    },
+    "preferred-install": "dist",
+    "sort-packages": true
+  }
+}

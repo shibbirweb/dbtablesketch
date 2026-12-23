@@ -69,7 +69,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Links to existing tables (2026-12-23)
-- [ ] Part 2 Our own files (all steps done, every check passed on `378e8935`; blocked: the branch conflicts with `develop`, see Handoff)
+- [ ] Part 2 Our own files (all steps done, waiting for CI on the merge with `develop`)
 - [ ] Part 3 One block beside the tables
 - [ ] Part 4 On the real page
 
@@ -89,7 +89,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 ## Handoff
 
-- Blocked: `develop` got `laravel-migrations` (`720deb8a`), and the branch conflicts with it in one place, `crates/dbtablesketch-core/src/file_format/mod.rs`: keep `develop`'s `pub use read::{...}` with `read_written_document`, and after it this branch's `#[cfg(feature = "import")] pub(crate) use upgrade::format_version_of;`. A conflict stops CI, so the commit with this Handoff has no full CI run. After the merge the sizes and the checks have to be read again, then part 2 can be ticked.
+- `develop` with `laravel-migrations` (`720deb8a`) is merged into the branch; the one conflict, in `file_format/mod.rs`, keeps both exports. CI on the merge is running.
 - Done: parts 1 and 2, in both cores. Every check run on part 2's code commit `378e8935` passed, `rust (macos-latest)` too.
   Part 1: `ParsedImport.outside_foreign_keys` holds the foreign keys whose table is not in the input. `linksToDiagram` / `links_to_diagram` finds their tables by name for the log (`import.parse`, `open`) and again in `import.apply`, which passes the relationships to `objects.paste` as `links_to_diagram`.
   Part 2: `convertImport` / `convert_import` gives our own files the diagram's dialect, in `import.parse` and again in `import.apply`. `conflicting_groups` and `conflicting_enums` are in the `import.parse` result; Keep both sends `renames_clashes` to `objects.paste` only when a group or enum clashes; Override deletes the groups with the tables and sends one `enum.update` for each clashing enum. The dialog lists groups and enums under the tables.

@@ -1,0 +1,331 @@
+[
+  {
+    "name": "no relationship keeps the document's order",
+    "tables": [
+      "users",
+      "tags",
+      "posts"
+    ],
+    "relationships": [],
+    "order": [
+      "users",
+      "tags",
+      "posts"
+    ],
+    "late_foreign_keys": []
+  },
+  {
+    "name": "a chain written backwards, with a free table that keeps its place",
+    "tables": [
+      "comments",
+      "posts",
+      "tags",
+      "users"
+    ],
+    "relationships": [
+      {
+        "id": "comments-posts",
+        "from": "comments",
+        "to": "posts",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "posts-users",
+        "from": "posts",
+        "to": "users",
+        "kind": "many_to_one"
+      }
+    ],
+    "order": [
+      "tags",
+      "users",
+      "posts",
+      "comments"
+    ],
+    "late_foreign_keys": []
+  },
+  {
+    "name": "a table that becomes free goes before later free ones",
+    "tables": [
+      "users",
+      "posts",
+      "tags"
+    ],
+    "relationships": [
+      {
+        "id": "posts-users",
+        "from": "posts",
+        "to": "users",
+        "kind": "many_to_one"
+      }
+    ],
+    "order": [
+      "users",
+      "posts",
+      "tags"
+    ],
+    "late_foreign_keys": []
+  },
+  {
+    "name": "two foreign keys to one table and a one-to-one",
+    "tables": [
+      "orders",
+      "addresses",
+      "profiles",
+      "users"
+    ],
+    "relationships": [
+      {
+        "id": "billing",
+        "from": "orders",
+        "to": "addresses",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "shipping",
+        "from": "orders",
+        "to": "addresses",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "profiles-users",
+        "from": "profiles",
+        "to": "users",
+        "kind": "one_to_one"
+      }
+    ],
+    "order": [
+      "addresses",
+      "orders",
+      "users",
+      "profiles"
+    ],
+    "late_foreign_keys": []
+  },
+  {
+    "name": "a foreign key to its own table is never late",
+    "tables": [
+      "categories",
+      "products"
+    ],
+    "relationships": [
+      {
+        "id": "categories-categories",
+        "from": "categories",
+        "to": "categories",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "products-categories",
+        "from": "products",
+        "to": "categories",
+        "kind": "many_to_one"
+      }
+    ],
+    "order": [
+      "categories",
+      "products"
+    ],
+    "late_foreign_keys": []
+  },
+  {
+    "name": "many to many is no foreign key",
+    "tables": [
+      "posts",
+      "tags"
+    ],
+    "relationships": [
+      {
+        "id": "posts-tags",
+        "from": "posts",
+        "to": "tags",
+        "kind": "many_to_many"
+      }
+    ],
+    "order": [
+      "posts",
+      "tags"
+    ],
+    "late_foreign_keys": []
+  },
+  {
+    "name": "a relationship to a table that is not there is ignored",
+    "tables": [
+      "posts"
+    ],
+    "relationships": [
+      {
+        "id": "posts-users",
+        "from": "posts",
+        "to": "users",
+        "kind": "many_to_one"
+      }
+    ],
+    "order": [
+      "posts"
+    ],
+    "late_foreign_keys": []
+  },
+  {
+    "name": "a cycle of two",
+    "tables": [
+      "departments",
+      "employees"
+    ],
+    "relationships": [
+      {
+        "id": "employees-departments",
+        "from": "employees",
+        "to": "departments",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "departments-employees",
+        "from": "departments",
+        "to": "employees",
+        "kind": "many_to_one"
+      }
+    ],
+    "order": [
+      "departments",
+      "employees"
+    ],
+    "late_foreign_keys": [
+      "departments-employees"
+    ]
+  },
+  {
+    "name": "a cycle of three with a table outside it that waits",
+    "tables": [
+      "reports",
+      "a",
+      "b",
+      "c"
+    ],
+    "relationships": [
+      {
+        "id": "reports-c",
+        "from": "reports",
+        "to": "c",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "a-b",
+        "from": "a",
+        "to": "b",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "b-c",
+        "from": "b",
+        "to": "c",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "c-a",
+        "from": "c",
+        "to": "a",
+        "kind": "many_to_one"
+      }
+    ],
+    "order": [
+      "reports",
+      "a",
+      "c",
+      "b"
+    ],
+    "late_foreign_keys": [
+      "reports-c",
+      "a-b"
+    ]
+  },
+  {
+    "name": "a cycle of three with a free table after it",
+    "tables": [
+      "a",
+      "b",
+      "c",
+      "countries"
+    ],
+    "relationships": [
+      {
+        "id": "a-countries",
+        "from": "a",
+        "to": "countries",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "a-b",
+        "from": "a",
+        "to": "b",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "b-c",
+        "from": "b",
+        "to": "c",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "c-a",
+        "from": "c",
+        "to": "a",
+        "kind": "many_to_one"
+      }
+    ],
+    "order": [
+      "countries",
+      "a",
+      "c",
+      "b"
+    ],
+    "late_foreign_keys": [
+      "a-b"
+    ]
+  },
+  {
+    "name": "two cycles",
+    "tables": [
+      "a",
+      "b",
+      "x",
+      "y"
+    ],
+    "relationships": [
+      {
+        "id": "x-y",
+        "from": "x",
+        "to": "y",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "a-b",
+        "from": "a",
+        "to": "b",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "y-x",
+        "from": "y",
+        "to": "x",
+        "kind": "many_to_one"
+      },
+      {
+        "id": "b-a",
+        "from": "b",
+        "to": "a",
+        "kind": "many_to_one"
+      }
+    ],
+    "order": [
+      "a",
+      "b",
+      "x",
+      "y"
+    ],
+    "late_foreign_keys": [
+      "x-y",
+      "a-b"
+    ]
+  }
+]

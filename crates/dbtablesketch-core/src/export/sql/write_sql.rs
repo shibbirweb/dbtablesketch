@@ -11,6 +11,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::sql_dialect::{SqlColumnContext, SqlDialect};
+use crate::export::primary_key::primary_key_column_ids;
 use crate::file_format::javascript_number_text;
 use crate::index_names::{generated_index_name, shortened_name};
 use crate::model::{
@@ -68,19 +69,48 @@ struct DefinitionLine<'writer> {
     comment: &'writer str,
 }
 
-struct SqlWriter<'writer> {
+/// A statement with its `;`, or one `--` line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TableStatement {
+    /// The statement or line.
+    pub text: String,
+    /// It is a `--` line.
+    pub is_comment: bool,
+}
+
+impl TableStatement {
+    const fn sql(text: String) -> Self {
+        Self {
+            text,
+            is_comment: false,
+        }
+    }
+
+    const fn comment(text: String) -> Self {
+        Self {
+            text,
+            is_comment: true,
+        }
+    }
+}
+
+/// Writes a diagram's SQL, whole or by the statement (the Laravel migrations take them one by one).
+pub struct SqlWriter<'writer> {
     document: &'writer Diagram,
-    sql: &'writer dyn SqlDialect,
+    /// The dialect the SQL is in.
+    pub sql: &'writer dyn SqlDialect,
     schema_names: HashMap<&'writer str, &'writer str>,
     enums: HashMap<&'writer str, &'writer Enum>,
-    tables: HashMap<&'writer str, &'writer Table>,
+    /// The document's tables by id.
+    pub tables: HashMap<&'writer str, &'writer Table>,
     /// The names of the `CREATE INDEX` statements where index names are global, by table and index
     /// id.
     global_index_names: HashMap<(&'writer str, &'writer str), String>,
 }
 
 impl<'writer> SqlWriter<'writer> {
-    fn new(document: &'writer Diagram, sql: &'writer dyn SqlDialect) -> Self {
+    /// A writer for the document in the dialect.
+    pub fn new(document: &'writer Diagram, sql: &'writer dyn SqlDialect) -> Self {
         let schema = &document.schema;
         Self {
             document,
@@ -108,18 +138,38 @@ impl<'writer> SqlWriter<'writer> {
         }
     }
 
+    /// The name of a schema, where the dialect has schemas.
+    pub fn schema_name(&self, schema_id: Option<&Id>) -> Option<&'writer str> {
+        schema_id
+            .filter(|schema_id| !schema_id.is_empty() && self.sql.has_schemas())
+            .and_then(|schema_id| self.schema_names.get(schema_id.as_str()).copied())
+            .filter(|schema_name| !schema_name.is_empty())
+    }
+
     fn qualified_name(&self, schema_id: Option<&Id>, name: &str) -> String {
-        let schema_name = schema_id
-            .filter(|schema_id| !schema_id.is_empty())
-            .and_then(|schema_id| self.schema_names.get(schema_id.as_str()))
-            .filter(|schema_name| !schema_name.is_empty());
         let quoted = self.sql.quote_name(name);
-        match schema_name {
-            Some(schema_name) if self.sql.has_schemas() => {
-                format!("{}.{quoted}", self.sql.quote_name(schema_name))
-            }
-            _ => quoted,
+        match self.schema_name(schema_id) {
+            Some(schema_name) => format!("{}.{quoted}", self.sql.quote_name(schema_name)),
+            None => quoted,
         }
+    }
+
+    /// The table's name with its schema, quoted.
+    pub fn table_name(&self, table: &Table) -> String {
+        self.qualified_name(table.schema_id.as_ref(), &table.name)
+    }
+
+    /// The name an index has in the script, numbered where names are global and it is taken.
+    pub fn index_name(&self, table: &Table, index: &Index) -> String {
+        self.global_index_names
+            .get(&(table.id.as_str(), index.id.as_str()))
+            .cloned()
+            .unwrap_or_else(|| written_index_name(table, index, self.sql))
+    }
+
+    /// Whether the index is a `UNIQUE (...)` line of its table, which has no global name.
+    pub fn is_unique_key_in_table(&self, index: &Index) -> bool {
+        is_unique_key_in_table(self.sql, index)
     }
 
     fn column_names(&self, table: &Table, column_ids: &[Id]) -> String {
@@ -171,51 +221,11 @@ impl<'writer> SqlWriter<'writer> {
             blocks.push("BEGIN;".to_string());
         }
         blocks.extend(drop_statements);
-        if self.sql.has_schemas() && !schema.schemas.is_empty() {
-            blocks.push(
-                schema
-                    .schemas
-                    .iter()
-                    .map(|namespace| {
-                        format!(
-                            "CREATE SCHEMA IF NOT EXISTS {};",
-                            self.sql.quote_name(&namespace.name)
-                        )
-                    })
-                    .collect::<Vec<String>>()
-                    .join("\n"),
-            );
+        let schemas = self.schema_statements();
+        if !schemas.is_empty() {
+            blocks.push(schemas.join("\n"));
         }
-        if self.sql.has_enum_types() {
-            for named_enum in &schema.enums {
-                let values: Vec<String> = named_enum
-                    .values
-                    .iter()
-                    .map(|value| self.sql.quote_text(&value.name))
-                    .collect();
-                blocks.push(format!(
-                    "CREATE TYPE {} AS ENUM ({});",
-                    self.enum_type_name(named_enum),
-                    values.join(", ")
-                ));
-            }
-            // An enum column with its own values gets a type of its own, named after it (CO-09.2).
-            for table in &schema.tables {
-                for column in &table.columns {
-                    if let Some(values) = inline_enum_values(column) {
-                        let values: Vec<String> = values
-                            .iter()
-                            .map(|value| self.sql.quote_text(value))
-                            .collect();
-                        blocks.push(format!(
-                            "CREATE TYPE {} AS ENUM ({});",
-                            self.inline_enum_type_name(table, column),
-                            values.join(", ")
-                        ));
-                    }
-                }
-            }
-        }
+        blocks.extend(self.enum_type_statements());
         for table in &schema.tables {
             blocks.push(self.table_statements(table));
         }
@@ -237,6 +247,73 @@ impl<'writer> SqlWriter<'writer> {
         format!("{}\n", blocks.join("\n\n"))
     }
 
+    /// The `CREATE SCHEMA` statements, none where the dialect has no schemas.
+    pub fn schema_statements(&self) -> Vec<String> {
+        if !self.sql.has_schemas() {
+            return Vec::new();
+        }
+        let schemas = &self.document.schema.schemas;
+        schemas
+            .iter()
+            .map(|namespace| {
+                format!(
+                    "CREATE SCHEMA IF NOT EXISTS {};",
+                    self.sql.quote_name(&namespace.name)
+                )
+            })
+            .collect()
+    }
+
+    /// The name and values of each enum type: those of the named enums, then those of the enum
+    /// columns with their own values (CO-09.2).
+    fn enum_types(&self) -> Vec<(String, Vec<&'writer str>)> {
+        if !self.sql.has_enum_types() {
+            return Vec::new();
+        }
+        let schema = &self.document.schema;
+        let mut types: Vec<(String, Vec<&'writer str>)> = schema
+            .enums
+            .iter()
+            .map(|named_enum| {
+                let values = named_enum.values.iter().map(|value| value.name.as_str());
+                (self.enum_type_name(named_enum), values.collect())
+            })
+            .collect();
+        for table in &schema.tables {
+            for column in &table.columns {
+                if let Some(values) = inline_enum_values(column) {
+                    types.push((
+                        self.inline_enum_type_name(table, column),
+                        values.iter().map(String::as_str).collect(),
+                    ));
+                }
+            }
+        }
+        types
+    }
+
+    /// The `CREATE TYPE` statements of the enums, none where they are no types.
+    pub fn enum_type_statements(&self) -> Vec<String> {
+        self.enum_types()
+            .into_iter()
+            .map(|(name, values)| {
+                let values: Vec<String> = values
+                    .into_iter()
+                    .map(|value| self.sql.quote_text(value))
+                    .collect();
+                format!("CREATE TYPE {name} AS ENUM ({});", values.join(", "))
+            })
+            .collect()
+    }
+
+    /// The statements that drop the enum types.
+    pub fn drop_type_statements(&self) -> Vec<String> {
+        self.enum_types()
+            .iter()
+            .filter_map(|(name, _)| self.sql.drop_type(name))
+            .collect()
+    }
+
     /// The tables in reverse document order, then every enum type the script creates.
     fn drop_statements(&self) -> Option<String> {
         let tables = &self.document.schema.tables;
@@ -245,30 +322,11 @@ impl<'writer> SqlWriter<'writer> {
             let table_names: Vec<String> = tables
                 .iter()
                 .rev()
-                .map(|table| self.qualified_name(table.schema_id.as_ref(), &table.name))
+                .map(|table| self.table_name(table))
                 .collect();
             statements.push(self.sql.drop_tables(&table_names));
         }
-        if self.sql.has_enum_types() {
-            let enum_type_names = self
-                .document
-                .schema
-                .enums
-                .iter()
-                .map(|named_enum| self.enum_type_name(named_enum));
-            let inline_type_names = tables.iter().flat_map(|table| {
-                table
-                    .columns
-                    .iter()
-                    .filter(|column| inline_enum_values(column).is_some())
-                    .map(move |column| self.inline_enum_type_name(table, column))
-            });
-            for type_name in enum_type_names.chain(inline_type_names) {
-                if let Some(drop_type) = self.sql.drop_type(&type_name) {
-                    statements.push(drop_type);
-                }
-            }
-        }
+        statements.extend(self.drop_type_statements());
         (!statements.is_empty()).then(|| statements.join("\n"))
     }
 
@@ -284,8 +342,18 @@ impl<'writer> SqlWriter<'writer> {
     }
 
     fn table_statements(&self, table: &Table) -> String {
-        let table_name = self.qualified_name(table.schema_id.as_ref(), &table.name);
-        let primary_key = primary_key_columns(table);
+        let statements: Vec<String> = self
+            .table_statement_list(table)
+            .into_iter()
+            .map(|statement| statement.text)
+            .collect();
+        statements.join("\n")
+    }
+
+    /// The `CREATE TABLE` with what goes around it: comments and the indexes outside of it.
+    pub fn table_statement_list(&self, table: &Table) -> Vec<TableStatement> {
+        let table_name = self.table_name(table);
+        let primary_key = primary_key_column_ids(table);
         let key_in_column = match primary_key.as_slice() {
             [key_id] => table
                 .columns
@@ -333,8 +401,8 @@ impl<'writer> SqlWriter<'writer> {
         for check in checks_outside_columns.chain(&table.checks) {
             lines.push(DefinitionLine::without_comment(self.check_clause(check)));
         }
-        let mut separate_indexes: Vec<String> = Vec::new();
-        let mut left_out_indexes: Vec<String> = Vec::new();
+        let mut separate_indexes: Vec<TableStatement> = Vec::new();
+        let mut left_out_indexes: Vec<TableStatement> = Vec::new();
         for index in &table.indexes {
             if index.kind == IndexKind::Primary {
                 continue;
@@ -350,29 +418,25 @@ impl<'writer> SqlWriter<'writer> {
                 });
                 continue;
             }
-            let global_name = self
-                .global_index_names
-                .get(&(table.id.as_str(), index.id.as_str()))
-                .cloned();
-            let named = Index {
-                name: Some(
-                    global_name.unwrap_or_else(|| written_index_name(table, index, self.sql)),
-                ),
-                ..index.clone()
-            };
-            if has_expression_part(index) && !self.sql.has_expression_indexes() {
-                left_out_indexes.push(on_one_line(&format!(
-                    "-- Index {} on {} is on an expression, which MariaDB does not index, so it is not written",
-                    named.name.as_deref().unwrap_or_default(),
-                    table.name
-                )));
+            if self.is_left_out(index) {
+                let reason = self.left_out_index_text(table, index);
+                left_out_indexes.push(TableStatement::comment(format!("-- {reason}")));
                 continue;
             }
+            let named = Index {
+                name: Some(self.index_name(table, index)),
+                ..index.clone()
+            };
             match self.sql.inline_index(&named, &parts) {
                 Some(line) => lines.push(DefinitionLine::without_comment(line)),
                 None => {
-                    separate_indexes.extend(self.comment_lines_of(&index.comment));
-                    separate_indexes.push(self.sql.create_index(&named, &table_name, &parts));
+                    let comment_lines = self.comment_lines_of(&index.comment);
+                    separate_indexes.extend(comment_lines.into_iter().map(TableStatement::comment));
+                    separate_indexes.push(TableStatement::sql(self.sql.create_index(
+                        &named,
+                        &table_name,
+                        &parts,
+                    )));
                 }
             }
         }
@@ -394,32 +458,64 @@ impl<'writer> SqlWriter<'writer> {
             let separator = if position + 1 < lines.len() { "," } else { "" };
             definitions.push(format!("  {}{separator}", line.text));
         }
-        let mut statements = self.comment_lines_of(&table.comment);
-        statements.push(format!(
+        let mut statements: Vec<TableStatement> = self
+            .comment_lines_of(&table.comment)
+            .into_iter()
+            .map(TableStatement::comment)
+            .collect();
+        statements.push(TableStatement::sql(format!(
             "CREATE TABLE {table_name} (\n{}\n){};",
             definitions.join("\n"),
             self.sql.table_options(table)
-        ));
+        )));
         statements.extend(separate_indexes);
         statements.extend(left_out_indexes);
         if !self.sql.comments_inline() && !self.sql.comment_lines() {
             if !table.comment.is_empty() {
-                statements.push(format!(
+                statements.push(TableStatement::sql(format!(
                     "COMMENT ON TABLE {table_name} IS {};",
                     self.sql.quote_text(&table.comment)
-                ));
+                )));
             }
             for column in &table.columns {
                 if !column.comment.is_empty() {
-                    statements.push(format!(
+                    statements.push(TableStatement::sql(format!(
                         "COMMENT ON COLUMN {table_name}.{} IS {};",
                         self.sql.quote_name(&column.name),
                         self.sql.quote_text(&column.comment)
-                    ));
+                    )));
                 }
             }
         }
-        statements.join("\n")
+        statements
+    }
+
+    /// Whether the dialect cannot have the index at all (MariaDB, on an expression).
+    pub fn is_left_out(&self, index: &Index) -> bool {
+        has_expression_part(index) && !self.sql.has_expression_indexes()
+    }
+
+    /// Why an index is not written, on one line.
+    pub fn left_out_index_text(&self, table: &Table, index: &Index) -> String {
+        on_one_line(&format!(
+            "Index {} on {} is on an expression, which MariaDB does not index, so it is not written",
+            self.index_name(table, index),
+            table.name
+        ))
+    }
+
+    /// A statement that adds an index with this name to a table that exists.
+    pub fn add_index_statement(&self, table: &Table, index: &Index, name: &str) -> String {
+        let named = Index {
+            name: Some(name.to_owned()),
+            ..index.clone()
+        };
+        let table_name = self.table_name(table);
+        let parts = self.index_parts(table, index);
+        match self.sql.inline_index(&named, &parts) {
+            Some(line) => format!("ALTER TABLE {table_name} ADD {line};"),
+            None => self.sql.create_index(&named, &table_name, &parts),
+        }
     }
 
     /// A comment as `--` lines, one per line of its text; none where comments are written as SQL.
@@ -448,7 +544,8 @@ impl<'writer> SqlWriter<'writer> {
         }
     }
 
-    fn check_clause(&self, check: &Check) -> String {
+    /// `[CONSTRAINT n ]CHECK (...)`.
+    pub fn check_clause(&self, check: &Check) -> String {
         format!(
             "{}CHECK ({})",
             self.constraint_name(check.name.as_deref()),
@@ -497,6 +594,45 @@ impl<'writer> SqlWriter<'writer> {
         }
     }
 
+    /// The checks that keep a column to its values, where its type does not.
+    pub fn values_checks(&self, column: &Column) -> Vec<String> {
+        let mut checks = Vec::new();
+        // A dialect without inline enums gets a check that keeps the values.
+        if let ColumnType::Named {
+            values: Some(values),
+            ..
+        } = &column.column_type
+            && self.sql.has_enum_types()
+            && inline_enum_values(column).is_none()
+        {
+            checks.push(self.values_check(column, values.iter().map(String::as_str)));
+        }
+        if self.sql.values_become_checks() {
+            let enum_values = self.enum_values(column);
+            if !enum_values.is_empty() {
+                checks.push(self.values_check(column, enum_values.into_iter()));
+            }
+        }
+        checks
+    }
+
+    /// The enum of a column, when its type is a named one.
+    pub fn named_enum(&self, column: &Column) -> Option<&'writer Enum> {
+        match &column.column_type {
+            ColumnType::NamedEnum { enum_id, .. } => self.enums.get(enum_id.as_str()).copied(),
+            ColumnType::Named { .. } => None,
+        }
+    }
+
+    /// The name of a column's enum type: its named enum's, or its own where enums are types.
+    pub fn column_enum_type_name(&self, table: &Table, column: &Column) -> Option<String> {
+        if let Some(named_enum) = self.named_enum(column) {
+            return Some(self.enum_type_name(named_enum));
+        }
+        (self.sql.has_enum_types() && inline_enum_values(column).is_some())
+            .then(|| self.inline_enum_type_name(table, column))
+    }
+
     /// Whether the column's definition holds its checks; if not, they become table lines.
     fn writes_own_checks(&self, column: &Column) -> bool {
         if !self.sql.takes_one_unnamed_column_check() {
@@ -508,7 +644,8 @@ impl<'writer> SqlWriter<'writer> {
         }
     }
 
-    fn index_parts(&self, table: &Table, index: &Index) -> String {
+    /// What stands between the parentheses of an index.
+    pub fn index_parts(&self, table: &Table, index: &Index) -> String {
         index
             .parts
             .iter()
@@ -550,18 +687,9 @@ impl<'writer> SqlWriter<'writer> {
     }
 
     fn column_definition(&self, table: &Table, column: &Column) -> String {
-        let named_enum = match &column.column_type {
-            ColumnType::NamedEnum { enum_id, .. } => self.enums.get(enum_id.as_str()).copied(),
-            ColumnType::Named { .. } => None,
-        };
-        let has_own_enum_type = self.sql.has_enum_types() && inline_enum_values(column).is_some();
-        let enum_type_name = match named_enum {
-            Some(named_enum) => Some(self.enum_type_name(named_enum)),
-            None if has_own_enum_type => Some(self.inline_enum_type_name(table, column)),
-            None => None,
-        };
+        let enum_type_name = self.column_enum_type_name(table, column);
         let context = SqlColumnContext {
-            named_enum,
+            named_enum: self.named_enum(column),
             enum_type_name: enum_type_name.as_deref(),
         };
         let mut words = vec![
@@ -602,22 +730,7 @@ impl<'writer> SqlWriter<'writer> {
                 (checks, Vec::new())
             };
         words.extend(checks_before_comment);
-        // A dialect without inline enums gets a check that keeps the values.
-        if let ColumnType::Named {
-            values: Some(values),
-            ..
-        } = &column.column_type
-            && self.sql.has_enum_types()
-            && !has_own_enum_type
-        {
-            words.push(self.values_check(column, values.iter().map(String::as_str)));
-        }
-        if self.sql.values_become_checks() {
-            let enum_values = self.enum_values(column);
-            if !enum_values.is_empty() {
-                words.push(self.values_check(column, enum_values.into_iter()));
-            }
-        }
+        words.extend(self.values_checks(column));
         if !column.comment.is_empty() && self.sql.comments_inline() {
             words.push(format!("COMMENT {}", self.sql.quote_text(&column.comment)));
         }
@@ -664,7 +777,7 @@ impl<'writer> SqlWriter<'writer> {
     }
 
     /// `[CONSTRAINT n ]FOREIGN KEY (...) REFERENCES ...`, or `None` when no key can be written.
-    fn foreign_key_clause(&self, relationship: &Relationship) -> Option<String> {
+    pub fn foreign_key_clause(&self, relationship: &Relationship) -> Option<String> {
         let from = self.tables.get(relationship.from.table_id.as_str())?;
         let to = self.tables.get(relationship.to.table_id.as_str())?;
         if relationship.kind == RelationshipKind::ManyToMany {
@@ -690,17 +803,14 @@ impl<'writer> SqlWriter<'writer> {
         let from = self.tables.get(relationship.from.table_id.as_str())?;
         let to = self.tables.get(relationship.to.table_id.as_str())?;
         if relationship.kind == RelationshipKind::ManyToMany {
-            return Some(format!(
-                "-- {} and {} are many-to-many: that needs a join table, so no foreign key is written",
-                from.name, to.name
-            ));
+            return Some(format!("-- {}", many_to_many_text(from, to)));
         }
         if self.sql.foreign_keys_in_table() {
             return None;
         }
         Some(format!(
             "ALTER TABLE {} ADD {};",
-            self.qualified_name(from.schema_id.as_ref(), &from.name),
+            self.table_name(from),
             self.foreign_key_clause(relationship)?
         ))
     }
@@ -710,6 +820,14 @@ impl DefinitionLine<'_> {
     const fn without_comment(text: String) -> Self {
         Self { text, comment: "" }
     }
+}
+
+/// Why a many-to-many relationship has no foreign key.
+pub fn many_to_many_text(from: &Table, to: &Table) -> String {
+    format!(
+        "{} and {} are many-to-many: that needs a join table, so no foreign key is written",
+        from.name, to.name
+    )
 }
 
 fn has_expression_part(index: &Index) -> bool {
@@ -764,7 +882,7 @@ fn numbered_index_names<'document>(
 }
 
 /// The text with each run of line breaks turned into one space, so a comment stays one line.
-fn on_one_line(text: &str) -> String {
+pub fn on_one_line(text: &str) -> String {
     let mut line = String::with_capacity(text.len());
     let mut follows_line_break = false;
     for character in text.chars() {
@@ -785,34 +903,6 @@ fn order_words(order: SortOrder) -> &'static str {
         SortOrder::Desc => " DESC",
         SortOrder::Asc => "",
     }
-}
-
-/// The primary key: flagged columns, or the composite primary index.
-fn primary_key_columns(table: &Table) -> Vec<Id> {
-    let flagged: Vec<Id> = table
-        .columns
-        .iter()
-        .filter(|column| column.primary_key)
-        .map(|column| column.id.clone())
-        .collect();
-    if !flagged.is_empty() {
-        return flagged;
-    }
-    table
-        .indexes
-        .iter()
-        .find(|index| index.kind == IndexKind::Primary)
-        .map(|primary| {
-            primary
-                .parts
-                .iter()
-                .filter_map(|part| match part {
-                    IndexPart::Column { column_id, .. } => Some(column_id.clone()),
-                    IndexPart::Expression { .. } => None,
-                })
-                .collect()
-        })
-        .unwrap_or_default()
 }
 
 /// A copy of the diagram with every table and column comment left out, and the index comments where

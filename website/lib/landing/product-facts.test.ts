@@ -6,7 +6,7 @@ import { expect, test } from "bun:test";
 import { importers } from "../../../apps/web/src/lib/core/ts-core/import/index";
 import { flavorOfDialect } from "../../../apps/web/src/lib/core/ts-core/import/sql/sql-importer";
 import {
-  coreTextFormats,
+  coreWrittenFormats,
   sqlFormatDialects,
 } from "../../../apps/web/src/lib/features/import-export/editor-written-formats";
 import { exportFormats as exportRegistry } from "../../../apps/web/src/lib/features/import-export/export-formats";
@@ -77,7 +77,9 @@ test("WS-02.3 the export formats are what the real editor writes, SQL counted on
   const writtenIds = [
     ...(hasSql ? ["sql"] : []),
     ...exportRegistry
-      .filter((format) => coreTextFormats[format.id] !== undefined || format.category === "image")
+      .filter(
+        (format) => coreWrittenFormats[format.id] !== undefined || format.category === "image",
+      )
       .map((format) => format.id),
   ];
   expect(idsOf(exportFormats)).toEqual(writtenIds.sort());

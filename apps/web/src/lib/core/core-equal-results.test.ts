@@ -8,6 +8,9 @@ import type { RequestPayload } from "@dbtablesketch/core-protocol";
 import blogFile from "../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
 import everyFieldFile from "../../../../../packages/file-format/fixtures/valid/every-field.dbts.json?raw";
 
+import laravelHardCasesFile from "../../../../../packages/core-protocol/fixtures/export-files/diagrams/laravel-hard-cases-postgresql.dbts.json?raw";
+import onlineShopFile from "../../../../../packages/core-protocol/fixtures/online-shop/mysql.dbts.json?raw";
+
 import { CoreClient } from "./core-client";
 import { startWasmCoreWorkers } from "./start-core-worker";
 import { workerTransport } from "./worker-transport";
@@ -80,7 +83,56 @@ const fixtures = [
   { name: "every-field", file: everyFieldFile },
 ] as const;
 
+/** The time in the first migration's name, `2026_12_23_235958`, which both zips are dated with. */
+function firstMigrationTime(zipBytes: ArrayBuffer): string | undefined {
+  return /migrations\/(\d{4}_\d{2}_\d{2}_\d{6})_/.exec(decoder.decode(zipBytes))?.[1];
+}
+
 describe("the TypeScript core and the WebAssembly core", () => {
+  for (const { name, file, scope } of [
+    { name: "the online shop", file: onlineShopFile, scope: "all" as const },
+    { name: "two of its tables", file: onlineShopFile, scope: { ids: ["orders", "order_items"] } },
+    { name: "the hard cases", file: laravelHardCasesFile, scope: "all" as const },
+  ]) {
+    test(`EX-03.1 ${name} as Laravel migrations, written in import.wasm, is the same zip byte for byte`, async () => {
+      const cores = await bothCoresWith(file);
+      const laravelExport = (client: CoreClient) =>
+        client.request("export", { format: "laravel", scope, options: {} });
+      // The module is loaded before the exports that are compared.
+      await laravelExport(cores.wasm);
+      // Each core reads its own clock, so the two are compared once they ran in the same second.
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const [typescriptExport, wasmExport] = await Promise.all([
+          laravelExport(cores.typescript),
+          laravelExport(cores.wasm),
+        ]);
+        const time = firstMigrationTime(typescriptExport.bytes);
+        expect(time).toBeDefined();
+        if (firstMigrationTime(wasmExport.bytes) !== time) {
+          continue;
+        }
+        expect(wasmExport.filename).toBe(typescriptExport.filename);
+        expect(wasmExport.mime).toBe("application/zip");
+        expect(new Uint8Array(wasmExport.bytes)).toEqual(new Uint8Array(typescriptExport.bytes));
+        return;
+      }
+      throw new Error("The two cores never exported in the same second");
+    });
+  }
+
+  test("EX-03.1 a wrong scope fails a Laravel export with the same error", async () => {
+    const cores = await bothCoresWith(onlineShopFile);
+    const problems = await Promise.all(
+      [cores.typescript, cores.wasm].map((client) =>
+        client
+          .request("export", { format: "laravel", scope: { ids: ["missing"] }, options: {} })
+          .catch((error: unknown) => error),
+      ),
+    );
+    expect(problems[1]).toMatchObject({ code: "not_found" });
+    expect(problems[1]).toEqual(problems[0]);
+  });
+
   for (const fixture of fixtures) {
     test(`CR-04.4 ${fixture.name}.dbts.json opened then serialized gives equal JSON values`, async () => {
       const cores = await bothCoresWith(fixture.file);

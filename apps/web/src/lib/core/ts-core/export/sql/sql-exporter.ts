@@ -67,7 +67,7 @@ export const sqlExporter: Exporter = {
     return {
       filename: exportFileName(document.name, ".sql"),
       mime: "application/sql",
-      text: writeSql(document, sql, writeOptions),
+      content: writeSql(document, sql, writeOptions),
     };
   },
 };

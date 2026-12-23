@@ -1,0 +1,1492 @@
+{
+  "format": "dbtablesketch",
+  "format_version": 6,
+  "id": "d-blog",
+  "name": "Hard cases",
+  "description": "",
+  "dialect": "mysql",
+  "settings": {
+    "default_table_color": "auto",
+    "default_column_type": {
+      "name": "bigint",
+      "params": [],
+      "array_dims": 0
+    },
+    "comments_collapsed": false,
+    "autosave_seconds": null,
+    "relationship_style": "labels"
+  },
+  "schema": {
+    "schemas": [
+      {
+        "id": "s-library",
+        "name": "library",
+        "comment": ""
+      }
+    ],
+    "enums": [
+      {
+        "id": "e-status",
+        "schema_id": "s-library",
+        "name": "Copy Status",
+        "values": [
+          {
+            "name": "in",
+            "comment": ""
+          },
+          {
+            "name": "it's out",
+            "comment": ""
+          }
+        ],
+        "comment": ""
+      }
+    ],
+    "tables": [
+      {
+        "id": "copies",
+        "schema_id": null,
+        "name": "copies",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "copies.id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "copies.room",
+            "name": "room",
+            "type": {
+              "name": "varchar",
+              "params": [
+                40
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "copies.shelf_number",
+            "name": "shelf_number",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "copies.status",
+            "name": "status",
+            "type": {
+              "enum_id": "e-status",
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "it's out"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "copies.last_person_who_was_seen_with_this_copy_in_their_hands_id",
+            "name": "last_person_who_was_seen_with_this_copy_in_their_hands_id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-status",
+            "name": "copies_status",
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "copies.status",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-place",
+            "name": "copies_place",
+            "kind": "unique",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "copies.room",
+                "order": "asc"
+              },
+              {
+                "column_id": "copies.shelf_number",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "authors",
+        "schema_id": null,
+        "name": "authors",
+        "alias": null,
+        "comment": "People who write,\nit's \"them\" in C:\\authors",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "authors.id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "authors.name",
+            "name": "name",
+            "type": {
+              "name": "varchar",
+              "params": [
+                80
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "It's the \"pen name\"\nor the real one"
+          },
+          {
+            "id": "authors.mentor_id",
+            "name": "mentor_id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": "Another author"
+          },
+          {
+            "id": "authors.favorite_book_id",
+            "name": "favorite_book_id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "books",
+        "schema_id": null,
+        "name": "books",
+        "alias": null,
+        "comment": "Everything in print",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "books.id",
+            "name": "id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "books.author_id",
+            "name": "author_id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "books.translator_id",
+            "name": "translator_id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "books.category_code",
+            "name": "category_code",
+            "type": {
+              "name": "char",
+              "params": [
+                36
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "books.title",
+            "name": "title",
+            "type": {
+              "name": "varchar",
+              "params": [
+                120
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "books.summary",
+            "name": "summary",
+            "type": {
+              "name": "text",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "books.price",
+            "name": "price",
+            "type": {
+              "name": "decimal",
+              "params": [
+                8,
+                2
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "number",
+              "value": 9.5
+            },
+            "checks": [
+              {
+                "id": "k-price",
+                "name": "books_price_positive",
+                "expression": "price >= 0"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "books.pages",
+            "name": "pages",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [
+              {
+                "id": "k-pages-low",
+                "name": null,
+                "expression": "pages > 0"
+              },
+              {
+                "id": "k-pages-high",
+                "name": null,
+                "expression": "pages < 9000"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "books.extra",
+            "name": "extra",
+            "type": {
+              "name": "bit",
+              "params": [
+                8
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "books.created_at",
+            "name": "created_at",
+            "type": {
+              "name": "timestamp",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "books.updated_at",
+            "name": "updated_at",
+            "type": {
+              "name": "timestamp",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-title",
+            "name": null,
+            "kind": "unique",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "books.title",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-newest",
+            "name": "books_newest",
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "books.created_at",
+                "order": "desc"
+              },
+              {
+                "column_id": "books.title",
+                "order": "asc"
+              }
+            ],
+            "comment": "The newest first\nthen by title"
+          },
+          {
+            "id": "i-pages",
+            "name": "books_pages",
+            "kind": "index",
+            "method": "HASH",
+            "parts": [
+              {
+                "column_id": "books.pages",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-price",
+            "name": "books_price",
+            "kind": "index",
+            "method": "btree",
+            "parts": [
+              {
+                "column_id": "books.price",
+                "order": "desc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-author",
+            "name": null,
+            "kind": "unique",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "books.author_id",
+                "order": "asc"
+              },
+              {
+                "column_id": "books.title",
+                "order": "desc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-lower",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "expression": "lower(title)",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-summary",
+            "name": "books_summary",
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "books.summary",
+                "order": "asc",
+                "length": 20
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-words",
+            "name": "books_words",
+            "kind": "index",
+            "method": "FULLTEXT",
+            "parts": [
+              {
+                "column_id": "books.summary",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-extra",
+            "name": "books_extra",
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "books.extra",
+                "order": "asc"
+              }
+            ],
+            "comment": "It's for the reports"
+          }
+        ],
+        "checks": [
+          {
+            "id": "k-books",
+            "name": "books_worth_it",
+            "expression": "price < 1000 OR pages > 10"
+          },
+          {
+            "id": "k-title",
+            "name": null,
+            "expression": "title <> 'it''s \\ nothing'"
+          }
+        ],
+        "records": null
+      },
+      {
+        "id": "categories",
+        "schema_id": "s-library",
+        "name": "categories",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "categories.id",
+            "name": "id",
+            "type": {
+              "name": "char",
+              "params": [
+                36
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "categories.parent_id",
+            "name": "parent_id",
+            "type": {
+              "name": "char",
+              "params": [
+                36
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "categories.kind",
+            "name": "kind",
+            "type": {
+              "name": "enum",
+              "params": [],
+              "array_dims": 0,
+              "values": [
+                "fiction",
+                "it's real"
+              ]
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "it's real"
+            },
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-parent",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "categories.parent_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "shelves",
+        "schema_id": null,
+        "name": "shelves",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "shelves.room",
+            "name": "room",
+            "type": {
+              "name": "varchar",
+              "params": [
+                40
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "shelves.number",
+            "name": "number",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-shelves-key",
+            "name": "shelves_key",
+            "kind": "primary",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "shelves.room",
+                "order": "asc"
+              },
+              {
+                "column_id": "shelves.number",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "tickets",
+        "schema_id": null,
+        "name": "tickets",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "tickets.code",
+            "name": "code",
+            "type": {
+              "name": "varchar",
+              "params": [
+                20
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "tickets.number",
+            "name": "number",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "Counts up"
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "lists",
+        "schema_id": null,
+        "name": "Reader's $ list",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "lists.id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "lists.title",
+            "name": "it's a \"title\"",
+            "type": {
+              "name": "varchar",
+              "params": [
+                40
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "lists.price",
+            "name": "price in $",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "What {$this} costs"
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-lists",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "lists.price",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "daily",
+        "schema_id": null,
+        "name": "stats.daily",
+        "alias": null,
+        "comment": "One row\nfor each day",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "daily.id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "daily.visits",
+            "name": "visits->total",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "All of them"
+          },
+          {
+            "id": "daily.day",
+            "name": "day as text",
+            "type": {
+              "name": "date",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "daily.note",
+            "name": "note.id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "daily.author_id",
+            "name": "author_id",
+            "type": {
+              "name": "bigint",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": true,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-daily",
+            "name": "daily_day",
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "daily.day",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "daily_notes",
+        "schema_id": null,
+        "name": "daily_notes",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "daily_notes.id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "daily_notes.day_id",
+            "name": "day_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-notes",
+            "name": "notes.by_day",
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "daily_notes.day_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-mentor",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "authors",
+          "column_ids": [
+            "authors.mentor_id"
+          ]
+        },
+        "to": {
+          "table_id": "authors",
+          "column_ids": [
+            "authors.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_null",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-favorite",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "authors",
+          "column_ids": [
+            "authors.favorite_book_id"
+          ]
+        },
+        "to": {
+          "table_id": "books",
+          "column_ids": [
+            "books.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_null",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-author",
+        "name": "books_written_by",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "books",
+          "column_ids": [
+            "books.author_id"
+          ]
+        },
+        "to": {
+          "table_id": "authors",
+          "column_ids": [
+            "authors.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": "restrict",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-translator",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "books",
+          "column_ids": [
+            "books.translator_id"
+          ]
+        },
+        "to": {
+          "table_id": "authors",
+          "column_ids": [
+            "authors.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-category",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "books",
+          "column_ids": [
+            "books.category_code"
+          ]
+        },
+        "to": {
+          "table_id": "categories",
+          "column_ids": [
+            "categories.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": "no_action",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-parent",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "categories",
+          "column_ids": [
+            "categories.parent_id"
+          ]
+        },
+        "to": {
+          "table_id": "categories",
+          "column_ids": [
+            "categories.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-shelf",
+        "name": "copies_shelf",
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "copies",
+          "column_ids": [
+            "copies.room",
+            "copies.shelf_number"
+          ]
+        },
+        "to": {
+          "table_id": "shelves",
+          "column_ids": [
+            "shelves.room",
+            "shelves.number"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "restrict",
+        "on_update": "cascade",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-person",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "copies",
+          "column_ids": [
+            "copies.last_person_who_was_seen_with_this_copy_in_their_hands_id"
+          ]
+        },
+        "to": {
+          "table_id": "authors",
+          "column_ids": [
+            "authors.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-readers",
+        "name": null,
+        "kind": "many_to_many",
+        "from": {
+          "table_id": "authors",
+          "column_ids": [
+            "authors.id"
+          ]
+        },
+        "to": {
+          "table_id": "categories",
+          "column_ids": [
+            "categories.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-daily-author",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "daily",
+          "column_ids": [
+            "daily.author_id"
+          ]
+        },
+        "to": {
+          "table_id": "authors",
+          "column_ids": [
+            "authors.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-daily-note",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "daily",
+          "column_ids": [
+            "daily.note"
+          ]
+        },
+        "to": {
+          "table_id": "daily_notes",
+          "column_ids": [
+            "daily_notes.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-note-day",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "daily_notes",
+          "column_ids": [
+            "daily_notes.day_id"
+          ]
+        },
+        "to": {
+          "table_id": "daily",
+          "column_ids": [
+            "daily.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      }
+    ],
+    "groups": [],
+    "notes": []
+  },
+  "layout": {
+    "tables": {
+      "copies": {
+        "x": 0,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "authors": {
+        "x": 360,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "books": {
+        "x": 720,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "categories": {
+        "x": 1080,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "shelves": {
+        "x": 1440,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "tickets": {
+        "x": 1800,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "lists": {
+        "x": 2160,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "daily": {
+        "x": 2520,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "daily_notes": {
+        "x": 2880,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      }
+    },
+    "groups": {},
+    "notes": {},
+    "relationships": {}
+  },
+  "meta": {
+    "created_at": "2026-11-29T10:00:00Z",
+    "updated_at": "2026-11-29T10:05:00Z",
+    "app_version": "0.1.0"
+  }
+}

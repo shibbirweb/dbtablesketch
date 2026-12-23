@@ -75,6 +75,11 @@ export const exportFormats: readonly ProductFormat[] = [
     name: "Markdown for AI",
     detail: "The schema as Markdown, to paste into an AI assistant.",
   },
+  {
+    id: "laravelMigrations",
+    name: "Laravel migrations",
+    detail: "A zip with one migration per table, for Laravel 13.",
+  },
   { id: "webp", name: "WebP", detail: "A small, sharp image for docs and chats." },
   {
     id: "png",

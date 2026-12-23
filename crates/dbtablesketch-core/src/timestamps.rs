@@ -17,7 +17,7 @@ pub fn iso_timestamp(milliseconds_since_epoch: u64) -> String {
 }
 
 /// Year, month and day of a day count since 1970-01-01 (Howard Hinnant's `civil_from_days`).
-fn civil_date_from_days(days_since_epoch: u64) -> (u64, u64, u64) {
+pub(crate) fn civil_date_from_days(days_since_epoch: u64) -> (u64, u64, u64) {
     let shifted_days = days_since_epoch + 719_468;
     let era = shifted_days / 146_097;
     let day_of_era = shifted_days % 146_097;
