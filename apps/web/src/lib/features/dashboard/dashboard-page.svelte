@@ -22,7 +22,6 @@
   import { describeStorageProblem } from "#lib/features/diagrams/save-places.ts";
   import { messages } from "#lib/i18n/en.ts";
   import type { CoreSession } from "#lib/state/core-session.svelte.ts";
-  import { LayoutState } from "#lib/state/layout-state.svelte.ts";
   import type { DashboardDiagram } from "#lib/storage/server-storage.ts";
   import { StorageError, storageProblemOf } from "#lib/storage/storage-adapter.ts";
 
@@ -244,6 +243,9 @@
       if (!target) {
         throw new StorageError("not_found", "The chosen diagram is no longer listed.");
       }
+      // Snapping as this browser remembers it from the editor; loaded here, since the start page
+      // needs none of the editor's layout.
+      const { LayoutState } = await import("#lib/state/layout-state.svelte.ts");
       dashboard.replace(
         await copyIntoDashboardDiagram({
           storage,
@@ -251,7 +253,6 @@
           diagram,
           target,
           onConflict: choice.onConflict,
-          // Snapping as this browser remembers it from the editor.
           gridStep: new LayoutState().gridStep,
         }),
       );
