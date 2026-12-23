@@ -14,6 +14,9 @@ CI runs `php artisan blueprint:build` on each golden file and migrates the resul
 
 - The `sql` job runs the exported Laravel migrations in `apps/web/tests/laravel` on each database (`laravel-on-databases.test.ts`, `database-under-test.ts`); `composer.json` pins `laravel/framework` 13.49.0 and PHP 8.3. SQL Server has no job.
 - Blueprint 2.13.0 asks for `illuminate/*` 12 or newer, `symfony/yaml` 7 or newer, `laravel-shift/faker-registry` and `nunomaduro/termwind`. Its command also writes models, factories and tests unless `--only=migrations,models`; read `BuildCommand.php` for its options.
+- From part 2 (Handoff): PHP and Composer run on the laptop (Herd), so the lock file is made there, for PHP 8.3 as `config.platform` says. Every golden file builds with 2.13.0; only SQLite's migrations have run. The `library` schema of `blueprint-hard-cases-postgresql` has to be made before `migrate`, as its comment says.
+- The comments name the diagram's tables and columns; the draft may name them otherwise, also in a comment.
+- `import.wasm` is at 817,138 of the 819,500 this plan stops at (D14): fix with the least Rust.
 - The schema a migration made is dumped and imported again, then compared (`as-laravel-makes-it.ts` for the types Laravel makes otherwise).
 
 ## Code

@@ -48,7 +48,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - What a word in the draft makes is read in Blueprint's source, and what a method makes in Laravel's (`~/prefetch/dbtablesketch/laravel-migrations/laravel-source/`), never from memory.
 - The exporter stands behind the `framework-exports` feature, so it is in `import.wasm` and not in `core.wasm`.
 - Rust tests carry `// AC: <id>` directly above the test function, not inside its body.
-- Budgets (gzip): `core.wasm` 400,000 (391,947 on `develop`), `import.wasm` 820,000 (794,284), both 1,220,000 (1,186,231). Never raise one. Stop as blocked above 818,000 for `import.wasm` (D9), and write the sizes in Handoff after every part that changes Rust.
+- Budgets (gzip): `core.wasm` 400,000 (391,947 on `develop`), `import.wasm` 820,000 (794,284), both 1,220,000 (1,186,231). Never raise one. Stop as blocked above 819,500 for `import.wasm` (D14), and write the sizes in Handoff after every part that changes Rust.
 - Never run Playwright locally. Human-readable names, no em-dash characters, temp files in `~/prefetch/dbtablesketch/laravel-blueprint/`.
 
 ## Shared result files
@@ -87,6 +87,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D11 (2026-12-23, part 2): a key with `SET DEFAULT` stays without that action, with a comment. Reason: the same is done with a `SET NULL` the database refuses.
 - D12 (2026-12-23, part 2): a `uuid` column whose key cannot be made is written `uuid:User`, without `foreign:`. Reason: Blueprint then makes the right `belongsTo` and no key, so both models keep the relationship.
 - D13 (2026-12-23, part 2): an index of a method a btree cannot stand for (gin, gist and the like) is left out; a hash or brin one stays without its method. Reason: a btree of a large `jsonb` refuses rows, and `json` has none.
+- D14 (2026-12-23, adviser): the line this plan stops at for `import.wasm` is 819,500 for the fixes of part 3. Reason: only what a database or Blueprint refuses may still add Rust; the budget of 820,000 stays, and the next format needs a module of its own.
 
 ## Handoff
 
@@ -103,7 +104,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
   - Laravel finds a relationship's column by the names of the method or the model. Where that is another column, a comment gives the call the model needs.
   - The factory takes the model from the key's table name. For `classes` that is `Class`, which PHP cannot read; the comment names `TableClass`.
   - Known gap, found once in the random drafts: with a key on `author` and another on `author_id` to a column that is not `id`, Blueprint makes only the first `belongsTo`, and no comment says so.
-- Sizes (gzip): `core.wasm` 391,985, `import.wasm` 817,138, both 1,209,123. Part 2 took 10,607 of `import.wasm`; 862 are left before the 818,000 this plan stops at (D9), so parts 3 and 4 should not add Rust.
+- Sizes (gzip): `core.wasm` 391,985, `import.wasm` 817,138, both 1,209,123. Part 2 took 10,607 of `import.wasm`; 2,362 are left before the 819,500 this plan stops at (D14), only for part 3's fixes.
 - Decisions: D10 to D13.
 - Files: `blueprint-relationships.ts`, `blueprint-indexes.ts`, `blueprint-comments.ts`, `draft-table.ts` and `blueprint-hard-cases.ts` in `ts-core/export/blueprint/`, their twins in `crates/dbtablesketch-core/src/export/blueprint/`, and `tests/blueprint_drafts_fixtures.rs`. `blueprint-indexes` and `draft-table` are more than the part's Code named.
 - Open questions: none.
