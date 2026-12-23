@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 241 features, 596 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 241 features, 604 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get theirs before they start.
 
@@ -176,7 +176,7 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [DB-10](01-canvas-editor.md#db-10-sqlite) | SQLite | Phase 2 | 8 | In progress |
 | [DB-11](01-canvas-editor.md#db-11-mariadb-as-its-own-dialect) | MariaDB as its own dialect | Phase 2 | 4 | In progress |
 | [DB-14](01-canvas-editor.md#db-14-change-the-diagrams-dialect) | Change the diagram's dialect | Phase 1 | 2 | In progress |
-| [DB-15](01-canvas-editor.md#db-15-sql-server-as-a-diagram-dialect) | SQL Server as a diagram dialect | Phase 2 | 9 | Not started |
+| [DB-15](01-canvas-editor.md#db-15-sql-server-as-a-diagram-dialect) | SQL Server as a diagram dialect | Phase 2 | 9 | In progress |
 | [IX-01](01-canvas-editor.md#ix-01-single-column-index-from-the-key-type) | Single-column index from the key type | Phase 1 | 1 | In progress |
 | [IX-02](01-canvas-editor.md#ix-02-composite-index) | Composite index | Phase 1 | 2 | In progress |
 | [IX-03](01-canvas-editor.md#ix-03-index-section) | Index section | Phase 1 | 1 | In progress |

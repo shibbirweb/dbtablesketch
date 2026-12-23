@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 241 features accepted, 596 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
+| **Feature acceptance** | 0 / 241 features accepted, 604 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -216,8 +216,8 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     (CM-03 and CM-05 in the core; #880) and Markdown for AI (EX-10; #882);
     Laravel migrations (EX-03; #887) merged; imports into
     a diagram that has tables (IM-13, IM-11, CV-06; #901) and the Rails import (IM-10;
-    #920) merged; SQL Server (DB-15;
-    #913) is in work. Waiting for the owner: the first
+    #920) and SQL Server (DB-15; #913,
+    but for its run on a server) merged. Waiting for the owner: the first
     beta (DR-04.2); the design preview's AdonisJS choice (5 and 4 to 7
     and 6, EX-05.2); and a look at the new screens the Phase 2 criteria
     send to the design preview first (the docs view, the Share menu and
@@ -246,11 +246,18 @@ in [HISTORY.md](HISTORY.md).
 
 - Phase 2 building (owner, 2026-12-22 and 2026-12-23: "keep going until
   the milestone is done"), independent tasks in at most two worktrees
-  (owner, 2026-12-23). In work: SQL Server as a dialect (#913 for
-  #856, `tasks/sqlserver-dialect/` on its branch, five parts). Its SQL
-  writer is built without a server: running the export on Microsoft's SQL
-  Server container accepts its license terms, which waits for the owner,
-  so DB-15.7 stays open until then (D21 of its plan).
+  (owner, 2026-12-23). In work: small fixes (#930 for #926,
+  `tasks/more-small-fixes/` on its branch, four parts).
+- SQL Server merged and folded (#913 for #856, part issues #914 to #918;
+  plan in `archive/sqlserver-dialect/`, choices in its D1 to D34). **No
+  server has run its SQL export**: starting Microsoft's container accepts
+  its license terms, which waits for the owner's yes. Then a task of its
+  own runs it in the `sql` job (the statements to check are in the
+  plan's Handoff) and closes DB-15.7. The owner may change D7 (text goes
+  to SQL Server as `nvarchar`), D17 (a computed column without a type is
+  `sql_variant`) and D23 (a unique key over a column that may be null is
+  a filtered unique index). Laravel migrations for SQL Server (EX-03.4)
+  can be built now, but for their run on the same server.
 - The Rails import merged and folded (#920 for #130, part issues #921 to
   #924; plan in `archive/rails-import/`, choices in its D1 to D22): a
   `schema.rb` is pasted, uploaded or dropped on an open diagram. The owner
@@ -260,11 +267,6 @@ in [HISTORY.md](HISTORY.md).
   #131 and #6, part issues #902 to #905; plan in
   `archive/import-into-diagram/`, choices in its D1 to D18). The owner may
   change D7 (SQL goes on joining an enum of the same name) and D8.
-- For the next small fixes: the SQL export writes `enum()` and `SET NULL`
-  that MySQL and MariaDB refuse (in SQL Server's part 4); a default that
-  casts to an enum renamed by an import keeps the old name; the server's
-  `binary.rs` tests let go of their port before the server takes it; the
-  website's WS-02.3 failed once with the page not scrolled (#901).
 - The storage of tagged versions merged and folded (#907 for #153, part
   issues #908 to #910; plan in `archive/version-storage/`, choices in its
   D1 to D9). Nothing in the app shows versions yet: the dialogs and the
@@ -283,10 +285,9 @@ in [HISTORY.md](HISTORY.md).
 - Laravel migrations merged and folded (#887 for #137, part issues #888
   to #892 and #899; plan in `archive/laravel-migrations/`, choices in its
   D1 to D27): File > Export downloads a zip that the `sql` job runs and
-  rolls back in a Laravel 13 app on every database. EX-03.4 waits for SQL
-  Server (DB-15). Found and not fixed: the SQL export writes `enum()` and
-  `SET NULL` on a column that is never null for MySQL and MariaDB, which
-  refuse both.
+  rolls back in a Laravel 13 app on every database. EX-03.4 (SQL Server)
+  is open. The SQL export no longer writes `enum()` and `SET NULL` where
+  MySQL and MariaDB refuse them (#913).
 - The DBML parser merged and folded (#880 for #291 and #293, part issues
   #874 to #879 and #886, all on Opus; plan in `archive/dbml-parser/`,
   choices in its D1 to D40): nothing in the app reads DBML yet, but the
@@ -531,3 +532,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-23: The Rails `schema.rb` import merged (#920 for #130, four
   parts): 7 criteria ticked, 596 / 843, IM-13.1 waits for DBML; the plan
   archived.
+- 2026-12-23: SQL Server as a dialect merged (#913 for #856, five
+  parts): 8 criteria ticked, 604 / 843, DB-15.7 waits for a run on a
+  server; the plan archived. Small fixes started (#930 for #926).
