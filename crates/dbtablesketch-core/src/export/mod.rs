@@ -5,6 +5,8 @@
 //! `FRAMEWORK_EXPORTERS`, stand behind the `framework-exports` feature: `core.wasm` leaves them to
 //! `import.wasm` (D11, `outside_export.rs`).
 
+#[cfg(feature = "framework-exports")]
+pub mod blueprint;
 mod dbml_exporter;
 mod export_file_name;
 mod export_requests;
@@ -30,6 +32,8 @@ use serde_json::{Map, Value};
 use crate::model::Diagram;
 use crate::protocol::CoreFailure;
 
+#[cfg(feature = "framework-exports")]
+pub use blueprint::BlueprintExporter;
 pub use dbml_exporter::DbmlExporter;
 pub use export_file_name::export_file_name;
 pub use export_requests::{EXPORT_REQUESTS, WrittenExport, write_export};
@@ -103,10 +107,10 @@ pub static EXPORTERS: &[&dyn Exporter] = &[
 
 /// The exporters of framework files, in the order of [`FRAMEWORK_EXPORT_FORMATS`].
 #[cfg(feature = "framework-exports")]
-pub static FRAMEWORK_EXPORTERS: &[&dyn Exporter] = &[&LaravelExporter];
+pub static FRAMEWORK_EXPORTERS: &[&dyn Exporter] = &[&LaravelExporter, &BlueprintExporter];
 
 /// The formats of framework files, which every build takes and lists.
-pub const FRAMEWORK_EXPORT_FORMATS: [&str; 1] = ["laravel"];
+pub const FRAMEWORK_EXPORT_FORMATS: [&str; 2] = ["laravel", "laravel_blueprint"];
 
 /// Every format the `export` request takes, in the TypeScript core's order.
 pub fn export_formats() -> impl Iterator<Item = &'static str> {

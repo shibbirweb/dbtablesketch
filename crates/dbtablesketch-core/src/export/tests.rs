@@ -337,10 +337,14 @@ fn hello_lists_the_export_request_and_every_format() {
             &json!("export:json"),
             &json!("export:dbml"),
             &json!("export:markdown_ai"),
-            &json!("export:laravel")
+            &json!("export:laravel"),
+            &json!("export:laravel_blueprint")
         ]
     );
-    assert_eq!(capabilities.last(), Some(&json!("export:laravel")));
+    assert_eq!(
+        capabilities.last(),
+        Some(&json!("export:laravel_blueprint"))
+    );
 }
 
 #[cfg(feature = "framework-exports")]

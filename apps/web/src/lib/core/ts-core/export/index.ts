@@ -2,6 +2,7 @@
 // a new exporter here, never a growing match; `hello` lists them as `export:<format>`.
 import type { ExportFormat } from "@dbtablesketch/core-protocol";
 
+import { blueprintExporter } from "./blueprint/blueprint-exporter";
 import { dbmlExporter } from "./dbml-exporter";
 import type { Exporter } from "./exporter";
 import { jsonExporter } from "./json-exporter";
@@ -15,6 +16,7 @@ export const exporters: readonly Exporter[] = [
   dbmlExporter,
   markdownAiExporter,
   laravelExporter,
+  blueprintExporter,
 ];
 
 export function exporterFor(format: ExportFormat): Exporter | undefined {

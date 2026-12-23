@@ -1,0 +1,831 @@
+{
+  "format": "dbtablesketch",
+  "format_version": 6,
+  "id": "d-blog",
+  "name": "Hard cases\nof Blueprint",
+  "description": "",
+  "dialect": "postgresql",
+  "settings": {
+    "default_table_color": "auto",
+    "default_column_type": {
+      "name": "bigint",
+      "params": [],
+      "array_dims": 0
+    },
+    "comments_collapsed": false,
+    "autosave_seconds": null,
+    "relationship_style": "labels"
+  },
+  "schema": {
+    "schemas": [
+      {
+        "id": "s-public",
+        "name": "public",
+        "comment": ""
+      }
+    ],
+    "enums": [],
+    "tables": [
+      {
+        "id": "user",
+        "schema_id": "s-public",
+        "name": "user",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "user.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "courses",
+        "schema_id": "s-public",
+        "name": "courses",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "courses.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "courses.code",
+            "name": "code",
+            "type": {
+              "name": "varchar",
+              "params": [
+                20
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "courses.parent_id",
+            "name": "parent_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "trips",
+        "schema_id": null,
+        "name": "trips",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "trips.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "trips.user_id",
+            "name": "user_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "trips.owner",
+            "name": "owner",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": "Who owns it"
+          },
+          {
+            "id": "trips.course_code",
+            "name": "course_code",
+            "type": {
+              "name": "varchar",
+              "params": [
+                20
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "A"
+            },
+            "checks": [],
+            "comment": "The course"
+          },
+          {
+            "id": "trips.stops",
+            "name": "stops",
+            "type": {
+              "name": "integer",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "trips.labels",
+            "name": "labels",
+            "type": {
+              "name": "json",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "trips.words",
+            "name": "words",
+            "type": {
+              "name": "jsonb",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-labels",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "trips.labels",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-words",
+            "name": null,
+            "kind": "index",
+            "method": "gin",
+            "parts": [
+              {
+                "column_id": "trips.words",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-stops",
+            "name": null,
+            "kind": "index",
+            "method": "BTREE",
+            "parts": [
+              {
+                "column_id": "trips.stops",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-stops-again",
+            "name": null,
+            "kind": "index",
+            "method": "hash",
+            "parts": [
+              {
+                "column_id": "trips.stops",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "stops",
+        "schema_id": null,
+        "name": "stops",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "stops.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "stops.load_id",
+            "name": "load_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "00000000-0000-0000-0000-000000000000"
+            },
+            "checks": [],
+            "comment": "Its load"
+          },
+          {
+            "id": "stops.course",
+            "name": "course",
+            "type": {
+              "name": "text",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "stops.course_id",
+            "name": "course_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "trip_papers",
+        "schema_id": null,
+        "name": "trip_papers",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "trip_papers.trip_id",
+            "name": "trip_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "trip_papers.first_reader_id",
+            "name": "first_reader_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "trip_papers.second_reader_id",
+            "name": "second_reader_id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "extras",
+        "schema_id": null,
+        "name": "extras",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "extras.id",
+            "name": "id",
+            "type": {
+              "name": "uuid",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-user",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "trips",
+          "column_ids": [
+            "trips.user_id"
+          ]
+        },
+        "to": {
+          "table_id": "user",
+          "column_ids": [
+            "user.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-owner",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "trips",
+          "column_ids": [
+            "trips.owner"
+          ]
+        },
+        "to": {
+          "table_id": "user",
+          "column_ids": [
+            "user.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_null",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-course",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "trips",
+          "column_ids": [
+            "trips.course_code"
+          ]
+        },
+        "to": {
+          "table_id": "courses",
+          "column_ids": [
+            "courses.code"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_default",
+        "on_update": "cascade",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-course-again",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "trips",
+          "column_ids": [
+            "trips.course_code"
+          ]
+        },
+        "to": {
+          "table_id": "courses",
+          "column_ids": [
+            "courses.code"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-parent",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "courses",
+          "column_ids": [
+            "courses.parent_id"
+          ]
+        },
+        "to": {
+          "table_id": "courses",
+          "column_ids": [
+            "courses.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-stop-load",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "stops",
+          "column_ids": [
+            "stops.load_id"
+          ]
+        },
+        "to": {
+          "table_id": "trips",
+          "column_ids": [
+            "trips.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-stop-course",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "stops",
+          "column_ids": [
+            "stops.course_id"
+          ]
+        },
+        "to": {
+          "table_id": "courses",
+          "column_ids": [
+            "courses.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-papers",
+        "name": null,
+        "kind": "one_to_one",
+        "from": {
+          "table_id": "trip_papers",
+          "column_ids": [
+            "trip_papers.trip_id"
+          ]
+        },
+        "to": {
+          "table_id": "trips",
+          "column_ids": [
+            "trips.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-first",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "trip_papers",
+          "column_ids": [
+            "trip_papers.first_reader_id"
+          ]
+        },
+        "to": {
+          "table_id": "extras",
+          "column_ids": [
+            "extras.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-second",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "trip_papers",
+          "column_ids": [
+            "trip_papers.second_reader_id"
+          ]
+        },
+        "to": {
+          "table_id": "extras",
+          "column_ids": [
+            "extras.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-extra",
+        "name": null,
+        "kind": "one_to_one",
+        "from": {
+          "table_id": "extras",
+          "column_ids": [
+            "extras.id"
+          ]
+        },
+        "to": {
+          "table_id": "stops",
+          "column_ids": [
+            "stops.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": null,
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      }
+    ],
+    "groups": [],
+    "notes": []
+  },
+  "layout": {
+    "tables": {
+      "user": {
+        "x": 0,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "courses": {
+        "x": 360,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "trips": {
+        "x": 720,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "stops": {
+        "x": 1080,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "trip_papers": {
+        "x": 1440,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "extras": {
+        "x": 1800,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      }
+    },
+    "groups": {},
+    "notes": {},
+    "relationships": {}
+  },
+  "meta": {
+    "created_at": "2026-11-29T10:00:00Z",
+    "updated_at": "2026-11-29T10:05:00Z",
+    "app_version": "0.1.0"
+  }
+}

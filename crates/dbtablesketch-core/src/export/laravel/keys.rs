@@ -87,8 +87,19 @@ pub(super) fn php_names(names: &[&str]) -> String {
     }
 }
 
-pub(super) fn is_foreign_key(relationship: &Relationship) -> bool {
+pub(in crate::export) fn is_foreign_key(relationship: &Relationship) -> bool {
     relationship.kind != RelationshipKind::ManyToMany
+}
+
+/// The name Laravel gives a key without one.
+pub(in crate::export) fn implied_name(
+    table_name: &str,
+    column_names: &[&str],
+    suffix: &str,
+) -> String {
+    format!("{table_name}_{}_{suffix}", column_names.join("_"))
+        .to_ascii_lowercase()
+        .replace(['-', '.'], "_")
 }
 
 /// The name of a key without one: Laravel's own, cut to the database's limit and numbered when
@@ -100,13 +111,7 @@ fn implied_key_name(
     writer: &SqlWriter<'_>,
     taken_names: &mut HashSet<String>,
 ) -> KeyName {
-    let implied = format!(
-        "{}_{}_{suffix}",
-        table_reference(table, writer),
-        column_names.join("_")
-    )
-    .to_ascii_lowercase()
-    .replace(['-', '.'], "_");
+    let implied = implied_name(&table_reference(table, writer), column_names, suffix);
     let shortened = shortened_name(&implied, writer.sql.maximum_name_length());
     let name = free_name(&shortened, taken_names);
     KeyName {

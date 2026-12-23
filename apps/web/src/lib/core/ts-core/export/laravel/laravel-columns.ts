@@ -49,7 +49,8 @@ type ColumnStart = {
   comment: string;
 };
 
-type ResolvedType = {
+/** A column's type with the method that makes it. */
+export type ResolvedType = {
   kept: KeptType | null;
   /** The catalog's name of the kept type; empty when only SQL can say it. */
   typeName: string;
@@ -58,7 +59,7 @@ type ResolvedType = {
   isUnsigned: boolean;
 };
 
-function resolvedType(column: Column, context: LaravelColumnContext): ResolvedType {
+export function resolvedType(column: Column, context: LaravelColumnContext): ResolvedType {
   const { laravel } = context;
   const kept = laravel.keptType(column, sqlContext(context));
   const typeName = kept === null ? "" : catalogTypeName(laravel, kept.name);
@@ -207,7 +208,11 @@ function columnStart(table: Table, column: Column, context: LaravelColumnContext
 }
 
 /** Whether Laravel's `useCurrent()` writes this expression for the type. */
-function isCurrentTime(expression: string, type: ResolvedType, laravel: LaravelDialect): boolean {
+export function isCurrentTime(
+  expression: string,
+  type: ResolvedType,
+  laravel: LaravelDialect,
+): boolean {
   const match = /^current_timestamp(\((\d*)\))?$/i.exec(expression);
   if (!type.method?.takesCurrentTime || !match || type.kept === null) {
     return false;

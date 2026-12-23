@@ -96,17 +96,20 @@ impl ColumnStart {
 
 const CHECKS_COMMENT: &str = "SQLite adds no check to a table that exists";
 
-struct ResolvedType<'column> {
-    kept: Option<KeptType<'column>>,
+/// A column's type with the method that makes it.
+pub(in crate::export) struct ResolvedType<'column> {
+    /// The type the dialect keeps, or `None` when only SQL can say it.
+    pub kept: Option<KeptType<'column>>,
     /// The catalog's name of the kept type; empty when only SQL can say it.
-    type_name: String,
+    pub type_name: String,
     /// The type's entry, also when it cannot take the params.
-    method: Option<&'static TypeMethod>,
-    is_unsigned: bool,
+    pub method: Option<&'static TypeMethod>,
+    /// The column is unsigned and its type can be.
+    pub is_unsigned: bool,
 }
 
 impl<'column> ResolvedType<'column> {
-    fn of(column: &'column Column, context: &LaravelColumnContext<'column>) -> Self {
+    pub fn of(column: &'column Column, context: &LaravelColumnContext<'column>) -> Self {
         let laravel = context.laravel;
         let kept = (laravel.kept_type)(column, &sql_context(context));
         let type_name = kept
@@ -149,6 +152,16 @@ impl<'column> ResolvedType<'column> {
             format!("No Blueprint method makes {shown_type}")
         });
         ColumnStart::raw(column, &sql_type, context.checks, comment)
+    }
+
+    /// MySQL's `tinyint(1)`, which is how it keeps a boolean.
+    pub fn is_boolean(&self) -> bool {
+        !self.is_unsigned
+            && self.type_name == "tinyint"
+            && self
+                .kept
+                .as_ref()
+                .is_some_and(|kept| *kept.params == [TypeParameter::Number(1.0)])
     }
 
     /// The name of an integer type's method: `unsignedInteger` for an unsigned `integer`.
@@ -253,19 +266,16 @@ impl<'column> ResolvedType<'column> {
                 method
                     .arguments
                     .written(kept)
-                    .map(|arguments| (kept, method, arguments))
+                    .map(|arguments| (method, arguments))
             });
-        let Some((kept, method, arguments)) = written else {
+        let Some((method, arguments)) = written else {
             return self.raw_start(column, context, None);
         };
         if !context.checks.is_empty() {
             return self.raw_start(column, context, Some(CHECKS_COMMENT.to_owned()));
         }
         if method.increments.is_some() {
-            let is_boolean = !self.is_unsigned
-                && self.type_name == "tinyint"
-                && *kept.params == [TypeParameter::Number(1.0)];
-            let method_name = if is_boolean {
+            let method_name = if self.is_boolean() {
                 "boolean".to_owned()
             } else {
                 self.integer_method_name(method)
@@ -278,7 +288,7 @@ impl<'column> ResolvedType<'column> {
     }
 
     /// Whether Laravel's `useCurrent()` writes this expression for the type.
-    fn is_current_time(&self, expression: &str, laravel: &LaravelDialect) -> bool {
+    pub fn is_current_time(&self, expression: &str, laravel: &LaravelDialect) -> bool {
         const CURRENT_TIME: &str = "current_timestamp";
         let Some((word, rest)) = expression.split_at_checked(CURRENT_TIME.len()) else {
             return false;
@@ -344,7 +354,10 @@ impl<'column> ResolvedType<'column> {
     }
 }
 
-fn sql_context<'context>(context: &LaravelColumnContext<'context>) -> SqlColumnContext<'context> {
+/// What the dialect's SQL needs of the context.
+pub(in crate::export) fn sql_context<'context>(
+    context: &LaravelColumnContext<'context>,
+) -> SqlColumnContext<'context> {
     SqlColumnContext {
         named_enum: context.named_enum,
         enum_type_name: context.enum_type_name,

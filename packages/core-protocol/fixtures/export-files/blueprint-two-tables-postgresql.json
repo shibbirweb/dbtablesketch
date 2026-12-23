@@ -1,0 +1,5 @@
+{
+  "filename": "draft.yaml",
+  "mime": "application/yaml",
+  "content": "# Online shop\n# Laravel Blueprint draft for PostgreSQL, exported from DBTableSketch\n#\n# What the draft leaves out or says otherwise than the diagram:\n# orders: The foreign key (user_id) to users (id) is left out, since users is not in this export\n# order_items: The foreign key (product_id) to products (id) is left out, since products is not in this export\n\nmodels:\n  Order:\n    id: uuid primary\n    user_id: uuid\n    status: string:32 comment:\"pending, paid, shipped or cancelled\"\n    total_cents: integer comment:\"Sum of the order items, in cents\"\n    note: text nullable\n    placed_at: timestampTz:6\n    timestamps: false\n    relationships:\n      hasMany: OrderItem\n    indexes:\n      - index: user_id\n\n  OrderItem:\n    id: uuid primary\n    order_id: uuid foreign:orders.id onDelete:cascade\n    product_id: uuid\n    quantity: integer\n    price_cents: integer\n    timestamps: false\n    relationships:\n      belongsTo: Order\n"
+}

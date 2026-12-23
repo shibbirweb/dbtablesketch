@@ -107,6 +107,11 @@ export const exportFormats: readonly ProductFormat[] = [
     name: "Laravel migrations",
     detail: "A zip with one migration per table, for Laravel 13.",
   },
+  {
+    id: "laravelBlueprint",
+    name: "Laravel Blueprint",
+    detail: "A draft.yaml with one model per table, for Laravel Blueprint.",
+  },
   { id: "webp", name: "WebP", detail: "A small, sharp image for docs and chats." },
   {
     id: "png",
