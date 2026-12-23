@@ -1,0 +1,259 @@
+//! Defaults that cast to an enum follow its new name (IM-11.2). The TypeScript core has the same
+//! cases (`operations/enum-casts.test.ts`).
+
+use serde_json::{Value, json};
+
+use super::enum_casts::{EnumTypeName, column_default_with_renamed_enum};
+use crate::Core;
+use crate::core::tests::FixedEnvironment;
+use crate::model::ColumnDefault;
+use crate::protocol::Bytes;
+
+fn in_schema(schema_name: &str, name: &str) -> EnumTypeName {
+    EnumTypeName {
+        schema_name: Some(schema_name.to_string()),
+        name: name.to_string(),
+    }
+}
+
+fn in_core(name: &str) -> EnumTypeName {
+    in_schema("core", name)
+}
+
+fn without_schema(name: &str) -> EnumTypeName {
+    EnumTypeName {
+        schema_name: None,
+        name: name.to_string(),
+    }
+}
+
+/// The new text of an expression default, or none when it is kept.
+fn renamed(expression: &str, before: &EnumTypeName, after: &EnumTypeName) -> Option<String> {
+    let column_default = ColumnDefault::Expression {
+        value: expression.to_string(),
+    };
+    match column_default_with_renamed_enum(Some(&column_default), before, after)? {
+        ColumnDefault::Expression { value } => Some(value),
+        other => panic!("{expression} became {other:?}"),
+    }
+}
+
+// AC: IM-11.2
+#[test]
+fn a_cast_at_the_end_takes_the_enums_new_name() {
+    let status = in_core("order_status");
+    let state = in_core("order_state");
+    let same_name = "order_status";
+    let cases = [
+        ("'new'::order_status", &status, &state, "'new'::order_state"),
+        (
+            "'new'::core.order_status",
+            &status,
+            &state,
+            "'new'::core.order_state",
+        ),
+        (
+            r#"'new'::"core"."order_status""#,
+            &status,
+            &state,
+            "'new'::core.order_state",
+        ),
+        (
+            "'new'::Core.ORDER_Status",
+            &status,
+            &state,
+            "'new'::core.order_state",
+        ),
+        (
+            "'new' :: order_status",
+            &status,
+            &state,
+            "'new' :: order_state",
+        ),
+        (
+            "'{new}'::core.order_status[]",
+            &status,
+            &state,
+            "'{new}'::core.order_state[]",
+        ),
+        (
+            "'{new}'::order_status[3] []",
+            &status,
+            &state,
+            "'{new}'::order_state[3] []",
+        ),
+        (
+            "'new'::text::order_status",
+            &status,
+            &state,
+            "'new'::text::order_state",
+        ),
+        (
+            "'new'::order_status",
+            &status,
+            &in_core("Order State"),
+            r#"'new'::"Order State""#,
+        ),
+        (
+            "'new'::order_status",
+            &status,
+            &in_core("user"),
+            r#"'new'::"user""#,
+        ),
+        (
+            r#"'new'::"a::""b""#,
+            &in_core(r#"a::"b"#),
+            &in_core(r#"c"d"#),
+            r#"'new'::"c""d""#,
+        ),
+        (
+            "'new'::état",
+            &in_core("état"),
+            &state,
+            "'new'::order_state",
+        ),
+        // Another schema.
+        (
+            "'new'::core.order_status",
+            &status,
+            &in_schema("Sales", same_name),
+            r#"'new'::"Sales".order_status"#,
+        ),
+        (
+            "'new'::core.order_status",
+            &status,
+            &without_schema(same_name),
+            "'new'::order_status",
+        ),
+        (
+            "'new'::order_status",
+            &without_schema(same_name),
+            &status,
+            "'new'::core.order_status",
+        ),
+        (
+            "'new'::public.order_status",
+            &without_schema(same_name),
+            &without_schema("order_state"),
+            "'new'::public.order_state",
+        ),
+    ];
+    for (expression, before, after, expected) in cases {
+        assert_eq!(
+            renamed(expression, before, after).as_deref(),
+            Some(expected),
+            "{expression}"
+        );
+    }
+}
+
+// AC: IM-11.2
+#[test]
+fn any_other_text_is_kept() {
+    let status = in_core("order_status");
+    let state = in_core("order_state");
+    let cases = [
+        // A name that only starts or ends like the enum's.
+        ("'new'::order_status_old", &status, &state),
+        ("'new'::old_order_status", &status, &state),
+        // Another type, also one with the same name in another schema.
+        ("'new'::text", &status, &state),
+        ("'new'::billing.order_status", &status, &state),
+        (r#"'new'::"ORDER_STATUS""#, &status, &state),
+        ("'new'::Order_Status", &in_core("Order_Status"), &state),
+        // A cast in the middle, or in a text.
+        ("coalesce('new'::order_status, 'old')", &status, &state),
+        ("'new'::order_status::text", &status, &state),
+        ("'::order_status'", &status, &state),
+        ("order_status", &status, &state),
+        ("'new'::", &status, &state),
+        // The enum keeps its name.
+        (r#"'new' :: "order_status""#, &status, &status),
+    ];
+    for (expression, before, after) in cases {
+        assert_eq!(renamed(expression, before, after), None, "{expression}");
+    }
+}
+
+struct Session {
+    core: Core,
+    environment: FixedEnvironment,
+}
+
+impl Session {
+    fn call(&mut self, request_type: &str, payload: &Value) -> Value {
+        let request = json!({ "v": 1, "id": 1, "type": request_type, "payload": payload });
+        let messages = self.core.handle_message(&request, &mut self.environment);
+        let response = messages.last().expect("a response");
+        assert_eq!(response["ok"], json!(true), "{request_type}: {response}");
+        response["result"].clone()
+    }
+
+    fn apply(&mut self, operations: &Value) {
+        self.call(
+            "apply",
+            &json!({ "label": "Edit", "merge_key": null, "ops": operations }),
+        );
+    }
+
+    fn defaults(&mut self) -> Vec<Value> {
+        let open = self.core.state_for_tests().open.as_ref().expect("open");
+        open.diagram.schema.tables[0]
+            .columns
+            .iter()
+            .map(|column| json!(column.default)["value"].clone())
+            .collect()
+    }
+}
+
+// AC: IM-11.2
+#[test]
+fn enum_update_renames_the_casts_in_the_columns_that_use_the_enum_in_one_undo_step() {
+    let mut session = Session {
+        core: Core::new("9.9.9"),
+        environment: FixedEnvironment::new(),
+    };
+    session.call("new", &json!({ "name": "Shop", "dialect": "postgresql" }));
+    let enum_type = json!({ "enum_id": "e-status", "array_dims": 0 });
+    let text = json!({ "name": "text", "params": [], "array_dims": 0 });
+    let cast = "'new'::order_status";
+    session.apply(&json!([
+        { "op": "schema.add", "schema": { "id": "s-core", "name": "core" } },
+        { "op": "enum.add", "enum": {
+            "id": "e-status", "name": "order_status", "values": [{ "name": "new", "comment": "" }],
+        } },
+        { "op": "table.add", "table": { "id": "t-orders", "name": "orders", "columns": [
+            { "id": "c-status", "name": "status", "type": enum_type,
+              "default": { "kind": "expression", "value": cast } },
+            { "id": "c-words", "name": "words", "type": enum_type,
+              "default": { "kind": "string", "value": cast } },
+            { "id": "c-label", "name": "label", "type": text,
+              "default": { "kind": "expression", "value": cast } },
+        ] } },
+    ]));
+    session.apply(&json!([
+        { "op": "enum.update", "id": "e-status",
+          "set": { "name": "order_state", "schema_id": "s-core" } },
+    ]));
+    let renamed = vec![json!("'new'::core.order_state"), json!(cast), json!(cast)];
+    assert_eq!(session.defaults(), renamed);
+    let exported = session.call(
+        "export",
+        &json!({ "format": "sql", "scope": "all", "options": {} }),
+    );
+    let sql = exported_text(&exported);
+    assert!(
+        sql.contains("status core.order_state NOT NULL DEFAULT 'new'::core.order_state"),
+        "{sql}"
+    );
+    session.call("undo", &json!({}));
+    assert_eq!(session.defaults(), vec![json!(cast); 3]);
+    session.call("redo", &json!({}));
+    assert_eq!(session.defaults(), renamed);
+}
+
+/// The text of an export's `bytes`.
+fn exported_text(exported: &Value) -> String {
+    let bytes = Bytes::from_json(&exported["bytes"]).expect("the file's bytes");
+    String::from_utf8(bytes.0).expect("text")
+}

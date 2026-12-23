@@ -13,6 +13,7 @@ import {
   schemaFieldChecks,
 } from "../field-checks";
 import { deleteEnum, deleteSchema } from "./delete-objects";
+import { columnDefaultWithRenamedEnum, enumTypeName, usesEnum } from "./enum-casts";
 import type { OperationHandlers } from "./operation-context";
 
 function requireNew<Kind extends object>(value: unknown, where: string): Kind & { id: string } {
@@ -78,16 +79,22 @@ export const schemaOperations: OperationHandlers = {
         id: operation.id,
       });
     }
+    const before = enumTypeName(namedEnum, document.schema.schemas);
     applyFieldChanges(namedEnum, operation.set, enumFieldChecks, recorder, "enum.update");
     requireSchemaReference(document, namedEnum.schema_id);
     change.touch(namedEnum.id);
-    // Columns show the enum's name, so tables using it are touched too.
+    const after = enumTypeName(namedEnum, document.schema.schemas);
+    // Columns show the enum's name, so tables using it are touched too, and defaults that cast to
+    // the enum follow its name.
     for (const table of document.schema.tables) {
-      if (
-        table.columns.some(
-          (column) => "enum_id" in column.type && column.type.enum_id === namedEnum.id,
-        )
-      ) {
+      const columnsUsingIt = table.columns.filter((column) => usesEnum(column, namedEnum.id));
+      for (const column of columnsUsingIt) {
+        const newDefault = columnDefaultWithRenamedEnum(column.default, before, after);
+        if (newDefault !== column.default) {
+          recorder.setField(column, "default", newDefault);
+        }
+      }
+      if (columnsUsingIt.length > 0) {
         change.touch(table.id);
       }
     }

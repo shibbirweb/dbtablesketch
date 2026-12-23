@@ -5,6 +5,7 @@
 use serde_json::{Map, Value};
 
 use super::delete_objects::{delete_enum, delete_schema};
+use super::enum_casts::{EnumTypeName, column_default_with_renamed_enum};
 use super::{Operation, OperationContext};
 use crate::document_lookup::{
     require_enum, require_schema, require_schema_reference, require_unused_ids,
@@ -194,7 +195,8 @@ impl Operation for EnumAdd {
     }
 }
 
-/// `enum.update { id, set }`. Columns show the enum's name, so tables using it are touched too.
+/// `enum.update { id, set }`. Columns show the enum's name, so tables using it are touched too, and
+/// defaults that cast to the enum follow its name.
 pub struct EnumUpdate;
 
 impl Operation for EnumUpdate {
@@ -217,6 +219,23 @@ impl Operation for EnumUpdate {
         )?;
         require_schema_reference(document, updated.schema_id.as_deref())?;
         let enum_id = updated.id.clone();
+        let schemas = &document.schema.schemas;
+        let before = EnumTypeName::of(&document.schema.enums[enum_position], schemas);
+        let after = EnumTypeName::of(&updated, schemas);
+        let mut new_defaults = Vec::new();
+        for (table_position, table) in document.schema.tables.iter().enumerate() {
+            for (column_position, column) in table.columns.iter().enumerate() {
+                if !matches!(&column.column_type, ColumnType::NamedEnum { enum_id: used, .. } if *used == enum_id)
+                {
+                    continue;
+                }
+                let new_default =
+                    column_default_with_renamed_enum(column.default.as_ref(), &before, &after);
+                if new_default.is_some() {
+                    new_defaults.push((table_position, column_position, new_default));
+                }
+            }
+        }
         let tables_using_it: Vec<Id> = document
             .schema
             .tables
@@ -233,6 +252,15 @@ impl Operation for EnumUpdate {
             move |document| &mut document.schema.enums[enum_position],
             updated,
         );
+        for (table_position, column_position, new_default) in new_defaults {
+            context.recorder.replace(
+                context.document,
+                move |document| {
+                    &mut document.schema.tables[table_position].columns[column_position].default
+                },
+                new_default,
+            );
+        }
         context.change.touch([enum_id.as_str()]);
         context
             .change

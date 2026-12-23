@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use super::links_to_diagram_tests::Canvas;
 use crate::column_type_text::column_type_text;
-use crate::model::{ColumnType, Diagram, Id, IndexPart, RelationshipEnd};
+use crate::model::{ColumnDefault, ColumnType, Diagram, Id, IndexPart, RelationshipEnd};
 
 const OUR_FILES_CASES: &str =
     include_str!("../../../../packages/core-protocol/fixtures/import-our-files/cases.json");
@@ -150,6 +150,9 @@ fn described_objects(diagram: &Diagram) -> Vec<String> {
             }
             let type_text = column_type_text(&column.column_type, &enum_names);
             let mut line = format!("  {} {type_text}", column.name);
+            if let Some(ColumnDefault::Expression { value }) = &column.default {
+                line.push_str(&format!(" default {value}"));
+            }
             for check in &column.checks {
                 line.push_str(&format!(" check {}", check.expression));
             }

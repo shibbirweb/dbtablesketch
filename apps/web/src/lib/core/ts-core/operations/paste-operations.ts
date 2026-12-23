@@ -2,7 +2,7 @@
 // pasted table whose name is taken gets `_copy` (then `_copy_2`, ...); enums and schemas join the
 // ones with the same name in this diagram, or are added. With `renames_clashes` (Keep both of our own
 // files, IM-11.2) an enum or group whose name is taken gets `_copy` as tables do. Types are kept as
-// they were copied.
+// they were copied; a default that casts to an enum follows the name the enum has here.
 import type {
   Column,
   ColumnType,
@@ -26,6 +26,7 @@ import {
   noteFieldChecks,
 } from "../field-checks";
 import { nameKey } from "../validation/validation-rule";
+import { columnDefaultWithRenamedEnum, enumTypeName, type EnumTypeName } from "./enum-casts";
 import type { OperationContext, OperationHandlers } from "./operation-context";
 import { requireEnd } from "./relationship-operations";
 import { copyTableName, freeCopyName, requirePosition, uniqueTableName } from "./table-operations";
@@ -87,6 +88,9 @@ function pasteObjects(
       change.touch(added.id);
     }
   }
+  /** The name each copied enum had and the one it has here, by its copied id. */
+  const enumNames = new Map<Id, { before: EnumTypeName; after: EnumTypeName }>();
+  const namespacesOfPayload = [...payload.schema.schemas, ...schema.schemas];
   for (const namedEnum of payload.schema.enums) {
     const schemaId = namedEnum.schema_id ? mapped(namedEnum.schema_id) : null;
     const inSchema = schema.enums.filter((candidate) => candidate.schema_id === schemaId);
@@ -95,6 +99,10 @@ function pasteObjects(
     );
     if (existing && !renamesClashes) {
       idMap.set(namedEnum.id, existing.id);
+      enumNames.set(namedEnum.id, {
+        before: enumTypeName(namedEnum, namespacesOfPayload),
+        after: enumTypeName(existing, schema.schemas),
+      });
     } else {
       const added: Enum = {
         ...structuredClone(namedEnum),
@@ -106,6 +114,10 @@ function pasteObjects(
         ),
       };
       idMap.set(namedEnum.id, added.id);
+      enumNames.set(namedEnum.id, {
+        before: enumTypeName(namedEnum, namespacesOfPayload),
+        after: enumTypeName(added, schema.schemas),
+      });
       recorder.insertAt(schema.enums, schema.enums.length, added);
       change.touch(added.id);
     }
@@ -173,10 +185,17 @@ function pasteObjects(
     }
     const remapType = (type: ColumnType): ColumnType =>
       "enum_id" in type ? { ...type, enum_id: mapped(type.enum_id) } : type;
+    const remapDefault = (column: Column): Column["default"] => {
+      const names = "enum_id" in column.type ? enumNames.get(column.type.enum_id) : undefined;
+      return names
+        ? columnDefaultWithRenamedEnum(column.default, names.before, names.after)
+        : column.default;
+    };
     const columns: Column[] = source.columns.map((column) => ({
       ...column,
       id: mapped(column.id),
       type: remapType(column.type),
+      default: remapDefault(column),
       checks: column.checks.map((check) => ({ ...check, id: newId() })),
     }));
     const schemaId = source.schema_id ? mapped(source.schema_id) : null;

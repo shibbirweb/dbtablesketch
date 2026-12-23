@@ -134,7 +134,9 @@ function describeObjects({ schema, layout }: Diagram): string[] {
             named(schema.enums, column.type.enum_id);
           }
           const checks = column.checks.map((check) => ` check ${check.expression}`);
-          return `  ${column.name} ${columnTypeText(column.type, enumNames)}${checks.join("")}`;
+          const expression =
+            column.default?.kind === "expression" ? ` default ${column.default.value}` : "";
+          return `  ${column.name} ${columnTypeText(column.type, enumNames)}${expression}${checks.join("")}`;
         }),
         ...table.indexes.map((index) => {
           const parts = index.parts.map((part) =>

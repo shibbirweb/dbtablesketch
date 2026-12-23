@@ -95,6 +95,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Fixed
 
+- When an enum gets a new name or schema, also when an import renames it because the name is taken, the column defaults that cast to it (`'pending'::order_status`) follow it. Before, they kept the old name, so the exported SQL named a type that did not exist.
 - On a SQLite diagram, the Issues panel's Add an id primary key now adds an `integer` key that counts up, as the id template does, instead of a `uuid`.
 - Importing SQL with a unique index that covers only some rows (`CREATE UNIQUE INDEX ... WHERE ...`) keeps it as a plain index with its name, and the import log says so. Before, its columns became unique for every row, and a foreign key on one of them was drawn as one to one.
 - A relationship line that crosses the view stays drawn when you zoom in along it, even when both of its tables are out of view.

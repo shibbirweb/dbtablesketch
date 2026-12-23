@@ -7,6 +7,9 @@ mod bulk_operations;
 mod column_operations;
 mod delete_objects;
 mod diagram_operations;
+mod enum_casts;
+#[cfg(test)]
+mod enum_casts_tests;
 mod group_operations;
 mod index_operations;
 mod layout_operations;

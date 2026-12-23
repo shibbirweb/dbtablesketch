@@ -62,7 +62,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-23.
-- [ ] Part 1 Defaults that name a renamed enum
+- [x] Part 1 Defaults that name a renamed enum
 - [ ] Part 2 Two tests that fail now and then
 - [ ] Part 3 Tables without columns on SQLite
 
@@ -71,11 +71,13 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D1 (2026-12-23, adviser): standing approvals apply (owner, 2026-12-03, 2026-12-05): parts commit and push to `fix/more-small-fixes`, CI on every part, a draft pull request and part issues; the adviser merges on green. Reason: delivery mode.
 - D2 (2026-12-23, adviser): only the cast at the end of a default is rewritten, on a column whose type is the renamed enum. Reason: that is what databases write; anything deeper in an expression is a person's text, and guessing in it could change its meaning.
 - D3 (2026-12-23, adviser): part 3 starts after SQL Server (#913) is merged. Reason: that branch has the rule for the other databases and changes the same writer.
+- D4 (2026-12-23, part 1): a cast without a schema takes the new schema when its enum had none and gets one, since the bare name was the whole name; when the enum had a schema, a bare cast stays bare (it was found on the search path). `public.` counts as the schema of an enum without one. A bare name is read in lower case and a quoted one as it is, as PostgreSQL does, so `'x'::Order_Status` does not name an enum called `Order_Status`. Reason: the exported SQL has to name a type that exists.
 
 ## Handoff
 
-- Done: the plan. Nothing is built.
-- Left: parts 1 to 3.
-- Decisions: D1 to D3.
-- Files: none yet.
-- Open questions: none.
+- Done: part 1. `defaultWithRenamedEnum` in both cores (`enum-casts.ts`, `enum_casts.rs`), used by `objects.paste` (an enum renamed, or joined to one whose name differs in case) and by `enum.update` (name or schema, one undo step). The same cases in both cores' tests; the shared import cases now show each expression default, with a new IM-11.2 case for Keep both. Local checks pass: core Vitest, `bun run check`, `cargo test` and clippy of the core.
+- Left: parts 2 and 3 (part 3 waits for #913, D3).
+- Decisions: D1 to D4.
+- Files: `apps/web/src/lib/core/ts-core/operations/` (`enum-casts.ts`, its test, `paste-operations.ts`, `schema-operations.ts`), `crates/dbtablesketch-core/src/operations/` (`enum_casts.rs`, `enum_casts_tests.rs`, `paste_operations.rs`, `schema_operations.rs`), `packages/core-protocol/fixtures/import-our-files/cases.json`, `CHANGELOG.md`.
+- For the next part: this worktree now has the WebAssembly modules the core's Vitest needs; build them again after a Rust change with `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`. Without them 18 tests fail, some after a minute each.
+- Open questions, for the adviser, neither changed here: renaming or deleting a schema (`schema.update`, `schema.delete`) leaves `core.` in the casts of its enums; and an import that turns a PostgreSQL enum into MySQL or SQLite values keeps the cast in the default (`'pending'::core.order_status`, seen in the shared cases), which those databases do not read.
