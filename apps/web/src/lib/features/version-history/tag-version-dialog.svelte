@@ -73,7 +73,9 @@
 </script>
 
 <Dialog.Root bind:open={() => isOpen, changeOpen}>
-  <Dialog.Content onCloseAutoFocus={returnFocus}>
+  <!-- In the page, not at its end: portals stack in the order their components were made, and this one
+       is made late, so it would cover Save as and the other questions saving first can ask. -->
+  <Dialog.Content onCloseAutoFocus={returnFocus} portalProps={{ disabled: true }}>
     <form class="grid min-w-0 gap-4" onsubmit={tag} aria-busy={isTagging}>
       <Dialog.Header>
         <Dialog.Title>{labels.tagVersion}</Dialog.Title>

@@ -55,7 +55,9 @@
 </script>
 
 <Dialog.Root bind:open={() => version !== null, changeOpen}>
-  <Dialog.Content onCloseAutoFocus={returnFocus}>
+  <!-- In the page, not at its end: portals stack in the order their components were made, and this one
+       is made late, so it would cover Save as and the other questions tagging first can ask. -->
+  <Dialog.Content onCloseAutoFocus={returnFocus} portalProps={{ disabled: true }}>
     <Dialog.Header>
       <Dialog.Title class="pr-6 wrap-anywhere"
         >{labels.restoreTitle(version?.name ?? "")}</Dialog.Title
