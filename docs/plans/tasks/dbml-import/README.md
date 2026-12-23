@@ -70,7 +70,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - [x] Part 1 A module of its own (2026-12-23)
 - [x] Part 2 Everything the text says (2026-12-23)
 - [x] Part 3 Refusals, files and speed (2026-12-23)
-- [ ] Part 4 DBML in the app
+- [x] Part 4 DBML in the app (2026-12-23)
 
 ## Decisions
 
@@ -94,14 +94,12 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 ## Handoff
 
 - In the app: DBML is a format of the import dialog with a database choice. `apps/web/src/lib/storage/imported-files.ts` is the one list of the files the core reads (`.sql`, `.dbml`, `.rb`) and gives the new diagram's name; File > Open, a drop on the start page, the storage controller and the launchpad ask it. `sql-file.ts` is now `read-imported-file.ts`.
-- Done: parts 1 to 3. A text with a syntax error is refused at the first one ("Line 6, column 3: ...", with `line` and `column` in the details), in the native core and in `dbml.wasm`. Mistakes of the model stay in the log. The parse is three steps (read, map, log and layout), between which the job reports and can be cancelled.
+- Done: parts 1 to 4; pull request #942 is ready for review. A text with a syntax error is refused at the first one ("Line 6, column 3: ...", with `line` and `column` in the details), in the native core and in `dbml.wasm`. Mistakes of the model stay in the log. The parse is three steps (read, map, log and layout), between which the job reports and can be cancelled.
 - Round trip: the DBML texts of `fixtures/export/` (6 in `blog`, `empty` and `every-field`; the other files there have none) come back as they were (CM-10.3). `as_dbml_can_say` in `dbml/round_trip_tests.rs` is the one list of what DBML cannot say.
 - Published files: `fixtures/dbml-import/published/` has VaahCMS, SelfKey Identity Wallet and ExamForge (all MIT), imported whole, without a warning, with the counts taken line by line by a script without a grammar.
 - Speed: 1 MB in 1,056 ms in CI, fetch of the module included (`import-dbml-speed.spec.ts`; its steps are shared with SQL's in `import-speed-pages.ts`). 10 MB of ordinary tables takes about 0.5, 0.9 and 1 s in the three steps on the laptop, so a machine ten times slower reaches the worker's limit of 10 s a step.
 - Hostile texts: 35 kinds at 0.25 and 0.5 MB grow with their length, and 10 of them ran at 10 MB. The slowest step was 2.4 s (one relationship over every column). What is left is memory: 670 MB for 10 MB of ordinary tables, 1.9 GB at worst.
 - Sizes (gzip, CI on `5efe3c86`): `core.wasm` 397,557 of 400,000, `import.wasm` 818,317 of 820,000 (the Laravel Blueprint export came with `develop`), both 1,215,874 of 1,220,000, `dbml.wasm` 175,229 of 177,955. The refusal and the steps fit because `DbmlParse` writes its own `Debug`: a derived one put 8,000 bytes of the model's formatting into the module.
-- CI on `5efe3c86`: every check passed but the Mac ones. `rust (macos-latest)` was still queued, and `release build (aarch64-apple-darwin)` was cancelled without a runner, which alone failed `release passed`.
-- Checked by the adviser on 2026-12-23: on `26e1ce0c` 47 checks passed and none failed; the Mac jobs got no Mac, or still waited.
 - A custom setting or `~partial` in a table is logged as "Not shown on the diagram yet" with its line, the words CM-05.6 fixes, which do not name it.
 - A `'...'` text over several lines is a syntax error, as in DBML itself; one published file (not kept) was refused for it.
 - A group with tables has only a small place of its own in the corner of the import, since the canvas draws it around its tables.
@@ -110,7 +108,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - Local builds need `WASM_BINDGEN` set to the pinned program; without a fresh `bun run build:wasm` the unit tests read DBML with an old module.
 - Decisions: D1 to D16 (D15 and D16 are part 4's).
 - Files: `crates/dbtablesketch-core/src/import/` (`dbml_parse.rs`, `dbml_layout.rs`, `dbml_importer.rs`, `dbml_importer_tests.rs`), `src/dbml/diagnostics/` (`first_syntax_error` in `mod.rs`, `reading_log.rs`), `src/dbml/mapping/mod.rs`, `src/tools/tidy_layout.rs`, `tests/dbml_import.rs`, `packages/core-protocol/fixtures/dbml-import/`, `crates/dbtablesketch-wasm/tests/wasm-core.test.ts`, `apps/web/tests/performance/`, `performance-budgets.json`. Part 4: the files above, `import-dialog.svelte`, `import-module-host.ts` (`dbmlLoadFailureMessage`), `tests/e2e/import-dbml.spec.ts`, `website/lib/landing/product-facts.ts`.
-- CI on `f82a4a38`: every new end-to-end test passed, on both pages and on the server build. `website build` failed on one landing page test that said the page never names DBML; it now says the page names DBML import and not code mode.
+- CI on `f614c6cb`: every check passed but the three Mac jobs (`rust (macos-latest)` and both `release build (...-apple-darwin)`), still queued without a Mac. The landing page test that said the page never names DBML now expects DBML import there, and still no code mode.
 - First load in CI: 207,167 of 210,000. The modules keep part 3's sizes, since no Rust changed.
-- Left: part 4 is built; it is ticked once CI passes on that fix and the pull request is ready.
+- Left: nothing to build. For the adviser: the Mac release builds are required for the merge; then the criteria IM-09.1 to IM-09.7 and IM-13.1, and the words of PG-09.1 (`.dbml` and `schema.rb` open now) and DM-07 ("Import SQL" reads "Import SQL, DBML or schema.rb").
 - Open questions: none.
