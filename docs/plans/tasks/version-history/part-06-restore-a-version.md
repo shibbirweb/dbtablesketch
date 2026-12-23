@@ -15,6 +15,11 @@ A version is restored from the list and from its page, saved at once, and the pu
 - `document.replace` (part 4) replaces the open document; the question is part 2's dialog; tagging with a save first is part 3's.
 - In server mode a save sends `base_revision`, and a 409 opens SV-06.10's question; a static diagram may have a linked file, which Save writes too.
 - A tab where another tab edits is read-only until Edit here.
+- The bar's Restore goes to `/d/<id>?restore=<version id>` in the same tab. That tab had no lock, so when the first tab still has the diagram open the editor opens read-only: the question comes after Edit here, which reloads what the other tab saved.
+- An unknown version id in the address says the version is not there and leaves the diagram as it is. The parameter goes off the address without a new entry in the browser's history, so a reload asks nothing.
+- A recovery draft may be offered when the editor opens: the question must not hide that offer or throw the draft away.
+- Whether a stored version is a newer app's is known only from its document, so the menu learns it when Restore loads the version: nothing is tagged or changed then, and the reason is shown.
+- The DBML import (#942) merges soon and also changes `CHANGELOG.md` and `diagram-storage-controller.svelte.ts`. When CI stops for a conflict, say so and end the part: the adviser merges `develop` in.
 
 ## Code
 
