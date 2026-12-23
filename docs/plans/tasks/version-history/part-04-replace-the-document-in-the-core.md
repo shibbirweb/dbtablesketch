@@ -17,7 +17,8 @@ Both cores can replace the open document with another as one undo step.
 - `ChangeRecorder::replace` swaps any place `locate` finds and undoes it, so the whole `Diagram` can be one step. Redo runs the operation again from its JSON, so the operation carries the version's text, as `objects.paste` does.
 - `read_document` (`file_format/read.rs`) checks and upgrades a file; `is_read_only` says a newer app wrote it. `commit_change` stamps `meta.updated_at` and `meta.app_version`.
 - The `changed` event names touched ids: the ones no longer there come as `removed`.
-- `core.wasm` has about 2,500 bytes left once the DBML import is merged.
+- `core.wasm` is 396,041 of 400,000 bytes here and 397,502 with the DBML import, so this part may add at most 2,400. Measure early; if it does not fit, make the code smaller, and if that is not enough end the part as blocked with the sizes. Leave the budgets as they are.
+- The other worktree builds Rust at the same time: one `cargo` command at a time here, and `cargo clean` at the end.
 
 ## Code
 
@@ -39,7 +40,7 @@ Files: `operations/document_operations.rs` (new), `operations/mod.rs`, `operatio
 ## Done when
 
 - `document.replace` passes the same checks on both cores, and the interface doc describes it.
-- `core.wasm` is within its budget with room for the DBML import's 1,411 bytes.
+- `core.wasm` is within its budget with room for the DBML import, which adds about 1,460 bytes.
 - Every check on the head commit passes.
 
 ## Review before ending

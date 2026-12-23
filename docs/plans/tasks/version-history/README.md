@@ -95,6 +95,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - Done: parts 1 to 3. The real editor tags, lists and deletes versions on both builds: `VersionHistoryState` over `AppStorage.versions()`, which loads `BrowserVersions` or `ServerVersions` once. Tagging saves first (`saveBeforeTagging`, `DiagramStorageController.saveForVersion`), and a save that fails tags nothing. Its criteria are VH-01.1, VH-01.2, VH-01.4, VH-02.1 and VH-02.3's deletion.
 - CI: every check on `275045a1` passed (60 check runs).
+- Checked by the adviser on 2026-12-23: every check on `e61bda6d` passed.
 - Left: parts 4 to 6.
 - The wiring in `diagram-editor.svelte`: `openVersionHistory()` loads the state, `openVersionDialog(dialog)` opens a dialog, `changeVersions(change, doneMessage)` runs a change and closes the dialog once it worked. `versionsReadOnlyReason()` is null when the diagram can be changed. The dialogs are rendered outside the editor's `ready` block, so Tag a version keeps its fields while Reload opens the saved diagram again.
 - `onTag` and `onDelete` of `version-dialogs.svelte` resolve to why it did not work, which the dialog says, or to null. `HistoryPanel` takes `readOnlyReason` in place of `canTag`; it disables Tag a version, Restore and Delete version.
