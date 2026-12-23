@@ -87,4 +87,5 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Checked by the adviser on 2026-12-24: every check on `3ceae8a1` passed.
 - Left: parts 2 and 3.
 - Decisions: D1 to D3.
+- Files: `apps/web/src/lib/features/canvas-ui/import-dialog/`, `apps/web/src/lib/i18n/editor-messages.ts`, `apps/web/tests/e2e/import-steps.spec.ts` and `import-dialog-pages.ts`, `apps/web/tests/performance/import-speed-pages.ts`.
 - Open questions: none.
