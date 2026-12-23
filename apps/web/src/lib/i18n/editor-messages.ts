@@ -298,4 +298,8 @@ export const editorMessages = {
     imported: (tableCount: number) =>
       `Imported ${tableCount} ${tableCount === 1 ? "table" : "tables"}`,
   },
+  /** The right panel's History tab (NV-04, VH-02). */
+  versionHistory: {
+    noVersions: "No versions yet.",
+  },
 };

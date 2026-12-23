@@ -1,7 +1,7 @@
 <script lang="ts">
   // The editor for a real diagram (11-ui-architecture.md, Editor layout): top bar with the menus,
-  // the left panel (Tables and Inspector), the canvas, the Issues panel and the status bar. The
-  // diagram lives in the core (CoreSession); the light index, the render cache, table details
+  // the left panel (Tables and Inspector), the canvas, the right panel (Issues and History) and
+  // the status bar. The diagram lives in the core (CoreSession); the light index, the render cache, table details
   // and the selection follow its events, and every edit is a `session.apply` (D14). Its storage
   // controller opens and saves it (PG-08, PG-09); one tab edits a diagram at a time (PG-08.6),
   // and leaving with unsaved changes asks first (PG-08.4, PG-08.7).
@@ -110,6 +110,7 @@
     provideExpandedTables,
   } from "#lib/features/tables-panel/expanded-tables.svelte.ts";
   import TablesPanel from "#lib/features/tables-panel/tables-panel.svelte";
+  import { loadHistoryPanel } from "#lib/features/version-history/load-history-panel.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { Announcer, setAnnouncerContext } from "#lib/state/announcer.svelte.ts";
@@ -137,6 +138,7 @@
   import LeftPanel from "./left-panel.svelte";
   import MemorySummary from "./memory-summary.svelte";
   import { showMemoryWarning } from "./memory-warning-toast.ts";
+  import RightPanel from "./right-panel.svelte";
   import { switchableDialects } from "./switchable-dialects.ts";
 
   // The route re-creates this component for every diagram id ({#key}), so the id is fixed here.
@@ -265,7 +267,7 @@
   );
   const canvas = provideCanvasState(
     new CanvasState({
-      openIssues: () => layout.setRightPanelOpen(true),
+      openIssues: () => layout.showRightPanelTab("issues"),
       // A note added here opens for writing, as in the design preview (SN-01).
       addNoteAt: (position) => void addNoteForWriting(position),
       toggleTableCollapsed: (tableId) => {
@@ -1350,13 +1352,16 @@
       </main>
 
       {#if layout.isRightPanelOpen && !layout.isPresenting}
-        <aside
-          aria-label={messages.issues}
-          data-editor-region="issues"
-          class="w-72 shrink-0 border-l bg-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
-        >
-          <IssuesPanel {issues} onLocateTable={locateTable} />
-        </aside>
+        <RightPanel issueCount={issues.length}>
+          {#snippet issuesTab()}
+            <IssuesPanel {issues} onLocateTable={locateTable} />
+          {/snippet}
+          {#snippet historyTab()}
+            {#await loadHistoryPanel() then { default: HistoryPanel }}
+              <HistoryPanel />
+            {/await}
+          {/snippet}
+        </RightPanel>
       {/if}
     </div>
 

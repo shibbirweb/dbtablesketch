@@ -59,7 +59,7 @@
   <button
     type="button"
     class={["flex items-center gap-1 text-warning hover:underline", !memorySummary && "ml-auto"]}
-    onclick={() => editor.setRightPanelOpen(true)}
+    onclick={() => editor.showRightPanelTab("issues")}
   >
     <TriangleAlertIcon aria-hidden="true" class="size-3" />
     {messages.statusWarnings(warningCount)}

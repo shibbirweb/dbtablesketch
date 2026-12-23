@@ -103,11 +103,11 @@ async function isTableFocused(page: Page, tableId: string): Promise<boolean> {
 
 /** Opens or closes the Issues panel (open by default on a wide screen). */
 async function setIssuesPanelOpen(page: Page, isOpen: boolean) {
-  const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+  const issuesToggle = page.getByRole("button", { name: "Toggle the right panel" });
   if (((await issuesToggle.getAttribute("aria-pressed")) === "true") !== isOpen) {
     await issuesToggle.click();
   }
-  await expect(page.getByRole("complementary", { name: "Issues" })).toHaveCount(isOpen ? 1 : 0);
+  await expect(page.getByRole("tabpanel", { name: "Issues" })).toHaveCount(isOpen ? 1 : 0);
 }
 
 test.describe("keyboard reach on the diagram list", () => {
@@ -200,14 +200,14 @@ for (const side of sides) {
       await expect(page.getByRole("menu")).toHaveCount(0);
     });
 
-    test(`TH-04.5 F6 and Shift+F6 cycle the top bar, left panel, canvas, Issues panel and status bar (${side})`, async ({
+    test(`TH-04.5 F6 and Shift+F6 cycle the top bar, left panel, canvas, right panel and status bar (${side})`, async ({
       page,
     }) => {
       await openSample(page, side);
       await setIssuesPanelOpen(page, true);
       await blurFocus(page);
 
-      const order = ["top-bar", "left-panel", "canvas", "issues", "status-bar", "top-bar"];
+      const order = ["top-bar", "left-panel", "canvas", "right-panel", "status-bar", "top-bar"];
       for (const region of order) {
         await page.keyboard.press("F6");
         const stop = await focusStop(page);
@@ -218,7 +218,7 @@ for (const side of sides) {
       await page.keyboard.press("Shift+F6");
       expect((await focusStop(page))?.region).toBe("status-bar");
       await page.keyboard.press("Shift+F6");
-      expect((await focusStop(page))?.region).toBe("issues");
+      expect((await focusStop(page))?.region).toBe("right-panel");
 
       // With a table selected, the canvas's stop is that table: from the page, Shift+F6 goes to
       // the status bar, the Issues panel, then the canvas.

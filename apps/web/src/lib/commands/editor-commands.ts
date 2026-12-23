@@ -244,6 +244,12 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: () => diagramCommands.makeCopy(),
     },
     {
+      // Opens the right panel at History (NV-04.2).
+      id: "file.versionHistory",
+      label: labels.versionHistory,
+      run: () => layout.showRightPanelTab("history"),
+    },
+    {
       id: "file.settings",
       label: labels.diagramSettings,
       shortcut: "Mod+,",

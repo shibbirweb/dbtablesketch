@@ -43,6 +43,7 @@ for (const side of sides) {
       /^Save(?! as)/,
       /^Save as/,
       /^Make a copy/,
+      /^Version history/,
       /^Diagram settings/,
     ]) {
       await expect(menuItem(page, name).first()).toBeVisible();
@@ -90,7 +91,7 @@ for (const side of sides) {
       /^Turn off snap to grid/,
       /^Fullscreen/,
       /^Toggle the left panel/,
-      /^Toggle the issues panel/,
+      /^Toggle the right panel/,
       /^Theme/,
     ]) {
       await expect(menuItem(page, name).first()).toBeVisible();

@@ -49,6 +49,8 @@
   import EditorStatusBar from "#lib/features/shell/editor-status-bar.svelte";
   import EditorTopBar from "#lib/features/shell/editor-top-bar.svelte";
   import LeftPanel from "#lib/features/shell/left-panel.svelte";
+  import RightPanel from "#lib/features/shell/right-panel.svelte";
+  import { loadHistoryPanel } from "#lib/features/version-history/load-history-panel.ts";
   import { focusCanvasRegionFromInside } from "#lib/features/shell/focus-outside-region.ts";
   import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
@@ -409,6 +411,12 @@
       label: labels.makeCopy,
       isAvailable: () => true,
       run: () => void openMakeCopy(),
+    },
+    {
+      // Opens the right panel at History (NV-04.2).
+      id: "file.versionHistory",
+      label: labels.versionHistory,
+      run: () => editor.showRightPanelTab("history"),
     },
     {
       id: "file.settings",
@@ -920,13 +928,16 @@
     </main>
 
     {#if editor.isRightPanelOpen && !editor.isPresenting}
-      <aside
-        aria-label={messages.issues}
-        data-editor-region="issues"
-        class="w-72 shrink-0 border-l bg-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:w-[min(85vw,300px)] max-lg:shadow-xl"
-      >
-        <IssuesPanel {issues} onLocateTable={(tableId) => editor.locateTable(tableId)} />
-      </aside>
+      <RightPanel issueCount={issues.length}>
+        {#snippet issuesTab()}
+          <IssuesPanel {issues} onLocateTable={(tableId) => editor.locateTable(tableId)} />
+        {/snippet}
+        {#snippet historyTab()}
+          {#await loadHistoryPanel() then { default: HistoryPanel }}
+            <HistoryPanel />
+          {/await}
+        {/snippet}
+      </RightPanel>
     {/if}
   </div>
 

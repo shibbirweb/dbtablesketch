@@ -20,7 +20,7 @@ import { openIssuesPanel } from "./issues-pages";
 test.use(parityPageOptions);
 test.describe.configure({ mode: "parallel" });
 
-const issueAbout = (message: string) => `aside[aria-label="Issues"] li:has-text("${message}")`;
+const issueAbout = (message: string) => `#right-panel-issues li:has-text("${message}")`;
 
 /** Every issue both pages list for a sample, as the preview words it. */
 const sharedIssueMessages: Record<SampleId, string[]> = {

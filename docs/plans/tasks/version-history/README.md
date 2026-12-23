@@ -69,7 +69,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-23.
-- [ ] Part 1 Issues and History tabs
+- [x] Part 1 Issues and History tabs (2026-12-23)
 - [ ] Part 2 The screens in the design preview
 - [ ] Part 3 Tag and list versions
 - [ ] Part 4 Replace the document in the core
@@ -87,9 +87,12 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 6.
-- For part 1: start from this README and the part's Code section.
+- Done: part 1. The right panel has Issues and History tabs on both pages (`right-panel.svelte`), remembered as `rightPanelTab` in `LayoutState`; `showRightPanelTab(tab)` opens the panel at a tab, and `file.versionHistory` (File menu, both palettes) opens History. History shows only "No versions yet."
+- Left: parts 2 to 6.
+- For part 2: fill `features/version-history/history-panel.svelte`. Both pages render it without props in the `historyTab` snippet, through `loadHistoryPanel()` (`load-history-panel.ts`), which `app-prefetch.ts` also calls; give new lazy dialogs a loader there too. It is mounted only while its tab is open, so state that must outlive a tab change belongs outside it. Its words are in `editorMessages.versionHistory`.
+- Tests: the panel is `complementary` "Right panel" (region `right-panel`), its contents are the tabpanels "Issues" and "History", the toggle is "Toggle the right panel". New specs: `tests/e2e/right-panel-tabs.spec.ts`, `tests/server/version-right-panel.spec.ts`; a new item in the File menu needs a line in `shell-menu-bar.spec.ts`.
+- Sizes (gzip): first load 207,381 of 210,000; `core.wasm` 395,981 of 400,000 (no Rust change).
+- This worktree has its WebAssembly modules built (`apps/web/src/lib/core/wasm-modules/`, ignored by git); build them again only after a Rust change.
 - Decisions: D1 to D6.
-- Files: none yet.
+- Files: `apps/web/src/lib/features/shell/right-panel.svelte`, `apps/web/src/lib/features/version-history/`, `apps/web/src/lib/state/layout-state.svelte.ts` and the two specs above.
 - Open questions: none.

@@ -27,7 +27,7 @@ CREATE TABLE \`library_members\` (
 const dialectMenuButton = (page: Page, dialectName: string) =>
   page.getByRole("button", { name: `Dialect: ${dialectName}. Change the dialect` });
 
-const issuesPanel = (page: Page) => page.getByRole("complementary", { name: "Issues" });
+const issuesPanel = (page: Page) => page.getByRole("tabpanel", { name: "Issues" });
 
 /** Picks another dialect from the status bar's menu. */
 async function switchDialect(page: Page, fromName: string, toName: string) {
@@ -122,7 +122,7 @@ test("DB-02.4 switching a MySQL diagram to MariaDB and back keeps every column a
   // leave the outer tables out of a narrower canvas.
   await page.setViewportSize({ width: 2200, height: 1200 });
   await openSample(page, "real", "blog");
-  const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+  const issuesToggle = page.getByRole("button", { name: "Toggle the right panel" });
   if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
     await issuesToggle.click();
   }

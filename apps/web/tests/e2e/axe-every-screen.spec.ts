@@ -111,11 +111,11 @@ test.describe("axe on every screen", () => {
       await inBothThemes(page, () => expectNoAxeViolations(page, `comments shown, ${side}`));
       await commentsToggle.click();
 
-      const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+      const issuesToggle = page.getByRole("button", { name: "Toggle the right panel" });
       if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
         await issuesToggle.click();
       }
-      await expect(page.getByRole("complementary", { name: "Issues" })).toBeVisible();
+      await expect(page.getByRole("tabpanel", { name: "Issues" })).toBeVisible();
       await inBothThemes(page, () => expectNoAxeViolations(page, `the Issues panel, ${side}`));
 
       await openColumnMenuItem(page, "Edit link to users.id");

@@ -8,7 +8,7 @@ import { card, openSample, sides } from "./canvas-behavior-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-const issuesPanel = (page: Page) => page.getByRole("complementary", { name: "Issues" });
+const issuesPanel = (page: Page) => page.getByRole("tabpanel", { name: "Issues" });
 
 /** The Issues panel's entries that mention one column. */
 const columnIssues = (page: Page, columnText: string) =>
@@ -16,7 +16,7 @@ const columnIssues = (page: Page, columnText: string) =>
 
 /** Opens the Issues panel when it is closed. */
 async function openIssuesPanel(page: Page) {
-  const issuesToggle = page.getByRole("button", { name: "Toggle the issues panel" });
+  const issuesToggle = page.getByRole("button", { name: "Toggle the right panel" });
   if ((await issuesToggle.getAttribute("aria-pressed")) !== "true") {
     await issuesToggle.click();
   }

@@ -1,5 +1,5 @@
 // F6 and Shift+F6 (TH-04.5): move focus between the editor's regions, the top bar, the left
-// panel, the canvas, the Issues panel and the status bar, on both pages. Each region carries
+// panel, the canvas, the right panel and the status bar, on both pages. Each region carries
 // `data-editor-region`; the cycle takes the open ones in document order and wraps around. A
 // region takes focus only while the cycle puts it there (`tabindex="-1"`, dropped on blur), so a
 // click on a panel's empty space still leaves focus on the page, where canvas keys work.

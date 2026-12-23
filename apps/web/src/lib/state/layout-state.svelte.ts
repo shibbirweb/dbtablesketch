@@ -12,6 +12,7 @@ import type { LineLabels } from "#lib/features/canvas-ui/line-label.ts";
 import { PresentationDrawing } from "#lib/features/canvas-ui/presentation/presentation-drawing.svelte.ts";
 
 export type LeftPanelTab = "tables" | "inspector";
+export type RightPanelTab = "issues" | "history";
 export type EditorView = "canvas" | "code" | "split";
 /** The canvas grid (CV-02.3): the design preview's blueprint lines, or dots. */
 export type GridStyle = "lines" | "dots";
@@ -23,6 +24,7 @@ type RememberedLayout = {
   leftPanelWidth: number;
   isLeftPanelOpen: boolean;
   isRightPanelOpen: boolean;
+  rightPanelTab: RightPanelTab;
   isMinimapOpen: boolean;
   isLinkDetailsShown: boolean;
   areCommentsShown: boolean;
@@ -68,6 +70,8 @@ export class LayoutState {
   leftPanelWidth = $state(leftPanelDefaultWidth);
   isLeftPanelOpen = $state(true);
   isRightPanelOpen = $state(true);
+  /** The right panel's tab (NV-04.1): Issues, or History with the diagram's versions. */
+  rightPanelTab = $state<RightPanelTab>("issues");
   isMinimapOpen = $state(true);
   isSnapToGridOn = $state(true);
   /** Lines by default, as the design preview draws the canvas (CV-02.3, owner 2026-12-02). */
@@ -138,6 +142,7 @@ export class LayoutState {
     this.leftPanelWidth = clampPanelWidth(rememberedLayout.leftPanelWidth ?? leftPanelDefaultWidth);
     this.isLeftPanelOpen = isScreenAtLeast(768) && (rememberedLayout.isLeftPanelOpen ?? true);
     this.isRightPanelOpen = isScreenAtLeast(1024) && (rememberedLayout.isRightPanelOpen ?? true);
+    this.rightPanelTab = rememberedLayout.rightPanelTab === "history" ? "history" : "issues";
     this.isMinimapOpen = rememberedLayout.isMinimapOpen ?? isScreenAtLeast(768);
     this.isLinkDetailsShown = rememberedLayout.isLinkDetailsShown ?? false;
     this.#rememberedCommentsShown = rememberedLayout.areCommentsShown ?? false;
@@ -250,6 +255,18 @@ export class LayoutState {
     this.rememberLayout();
   }
 
+  setRightPanelTab(tab: RightPanelTab) {
+    this.rightPanelTab = tab;
+    this.rememberLayout();
+  }
+
+  /** Opens the right panel at a tab (NV-04.2). */
+  showRightPanelTab(tab: RightPanelTab) {
+    this.rightPanelTab = tab;
+    this.isRightPanelOpen = true;
+    this.rememberLayout();
+  }
+
   toggleMinimap() {
     this.isMinimapOpen = !this.isMinimapOpen;
     this.rememberLayout();
@@ -326,6 +343,7 @@ export class LayoutState {
       leftPanelWidth: this.leftPanelWidth,
       isLeftPanelOpen: this.isLeftPanelOpen,
       isRightPanelOpen: this.isRightPanelOpen,
+      rightPanelTab: this.rightPanelTab,
       isMinimapOpen: this.isMinimapOpen,
       isLinkDetailsShown: this.isLinkDetailsShown,
       areCommentsShown: this.#rememberedCommentsShown,
