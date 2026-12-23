@@ -69,7 +69,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Versions in the database (2026-12-23)
 - [x] Part 2 Versions API (2026-12-23)
-- [ ] Part 3 Versions in the web app
+- [x] Part 3 Versions in the web app (2026-12-23)
 
 ## Decisions
 
@@ -85,9 +85,11 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 and 2 (the server), and part 3's code. In `apps/web/src/lib/storage/`: the port `VersionStorage` with `versionProblems` (`version-storage.ts`), `BrowserVersions` over IndexedDB version 3 (stores `diagramVersions` and `versionDocuments`), `ServerVersions` over the API, and `ServerRequests` (`server-request.ts`), which `ServerStorage` uses too. `BrowserStorage.remove` deletes a diagram's versions. `09-core-interface.md`, Persistence, has the port.
+- Done: parts 1 and 2 (the server), and part 3 (the web app). In `apps/web/src/lib/storage/`: the port `VersionStorage` with `versionProblems` (`version-storage.ts`), `BrowserVersions` over IndexedDB version 3 (stores `diagramVersions` and `versionDocuments`), `ServerVersions` over the API, and `ServerRequests` (`server-request.ts`), which `ServerStorage` uses too. `BrowserStorage.remove` deletes a diagram's versions. `09-core-interface.md`, Persistence, has the port.
 - Tests: `version-storage.test.ts` runs one list on both adapters; `browser-versions.test.ts` and `server-versions.test.ts` hold what only one does. `server-storage.test.ts` is unchanged.
 - For the History panel (VH-02): load an adapter with `import()` when the panel opens (D9). `BrowserVersions` needs the connection `createBrowserAppStorage` shares, which `AppStorage` does not expose yet; `ServerVersions` needs the app's `ServerStorage` for `revisionOf`. `list` of a diagram never saved is `not_found`, not an empty list, in both.
-- Left: CI on the head commit, the first load's size, the pull request ready.
+- First load, from CI on `e9c6d324`: 206,992 of its 210,000 bytes, 141 more than before (the new stores and the deletion of a diagram's versions). Every check passed there; `rust (macos-latest)` was cancelled, since no runner took it.
+- Left: the adviser's check, the merge and the fold. No CHANGELOG line, since nothing in the app shows versions yet.
 - Decisions: D1 to D9.
+- Files: `apps/web/src/lib/storage/`, `docs/plans/09-core-interface.md`.
 - Open questions: none.
