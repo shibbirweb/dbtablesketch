@@ -17,6 +17,9 @@ A DBML text's tables, relationships, enums, indexes, checks, groups, notes and r
 - `ParsedImport` wants the layout, warnings with lines, skipped statements with lines and `outside_foreign_keys` (IM-13). `rails_parse.rs` and `sql/schema_builder.rs` show the layout an import starts with; `import.apply` lays the block out and places it (CV-06).
 - The reader leaves a `Ref` to a table the text does not have out of the schema and gives a diagnostic; IM-13.1 wants it as an outside foreign key.
 - `TablePartial`, `DiagramView` and `Dependency` are read as blocks nobody knows, kept in the tree.
+- Part 1 left the whole mapped schema in `ParsedImport` already, with every diagnostic as a warning with its line (`warnings_from`); `skipped` and `outside_foreign_keys` are empty, and groups and notes have no layout. The dialect is the chosen one, the diagram's, or MySQL; `database_type` is not used yet.
+- `import/import_layout.rs` is the start layout the SQL import and this one share: a change to it must leave the SQL import's results as they are.
+- Room left in CI's sizes: `dbml.wasm` 8,474 bytes, `core.wasm` 2,548. Put new code behind the `dbml-import` feature. If `dbml.wasm` does not fit, make the code smaller; if that is not enough, end the part as blocked with the sizes and leave the budget as it is.
 
 ## Code
 

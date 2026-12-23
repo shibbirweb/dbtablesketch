@@ -84,6 +84,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 ## Handoff
 
 - Done: part 1. `dbml.wasm` is built from `dbtablesketch-wasm` with the feature `dbml-import`, has its budget, and the import worker loads it the first time a parse request has the format `dbml`. A DBML text is detected and its schema comes through `import.parse`, `import.apply` and `open`.
+- Checked by the adviser on 2026-12-23: every check on `33d6aed7` passed, macOS too.
 - Left: parts 2 to 4.
 - Features: `import-parsers` is what the parsers share (`Importer::start`, which now gives `None` when the build has no parser for the format); `import` and `dbml-import` turn it on. Code used by the DBML importer alone sits behind `dbml-import`.
 - For part 2, `import/dbml_importer.rs`:
