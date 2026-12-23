@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-23.
-- [ ] Part 1 Versions in the database
+- [x] Part 1 Versions in the database (2026-12-23)
 - [ ] Part 2 Versions API
 - [ ] Part 3 Versions in the web app
 
@@ -78,11 +78,14 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D3 (2026-12-23, adviser): versions have a repository port of their own beside `DiagramRepository`. Reason: that trait has nine methods, and a version has rules of its own.
 - D4 (2026-12-23, adviser): tagging copies the saved document inside the storage, in the browser as on the server, so the port's `saveVersion` takes no bytes. Reason: a version is always a saved document (VH-01.2), and a copy made in one transaction cannot be of anything else.
 - D5 (2026-12-23, adviser): a version keeps its author's id, set to nothing when that account is deleted; the name is read when versions are listed. Reason: today the author is always the owner, whose deletion takes the diagram along, but teams (Phase 3) will have others.
+- D6 (2026-12-23, part 1): `diagram_versions` has a second index, on `author_user_id`. Reason: deleting an account looks for the versions its user tagged, as `diagram_favorites_user_id` does for favorites.
 
 ## Handoff
 
-- Done: nothing yet; part 1 starts from `origin/develop` at `720deb8a`.
-- Left: parts 1 to 3.
-- Decisions: D1 to D5.
-- Files: this folder.
+- Done: part 1. Migration `0008_diagram_versions.sql` for both databases, the port `VersionRepository` (`tag`, `list`, `find_document`, `delete`) with its SQLite and PostgreSQL adapters, and `AppState.versions`. 10 tests in `tests/version_repository.rs` and one in `tests/migrations.rs` (a database from before migration 8 keeps its diagrams).
+- For part 2: the service makes the version's UUIDv7 and takes `created_at` from the `Clock` port; the repository checks neither the name nor the note. `tag` answers `TagOutcome` without the stored entry, so the 201 is built from the `NewVersion` and the signed-in user's name. `list` answers `None` for a diagram that is not the owner's, `find_document` and `delete` answer `None` and `false`. `author_name` is `None` only when the author's account is gone. The router tests over fakes have `NoVersionRepository` in `tests/common/mod.rs`. A new test file that opens a database goes in `databaseTestFiles` of `scripts/ci/server-tests-on-both-databases.ts`.
+- For part 3: this worktree has no WebAssembly modules yet, so `bun run check` stops on two missing modules in `apps/web/src/lib/core/`, and the script tests that build the app fail; run `bun run build:wasm` first, then `cargo clean`.
+- Left: parts 2 and 3.
+- Decisions: D1 to D6.
+- Files: `crates/dbtablesketch-server/src/features/versions/repository.rs`, `src/infrastructure/db/`, `tests/version_repository.rs`.
 - Open questions: none.

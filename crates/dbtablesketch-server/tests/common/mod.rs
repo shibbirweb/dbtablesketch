@@ -38,6 +38,9 @@ use dbtablesketch_server::features::update_check::build::{
 use dbtablesketch_server::features::update_check::offer::PublishedRelease;
 use dbtablesketch_server::features::update_check::service::UpdateCheckState;
 use dbtablesketch_server::features::update_check::source::{ReleaseSource, ReleaseSourceProblem};
+use dbtablesketch_server::features::versions::repository::{
+    NewVersion, TagOutcome, VersionListEntry, VersionRepository,
+};
 use dbtablesketch_server::state::AppState;
 use rust_embed::RustEmbed;
 use time::OffsetDateTime;
@@ -371,6 +374,47 @@ impl InstanceSettingsRepository for NoStoredInstanceSettings {
     }
 }
 
+/// A version store over no diagrams, for the router tests over fakes: every diagram and version is
+/// missing.
+pub struct NoVersionRepository;
+
+#[async_trait]
+impl VersionRepository for NoVersionRepository {
+    async fn tag(
+        &self,
+        _owner_user_id: &str,
+        _new_version: NewVersion,
+    ) -> Result<TagOutcome, AppError> {
+        Ok(TagOutcome::NotFound)
+    }
+
+    async fn list(
+        &self,
+        _owner_user_id: &str,
+        _diagram_id: &str,
+    ) -> Result<Option<Vec<VersionListEntry>>, AppError> {
+        Ok(None)
+    }
+
+    async fn find_document(
+        &self,
+        _owner_user_id: &str,
+        _diagram_id: &str,
+        _version_id: &str,
+    ) -> Result<Option<String>, AppError> {
+        Ok(None)
+    }
+
+    async fn delete(
+        &self,
+        _owner_user_id: &str,
+        _diagram_id: &str,
+        _version_id: &str,
+    ) -> Result<bool, AppError> {
+        Ok(false)
+    }
+}
+
 /// A diagram store that keeps nothing, for the router tests over fakes: creating answers
 /// `Created` and every diagram, thumbnail and favorite is missing.
 pub struct NoDiagramRepository;
@@ -542,6 +586,7 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         clock: Arc::new(FixedClock::default()),
         sessions: Arc::new(SignedInSessionRepository),
         diagrams: Arc::new(NoDiagramRepository),
+        versions: Arc::new(NoVersionRepository),
         instance_settings: Arc::new(NoStoredInstanceSettings),
         public_url: None,
         source_url: None,

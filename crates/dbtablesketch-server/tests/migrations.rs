@@ -182,6 +182,54 @@ async fn sv_07_3_a_second_start_applies_no_migration() {
 
 // AC: SV-07.3
 #[tokio::test]
+async fn sv_07_3_a_database_from_before_versions_gets_their_table_and_keeps_its_diagrams() {
+    let mut database = test_database("migrations-before-versions").await;
+    // The database as the version before migration 8 left it, with one diagram.
+    database.execute("DROP TABLE diagram_versions", &[]).await;
+    let forgotten_migrations = database
+        .execute("DELETE FROM _sqlx_migrations WHERE version = 8", &[])
+        .await;
+    assert_eq!(forgotten_migrations, 1);
+    let stored_at = "2026-12-13T09:30:00Z";
+    database
+        .execute(
+            "INSERT INTO users (id, name, email, password_hash, role, created_at, updated_at) \
+             VALUES ('user', 'Ada Lovelace', 'ada@example.com', 'not-a-hash', 'member', ?, ?)",
+            &[stored_at, stored_at],
+        )
+        .await;
+    database
+        .execute(
+            "INSERT INTO diagrams (id, owner_user_id, revision, document, name, description, \
+             dialect, table_count, created_at, updated_at) \
+             VALUES ('diagram', 'user', 7, '{\"name\" : \"Caf\u{e9}\"}', 'Caf\u{e9}', '', \
+             'postgresql', 0, ?, ?)",
+            &[stored_at, stored_at],
+        )
+        .await;
+
+    database.reopen().await;
+
+    let diagram = database
+        .database
+        .diagrams
+        .find("user", "diagram")
+        .await
+        .expect("the diagram is read")
+        .expect("the diagram is kept");
+    assert_eq!(diagram.revision, 7);
+    assert_eq!(diagram.document, "{\"name\" : \"Caf\u{e9}\"}");
+    let versions = database
+        .database
+        .versions
+        .list("user", "diagram")
+        .await
+        .expect("the versions are read");
+    assert_eq!(versions, Some(Vec::new()));
+}
+
+// AC: SV-07.3
+#[tokio::test]
 async fn sv_07_3_a_database_migrated_by_a_newer_version_is_refused() {
     let database = test_database("migrations-newer-database").await;
     let newer_migration_row = match database.kind() {

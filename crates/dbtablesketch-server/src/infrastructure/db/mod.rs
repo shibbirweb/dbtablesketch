@@ -25,6 +25,7 @@ use crate::features::auth::repository::{SessionRepository, SetupState};
 use crate::features::diagrams::repository::{DiagramListEntry, DiagramRepository};
 use crate::features::health::HealthCheck;
 use crate::features::instance::repository::InstanceSettingsRepository;
+use crate::features::versions::repository::{VersionListEntry, VersionRepository};
 
 /// The open app database as the rest of the server sees it: its ports, whichever database is
 /// behind them, and a way to close its connections. `AppState` is built from it, so handlers and
@@ -41,6 +42,8 @@ pub struct AppDatabase {
     pub sessions: Arc<dyn SessionRepository>,
     /// Where diagrams are stored.
     pub diagrams: Arc<dyn DiagramRepository>,
+    /// Where tagged versions of the diagrams are stored.
+    pub versions: Arc<dyn VersionRepository>,
     /// Where the instance settings are stored.
     pub instance_settings: Arc<dyn InstanceSettingsRepository>,
     connections: DatabaseConnections,
@@ -72,6 +75,7 @@ impl From<SqliteDatabase> for AppDatabase {
             users: ports.clone(),
             sessions: ports.clone(),
             diagrams: ports.clone(),
+            versions: ports.clone(),
             instance_settings: ports,
             connections: DatabaseConnections::Sqlite(database),
         }
@@ -87,6 +91,7 @@ impl From<PostgresDatabase> for AppDatabase {
             users: ports.clone(),
             sessions: ports.clone(),
             diagrams: ports.clone(),
+            versions: ports.clone(),
             instance_settings: ports,
             connections: DatabaseConnections::Postgres(database),
         }
@@ -151,6 +156,35 @@ fn sort_newest_first(entries: &mut [DiagramListEntry]) {
             .cmp(&first.updated_at)
             .then_with(|| second.id.cmp(&first.id))
     });
+}
+
+/// A row of a diagram's version list as both adapters select it: `id`, `name`, `note`,
+/// `revision`, `created_at` and the author's name (`NULL` once their account is deleted).
+type VersionListRow = (String, String, String, i64, String, Option<String>);
+
+/// The version list from its rows, newest `created_at` first, the higher id first on a tie. Sorted
+/// on the read times, as [`sort_newest_first`] does.
+fn version_list_entries(rows: Vec<VersionListRow>) -> Result<Vec<VersionListEntry>, AppError> {
+    let mut entries = rows
+        .into_iter()
+        .map(|(id, name, note, revision, created_at, author_name)| {
+            Ok(VersionListEntry {
+                id,
+                name,
+                note,
+                revision,
+                created_at: read_time(&created_at)?,
+                author_name,
+            })
+        })
+        .collect::<Result<Vec<_>, AppError>>()?;
+    entries.sort_by(|first, second| {
+        second
+            .created_at
+            .cmp(&first.created_at)
+            .then_with(|| second.id.cmp(&first.id))
+    });
+    Ok(entries)
 }
 
 /// The schemes of a PostgreSQL database setting.
