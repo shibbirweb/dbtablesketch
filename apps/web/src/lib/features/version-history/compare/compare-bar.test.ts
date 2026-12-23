@@ -16,11 +16,12 @@ const baseProps = {
   onExit: doNothing,
 };
 
-/** The page's text without its tags. */
+/** The bar's text: what follows each tag or comment. */
 function textOf(props: Parameters<typeof render<typeof CompareBar>>[1]["props"]): string {
   return render(CompareBar, { props })
-    .body.replace(/<!--.*?-->/gs, "")
-    .replace(/<[^>]*>/g, "")
+    .body.split("<")
+    .map((part) => part.slice(part.indexOf(">") + 1))
+    .join("")
     .replace(/\s+/g, " ");
 }
 

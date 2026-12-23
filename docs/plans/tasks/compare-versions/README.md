@@ -91,6 +91,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - Done: part 1 (`diff` in both cores, checked by the adviser) and part 2. The design preview has compare mode: Compare with current in a version's menu and on its page (`/d/online-shop?compare=<version id>`) opens the online shop pair (9 added, 9 changed, 6 removed), whichever version is chosen and whatever was edited.
 - Left: parts 3 to 5.
+- The Docker image is the tightest budget (17,670,000 bytes, about 6,400 left before this part), and every kilobyte of JavaScript counts there too: the preview's pair is therefore made from its own sample (`preview-comparison.ts`, a test holds it equal to the fixtures).
 - For part 3, what is ready: `compare/compare-mode.svelte` is the whole screen (its own core session, `diff`, the drawn document, bar, stepping round at the ends, Escape, a message when it fails). It takes `baseName`, `otherName`, `readSides` (the two files' bytes, older first) and `onExit`, so the editor only has to give those and hide what is behind it. `preview-editor.svelte` shows how: `fixed inset-0` over an `invisible` editor whose key handler returns early, and focus back on the version's row. Load it with `loadCompareMode()`.
 - For part 3, what is left: `onCompare` on the real `HistoryPanel` (no callback, no menu item), `isCompareOffered` on `VersionPage` (the route gives it for samples only; drop the prop once both editors compare) and `compareSearchParameter` in `diagram-editor.svelte`. In the design preview the first-visit question waits until compare mode is left; the real editor needs the same.
 - For part 3's pixel comparison: both pages draw compare mode with the same component and the real canvas.
@@ -100,5 +101,5 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Known limits: below 15% zoom with 500 or more tables (Optimized view) tables are plain rectangles, where a mark is only a color; the counts, the steps and the list say the same in words. A collapsed table shows its own mark but not its rows'.
 - Decisions: D1 to D11.
 - Files: `features/version-history/compare/` (`compare-mode.svelte`, `compare-bar.svelte`, `compare-marks.ts`, `load-compare-mode.ts`), `canvas-ui/change-marks.ts` and `.css`, `packages/file-format/src/both-sides.ts`, `design-preview/preview-comparison.ts`; end-to-end `version-compare-preview.spec.ts` with its steps in `version-compare-pages.ts`, and compare mode in `axe-every-screen.spec.ts`.
-- Sizes: first load 207,165 of 210,000 (600 more than before this part, 2,835 left), all JavaScript 544,229 of 580,000; `core.wasm` 399,213 of 400,000 and `import.wasm` 818,291 of 820,000, both unchanged.
+- Sizes: first load 207,152 of 210,000 (about 600 more than before this part, 2,848 left), all JavaScript 538,587 of 580,000; `core.wasm` 399,213 of 400,000 and `import.wasm` 818,291 of 820,000, both unchanged.
 - Open questions: none.

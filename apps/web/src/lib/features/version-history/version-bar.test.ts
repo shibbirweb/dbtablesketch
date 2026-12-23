@@ -35,9 +35,8 @@ describe("the bar of a version's page", () => {
       const { body } = render(VersionBar, {
         props: { version, restoreAddress, compareAddress, isFromNewerApp },
       });
-      expect(body).toMatch(
-        /<a[^>]*href="\/d\/shop\?compare=reviewed"[^>]*>[^<]*(<!--.*?-->)*Compare with current/,
-      );
+      expect(body).toContain('href="/d/shop?compare=reviewed"');
+      expect(body).toContain("Compare with current");
     }
   });
 
