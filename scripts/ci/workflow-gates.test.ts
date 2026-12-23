@@ -84,7 +84,6 @@ describe("ci.yml", () => {
   test("DR-02.1 area jobs run as no-ops when their area did not change", () => {
     for (const [job, area] of [
       ["rust", "rust"],
-      ["rust-macos", "rust"],
       ["js", "js"],
       ["e2e", "js"],
       ["performance", "canvas"],
@@ -101,6 +100,25 @@ describe("ci.yml", () => {
       }
     }
     expect(ciWorkflow.jobs.rust?.["runs-on"]).toContain("'ubuntu-latest'");
+  });
+
+  test("DR-02.1 the macOS job is a no-op without Rust changes and on every pull request", () => {
+    const macosJob = ciWorkflow.jobs["rust-macos"] as {
+      "runs-on"?: string;
+      env?: Record<string, string>;
+      steps?: { if?: string; run?: string }[];
+    };
+    const runsOnMacos =
+      "needs.changes.outputs.rust == 'true' && github.event_name != 'pull_request'";
+    expect(macosJob.env?.RUNS_ON_MACOS).toBe(`\${{ ${runsOnMacos} }}`);
+    expect(macosJob["runs-on"]).toBe(`\${{ ${runsOnMacos} && 'macos-latest' || 'ubuntu-latest' }}`);
+    const [noOp, ...real] = macosJob.steps ?? [];
+    expect(noOp?.if).toBe("env.RUNS_ON_MACOS != 'true'");
+    expect(noOp?.run).toStartWith("echo ");
+    expect(real.length).toBeGreaterThan(0);
+    for (const step of real) {
+      expect(step.if).toBe("env.RUNS_ON_MACOS == 'true'");
+    }
   });
 
   test("DR-02.1 the server e2e job runs on Rust or JavaScript changes and is a no-op otherwise", () => {

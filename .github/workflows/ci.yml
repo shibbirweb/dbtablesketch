@@ -151,20 +151,22 @@ jobs:
   rust-macos:
     name: rust (macos-latest)
     needs: changes
-    runs-on: ${{ needs.changes.outputs.rust == 'true' && 'macos-latest' || 'ubuntu-latest' }}
+    runs-on: ${{ needs.changes.outputs.rust == 'true' && github.event_name != 'pull_request' && 'macos-latest' || 'ubuntu-latest' }}
+    env:
+      RUNS_ON_MACOS: ${{ needs.changes.outputs.rust == 'true' && github.event_name != 'pull_request' }}
     steps:
-      - if: needs.changes.outputs.rust != 'true'
-        run: echo "No Rust changes, nothing to check."
-      - if: needs.changes.outputs.rust == 'true'
+      - if: env.RUNS_ON_MACOS != 'true'
+        run: echo "No Rust changes, or a pull request, which does not wait for a Mac; develop runs the tests on macOS."
+      - if: env.RUNS_ON_MACOS == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - if: needs.changes.outputs.rust == 'true'
+      - if: env.RUNS_ON_MACOS == 'true'
         name: Install the pinned toolchain (rust-toolchain.toml)
         run: rustup toolchain install
-      - if: needs.changes.outputs.rust == 'true'
+      - if: env.RUNS_ON_MACOS == 'true'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - if: needs.changes.outputs.rust == 'true'
+      - if: env.RUNS_ON_MACOS == 'true'
         run: cargo clippy --all-targets --locked -- -D warnings
-      - if: needs.changes.outputs.rust == 'true'
+      - if: env.RUNS_ON_MACOS == 'true'
         run: cargo test --locked
 
   # The core's WebAssembly modules for every job that builds or type-checks the app (CR-04.2):

@@ -333,12 +333,29 @@ describe("the plan", () => {
   });
 
   test("DR-05.2 every target runs on its own runner when it builds, and on ubuntu-latest when not", () => {
-    expect(buildMatrix(true).include).toEqual([...releaseTargets]);
-    const idle = buildMatrix(false).include;
+    expect(buildMatrix(true, true).include).toEqual(
+      releaseTargets.map((releaseTarget) => ({ ...releaseTarget, builds: true })),
+    );
+    const idle = buildMatrix(false, true).include;
+    expect(idle.some((entry) => entry.builds)).toBe(false);
     expect(idle.map((entry) => entry.target)).toEqual(
       releaseTargets.map((releaseTarget) => releaseTarget.target),
     );
     expect(new Set(idle.map((entry) => entry.runner))).toEqual(new Set(["ubuntu-latest"]));
+  });
+
+  test("DR-05.9 without macOS builds the two macOS jobs only report, on ubuntu-latest", () => {
+    const jobs = buildMatrix(true, false).include;
+    expect(jobs.map((entry) => entry.target)).toEqual(
+      releaseTargets.map((releaseTarget) => releaseTarget.target),
+    );
+    expect(jobs.filter((entry) => !entry.builds).map((entry) => [entry.os, entry.runner])).toEqual([
+      ["macos", "ubuntu-latest"],
+      ["macos", "ubuntu-latest"],
+    ]);
+    for (const entry of jobs.filter((job) => job.builds)) {
+      expect(entry.runner).toBe(releaseTargetNamed(entry.target).runner);
+    }
   });
 });
 
