@@ -24,6 +24,15 @@ all = { level = "warn", priority = -1 }
 inherits = "dev"
 opt-level = 1
 
+# The server's binary, which the releases and the Docker image carry (SV-02.9, DR-05): link-time
+# optimization over one codegen unit and no symbols make it smaller. It keeps the default speed
+# (`opt-level` 3) and unwinding, so a panic in one request does not end the server; a panic's
+# message still names its file and line, only a backtrace has no function names.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
 # The two WebAssembly modules (CR-04.1, spike #307 in docs/plans/archive/wasm-bundle-size/):
 # smallest code, one codegen unit with link-time optimization, abort on panic and no symbols, so
 # the server's `release` keeps its speed and unwinding. Built by `scripts/build-wasm.ts`; no

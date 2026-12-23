@@ -573,3 +573,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   the plan archived.
 - 2026-12-24: The TypeScript core's conformance test runs in one worker:
   it had timed out three times at 30 s on slow runners (#942, #957).
+- 2026-12-24: The Docker image had 439 bytes left of its budget on the
+  comparison branch (#956). The server's binary had no release settings:
+  link-time optimization and no symbols make it smaller, so no budget is
+  raised.
