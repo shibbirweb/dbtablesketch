@@ -2,7 +2,7 @@
 
 ## Goal
 
-SQLite's SQL export leaves a table without columns out, with a `--` line in its place, as MySQL, MariaDB and SQL Server do. The last part: it marks the pull request ready.
+SQLite's SQL export leaves a table without columns out, with a `--` line in its place, as MySQL, MariaDB and SQL Server do.
 
 ## Read first
 
@@ -31,7 +31,6 @@ Files: `sqlite-dialect.ts` and `sqlite_dialect.rs`; the shared export fixtures o
 2. Follow the Code section.
 3. Run the local checks the README names, then `cargo clean` when Rust changed.
 4. Tick this part, rewrite Handoff, commit, push, wait for CI on the head commit and fix what this part broke.
-5. Write the pull request description (test plan as plain bullets) and run `gh pr ready`.
 
 ## Done when
 

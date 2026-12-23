@@ -1,8 +1,8 @@
 # more-small-fixes Small fixes after the imports and SQL Server (#926)
 
-Four faults found while building other tasks: a default that casts to an enum keeps the enum's old name when an import renames it, the server's binary tests now and then find their port in use, WS-02.3 failed once with the page not scrolled, and SQLite's export writes a table without columns.
+Faults found while building other tasks: a default that casts to an enum keeps the enum's old name when an import renames it, the server's binary tests now and then find their port in use, WS-02.3 failed once with the page not scrolled, SQLite's export writes a table without columns, and a default's cast outlives its enum's schema or database.
 
-The work is three parts. Run each one in its own new session so the context stays small.
+The work is four parts. Run each one in its own new session so the context stays small.
 
 ## How to start a part
 
@@ -32,9 +32,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/more-small-fixes` | 2026-12-23 |
 | Branch | `fix/more-small-fixes` from `origin/develop` at `347676a6`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#926] summary` | 2026-12-23 |
-| Pull request | #930 (draft; part 3 marks it ready) | 2026-12-23 |
+| Pull request | #930 (draft; part 4 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
-| Issues | #926; part sub-issues #927 to #929 (label `part`) | 2026-12-23 |
+| Issues | #926; part sub-issues #927 to #929 and #931 (label `part`) | 2026-12-23 |
 | Criteria | none new; IM-11.2, SV-01.1, WS-02.3 and EX-02.2 keep their tests | 2026-12-23 |
 
 ## Rules for every part
@@ -57,7 +57,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 |---|---|---|---|---|
 | 1 | `part-01-defaults-that-name-a-renamed-enum.md` | opus | #927 | A default's cast follows its enum's new name, in both cores |
 | 2 | `part-02-two-tests-that-fail-now-and-then.md` | opus | #928 | The binary tests start on another port when theirs is taken; WS-02.3's cause found and fixed |
-| 3 | `part-03-tables-without-columns-on-sqlite.md` | opus | #929 | SQLite's export leaves such a table out with a line, the pull request ready |
+| 3 | `part-03-tables-without-columns-on-sqlite.md` | opus | #929 | SQLite's export leaves such a table out with a line |
+| 4 | `part-04-casts-without-their-enum.md` | opus | #931 | A default's cast follows a schema's change and goes when the enum does, the pull request ready |
 
 ## Status
 
@@ -65,6 +66,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 Defaults that name a renamed enum
 - [ ] Part 2 Two tests that fail now and then
 - [ ] Part 3 Tables without columns on SQLite
+- [ ] Part 4 Casts without their enum
 
 ## Decisions
 
@@ -72,12 +74,13 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D2 (2026-12-23, adviser): only the cast at the end of a default is rewritten, on a column whose type is the renamed enum. Reason: that is what databases write; anything deeper in an expression is a person's text, and guessing in it could change its meaning.
 - D3 (2026-12-23, adviser): part 3 starts after SQL Server (#913) is merged. Reason: that branch has the rule for the other databases and changes the same writer.
 - D4 (2026-12-23, part 1): a cast without a schema takes the new schema when its enum had none and gets one, since the bare name was the whole name; when the enum had a schema, a bare cast stays bare (it was found on the search path). `public.` counts as the schema of an enum without one. A bare name is read in lower case and a quoted one as it is, as PostgreSQL does, so `'x'::Order_Status` does not name an enum called `Order_Status`. Reason: the exported SQL has to name a type that exists.
+- D5 (2026-12-23, adviser): part 4 is added for the two faults part 1 found and left, and runs last. Reason: both write SQL that names a type that does not exist; the conversions it changes are also changed by SQL Server (#913, D3).
 
 ## Handoff
 
 - Done: part 1. `defaultWithRenamedEnum` in both cores (`enum-casts.ts`, `enum_casts.rs`), used by `objects.paste` (an enum renamed, or joined to one whose name differs in case) and by `enum.update` (name or schema, one undo step). The same cases in both cores' tests; the shared import cases now show each expression default, with a new IM-11.2 case for Keep both. Local checks pass: core Vitest, `bun run check`, `cargo test` and clippy of the core.
-- Left: parts 2 and 3 (part 3 waits for #913, D3).
+- Left: parts 2 to 4 (parts 3 and 4 wait for #913, D3 and D5).
 - Decisions: D1 to D4.
 - Files: `apps/web/src/lib/core/ts-core/operations/` (`enum-casts.ts`, its test, `paste-operations.ts`, `schema-operations.ts`), `crates/dbtablesketch-core/src/operations/` (`enum_casts.rs`, `enum_casts_tests.rs`, `paste_operations.rs`, `schema_operations.rs`), `packages/core-protocol/fixtures/import-our-files/cases.json`, `CHANGELOG.md`.
 - For the next part: this worktree now has the WebAssembly modules the core's Vitest needs; build them again after a Rust change with `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`. Without them 18 tests fail, some after a minute each.
-- Open questions: for the adviser, neither changed here: renaming or deleting a schema (`schema.update`, `schema.delete`) leaves `core.` in the casts of its enums; and an import that turns a PostgreSQL enum into MySQL or SQLite values keeps the cast in the default (`'pending'::core.order_status`, seen in the shared cases), which those databases do not read.
+- Open questions: none; part 4 takes these two: renaming or deleting a schema (`schema.update`, `schema.delete`) leaves `core.` in the casts of its enums; and an import that turns a PostgreSQL enum into MySQL or SQLite values keeps the cast in the default (`'pending'::core.order_status`, seen in the shared cases), which those databases do not read.
