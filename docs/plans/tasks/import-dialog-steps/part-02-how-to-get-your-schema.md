@@ -16,6 +16,9 @@ Source explains how to get a schema out of each database and tool, and what thos
 - IM-08.1 has the list of commands with their exact text; each is a claim about another tool: check it in that tool's own documentation, and write the address beside it in the test.
 - SQL fixtures and their payloads are in `packages/core-protocol/fixtures/sql-import/`, their sources named in its README; Rails' `structure.sql` is SQL.
 - The laptop runs no database for this. CI's `sql` job has MySQL and PostgreSQL, and the Laravel project the migrations are tested with (`apps/web/tests/laravel/`).
+- Part 1 split the dialog: the help goes into `import-source-step.svelte`, below the input. The text field takes the free height (at least 10rem) and the step scrolls; the help must leave both true at 360 px.
+- `develop` gets a fix for a slow test (`CR-02.1` in `core-worker.test.ts`, which times out at 30 s on slow runners) with #957. Before the first push run `git fetch && git merge origin/develop -m "chore:[#134] merge develop into feat/import-dialog-steps"`.
+- The Rust core and `import.wasm` have almost no room (about 1,600 bytes): a fault a fixture shows is fixed only when the fix is a few lines, and is otherwise written down in Handoff with the statement that fails.
 
 ## Code
 
