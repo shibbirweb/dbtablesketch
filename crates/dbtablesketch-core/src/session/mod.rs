@@ -14,12 +14,14 @@ use serde_json::Value;
 use crate::core::CoreEnvironment;
 use crate::document_lookup::collect_object_ids;
 use crate::editing::History;
-use crate::geometry::{IndexEntry, IndexEntryKind, ViewOptions, index_entry_for};
+use crate::geometry::{IndexEntry, ViewOptions, index_entry_for};
 use crate::import::ParsedImport;
 use crate::jobs::RunningJob;
 use crate::model::{Diagram, Id};
 use crate::protocol::{CoreFailure, ErrorCode, event_message};
-use crate::rendering::{Detail, Rect, RenderContext, RenderData, objects_in_rect, render_objects};
+use crate::rendering::{
+    Detail, Rect, RenderContext, RenderData, every_object_id, objects_in_rect, render_objects,
+};
 use crate::validation::{IssueList, validate_document};
 
 pub use events::{ChangedEvent, DirtyStatus, HistoryStatus, SchemaCounts};
@@ -233,32 +235,20 @@ impl CoreState {
     }
 
     /// The `changed` event: the touched ids, the render data of those on screen, the index
-    /// entries of the touched tables, groups and notes (groups last, in the diagram's order of
-    /// groups, GR-10.1), the ids that no longer exist and, for a schema change, the counts.
+    /// entries of the touched tables, groups and notes (in the order of `index.get`, which is the
+    /// diagram's, GR-10.1), the ids that no longer exist and, for a schema change, the counts.
     fn announce_change(&mut self, touched: &[Id], schema_changed: bool) {
         let Some(open) = self.open.as_ref() else {
             return;
         };
         let document = &open.diagram;
         let existing = collect_object_ids(document);
-        let mut index: Vec<IndexEntry> = touched
-            .iter()
-            .filter(|id| existing.contains_key(id.as_str()))
+        let touched_ids: HashSet<&Id> = touched.iter().collect();
+        let index: Vec<IndexEntry> = every_object_id(document)
+            .into_iter()
+            .filter(|id| touched_ids.contains(id))
             .filter_map(|id| index_entry_for(document, id, self.view))
             .collect();
-        let group_position = |id: &str| {
-            document
-                .schema
-                .groups
-                .iter()
-                .position(|group| group.id == id)
-                .unwrap_or(usize::MAX)
-        };
-        let (mut groups, mut others): (Vec<IndexEntry>, Vec<IndexEntry>) = index
-            .drain(..)
-            .partition(|entry| entry.kind == IndexEntryKind::Group);
-        groups.sort_by_key(|entry| group_position(&entry.id));
-        others.extend(groups);
         let removed: Vec<&Id> = touched
             .iter()
             .filter(|id| !existing.contains_key(id.as_str()))
@@ -275,7 +265,7 @@ impl CoreState {
             revision: self.revision,
             ids: touched,
             upserted: self.visible_render_data(document, touched),
-            index: others,
+            index,
             removed,
             schema_changed,
             counts,

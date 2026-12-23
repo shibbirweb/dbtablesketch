@@ -3,6 +3,7 @@
 import { bulkOperations } from "./bulk-operations";
 import { columnOperations } from "./column-operations";
 import { diagramOperations } from "./diagram-operations";
+import { documentOperations } from "./document-operations";
 import { groupOperations } from "./group-operations";
 import { indexOperations } from "./index-operations";
 import { layoutOperations } from "./layout-operations";
@@ -16,6 +17,7 @@ import { tableOperations } from "./table-operations";
 
 export const operationHandlers: OperationHandlers = {
   ...diagramOperations,
+  ...documentOperations,
   ...schemaOperations,
   ...tableOperations,
   ...columnOperations,

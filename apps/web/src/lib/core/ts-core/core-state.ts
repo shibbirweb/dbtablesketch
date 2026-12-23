@@ -14,7 +14,7 @@ import type {
 
 import { CoreFailure } from "./core-failure";
 import type { CoreJob } from "./core-job";
-import { collectObjectIds } from "./document-lookup";
+import { collectObjectIds, everyObjectId } from "./document-lookup";
 import { defaultViewOptions, indexEntryFor, type ViewOptions } from "./geometry";
 import { History } from "./history";
 import { newUuidV7 } from "./ids";
@@ -134,10 +134,11 @@ export class CoreState {
       return [];
     }
     const visible = objectsInRect(document, this.viewport.rect, this.view);
+    const touchedIds = new Set(ids);
     const touchedVisible = new Set(ids.filter((id) => visible.has(id)));
     // A relationship on screen is drawn from its tables, so a touched one brings them along.
     for (const relationship of document.schema.relationships) {
-      if (ids.includes(relationship.id)) {
+      if (touchedIds.has(relationship.id)) {
         for (const tableId of [relationship.from.table_id, relationship.to.table_id]) {
           if (visible.has(tableId)) {
             touchedVisible.add(tableId);
@@ -165,27 +166,16 @@ export class CoreState {
   private announceChange(document: Diagram, touched: Iterable<Id>, schemaChanged: boolean): void {
     const ids = [...new Set(touched)];
     const existing = collectObjectIds(document);
+    const touchedIds = new Set(ids);
+    // In the order of `index.get`, the diagram's, so a reorder of groups (`group.move`, which
+    // touches every group) and a replaced document reach the UI's index in order (GR-10.1).
     const index: IndexEntry[] = [];
-    for (const id of ids) {
-      const entry = existing.has(id) ? indexEntryFor(document, id, this.view) : null;
+    for (const id of everyObjectId(document)) {
+      const entry = touchedIds.has(id) ? indexEntryFor(document, id, this.view) : null;
       if (entry) {
         index.push(entry);
       }
     }
-    // Groups go last, in the diagram's order of groups, so a reorder (`group.move`, which
-    // touches every group) reaches the UI's index (GR-10.1).
-    const groupOrder = new Map(
-      document.schema.groups.map((group, position) => [group.id, position]),
-    );
-    const groupEntries = index
-      .filter((entry) => entry.kind === "group")
-      .sort((first, second) => groupOrder.get(first.id)! - groupOrder.get(second.id)!);
-    index.splice(
-      0,
-      index.length,
-      ...index.filter((entry) => entry.kind !== "group"),
-      ...groupEntries,
-    );
     const tables = document.schema.tables;
     this.emit("changed", {
       revision: this.revision,

@@ -43,6 +43,14 @@ export class DiagramIndex {
     if (change.index.length === 0 && change.removed.length === 0) {
       return;
     }
+    const changedIds = new Set(change.index.map((entry) => entry.id));
+    const removedIds = new Set(change.removed);
+    if ([...this.entries.keys()].every((id) => changedIds.has(id) || removedIds.has(id))) {
+      // Every object changed (a restored version, VH-04.2): the change is the whole index, in
+      // the diagram's order, which objects that stayed may have a new place in.
+      this.entries = new Map(change.index.map((entry) => [entry.id, entry]));
+      return;
+    }
     const entries = new Map(this.entries);
     for (const entry of change.index) {
       entries.set(entry.id, entry);
