@@ -74,7 +74,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 3 Tag and list versions (2026-12-23)
 - [x] Part 4 Replace the document in the core (2026-12-23)
 - [x] Part 5 The page of a version (2026-12-23)
-- [ ] Part 6 Restore a version
+- [x] Part 6 Restore a version (2026-12-23)
 
 ## Decisions
 
@@ -102,7 +102,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 to 5, and part 6's code and tests. CI: not checked yet for part 6.
+- Done: parts 1 to 6. CI on `c7e53130` (part 6's code): 58 of its 59 check runs completed and none failed; `rust (macos-latest)` was still queued without a runner, so the summary check `passed`, which waits for it, had not run. Part 6 changed no Rust.
+- Left: nothing in this plan; the adviser checks, merges and folds it.
 - Restore works from the History tab and from a version's page on both builds. `VersionHistoryState.restore` reads the version, tags the diagram first when asked (`beforeRestoringName`), then `replaceWithVersion` (`replace-with-version.ts`) sends `document.replace` and saves through `DiagramStorageController.save`. Both are loaded with the version classes, not in the first load.
 - `?restore=<version id>`: `takeVersionIdToRestore` and `askToRestore` in `diagram-editor.svelte`. The parameter goes off the address with `replaceState`; an unknown version is told with a toast.
 - A version of a newer app is known once Restore has read it (`newerVersionIds`): its Restore is then disabled, with the reason, in the question and in the menu. Until the editor closes; a reload forgets it.
@@ -113,4 +114,5 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Tests: `version-restore.spec.ts` in `tests/e2e/` and `tests/server/`, `replace-with-version.test.ts`, `version-history-state.svelte.test.ts`.
 - Sizes (gzip): first load 206,379 of 210,000; total 528,901 of 580,000; `core.wasm` 395,499 of 400,000; `import.wasm` 817,204 of 820,000. No Rust changed.
 - Decisions: D1 to D21.
+- Files: `apps/web/src/lib/features/version-history/`, `apps/web/src/lib/features/shell/diagram-editor.svelte`, `CHANGELOG.md`.
 - Open questions: none.
