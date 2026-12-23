@@ -1,6 +1,6 @@
 // The landing page for the first beta (WS-02, docs/plans/07-site.md): every section says only
 // what the static mode editor does today. Each test opens its own page.
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import {
   exportFormats,
@@ -43,6 +43,25 @@ function isHostAnalyticsUrl(resourceUrl: string): boolean {
       url.pathname.startsWith("/beacon.min.js")) ||
     (url.origin === "https://cloudflareinsights.com" && url.pathname.startsWith("/cdn-cgi/rum"))
   );
+}
+
+/**
+ * Watches for the end of a scroll that leaves the section's top in the viewport. The page scrolls
+ * smoothly, so a heading is in view well before the scroll ends; a scroll that ends elsewhere (the
+ * jump back to a link before it is clicked) does not count.
+ */
+async function watchScrollTo(section: Locator) {
+  const scrollWatch = await section.evaluateHandle((sectionElement) => {
+    const watch = { hasEnded: false };
+    document.addEventListener("scrollend", () => {
+      const sectionTop = sectionElement.getBoundingClientRect().top;
+      if (sectionTop >= 0 && sectionTop < window.innerHeight) {
+        watch.hasEnded = true;
+      }
+    });
+    return watch;
+  });
+  return { hasEnded: () => scrollWatch.evaluate((watch) => watch.hasEnded) };
 }
 
 /**
@@ -163,9 +182,13 @@ test.describe("Landing page", () => {
         numberedList.count,
       );
 
+      const scrollToList = await watchScrollTo(listedSection);
       await numberLink.click();
       await expect(page).toHaveURL(new RegExp(`${listHref}$`));
       await expect(listedSection.getByRole("heading", { level: 2 })).toBeInViewport();
+      // Two numbers link to the same list: a click on the second while the page still scrolls
+      // there for the first leaves the page where the click was.
+      await expect.poll(() => scrollToList.hasEnded()).toBe(true);
     }
   });
 

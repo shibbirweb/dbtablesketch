@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use common::{
@@ -27,6 +28,12 @@ use serde_json::json;
 
 /// How long the binary may take to open its database and listen.
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// How many ports a test tries when another program takes the one it found.
+const PORT_ATTEMPTS: usize = 5;
+
+/// The start of the binary's error when it cannot have its port.
+const CANNOT_LISTEN_MESSAGE: &str = "cannot listen on";
 
 /// The message of the binary's startup line.
 const STARTUP_MESSAGE: &str = "listening";
@@ -43,7 +50,8 @@ const REQUEST_LINE_MESSAGE: &str = "request answered";
 const SHUTDOWN_MESSAGE_START: &str = "shutting down";
 
 /// A port no one listens on right now: the system picks it for a listener that is closed at once,
-/// since the binary accepts only ports 1 to 65535 (SV-01.6).
+/// since the binary accepts only ports 1 to 65535 (SV-01.6). Another program can take it before the
+/// binary does, so [`RunningServer::start`] tries more than one.
 fn free_port() -> u16 {
     let listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
     listener.local_addr().expect("its address").port()
@@ -59,8 +67,24 @@ fn server_command() -> Command {
         .env("DBTABLESKETCH_LOG_FORMAT", "json")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::inherit());
+        .stderr(Stdio::piped());
     command
+}
+
+/// Collects what the binary writes to stderr until it ends, and shows each line in the test
+/// run's own output as it comes.
+fn read_error_text(child: &mut Child) -> JoinHandle<String> {
+    let stderr = child.stderr.take().expect("the binary's stderr");
+    std::thread::spawn(move || {
+        let mut error_text = String::new();
+        for line in BufReader::new(stderr).lines() {
+            let Ok(line) = line else { break };
+            eprintln!("{line}");
+            error_text.push_str(&line);
+            error_text.push('\n');
+        }
+        error_text
+    })
 }
 
 /// A running binary, killed when the test ends however it ends.
@@ -69,12 +93,44 @@ struct RunningServer {
     log_lines: Receiver<Value>,
     startup_line: Value,
     address: SocketAddr,
+    /// The port the command was built for.
+    port: u16,
 }
 
 impl RunningServer {
-    /// Starts the command and waits for its startup line.
-    fn start(mut command: Command) -> Self {
+    /// Starts the command `build_command` makes for a free port and waits for its startup line,
+    /// on another free port when that one was taken in the meantime.
+    fn start(build_command: impl Fn(u16) -> Command) -> Self {
+        Self::start_on_first_open_port(std::iter::repeat_with(free_port), build_command)
+    }
+
+    /// Tries `ports` in turn, at most [`PORT_ATTEMPTS`] of them, while the binary cannot listen.
+    /// Any other early end fails the test at once.
+    fn start_on_first_open_port(
+        ports: impl Iterator<Item = u16>,
+        build_command: impl Fn(u16) -> Command,
+    ) -> Self {
+        let mut last_error = String::new();
+        for port in ports.take(PORT_ATTEMPTS) {
+            match Self::try_start(build_command(port), port) {
+                Ok(server) => return server,
+                Err(error_text) => {
+                    assert!(
+                        error_text.contains(CANNOT_LISTEN_MESSAGE),
+                        "the binary ended before its startup line, stderr: {error_text}"
+                    );
+                    last_error = error_text;
+                }
+            }
+        }
+        panic!("no port was open after {PORT_ATTEMPTS} attempts, stderr: {last_error}");
+    }
+
+    /// Starts the command and waits for its startup line, or answers with what the binary wrote
+    /// to stderr when it ended before that line.
+    fn try_start(mut command: Command, port: u16) -> Result<Self, String> {
         let mut child = command.spawn().expect("the binary starts");
+        let error_reader = read_error_text(&mut child);
         let stdout = child.stdout.take().expect("the binary's stdout");
         let (line_sender, log_lines) = channel();
         std::thread::spawn(move || {
@@ -92,33 +148,53 @@ impl RunningServer {
             log_lines,
             startup_line: Value::Null,
             address: SocketAddr::from(([127, 0, 0, 1], 0)),
+            port,
         };
-        server.startup_line = server.wait_for_log_line(STARTUP_MESSAGE, STARTUP_TIMEOUT);
+        server.startup_line = match server.find_log_line(STARTUP_MESSAGE, STARTUP_TIMEOUT) {
+            Ok(startup_line) => startup_line,
+            Err(RecvTimeoutError::Timeout) => {
+                panic!("no startup line within {STARTUP_TIMEOUT:?}")
+            }
+            Err(RecvTimeoutError::Disconnected) => {
+                // Ends the binary, so its stderr closes and the reader finishes.
+                drop(server);
+                return Err(error_reader.join().expect("the stderr reader"));
+            }
+        };
         let address = server.startup_line["address"]
             .as_str()
             .expect("the startup line names the address");
         server.address = address.parse().expect("the address is host:port");
-        server
+        Ok(server)
     }
 
-    /// The next log line whose message starts with `message_start`, skipping the others.
-    fn wait_for_log_line(&self, message_start: &str, timeout: Duration) -> Value {
+    /// The next log line whose message starts with `message_start`, skipping the others, or why
+    /// there is none.
+    fn find_log_line(
+        &self,
+        message_start: &str,
+        timeout: Duration,
+    ) -> Result<Value, RecvTimeoutError> {
         let deadline = Instant::now() + timeout;
         loop {
             let remaining = deadline.saturating_duration_since(Instant::now());
-            match self.log_lines.recv_timeout(remaining) {
-                Ok(log_line) => {
-                    let message = log_line["message"].as_str().unwrap_or_default();
-                    if message.starts_with(message_start) {
-                        return log_line;
-                    }
-                }
-                Err(RecvTimeoutError::Timeout) => {
-                    panic!("no log line starting with {message_start:?} within {timeout:?}")
-                }
-                Err(RecvTimeoutError::Disconnected) => {
-                    panic!("the binary closed its stdout before logging {message_start:?}")
-                }
+            let log_line = self.log_lines.recv_timeout(remaining)?;
+            let message = log_line["message"].as_str().unwrap_or_default();
+            if message.starts_with(message_start) {
+                return Ok(log_line);
+            }
+        }
+    }
+
+    /// The next log line whose message starts with `message_start`; the test fails without one.
+    fn wait_for_log_line(&self, message_start: &str, timeout: Duration) -> Value {
+        match self.find_log_line(message_start, timeout) {
+            Ok(log_line) => log_line,
+            Err(RecvTimeoutError::Timeout) => {
+                panic!("no log line starting with {message_start:?} within {timeout:?}")
+            }
+            Err(RecvTimeoutError::Disconnected) => {
+                panic!("the binary closed its stdout before logging {message_start:?}")
             }
         }
     }
@@ -304,13 +380,18 @@ fn path_text(path: &Path) -> &str {
 /// A server on a free port of `127.0.0.1` with a fresh data folder, set with flags.
 fn start_with_flags(test_name: &str) -> (RunningServer, PathBuf, u16) {
     let data_folder = fresh_data_folder(test_name);
-    let port = free_port();
-    let server = start_on_data_folder(&data_folder, port, &[]);
+    let server = start_on_data_folder(&data_folder, &[]);
+    let port = server.port;
     (server, data_folder, port)
 }
 
-/// A server on `port` of `127.0.0.1` over `data_folder`, with more flags.
-fn start_on_data_folder(data_folder: &Path, port: u16, more_flags: &[&str]) -> RunningServer {
+/// A server on a free port of `127.0.0.1` over `data_folder`, with more flags.
+fn start_on_data_folder(data_folder: &Path, more_flags: &[&str]) -> RunningServer {
+    RunningServer::start(|port| data_folder_command(data_folder, port, more_flags))
+}
+
+/// The command for a server on `port` of `127.0.0.1` over `data_folder`, with more flags.
+fn data_folder_command(data_folder: &Path, port: u16, more_flags: &[&str]) -> Command {
     let mut command = server_command();
     command.args([
         "--host",
@@ -321,7 +402,7 @@ fn start_on_data_folder(data_folder: &Path, port: u16, more_flags: &[&str]) -> R
         path_text(data_folder),
     ]);
     command.args(more_flags);
-    RunningServer::start(command)
+    command
 }
 
 /// Whether one of the log lines is the warning of SV-03.6, at the warn level.
@@ -329,6 +410,23 @@ fn has_no_setup_token_warning(log_lines: &[Value]) -> bool {
     log_lines.iter().any(|log_line| {
         log_line["message"] == NO_SETUP_TOKEN_WARNING && log_line["level"] == "WARN"
     })
+}
+
+#[test]
+fn a_server_whose_port_is_taken_starts_on_another_one() {
+    let data_folder = fresh_data_folder("binary-taken-port");
+    let taken_port_listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
+    let taken_port = taken_port_listener
+        .local_addr()
+        .expect("its address")
+        .port();
+    let server = RunningServer::start_on_first_open_port(
+        std::iter::once(taken_port).chain(std::iter::repeat_with(free_port)),
+        |port| data_folder_command(&data_folder, port, &[]),
+    );
+    assert_ne!(server.port, taken_port);
+    assert_eq!(server.address.port(), server.port);
+    assert_health_answers(server.address);
 }
 
 // AC: SV-01.1
@@ -345,14 +443,18 @@ fn sv_01_1_the_api_and_the_app_answer_on_the_address_from_the_flags() {
 #[test]
 fn sv_01_1_the_api_and_the_app_answer_on_the_address_from_the_environment() {
     let data_folder = fresh_data_folder("binary-address-environment");
-    let port = free_port();
-    let mut command = server_command();
-    command
-        .env("DBTABLESKETCH_HOST", "127.0.0.1")
-        .env("DBTABLESKETCH_PORT", port.to_string())
-        .args(["--data-dir", path_text(&data_folder)]);
-    let server = RunningServer::start(command);
-    assert_eq!(server.address, SocketAddr::from(([127, 0, 0, 1], port)));
+    let server = RunningServer::start(|port| {
+        let mut command = server_command();
+        command
+            .env("DBTABLESKETCH_HOST", "127.0.0.1")
+            .env("DBTABLESKETCH_PORT", port.to_string())
+            .args(["--data-dir", path_text(&data_folder)]);
+        command
+    });
+    assert_eq!(
+        server.address,
+        SocketAddr::from(([127, 0, 0, 1], server.port))
+    );
     assert_health_answers(server.address);
     assert_app_answers(server.address);
 }
@@ -365,11 +467,13 @@ fn sv_01_8_a_first_run_creates_the_default_data_folder_and_redirects_to_setup() 
     let data_folder = fresh_data_folder("binary-first-run");
     let working_folder = data_folder.parent().expect("the data folder's parent");
     std::fs::create_dir_all(working_folder).expect("the working folder");
-    let mut command = server_command();
-    command
-        .current_dir(working_folder)
-        .env("DBTABLESKETCH_PORT", free_port().to_string());
-    let server = RunningServer::start(command);
+    let server = RunningServer::start(|port| {
+        let mut command = server_command();
+        command
+            .current_dir(working_folder)
+            .env("DBTABLESKETCH_PORT", port.to_string());
+        command
+    });
     assert!(
         data_folder.join("dbtablesketch.sqlite3").is_file(),
         "the app database is in {}",
@@ -413,7 +517,7 @@ fn sv_07_8_the_startup_line_names_the_sqlite_database_and_its_file() {
         .join("elsewhere")
         .join("app.sqlite3");
     let sqlite_url = format!("sqlite://{}", path_text(&elsewhere));
-    let server = start_on_data_folder(&data_folder, free_port(), &["--database-url", &sqlite_url]);
+    let server = start_on_data_folder(&data_folder, &["--database-url", &sqlite_url]);
     assert_eq!(server.startup_line["database"], "sqlite");
     assert_eq!(
         server.startup_line["database_address"],
@@ -431,11 +535,13 @@ fn sv_07_8_the_startup_line_names_the_sqlite_database_and_its_file() {
 async fn sv_07_2_the_binary_serves_on_the_test_database_and_names_it_without_its_password() {
     let database = test_database("binary-test-database").await;
     database.database.close().await;
-    let mut command = server_command();
-    command
-        .args(["--host", "127.0.0.1", "--port", &free_port().to_string()])
-        .envs(database.binary_environment());
-    let server = RunningServer::start(command);
+    let server = RunningServer::start(|port| {
+        let mut command = server_command();
+        command
+            .args(["--host", "127.0.0.1", "--port", &port.to_string()])
+            .envs(database.binary_environment());
+        command
+    });
 
     let expected_kind = match database.kind() {
         TestDatabaseKind::Sqlite => "sqlite",
@@ -484,8 +590,7 @@ async fn sv_07_3_a_database_migrated_by_a_newer_version_stops_the_binary_with_ex
     let mut command = server_command();
     command
         .args(["--host", "127.0.0.1", "--port", &free_port().to_string()])
-        .envs(database.binary_environment())
-        .stderr(Stdio::piped());
+        .envs(database.binary_environment());
     let output = command.output().expect("the binary runs");
 
     assert_eq!(output.status.code(), Some(1));
@@ -574,8 +679,7 @@ fn sv_01_9_ctrl_c_finishes_the_request_in_flight_and_exits_0() {
 #[test]
 fn sv_03_6_without_a_setup_token_the_binary_warns_at_startup_until_a_user_exists() {
     let data_folder = fresh_data_folder("binary-no-setup-token");
-    let port = free_port();
-    let server = start_on_data_folder(&data_folder, port, &[]);
+    let server = start_on_data_folder(&data_folder, &[]);
     assert!(
         has_no_setup_token_warning(&server.startup_log_lines()),
         "the startup warns that anyone can set the server up"
@@ -590,7 +694,7 @@ fn sv_03_6_without_a_setup_token_the_binary_warns_at_startup_until_a_user_exists
     assert_eq!(setup_answer.status, 201);
     drop(server);
 
-    let restarted_server = start_on_data_folder(&data_folder, free_port(), &[]);
+    let restarted_server = start_on_data_folder(&data_folder, &[]);
     assert!(
         !has_no_setup_token_warning(&restarted_server.startup_log_lines()),
         "once a user exists the startup does not warn"
@@ -602,7 +706,7 @@ fn sv_03_6_without_a_setup_token_the_binary_warns_at_startup_until_a_user_exists
 fn sv_03_6_with_a_setup_token_the_binary_does_not_warn_or_log_the_token() {
     let setup_token = test_setup_token("binary-setup-token-");
     let data_folder = fresh_data_folder("binary-setup-token");
-    let server = start_on_data_folder(&data_folder, free_port(), &["--setup-token", &setup_token]);
+    let server = start_on_data_folder(&data_folder, &["--setup-token", &setup_token]);
     let mut log_lines = vec![server.startup_line.clone()];
     log_lines.extend(server.startup_log_lines());
     assert!(!has_no_setup_token_warning(&log_lines));
