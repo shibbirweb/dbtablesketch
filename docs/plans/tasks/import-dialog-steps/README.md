@@ -87,7 +87,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Limits: a repository where nothing is found cannot be told from a missing one, so one message says both. A refusal that GitHub sends without its CORS header shows as "could not be reached".
 - Tests: Vitest beside each file; `apps/web/tests/e2e/import-github.spec.ts` on both pages, `apps/web/tests/server/import-github.spec.ts` on the server build, `axe-every-screen.spec.ts`, and the website's facts and landing page. The test answers every GitHub address.
 - Not run locally: three typecheck errors need the WebAssembly modules, which this worktree has not built; CI's `js` job passed.
-- Left for the adviser at the fold: reword IM-08.1 (D4) and PG-10.2, whose "never calls a server other than its own static files" now has an exception the user starts.
+- Left: no part. The adviser merges, and at the fold rewords IM-08.1 (D4) and PG-10.2, whose "never calls a server other than its own static files" now has an exception the user starts.
 - Decisions: D1 to D6.
 - Files: `apps/web/src/lib/features/import-export/`, `apps/web/src/lib/features/canvas-ui/import-dialog/`, `apps/web/src/lib/i18n/editor-messages.ts`, `website/lib/landing/product-facts.ts`, `website/components/landing/`, `CHANGELOG.md`.
 - Open questions: none.
