@@ -50,6 +50,13 @@ packages/core-protocol/fixtures/sql-import/
 # Export answers, written by export-fixtures.test.ts exactly as the export request returns them.
 packages/core-protocol/fixtures/export/
 
+# Zips, table orders and Laravel migrations, written by the tests as JSON.stringify gives them.
+packages/core-protocol/fixtures/export-files/
+
+# The Laravel app the exported migrations run in: Composer writes its lock and packages.
+apps/web/tests/laravel/composer.lock
+apps/web/tests/laravel/vendor/
+
 # Schemas of the DBML fixtures, written by the Rust core's mapping_tests.rs as serde_json prints them.
 crates/dbtablesketch-core/src/dbml/fixtures/documents/
 

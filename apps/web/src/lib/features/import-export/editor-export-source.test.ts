@@ -121,15 +121,15 @@ describe("editor export source", () => {
     expect(source.canWrite(formatNamed("dbml"))).toBe(true);
     expect(source.canWrite(formatNamed("png"))).toBe(true);
     expect(source.canWrite(formatNamed("svg"))).toBe(true);
-    expect(source.canWrite(formatNamed("laravelMigrations"))).toBe(false);
+    expect(source.canWrite(formatNamed("adonisMigrations"))).toBe(false);
     expect(source.downloadNote(formatNamed("postgresql"), "PostgreSQL")).toBe(
       editorMessages.exportDialog.editorNote,
     );
     expect(source.downloadNote(formatNamed("png"), "PNG")).toBe(
       editorMessages.exportDialog.editorNote,
     );
-    expect(source.downloadNote(formatNamed("laravelMigrations"), "Laravel migrations")).toBe(
-      editorMessages.exportDialog.notInEditorYet("Laravel migrations"),
+    expect(source.downloadNote(formatNamed("adonisMigrations"), "AdonisJS migrations")).toBe(
+      editorMessages.exportDialog.notInEditorYet("AdonisJS migrations"),
     );
   });
 
@@ -151,6 +151,33 @@ describe("editor export source", () => {
     expect(files[0]!.fileName).toBe("every-field-for-ai.md");
     expect(files[0]!.mediaType).toBe("text/markdown");
     expect(files[0]!.text).toMatch(/^# Shop: every field\n/);
+  });
+
+  test("EX-03.1 a diagram writes Laravel migrations", async () => {
+    const source = await editorExportSource(await openEveryFieldSession());
+    const files: { fileName: string; bytes: Uint8Array; mediaType: string }[] = [];
+    vi.spyOn(downloads, "downloadFile").mockImplementation((fileName, bytes, mediaType) => {
+      files.push({ fileName, bytes: new Uint8Array(bytes), mediaType });
+    });
+    const format = formatNamed("laravelMigrations");
+
+    expect(source.canWrite(format)).toBe(true);
+    expect(source.downloadNote(format, "Laravel migrations")).toBe(
+      editorMessages.exportDialog.editorNote,
+    );
+    await source.write({
+      format,
+      fileName: exportFileName("Every field", format),
+      diagramName: "Every field",
+      scope: wholeDiagram,
+      options: defaultOptions,
+    });
+
+    expect(files).toHaveLength(1);
+    expect(files[0]!.fileName).toBe("every-field-laravel-migrations.zip");
+    expect(files[0]!.mediaType).toBe("application/zip");
+    // "PK", 3, 4: the signature a zip's first file starts with.
+    expect([...files[0]!.bytes.slice(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
   });
 
   test("EX-01.1 a MariaDB diagram writes MariaDB SQL only", async () => {

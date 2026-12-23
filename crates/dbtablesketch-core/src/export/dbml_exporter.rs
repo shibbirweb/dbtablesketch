@@ -1,7 +1,7 @@
 //! DBML export (`dbml-exporter.ts`): the scope written by the same DBML writer the clipboard uses
 //! for plain text.
 
-use super::{ExportInput, ExportOutput, Exporter, export_file_name};
+use super::{ExportContent, ExportInput, ExportOutput, Exporter, export_file_name};
 use crate::dbml::write_dbml;
 use crate::protocol::CoreFailure;
 
@@ -19,7 +19,7 @@ impl Exporter for DbmlExporter {
         Ok(ExportOutput {
             filename: export_file_name(&document.name, ".dbml"),
             mime: "text/plain".to_owned(),
-            text: write_dbml(&document.schema),
+            content: ExportContent::Text(write_dbml(&document.schema)),
         })
     }
 }

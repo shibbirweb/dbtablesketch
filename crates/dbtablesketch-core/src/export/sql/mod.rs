@@ -19,7 +19,7 @@ mod write_sql;
 
 use serde_json::{Map, Value, json};
 
-use super::{ExportInput, ExportOutput, Exporter, export_file_name};
+use super::{ExportContent, ExportInput, ExportOutput, Exporter, export_file_name};
 use crate::file_format::javascript_number_text;
 use crate::model::{Dialect, TypeParameter};
 use crate::protocol::{CoreFailure, ErrorCode};
@@ -29,7 +29,10 @@ pub use mysql_dialect::MySqlDialect;
 pub use postgresql_dialect::PostgreSqlDialect;
 pub use sql_dialect::{ForeignKeySwitch, SqlColumnContext, SqlDialect};
 pub use sqlite_dialect::SqliteDialect;
-pub use write_sql::{SqlWriteOptions, referential_action_words, write_sql};
+pub use write_sql::{
+    SqlWriteOptions, SqlWriter, TableStatement, many_to_many_text, on_one_line,
+    referential_action_words, write_sql,
+};
 
 /// The dialects SQL export writes; a new dialect is a new type here.
 pub static SQL_DIALECTS: &[&dyn SqlDialect] = &[
@@ -121,7 +124,7 @@ impl Exporter for SqlExporter {
         Ok(ExportOutput {
             filename: export_file_name(&document.name, ".sql"),
             mime: "application/sql".to_owned(),
-            text: write_sql(document, sql, write_options),
+            content: ExportContent::Text(write_sql(document, sql, write_options)),
         })
     }
 }

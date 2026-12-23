@@ -14,11 +14,15 @@ import type {
 } from "@dbtablesketch/core-protocol";
 import { blogDiagram } from "@dbtablesketch/core-protocol/conformance";
 
-function typeOf(name: string, params: (number | string)[] = [], values?: string[]): ColumnType {
+export function typeOf(
+  name: string,
+  params: (number | string)[] = [],
+  values?: string[],
+): ColumnType {
   return { name, params, array_dims: 0, ...(values ? { values } : {}) };
 }
 
-function columnOf(id: string, type: ColumnType, settings: Partial<Column> = {}): Column {
+export function columnOf(id: string, type: ColumnType, settings: Partial<Column> = {}): Column {
   return {
     id,
     name: id.slice(id.indexOf(".") + 1),
@@ -36,15 +40,15 @@ function columnOf(id: string, type: ColumnType, settings: Partial<Column> = {}):
   };
 }
 
-function checkOf(id: string, name: string | null, expression: string): Check {
+export function checkOf(id: string, name: string | null, expression: string): Check {
   return { id, name, expression };
 }
 
-function indexOf(id: string, settings: Partial<Index>): Index {
+export function indexOf(id: string, settings: Partial<Index>): Index {
   return { id, name: null, kind: "index", method: null, parts: [], comment: "", ...settings };
 }
 
-function tableOf(name: string, settings: Partial<Table>): Table {
+export function tableOf(name: string, settings: Partial<Table>): Table {
   return {
     id: name,
     schema_id: null,
@@ -61,7 +65,7 @@ function tableOf(name: string, settings: Partial<Table>): Table {
   };
 }
 
-function relationshipOf(
+export function relationshipOf(
   id: string,
   from: string[],
   to: string[],

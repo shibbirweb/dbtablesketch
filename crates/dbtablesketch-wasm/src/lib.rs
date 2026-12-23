@@ -1,8 +1,9 @@
 //! The DBTableSketch core as WebAssembly (CR-04, decisions D10 and D11). One crate, two builds
 //! with `[profile.wasm-release]` and the `wasm-bindgen` CLI (`scripts/build-wasm.ts`):
 //! `core.wasm` without the `import` feature (the document and every request) exports
-//! `WasmCore`, and `import.wasm` with it (the import parsers) exports only `WasmImportParser`
-//! (`import_parser.rs`), which runs in its own import worker (D1 of the rust-core-wasm plan).
+//! `WasmCore`, and `import.wasm` with it (the import parsers and the framework exports) exports
+//! only `WasmImportParser` (`import_parser.rs`) and `WasmExportWriter` (`export_writer.rs`), which
+//! run in their own import worker (D1 of the rust-core-wasm plan).
 //!
 //! `WasmCore`'s entry points mirror `dbtablesketch_core::Core`, for the core's worker to call:
 //!
@@ -19,6 +20,11 @@
 //! - `deliverImportProgress(jobId, done, total)`, `deliverImportResult(jobId, parsedJson)` and
 //!   `deliverImportFailure(jobId, failureJson)`: a parse's steps from `import.wasm`, which the
 //!   next `runPendingWork` calls turn into `progress` events and the request's answer.
+//! - `takeExportRequest()`: the next framework export to write in `import.wasm`, an
+//!   `OutsideExport` with `requestJson` (`{ job_id, request_id, format, scope, options,
+//!   exported_at }`) and `documentBytes`, or undefined.
+//! - `deliverExportResult(jobId, filename, mime, bytes)` and `deliverExportFailure(jobId,
+//!   failureJson)`: that export's answer, which the next `runPendingWork` call sends.
 //!
 //! `handleMessage` and `runPendingWork` return `OutgoingMessages`: `messagesJson`, a JSON array
 //! of the messages in order, with their bytes the same way in `bytes` and `byteLengths`.
@@ -26,10 +32,16 @@
 pub mod bytes;
 pub mod environment;
 #[cfg(feature = "import")]
+pub mod export_writer;
+#[cfg(feature = "import")]
 pub mod import_parser;
 
 #[cfg(not(feature = "import"))]
 use dbtablesketch_core::Core;
+#[cfg(not(feature = "import"))]
+use dbtablesketch_core::export::WrittenExport;
+#[cfg(not(feature = "import"))]
+use dbtablesketch_core::jobs::OutsideExportRequest;
 #[cfg(not(feature = "import"))]
 use dbtablesketch_core::protocol::{CoreFailure, ErrorCode};
 #[cfg(not(feature = "import"))]
@@ -86,6 +98,41 @@ impl OutgoingMessages {
             outgoing_bytes,
         }
     }
+}
+
+/// A framework export for the worker to have written in `import.wasm`.
+#[cfg(not(feature = "import"))]
+#[wasm_bindgen]
+#[derive(Debug)]
+pub struct OutsideExport {
+    export: OutsideExportRequest,
+}
+
+#[cfg(not(feature = "import"))]
+#[wasm_bindgen]
+impl OutsideExport {
+    /// The request as JSON text.
+    #[wasm_bindgen(getter, js_name = requestJson)]
+    pub fn request_json(&self) -> String {
+        self.export.request.to_string()
+    }
+
+    /// The open document as its file's JSON.
+    #[wasm_bindgen(getter, js_name = documentBytes)]
+    pub fn document_bytes(&self) -> Vec<u8> {
+        self.export.document_bytes.clone()
+    }
+}
+
+/// The failure `import.wasm` ended with, read from its JSON text, or `internal` when it cannot be.
+#[cfg(not(feature = "import"))]
+fn failure_from(failure_json: &str) -> CoreFailure {
+    serde_json::from_str::<CoreFailure>(failure_json).unwrap_or_else(|error| {
+        CoreFailure::new(
+            ErrorCode::Internal,
+            format!("The import worker's failure could not be read: {error}"),
+        )
+    })
 }
 
 /// One core instance with its document, for the worker.
@@ -166,13 +213,42 @@ impl WasmCore {
     /// when no job `job_id` waits for a parse.
     #[wasm_bindgen(js_name = deliverImportFailure)]
     pub fn deliver_import_failure(&mut self, job_id: &str, failure_json: &str) -> bool {
-        let failure = serde_json::from_str::<CoreFailure>(failure_json).unwrap_or_else(|error| {
-            CoreFailure::new(
-                ErrorCode::Internal,
-                format!("The import worker's failure could not be read: {error}"),
-            )
-        });
-        self.core.deliver_import_failure(job_id, failure)
+        self.core
+            .deliver_import_failure(job_id, failure_from(failure_json))
+    }
+
+    /// The next framework export the worker must have written in `import.wasm`, each given out
+    /// once; undefined when there is none. Ask after every `handleMessage`.
+    #[wasm_bindgen(js_name = takeExportRequest)]
+    pub fn take_export_request(&mut self) -> Option<OutsideExport> {
+        let export = self.core.take_export_request()?;
+        Some(OutsideExport { export })
+    }
+
+    /// An export written in `import.wasm`; false when no job `job_id` waits for one (it was
+    /// cancelled, for example), and the export is dropped.
+    #[wasm_bindgen(js_name = deliverExportResult)]
+    pub fn deliver_export_result(
+        &mut self,
+        job_id: &str,
+        filename: String,
+        mime: String,
+        bytes: Vec<u8>,
+    ) -> bool {
+        let written = WrittenExport {
+            filename,
+            mime,
+            bytes,
+        };
+        self.core.deliver_export_result(job_id, written)
+    }
+
+    /// The failure an export ended with in `import.wasm`, as JSON text, read as a parse's is.
+    /// False when no job `job_id` waits for an export.
+    #[wasm_bindgen(js_name = deliverExportFailure)]
+    pub fn deliver_export_failure(&mut self, job_id: &str, failure_json: &str) -> bool {
+        self.core
+            .deliver_export_failure(job_id, failure_from(failure_json))
     }
 
     /// The module's linear memory in bytes (for the memory panel, CR-04.11); 0 outside

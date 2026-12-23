@@ -436,7 +436,7 @@ Import details (settled 2026-11-30, while building the TypeScript core):
 
 | Request | Payload | Result |
 | --- | --- | --- |
-| `export` | `{ format, scope: "all" or { ids }, options }` | `{ filename, mime, bytes }` or a zip for multi-file formats |
+| `export` | `{ format, scope: "all" or { ids }, options }` | `{ filename, mime, bytes }`; the bytes are a zip for formats of several files |
 
 Formats from the core: `sql` (per dialect, optional `INSERT`s for records),
 `laravel`, `laravel_blueprint`, `adonis`, `json` (our format), `dbml`,
@@ -470,6 +470,50 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   the 8 hex digits of the FNV-1a hash of the whole name, so it is the same on every export and
   two long names that start alike still differ (added 2026-12-01, IX-05.1). Names the user gave
   are written as they are
+- A format of several files (added 2026-12-23, EX-03) gives its exporter's
+  list of paths and texts, and the request answers with one zip of them:
+  `mime` is `application/zip`, `filename` the exporter's. The zip is written
+  by the core itself: files stored without compression, in the exporter's
+  order, names in UTF-8 with `/` between folders, each dated with the
+  export's time in UTC (held between 1980 and 2107), so both cores give the
+  same bytes. No files give an empty zip; more than 65,535 files or a path
+  over 65,535 bytes fails with `too_large`
+- The framework formats (`laravel`) are written in `import.wasm` (added
+  2026-12-23, D11). `core.wasm` lists them and checks the request (format,
+  options, scope), then starts a job: it announces `progress` with a
+  `job_id`, as an import does, and gives the host `{ job_id, request_id,
+  format, scope, options, exported_at }` with the open document as its
+  file's JSON. The import worker writes the export in one call, between the
+  slices of a parse that is running, and the job answers with it. The answer
+  and the failures are those of a core that has the exporter; `cancel`, or
+  another diagram, makes the request fail with `cancelled`, and a module that
+  cannot load or that stops makes it fail with `internal`
+- Such a format can put its tables in the order of their foreign keys: each
+  after the tables it names, the first in the document first among those
+  that are free. In a cycle the first remaining table goes, and its foreign
+  keys to tables still remaining are late: they are added once every table
+  exists. A foreign key to its own table is never late, and a many-to-many
+  relationship is no foreign key
+- `laravel` writes Laravel 13 migrations (`<diagram>-laravel-migrations.zip`,
+  EX-03; no options; added 2026-12-23) for MySQL, MariaDB, PostgreSQL and
+  SQLite; other dialects fail with `unsupported`. The files are
+  `database/migrations/<Y_m_d_His>_<what>.php`, one second apart from the
+  export's time in UTC: `create_schemas_and_types` (PostgreSQL, when there
+  are any), a `create_<table>_table` per table in the order above, and
+  `add_foreign_keys` for late foreign keys. SQLite has no last file: its
+  foreign keys may name a table that comes later. In a file name everything
+  but small letters, digits and `_` is `_`, and a name used twice gets `_2`
+- What Blueprint cannot write is a `DB::statement` with the SQL of the `sql`
+  format: checks (on SQLite inside a raw column), enum types, an index with
+  both a method and an order, length or expression, a MySQL index with a
+  comment, and PostgreSQL's name of a primary key. A whole table is SQL when
+  Laravel would split one of its names (at `.`, `->` or ` as `), or when a
+  counting MySQL column has a key other than the primary one. A foreign key
+  to its own table follows the table when the key it names is added late
+- Indexes keep the names of the `sql` format. A unique column or a foreign
+  key without a name gets Laravel's own, shortened like the others, with
+  `_2` when it is taken. A foreign key to a table outside the scope is a
+  comment at the top of its file; sample rows are not written
 - `json` writes the `.dbts.json` file of the scope, as `serialize` does;
   a read-only diagram (newer `format_version`) refuses it with
   `unsupported`, since its unknown fields would be lost. Other formats
@@ -486,8 +530,8 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   foreign key to a table outside the scope keeps its target with "(not in
   this export)", and a group is listed when it holds a table of the scope,
   chosen itself or not (added 2026-12-23)
-- Both cores write `sql`, `json`, `dbml` and `markdown_ai`; the framework
-  formats are Phase 2 (`03-feature-scope.md`) and fail with `unsupported`
+- Both cores write `sql`, `json`, `dbml`, `markdown_ai` and `laravel`; the
+  other framework formats are Phase 2 (`03-feature-scope.md`) and fail with `unsupported`
   until then. Images (PNG, JPG, WebP, SVG) and the docs PDF are rendered by
 the UI, not the core: the UI fetches the scope with `render.get` at the
 `full` level and draws it with its own SVG renderer. They are never taken

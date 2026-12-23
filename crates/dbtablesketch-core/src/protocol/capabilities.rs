@@ -1,10 +1,11 @@
 //! What the core reports in `hello` (`09-core-interface.md`, Session requests): every supported
 //! request by its name, `op:<name>` per supported operation, and `open:<format>`,
-//! `serialize:<format>`, `import:<format>` and `export:<format>` per format. The conformance suite skips a check unless every capability
-//! it needs is listed, so the list holds only what the core really implements.
+//! `serialize:<format>`, `import:<format>` and `export:<format>` per format. The conformance suite
+//! skips a check unless every capability it needs is listed, so the list holds only what the core
+//! really implements, or answers with the other module (`import.wasm`).
 
 use crate::core::supported_request_types;
-use crate::export::EXPORTERS;
+use crate::export::export_formats;
 use crate::operations::OPERATIONS;
 
 /// The formats `open` reads: our own, and the formats it reads through the importer registry
@@ -29,14 +30,6 @@ fn import_formats() -> Vec<String> {
         .collect()
 }
 
-/// `export:<format>` per exporter, in registry order.
-fn export_formats() -> Vec<String> {
-    EXPORTERS
-        .iter()
-        .map(|exporter| format!("export:{}", exporter.format()))
-        .collect()
-}
-
 /// The capabilities, in the TypeScript core's order: requests, operations, then formats.
 pub fn core_capabilities() -> Vec<String> {
     let requests = supported_request_types().map(str::to_string);
@@ -54,7 +47,7 @@ pub fn core_capabilities() -> Vec<String> {
         .chain(open_formats)
         .chain(serialize_formats)
         .chain(import_formats())
-        .chain(export_formats())
+        .chain(export_formats().map(|format| format!("export:{format}")))
         .collect()
 }
 
