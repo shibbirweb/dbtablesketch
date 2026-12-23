@@ -549,7 +549,7 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   export's time in UTC (held between 1980 and 2107), so both cores give the
   same bytes. No files give an empty zip; more than 65,535 files or a path
   over 65,535 bytes fails with `too_large`
-- The framework formats (`laravel`) are written in `import.wasm` (added
+- The framework formats (`laravel`) are written in `export.wasm` (added
   2026-12-23, D11). `core.wasm` lists them and checks the request (format,
   options, scope), then starts a job: it announces `progress` with a
   `job_id`, as an import does, and gives the host `{ job_id, request_id,

@@ -1,8 +1,8 @@
-// The two WebAssembly modules built by `scripts/build-wasm.ts` (CR-04.1), loaded through their
+// The WebAssembly modules built by `scripts/build-wasm.ts` (CR-04.1), loaded through their
 // generated `--target web` glue: `core` answers every request and keeps the import sessions, and
-// `import` exports only the parser and the export writer (D1 of the rust-core-wasm plan, D11), so
-// an import runs across both: `core` hands out a parse request, `import` parses the bytes, `core`
-// takes its steps. A framework export goes the same way.
+// `import` exports only the parser (D1 of the rust-core-wasm plan, D11), so an import runs across
+// both: `core` hands out a parse request, `import` parses the bytes, `core` takes its steps. A
+// framework export goes the same way through `export`, which exports only the export writer.
 //
 //     bun scripts/build-wasm.ts
 //     bun test crates/dbtablesketch-wasm/tests/
@@ -52,7 +52,8 @@ type ParserModuleGlue = {
   initSync(options: { module: Uint8Array }): unknown;
   WasmImportParser: { new (parseRequestJson: string, bytes: Uint8Array): WasmImportParser };
 };
-type ImportModuleGlue = ParserModuleGlue & {
+type ExportModuleGlue = {
+  initSync(options: { module: Uint8Array }): unknown;
   WasmExportWriter: { write(requestJson: string, documentBytes: Uint8Array): WasmExportAnswer };
 };
 type ImportParseRequest = {
@@ -84,11 +85,11 @@ const modulesFolder = resolve(
 
 /** Loads one built module synchronously from its file, as a worker would with its bytes. */
 async function loadModule(moduleName: "core"): Promise<CoreModuleGlue>;
-async function loadModule(moduleName: "import"): Promise<ImportModuleGlue>;
-async function loadModule(moduleName: "dbml"): Promise<ParserModuleGlue>;
+async function loadModule(moduleName: "import" | "dbml"): Promise<ParserModuleGlue>;
+async function loadModule(moduleName: "export"): Promise<ExportModuleGlue>;
 async function loadModule(
-  moduleName: "core" | "import" | "dbml",
-): Promise<CoreModuleGlue | ParserModuleGlue> {
+  moduleName: "core" | "import" | "dbml" | "export",
+): Promise<CoreModuleGlue | ParserModuleGlue | ExportModuleGlue> {
   const gluePath = join(modulesFolder, moduleName, `${moduleName}.js`);
   const modulePath = join(modulesFolder, moduleName, `${moduleName}_bg.wasm`);
   if (!existsSync(gluePath) || !existsSync(modulePath)) {
@@ -96,7 +97,7 @@ async function loadModule(
       `Build the modules first: bun scripts/build-wasm.ts (looked in ${modulesFolder})`,
     );
   }
-  const glue = (await import(gluePath)) as CoreModuleGlue | ParserModuleGlue;
+  const glue = (await import(gluePath)) as CoreModuleGlue | ParserModuleGlue | ExportModuleGlue;
   glue.initSync({ module: readFileSync(modulePath) });
   return glue;
 }
@@ -105,9 +106,9 @@ async function loadModule(
  * `import.wasm` on an instance of its own, as a restarted import worker gets it: the glue is
  * imported again under its own query string, so its `initSync` instantiates once more.
  */
-async function loadFreshImportModule(instanceName: string): Promise<ImportModuleGlue> {
+async function loadFreshImportModule(instanceName: string): Promise<ParserModuleGlue> {
   const gluePath = join(modulesFolder, "import", "import.js");
-  const glue = (await import(`${gluePath}?instance=${instanceName}`)) as ImportModuleGlue;
+  const glue = (await import(`${gluePath}?instance=${instanceName}`)) as ParserModuleGlue;
   glue.initSync({ module: readFileSync(join(modulesFolder, "import", "import_bg.wasm")) });
   return glue;
 }
@@ -283,11 +284,25 @@ function tableNames(core: WasmCore, id: number): string[] {
   return file.schema.tables.map((table) => table.name);
 }
 
-test("import.wasm exports only the parser and the export writer, not a core", async () => {
-  const importGlue = (await loadModule("import")) as ImportModuleGlue & { WasmCore?: unknown };
+test("import.wasm exports only the parser, not a core or an export writer", async () => {
+  const importGlue = (await loadModule("import")) as ParserModuleGlue & Record<string, unknown>;
   expect(typeof importGlue.WasmImportParser).toBe("function");
-  expect(typeof importGlue.WasmExportWriter).toBe("function");
+  expect(importGlue.WasmExportWriter).toBeUndefined();
   expect(importGlue.WasmCore).toBeUndefined();
+});
+
+test("export.wasm exports only the export writer, not a core or a parser", async () => {
+  const exportGlue = (await loadModule("export")) as ExportModuleGlue & Record<string, unknown>;
+  expect(typeof exportGlue.WasmExportWriter).toBe("function");
+  expect(exportGlue.WasmImportParser).toBeUndefined();
+  expect(exportGlue.WasmCore).toBeUndefined();
+});
+
+test("no module names a folder of the machine that built it", () => {
+  for (const moduleName of ["core", "import", "dbml", "export"]) {
+    const moduleFile = readFileSync(join(modulesFolder, moduleName, `${moduleName}_bg.wasm`));
+    expect(moduleFile.includes("registry/src"), moduleName).toBe(false);
+  }
 });
 
 test("import.parse waits in core.wasm, import.wasm parses the bytes and import.apply adds the tables", async () => {
@@ -557,11 +572,11 @@ function coreWithDiagram(coreGlue: CoreModuleGlue, diagramPath: string): WasmCor
   return core;
 }
 
-/** Sends a Laravel export and returns the one request `core` hands out for it. */
-function startLaravelExport(core: WasmCore, id: number, scope: unknown) {
+/** Sends a framework export and returns the one request `core` hands out for it. */
+function startFrameworkExport(core: WasmCore, id: number, scope: unknown, format = "laravel") {
   const started = parseMessages(
     core.handleMessage(
-      request(id, "export", { format: "laravel", scope, options: {} }),
+      request(id, "export", { format, scope, options: {} }),
       noBytes,
       noByteLengths,
     ),
@@ -610,12 +625,12 @@ const goldenExports = [
 for (const { diagram, golden, scope } of goldenExports) {
   test(`EX-03.1 an export through both modules is the zip of ${golden} byte for byte`, async () => {
     const coreGlue = await loadModule("core");
-    const importGlue = await loadModule("import");
+    const exportGlue = await loadModule("export");
     const core = coreWithDiagram(coreGlue, diagram);
-    const { exportRequest, documentBytes } = startLaravelExport(core, 2, scope);
+    const { exportRequest, documentBytes } = startFrameworkExport(core, 2, scope);
     expect(Math.abs(exportRequest.exported_at - Date.now())).toBeLessThan(60_000);
 
-    const answer = importGlue.WasmExportWriter.write(
+    const answer = exportGlue.WasmExportWriter.write(
       JSON.stringify({ ...exportRequest, exported_at: goldenExportedAt }),
       documentBytes,
     );
@@ -637,16 +652,64 @@ for (const { diagram, golden, scope } of goldenExports) {
   });
 }
 
-test("EX-03.1 an unknown object in the scope fails in core.wasm at once, and import.wasm's failure reaches the request", async () => {
+const goldenDrafts = [
+  ...["mysql", "mariadb", "postgresql", "sqlite"].flatMap((dialect) => [
+    {
+      diagram: `online-shop/${dialect}.dbts.json`,
+      golden: `blueprint-online-shop-${dialect}.json`,
+      scope: "all" as unknown,
+    },
+    {
+      diagram: `export-files/diagrams/laravel-hard-cases-${dialect}.dbts.json`,
+      golden: `blueprint-laravel-hard-cases-${dialect}.json`,
+      scope: "all" as unknown,
+    },
+  ]),
+  {
+    diagram: "online-shop/postgresql.dbts.json",
+    golden: "blueprint-two-tables-postgresql.json",
+    scope: { ids: ["orders", "order_items"] },
+  },
+];
+
+for (const { diagram, golden, scope } of goldenDrafts) {
+  test(`EX-04.4 an export through both modules is the draft of ${golden} byte for byte`, async () => {
+    const coreGlue = await loadModule("core");
+    const exportGlue = await loadModule("export");
+    const core = coreWithDiagram(coreGlue, diagram);
+    const { exportRequest, documentBytes } = startFrameworkExport(
+      core,
+      2,
+      scope,
+      "laravel_blueprint",
+    );
+    const answer = exportGlue.WasmExportWriter.write(JSON.stringify(exportRequest), documentBytes);
+    expect(answer.failureJson).toBeUndefined();
+    expect(
+      core.deliverExportResult(exportRequest.job_id, answer.filename, answer.mime, answer.bytes),
+    ).toBe(true);
+    answer.free();
+    const outgoing = core.runPendingWork();
+    const expected = JSON.parse(
+      readFileSync(join(fixturesFolder, "export-files", golden), "utf8"),
+    ) as { filename: string; mime: string; content: string };
+    const response = parseMessages(outgoing).find((message) => message.id === 2);
+    expect(response?.result).toMatchObject({ filename: expected.filename, mime: expected.mime });
+    expect(Buffer.from(outgoing.bytes).equals(Buffer.from(expected.content))).toBe(true);
+    core.free();
+  });
+}
+
+test("EX-03.1 an unknown object in the scope fails in core.wasm at once, and export.wasm's failure reaches the request", async () => {
   const coreGlue = await loadModule("core");
-  const importGlue = await loadModule("import");
+  const exportGlue = await loadModule("export");
   const core = coreWithDiagram(coreGlue, "online-shop/mysql.dbts.json");
   const refused = call(core, 2, "export", { format: "laravel", scope: { ids: ["missing"] } });
   expect(refused.error).toMatchObject({ code: "not_found", details: { id: "missing" } });
   expect(core.takeExportRequest()).toBeUndefined();
 
-  const { exportRequest, documentBytes } = startLaravelExport(core, 3, "all");
-  const answer = importGlue.WasmExportWriter.write(
+  const { exportRequest, documentBytes } = startFrameworkExport(core, 3, "all");
+  const answer = exportGlue.WasmExportWriter.write(
     JSON.stringify({ ...exportRequest, format: "rails" }),
     documentBytes,
   );

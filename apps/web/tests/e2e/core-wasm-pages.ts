@@ -19,12 +19,15 @@ CREATE TABLE gift_card_uses (
 );
 `;
 
+/** The app's WebAssembly modules. */
+export type WasmModuleName = "core" | "import" | "dbml" | "export";
+
 /**
  * A module's URL: under the base path, with Vite's content hash in its file name. The page loads
  * the modules (D16, D22), so SvelteKit names them `<name>_bg.<hash>.wasm`; a worker bundle
  * would name one `<name>_bg-<hash>.wasm`.
  */
-export function moduleUrlPattern(moduleName: "core" | "import" | "dbml"): RegExp {
+export function moduleUrlPattern(moduleName: WasmModuleName): RegExp {
   return new RegExp(`${basePath}/_app/immutable/.*/${moduleName}_bg[.-][A-Za-z0-9_-]{6,}\\.wasm$`);
 }
 
@@ -39,10 +42,7 @@ export function recordWasmResponses(page: Page): Response[] {
   return wasmResponses;
 }
 
-export async function expectModuleLoaded(
-  wasmResponses: Response[],
-  moduleName: "core" | "import" | "dbml",
-) {
+export async function expectModuleLoaded(wasmResponses: Response[], moduleName: WasmModuleName) {
   await expect
     .poll(() => wasmResponses.map((response) => new URL(response.url()).pathname))
     .toContainEqual(expect.stringMatching(moduleUrlPattern(moduleName)));
@@ -80,3 +80,39 @@ export async function readNewTablesSql(page: Page) {
 
 /** The import's counts once it has read the two new tables. */
 export const newTablesCounts = "2 tables, 4 columns, 1 relationship, 0 indexes";
+
+/**
+ * Keeps every `requestIdleCallback` until the test runs them (`runHeldIdleCallbacks`), so the
+ * test decides when the app is idle.
+ */
+export async function holdIdleCallbacks(page: Page) {
+  await page.addInitScript(() => {
+    const heldCallbacks: IdleRequestCallback[] = [];
+    window.requestIdleCallback = (callback: IdleRequestCallback) => {
+      heldCallbacks.push(callback);
+      return heldCallbacks.length;
+    };
+    (window as unknown as { runHeldIdleCallbacks: () => void }).runHeldIdleCallbacks = () => {
+      for (const callback of heldCallbacks.splice(0)) {
+        callback({ didTimeout: false, timeRemaining: () => 50 });
+      }
+    };
+  });
+}
+
+/** Tells the app it is idle: runs the callbacks `holdIdleCallbacks` kept. */
+export async function runHeldIdleCallbacks(page: Page) {
+  await page.evaluate(() =>
+    (window as unknown as { runHeldIdleCallbacks: () => void }).runHeldIdleCallbacks(),
+  );
+}
+
+/** Makes the browser ask to save data, as Chromium's `navigator.connection` says it. */
+export async function turnOnSaveData(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "connection", {
+      configurable: true,
+      get: () => ({ saveData: true }),
+    });
+  });
+}

@@ -81,7 +81,7 @@ jobs:
         name: Core builds for WebAssembly (CR-03.11)
         run: cargo build -p dbtablesketch-core --target wasm32-unknown-unknown --locked
       # core.wasm leaves the importers out (D11), so the core must build and pass its tests without them;
-      # the crate builds of import.wasm and dbml.wasm are linted here too, since the workspace clippy
+      # the crate builds of import.wasm, dbml.wasm and export.wasm are linted here too, since the workspace clippy
       # leaves them out.
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Core builds without the import feature (D11)
@@ -91,16 +91,17 @@ jobs:
           cargo clippy -p dbtablesketch-core --all-targets --no-default-features --locked -- -D warnings
           cargo clippy -p dbtablesketch-wasm --all-targets --features import --locked -- -D warnings
           cargo clippy -p dbtablesketch-wasm --all-targets --features dbml-import --locked -- -D warnings
+          cargo clippy -p dbtablesketch-wasm --all-targets --features export --locked -- -D warnings
           cargo test -p dbtablesketch-core --no-default-features --locked --lib
       # The WebAssembly modules (CR-04.1, D11): the wasm-bindgen CLI at the crate's exact
       # version, installed only when its sha256 equals the committed one, then core.wasm,
-      # import.wasm and dbml.wasm with [profile.wasm-release] and no wasm-opt (the build prints their
+      # import.wasm, dbml.wasm and export.wasm with [profile.wasm-release] and no wasm-opt (the build prints their
       # gzip sizes), and each loaded through their JavaScript glue.
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Install the pinned wasm-bindgen CLI, sha256 checked (CR-04.1)
         run: bun scripts/ci/install-wasm-bindgen.ts "$RUNNER_TEMP/wasm-bindgen"
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
-        name: Build core.wasm, import.wasm and dbml.wasm (CR-04.1)
+        name: Build core.wasm, import.wasm, dbml.wasm and export.wasm (CR-04.1)
         run: bun scripts/build-wasm.ts
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: The WebAssembly modules answer through their glue (CR-04.1)
@@ -187,7 +188,7 @@ jobs:
           bun-version-file: package.json
       - name: Install the pinned wasm-bindgen CLI, sha256 checked (CR-04.1)
         run: bun scripts/ci/install-wasm-bindgen.ts "$RUNNER_TEMP/wasm-bindgen"
-      - name: Build core.wasm, import.wasm and dbml.wasm for the app
+      - name: Build core.wasm, import.wasm, dbml.wasm and export.wasm for the app
         working-directory: apps/web
         run: bun run build:wasm
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

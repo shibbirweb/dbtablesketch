@@ -1,5 +1,5 @@
 //! A framework export in a core without the `framework-exports` feature (`core.wasm`, D11): the
-//! exporters live in `import.wasm`, in the import worker. The request is checked in the core, then
+//! exporters live in `export.wasm`, in the import worker. The request is checked in the core, then
 //! a job gives the host the request and the open document once, waits, and answers with what the
 //! host hands back (`Core::deliver_export_result`, `deliver_export_failure`).
 

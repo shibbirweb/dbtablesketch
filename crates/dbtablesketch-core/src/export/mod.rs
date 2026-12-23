@@ -3,7 +3,7 @@
 //! exporter in [`EXPORTERS`], never a growing match; `hello` lists them as `export:<format>`.
 //! The exporters in [`EXPORTERS`] are always built. Those of framework files, in
 //! `FRAMEWORK_EXPORTERS`, stand behind the `framework-exports` feature: `core.wasm` leaves them to
-//! `import.wasm` (D11, `outside_export.rs`).
+//! `export.wasm` (D11, `outside_export.rs`).
 
 #[cfg(feature = "framework-exports")]
 pub mod blueprint;

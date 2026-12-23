@@ -21,7 +21,7 @@ pub struct DraftModel {
 }
 
 /// The singular of the words with these endings, `ending:singular`, the first that fits. The lists
-/// are one text each, since a list of texts takes more of `import.wasm`.
+/// are one text each, since a list of texts takes more of `export.wasm`.
 const SINGULAR_ENDINGS: &str = "people:person children:child men:man feet:foot teeth:tooth geese:goose mice:mouse \
     criteria:criterion media:medium series:series species:species news:news isms:ism \
     asms:asm sms:sms alias:alias atlas:atlas bias:bias canvas:canvas lens:lens menus:menu \

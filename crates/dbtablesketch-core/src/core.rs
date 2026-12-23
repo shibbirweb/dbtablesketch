@@ -135,7 +135,7 @@ impl Core {
 
     /// Whether a running job has work for a slice, so the caller should call
     /// [`Core::run_pending_work`] whenever no message is waiting. A job that waits for a step
-    /// from outside (an import or a framework export in `import.wasm`) has none until the step arrives.
+    /// from outside (an import, or a framework export in `export.wasm`) has none until the step arrives.
     pub fn has_pending_work(&self) -> bool {
         self.state
             .jobs

@@ -8,9 +8,9 @@
 //   through their static imports, since SvelteKit's modulepreload list leaves some out.
 // - total: every `.js` file under `_app/immutable/`, the core worker and lazy chunks included.
 //
-// The WebAssembly modules are `core_bg.<hash>.wasm`, `import_bg.<hash>.wasm` and
-// `dbml_bg.<hash>.wasm` under `_app/immutable/assets/`, measured each, and the first two, which
-// load with the editor, together.
+// The WebAssembly modules are `core_bg.<hash>.wasm`, `import_bg.<hash>.wasm`,
+// `dbml_bg.<hash>.wasm` and `export_bg.<hash>.wasm` under `_app/immutable/assets/`, measured each,
+// and the first two together.
 //
 //     (cd apps/web && bunx --bun vite build)
 //     bun scripts/bundle-size.ts   # measures apps/web/build, exits 1 over any budget
@@ -117,7 +117,9 @@ export type WasmSizes = {
   importGzipBytes: number;
   /** `dbml.wasm`, fetched only when a DBML text is read. */
   dbmlGzipBytes: number;
-  /** The two modules that load with the editor: `core.wasm` and `import.wasm`. */
+  /** `export.wasm`, fetched at idle after `import.wasm`. */
+  exportGzipBytes: number;
+  /** `core.wasm` and `import.wasm` together. */
   totalGzipBytes: number;
 };
 
@@ -145,6 +147,7 @@ export function wasmSizes(buildFolder: string): WasmSizes {
     coreGzipBytes,
     importGzipBytes,
     dbmlGzipBytes: gzipBytes(buildFolder, wasmModuleFile(buildFolder, "dbml")),
+    exportGzipBytes: gzipBytes(buildFolder, wasmModuleFile(buildFolder, "export")),
     totalGzipBytes: coreGzipBytes + importGzipBytes,
   };
 }
@@ -155,6 +158,7 @@ export function wasmProblems(sizes: WasmSizes, budget: WasmBudget): string[] {
     ["core.wasm", "coreGzipBytes"],
     ["import.wasm", "importGzipBytes"],
     ["dbml.wasm", "dbmlGzipBytes"],
+    ["export.wasm", "exportGzipBytes"],
     ["WebAssembly total", "totalGzipBytes"],
   ];
   return budgetLines
@@ -210,6 +214,9 @@ if (import.meta.main) {
   );
   console.log(
     `dbml.wasm: ${modules.dbmlGzipBytes} bytes gzip (budget ${budgets.wasm.dbmlGzipBytes})`,
+  );
+  console.log(
+    `export.wasm: ${modules.exportGzipBytes} bytes gzip (budget ${budgets.wasm.exportGzipBytes})`,
   );
   console.log(
     `WebAssembly total: ${modules.totalGzipBytes} bytes gzip (budget ${budgets.wasm.totalGzipBytes})`,

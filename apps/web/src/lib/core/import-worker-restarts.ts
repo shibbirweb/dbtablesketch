@@ -1,6 +1,6 @@
 // Keeps the page's import worker running (CR-04.7, CR-04.8, part 6 of the rust-core-wasm plan).
 // The page starts the import worker next to the WebAssembly core worker, connects the two with a
-// MessagePort and serves it `import.wasm` and `dbml.wasm` (D16). It replaces the worker, with fresh
+// MessagePort and serves it `import.wasm`, `dbml.wasm` and `export.wasm` (D16). It replaces the worker, with fresh
 // instances from the kept compiled modules (no fetch), when:
 //
 // - `import.wasm` crashed on a parse (a stack overflow on one statement): the worker reports the

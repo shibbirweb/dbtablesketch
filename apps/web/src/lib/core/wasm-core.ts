@@ -5,7 +5,7 @@
 // the buffers go one after another in one byte array, and their lengths in another. A running
 // job (an import) advances one slice per event loop turn, so a `cancel` sent meanwhile reaches
 // the core between slices. Parses and framework exports
-// (Laravel migrations) run in `import.wasm` through an ImportModuleHost.
+// (Laravel migrations) run in `import.wasm` and `export.wasm` through an ImportModuleHost.
 import {
   PROTOCOL_VERSION,
   type CoreMessage,
@@ -32,7 +32,7 @@ export type WasmOutgoingMessages = {
   free(): void;
 };
 
-/** An export to run in `import.wasm`, as `core.wasm` returns it (`OutsideExport`). */
+/** An export to run in `export.wasm`, as `core.wasm` returns it (`OutsideExport`). */
 export type WasmOutsideExport = {
   readonly requestJson: string;
   /** The open document as its file's JSON. */
@@ -165,7 +165,7 @@ export function createWasmCore({
 }: WasmCoreOptions): CoreHandler {
   let post: (message: CoreMessage) => void = () => {};
   let isTurnScheduled = false;
-  /** The parses and exports running in `import.wasm`, by the request id they answer. */
+  /** The parses and exports running in the import worker, by the request id they answer. */
   const runningWork = new Map<number, RunningModuleWork>();
 
   const postAll = (messages: CoreMessage[]) => {

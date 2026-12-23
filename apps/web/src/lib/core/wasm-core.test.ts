@@ -417,7 +417,7 @@ describe("WASM core adapter", () => {
   });
 });
 
-describe("exports written in import.wasm", () => {
+describe("exports written in export.wasm", () => {
   test("EX-03.1 an export runs through the host over the core's document, beside a parse, and its file reaches the core", () => {
     const { core, parses, exports, turns, posted, send } = startAdapter();
     send(request(4, "import.parse", { bytes: new ArrayBuffer(1), format: "sql" }));

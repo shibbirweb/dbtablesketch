@@ -94,7 +94,7 @@ describe("the TypeScript core and the WebAssembly core", () => {
     { name: "two of its tables", file: onlineShopFile, scope: { ids: ["orders", "order_items"] } },
     { name: "the hard cases", file: laravelHardCasesFile, scope: "all" as const },
   ]) {
-    test(`EX-03.1 ${name} as Laravel migrations, written in import.wasm, is the same zip byte for byte`, async () => {
+    test(`EX-03.1 ${name} as Laravel migrations, written in export.wasm, is the same zip byte for byte`, async () => {
       const cores = await bothCoresWith(file);
       const laravelExport = (client: CoreClient) =>
         client.request("export", { format: "laravel", scope, options: {} });

@@ -2,7 +2,7 @@
 //! request by its name, `op:<name>` per supported operation, and `open:<format>`,
 //! `serialize:<format>`, `import:<format>` and `export:<format>` per format. The conformance suite
 //! skips a check unless every capability it needs is listed, so the list holds only what the core
-//! really implements, or answers with another module (`import.wasm`, `dbml.wasm`).
+//! really implements, or answers with another module (`import.wasm`, `dbml.wasm`, `export.wasm`).
 
 use crate::core::supported_request_types;
 use crate::export::export_formats;

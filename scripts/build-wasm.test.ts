@@ -8,6 +8,7 @@ import {
   defaultOutputFolder,
   gzipBytes,
   outputFolderFrom,
+  shortPathArguments,
   wasmBindgenArguments,
 } from "./build-wasm";
 
@@ -32,6 +33,13 @@ test("each module is one cargo build of the wasm crate, import with its feature"
   expect(cargoBuildArguments({ name: "import", features: ["import"] }).slice(-2)).toEqual([
     "--features",
     "import",
+  ]);
+});
+
+test("panic messages name a crate's file without cargo's folder, for the WebAssembly target alone", () => {
+  expect(shortPathArguments(["/home/me/.cargo/registry/src/index.crates.io-1"])).toEqual([
+    "--config",
+    'target.wasm32-unknown-unknown.rustflags=["--remap-path-prefix=/home/me/.cargo/registry/src/index.crates.io-1/="]',
   ]);
 });
 

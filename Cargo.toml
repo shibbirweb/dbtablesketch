@@ -33,7 +33,7 @@ lto = true
 codegen-units = 1
 strip = true
 
-# The two WebAssembly modules (CR-04.1, spike #307 in docs/plans/archive/wasm-bundle-size/):
+# The WebAssembly modules (CR-04.1, spike #307 in docs/plans/archive/wasm-bundle-size/):
 # smallest code, one codegen unit with link-time optimization, abort on panic and no symbols, so
 # the server's `release` keeps its speed and unwinding. Built by `scripts/build-wasm.ts`; no
 # `wasm-opt`.

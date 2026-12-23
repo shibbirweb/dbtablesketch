@@ -1,4 +1,4 @@
-// CR-04.1: CI builds both WebAssembly modules with the checksum-checked wasm-bindgen CLI. Read
+// CR-04.1: CI builds the WebAssembly modules with the checksum-checked wasm-bindgen CLI. Read
 // from the workflow and the manifests, as CR-03.3's conformance step is (workflow-gates.test.ts).
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -31,7 +31,7 @@ function ubuntuStepIndex(command: string): number {
 }
 
 describe("WebAssembly build in CI", () => {
-  test("CR-04.1 the rust job installs the pinned wasm-bindgen CLI, builds both modules and runs their test", () => {
+  test("CR-04.1 the rust job installs the pinned wasm-bindgen CLI, builds the modules and runs their test", () => {
     const installIndex = ubuntuStepIndex("bun scripts/ci/install-wasm-bindgen.ts");
     const buildIndex = ubuntuStepIndex("bun scripts/build-wasm.ts");
     const moduleTestIndex = ubuntuStepIndex("bun test crates/dbtablesketch-wasm/tests/");
@@ -58,11 +58,12 @@ describe("WebAssembly build in CI", () => {
     }
   });
 
-  test("CR-04.1 core.wasm is built without the import feature and import.wasm and dbml.wasm with their own, on wasm-release", () => {
+  test("CR-04.1 core.wasm is built without the import feature and import.wasm, dbml.wasm and export.wasm with their own, on wasm-release", () => {
     expect(wasmModules).toEqual([
       { name: "core", features: [] },
       { name: "import", features: ["import"] },
       { name: "dbml", features: ["dbml-import"] },
+      { name: "export", features: ["export"] },
     ]);
     for (const wasmModule of wasmModules) {
       const buildArguments = cargoBuildArguments(wasmModule);
@@ -81,11 +82,12 @@ describe("WebAssembly build in CI", () => {
       "import-parsers",
       "dbtablesketch-core/dbml-import",
     ]);
-    expect(crateManifest.features.import).toEqual([
-      "import-parsers",
-      "dbtablesketch-core/import",
+    expect(crateManifest.features.import).toEqual(["import-parsers", "dbtablesketch-core/import"]);
+    expect(crateManifest.features.export).toEqual([
+      "outside-module",
       "dbtablesketch-core/framework-exports",
     ]);
+    expect(crateManifest.features["import-parsers"]).toEqual(["outside-module"]);
     expect(crateManifest.dependencies["dbtablesketch-core"]?.["default-features"]).toBe(false);
   });
 

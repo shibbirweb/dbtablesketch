@@ -75,12 +75,12 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D2 (2026-12-24, adviser): all exports but our own file and DBML go into `export.wasm`: SQL, Markdown for AI, Laravel, Blueprint and what comes after them. Reason: copying to the clipboard writes our file and DBML in the core; every other format is asked for in the export dialog alone.
 - D3 (2026-12-24, adviser, the owner may change): the module's budget is its size on CI and 5% on top, as `dbml.wasm`'s (D3 of `archive/dbml-import/`). Reason: the budgets the owner approved cover the other modules and stay as they are.
 - D4 (2026-12-24, adviser): it is fetched at idle after `import.wasm`, and like it left alone under Save-Data until an export asks for it. Reason: an export must work offline once the app has loaded (PG-10.2).
+- D5 (2026-12-24, part 1): the import worker instantiates `export.wasm` at the first framework export, not when the module arrives as it does `import.wasm`. Reason: an instance takes memory every open diagram would pay for, and making one from the compiled module is quick.
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 3.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D4.
-- Files: none yet.
+- Done: part 1's code and tests; local checks pass. Waiting for CI on the pushed commit, then the budget is set from its sizes and the part ticked.
+- Left: part 1's CI, then parts 2 and 3.
+- Decisions: D1 to D5.
+- Files: `crates/dbtablesketch-core/build.rs` (the schema without indentation and descriptions), the feature `export` in `crates/dbtablesketch-wasm/Cargo.toml` (`outside-module` leaves `WasmCore` out), `scripts/build-wasm.ts`, `apps/web/src/lib/core/import-*.ts`, `start-core-worker.ts`, `apps/web/tests/e2e/core-wasm-export-loading.spec.ts`.
 - Open questions: none.

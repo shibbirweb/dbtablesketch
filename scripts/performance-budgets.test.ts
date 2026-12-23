@@ -143,6 +143,7 @@ describe("performance budgets file", () => {
     expect(Object.keys(budgets.wasm).sort()).toEqual([
       "coreGzipBytes",
       "dbmlGzipBytes",
+      "exportGzipBytes",
       "importGzipBytes",
       "totalGzipBytes",
     ]);
