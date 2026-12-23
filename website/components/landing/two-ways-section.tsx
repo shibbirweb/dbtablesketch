@@ -27,7 +27,7 @@ function SqlDumpSample() {
   );
 }
 
-/** The two ways to start a diagram today: draw it on the canvas, or import a SQL dump. */
+/** The two ways to start a diagram today: draw it on the canvas, or import a file. */
 export function TwoWaysSection() {
   return (
     <section
@@ -40,7 +40,7 @@ export function TwoWaysSection() {
           headingId="two-ways-heading"
           query="-- two ways to start, one diagram"
           title="Draw it or import it"
-          description="Draw tables and relationships on the canvas, or paste or drop a SQL dump: its tables and relationships land on the canvas, ready to edit, and one undo takes the whole import back."
+          description="Draw tables and relationships on the canvas, or paste or drop a SQL dump or a Rails schema.rb: its tables and relationships land on the canvas, ready to edit, and one undo takes the whole import back."
         />
         <div className="mt-10 grid items-stretch gap-4 lg:grid-cols-[1fr_auto_1fr]">
           <figure

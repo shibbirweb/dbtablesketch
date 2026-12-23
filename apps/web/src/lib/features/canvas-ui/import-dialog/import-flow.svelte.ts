@@ -5,7 +5,12 @@
 // discards the last.
 import type { Dialect, InputFormat } from "@dbtablesketch/core-protocol";
 
-import type { ImportConflictChoice, ImportReading, ImportSource } from "./import-source.ts";
+import {
+  formatsWithDialect,
+  type ImportConflictChoice,
+  type ImportReading,
+  type ImportSource,
+} from "./import-source.ts";
 
 export type ImportSourceKind = "paste" | "upload";
 
@@ -24,7 +29,7 @@ export class ImportFlow {
   problem = $state<string | null>(null);
   /** The format the input was last read as: the reading's, or the one chosen. */
   format = $state<InputFormat | null>(null);
-  /** The SQL dialect the input was last read as: the reading's, or the one chosen. */
+  /** The dialect the input was last read as: the reading's, or the one chosen. */
   dialect = $state<Dialect | null>(null);
   conflictChoice = $state<ImportConflictChoice>("keep_both");
   canImport = $derived(
@@ -75,10 +80,11 @@ export class ImportFlow {
 
   /** Reads the same input again as another format (IM-02.1). */
   async chooseFormat(format: InputFormat): Promise<void> {
-    await this.#read(format, format === "sql" ? (this.dialect ?? undefined) : undefined);
+    const keepsDialect = formatsWithDialect.includes(format);
+    await this.#read(format, keepsDialect ? (this.dialect ?? undefined) : undefined);
   }
 
-  /** Reads the same SQL again in another dialect (IM-02.1). */
+  /** Reads the same input again in another dialect, in the format it has (IM-02.1, IM-10.7). */
   async chooseDialect(dialect: Dialect): Promise<void> {
     await this.#read(this.format ?? "sql", dialect);
   }

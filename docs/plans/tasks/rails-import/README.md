@@ -73,7 +73,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - [x] Part 1 Reading the Ruby (2026-12-23)
 - [x] Part 2 Tables and columns (2026-12-23)
 - [x] Part 3 Keys, indexes and the log (2026-12-23)
-- [ ] Part 4 Rails in the dialog
+- [x] Part 4 Rails in the dialog (2026-12-23)
 
 ## Decisions
 
@@ -103,15 +103,13 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 ## Handoff
 
-- Done: part 3. The registry has `rails` between our JSON and SQL in both cores (`import:rails`, `open:rails`): `import.parse` detects a `schema.rb`, picks its dialect, reads it and refuses Ruby it cannot follow with `line` and `column`, through the outside parse too.
-- Read now: `add_foreign_key`, `t.foreign_key`, `t.index`, `add_index`, `create_enum`, `t.enum`, `create_schema`, and the checks and unique constraints of a table or added later. An `add_...` on a table that is not in the file is a warning, on a skipped view a skipped call. A skipped call never shows a text of several lines.
-- Mastodon's file: 123 tables, 166 relationships, 230 indexes and the three composite keys (`stats.indexes` is 233). The log has 52 warnings on PostgreSQL (45 `where:`, 6 `opclass:`, 1 `NULLS LAST`) and 5 skipped calls (1 `enable_extension`, 2 `create_view`, 2 `add_index` on the view `instances`). Both cores gave equal results in all four dialects (compared by hand with the built `import.wasm`).
-- Sizes (gzip, built on the laptop): `core.wasm` 364,299, `import.wasm` 780,027, both 1,144,326. Speed of the built `import.wasm`: 87 ms for 1.2 MB, 636 ms for 9.7 MB, growing with the length.
-- For part 4: the dialog's list (`import-dialog.svelte`, `formats`) has no `rails`, so a detected file shows an empty format there, and the dialect only shows for SQL; `ImportFlow.chooseFormat` passes a dialect only for `sql`. A file read in another dialect than the diagram's gets the general "kept as written" warning, as SQL does. The website's facts have the entry "Rails schema.rb"; the sentences in `features-section.tsx` and `how-it-works-section.tsx` still name only SQL and JSON. CHANGELOG has no line yet.
-- Known, left as it is: an operator class inside an expression (`lower(name) text_pattern_ops`) stays in the expression without a line in the log, as the SQL import reads it. The SQL reader of index parts takes the first and last parenthesis off `(a) || (b)`; PostgreSQL writes parentheses around such an expression, so no real file showed it.
-- Tests: `fixtures/rails-import/` (`cases.json`, `detection.json`, `mastodon/`), one Rails case in `import-links/cases.json`, a conformance check, `rails-importer.test.ts`, `rails_importer_tests.rs`, `tests/rails_import.rs`.
-- Left: part 4. The adviser writes its Code section just before it starts.
-- Decisions: D19 to D21 are new.
-- Files: new in both cores' `import/rails/`: indexes, singulars, dialect, SQL text, and the importer (`rails-importer.ts`; `mod.rs` and `rails_parse.rs`). In `import/sql/` the builder got `addIndexAsWritten` and a public `findEnum`, and `table_constraint` is visible to `import`.
-- Local checks: `bun run check` needs the wasm modules, built in this worktree with the CLI in `~/prefetch/dbtablesketch/wasm-bindgen/` (`WASM_BINDGEN=... bun scripts/build-wasm.ts --out apps/web/src/lib/core/wasm-modules`); they are built from this part's code.
+- Done: part 4, the last. The import dialog lists `Rails schema.rb`, takes `.rb` files and shows a `Database` choice for it (for SQL it stays `SQL dialect`); choosing another database reads the file again. `formatsWithDialect` in `import-source.ts` is the one list of formats with a dialect, shared by the dialog and `ImportFlow`. SQL Server is filtered out for Rails in the dialog, so it stays out when the SQL Server branch adds it to the editor's dialects.
+- The words: the description, the paste label (`SQL, schema.rb or diagram file`) and both details name the third source; the tests that find the field by its label changed with it (also `tests/docker` and `tests/server`).
+- Tests: `apps/web/tests/e2e/import-rails.spec.ts` (IM-10.7, IM-10.6 and a dropped file on both pages; IM-10.1 with Mastodon's file and one Undo on the real page), one case in `import-flow.svelte.test.ts`. `import-dialog-pages.ts` has a new `choosePastedText`, for text that may be refused.
+- Website: the hero, features, how it works, quick start, two ways and the page description name Rails. CHANGELOG has its line under Added.
+- Rust did not change in this part, so part 3's module sizes hold: `core.wasm` 364,299, `import.wasm` 780,027, both 1,144,326 (gzip).
+- Left, for the adviser: check CI on the head commit, merge #920, tick IM-10.1 to IM-10.7 at the fold (IM-10.2 and IM-10.4 may get "(`integer` on SQLite)", D10), look at IM-13.1's Rails half, close the part issues, archive the plan.
+- Known, left as it is: when a file is refused, the Format choice shows empty, as it did for our own files, since the core's error does not say which format it tried. An operator class inside an expression stays in it without a line in the log, as the SQL import reads it.
+- When `feat/sqlserver-dialect` merges after this, its tests that find the paste field need the new label.
+- Decisions: none new.
 - Open questions: none.

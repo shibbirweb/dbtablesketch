@@ -165,7 +165,7 @@ test.describe("offline feature tour", () => {
     const dialog = page.getByRole("dialog", { name: "Import" });
     await expect(dialog).toBeVisible();
     await dialog
-      .getByLabel("SQL or diagram file")
+      .getByLabel("SQL, schema.rb or diagram file")
       .fill("CREATE TABLE gift_cards (id bigint PRIMARY KEY);");
     await dialog.getByRole("button", { name: "Read" }).click();
     await expect(dialog.locator("[data-import-counts]")).toBeVisible();

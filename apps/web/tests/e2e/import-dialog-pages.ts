@@ -51,13 +51,19 @@ export async function showTablesList(page: Page) {
   await expect(tablesList(page)).toBeVisible();
 }
 
-/** Opens the import dialog with Mod+I, pastes the SQL and reads it. */
-export async function readPastedSql(page: Page, sql: string) {
+/** Opens the import dialog with Mod+I, pastes the text and chooses Read, whatever comes of it. */
+export async function choosePastedText(page: Page, text: string) {
   await page.keyboard.press("ControlOrMeta+i");
   const dialog = importDialog(page);
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel("SQL or diagram file").fill(sql);
+  await dialog.getByLabel("SQL, schema.rb or diagram file").fill(text);
   await dialog.getByRole("button", { name: "Read" }).click();
+  return dialog;
+}
+
+/** Opens the import dialog with Mod+I, pastes the SQL and waits until it is read. */
+export async function readPastedSql(page: Page, sql: string) {
+  const dialog = await choosePastedText(page, sql);
   await expect(dialog.locator("[data-import-counts]")).toBeVisible();
   return dialog;
 }

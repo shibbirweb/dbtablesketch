@@ -74,6 +74,27 @@ describe("import flow", () => {
     expect(flow.format).toBe("dbtablesketch");
   });
 
+  test("IM-10.7 a Rails file keeps its format when another database is chosen, as SQL does", async () => {
+    const { source, parseCalls } = fakeSource();
+    const flow = new ImportFlow(source);
+    flow.pastedText = "ActiveRecord::Schema.define do\nend";
+    await flow.readPastedText();
+
+    await flow.chooseFormat("rails");
+    await flow.chooseDialect("postgresql");
+    await flow.chooseFormat("sql");
+    await flow.chooseFormat("dbtablesketch");
+
+    const readAs = parseCalls.map(({ format, dialect }) => ({ format, dialect }));
+    expect(readAs).toEqual([
+      { format: undefined, dialect: undefined },
+      { format: "rails", dialect: "mysql" },
+      { format: "rails", dialect: "postgresql" },
+      { format: "sql", dialect: "postgresql" },
+      { format: "dbtablesketch", dialect: undefined },
+    ]);
+  });
+
   test("IM-04.1 a reading's counts, warnings and skipped statements are kept for the dialog", async () => {
     const { source } = fakeSource();
     const flow = new ImportFlow(source);
