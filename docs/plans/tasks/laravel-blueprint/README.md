@@ -69,7 +69,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Models and columns (2026-12-23)
 - [x] Part 2 Keys, relationships and the comments (2026-12-23)
-- [ ] Part 3 Built and migrated in Laravel
+- [x] Part 3 Built and migrated in Laravel (2026-12-23)
 - [ ] Part 4 Blueprint in the dialog
 
 ## Decisions
@@ -92,21 +92,19 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 ## Handoff
 
-- Part 3 is under way: the test and the CI step stand, and all ten golden files build, migrate and compare on MySQL 8.4, MariaDB 12.3, PostgreSQL 19 and SQLite on the laptop, without a change of the exporter. The online shop's four golden files are spoiled on purpose (`e_mail`) in the newest commit, to see CI refuse them: take that commit back.
-- Done: part 2. The draft has its foreign keys, relationships, indexes, comments and scope in both cores, with ten golden files (`blueprint-*.json` in `fixtures/export-files/`, each `{ filename, mime, content }`): the online shop and the Laravel hard cases in four dialects, `blueprint-hard-cases-postgresql`, and two tables of the PostgreSQL shop.
-- Checked on the laptop with Blueprint 2.13.0: every golden file builds, and `php -l` reads its migrations, models and factories; the SQLite migrations ran on SQLite, and the others' SQL was only read. 1,280 random drafts (`scripts/stress.sh <count> <seed>`) had each key in the SQL and each relationship's columns right or named in a comment, except one case below; 1,120 random diagrams gave the same text in both cores.
-- Left: part 3, then part 4.
-- For part 3:
-  - No migration has run on MySQL, MariaDB or PostgreSQL yet. `scripts/build.php <probe> <drafts folder> <out>` shows how the drafts build without an app.
-  - PostgreSQL's `library` schema of the hard cases has to be made before `migrate`: a draft makes none, and the comment says so.
-  - The comments name the tables and columns of the diagram; the draft may name them otherwise (`stats.daily` is `stats_daily`), also with a comment.
-  - Keys of a cycle are left out on MySQL and MariaDB (D4), though Blueprint turns the key checks off there, so they may work; a later change could keep them.
-- What Blueprint does by itself, which a draft cannot stop:
+- Done: part 3. The `sql` job has one more step, `Exported Laravel Blueprint drafts build and migrate on <database>`: `blueprint-on-databases.test.ts` builds each golden file with `php artisan blueprint:build --only=migrations,models` (Blueprint 2.13.0, pinned next to Laravel in `apps/web/tests/laravel`), reads each model with `php -l`, migrates, and compares the schema that was made with the diagram (EX-04.5).
+- All ten golden files pass on MySQL 8.4, MariaDB 12.3, PostgreSQL 15 and 19, and SQLite, and neither Blueprint nor a database refused anything: the exporter and the golden files are as part 2 left them, and no Rust changed.
+- The test reads what may differ from the draft's own comments (`as-blueprint-makes-it.ts`), and compares keys and indexes too, without their names. A comment it does not know, or that names nothing of the diagram, fails it: a new or reworded comment of the exporter needs a line there. The two differences without a comment are in D15.
+- Tried once: with a column renamed in the online shop's four golden files (`afd4261b`, taken back in the next commit), the new step failed on each database.
+- `laravel-on-databases.test.ts` does what it did; what both tests need is now in `laravel/laravel-app-under-test.ts`.
+- Left: part 4. The adviser ticks EX-04.5 at the fold.
+- For part 4, and for the pull request's description, what Blueprint does by itself and a draft cannot stop:
   - A `uuid` column `x_id` without a key gets `x()` with `belongsTo(X::class)`, also when there is no model `X`. So with a scope, `user_id` of `orders` names `User`, which is not in the draft (EX-04.6: the draft itself has it in neither model). The same goes for `actor_id` and `entity_id` of the shop.
-  - Laravel finds a relationship's column by the names of the method or the model. Where that is another column, a comment gives the call the model needs.
-  - The factory takes the model from the key's table name. For `classes` that is `Class`, which PHP cannot read; the comment names `TableClass`.
-  - Known gap, found once in the random drafts: with a key on `author` and another on `author_id` to a column that is not `id`, Blueprint makes only the first `belongsTo`, and no comment says so.
-- Sizes (gzip): `core.wasm` 391,985, `import.wasm` 817,138, both 1,209,123. Part 2 took 10,607 of `import.wasm`; 2,362 are left before the 819,500 this plan stops at (D14), only for part 3's fixes.
-- Decisions: D10 to D13.
-- Files: `blueprint-relationships.ts`, `blueprint-indexes.ts`, `blueprint-comments.ts`, `draft-table.ts` and `blueprint-hard-cases.ts` in `ts-core/export/blueprint/`, their twins in `crates/dbtablesketch-core/src/export/blueprint/`, and `tests/blueprint_drafts_fixtures.rs`. `blueprint-indexes` and `draft-table` are more than the part's Code named.
+  - Laravel finds a relationship's column by the names of the method or the model. Where that is another column, a comment gives the call the model needs. CI does not call the relationships.
+  - The factory takes the model from the key's table name. For `classes` that is `Class`, which PHP cannot read; the comment names `TableClass`. CI builds no factories.
+  - Known gap, found once in part 2's random drafts: with a key on `author` and another on `author_id` to a column that is not `id`, Blueprint makes only the first `belongsTo`, and no comment says so.
+  - Keys of a cycle are left out on MySQL and MariaDB (D4), though Blueprint turns the key checks off there, so they may work; a later change could keep them.
+- Sizes (gzip), unchanged since part 2: `core.wasm` 391,985, `import.wasm` 817,138, both 1,209,123; 2,362 are left before the 819,500 this plan stops at (D14).
+- Decisions: D15.
+- Files: `blueprint-on-databases.test.ts`, `blueprint/as-blueprint-makes-it.ts` and `laravel/laravel-app-under-test.ts` in `ts-core/export/`, `apps/web/tests/laravel/`, `.github/workflows/ci.yml`.
 - Open questions: none.
