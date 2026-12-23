@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/export-module` | 2026-12-24 |
 | Branch | `feat/export-module` from `origin/develop` at `7983bc1a`; each part pulls it first | 2026-12-24 |
 | Commits | `<type>:[#964] summary` | 2026-12-24 |
-| Pull request | PULL_REQUEST (draft; part 3 marks it ready) | 2026-12-24 |
+| Pull request | #968 (draft; part 3 marks it ready) | 2026-12-24 |
 | CI | every part | 2026-12-24 |
 | Issues | #964; part sub-issues #965 to #967 (label `part`) | 2026-12-24 |
 | Criteria | none new; CR-04, EX-01 to EX-04, EX-10 and PG-10.2 keep holding | 2026-12-24 |
