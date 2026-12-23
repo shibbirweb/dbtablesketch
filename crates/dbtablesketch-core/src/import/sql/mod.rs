@@ -1,7 +1,7 @@
 //! The SQL DDL importer (IM-05, IM-06, IM-07; `sql/sql-importer.ts` in the TypeScript core):
-//! MySQL, MariaDB, PostgreSQL and SQLite. The input is cut into statements by our own splitter,
+//! MySQL, MariaDB, PostgreSQL, SQLite and SQL Server. The input is cut into statements by our own splitter,
 //! each statement is tokenized and parsed alone by sqlparser (decision D3, pinned exactly,
-//! CR-03.12; SQLite's are only tokenized), so one statement that cannot be read never fails the
+//! CR-03.12; SQLite's and SQL Server's are only tokenized), so one statement that cannot be read never fails the
 //! file (CR-03.6). The dialect is the user's choice, or detected (IM-02.1), or the diagram's.
 //!
 //! Detection needs no sqlparser and is always built, so a core without the `import` feature
@@ -22,6 +22,12 @@ mod schema_builder;
 mod source_text;
 #[cfg(feature = "import")]
 mod sql_parse;
+#[cfg(feature = "import")]
+mod sqlserver_columns;
+#[cfg(feature = "import")]
+mod sqlserver_statements;
+#[cfg(all(test, feature = "import"))]
+mod sqlserver_tests;
 #[cfg(feature = "import")]
 mod statement_kinds;
 #[cfg(feature = "import")]
@@ -61,6 +67,8 @@ pub enum SqlFlavor {
     PostgreSql,
     /// SQLite.
     Sqlite,
+    /// SQL Server and Azure SQL.
+    SqlServer,
 }
 
 impl SqlFlavor {
@@ -70,6 +78,7 @@ impl SqlFlavor {
             Self::MySql => None,
             Self::PostgreSql => Some("public"),
             Self::Sqlite => Some("main"),
+            Self::SqlServer => Some("dbo"),
         }
     }
 
@@ -79,13 +88,13 @@ impl SqlFlavor {
     }
 }
 
-/// The flavor a dialect is read with, `None` for a dialect the SQL importer does not read yet.
-pub fn flavor_of_dialect(dialect: Dialect) -> Option<SqlFlavor> {
+/// The flavor a dialect is read with.
+pub fn flavor_of_dialect(dialect: Dialect) -> SqlFlavor {
     match dialect {
-        Dialect::Mysql | Dialect::Mariadb => Some(SqlFlavor::MySql),
-        Dialect::Postgresql => Some(SqlFlavor::PostgreSql),
-        Dialect::Sqlite => Some(SqlFlavor::Sqlite),
-        Dialect::Sqlserver => None,
+        Dialect::Mysql | Dialect::Mariadb => SqlFlavor::MySql,
+        Dialect::Postgresql => SqlFlavor::PostgreSql,
+        Dialect::Sqlite => SqlFlavor::Sqlite,
+        Dialect::Sqlserver => SqlFlavor::SqlServer,
     }
 }
 

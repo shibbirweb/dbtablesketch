@@ -1,0 +1,328 @@
+{
+ "dialect": "sqlserver",
+ "payload": {
+  "format": "dbtablesketch-clipboard",
+  "format_version": 1,
+  "dialect": "sqlserver",
+  "schema": {
+   "schemas": [
+    {
+     "id": "sql-import-1",
+     "name": "ordering",
+     "comment": ""
+    }
+   ],
+   "enums": [],
+   "tables": [
+    {
+     "id": "sql-import-2",
+     "schema_id": null,
+     "name": "customers",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-3",
+       "name": "id",
+       "type": {
+        "name": "uniqueidentifier",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "expression",
+        "value": "newid()"
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-4",
+       "name": "email",
+       "type": {
+        "name": "nvarchar",
+        "params": [
+         254
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": true,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-5",
+       "name": "display_name",
+       "type": {
+        "name": "nvarchar",
+        "params": [
+         100
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-6",
+       "name": "created_at",
+       "type": {
+        "name": "datetimeoffset",
+        "params": [
+         7
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "expression",
+        "value": "sysdatetimeoffset()"
+       },
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-7",
+     "schema_id": "sql-import-1",
+     "name": "orders",
+     "alias": null,
+     "comment": "One row for each order",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-8",
+       "name": "id",
+       "type": {
+        "name": "bigint",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": true,
+       "identity": {
+        "seed": 1,
+        "increment": 1
+       },
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-9",
+       "name": "customer_id",
+       "type": {
+        "name": "uniqueidentifier",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-10",
+       "name": "total",
+       "type": {
+        "name": "decimal",
+        "params": [
+         18,
+         2
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-11",
+       "name": "details",
+       "type": {
+        "name": "nvarchar",
+        "params": [
+         "max"
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-12",
+       "name": "valid_from",
+       "type": {
+        "name": "datetime2",
+        "params": [
+         7
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-13",
+       "name": "valid_to",
+       "type": {
+        "name": "datetime2",
+        "params": [
+         7
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-14",
+       "name": "IX_orders_customer_id",
+       "kind": "index",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-9",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [
+      {
+       "id": "sql-import-15",
+       "name": "CK_orders_details",
+       "expression": "isjson([details])=(1)"
+      }
+     ],
+     "records": null
+    }
+   ],
+   "relationships": [
+    {
+     "id": "sql-import-16",
+     "name": "FK_orders_customers",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-7",
+      "column_ids": [
+       "sql-import-9"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-2",
+      "column_ids": [
+       "sql-import-3"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": "cascade",
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    }
+   ],
+   "groups": [],
+   "notes": []
+  },
+  "layout": {
+   "tables": {
+    "sql-import-2": {
+     "x": 0,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-7": {
+     "x": 320,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    }
+   },
+   "groups": {},
+   "notes": {},
+   "relationships": {}
+  }
+ },
+ "warnings": [
+  {
+   "line": 40,
+   "message": "PERIOD FOR SYSTEM_TIME ([valid_from], [valid_to]) on orders is not supported and was left out"
+  }
+ ],
+ "skipped": [],
+ "outside_foreign_keys": []
+}

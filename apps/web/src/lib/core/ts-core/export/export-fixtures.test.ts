@@ -35,16 +35,23 @@ const onlineShopFixturesFolder = new URL(
 
 const sqlImportFixturesFolder = new URL("../import/sql/fixtures/", import.meta.url);
 
-/** The 15 SQL import fixtures, by path, with the dialect each one opens in. */
-const sqlImportFixtures = JSON.parse(
-  readFileSync(
-    new URL(
-      "../../../../../../../packages/core-protocol/fixtures/sql-statements/statement-lines.json",
-      import.meta.url,
-    ),
-    "utf8",
-  ),
-) as Record<string, { dialect: string }>;
+/**
+ * The SQL import fixtures, by path, with the dialect each one opens in. SQL Server's wait for its SQL
+ * writer (DB-15.7).
+ */
+const sqlImportFixtures = Object.fromEntries(
+  Object.entries(
+    JSON.parse(
+      readFileSync(
+        new URL(
+          "../../../../../../../packages/core-protocol/fixtures/sql-statements/statement-lines.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    ) as Record<string, { dialect: string }>,
+  ).filter(([, { dialect }]) => dialect !== "sqlserver"),
+);
 
 const isWritingFixtures = process.env.WRITE_EXPORT_FIXTURES === "1";
 

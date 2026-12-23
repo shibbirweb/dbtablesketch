@@ -4,9 +4,8 @@
 
 use std::fmt;
 
-use serde_json::{Map, json};
 use sqlparser::ast::Statement;
-use sqlparser::dialect::{MySqlDialect, PostgreSqlDialect, SQLiteDialect};
+use sqlparser::dialect::{MsSqlDialect, MySqlDialect, PostgreSqlDialect, SQLiteDialect};
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::TokenWithSpan;
 
@@ -23,7 +22,7 @@ use crate::import::{
 };
 use crate::jobs::WorkSlice;
 use crate::model::Dialect;
-use crate::protocol::{CoreFailure, ErrorCode};
+use crate::protocol::CoreFailure;
 
 impl SqlFlavor {
     /// The sqlparser dialect that tokenizes and parses this flavor.
@@ -32,53 +31,36 @@ impl SqlFlavor {
             Self::MySql => &MySqlDialect {},
             Self::PostgreSql => &PostgreSqlDialect {},
             Self::Sqlite => &SQLiteDialect {},
+            Self::SqlServer => &MsSqlDialect {},
         }
     }
 
     /// Whether sqlparser must parse a statement before it is read. It refuses valid SQLite (types
     /// of several words, `ON CONFLICT` on a table's key), so SQLite's statements are read by our
-    /// own reader alone, as in the TypeScript core.
+    /// own reader alone, as in the TypeScript core; SQL Server's too, whose options of storage and
+    /// batches it does not know.
     pub fn needs_parsed_statements(self) -> bool {
-        self != Self::Sqlite
+        !matches!(self, Self::Sqlite | Self::SqlServer)
     }
 
-    /// Whether a double-quoted text can be a string: PostgreSQL reads it only as a name.
+    /// Whether a double-quoted text can be a string: PostgreSQL and SQL Server read it as a name.
     pub fn reads_double_quoted_strings(self) -> bool {
-        self != Self::PostgreSql
+        matches!(self, Self::MySql | Self::Sqlite)
     }
 }
 
 /// The dialect to read with: the user's choice, then detection, then the diagram's dialect, then
-/// MySQL. A chosen dialect the importer cannot read is `unsupported`; any other one reads as
 /// MySQL.
 fn import_dialect(
     text: &str,
     chosen: Option<Dialect>,
     diagram_dialect: Option<Dialect>,
-) -> Result<(Dialect, SqlFlavor), CoreFailure> {
+) -> (Dialect, SqlFlavor) {
     let dialect = chosen
         .or_else(|| detect_sql_dialect(text))
         .or(diagram_dialect)
         .unwrap_or(Dialect::Mysql);
-    if let Some(flavor) = flavor_of_dialect(dialect) {
-        return Ok((dialect, flavor));
-    }
-    if chosen.is_some() {
-        return Err(CoreFailure::with_details(
-            ErrorCode::Unsupported,
-            format!(
-                "SQL import reads MySQL, MariaDB, PostgreSQL and SQLite for now, not {}",
-                dialect_name(dialect)
-            ),
-            Map::from_iter([("dialect".to_string(), json!(dialect))]),
-        ));
-    }
-    Ok((Dialect::Mysql, SqlFlavor::MySql))
-}
-
-/// The dialect's wire name, such as `sqlserver`.
-fn dialect_name(dialect: Dialect) -> String {
-    json!(dialect).as_str().unwrap_or_default().to_string()
+    (dialect, flavor_of_dialect(dialect))
 }
 
 /// Starts an SQL parse of the input; nothing is read until it is advanced.
@@ -239,8 +221,7 @@ impl ImportParse for SqlParse {
         let (dialect, flavor) = match self.dialect {
             Some(dialect) => dialect,
             None => {
-                let dialect =
-                    import_dialect(&self.text, self.chosen_dialect, self.diagram_dialect)?;
+                let dialect = import_dialect(&self.text, self.chosen_dialect, self.diagram_dialect);
                 self.dialect = Some(dialect);
                 dialect
             }

@@ -7,6 +7,10 @@ use sqlparser::tokenizer::TokenWithSpan;
 
 use super::SqlFlavor;
 use super::schema_builder::{SqlSchemaBuilder, WrittenColumnType, WrittenForeignKey};
+use super::sqlserver_columns::{
+    accept_sqlserver_column_option, ends_sqlserver_default, read_sqlserver_column_type,
+    read_sqlserver_computed_type,
+};
 use super::token_reader::{
     QualifiedName, TokenKind, TokenReader, is_symbol_token, kind_of, quote_of, split_at_commas,
     value_of,
@@ -134,10 +138,12 @@ pub struct ReadColumnType {
     pub is_serial: bool,
     /// `UNSIGNED`, or a MySQL serial.
     pub unsigned: bool,
+    /// Whether the type itself says if the column takes null, as a type of SQL Server's can.
+    pub nullable: Option<bool>,
 }
 
-/// A type of SQLite, which is never a serial, an array or an enum.
-fn sqlite_type(name: String, params: Vec<TypeParameter>) -> ReadColumnType {
+/// A type that is never a serial, an array or an enum, as every one of SQLite and SQL Server.
+pub fn plain_type(name: String, params: Vec<TypeParameter>) -> ReadColumnType {
     ReadColumnType {
         written: WrittenColumnType {
             column_type: ColumnType::Named {
@@ -150,6 +156,7 @@ fn sqlite_type(name: String, params: Vec<TypeParameter>) -> ReadColumnType {
         },
         is_serial: false,
         unsigned: false,
+        nullable: None,
     }
 }
 
@@ -172,7 +179,7 @@ fn read_sqlite_column_type(reader: &mut TokenReader<'_, '_>) -> Option<ReadColum
             _ => TypeParameter::Text(reader.text_of(part)),
         })
         .collect();
-    Some(sqlite_type(words.join(" "), params))
+    Some(plain_type(words.join(" "), params))
 }
 
 /// Reads the type of a column; `None` when the definition has none.
@@ -269,6 +276,7 @@ pub fn read_column_type(reader: &mut TokenReader<'_, '_>) -> Option<ReadColumnTy
         },
         is_serial,
         unsigned,
+        nullable: None,
     })
 }
 
@@ -353,7 +361,8 @@ pub struct ReadDefault {
 pub fn read_default(reader: &mut TokenReader<'_, '_>, type_name: &str) -> ReadDefault {
     // The first token is always the value (`DEFAULT NULL`); words after `::` belong to the cast.
     let tokens = reader.read_expression(|next| {
-        next.is_any_word(&COLUMN_OPTION_WORDS) && !next.follows_symbol("::")
+        (next.is_any_word(&COLUMN_OPTION_WORDS) && !next.follows_symbol("::"))
+            || ends_sqlserver_default(next)
     });
     default_from(tokens, reader, type_name)
 }
@@ -480,7 +489,8 @@ pub fn without_outer_parentheses(tokens: &[TokenWithSpan]) -> &[TokenWithSpan] {
     inner
 }
 
-fn closing_parenthesis_of(tokens: &[TokenWithSpan]) -> Option<usize> {
+/// Where the first parenthesis of the tokens closes.
+pub fn closing_parenthesis_of(tokens: &[TokenWithSpan]) -> Option<usize> {
     let mut depth = 0_i64;
     for (index, token) in tokens.iter().enumerate() {
         if is_symbol_token(&token.token, "(") {
@@ -515,7 +525,16 @@ fn read_column_options(
             constraint_name = reader.read_name();
             continue;
         }
-        if reader.accept_words(&["NOT", "NULL"]) {
+        if reader.flavor == SqlFlavor::SqlServer
+            && reader.is_word(&["FOREIGN", "KEY", "REFERENCES"])
+        {
+            // The words before REFERENCES may be left out, so the name of the constraint stays.
+            reader.accept_words(&["FOREIGN", "KEY"]);
+            continue;
+        }
+        if accept_sqlserver_column_option(reader, column) {
+            // Taken: an identity, or an option with nothing to keep.
+        } else if reader.accept_words(&["NOT", "NULL"]) {
             column.nullable = false;
         } else if reader.accept_words(&["NULL"]) {
             column.nullable = true;
@@ -556,6 +575,7 @@ fn read_column_options(
                     .push(foreign_key);
             }
         } else if reader.accept_words(&["CHECK"]) {
+            reader.accept_words(&["NOT", "FOR", "REPLICATION"]);
             if let Some(expression) = reader.read_parenthesized() {
                 column.checks.push(Check {
                     id: builder.make_id(),
@@ -679,6 +699,25 @@ pub fn skip_check_options(reader: &mut TokenReader<'_, '_>) {
     {}
 }
 
+/// Reads what a column holds; SQL Server writes an expression for a computed one, and no type.
+fn read_type_of_column(
+    reader: &mut TokenReader<'_, '_>,
+    column_name: &str,
+    table_position: usize,
+    builder: &mut SqlSchemaBuilder,
+) -> Option<ReadColumnType> {
+    if reader.flavor != SqlFlavor::SqlServer {
+        return read_column_type(reader);
+    }
+    let table_name = &builder.table_mut(table_position).table.name;
+    let column_label = format!("{table_name}.{column_name}");
+    if reader.is_word(&["AS"]) {
+        Some(read_sqlserver_computed_type(reader, builder, &column_label))
+    } else {
+        read_sqlserver_column_type(reader, builder, &column_label)
+    }
+}
+
 /// Reads a whole column definition into the table; false when it is not one.
 pub fn read_column_definition(
     reader: &mut TokenReader<'_, '_>,
@@ -689,7 +728,7 @@ pub fn read_column_definition(
     let Some(name) = reader.read_name() else {
         return false;
     };
-    let read_type = match read_column_type(reader) {
+    let read_type = match read_type_of_column(reader, &name, table_position, builder) {
         Some(read_type) => read_type,
         None => {
             let table_name = builder.table_mut(table_position).table.name.clone();
@@ -707,7 +746,7 @@ pub fn read_column_definition(
                     "Column {table_name}.{name} has no type; it was imported as blob, which SQLite treats the same"
                 ),
             );
-            sqlite_type("blob".to_string(), Vec::new())
+            plain_type("blob".to_string(), Vec::new())
         }
     };
     let is_mysql = reader.flavor == SqlFlavor::MySql;
@@ -719,7 +758,7 @@ pub fn read_column_definition(
         id: builder.make_id(),
         name,
         column_type: read_type.written.column_type,
-        nullable: !read_type.is_serial,
+        nullable: read_type.nullable.unwrap_or(!read_type.is_serial),
         primary_key: false,
         unique: read_type.is_serial && is_mysql,
         auto_increment: read_type.is_serial,

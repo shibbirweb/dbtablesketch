@@ -69,8 +69,7 @@ export function linksToDiagram(
     return { links, warnings };
   }
   const flavor = flavorOfDialect[parsed.dialect];
-  const isOwnSchema = (schemaName: string) =>
-    flavor !== undefined && isDefaultSchema(flavor, schemaName);
+  const isOwnSchema = (schemaName: string) => isDefaultSchema(flavor, schemaName);
   const diagramTables = new TablesByName(document, leaveOut);
   const importedTables = new Map(parsed.payload.schema.tables.map((table) => [table.id, table]));
   const seen = new Set<string>();

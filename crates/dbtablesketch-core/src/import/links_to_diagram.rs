@@ -96,8 +96,7 @@ pub fn links_to_diagram(
         return found;
     }
     let flavor = flavor_of_dialect(parsed.dialect);
-    let is_own_schema =
-        |schema_name: &str| flavor.is_some_and(|flavor| flavor.is_default_schema(schema_name));
+    let is_own_schema = |schema_name: &str| flavor.is_default_schema(schema_name);
     let diagram_tables = TablesByName::new(document, leave_out);
     let imported_tables: HashMap<&str, &Table> = parsed
         .schema

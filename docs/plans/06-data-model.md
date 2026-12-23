@@ -148,7 +148,7 @@ instead (see ColumnType), because MySQL has no named enum types.
 | `primary_key` | boolean | Single-column primary key only |
 | `unique` | boolean | Single-column unique only |
 | `auto_increment` | boolean | MySQL `AUTO_INCREMENT`, PostgreSQL / SQLite equivalents |
-| `identity` | `{ seed, increment }` or null | SQL Server `IDENTITY(1,1)` (CO-07) |
+| `identity` | `{ seed, increment }` or null | SQL Server `IDENTITY(1,1)` (CO-07); its import sets `auto_increment` too |
 | `unsigned` | boolean | MySQL integer, decimal and float types (CO-08) |
 | `default` | Default or null | See below |
 | `checks` | array of Check | Column-level checks |

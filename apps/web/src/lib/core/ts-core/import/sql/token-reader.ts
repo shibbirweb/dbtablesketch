@@ -218,6 +218,12 @@ export class TokenReader {
     return previous?.kind === "symbol" && previous.value === symbol;
   }
 
+  /** Whether the token before the next one is this keyword. */
+  followsWord(word: string): boolean {
+    const previous = this.tokens[this.position - 1];
+    return previous?.kind === "word" && previous.value.toUpperCase() === word;
+  }
+
   /** Another reader over some of these tokens. */
   readerFor(tokens: readonly Token[]): TokenReader {
     return new TokenReader(tokens, this.flavor, this.source);

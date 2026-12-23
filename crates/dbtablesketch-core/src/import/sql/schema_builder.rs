@@ -88,6 +88,15 @@ pub struct WrittenForeignKey {
     pub on_update: Option<ReferentialAction>,
 }
 
+/// A type the script makes itself (SQL Server's `CREATE TYPE ... FROM`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScriptType {
+    /// The type behind it.
+    pub column_type: ColumnType,
+    /// Whether its columns take null, when they do not say so.
+    pub nullable: bool,
+}
+
 /// A table being read, with what is resolved at the end.
 #[derive(Debug, Clone)]
 pub struct ImportedTable {
@@ -133,6 +142,8 @@ pub struct SqlSchemaBuilder {
     table_positions: HashMap<String, usize>,
     /// Views and materialized views passed over, so statements on them are skipped, not warned.
     skipped_views: HashSet<String>,
+    /// The types the script makes itself, by name.
+    script_types: HashMap<String, ScriptType>,
     next_id: u64,
 }
 
@@ -151,6 +162,7 @@ impl SqlSchemaBuilder {
             tables: Vec::new(),
             table_positions: HashMap::new(),
             skipped_views: HashSet::new(),
+            script_types: HashMap::new(),
             next_id: 1,
         }
     }
@@ -211,6 +223,28 @@ impl SqlSchemaBuilder {
     /// `CREATE SCHEMA`.
     pub fn add_schema(&mut self, schema_name: &str) {
         self.schema_id_for(Some(schema_name));
+    }
+
+    /// Sets the comment of a schema; the flavor's default schema has none in a diagram.
+    pub fn set_schema_comment(&mut self, schema_name: &str, comment: String) {
+        let schema_id = self.schema_id_for(Some(schema_name));
+        let schema = self
+            .schemas
+            .iter_mut()
+            .find(|schema| Some(&schema.id) == schema_id.as_ref());
+        if let Some(schema) = schema {
+            schema.comment = comment;
+        }
+    }
+
+    /// Keeps a type the script makes itself.
+    pub fn add_script_type(&mut self, name: &QualifiedName, script_type: ScriptType) {
+        self.script_types.insert(self.lookup_key(name), script_type);
+    }
+
+    /// The script's own type with this name.
+    pub fn find_script_type(&self, name: &QualifiedName) -> Option<&ScriptType> {
+        self.script_types.get(&self.lookup_key(name))
     }
 
     /// `CREATE TYPE ... AS ENUM`; a second one of the same name replaces the first in place.
@@ -320,8 +354,8 @@ impl SqlSchemaBuilder {
         first
     }
 
-    /// A view's key; unlike a table's, it never adds its schema to the diagram.
-    fn view_key(&self, name: &QualifiedName) -> String {
+    /// The key of a view or a script's type; unlike a table's, it never adds its schema.
+    fn lookup_key(&self, name: &QualifiedName) -> String {
         let schema_name = match name.schema.as_deref() {
             Some(schema) if !self.is_default_schema(schema) => name_key(schema),
             _ => String::new(),
@@ -331,14 +365,14 @@ impl SqlSchemaBuilder {
 
     /// Lists a view or materialized view as skipped and remembers its name.
     pub fn skip_view(&mut self, name: &QualifiedName, line: u64, statement: String) {
-        let key = self.view_key(name);
+        let key = self.lookup_key(name);
         self.skipped_views.insert(key);
         self.skip(line, statement);
     }
 
     /// Whether the name is a view passed over earlier, such as a materialized view with an index.
     pub fn is_skipped_view(&mut self, name: &QualifiedName) -> bool {
-        self.find_table(name).is_none() && self.skipped_views.contains(&self.view_key(name))
+        self.find_table(name).is_none() && self.skipped_views.contains(&self.lookup_key(name))
     }
 
     /// Finds the table or warns that a statement refers to a table that is not defined.

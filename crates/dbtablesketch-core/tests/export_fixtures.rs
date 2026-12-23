@@ -171,14 +171,18 @@ fn markdown_for_ai_gives_the_typescript_bytes_on_every_shared_case() {
 }
 
 /// The paths of the SQL import fixtures the core exports as SQL, such as
-/// `real-dumps/pagila/postgresql.sql`.
+/// `real-dumps/pagila/postgresql.sql`. SQL Server's wait for its SQL writer (DB-15.7).
 #[cfg(feature = "import")]
 fn sql_import_fixture_paths() -> Vec<String> {
     let path =
         repository_path("packages/core-protocol/fixtures/sql-statements/statement-lines.json");
     let fixtures: serde_json::Map<String, Value> =
         serde_json::from_slice(&read_bytes(&path)).expect("the statement lines are a JSON object");
-    fixtures.keys().cloned().collect()
+    fixtures
+        .iter()
+        .filter(|(_, fixture)| fixture["dialect"] != "sqlserver")
+        .map(|(path, _)| path.clone())
+        .collect()
 }
 
 // AC: CR-03.8

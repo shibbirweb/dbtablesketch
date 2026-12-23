@@ -219,6 +219,14 @@ impl<'tokens, 'text> TokenReader<'tokens, 'text> {
         true
     }
 
+    /// Whether the token before the next one is this keyword.
+    pub fn follows_word(&self, word: &str) -> bool {
+        self.position
+            .checked_sub(1)
+            .and_then(|previous| self.tokens.get(previous))
+            .is_some_and(|token| is_word_token(&token.token, word))
+    }
+
     /// Whether the next token can be a name: a word or a quoted identifier.
     pub fn is_name(&self) -> bool {
         self.peek(0).is_some_and(|token| {

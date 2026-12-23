@@ -23,7 +23,8 @@ pub fn detection_sample(text: &str) -> &str {
 
 /// The dialect the SQL looks like, or `None` when it shows as many signs of each (none at all,
 /// for example). One of SQLite's signs is enough, unless the text holds something SQLite's SQL
-/// never does (DB-10.7). A MariaDB sign makes it MariaDB unless PostgreSQL has more signs than MySQL; a tie
+/// never does (DB-10.7). SQL Server needs as many signs as the others, or more when the text holds
+/// something of theirs (DB-15.6). A MariaDB sign makes it MariaDB unless PostgreSQL has more signs than MySQL; a tie
 /// is MariaDB's too, since `uuid` is also a PostgreSQL sign (DB-02.3).
 pub fn detect_sql_dialect(text: &str) -> Option<Dialect> {
     let sample = AsciiLowercaseText::new(detection_sample(text));
@@ -33,6 +34,13 @@ pub fn detect_sql_dialect(text: &str) -> Option<Dialect> {
     }
     let mysql = MYSQL_SIGNS.iter().filter(|sign| sign(&sample)).count();
     let postgresql = POSTGRESQL_SIGNS.iter().filter(|sign| sign(&sample)).count();
+    let sqlserver = SQLSERVER_SIGNS.iter().filter(|sign| sign(&sample)).count();
+    let others = mysql.max(postgresql);
+    if sqlserver > others
+        || (sqlserver > 0 && sqlserver == others && !has_any(&NEVER_SQLSERVER_SIGNS))
+    {
+        return Some(Dialect::Sqlserver);
+    }
     if mysql >= postgresql && has_any(&MARIADB_SIGNS) {
         return Some(Dialect::Mariadb);
     }
@@ -126,6 +134,80 @@ fn has_nextval_call(sample: &AsciiLowercaseText) -> bool {
     sample.word_starts("nextval(").next().is_some()
 }
 
+/// ``/`/``
+fn has_backtick(sample: &AsciiLowercaseText) -> bool {
+    sample.lowercase.contains('`')
+}
+
+/// `/(?<!\bAS\s+)\bIDENTITY\s*\(/i`: PostgreSQL writes `GENERATED ALWAYS AS IDENTITY (...)`, SQL
+/// Server the word alone.
+fn has_identity_call(sample: &AsciiLowercaseText) -> bool {
+    sample.word_starts("identity").any(|start| {
+        let before = &sample.lowercase[..start];
+        let previous = before.trim_end_matches(is_javascript_whitespace);
+        let follows_as = previous.len() < before.len()
+            && previous.ends_with("as")
+            && !(previous.len() > 2 && sample.is_word_byte_at(previous.len() - 3));
+        let after_word = sample.skip_whitespace(start + "identity".len());
+        !follows_as && sample.bytes().get(after_word) == Some(&b'(')
+    })
+}
+
+/// `/\bNONCLUSTERED\b/i`
+fn has_nonclustered_word(sample: &AsciiLowercaseText) -> bool {
+    sample.has_word("nonclustered")
+}
+
+/// `/\bsp_addextendedproperty\b/i`
+fn has_extended_property_call(sample: &AsciiLowercaseText) -> bool {
+    sample.has_word("sp_addextendedproperty")
+}
+
+/// `/\bSET (ANSI_NULLS|QUOTED_IDENTIFIER)\b/i`
+fn has_session_option(sample: &AsciiLowercaseText) -> bool {
+    sample.has_word("set ansi_nulls") || sample.has_word("set quoted_identifier")
+}
+
+/// `/^[ \t]*GO([ \t]+\d+)?[ \t]*(\r?$|--|\/\*)/im`
+fn has_go_line(sample: &AsciiLowercaseText) -> bool {
+    let spaces = [' ', '\t'];
+    sample.lowercase.split(['\n', '\r']).any(|line| {
+        let Some(after_go) = line.trim_start_matches(spaces).strip_prefix("go") else {
+            return false;
+        };
+        let after_space = after_go.trim_start_matches(spaces);
+        let after_count = if after_space.len() < after_go.len() {
+            after_space
+                .trim_start_matches(|character: char| character.is_ascii_digit())
+                .trim_start_matches(spaces)
+        } else {
+            after_space
+        };
+        after_count.is_empty() || after_count.starts_with("--") || after_count.starts_with("/*")
+    })
+}
+
+/// `/(\bCREATE\s+TABLE\s+|\.)\[[a-z_]/i`: a name in brackets.
+fn has_bracket_name(sample: &AsciiLowercaseText) -> bool {
+    sample.lowercase.match_indices('[').any(|(start, _)| {
+        let starts_name = sample
+            .bytes()
+            .get(start + 1)
+            .is_some_and(|byte| byte.is_ascii_alphabetic() || *byte == b'_');
+        let before = &sample.lowercase[..start];
+        let previous = before.trim_end_matches(is_javascript_whitespace);
+        starts_name
+            && (before.ends_with('.')
+                || (previous.len() < before.len()
+                    && previous.strip_suffix("table").is_some_and(|before_table| {
+                        let create = before_table.trim_end_matches(is_javascript_whitespace);
+                        create.len() < before_table.len()
+                            && create.ends_with("create")
+                            && !(create.len() > 6 && sample.is_word_byte_at(create.len() - 7))
+                    })))
+    })
+}
+
 /// Signs only SQLite's SQL has (DB-10.7); every `.dump` starts with a `PRAGMA`.
 const SQLITE_SIGNS: [Sign; 5] = [
     |sample| sample.has_word("autoincrement"),
@@ -154,7 +236,7 @@ const SQLITE_SIGNS: [Sign; 5] = [
 /// Signs SQLite's SQL never holds, so a dump of another database whose rows only name one of
 /// SQLite's signs keeps its dialect. Backticks, `DATETIME`, `UNSIGNED` and `UUID` are not among
 /// them.
-const NEVER_SQLITE_SIGNS: [Sign; 10] = [
+const NEVER_SQLITE_SIGNS: [Sign; 14] = [
     has_engine_option,
     has_auto_increment_word,
     has_mysql_dump_header,
@@ -165,11 +247,41 @@ const NEVER_SQLITE_SIGNS: [Sign; 10] = [
     has_create_type,
     has_owner_to,
     has_nextval_call,
+    has_identity_call,
+    has_nonclustered_word,
+    has_extended_property_call,
+    has_session_option,
+];
+
+/// Signs of SQL Server's scripts (DB-15.6).
+const SQLSERVER_SIGNS: [Sign; 9] = [
+    |sample| sample.has_word("nvarchar"),
+    has_identity_call,
+    has_go_line,
+    has_bracket_name,
+    |sample| sample.has_word("uniqueidentifier"),
+    |sample| sample.has_word("datetime2"),
+    has_nonclustered_word,
+    has_session_option,
+    has_extended_property_call,
+];
+
+/// Signs a script of SQL Server never holds, so MySQL's or PostgreSQL's SQL with as many of its
+/// signs (`NVARCHAR` is MySQL's too) keeps its dialect. `DATETIME` and `::` are not among them.
+const NEVER_SQLSERVER_SIGNS: [Sign; 8] = [
+    has_backtick,
+    has_engine_option,
+    has_auto_increment_word,
+    has_mysql_dump_header,
+    has_mysql_version_comment,
+    has_mariadb_version_comment,
+    has_postgresql_dump_header,
+    has_nextval_call,
 ];
 
 /// Signs of MySQL and MariaDB dumps.
 const MYSQL_SIGNS: [Sign; 9] = [
-    |sample| sample.lowercase.contains('`'),
+    has_backtick,
     has_engine_option,
     has_auto_increment_word,
     has_mysql_dump_header,

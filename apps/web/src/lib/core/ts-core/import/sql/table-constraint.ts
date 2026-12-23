@@ -4,6 +4,7 @@
 import { findColumn } from "../foreign-key-columns";
 import {
   acceptConflictClause,
+  defaultFrom,
   readReferences,
   skipCheckOptions,
   withoutOuterParentheses,
@@ -15,13 +16,15 @@ import {
   type WrittenIndexPart,
 } from "./sql-schema-builder";
 import type { SqlFlavor, Token } from "./sql-statements";
+import { endsSqlserverDefault, skipClustering } from "./sqlserver-columns";
 import { splitAtCommas, type TokenReader } from "./token-reader";
 
 /**
  * Words that start a table-level key, index or check rather than a column, in each dialect. MySQL
  * reserves all of its words; PostgreSQL has no `KEY`, `INDEX`, `FULLTEXT` or `SPATIAL` keys, so
  * there they are plain column names that pg_dump writes unquoted (`fulltext tsvector`). SQLite has
- * only the words every dialect has.
+ * only the words every dialect has. SQL Server's `DEFAULT ... FOR column` is one only when a table is
+ * altered.
  */
 const tableConstraintWords: Record<SqlFlavor, readonly string[]> = {
   mysql: [
@@ -38,6 +41,7 @@ const tableConstraintWords: Record<SqlFlavor, readonly string[]> = {
   ],
   postgresql: ["CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "EXCLUDE", "LIKE"],
   sqlite: ["CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK"],
+  sqlserver: ["CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "INDEX", "DEFAULT", "PERIOD"],
 };
 
 /** Whether the next tokens start a table-level key, index or check rather than a column. */
@@ -48,6 +52,10 @@ export function startsTableConstraint(reader: TokenReader): boolean {
   // PostgreSQL does not reserve EXCLUDE either: `exclude boolean` is a column.
   if (reader.isWord("EXCLUDE")) {
     return reader.isWord("EXCLUDE", "USING") || reader.peek(1)?.value === "(";
+  }
+  // Nor does SQL Server reserve PERIOD, which names the columns of a versioned table.
+  if (reader.isWord("PERIOD")) {
+    return reader.isWord("PERIOD", "FOR");
   }
   return true;
 }
@@ -92,6 +100,53 @@ export function readIndexParts(reader: TokenReader, inside: Token[]): WrittenInd
   });
 }
 
+/**
+ * Reads the condition of an index on some of the rows, after its `WHERE`, and warns that it is not
+ * kept. The index is no longer unique then: a unique key would refuse rows the database takes; a
+ * plain index only promises less.
+ */
+export function readIndexCondition(
+  reader: TokenReader,
+  builder: SqlSchemaBuilder,
+  named: string,
+  isUnique: boolean,
+  line: number,
+): void {
+  // SQL Server writes the index's storage after the condition.
+  const condition = reader.textOf(
+    reader.flavor === "sqlserver"
+      ? reader.readUntil((next) => next.isAnyWord(["WITH", "ON"]))
+      : reader.rest(),
+  );
+  builder.warn(
+    line,
+    isUnique
+      ? `${named} is unique only for rows where ${condition}; it was imported as a plain index`
+      : `${named} only covers rows where ${condition}; it was imported for every row`,
+  );
+}
+
+/** SQL Server's `DEFAULT value FOR column` in `ALTER TABLE ... ADD`. */
+function readDefaultForColumn(reader: TokenReader, { imported, builder }: ColumnContext): void {
+  const line = reader.line;
+  const written = reader.readExpression(endsSqlserverDefault);
+  reader.acceptWords("FOR");
+  const columnName = reader.readName() ?? "";
+  const column = findColumn(imported.table, columnName);
+  if (!column) {
+    builder.warn(
+      line,
+      `Default on ${imported.table.name} names column ${columnName}, which does not exist; it was not imported`,
+    );
+    return;
+  }
+  column.default = defaultFrom(
+    written,
+    reader,
+    "name" in column.type ? column.type.name : "",
+  ).value;
+}
+
 /** Skips index options after the parts: `COMMENT`, `WITH (...)`, `INCLUDE (...)` and the like. */
 function readIndexOptions(
   reader: TokenReader,
@@ -103,7 +158,12 @@ function readIndexOptions(
     if (acceptConflictClause(reader, builder, tableName)) {
       continue;
     }
-    if (reader.isWord("USING")) {
+    const line = reader.line;
+    if (reader.flavor === "sqlserver" && reader.acceptWords("WHERE")) {
+      const named = `Index ${index.name ?? "on " + tableName}`;
+      readIndexCondition(reader, builder, named, index.kind === "unique", line);
+      index.kind = "index";
+    } else if (reader.isWord("USING")) {
       index.method = readMethod(reader) ?? index.method;
     } else if (reader.acceptWords("COMMENT")) {
       index.comment = reader.readString() ?? "";
@@ -168,7 +228,12 @@ export function readTableConstraint(reader: TokenReader, context: ColumnContext)
     }
     return true;
   }
+  if (reader.flavor === "sqlserver" && reader.acceptWords("DEFAULT")) {
+    readDefaultForColumn(reader, context);
+    return true;
+  }
   if (reader.acceptWords("CHECK")) {
+    reader.acceptWords("NOT", "FOR", "REPLICATION");
     const expression = reader.readParenthesized();
     if (expression) {
       imported.table.checks.push({
@@ -181,7 +246,7 @@ export function readTableConstraint(reader: TokenReader, context: ColumnContext)
     acceptConflictClause(reader, builder, imported.table.name);
     return true;
   }
-  if (reader.isAnyWord(["EXCLUDE", "LIKE"])) {
+  if (reader.isAnyWord(["EXCLUDE", "LIKE", "PERIOD"])) {
     builder.warn(
       line,
       `${reader.textOf(reader.rest())} on ${imported.table.name} is not supported and was left out`,
@@ -211,8 +276,16 @@ export function readTableConstraint(reader: TokenReader, context: ColumnContext)
   } else {
     reader.next();
   }
+  skipClustering(reader);
   if (reader.isName() && !reader.isWord("USING")) {
     index.name = reader.readName() ?? index.name;
+  }
+  if (reader.flavor === "sqlserver") {
+    // `INDEX name UNIQUE NONCLUSTERED (columns)`
+    if (reader.acceptWords("UNIQUE")) {
+      index.kind = "unique";
+    }
+    skipClustering(reader);
   }
   index.method = readMethod(reader) ?? index.method;
   const parts = reader.readParenthesized();

@@ -13,8 +13,19 @@ import type { ParsedImport } from "./importer";
 /** Where an import goes in an empty diagram: near the top left, not on the origin (IM-05.6). */
 export const firstImportPosition = { x: 80, y: 80 };
 
+/**
+ * The input as text, without its byte order mark: UTF-8, or UTF-16 when it starts with the mark of
+ * one, as the scripts SQL Server Management Studio saves can.
+ */
 export function textOf(bytes: ArrayBuffer): string {
-  return new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "");
+  const [first, second] = new Uint8Array(bytes.slice(0, 2));
+  let encoding = "utf-8";
+  if (first === 0xff && second === 0xfe) {
+    encoding = "utf-16le";
+  } else if (first === 0xfe && second === 0xff) {
+    encoding = "utf-16be";
+  }
+  return new TextDecoder(encoding).decode(bytes).replace(/^\uFEFF/, "");
 }
 
 export type ImportRequest = {
