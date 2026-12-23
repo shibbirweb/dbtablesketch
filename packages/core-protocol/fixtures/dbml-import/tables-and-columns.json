@@ -1,0 +1,283 @@
+{
+  "dialect": "postgresql",
+  "format": "dbml",
+  "layout": {
+    "groups": {},
+    "notes": {},
+    "relationships": {},
+    "tables": {
+      "dbml-1": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240.0,
+        "x": 0.0,
+        "y": 0.0
+      },
+      "dbml-2": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240.0,
+        "x": 320.0,
+        "y": 0.0
+      }
+    }
+  },
+  "outside_foreign_keys": [],
+  "schema": {
+    "enums": [],
+    "groups": [],
+    "notes": [],
+    "relationships": [],
+    "schemas": [],
+    "tables": [
+      {
+        "alias": "U",
+        "checks": [],
+        "color": "#3498DB",
+        "columns": [
+          {
+            "auto_increment": true,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-3",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "bigint",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "Lower case",
+            "default": null,
+            "id": "dbml-4",
+            "identity": null,
+            "name": "email",
+            "nullable": false,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "varchar",
+              "params": [255.0]
+            },
+            "unique": true,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": {
+              "kind": "number",
+              "value": 10.5
+            },
+            "id": "dbml-5",
+            "identity": null,
+            "name": "balance",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "decimal",
+              "params": [12.0, 2.0]
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": {
+              "kind": "number",
+              "value": 0.0
+            },
+            "id": "dbml-6",
+            "identity": null,
+            "name": "attempts",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": {
+              "kind": "string",
+              "value": "member"
+            },
+            "id": "dbml-7",
+            "identity": null,
+            "name": "role",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "varchar",
+              "params": [20.0]
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": {
+              "kind": "expression",
+              "value": "now()"
+            },
+            "id": "dbml-8",
+            "identity": null,
+            "name": "created_at",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "timestamp",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": {
+              "kind": "boolean",
+              "value": true
+            },
+            "id": "dbml-9",
+            "identity": null,
+            "name": "is_active",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "boolean",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": {
+              "kind": "boolean",
+              "value": false
+            },
+            "id": "dbml-10",
+            "identity": null,
+            "name": "is_hidden",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "boolean",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": {
+              "kind": "null"
+            },
+            "id": "dbml-11",
+            "identity": null,
+            "name": "deleted_at",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "timestamp",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "People who can sign in",
+        "group_id": null,
+        "id": "dbml-1",
+        "indexes": [],
+        "name": "users",
+        "records": null,
+        "schema_id": null
+      },
+      {
+        "alias": null,
+        "checks": [],
+        "color": null,
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-12",
+            "identity": null,
+            "name": "log id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-13",
+            "identity": null,
+            "name": "event name",
+            "nullable": false,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "character varying",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "Every change.\nKept for a year.",
+        "group_id": null,
+        "id": "dbml-2",
+        "indexes": [],
+        "name": "audit log",
+        "records": null,
+        "schema_id": null
+      }
+    ]
+  },
+  "skipped": [],
+  "warnings": []
+}

@@ -11,3 +11,5 @@ Cargo.lock linguist-generated=true
 bun.lock linguist-generated=true
 # Mastodon's schema.rb, a test fixture kept byte for byte (packages/core-protocol/fixtures/rails-import/).
 packages/core-protocol/fixtures/rails-import/mastodon/** -text linguist-vendored
+# Published DBML files, test fixtures kept byte for byte.
+packages/core-protocol/fixtures/dbml-import/published/** -text linguist-vendored

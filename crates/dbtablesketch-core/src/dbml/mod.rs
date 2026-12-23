@@ -23,7 +23,7 @@ mod parser;
 #[cfg(test)]
 mod parser_tests;
 #[cfg(test)]
-mod round_trip_tests;
+pub(crate) mod round_trip_tests;
 mod syntax_kind;
 #[cfg(test)]
 mod syntax_tests;
@@ -35,8 +35,11 @@ mod type_text;
 mod write_dbml;
 
 pub use dbml_text::{dbml_name, dbml_string};
-pub use diagnostics::{Diagnostic, Severity, diagnose, line_and_column};
-pub use mapping::{MappedText, ProjectDetails, map_to_schema};
+pub use diagnostics::{
+    Diagnostic, LogEntry, ReadingLog, Severity, SyntaxError, diagnose, first_syntax_error,
+    line_and_column, named_dialect, reading_log,
+};
+pub use mapping::{MappedText, OutsideRelationship, ProjectDetails, map_to_schema};
 pub use matching::keep_known_objects;
 pub use parser::{ParsedText, parse};
 pub use write_dbml::write_dbml;

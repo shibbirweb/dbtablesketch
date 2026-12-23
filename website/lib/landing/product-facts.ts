@@ -76,6 +76,7 @@ export const importFormats: readonly ProductFormat[] = [
     name: "SQL",
     detail: `Paste or drop a dump from ${namesInSentence(sqlImportDatabases)}.`,
   },
+  { id: "dbml", name: "DBML", detail: "A .dbml file, with its groups, notes and records." },
   {
     id: "rails",
     name: "Rails schema.rb",

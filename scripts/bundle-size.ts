@@ -1,4 +1,4 @@
-// Measures the built app's JavaScript (PF-03.1) and its two WebAssembly modules (CR-04.10)
+// Measures the built app's JavaScript (PF-03.1) and its WebAssembly modules (CR-04.10)
 // against their budgets in performance-budgets.json (PF-03.2). All sizes are gzip at level 9.
 // The JavaScript has two sizes, summed per file:
 //
@@ -8,8 +8,9 @@
 //   through their static imports, since SvelteKit's modulepreload list leaves some out.
 // - total: every `.js` file under `_app/immutable/`, the core worker and lazy chunks included.
 //
-// The WebAssembly modules are `core_bg.<hash>.wasm` and `import_bg.<hash>.wasm` under
-// `_app/immutable/assets/`, measured each and together.
+// The WebAssembly modules are `core_bg.<hash>.wasm`, `import_bg.<hash>.wasm` and
+// `dbml_bg.<hash>.wasm` under `_app/immutable/assets/`, measured each, and the first two, which
+// load with the editor, together.
 //
 //     (cd apps/web && bunx --bun vite build)
 //     bun scripts/bundle-size.ts   # measures apps/web/build, exits 1 over any budget
@@ -114,6 +115,9 @@ export function bundleSizes(buildFolder: string): BundleSizes {
 export type WasmSizes = {
   coreGzipBytes: number;
   importGzipBytes: number;
+  /** `dbml.wasm`, fetched only when a DBML text is read. */
+  dbmlGzipBytes: number;
+  /** The two modules that load with the editor: `core.wasm` and `import.wasm`. */
   totalGzipBytes: number;
 };
 
@@ -133,11 +137,16 @@ function wasmModuleFile(buildFolder: string, moduleName: string): string {
   return join(assetsFolder, moduleFiles[0] as string);
 }
 
-/** The two WebAssembly modules of a static build, gzip level 9: core_bg.*.wasm and import_bg.*.wasm under _app/immutable/assets/. */
+/** The WebAssembly modules of a static build, gzip level 9, from _app/immutable/assets/. */
 export function wasmSizes(buildFolder: string): WasmSizes {
   const coreGzipBytes = gzipBytes(buildFolder, wasmModuleFile(buildFolder, "core"));
   const importGzipBytes = gzipBytes(buildFolder, wasmModuleFile(buildFolder, "import"));
-  return { coreGzipBytes, importGzipBytes, totalGzipBytes: coreGzipBytes + importGzipBytes };
+  return {
+    coreGzipBytes,
+    importGzipBytes,
+    dbmlGzipBytes: gzipBytes(buildFolder, wasmModuleFile(buildFolder, "dbml")),
+    totalGzipBytes: coreGzipBytes + importGzipBytes,
+  };
 }
 
 /** One line per budget the sizes exceed; empty within budget. */
@@ -145,6 +154,7 @@ export function wasmProblems(sizes: WasmSizes, budget: WasmBudget): string[] {
   const budgetLines: [string, keyof WasmSizes][] = [
     ["core.wasm", "coreGzipBytes"],
     ["import.wasm", "importGzipBytes"],
+    ["dbml.wasm", "dbmlGzipBytes"],
     ["WebAssembly total", "totalGzipBytes"],
   ];
   return budgetLines
@@ -197,6 +207,9 @@ if (import.meta.main) {
   );
   console.log(
     `import.wasm: ${modules.importGzipBytes} bytes gzip (budget ${budgets.wasm.importGzipBytes})`,
+  );
+  console.log(
+    `dbml.wasm: ${modules.dbmlGzipBytes} bytes gzip (budget ${budgets.wasm.dbmlGzipBytes})`,
   );
   console.log(
     `WebAssembly total: ${modules.totalGzipBytes} bytes gzip (budget ${budgets.wasm.totalGzipBytes})`,

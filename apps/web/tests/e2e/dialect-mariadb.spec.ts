@@ -155,7 +155,7 @@ for (const side of sides) {
     await openSample(page, side);
     await page.keyboard.press("ControlOrMeta+i");
     const dialog = page.getByRole("dialog", { name: "Import" });
-    await dialog.getByLabel("SQL, schema.rb or diagram file").fill(mariadbDumpSql);
+    await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(mariadbDumpSql);
     await dialog.getByRole("button", { name: "Read" }).click();
     await expect(dialog.locator("[data-import-counts]")).toHaveText(/^1 table, 2 columns/);
 

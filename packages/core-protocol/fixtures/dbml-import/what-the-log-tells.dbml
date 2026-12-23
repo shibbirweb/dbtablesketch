@@ -1,0 +1,25 @@
+Table users {
+  id int [pk]
+  id text
+}
+
+Table posts {
+  id int [pk]
+  user_id int [ref: > users.id]
+  state varchar [default: draft]
+}
+
+TableGroup first {
+  users
+}
+
+TableGroup second {
+  users
+}
+
+Note reminder [color: #F4D03F] {
+  'Ask'
+}
+
+Ref: posts.user_id > users.id
+Ref: posts.author_id > users.id

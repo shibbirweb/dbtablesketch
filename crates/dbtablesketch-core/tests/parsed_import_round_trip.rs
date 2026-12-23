@@ -45,13 +45,15 @@ fn sql_fixture_paths() -> Vec<String> {
 }
 
 fn parse_natively(importer: &dyn Importer, bytes: Vec<u8>) -> ParsedImport {
-    let mut parse = importer.start(ImportInput {
-        text: text_of(&bytes),
-        bytes,
-        dialect: None,
-        diagram_dialect: None,
-        failed_statements: Vec::new(),
-    });
+    let mut parse = importer
+        .start(ImportInput {
+            text: text_of(&bytes),
+            bytes,
+            dialect: None,
+            diagram_dialect: None,
+            failed_statements: Vec::new(),
+        })
+        .expect("this build reads the format");
     let mut environment = StoppedClock;
     loop {
         match parse.advance(&mut WorkSlice::new(&mut environment)) {

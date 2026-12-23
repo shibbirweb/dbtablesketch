@@ -4,16 +4,27 @@
 //! [`IMPORTERS`], never a growing match.
 //!
 //! The import boundary (D11, D1 of the rust-core-wasm plan): only the parse needs the parsers,
-//! so only it sits behind the `import` cargo feature ([`Importer::start`], [`ImportParse`] and the
-//! SQL parser). The requests, the import sessions, detection and applying are always built. With
-//! the feature the core parses in process (natively and in `import.wasm`); without it
-//! (`core.wasm`) the import job waits for the parse done outside ([`outside_parse`]): the host
-//! takes the parse request with [`crate::Core::take_import_parse_requests`], parses the bytes in
-//! `import.wasm` and hands the steps back with `Core::deliver_import_progress`,
+//! so only it sits behind cargo features: `import` for the JSON, SQL and Rails parsers
+//! (`import.wasm`), `dbml-import` for the DBML parser (`dbml.wasm`), and `import-parsers`, which
+//! both turn on, for what they share ([`Importer::start`], [`ImportParse`]). The requests, the
+//! import sessions, detection and applying are always built. With a parser the core parses in
+//! process, as it does natively; without any (`core.wasm`) the import job waits for the parse done
+//! outside ([`outside_parse`]): the host takes the parse request with
+//! [`crate::Core::take_import_parse_requests`], parses the bytes in the module that has the
+//! format's parser and hands the steps back with `Core::deliver_import_progress`,
 //! `deliver_import_result` and `deliver_import_failure`.
 
 mod convert_import;
+mod dbml_importer;
+#[cfg(all(test, feature = "import", feature = "dbml-import"))]
+mod dbml_importer_tests;
+#[cfg(feature = "dbml-import")]
+mod dbml_layout;
+#[cfg(feature = "dbml-import")]
+mod dbml_parse;
 mod foreign_key_columns;
+#[cfg(feature = "import-parsers")]
+mod import_layout;
 mod import_placement;
 #[cfg(all(test, feature = "import"))]
 mod import_placement_tests;
@@ -25,9 +36,9 @@ mod links_to_diagram_tests;
 mod open_imported;
 #[cfg(all(test, feature = "import"))]
 mod our_files_tests;
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 mod outside_parse;
-#[cfg(all(test, not(feature = "import")))]
+#[cfg(all(test, not(feature = "import-parsers")))]
 mod outside_parse_tests;
 mod parse_import;
 pub mod rails;
@@ -40,26 +51,28 @@ use serde_json::{Value, json};
 
 use crate::clipboard::{CLIPBOARD_FORMAT, CLIPBOARD_FORMAT_VERSION};
 use crate::file_format::write_compact_json;
-#[cfg(feature = "import")]
+#[cfg(feature = "import-parsers")]
 use crate::jobs::WorkSlice;
 use crate::model::{Dialect, Id, Layout, ReferentialAction, SchemaSection};
-#[cfg(feature = "import")]
+#[cfg(feature = "import-parsers")]
 use crate::protocol::CoreFailure;
 
+pub use dbml_importer::DbmlImporter;
 use import_requests::prepared_paste;
 pub use import_requests::{IMPORT_REQUESTS, paste_operation};
 pub use json_importer::JsonImporter;
 pub use open_imported::{IMPORTED_OPEN_FORMATS, detect_open_format, start_open_imported};
 pub use parse_import::{
     FIRST_IMPORT_POSITION, ImportCompletion, check_import_request, check_import_size,
-    start_import_parse, text_of,
+    start_import_parse, text_of, unsupported_format,
 };
 pub use rails::RailsImporter;
 pub use sql::SqlImporter;
 
 /// The importers, in the order detection asks them: our JSON first, then Rails, whose views hold
-/// SQL, then SQL.
-pub static IMPORTERS: &[&dyn Importer] = &[&JsonImporter, &RailsImporter, &SqlImporter];
+/// SQL, then DBML, whose default values and notes can, then SQL.
+pub static IMPORTERS: &[&dyn Importer] =
+    &[&JsonImporter, &RailsImporter, &DbmlImporter, &SqlImporter];
 
 /// The largest input `import.parse` reads in Phase 1 (IM-06.2), checked before parsing.
 pub const LARGEST_IMPORT_BYTES: usize = 10 * 1024 * 1024;
@@ -192,7 +205,7 @@ impl ParsedImport {
 }
 
 /// What an importer reads.
-#[cfg(feature = "import")]
+#[cfg(feature = "import-parsers")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImportInput {
     /// The input as text (UTF-8, byte order mark removed).
@@ -211,7 +224,7 @@ pub struct ImportInput {
 
 /// A statement that crashed an earlier attempt at a parse, by its place among the input's
 /// statements as [`StatementWatch`] heard it.
-#[cfg(feature = "import")]
+#[cfg(feature = "import-parsers")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FailedStatement {
     /// The statement's index among the input's statements, counted from 0.
@@ -222,7 +235,7 @@ pub struct FailedStatement {
 
 /// Hears which statement a parse reads, so a host whose parser can crash on a statement (a stack
 /// overflow in `import.wasm`, CR-04.7) knows which one did and can start again without it.
-#[cfg(feature = "import")]
+#[cfg(feature = "import-parsers")]
 pub trait StatementWatch {
     /// The parse starts reading the statement at `index` (counted from 0).
     fn statement_starts(&mut self, index: u64);
@@ -245,7 +258,7 @@ pub enum ImportStep {
 }
 
 /// A parse under way, advanced in slices so a long import reports progress and can be cancelled.
-#[cfg(feature = "import")]
+#[cfg(feature = "import-parsers")]
 pub trait ImportParse: std::fmt::Debug {
     /// Reads until the slice is used up (checking [`WorkSlice::is_used_up`] at clean points,
     /// such as between statements) or the input is read. Fails with `parse_error` when the input
@@ -258,7 +271,7 @@ pub trait ImportParse: std::fmt::Debug {
 }
 
 /// One input format. Its name and detection are always built, so a core without the parsers still
-/// picks the format; only [`Importer::start`] needs the `import` feature.
+/// picks the format; only [`Importer::start`] needs the parser's feature.
 pub trait Importer: Sync {
     /// The format's name, listed in `capabilities` as `import:<format>`.
     fn format(&self) -> &'static str;
@@ -273,7 +286,10 @@ pub trait Importer: Sync {
     /// Whether the text looks like this format (IM-02 detection); asked in registry order.
     fn detects(&self, text: &str) -> bool;
 
-    /// Starts reading the input; nothing is read until the parse is advanced.
-    #[cfg(feature = "import")]
-    fn start(&self, input: ImportInput) -> Box<dyn ImportParse>;
+    /// Starts reading the input; nothing is read until the parse is advanced. `None` when this
+    /// build leaves the format's parser out.
+    #[cfg(feature = "import-parsers")]
+    fn start(&self, _input: ImportInput) -> Option<Box<dyn ImportParse>> {
+        None
+    }
 }

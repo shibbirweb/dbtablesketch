@@ -1,0 +1,42 @@
+Table customers {
+  id int [pk]
+  name varchar(80)
+
+  records (id, name) {
+    1, 'Alice'
+    2, null
+  }
+}
+
+Table logs {
+  id int [pk]
+}
+
+Table orders {
+  id int [pk]
+  customer_id int [ref: > customers.id]
+  is_paid boolean
+}
+
+Records orders(id, is_paid) {
+  1, true
+}
+
+TableGroup sales [color: #3498DB, note: 'What people buy'] {
+  customers
+  orders
+}
+
+TableGroup later {
+}
+
+Note reminder {
+  'Ask about refunds'
+}
+
+Note two_lines {
+  '''
+  First line
+  Second line
+  '''
+}

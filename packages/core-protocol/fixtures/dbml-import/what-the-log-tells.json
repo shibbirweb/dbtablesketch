@@ -1,0 +1,247 @@
+{
+  "dialect": "postgresql",
+  "format": "dbml",
+  "layout": {
+    "groups": {
+      "dbml-10": {
+        "collapsed": false,
+        "height": 104.0,
+        "width": 280.0,
+        "x": 0.0,
+        "y": 0.0
+      },
+      "dbml-11": {
+        "collapsed": false,
+        "height": 300.0,
+        "width": 400.0,
+        "x": 0.0,
+        "y": 456.0
+      }
+    },
+    "notes": {
+      "dbml-12": {
+        "height": 140.0,
+        "width": 220.0,
+        "x": 0.0,
+        "y": 236.0
+      }
+    },
+    "relationships": {},
+    "tables": {
+      "dbml-1": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240.0,
+        "x": 0.0,
+        "y": 0.0
+      },
+      "dbml-2": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240.0,
+        "x": 320.0,
+        "y": 0.0
+      }
+    }
+  },
+  "outside_foreign_keys": [],
+  "schema": {
+    "enums": [],
+    "groups": [
+      {
+        "color": null,
+        "comment": "",
+        "id": "dbml-10",
+        "name": "first"
+      },
+      {
+        "color": null,
+        "comment": "",
+        "id": "dbml-11",
+        "name": "second"
+      }
+    ],
+    "notes": [
+      {
+        "color": "yellow",
+        "content": "Ask",
+        "font_size": "m",
+        "group_id": null,
+        "id": "dbml-12",
+        "name": "reminder"
+      }
+    ],
+    "relationships": [
+      {
+        "color": null,
+        "comment": "",
+        "from": {
+          "column_ids": ["dbml-6"],
+          "table_id": "dbml-2"
+        },
+        "from_optional": false,
+        "id": "dbml-8",
+        "kind": "many_to_one",
+        "name": null,
+        "on_delete": null,
+        "on_update": null,
+        "to": {
+          "column_ids": ["dbml-3"],
+          "table_id": "dbml-1"
+        },
+        "to_optional": false
+      }
+    ],
+    "schemas": [],
+    "tables": [
+      {
+        "alias": null,
+        "checks": [],
+        "color": null,
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-3",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-4",
+            "identity": null,
+            "name": "id",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "text",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "",
+        "group_id": "dbml-10",
+        "id": "dbml-1",
+        "indexes": [],
+        "name": "users",
+        "records": null,
+        "schema_id": null
+      },
+      {
+        "alias": null,
+        "checks": [],
+        "color": null,
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-5",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-6",
+            "identity": null,
+            "name": "user_id",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": {
+              "kind": "string",
+              "value": "draft"
+            },
+            "id": "dbml-7",
+            "identity": null,
+            "name": "state",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "varchar",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "",
+        "group_id": null,
+        "id": "dbml-2",
+        "indexes": [],
+        "name": "posts",
+        "records": null,
+        "schema_id": null
+      }
+    ]
+  },
+  "skipped": [],
+  "warnings": [
+    {
+      "line": 3,
+      "message": "Column \"id\" is already defined on line 2."
+    },
+    {
+      "line": 9,
+      "message": "The default \"draft\" needs quotes or backticks. Write 'draft' for a text or `draft` for SQL."
+    },
+    {
+      "line": 17,
+      "message": "Table \"users\" is already in the group \"first\" and stays there."
+    },
+    {
+      "line": 20,
+      "message": "Sticky note colors are not read from the code yet."
+    },
+    {
+      "line": 24,
+      "message": "Line 8 links the same columns, so the diagram shows only that relationship."
+    },
+    {
+      "line": 25,
+      "message": "Table \"posts\" has no column \"author_id\"."
+    }
+  ]
+}

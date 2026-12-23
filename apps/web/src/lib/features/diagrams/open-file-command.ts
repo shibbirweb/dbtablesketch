@@ -1,6 +1,6 @@
 // Opens a chosen or dropped file in the editor (PG-09.1): checks it, hands it to the editor page
-// for its diagram id and goes there. An SQL file is read into a new diagram first, and what the
-// core skipped shows in a toast. A file that cannot be opened says why in a toast. A file for a
+// for its diagram id and goes there. An SQL, DBML or schema.rb file is read into a
+// new diagram first, and what the core skipped shows in a toast. A file that cannot be opened says why in a toast. A file for a
 // new window goes to a new tab instead (PG-09.10).
 import { goto } from "$app/navigation";
 import { resolve } from "$app/paths";
@@ -13,7 +13,7 @@ import type { OpenedFile } from "#lib/storage/file-storage.ts";
 
 import { openFileInNewWindow } from "./file-transfer.ts";
 import { checkOpenedFile, type OpenedFileHandOff } from "./opened-files.ts";
-import { readSqlFile, type ReadSqlFile } from "./sql-file.ts";
+import { readImportedFile, type ReadImportedFile } from "./read-imported-file.ts";
 
 /** How many of the core's open warnings the toast lists before "and N more". */
 const shownWarningCount = 3;
@@ -27,7 +27,7 @@ type OpenFileOptions = {
   currentDiagramId?: string;
   /** Opens the file in the current editor when it holds the same diagram. */
   openHere?: (file: OpenedFile) => Promise<void>;
-  /** Starts a short-lived core session that reads an SQL file into a new diagram. */
+  /** Starts a short-lived core session that reads an imported file into a new diagram. */
   startSession: () => Promise<CoreSession>;
   /** "here" when left out. */
   where?: OpenFilePlace;
@@ -46,9 +46,9 @@ export async function openFileInEditor(
     return;
   }
   if (check.diagramId === null) {
-    let read: ReadSqlFile;
+    let read: ReadImportedFile;
     try {
-      read = await readSqlFile(file, options.startSession);
+      read = await readImportedFile(file, options.startSession);
     } catch (error) {
       toast.error(messages.fileOpening.couldNotOpen, { description: (error as Error).message });
       return;

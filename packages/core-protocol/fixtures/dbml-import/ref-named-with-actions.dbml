@@ -1,0 +1,14 @@
+Table users {
+  id int [pk]
+}
+
+Table posts {
+  id int [pk]
+  author_id int
+  editor_id int
+  reviewer_id int
+}
+
+Ref post_author: posts.author_id > users.id [delete: cascade, update: no action]
+Ref "post editor": posts.editor_id > users.id [delete: set null, update: restrict]
+Ref: posts.reviewer_id > users.id [delete: set default]

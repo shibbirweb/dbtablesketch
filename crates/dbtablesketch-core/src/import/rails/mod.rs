@@ -80,7 +80,7 @@ impl Importer for RailsImporter {
     }
 
     #[cfg(feature = "import")]
-    fn start(&self, input: ImportInput) -> Box<dyn ImportParse> {
-        rails_parse::start_rails_parse(input)
+    fn start(&self, input: ImportInput) -> Option<Box<dyn ImportParse>> {
+        Some(rails_parse::start_rails_parse(input))
     }
 }

@@ -85,6 +85,9 @@ async function loadedModule() {
   return { loader, module, compiles: () => compiles };
 }
 
+/** The DBML module, which these tests never ask for. */
+const unusedModule = compiledModuleLoader(() => Promise.reject(new Error("not wanted")));
+
 function keptWorkers(options: { timeLimit?: number } = {}) {
   const workers: FakeImportWorker[] = [];
   const connections: ImportWorkerConnection[] = [];
@@ -100,7 +103,7 @@ function keptWorkers(options: { timeLimit?: number } = {}) {
           workers.push(worker);
           return worker;
         },
-        importModule: loader,
+        importModules: { import: loader, dbml: unusedModule },
         connectCoreWorker: (connection) => connections.push(connection),
         timeLimitMilliseconds: () => options.timeLimit ?? IMPORT_TIME_LIMIT_MILLISECONDS,
         timers: clock.timers,

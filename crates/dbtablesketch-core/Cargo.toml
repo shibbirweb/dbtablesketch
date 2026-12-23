@@ -12,12 +12,16 @@ publish = false
 workspace = true
 
 [features]
-default = ["import", "framework-exports"]
-# The import parsers: `Importer::start`, the JSON and SQL parses and sqlparser (D11: `import.wasm`
-# has them, `core.wasm` is built without them). The import requests, sessions, detection and
-# applying are always built; without this feature an import job waits for the parse done outside
-# the core (`import/outside_parse.rs`).
-import = ["dep:sqlparser"]
+default = ["import", "dbml-import", "framework-exports"]
+# The JSON, SQL and Rails parsers and sqlparser (D11: `import.wasm` has them, `core.wasm` is built
+# without them).
+import = ["import-parsers", "dep:sqlparser"]
+# The DBML parser of the imports, which `dbml.wasm` has alone (D11).
+dbml-import = ["import-parsers"]
+# What every import parser needs (`Importer::start`); a parser's own feature turns it on. The
+# import requests, sessions, detection and applying are always built; without this feature an
+# import job waits for the parse done outside the core (`import/outside_parse.rs`).
+import-parsers = []
 # The exporters of framework files (Laravel migrations, Laravel Blueprint): `import.wasm` has
 # them, `core.wasm` is built without them (D11). The core still lists their formats and checks
 # their requests; without this feature such an export waits for the one written outside the core

@@ -11,6 +11,7 @@ use crate::dbml::write_dbml;
 use crate::file_format::{read_document, write_compact_json};
 use crate::model::Diagram;
 use crate::protocol::Bytes;
+use crate::tools::tidy_layout;
 
 const BLOG_FILE: &str =
     include_str!("../../../../packages/file-format/fixtures/valid/blog.dbts.json");
@@ -454,4 +455,28 @@ fn javascript_round_rounds_halves_up_as_math_round_does() {
         javascript_round(-0.2).is_sign_positive(),
         "zero is written as 0"
     );
+}
+
+#[test]
+fn a_chain_of_references_longer_than_the_call_stack_gets_its_columns() {
+    let item_count = 200_000;
+    let mut references = tidy_layout::Links::new();
+    for item in 1..item_count {
+        tidy_layout::add_link(&mut references, item - 1, item);
+    }
+    let items: Vec<usize> = (0..item_count).collect();
+    let columns = tidy_layout::columns_by_reference(&items, &references);
+    assert_eq!(columns[&0], item_count - 1);
+    assert_eq!(columns[&(item_count - 1)], 0);
+}
+
+#[test]
+fn a_cycle_of_references_is_cut_where_it_is_met_again() {
+    let mut references = tidy_layout::Links::new();
+    for (from, to) in [(0, 1), (1, 2), (2, 0), (2, 3), (3, 3)] {
+        tidy_layout::add_link(&mut references, from, to);
+    }
+    let columns = tidy_layout::columns_by_reference(&[0, 1, 2, 3], &references);
+    let in_order: Vec<usize> = (0..4).map(|item| columns[&item]).collect();
+    assert_eq!(in_order, [3, 2, 1, 0]);
 }

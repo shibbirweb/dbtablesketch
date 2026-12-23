@@ -112,7 +112,7 @@ impl Importer for SqlImporter {
     }
 
     #[cfg(feature = "import")]
-    fn start(&self, input: ImportInput) -> Box<dyn ImportParse> {
-        sql_parse::start_sql_parse(input)
+    fn start(&self, input: ImportInput) -> Option<Box<dyn ImportParse>> {
+        Some(sql_parse::start_sql_parse(input))
     }
 }

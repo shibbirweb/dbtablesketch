@@ -1,5 +1,5 @@
-//! The import parsers of `import.wasm` (D1 of the rust-core-wasm plan), run in their
-//! own import worker so a parse that never returns costs only that worker. The worker takes a
+//! The import parsers of `import.wasm` and `dbml.wasm` (D1 of the rust-core-wasm plan), run in
+//! their own import worker so a parse that never returns costs only that worker. The worker takes a
 //! parse request from `core.wasm` (`takeImportParseRequests`), makes a parser with it and the
 //! request's bytes, and calls `advance` until the parse ends, handing each step to `core.wasm`:
 //!
@@ -18,12 +18,12 @@
 
 use dbtablesketch_core::import::{
     FailedStatement, ImportInput, ImportParse, ImportStep, ParsedImport, StatementWatch,
-    importer_for, text_of,
+    importer_for, text_of, unsupported_format,
 };
 use dbtablesketch_core::jobs::WorkSlice;
 use dbtablesketch_core::model::Dialect;
 use dbtablesketch_core::protocol::{CoreFailure, ErrorCode, javascript_text};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 use crate::environment::BrowserEnvironment;
@@ -74,7 +74,7 @@ enum ParserState {
     Ended,
 }
 
-/// One parse of one input in `import.wasm`.
+/// One parse of one input, in the module that has its format's parser.
 #[wasm_bindgen]
 #[derive(Debug)]
 pub struct WasmImportParser {
@@ -164,23 +164,20 @@ fn start_parse(
         )
     })?;
     let format = request.get("format");
+    let unsupported = || unsupported_format(format);
     let importer = format
         .and_then(Value::as_str)
         .and_then(importer_for)
-        .ok_or_else(|| {
-            CoreFailure::with_details(
-                ErrorCode::Unsupported,
-                format!("This core cannot import {} yet", javascript_text(format)),
-                Map::from_iter([("format".to_string(), format.cloned().unwrap_or(Value::Null))]),
-            )
-        })?;
-    Ok(importer.start(ImportInput {
-        text: text_of(&bytes),
-        bytes,
-        dialect: dialect_in(&request, "dialect")?,
-        diagram_dialect: dialect_in(&request, "diagram_dialect")?,
-        failed_statements: failed_statements_in(&request)?,
-    }))
+        .ok_or_else(unsupported)?;
+    importer
+        .start(ImportInput {
+            text: text_of(&bytes),
+            bytes,
+            dialect: dialect_in(&request, "dialect")?,
+            diagram_dialect: dialect_in(&request, "diagram_dialect")?,
+            failed_statements: failed_statements_in(&request)?,
+        })
+        .ok_or_else(unsupported)
 }
 
 /// The request's `failed_statements`, each `{ "index": <n>, "reason": <text> }`; none when the

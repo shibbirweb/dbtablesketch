@@ -32,7 +32,7 @@ function requireWasmModules(): Plugin {
     name: "dbtablesketch-require-wasm-modules",
     apply: "build",
     buildStart() {
-      for (const moduleFile of ["core/core.js", "import/import.js"]) {
+      for (const moduleFile of ["core/core.js", "import/import.js", "dbml/dbml.js"]) {
         if (!existsSync(`${wasmModulesFolder}/${moduleFile}`)) {
           throw new Error(
             `${wasmModulesFolder}/${moduleFile} is missing: build the core's WebAssembly modules first with bun run build:wasm (crates/dbtablesketch-wasm/README.md)`,
@@ -47,10 +47,11 @@ function requireWasmModules(): Plugin {
 const glueDefaultUrls = {
   "core/core.js": "module_or_path = new URL('core_bg.wasm', import.meta.url);",
   "import/import.js": "module_or_path = new URL('import_bg.wasm', import.meta.url);",
+  "dbml/dbml.js": "module_or_path = new URL('dbml_bg.wasm', import.meta.url);",
 };
 
 /**
- * Removes the default module URL from both glues in the worker bundles. The page compiles both
+ * Removes the default module URL from every glue in the worker bundles. The page compiles the
  * modules and posts them to the workers (core-module-loading.ts, import-module-loading.ts), so a
  * default would only make Vite emit a second copy of a module next to the workers, and a worker
  * started from its kept Blob URL script (PG-10.2) could not resolve it. A glue without that line

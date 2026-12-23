@@ -5,6 +5,7 @@
 //! differently, or not yet, is a notice.
 
 mod messages;
+mod reading_log;
 mod settings_check;
 
 use std::collections::HashSet;
@@ -12,14 +13,16 @@ use std::collections::HashSet;
 use rowan::{TextRange, TextSize};
 
 use super::mapping::MappedText;
-use super::parser::ParsedText;
+use super::parser::{ParsedText, SyntaxProblem};
 use super::syntax_kind::SyntaxKind;
 use super::syntax_tree::{NodeView, SyntaxNode};
 use super::syntax_view::{
-    NameSyntax, NamedSyntax, ProjectSyntax, PropertySyntax, SyntaxView, blocks_at_the_top,
-    visible_range,
+    NameSyntax, NamedSyntax, ProjectSyntax, PropertySyntax, SyntaxView, ValueSyntax,
+    blocks_at_the_top, visible_range,
 };
 use crate::model::Dialect;
+
+pub use reading_log::{LogEntry, ReadingLog, reading_log};
 
 /// How much a diagnostic matters.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,6 +51,8 @@ struct Finding {
     range: TextRange,
     severity: Severity,
     message: String,
+    /// Whether it stands for a whole block that the diagram does not hold.
+    is_left_out_block: bool,
 }
 
 impl Finding {
@@ -56,6 +61,7 @@ impl Finding {
             range,
             severity: Severity::Error,
             message,
+            is_left_out_block: false,
         }
     }
 
@@ -64,6 +70,14 @@ impl Finding {
             range,
             severity: Severity::Notice,
             message,
+            is_left_out_block: false,
+        }
+    }
+
+    fn left_out_block(header_range: TextRange) -> Self {
+        Self {
+            is_left_out_block: true,
+            ..Self::notice(header_range, messages::not_shown_yet())
         }
     }
 }
@@ -77,6 +91,64 @@ pub fn diagnose(
     dialect: Dialect,
 ) -> Vec<Diagnostic> {
     let lines = LineStarts::new(source);
+    let mut findings = find_in_model(&lines, parsed, mapped, dialect);
+    // One mistake is one message.
+    let broken_lines: HashSet<usize> = parsed
+        .problems
+        .iter()
+        .map(|problem| lines.line_of(problem.range.start()))
+        .collect();
+    findings.retain(|finding| !broken_lines.contains(&lines.line_of(finding.range.start())));
+    findings.extend(
+        parsed
+            .problems
+            .iter()
+            .map(|problem| Finding::error(problem.range, syntax_problem_message(source, problem))),
+    );
+    sort_by_place(&mut findings);
+    with_utf16_places(source, findings)
+}
+
+/// The sentence for a mistake of the grammar in `source`.
+fn syntax_problem_message(source: &str, problem: &SyntaxProblem) -> String {
+    let written = source.get(std::ops::Range::<usize>::from(problem.range));
+    messages::syntax_message(problem.kind, written.unwrap_or_default())
+}
+
+fn sort_by_place(findings: &mut [Finding]) {
+    findings.sort_by_key(|finding| (finding.range.start(), finding.range.end()));
+}
+
+/// The first mistake of the grammar in a text, for a reader that takes no broken text (IM-09.7).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SyntaxError {
+    /// The line it starts on, counted from 1.
+    pub line: u32,
+    /// The column it starts at, counted from 1 in UTF-16 units.
+    pub column: u32,
+    /// The sentence for people.
+    pub message: String,
+}
+
+/// The first mistake of the grammar in `source`; `None` when it has none.
+pub fn first_syntax_error(source: &str, parsed: &ParsedText) -> Option<SyntaxError> {
+    let problem = parsed.problems.first()?;
+    let text_before = source.get(..problem.range.start().into())?;
+    let (line, column) = line_and_column(text_before, u32::MAX);
+    Some(SyntaxError {
+        line,
+        column,
+        message: syntax_problem_message(source, problem),
+    })
+}
+
+/// What the model and the settings have to tell, in no order.
+fn find_in_model(
+    lines: &LineStarts,
+    parsed: &ParsedText,
+    mapped: &MappedText,
+    dialect: Dialect,
+) -> Vec<Finding> {
     let mut findings: Vec<Finding> = Vec::new();
     // A name can be missing because a broken line hides it (D23 of the dbml-parser plan).
     let has_syntax_problem = !parsed.problems.is_empty();
@@ -93,20 +165,7 @@ pub fn diagnose(
     }
     check_tree(&parsed.tree, &mut findings);
     check_database_type(&parsed.tree, dialect, &mut findings);
-    // One mistake is one message.
-    let broken_lines: HashSet<usize> = parsed
-        .problems
-        .iter()
-        .map(|problem| lines.line_of(problem.range.start()))
-        .collect();
-    findings.retain(|finding| !broken_lines.contains(&lines.line_of(finding.range.start())));
-    findings.extend(parsed.problems.iter().map(|problem| {
-        let written = source.get(std::ops::Range::<usize>::from(problem.range));
-        let message = messages::syntax_message(problem.kind, written.unwrap_or_default());
-        Finding::error(problem.range, message)
-    }));
-    findings.sort_by_key(|finding| (finding.range.start(), finding.range.end()));
-    with_utf16_places(source, findings)
+    findings
 }
 
 /// The line and column of `from` in `source`, both counted from 1, the column in UTF-16 units. A
@@ -193,10 +252,7 @@ fn check_tree(root: &SyntaxNode, findings: &mut Vec<Finding>) {
         let kind = node.kind();
         match kind {
             SyntaxKind::LaterBlock => {
-                findings.push(Finding::notice(
-                    first_line_range(node),
-                    messages::not_shown_yet(),
-                ));
+                findings.push(Finding::left_out_block(first_line_range(node)));
                 // What is in it is not the app's to check yet.
                 continue;
             }
@@ -297,20 +353,33 @@ fn names_dialect(database_type: &str, dialect: Dialect) -> bool {
     name == plain_name(dialect.display_name()) || DATABASE_NAMES.contains(&(name, dialect))
 }
 
-/// Tells when the first project names another database than the diagram's, which is never
-/// changed from the text (CM-03.8).
-fn check_database_type(root: &SyntaxNode, dialect: Dialect, findings: &mut Vec<Finding>) {
-    let Some(project) = blocks_at_the_top::<ProjectSyntax>(root).next() else {
-        return;
-    };
-    // The last one counts, as in the mapping.
-    let value = project
+/// The `database_type` of the first project. The last one counts, as in the mapping.
+fn database_type_value(root: &SyntaxNode) -> Option<ValueSyntax<'_>> {
+    blocks_at_the_top::<ProjectSyntax>(root)
+        .next()?
         .properties()
         .filter(is_database_type)
         .filter_map(|property| property.value())
-        .last();
-    if let Some(value) = value {
-        let database_type = value.text().or_else(|| value.words()).unwrap_or_default();
+        .last()
+}
+
+fn database_type_in(value: &ValueSyntax) -> String {
+    value.text().or_else(|| value.words()).unwrap_or_default()
+}
+
+/// The dialect the text says it is written for; `None` when it names none we know.
+pub fn named_dialect(parsed: &ParsedText) -> Option<Dialect> {
+    let database_type = database_type_in(&database_type_value(&parsed.tree)?);
+    Dialect::ALL
+        .into_iter()
+        .find(|dialect| names_dialect(&database_type, *dialect))
+}
+
+/// Tells when the first project names another database than the diagram's, which is never
+/// changed from the text (CM-03.8).
+fn check_database_type(root: &SyntaxNode, dialect: Dialect, findings: &mut Vec<Finding>) {
+    if let Some(value) = database_type_value(root) {
+        let database_type = database_type_in(&value);
         if !names_dialect(&database_type, dialect) {
             findings.push(Finding::notice(
                 value.range(),

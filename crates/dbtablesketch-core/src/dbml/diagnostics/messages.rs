@@ -12,7 +12,7 @@ use crate::model::Dialect;
 const LONGEST_SHOWN_TEXT: usize = 60;
 
 /// A part of the text as a sentence shows it: on one line and not too long.
-fn shown(text: &str) -> String {
+pub(super) fn shown(text: &str) -> String {
     let one_line = |character: char| {
         if character.is_control() {
             ' '

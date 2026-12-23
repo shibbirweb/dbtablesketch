@@ -1,0 +1,158 @@
+[
+  {
+    "name": "tables-and-columns",
+    "dialect": "postgresql",
+    "counts": {
+      "tables": 2,
+      "columns": 11,
+      "relationships": 0,
+      "indexes": 0,
+      "groups": 0,
+      "notes": 0
+    }
+  },
+  {
+    "name": "ref-short-form",
+    "dialect": "postgresql",
+    "counts": {
+      "tables": 4,
+      "columns": 6,
+      "relationships": 4,
+      "indexes": 0,
+      "groups": 0,
+      "notes": 0
+    }
+  },
+  {
+    "name": "ref-long-form",
+    "dialect": "postgresql",
+    "counts": {
+      "tables": 2,
+      "columns": 4,
+      "relationships": 2,
+      "indexes": 0,
+      "groups": 0,
+      "notes": 0
+    }
+  },
+  {
+    "name": "ref-inline",
+    "dialect": "postgresql",
+    "counts": {
+      "tables": 4,
+      "columns": 6,
+      "relationships": 4,
+      "indexes": 0,
+      "groups": 0,
+      "notes": 0
+    }
+  },
+  {
+    "name": "ref-named-with-actions",
+    "dialect": "postgresql",
+    "counts": {
+      "tables": 2,
+      "columns": 5,
+      "relationships": 3,
+      "indexes": 0,
+      "groups": 0,
+      "notes": 0
+    }
+  },
+  {
+    "name": "ref-composite",
+    "dialect": "mysql",
+    "counts": {
+      "tables": 2,
+      "columns": 5,
+      "relationships": 1,
+      "indexes": 1,
+      "groups": 0,
+      "notes": 0
+    }
+  },
+  {
+    "name": "enums-and-schemas",
+    "dialect": "postgresql",
+    "counts": {
+      "tables": 2,
+      "columns": 5,
+      "relationships": 1,
+      "indexes": 0,
+      "groups": 0,
+      "notes": 0
+    }
+  },
+  {
+    "name": "indexes-and-checks",
+    "dialect": "postgresql",
+    "counts": {
+      "tables": 1,
+      "columns": 4,
+      "relationships": 0,
+      "indexes": 5,
+      "groups": 0,
+      "notes": 0
+    }
+  },
+  {
+    "name": "groups-notes-and-records",
+    "dialect": "mysql",
+    "counts": {
+      "tables": 3,
+      "columns": 6,
+      "relationships": 1,
+      "indexes": 0,
+      "groups": 2,
+      "notes": 2
+    }
+  },
+  {
+    "name": "project",
+    "dialect": null,
+    "counts": {
+      "tables": 1,
+      "columns": 2,
+      "relationships": 0,
+      "indexes": 0,
+      "groups": 0,
+      "notes": 0
+    }
+  },
+  {
+    "name": "left-out-blocks",
+    "dialect": "postgresql",
+    "counts": {
+      "tables": 2,
+      "columns": 3,
+      "relationships": 1,
+      "indexes": 0,
+      "groups": 0,
+      "notes": 0
+    }
+  },
+  {
+    "name": "what-the-log-tells",
+    "dialect": "postgresql",
+    "counts": {
+      "tables": 2,
+      "columns": 5,
+      "relationships": 1,
+      "indexes": 0,
+      "groups": 2,
+      "notes": 1
+    }
+  },
+  {
+    "name": "tables-not-in-the-text",
+    "dialect": "mysql",
+    "counts": {
+      "tables": 1,
+      "columns": 5,
+      "relationships": 0,
+      "indexes": 0,
+      "groups": 0,
+      "notes": 0
+    }
+  }
+]

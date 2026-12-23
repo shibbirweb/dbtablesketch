@@ -21,13 +21,15 @@ impl CoreEnvironment for StoppedClock {
 }
 
 fn import_text(text: &str, chosen: Option<Dialect>) -> ParsedImport {
-    let mut parse = SqlImporter.start(ImportInput {
-        text: text.to_string(),
-        bytes: Vec::new(),
-        dialect: chosen,
-        diagram_dialect: None,
-        failed_statements: Vec::new(),
-    });
+    let mut parse = SqlImporter
+        .start(ImportInput {
+            text: text.to_string(),
+            bytes: Vec::new(),
+            dialect: chosen,
+            diagram_dialect: None,
+            failed_statements: Vec::new(),
+        })
+        .expect("this build reads the format");
     loop {
         match parse.advance(&mut WorkSlice::new(&mut StoppedClock)) {
             Ok(ImportStep::Finished(parsed)) => return *parsed,

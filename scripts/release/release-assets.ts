@@ -17,7 +17,8 @@
 // builds its version, publishing unless it is a dry run, and a call with no version builds
 // nothing; a run by hand for an existing tag (DISPATCH_TAG) rebuilds that tag from its commit and
 // replaces its release's assets (DR-05.8); a run by hand without a tag and a pull request that
-// changes release.yml or its scripts build the workspace version as a `dev` dry run; anything else
+// changes release.yml or its scripts (without the macOS targets) build the workspace version as a
+// `dev` dry run; anything else
 // builds nothing, and its matrix runs every target's no-op job on ubuntu-latest so no pull request
 // waits for a macOS or Windows runner (D7). It also gives the version docker.yml builds the images
 // for (D12). It reads CALLED_CHANNEL, CALLED_VERSION, CALLED_REVISION, CALLED_DRY_RUN, EVENT_NAME,
@@ -240,12 +241,23 @@ export function binaryReleasePlan(context: BinaryReleaseRunContext): BinaryRelea
 /** The runner a target's job takes when nothing builds: every no-op job runs here (D7). */
 export const noBuildRunner = "ubuntu-latest";
 
-/** The build matrix: the five targets on their own runners, or on `ubuntu-latest` when nothing builds (D7). */
-export function buildMatrix(shouldBuild: boolean): { include: ReleaseTarget[] } {
+/** A target's job in the build matrix: with `builds` false it only reports, on `noBuildRunner`. */
+export type ReleaseBuildJob = ReleaseTarget & { builds: boolean };
+
+/**
+ * The build matrix: the five targets on their own runners, or on `ubuntu-latest` when nothing
+ * builds (D7). A pull request has no macOS builds, since GitHub is often short of Macs (owner,
+ * 2026-12-24); a release always has them.
+ */
+export function buildMatrix(
+  shouldBuild: boolean,
+  hasMacosBuilds: boolean,
+): { include: ReleaseBuildJob[] } {
   return {
-    include: releaseTargets.map((releaseTarget) =>
-      shouldBuild ? releaseTarget : { ...releaseTarget, runner: noBuildRunner },
-    ),
+    include: releaseTargets.map((releaseTarget) => {
+      const builds = shouldBuild && (hasMacosBuilds || releaseTarget.os !== "macos");
+      return { ...releaseTarget, runner: builds ? releaseTarget.runner : noBuildRunner, builds };
+    }),
   };
 }
 
@@ -762,7 +774,7 @@ if (import.meta.main) {
   const [command, ...rest] = positionals;
   try {
     if (command === "targets") {
-      const matrix = JSON.stringify(buildMatrix(true));
+      const matrix = JSON.stringify(buildMatrix(true, true));
       console.log(matrix);
       const outputPath = process.env.GITHUB_OUTPUT;
       if (outputPath) {
@@ -770,6 +782,7 @@ if (import.meta.main) {
       }
     } else if (command === "plan") {
       const dispatchTag = process.env.DISPATCH_TAG ?? "";
+      const hasMacosBuilds = process.env.EVENT_NAME !== "pull_request";
       const plan = binaryReleasePlan({
         calledChannel: process.env.CALLED_CHANNEL ?? "",
         calledVersion: process.env.CALLED_VERSION ?? "",
@@ -793,7 +806,8 @@ if (import.meta.main) {
         `release_tag=${plan.releaseTag}`,
         `image_version=${plan.imageVersion}`,
         `image_channel=${plan.imageChannel}`,
-        `matrix=${JSON.stringify(buildMatrix(plan.shouldBuild))}`,
+        `has_macos_builds=${hasMacosBuilds}`,
+        `matrix=${JSON.stringify(buildMatrix(plan.shouldBuild, hasMacosBuilds))}`,
       ]);
     } else if (command === "check-tag" && rest.length === 1) {
       const repositoryVersion = workspaceVersion(cargoManifestAt(values.revision));

@@ -126,19 +126,53 @@ describe("Save-Data", () => {
   });
 });
 
+/** A module nothing in the test asks for. */
+const unusedLoader = compiledModuleLoader(() => Promise.reject(new Error("not wanted")));
+
 describe("serving the module to an import worker", () => {
+  test("dbml.wasm is loaded only when a worker asks for it, and a new worker gets it without a load", async () => {
+    const importModule = await WebAssembly.compile(emptyModuleBytes);
+    const dbmlModule = await WebAssembly.compile(emptyModuleBytes);
+    let dbmlLoads = 0;
+    const loaders = {
+      import: compiledModuleLoader(() => Promise.resolve(importModule)),
+      dbml: compiledModuleLoader(() => {
+        dbmlLoads += 1;
+        return Promise.resolve(dbmlModule);
+      }),
+    };
+    const worker = fakeImportWorker();
+    serveImportModule(worker.importWorker, loaders);
+    await loaders.import.load();
+    expect(dbmlLoads).toBe(0);
+
+    worker.send({ kind: "module-wanted", moduleName: "dbml" });
+    await settle();
+    expect(dbmlLoads).toBe(1);
+    expect(worker.posted.at(-1)).toEqual({
+      kind: "module",
+      moduleName: "dbml",
+      module: dbmlModule,
+    });
+
+    const nextWorker = fakeImportWorker();
+    serveImportModule(nextWorker.importWorker, loaders);
+    expect(nextWorker.posted).toHaveLength(2);
+    expect(dbmlLoads).toBe(1);
+  });
+
   test("CR-04.5 the module loaded at idle is posted to every import worker, old or new", async () => {
     const module = await WebAssembly.compile(emptyModuleBytes);
     const loader = compiledModuleLoader(() => Promise.resolve(module));
     const earlier = fakeImportWorker();
-    serveImportModule(earlier.importWorker, loader);
+    serveImportModule(earlier.importWorker, { import: loader, dbml: unusedLoader });
     expect(earlier.posted).toEqual([]);
 
     await loader.load();
-    expect(earlier.posted).toEqual([{ kind: "module", module }]);
+    expect(earlier.posted).toEqual([{ kind: "module", moduleName: "import", module }]);
     const later = fakeImportWorker();
-    serveImportModule(later.importWorker, loader);
-    expect(later.posted).toEqual([{ kind: "module", module }]);
+    serveImportModule(later.importWorker, { import: loader, dbml: unusedLoader });
+    expect(later.posted).toEqual([{ kind: "module", moduleName: "import", module }]);
   });
 
   test("CR-04.6 a worker that wants the module before it loads starts the one load and gets it", async () => {
@@ -146,33 +180,38 @@ describe("serving the module to an import worker", () => {
     const loader = compiledModuleLoader(held.compile);
     const first = fakeImportWorker();
     const second = fakeImportWorker();
-    serveImportModule(first.importWorker, loader);
-    serveImportModule(second.importWorker, loader);
-    first.send({ kind: "module-wanted" });
-    second.send({ kind: "module-wanted" });
+    serveImportModule(first.importWorker, { import: loader, dbml: unusedLoader });
+    serveImportModule(second.importWorker, { import: loader, dbml: unusedLoader });
+    first.send({ kind: "module-wanted", moduleName: "import" });
+    second.send({ kind: "module-wanted", moduleName: "import" });
     expect(held.compiles).toHaveLength(1);
 
     const module = await WebAssembly.compile(emptyModuleBytes);
     held.compiles[0]?.resolve(module);
     await settle();
-    expect(first.posted).toEqual([{ kind: "module", module }]);
-    expect(second.posted).toEqual([{ kind: "module", module }]);
+    expect(first.posted).toEqual([{ kind: "module", moduleName: "import", module }]);
+    expect(second.posted).toEqual([{ kind: "module", moduleName: "import", module }]);
   });
 
   test("a load that fails is reported to the worker that wanted it", async () => {
     const loader = compiledModuleLoader(() => Promise.reject(new Error("offline")));
     const worker = fakeImportWorker();
-    serveImportModule(worker.importWorker, loader);
-    worker.send({ kind: "module-wanted" });
+    serveImportModule(worker.importWorker, { import: loader, dbml: unusedLoader });
+    worker.send({ kind: "module-wanted", moduleName: "import" });
     await settle();
-    expect(worker.posted).toEqual([{ kind: "module-failed", message: "offline" }]);
+    expect(worker.posted).toEqual([
+      { kind: "module-failed", moduleName: "import", message: "offline" },
+    ]);
   });
 
   test("a worker no longer served hears nothing more", async () => {
     const module = await WebAssembly.compile(emptyModuleBytes);
     const loader = compiledModuleLoader(() => Promise.resolve(module));
     const worker = fakeImportWorker();
-    const stopServing = serveImportModule(worker.importWorker, loader);
+    const stopServing = serveImportModule(worker.importWorker, {
+      import: loader,
+      dbml: unusedLoader,
+    });
     stopServing();
     await loader.load();
     expect(worker.posted).toEqual([]);

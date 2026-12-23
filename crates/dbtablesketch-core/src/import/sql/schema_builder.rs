@@ -4,23 +4,20 @@
 //! their order in the input does not matter. Ids come from one counter in the order objects are
 //! made, as in TypeScript, so both cores give the same ids.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
 use super::SqlFlavor;
 use super::token_reader::QualifiedName;
-use crate::defaults::{DEFAULT_TABLE_WIDTH, name_key};
-use crate::geometry::{ViewOptions, table_height};
+use crate::defaults::name_key;
 use crate::import::foreign_key_columns::{
     find_column, missing_table_message, relationship_between,
 };
+use crate::import::import_layout::import_layout;
 use crate::import::{ImportWarning, ImportedForeignKey, SkippedStatement};
 use crate::model::{
     ColumnType, Enum, EnumValue, Id, Index, IndexKind, IndexPart, Layout, ReferentialAction,
-    Relationship, Schema, SchemaSection, SortOrder, Table, TableLayout,
+    Relationship, Schema, SchemaSection, SortOrder, Table,
 };
-
-/// The space between imported tables in the import layout (IM-05.6).
-const LAYOUT_GAP: f64 = 80.0;
 
 /// A column type as written: the type, plus the name to look up when it is a named enum.
 #[derive(Debug, Clone, PartialEq)]
@@ -695,38 +692,4 @@ pub fn find_column_position(table: &Table, column_name: &str) -> Option<usize> {
         .columns
         .iter()
         .position(|candidate| std::ptr::eq(candidate, column))
-}
-
-/// The import layout (IM-05.6): imported tables in input order on a near-square grid, each row
-/// as tall as its tallest table. `import.apply` moves the whole block beside the existing
-/// objects.
-pub fn import_layout(tables: &[Table]) -> Layout {
-    let per_row = ((tables.len() as f64).sqrt().ceil() as usize).max(1);
-    let mut layout_tables = BTreeMap::new();
-    let mut top = 0.0;
-    for row in tables.chunks(per_row) {
-        for (column, table) in row.iter().enumerate() {
-            layout_tables.insert(
-                table.id.clone(),
-                TableLayout {
-                    x: column as f64 * (DEFAULT_TABLE_WIDTH + LAYOUT_GAP),
-                    y: top,
-                    width: DEFAULT_TABLE_WIDTH,
-                    collapsed: false,
-                    locked: false,
-                },
-            );
-        }
-        let tallest = row
-            .iter()
-            .map(|table| table_height(table, false, ViewOptions::default()))
-            .fold(f64::NEG_INFINITY, f64::max);
-        top += tallest + LAYOUT_GAP;
-    }
-    Layout {
-        tables: layout_tables,
-        groups: BTreeMap::new(),
-        notes: BTreeMap::new(),
-        relationships: BTreeMap::new(),
-    }
 }

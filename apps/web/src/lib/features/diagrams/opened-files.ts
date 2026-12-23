@@ -6,8 +6,9 @@ import { getContext, setContext } from "svelte";
 import { messages } from "#lib/i18n/en.ts";
 import { describeDiagramFile } from "#lib/storage/diagram-summary.ts";
 import { isOpenableFileName, type OpenedFile } from "#lib/storage/file-storage.ts";
+import { isImportedFileName } from "#lib/storage/imported-files.ts";
 
-/** `diagramId` is null for an SQL file, which has no id until the core reads it (`readSqlFile`). */
+/** `diagramId` is null for an imported file: it has no id until `readImportedFile` reads it. */
 export type FileCheck = { ok: true; diagramId: string | null } | { ok: false; message: string };
 
 /**
@@ -15,8 +16,8 @@ export type FileCheck = { ok: true; diagramId: string | null } | { ok: false; me
  * their content, whatever the extension (06-data-model.md, File format).
  */
 export function checkOpenedFile(file: OpenedFile): FileCheck {
-  if (file.name.toLowerCase().endsWith(".sql")) {
-    // An SQL file becomes a new diagram, read by the core first (`readSqlFile`).
+  if (isImportedFileName(file.name)) {
+    // An SQL, DBML or schema.rb file becomes a new diagram, read by the core first.
     return { ok: true, diagramId: null };
   }
   try {

@@ -71,20 +71,20 @@ export const messages = {
   /** Server mode's New diagram, the launchpad (DM-07.1); name, dialect and buttons as above. */
   launchpad: {
     title: "New diagram",
-    description: "An empty diagram or a start from SQL or a file, saved on this server.",
+    description: "An empty diagram, an import or a file, saved on this server.",
     startLabel: "Start with",
     starts: {
       empty: "Empty",
-      import_sql: "Import SQL",
+      import_sql: "Import SQL, DBML or schema.rb",
       open_file: "Open a file (.dbts.json)",
     },
     notCreated: "The diagram was not created.",
     chooseFile: "Choose a file",
     noFileChosen: "No file chosen",
     fileDetails: "The name and database come from the file. Rename the diagram in the editor.",
-    sqlFileIsImport: (fileName: string) =>
-      `${fileName} is an SQL file. Choose Import SQL to start from it.`,
-    sqlFileWaits: (fileName: string) =>
+    fileIsImport: (fileName: string) =>
+      `${fileName} is a file to import. Choose Import SQL, DBML or schema.rb to start from it.`,
+    importedFileWaits: (fileName: string) =>
       `${fileName} waits in the Import dialog once the diagram is created.`,
   },
   driverLink: {
@@ -126,7 +126,7 @@ export const messages = {
   },
   fileOpening: {
     notOpenable: (fileName: string) =>
-      `${fileName} is not a file DBTableSketch opens. Open a .dbts.json diagram file or an .sql file.`,
+      `${fileName} is not a file DBTableSketch opens. Open a .dbts.json, .sql, .dbml or schema.rb file.`,
     openedWithWarnings: (diagramName: string, warningCount: number) =>
       `Opened ${diagramName} with ${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`,
     moreWarnings: (count: number) => `and ${count} more`,
