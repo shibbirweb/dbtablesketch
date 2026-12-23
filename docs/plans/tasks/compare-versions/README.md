@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 The difference of two documents
-- [ ] Part 2 Compare mode in the design preview (built and tested; blocked on the Docker image budget, see Handoff)
+- [x] Part 2 Compare mode in the design preview (2026-12-24)
 - [ ] Part 3 Compare mode in the editor
 - [ ] Part 4 The changes as a list
 - [ ] Part 5 Choosing both sides
@@ -90,9 +90,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Handoff
 
 - Done: part 1 (`diff` in both cores, checked by the adviser) and part 2. The design preview has compare mode: Compare with current in a version's menu and on its page (`/d/online-shop?compare=<version id>`) opens the online shop pair (9 added, 9 changed, 6 removed), whichever version is chosen and whatever was edited.
-- Checks: on `ae7dfeaf` all 60 finished with none failed (CodeQL and the end-to-end shards too). On `dbc5a8bf`, which changes only this file, `docker image` failed on its size.
+- Checked by the adviser on 2026-12-24: every check on `ae7dfeaf` passed. On `dbc5a8bf`, which changes only this file, `docker image` failed on its size.
 - Left: parts 3 to 5.
-- The Docker image does not reliably fit its budget of 17,670,000 bytes. Its size differs between builds of the same sources: 17,669,561 on `ae7dfeaf`, 17,673,086 on `dbc5a8bf`. It was 17,663,548 before this part. Making the preview's pair from its own sample (`preview-comparison.ts`, a test holds it equal to the fixtures) already saved 5,642 bytes of JavaScript.
+- The Docker image has room again: #962 made the server's binary smaller (16,026,037 of 17,670,000 bytes on `develop`), and it is merged into this branch. Two builds of the same sources differ by a few thousand bytes. The preview's pair is made from its own sample (`preview-comparison.ts`, a test holds it equal to the fixtures), which saved 5,642 bytes of JavaScript.
 - For part 3, what is ready: `compare/compare-mode.svelte` is the whole screen (its own core session, `diff`, the drawn document, bar, stepping round at the ends, Escape, a message when it fails). It takes `baseName`, `otherName`, `readSides` (the two files' bytes, older first) and `onExit`, so the editor only has to give those and hide what is behind it. `preview-editor.svelte` shows how: `fixed inset-0` over an `invisible` editor whose key handler returns early, and focus back on the version's row. Load it with `loadCompareMode()`.
 - For part 3, what is left: `onCompare` on the real `HistoryPanel` (no callback, no menu item), `isCompareOffered` on `VersionPage` (the route gives it for samples only; drop the prop once both editors compare) and `compareSearchParameter` in `diagram-editor.svelte`. In the design preview the first-visit question waits until compare mode is left; the real editor needs the same.
 - For part 3's pixel comparison: both pages draw compare mode with the same component and the real canvas.
@@ -103,4 +103,4 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Decisions: D1 to D11.
 - Files: `features/version-history/compare/` (`compare-mode.svelte`, `compare-bar.svelte`, `compare-marks.ts`, `load-compare-mode.ts`), `canvas-ui/change-marks.ts` and `.css`, `packages/file-format/src/both-sides.ts`, `design-preview/preview-comparison.ts`; end-to-end `version-compare-preview.spec.ts` with its steps in `version-compare-pages.ts`, and compare mode in `axe-every-screen.spec.ts`.
 - Sizes: first load 207,152 of 210,000 (about 600 more than before this part, 2,848 left), all JavaScript 538,587 of 580,000; `core.wasm` 399,213 of 400,000 and `import.wasm` 818,291 of 820,000, both unchanged.
-- Open questions: part 2 is blocked on the Docker image budget. Raise it (to 17,700,000, for example, which leaves room for parts 3 to 5 and for the difference between builds), or free that room outside this task first? The plan says budgets are never raised, so the owner or the adviser decides. Nothing else of part 2 is left.
+- Open questions: none.

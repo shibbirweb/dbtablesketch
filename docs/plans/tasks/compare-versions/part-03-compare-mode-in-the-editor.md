@@ -16,6 +16,10 @@ The real editor compares a version with the open diagram and comes back untouche
 - `session.serialize({ markSaved: false })` gives the open document with its unsaved changes; a read-only document refuses it, so its stored bytes are used.
 - The version's page has a core session of its own and no open diagram: it goes to the editor by an address, as Restore does with `?restore=` (`version-addresses.ts`, `takeVersionIdToRestore`).
 - Locating an object is `locateTable` and the viewport's `centerOn` (CV-08.1).
+- Part 2 built `compare/compare-mode.svelte`, the whole screen with its session, bar, steps and Escape; there is no `compare-state.svelte.ts`. This part gives it the two files, their names and `onExit`, and hides the editor behind it (Handoff says how the design preview does).
+- `diagram-editor.svelte` already asks about a version from the address (`takeVersionIdToRestore`, `askToRestore`, and what they wait for): Compare from a version's page goes the same way, but needs no editing here.
+- The editor behind keeps running: check that a core restart, "Edit here" in another tab, a revision conflict and the leave guard still reach the person while compare mode is open, and that its keys, paste and file drops do nothing.
+- `core.wasm` has 787 bytes left: this part changes no Rust.
 
 ## Code
 
