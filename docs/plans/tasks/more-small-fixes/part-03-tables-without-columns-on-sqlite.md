@@ -13,7 +13,8 @@ SQLite's SQL export leaves a table without columns out, with a `--` line in its 
 
 - SQL Server's part 4 (`sqlserver-dialect`, D31) has the rule for the three others in `export/refused-by-database.ts` and `refused_by_database.rs`; the facts come from `SqlDialect`. PostgreSQL takes such a table.
 - The online shop has one such table, so its SQLite SQL changes. The `sql (SQLite 3)` job runs it.
-- `develop` must have #913 (D3).
+- #913 is merged and in this branch. The fact is `createsTablesWithoutColumns` of `SqlDialect` (`sql-dialect.ts`, `sql_dialect.rs`); `refused-by-database.ts` asks it.
+- Laravel's exporter has a fact of its own, `takesTablesWithoutColumns`, false for SQLite already.
 
 ## Code
 
