@@ -68,7 +68,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Models and columns (2026-12-23)
-- [ ] Part 2 Keys, relationships and the comments
+- [x] Part 2 Keys, relationships and the comments (2026-12-23)
 - [ ] Part 3 Built and migrated in Laravel
 - [ ] Part 4 Blueprint in the dialog
 
@@ -83,19 +83,27 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D7 (2026-12-23, part 1): `timestamps` is left to Blueprint only when both columns are what it makes. On PostgreSQL that is `timestamp(0)`, so a plain `timestamp` or a `timestamptz` pair gets `timestamps: false` and stands as its columns. Where Blueprint makes them they come last in the table. Reason: the columns stay the diagram's.
 - D8 (2026-12-23, part 1): an enum PostgreSQL has as a type, and one SQLite has as a text with a check, is Blueprint's `enum`, which Laravel makes a text with a check on the same values there. On PostgreSQL the lost type is an omission. Reason: the values are kept.
 - D9 (2026-12-23, adviser): the line this plan stops at for `import.wasm` moves from 812,000 to 818,000. Reason: it was the adviser's, to notice early; the budget of 820,000, which the owner approved, stays.
+- D10 (2026-12-23, part 2): on SQLite the keys of a cycle stay, against D4's rule for the others. Reason: SQLite takes a key to a table that is not there yet, and its migrations ran on the laptop.
+- D11 (2026-12-23, part 2): a key with `SET DEFAULT` stays without that action, with a comment. Reason: the same is done with a `SET NULL` the database refuses.
+- D12 (2026-12-23, part 2): a `uuid` column whose key cannot be made is written `uuid:User`, without `foreign:`. Reason: Blueprint then makes the right `belongsTo` and no key, so both models keep the relationship.
+- D13 (2026-12-23, part 2): an index of a method a btree cannot stand for (gin, gist and the like) is left out; a hash or brin one stays without its method. Reason: a btree of a large `jsonb` refuses rows, and `json` has none.
 
 ## Handoff
 
-- Done: part 1. `laravel_blueprint` writes `draft.yaml` in both cores, with a model per table, its columns and their modifiers. The online shop and the hard cases give the same text byte for byte in both (`core-equal-results.test.ts`), and `blueprint-columns.json` has every catalog type of the four dialects with its word or its reason.
-- Checked by hand against Blueprint 2.13.0 and Laravel 13.49.0 on the laptop (Herd has PHP 8.5 and Composer): each column of the fixture built and compiled to SQL next to the Laravel migration's, the eight drafts' migrations and models read by `php -l`, and the plurals compared with `Str::plural` over 210,000 words, none wrong. The scripts are `~/prefetch/dbtablesketch/laravel-blueprint/scripts/` (`compare.php`, `drafts.php`, `verify-names.ts`), Blueprint is in `probe/` next to them. No migration has run on a database yet: that is part 3.
-- Left: parts 2 to 4.
-- For part 2:
-  - `blueprintDraft(diagram, laravel)` (`blueprint_draft`) gives `{ text, omissions }`, each omission `{ table, what }` on one line, in the order of the models. The exporter does not write them yet. They hold `refusedTexts` too, whose sentences begin with a capital and name foreign keys.
-  - Use the names of the draft, not the diagram's: `draftColumnNames` for columns (`note.id` is `note_id`, a column `indexes` is `indexes_column`), `draftModels` for models and tables.
-  - A counting column in a key of several columns is `autoIncrement`, which is right only once the table has its composite `primary` under `indexes:`; without it Laravel makes that column the whole key.
-  - Not in the omissions yet: table comments, checks and indexes.
-  - With `indexes:` in the file Blueprint no longer strips dashes at the start of lines (`Builder.php`).
-- Sizes (gzip): `core.wasm` 391,983, `import.wasm` 806,531, both 1,198,514. Part 1 took 12,237 of `import.wasm`; 11,469 are left before the 818,000 this plan stops at (D9).
-- Decisions: D6 to D8.
-- Files: `ts-core/export/blueprint/`, `crates/dbtablesketch-core/src/export/blueprint/`, `laravel-column-cases.ts` and `tests/laravel_column_cases/` (the shared cases of the column fixtures), `blueprint-columns.json`.
+- Done: part 2. The draft has its foreign keys, relationships, indexes, comments and scope in both cores, with ten golden files (`blueprint-*.json` in `fixtures/export-files/`, each `{ filename, mime, content }`): the online shop and the Laravel hard cases in four dialects, `blueprint-hard-cases-postgresql`, and two tables of the PostgreSQL shop.
+- Checked on the laptop with Blueprint 2.13.0: every golden file builds, and `php -l` reads its migrations, models and factories; the SQLite migrations ran on SQLite, and the others' SQL was only read. 1,280 random drafts (`scripts/stress.sh <count> <seed>`) had each key in the SQL and each relationship's columns right or named in a comment, except one case below; 1,120 random diagrams gave the same text in both cores.
+- Left: part 3, then part 4.
+- For part 3:
+  - No migration has run on MySQL, MariaDB or PostgreSQL yet. `scripts/build.php <probe> <drafts folder> <out>` shows how the drafts build without an app.
+  - PostgreSQL's `library` schema of the hard cases has to be made before `migrate`: a draft makes none, and the comment says so.
+  - The comments name the tables and columns of the diagram; the draft may name them otherwise (`stats.daily` is `stats_daily`), also with a comment.
+  - Keys of a cycle are left out on MySQL and MariaDB (D4), though Blueprint turns the key checks off there, so they may work; a later change could keep them.
+- What Blueprint does by itself, which a draft cannot stop:
+  - A `uuid` column `x_id` without a key gets `x()` with `belongsTo(X::class)`, also when there is no model `X`. So with a scope, `user_id` of `orders` names `User`, which is not in the draft (EX-04.6: the draft itself has it in neither model). The same goes for `actor_id` and `entity_id` of the shop.
+  - Laravel finds a relationship's column by the names of the method or the model. Where that is another column, a comment gives the call the model needs.
+  - The factory takes the model from the key's table name. For `classes` that is `Class`, which PHP cannot read; the comment names `TableClass`.
+  - Known gap, found once in the random drafts: with a key on `author` and another on `author_id` to a column that is not `id`, Blueprint makes only the first `belongsTo`, and no comment says so.
+- Sizes (gzip): `core.wasm` 391,985, `import.wasm` 817,138, both 1,209,123. Part 2 took 10,607 of `import.wasm`; 862 are left before the 818,000 this plan stops at (D9), so parts 3 and 4 should not add Rust.
+- Decisions: D10 to D13.
+- Files: `blueprint-relationships.ts`, `blueprint-indexes.ts`, `blueprint-comments.ts`, `draft-table.ts` and `blueprint-hard-cases.ts` in `ts-core/export/blueprint/`, their twins in `crates/dbtablesketch-core/src/export/blueprint/`, and `tests/blueprint_drafts_fixtures.rs`. `blueprint-indexes` and `draft-table` are more than the part's Code named.
 - Open questions: none.

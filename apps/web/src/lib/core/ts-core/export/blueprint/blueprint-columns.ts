@@ -287,7 +287,7 @@ function defaultWord(
 }
 
 /** What an omission shows of the diagram, on one line. */
-const shown = (text: string): string => onOneLine(text).replace(/\p{Cc}/gu, " ");
+export const shown = (text: string): string => onOneLine(text).replace(/\p{Cc}/gu, " ");
 
 /** A column's definition, with what it says otherwise than the diagram. */
 export function columnDefinition(

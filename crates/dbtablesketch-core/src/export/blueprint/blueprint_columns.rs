@@ -118,7 +118,7 @@ fn affinity_word(affinity: SqliteAffinity) -> &'static str {
 
 /// A text as a word's value, or `None` when it would come out as another: Blueprint cuts it at a
 /// `:`, and a `"` gets a backslash in the PHP.
-fn draft_value(text: &str) -> Option<String> {
+pub(super) fn draft_value(text: &str) -> Option<String> {
     if text.contains(|letter: char| matches!(letter, '"' | ':') || letter.is_control()) {
         return None;
     }
@@ -450,7 +450,7 @@ fn default_word(
 }
 
 /// What an omission shows of the diagram, on one line.
-fn shown(text: &str) -> String {
+pub(super) fn shown(text: &str) -> String {
     on_one_line(text).replace(char::is_control, " ")
 }
 
@@ -584,7 +584,7 @@ pub fn column_definition(
 /// The names of the columns in the draft, in their order and each once: a name PHP, Laravel or
 /// Blueprint would read as something else is written otherwise. `has_meta` tells that the model has
 /// a `meta` of its own.
-fn draft_column_names(table: &Table, has_meta: bool) -> Vec<String> {
+pub(super) fn draft_column_names(table: &Table, has_meta: bool) -> Vec<String> {
     let mut taken = HashSet::new();
     table
         .columns

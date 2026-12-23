@@ -64,7 +64,7 @@ fn has_word(words: &str, word: &str) -> bool {
 }
 
 /// The singular of an English word in lower case.
-fn singular_of(word: &str) -> String {
+pub(super) fn singular_of(word: &str) -> String {
     SINGULAR_ENDINGS
         .split(' ')
         .filter_map(|pair| pair.split_once(':'))
@@ -77,7 +77,7 @@ fn singular_of(word: &str) -> String {
 
 /// The plural Laravel gives a word in lower case, or `None` for one it may have a rule of its own
 /// for.
-fn regular_plural_of(word: &str) -> Option<String> {
+pub(super) fn regular_plural_of(word: &str) -> Option<String> {
     let is_unsure = has_word(UNSURE_WORDS, word)
         || (word.len() > 1 && word.ends_with('s') && !word.ends_with("ss"))
         || UNSURE_ENDINGS
@@ -117,21 +117,28 @@ fn implied_table_name(model_name: &str) -> Option<String> {
         return None;
     }
     let plural = regular_plural_of(&last_word.to_ascii_lowercase())?;
-    let mut table_name = String::with_capacity(model_name.len() + 8);
-    for letter in start.chars() {
-        if letter.is_ascii_uppercase() && !table_name.is_empty() {
-            table_name.push('_');
-        }
-        table_name.push(letter.to_ascii_lowercase());
-    }
+    let mut table_name = snake_name(start);
     if !table_name.is_empty() {
         table_name.push('_');
     }
     Some(table_name + &plural)
 }
 
-/// `OrderItem` for `order_items`: the words in StudlyCase, the last one in the singular.
-fn model_name_of(table_name: &str) -> String {
+/// `order_item` for `OrderItem`, as Laravel's `Str::snake` gives it.
+pub(super) fn snake_name(name: &str) -> String {
+    let mut snake = String::with_capacity(name.len() + 8);
+    for letter in name.chars() {
+        if letter.is_ascii_uppercase() && !snake.is_empty() {
+            snake.push('_');
+        }
+        snake.extend(letter.to_lowercase());
+    }
+    snake
+}
+
+/// `OrderItem` for `order_items`: the words in StudlyCase, the last one in the singular. Blueprint
+/// takes the same for the model of a key's table, also where PHP has no class of that name.
+pub(super) fn plain_model_name(table_name: &str) -> String {
     let is_in_capitals = table_name == table_name.to_uppercase();
     let written = if is_in_capitals {
         table_name.to_lowercase()
@@ -153,6 +160,12 @@ fn model_name_of(table_name: &str) -> String {
         name.push(first_letter);
         name.extend(singular_of(&last_word.to_lowercase()).chars().skip(1));
     }
+    name
+}
+
+/// The model of a table, by a name PHP takes for a class.
+fn model_name_of(table_name: &str) -> String {
+    let name = plain_model_name(table_name);
     let is_refused = name.chars().next().is_none_or(char::is_numeric)
         || has_word(REFUSED_MODEL_NAMES, &name.to_lowercase());
     if is_refused {

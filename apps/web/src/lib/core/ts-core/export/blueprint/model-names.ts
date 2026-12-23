@@ -150,7 +150,12 @@ export function impliedTableName(modelName: string): string | null {
   }
   const start = modelName.slice(0, modelName.length - lastWord.length);
   const separator = start === "" ? "" : "_";
-  return `${start.replace(/(.)(?=[A-Z])/g, "$1_").toLowerCase()}${separator}${plural}`;
+  return `${snakeName(start)}${separator}${plural}`;
+}
+
+/** `order_item` for `OrderItem`, as Laravel's `Str::snake` gives it. */
+export function snakeName(name: string): string {
+  return name.replace(/(.)(?=[A-Z])/g, "$1_").toLowerCase();
 }
 
 /** Names, in lower case, that PHP keeps for itself, and the classes a model file imports. */
@@ -167,8 +172,11 @@ const refusedModelNames: ReadonlySet<string> = new Set(
   ].flatMap((line) => line.split(" ")),
 );
 
-/** `OrderItem` for `order_items`: the words in StudlyCase, the last one in the singular. */
-export function modelNameOf(tableName: string): string {
+/**
+ * `OrderItem` for `order_items`: the words in StudlyCase, the last one in the singular. Blueprint
+ * takes the same for the model of a key's table, also where PHP has no class of that name.
+ */
+export function plainModelName(tableName: string): string {
   const isInCapitals = tableName === tableName.toUpperCase();
   const words = (isInCapitals ? tableName.toLowerCase() : tableName)
     .split(/[^\p{Alphabetic}\p{N}]+/u)
@@ -183,9 +191,15 @@ export function modelNameOf(tableName: string): string {
   const singular = singularOf(lastWord.toLowerCase());
   // The first letter keeps its case; a word whose singular begins otherwise does not exist.
   const [firstLetter = ""] = lastWord;
-  const name =
+  return (
     studlyName.slice(0, studlyName.length - lastWord.length) +
-    (lastWord === "" ? "" : `${firstLetter}${[...singular].slice(1).join("")}`);
+    (lastWord === "" ? "" : `${firstLetter}${[...singular].slice(1).join("")}`)
+  );
+}
+
+/** The model of a table, by a name PHP takes for a class. */
+export function modelNameOf(tableName: string): string {
+  const name = plainModelName(tableName);
   return /^(\p{N}|$)/u.test(name) || refusedModelNames.has(name.toLowerCase())
     ? `Table${name}`
     : name;
