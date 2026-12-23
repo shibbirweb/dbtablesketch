@@ -7,6 +7,7 @@ use std::collections::HashSet;
 
 use serde_json::{Map, Value, json};
 
+use super::import_placement::laid_out;
 use super::links_to_diagram::links_to_diagram;
 use super::parse_import::sort_warnings;
 use super::{
@@ -76,12 +77,13 @@ fn open_parsed_import(
     sort_warnings(&mut parsed.warnings);
     // No history replays this paste, so it needs no clipboard text: the parsed objects go in
     // as they are, typed.
+    let layout = laid_out(&parsed, state.view, None);
     let (x, y) = FIRST_IMPORT_POSITION;
     run_operations_with_paste(
         &mut diagram,
         &[json!({ "op": "objects.paste", "position": { "x": x, "y": y } })],
         &mut || environment.new_id(),
-        &prepared_paste(&parsed)?,
+        &prepared_paste(&parsed, &layout)?,
     )?;
     let document_id = diagram.id.clone();
     state.replace_document(Some(OpenDocument {

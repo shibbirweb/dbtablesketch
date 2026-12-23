@@ -1,0 +1,1784 @@
+{
+  "CV-06.1": [
+    {
+      "title": "one linked table: right of it, level with its top",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-logs",
+            "name": "logs",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-logs-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 2400,
+            "y": 1200
+          }
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id), total int);",
+          "CREATE TABLE order_items (id int PRIMARY KEY, order_id int REFERENCES orders (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "right",
+      "positions": [
+        "orders at 564,240",
+        "order_items at 900,252"
+      ]
+    },
+    {
+      "title": "three linked tables, in whole units: right of the box around them",
+      "snap_step": null,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 101,
+            "y": 203
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-shops",
+            "name": "shops",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-shops-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              },
+              {
+                "id": "c-shops-name",
+                "name": "name",
+                "primary_key": false,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 411,
+            "y": 57
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-coupons",
+            "name": "coupons",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-coupons-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 155,
+            "y": 333
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-logs",
+            "name": "logs",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-logs-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 3000,
+            "y": 0
+          }
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id), shop_id int REFERENCES shops (id));",
+          "CREATE TABLE discounts (id int PRIMARY KEY, order_id int REFERENCES orders (id), coupon_id int REFERENCES coupons (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users",
+        "shops",
+        "coupons"
+      ],
+      "side": "right",
+      "positions": [
+        "orders at 731,57",
+        "discounts at 1067,57"
+      ]
+    },
+    {
+      "title": "a linked table off the grid: the space is the gap or up to one step more",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 5,
+            "y": 7
+          }
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id), total int);",
+          "CREATE TABLE order_items (id int PRIMARY KEY, order_id int REFERENCES orders (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "right",
+      "positions": [
+        "orders at 336,12",
+        "order_items at 672,24"
+      ]
+    },
+    {
+      "title": "a table on the right: below",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-carts",
+            "name": "carts",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-carts-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 600,
+            "y": 240
+          }
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "below",
+      "positions": [
+        "orders at 240,384"
+      ]
+    },
+    {
+      "title": "comments shown make the linked table taller: below its drawn height",
+      "snap_step": 12,
+      "show_comments": true,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "Who buys",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": "Who buys"
+              },
+              {
+                "id": "c-users-name",
+                "name": "name",
+                "primary_key": false,
+                "comment": "Who buys"
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-carts",
+            "name": "carts",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-carts-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 600,
+            "y": 240
+          }
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "below",
+      "positions": [
+        "orders at 240,468"
+      ]
+    },
+    {
+      "title": "a table on the right and a group below: left",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-carts",
+            "name": "carts",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-carts-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 600,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-parcels",
+            "name": "parcels",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-parcels-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 420
+          }
+        },
+        {
+          "op": "group.add",
+          "group": {
+            "id": "g-Shipping",
+            "name": "Shipping"
+          },
+          "member_ids": [
+            "t-parcels"
+          ]
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "left",
+      "positions": [
+        "orders at -84,240"
+      ]
+    },
+    {
+      "title": "a note on the left too: above",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-carts",
+            "name": "carts",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-carts-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 600,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-parcels",
+            "name": "parcels",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-parcels-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 420
+          }
+        },
+        {
+          "op": "group.add",
+          "group": {
+            "id": "g-Shipping",
+            "name": "Shipping"
+          },
+          "member_ids": [
+            "t-parcels"
+          ]
+        },
+        {
+          "op": "note.add",
+          "note": {
+            "id": "n-left",
+            "content": "left"
+          },
+          "position": {
+            "x": -60,
+            "y": 240
+          }
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "above",
+      "positions": [
+        "orders at 240,72"
+      ]
+    },
+    {
+      "title": "all four sides taken: right of the whole diagram",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-carts",
+            "name": "carts",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-carts-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 600,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-parcels",
+            "name": "parcels",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-parcels-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 420
+          }
+        },
+        {
+          "op": "group.add",
+          "group": {
+            "id": "g-Shipping",
+            "name": "Shipping"
+          },
+          "member_ids": [
+            "t-parcels"
+          ]
+        },
+        {
+          "op": "note.add",
+          "note": {
+            "id": "n-left",
+            "content": "left"
+          },
+          "position": {
+            "x": -60,
+            "y": 240
+          }
+        },
+        {
+          "op": "note.add",
+          "note": {
+            "id": "n-above",
+            "content": "above"
+          },
+          "position": {
+            "x": 240,
+            "y": 0
+          }
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "diagram",
+      "positions": [
+        "orders at 924,0"
+      ]
+    },
+    {
+      "title": "a linked table in a group that fits it: right, clear of the group",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "group.add",
+          "group": {
+            "id": "g-People",
+            "name": "People"
+          },
+          "member_ids": [
+            "t-users"
+          ]
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "right",
+      "positions": [
+        "orders at 564,240"
+      ]
+    },
+    {
+      "title": "a linked table in a group that reaches right and below: left",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-carts",
+            "name": "carts",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-carts-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 600,
+            "y": 720
+          }
+        },
+        {
+          "op": "group.add",
+          "group": {
+            "id": "g-People",
+            "name": "People"
+          },
+          "member_ids": [
+            "t-users",
+            "t-carts"
+          ]
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "left",
+      "positions": [
+        "orders at -84,240"
+      ]
+    },
+    {
+      "title": "Override deletes the linked table's neighbor: its place is free",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-orders",
+            "name": "orders",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-orders-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 564,
+            "y": 240
+          }
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id));"
+        ]
+      },
+      "on_conflict": "override",
+      "linked": [
+        "users"
+      ],
+      "side": "right",
+      "positions": [
+        "orders at 564,240"
+      ]
+    },
+    {
+      "title": "Keep both leaves the neighbor: below",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-orders",
+            "name": "orders",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-orders-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 564,
+            "y": 240
+          }
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "below",
+      "positions": [
+        "orders_copy at 240,384"
+      ]
+    }
+  ],
+  "CV-06.2": [
+    {
+      "title": "no link: right of the whole diagram, level with its top",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-carts",
+            "name": "carts",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-carts-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 600,
+            "y": 240
+          }
+        },
+        {
+          "op": "note.add",
+          "note": {
+            "id": "n-todo",
+            "content": "todo"
+          },
+          "position": {
+            "x": 0,
+            "y": 600
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-logs",
+            "name": "logs",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-logs-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 1200,
+            "y": 900
+          }
+        },
+        {
+          "op": "group.add",
+          "group": {
+            "id": "g-Audit",
+            "name": "Audit"
+          },
+          "member_ids": [
+            "t-logs"
+          ]
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE visits (id int PRIMARY KEY);",
+          "CREATE TABLE clicks (id int PRIMARY KEY, visit_id int REFERENCES visits (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [],
+      "side": "diagram",
+      "positions": [
+        "visits at 1560,252",
+        "clicks at 1896,240"
+      ]
+    },
+    {
+      "title": "an empty diagram, on the grid",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [],
+      "import": {
+        "sql": [
+          "CREATE TABLE users (id int PRIMARY KEY);",
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [],
+      "side": "empty",
+      "positions": [
+        "users at 84,96",
+        "orders at 420,84"
+      ]
+    },
+    {
+      "title": "an empty diagram, in whole units",
+      "snap_step": null,
+      "show_comments": false,
+      "canvas": [],
+      "import": {
+        "sql": [
+          "CREATE TABLE users (id int PRIMARY KEY);",
+          "CREATE TABLE orders (id int PRIMARY KEY, user_id int REFERENCES users (id));"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [],
+      "side": "empty",
+      "positions": [
+        "users at 80,93",
+        "orders at 416,80"
+      ]
+    },
+    {
+      "title": "Override of everything on the canvas: as in an empty diagram",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE users (id int PRIMARY KEY);"
+        ]
+      },
+      "on_conflict": "override",
+      "linked": [],
+      "side": "empty",
+      "positions": [
+        "users at 84,84"
+      ]
+    }
+  ],
+  "CV-06.3": [
+    {
+      "title": "1 table",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-carts",
+            "name": "carts",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-carts-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 600,
+            "y": 240
+          }
+        },
+        {
+          "op": "note.add",
+          "note": {
+            "id": "n-todo",
+            "content": "todo"
+          },
+          "position": {
+            "x": 0,
+            "y": 600
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-logs",
+            "name": "logs",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-logs-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 1200,
+            "y": 900
+          }
+        },
+        {
+          "op": "group.add",
+          "group": {
+            "id": "g-Audit",
+            "name": "Audit"
+          },
+          "member_ids": [
+            "t-logs"
+          ]
+        }
+      ],
+      "import": {
+        "table_count": 1,
+        "sql_of_each_table": "CREATE TABLE import_{number} (id int PRIMARY KEY, parent_id int REFERENCES import_{parent} (id), user_id int REFERENCES users (id));"
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "below",
+      "positions": [
+        "import_0 at 240,384"
+      ]
+    },
+    {
+      "title": "10 tables",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-carts",
+            "name": "carts",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-carts-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 600,
+            "y": 240
+          }
+        },
+        {
+          "op": "note.add",
+          "note": {
+            "id": "n-todo",
+            "content": "todo"
+          },
+          "position": {
+            "x": 0,
+            "y": 600
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-logs",
+            "name": "logs",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-logs-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 1200,
+            "y": 900
+          }
+        },
+        {
+          "op": "group.add",
+          "group": {
+            "id": "g-Audit",
+            "name": "Audit"
+          },
+          "member_ids": [
+            "t-logs"
+          ]
+        }
+      ],
+      "import": {
+        "table_count": 10,
+        "sql_of_each_table": "CREATE TABLE import_{number} (id int PRIMARY KEY, parent_id int REFERENCES import_{parent} (id), user_id int REFERENCES users (id));"
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "above",
+      "positions": [
+        "import_0 at 240,-360",
+        "import_1 at 576,-432",
+        "import_2 at 576,-276",
+        "import_3 at 912,-756",
+        "import_4 at 912,-600",
+        "import_5 at 912,-432",
+        "import_6 at 912,-276",
+        "import_7 at 912,-120",
+        "import_8 at 912,48",
+        "import_9 at 1248,-360"
+      ]
+    },
+    {
+      "title": "200 tables",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-carts",
+            "name": "carts",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-carts-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 600,
+            "y": 240
+          }
+        },
+        {
+          "op": "note.add",
+          "note": {
+            "id": "n-todo",
+            "content": "todo"
+          },
+          "position": {
+            "x": 0,
+            "y": 600
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-logs",
+            "name": "logs",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-logs-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 1200,
+            "y": 900
+          }
+        },
+        {
+          "op": "group.add",
+          "group": {
+            "id": "g-Audit",
+            "name": "Audit"
+          },
+          "member_ids": [
+            "t-logs"
+          ]
+        }
+      ],
+      "import": {
+        "table_count": 200,
+        "sql_of_each_table": "CREATE TABLE import_{number} (id int PRIMARY KEY, parent_id int REFERENCES import_{parent} (id), user_id int REFERENCES users (id));"
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "above",
+      "positions": [
+        "import_0 at 240,-9384",
+        "import_1 at 576,-9468",
+        "import_2 at 576,-9312",
+        "import_3 at 912,-9792",
+        "import_4 at 912,-9624",
+        "import_5 at 912,-9468",
+        "import_6 at 912,-9312",
+        "import_7 at 912,-9144",
+        "import_8 at 912,-8988",
+        "import_9 at 1248,-10752",
+        "import_10 at 1248,-10584",
+        "import_11 at 1248,-10428",
+        "import_12 at 1248,-10272",
+        "import_13 at 1248,-10104",
+        "import_14 at 1248,-9948",
+        "import_15 at 1248,-9792",
+        "import_16 at 1248,-9624",
+        "import_17 at 1248,-9468",
+        "import_18 at 1248,-9312",
+        "import_19 at 1248,-9144",
+        "import_20 at 1248,-8508",
+        "import_21 at 1248,-8184",
+        "import_22 at 1248,-8832",
+        "import_23 at 1248,-8988",
+        "import_24 at 1248,-8664",
+        "import_25 at 1248,-8352",
+        "import_26 at 1248,-8028",
+        "import_27 at 1584,-13632",
+        "import_28 at 1584,-13464",
+        "import_29 at 1584,-13308",
+        "import_30 at 1584,-13152",
+        "import_31 at 1584,-12984",
+        "import_32 at 1584,-12828",
+        "import_33 at 1584,-12672",
+        "import_34 at 1584,-12504",
+        "import_35 at 1584,-12348",
+        "import_36 at 1584,-12192",
+        "import_37 at 1584,-12024",
+        "import_38 at 1584,-11868",
+        "import_39 at 1584,-11712",
+        "import_40 at 1584,-11544",
+        "import_41 at 1584,-11388",
+        "import_42 at 1584,-11232",
+        "import_43 at 1584,-11064",
+        "import_44 at 1584,-10908",
+        "import_45 at 1584,-10752",
+        "import_46 at 1584,-10584",
+        "import_47 at 1584,-10428",
+        "import_48 at 1584,-10272",
+        "import_49 at 1584,-10104",
+        "import_50 at 1584,-9948",
+        "import_51 at 1584,-9792",
+        "import_52 at 1584,-9624",
+        "import_53 at 1584,-9468",
+        "import_54 at 1584,-9312",
+        "import_55 at 1584,-9144",
+        "import_56 at 1584,-8988",
+        "import_57 at 1584,-8664",
+        "import_58 at 1584,-8184",
+        "import_59 at 1584,-7872",
+        "import_60 at 1584,-7548",
+        "import_61 at 1584,-7068",
+        "import_62 at 1584,-6744",
+        "import_63 at 1584,-6432",
+        "import_64 at 1584,-5952",
+        "import_65 at 1584,-5628",
+        "import_66 at 1584,-5304",
+        "import_67 at 1584,-8832",
+        "import_68 at 1584,-8508",
+        "import_69 at 1584,-8352",
+        "import_70 at 1584,-8028",
+        "import_71 at 1584,-7704",
+        "import_72 at 1584,-7392",
+        "import_73 at 1584,-7224",
+        "import_74 at 1584,-6912",
+        "import_75 at 1584,-6588",
+        "import_76 at 1584,-6264",
+        "import_77 at 1584,-6108",
+        "import_78 at 1584,-5784",
+        "import_79 at 1584,-5472",
+        "import_80 at 1584,-5148",
+        "import_81 at 1920,-18828",
+        "import_82 at 1920,-18672",
+        "import_83 at 1920,-18504",
+        "import_84 at 1920,-18348",
+        "import_85 at 1920,-18192",
+        "import_86 at 1920,-18024",
+        "import_87 at 1920,-17868",
+        "import_88 at 1920,-17712",
+        "import_89 at 1920,-17544",
+        "import_90 at 1920,-17388",
+        "import_91 at 1920,-17232",
+        "import_92 at 1920,-17064",
+        "import_93 at 1920,-16908",
+        "import_94 at 1920,-16752",
+        "import_95 at 1920,-16584",
+        "import_96 at 1920,-16428",
+        "import_97 at 1920,-16272",
+        "import_98 at 1920,-16104",
+        "import_99 at 1920,-15948",
+        "import_100 at 1920,-15792",
+        "import_101 at 1920,-15624",
+        "import_102 at 1920,-15468",
+        "import_103 at 1920,-15312",
+        "import_104 at 1920,-15144",
+        "import_105 at 1920,-14988",
+        "import_106 at 1920,-14832",
+        "import_107 at 1920,-14664",
+        "import_108 at 1920,-14508",
+        "import_109 at 1920,-14352",
+        "import_110 at 1920,-14184",
+        "import_111 at 1920,-14028",
+        "import_112 at 1920,-13872",
+        "import_113 at 1920,-13704",
+        "import_114 at 1920,-13548",
+        "import_115 at 1920,-13392",
+        "import_116 at 1920,-13224",
+        "import_117 at 1920,-13068",
+        "import_118 at 1920,-12912",
+        "import_119 at 1920,-12744",
+        "import_120 at 1920,-12588",
+        "import_121 at 1920,-12432",
+        "import_122 at 1920,-12264",
+        "import_123 at 1920,-12108",
+        "import_124 at 1920,-11952",
+        "import_125 at 1920,-11784",
+        "import_126 at 1920,-11628",
+        "import_127 at 1920,-11472",
+        "import_128 at 1920,-11304",
+        "import_129 at 1920,-11148",
+        "import_130 at 1920,-10992",
+        "import_131 at 1920,-10824",
+        "import_132 at 1920,-10668",
+        "import_133 at 1920,-10512",
+        "import_134 at 1920,-10344",
+        "import_135 at 1920,-10188",
+        "import_136 at 1920,-10032",
+        "import_137 at 1920,-9864",
+        "import_138 at 1920,-9708",
+        "import_139 at 1920,-9552",
+        "import_140 at 1920,-9384",
+        "import_141 at 1920,-9228",
+        "import_142 at 1920,-9072",
+        "import_143 at 1920,-8904",
+        "import_144 at 1920,-8748",
+        "import_145 at 1920,-8592",
+        "import_146 at 1920,-8424",
+        "import_147 at 1920,-8268",
+        "import_148 at 1920,-8112",
+        "import_149 at 1920,-7944",
+        "import_150 at 1920,-7788",
+        "import_151 at 1920,-7632",
+        "import_152 at 1920,-7464",
+        "import_153 at 1920,-7308",
+        "import_154 at 1920,-7152",
+        "import_155 at 1920,-6984",
+        "import_156 at 1920,-6828",
+        "import_157 at 1920,-6672",
+        "import_158 at 1920,-6504",
+        "import_159 at 1920,-6348",
+        "import_160 at 1920,-6192",
+        "import_161 at 1920,-6024",
+        "import_162 at 1920,-5868",
+        "import_163 at 1920,-5712",
+        "import_164 at 1920,-5544",
+        "import_165 at 1920,-5388",
+        "import_166 at 1920,-5232",
+        "import_167 at 1920,-5064",
+        "import_168 at 1920,-4908",
+        "import_169 at 1920,-4752",
+        "import_170 at 1920,-4584",
+        "import_171 at 1920,-4428",
+        "import_172 at 1920,-4272",
+        "import_173 at 1920,-4104",
+        "import_174 at 1920,-3948",
+        "import_175 at 1920,-3792",
+        "import_176 at 1920,-3624",
+        "import_177 at 1920,-3468",
+        "import_178 at 1920,-3312",
+        "import_179 at 1920,-3144",
+        "import_180 at 1920,-2988",
+        "import_181 at 1920,-2832",
+        "import_182 at 1920,-2664",
+        "import_183 at 1920,-2508",
+        "import_184 at 1920,-2352",
+        "import_185 at 1920,-2184",
+        "import_186 at 1920,-2028",
+        "import_187 at 1920,-1872",
+        "import_188 at 1920,-1704",
+        "import_189 at 1920,-1548",
+        "import_190 at 1920,-1392",
+        "import_191 at 1920,-1224",
+        "import_192 at 1920,-1068",
+        "import_193 at 1920,-912",
+        "import_194 at 1920,-744",
+        "import_195 at 1920,-588",
+        "import_196 at 1920,-432",
+        "import_197 at 1920,-264",
+        "import_198 at 1920,-108",
+        "import_199 at 1920,48"
+      ]
+    },
+    {
+      "title": "foreign keys in a cycle",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-carts",
+            "name": "carts",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-carts-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 600,
+            "y": 240
+          }
+        },
+        {
+          "op": "note.add",
+          "note": {
+            "id": "n-todo",
+            "content": "todo"
+          },
+          "position": {
+            "x": 0,
+            "y": 600
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-logs",
+            "name": "logs",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-logs-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 1200,
+            "y": 900
+          }
+        },
+        {
+          "op": "group.add",
+          "group": {
+            "id": "g-Audit",
+            "name": "Audit"
+          },
+          "member_ids": [
+            "t-logs"
+          ]
+        }
+      ],
+      "import": {
+        "sql": [
+          "CREATE TABLE teams (id int PRIMARY KEY, lead_id int, owner_id int REFERENCES users (id));",
+          "CREATE TABLE members (id int PRIMARY KEY, team_id int REFERENCES teams (id), mentor_id int REFERENCES members (id));",
+          "ALTER TABLE teams ADD FOREIGN KEY (lead_id) REFERENCES members (id);"
+        ]
+      },
+      "on_conflict": "keep_both",
+      "linked": [
+        "users"
+      ],
+      "side": "below",
+      "positions": [
+        "teams at 576,384",
+        "members at 240,384"
+      ]
+    },
+    {
+      "title": "our own file keeps its inner positions",
+      "snap_step": 12,
+      "show_comments": false,
+      "canvas": [
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-users",
+            "name": "users",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-users-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 240,
+            "y": 240
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-carts",
+            "name": "carts",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-carts-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 600,
+            "y": 240
+          }
+        },
+        {
+          "op": "note.add",
+          "note": {
+            "id": "n-todo",
+            "content": "todo"
+          },
+          "position": {
+            "x": 0,
+            "y": 600
+          }
+        },
+        {
+          "op": "table.add",
+          "table": {
+            "id": "t-logs",
+            "name": "logs",
+            "comment": "",
+            "columns": [
+              {
+                "id": "c-logs-id",
+                "name": "id",
+                "primary_key": true,
+                "comment": ""
+              }
+            ]
+          },
+          "position": {
+            "x": 1200,
+            "y": 900
+          }
+        },
+        {
+          "op": "group.add",
+          "group": {
+            "id": "g-Audit",
+            "name": "Audit"
+          },
+          "member_ids": [
+            "t-logs"
+          ]
+        }
+      ],
+      "import": {
+        "file": "valid/every-field.dbts.json"
+      },
+      "on_conflict": "keep_both",
+      "linked": [],
+      "side": "diagram",
+      "positions": [
+        "customers at 1984,296",
+        "orders at 2364,296",
+        "profiles at 1984,636",
+        "tags at 1563.5,296.25",
+        "Sales at 1944,236",
+        "Totals are in cents. at 2744,296",
+        " at 2744,476"
+      ]
+    }
+  ]
+}

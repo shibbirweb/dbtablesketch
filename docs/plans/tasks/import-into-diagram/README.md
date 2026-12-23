@@ -70,7 +70,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Links to existing tables (2026-12-23)
 - [x] Part 2 Our own files (2026-12-23; `js` fails for the size budgets alone, D6)
-- [ ] Part 3 One block beside the tables
+- [x] Part 3 One block beside the tables (2026-12-23)
 - [ ] Part 4 On the real page
 
 ## Decisions
@@ -90,18 +90,23 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D13 (2026-12-23, adviser): the layout gap of CV-06.1 is the 80 units an import keeps from the diagram today, on every side; with no side free the block goes right of the whole diagram. Reason: one distance for every import, and that place is always free.
 - D14 (2026-12-23, adviser): "from the origin" in CV-06.2 is where Reset all positions starts. Reason: the two then agree, and a reset after an import changes nothing.
 - D15 (2026-12-23, owner): the size budgets are raised once, to 400,000 (`core.wasm`), 820,000 (`import.wasm`) and 1,220,000 (both), in #911. D6 is settled with it. Reason: measured size plus about 10%, the rule that set them.
+- D16 (2026-12-23, part 3): the app sends the snap step (12 with snapping on, else null) from the real editor, the design preview and both ways of copying into another diagram; the preview also sends whether comments are shown. Reason: these are all the callers of `import.apply`, and an import on the grid has to stay on it in each.
+- D17 (2026-12-23, part 3): the tidy layout sets the rows of one column again after sorting it, not of every column, in both cores. Reason: a chain of tables, as in the 1 MiB file, has as many columns as tables. The positions are the same (the auto layout fixtures did not change).
 
 ## Handoff
 
-- CI on the merge with `develop` (`f4dd0547`, `laravel-migrations` in it): every check passed but `js`, which fails only in its size step (D6), `passed`, which fails for `js`, and `rust (macos-latest)`, cancelled without a runner. All tests in `js` run before that step and passed; the two steps after it were skipped (the TypeScript core is not in the app build, dependency licenses), and both passed on `378e8935`.
-- Done: parts 1 and 2, in both cores. Every check run on part 2's code commit `378e8935` passed, `rust (macos-latest)` too.
-  Part 1: `ParsedImport.outside_foreign_keys` holds the foreign keys whose table is not in the input. `linksToDiagram` / `links_to_diagram` finds their tables by name for the log (`import.parse`, `open`) and again in `import.apply`, which passes the relationships to `objects.paste` as `links_to_diagram`.
-  Part 2: `convertImport` / `convert_import` gives our own files the diagram's dialect, in `import.parse` and again in `import.apply`. `conflicting_groups` and `conflicting_enums` are in the `import.parse` result; Keep both sends `renames_clashes` to `objects.paste` only when a group or enum clashes; Override deletes the groups with the tables and sends one `enum.update` for each clashing enum. The dialog lists groups and enums under the tables.
-- Left: parts 3 and 4. The adviser writes their Code sections just before each starts.
-- Decisions: D1 to D15 (D12 to D14 are for part 3).
-- Files: `ts-core/import/` `links-to-diagram.ts`, `foreign-key-columns.ts`, `convert-import.ts`, and their Rust twins in `crates/dbtablesketch-core/src/import/`; the shared cases `packages/core-protocol/fixtures/import-links/cases.json` and `import-our-files/cases.json` (what the second expects is written by `WRITE_IMPORT_OUR_FILES_FIXTURES=1 bunx --bun vitest run src/lib/core/ts-core/import/our-files.test.ts` in `apps/web`; add a case there, not in one core); `09-core-interface.md`.
-- For the next parts: `linksToDiagram` returns the links before the paste, so part 3 can read from them which canvas tables an import links to; our JSON gives an empty list. The `objects` of the import-our-files cases hold positions, so part 3's placement changes them: rewrite them with the command and check that only positions differ. `Canvas` in `links_to_diagram_tests.rs` opens a file too (`Canvas::open`). `make-diagram-copy.ts` (copy into another diagram) imports our JSON, so it converts types and handles clashes the same way now.
+- Done: parts 1 to 3, in both cores.
+  Part 1: `ParsedImport.outside_foreign_keys` holds the foreign keys whose table is not in the input. `linksToDiagram` / `links_to_diagram` finds their tables by name for the log and again in `import.apply`.
+  Part 2: `convertImport` / `convert_import` gives our own files the diagram's dialect; clashing groups and enums are listed, renamed (Keep both) or replaced (Override).
+  Part 3: `layOutImport` / `laid_out` lays out every format but ours by relationships when it is applied or opened, and `importPosition` / `import_position` picks the side. `import.apply` takes an optional `snap_step`, checked as in `layout.auto`. A `position` in the request still wins.
+- Left: part 4. The adviser writes its Code section just before it starts.
+- Decisions: D1 to D17 (D16 and D17 are part 3's).
+- Files: of part 3, `ts-core/import/import-placement.ts` and `crates/dbtablesketch-core/src/import/import_placement.rs`; `tidyPositions` / `tidy_positions` in the two auto layout files, shared with Reset all positions; `IndexEntries::of` in `geometry.rs`; `gridStep` in `layout-state.svelte.ts`; the shared cases `packages/core-protocol/fixtures/import-placement/cases.json` (positions written by `WRITE_IMPORT_PLACEMENT_FIXTURES=1 bunx --bun vitest run src/lib/core/ts-core/import/import-placement.test.ts` in `apps/web`; the side of each case is written by hand); `09-core-interface.md`, Where an import goes.
+- Fixtures: in `import-our-files/cases.json` only positions changed (`WRITE_IMPORT_OUR_FILES_FIXTURES=1`, `our-files.test.ts`). `import-links/cases.json` holds no positions, so it did not change.
+- Speed (release build on the laptop, 750 chained tables of 30 columns, about the 1 MiB file): the layout takes 2 ms and the placement 1 ms of 160 ms for the whole `import.apply`; without them it is about 157 ms.
+- For part 4: `open` of an SQL file has no `snap_step`, so a new diagram starts at (80, 80) in whole units, and Reset all positions with snapping on moves it by up to half a step. An import into an empty diagram with snapping on starts at (84, 84). The app's callers send the grid, but no test on this laptop runs them (they need the WebAssembly modules): check the grid on the real page.
 - `upgrade/blog-version-0` is refused, not imported: version 0 never shipped and only the format's tests have a step for it, so IM-11.5 covers versions 1 to 5.
-- Sizes (CI, `f4dd0547`): `core.wasm` 362,285 of 360,000 bytes (2,285 over), `import.wasm` 740,703 of 750,000, both together 1,102,988 of 1,100,000 (2,988 over). Before `laravel-migrations` came in (`378e8935`): 357,825, 677,560 and 1,035,385. Part 2 costs `core.wasm` about 3,100.
-- The laptop has no `wasm-bindgen`, so the modules' tests, `scripts/design-preview-flag.test.ts` and `apps/web`'s typecheck (two missing-module errors) pass only in CI. Sizes can be compared without it: `cargo build -p dbtablesketch-wasm --target wasm32-unknown-unknown --profile wasm-release --locked`, then `gzip -9c` of the `.wasm` (about 14,000 bytes over CI's number).
-- Open questions: the owner's answer on the budgets (D6): the pull request cannot merge before it, and part 3 adds to `core.wasm`, which is over already (work that needs no diagram can go in the parse, in `import.wasm`). Two small ones for the owner, neither changed: the dialog's choices still read "Imported tables get a new name" and "Existing tables are replaced" when only a group or enum clashes; and a default that casts to a renamed enum (`'pending'::core.order_status`) keeps the old name in its text.
+- Sizes: `core.wasm` is 377,847 bytes built on the laptop, about 363,800 in CI (362,285 before part 3). CI's own numbers follow.
+- The laptop has no `wasm-bindgen`, so the modules' tests, every `apps/web` test that starts the real core and `apps/web`'s typecheck (two missing-module errors) pass only in CI. Sizes can be compared without it: `cargo build -p dbtablesketch-wasm --target wasm32-unknown-unknown --profile wasm-release --locked`, then `gzip -9c` of the `.wasm` (about 14,000 bytes over CI's number).
+- CI: the result on part 3's commit follows.
+- Open questions: two small ones for the owner, neither changed: the dialog's choices still read "Imported tables get a new name" and "Existing tables are replaced" when only a group or enum clashes; and a default that casts to a renamed enum (`'pending'::core.order_status`) keeps the old name in its text.

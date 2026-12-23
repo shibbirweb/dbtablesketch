@@ -6,24 +6,17 @@
 // The groups and enums of our own files clash too (IM-11.2, D7 of the import-into-diagram plan).
 import type { Diagram, Id, Operation, RequestResult } from "@dbtablesketch/core-protocol";
 
+import { requireSnapStep } from "../auto-layout";
 import { CoreFailure } from "../core-failure";
-import { indexEntryFor } from "../geometry";
 import { convertImport, dialectNames } from "../import/convert-import";
+import { importPosition, layOutImport } from "../import/import-placement";
 import type { ParsedImport } from "../import/importer";
 import { linksToDiagram } from "../import/links-to-diagram";
-import {
-  checkImportRequest,
-  firstImportPosition,
-  parseImport,
-  sortedByLine,
-} from "../import/parse-import";
+import { checkImportRequest, parseImport, sortedByLine } from "../import/parse-import";
 import { requirePosition } from "../operations/table-operations";
 import { runOperations } from "../run-operations";
 import { nameKey } from "../validation/validation-rule";
 import type { RequestHandlers } from "./request-handler";
-
-/** The space between the existing objects and an imported block (IM-05.6). */
-const importGap = 80;
 
 type NamedObject = { id: Id; name: string; schema_id?: Id | null };
 type NamedSchemas = readonly { id: Id; name: string }[];
@@ -86,28 +79,6 @@ function enumOverrides(document: Diagram, parsed: ParsedImport): Operation[] {
       ? [{ op: "enum.update" as const, id: existing.id, set: { values, comment } }]
       : [];
   });
-}
-
-/**
- * Where an import goes when the UI gives no position (IM-05.6): one block to the right of
- * everything on the canvas, level with its top; in an empty diagram, near the top left.
- */
-function positionBeside(document: Diagram, leaveOut: ReadonlySet<Id>): { x: number; y: number } {
-  const entries = [
-    ...document.schema.tables.map((table) => table.id),
-    ...document.schema.groups.map((group) => group.id),
-    ...document.schema.notes.map((note) => note.id),
-  ]
-    .filter((id) => !leaveOut.has(id))
-    .map((id) => indexEntryFor(document, id))
-    .filter((entry) => entry !== null);
-  if (entries.length === 0) {
-    return firstImportPosition;
-  }
-  return {
-    x: Math.max(...entries.map((entry) => entry.x + entry.w)) + importGap,
-    y: Math.min(...entries.map((entry) => entry.y)),
-  };
 }
 
 /** What the import adds; the links to tables on the canvas count as relationships (IM-13). */
@@ -173,8 +144,10 @@ export const importRequests: RequestHandlers = {
     if (payload.on_conflict !== "keep_both" && payload.on_conflict !== "override") {
       throw new CoreFailure("invalid_request", "on_conflict must be keep_both or override");
     }
+    const snapStep = requireSnapStep(payload.snap_step);
     // Converted again: the diagram's dialect may have changed since the input was parsed.
-    const { parsed } = convertImport(read, document, state.makeId);
+    const { parsed: converted } = convertImport(read, document, state.makeId);
+    const parsed = layOutImport(converted, state.view, snapStep);
     const isOverride = payload.on_conflict === "override";
     const overridden = isOverride
       ? [...overriddenIds(document, parsed, "tables"), ...overriddenIds(document, parsed, "groups")]
@@ -183,10 +156,11 @@ export const importRequests: RequestHandlers = {
       !isOverride &&
       (["groups", "enums"] as const).some((kind) => conflictsOf(document, parsed, kind).length > 0);
     const leaveOut = new Set(overridden);
-    const position =
-      requirePosition(payload.position, "import.apply") ?? positionBeside(document, leaveOut);
     // Found again: the diagram may have changed since the input was parsed.
     const { links } = linksToDiagram(document, parsed, leaveOut);
+    const position =
+      requirePosition(payload.position, "import.apply") ??
+      importPosition({ document, parsed, links, leaveOut, view: state.view, snapStep });
     const operations: Operation[] = [
       ...(overridden.length > 0 ? [{ op: "objects.delete" as const, ids: overridden }] : []),
       ...(isOverride ? enumOverrides(document, parsed) : []),

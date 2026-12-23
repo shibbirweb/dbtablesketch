@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use crate::defaults::DEFAULT_TABLE_WIDTH;
-use crate::model::{Diagram, Group, Id, Note, Table};
+use crate::model::{Diagram, Group, Id, Layout, Note, SchemaSection, Table};
 
 /// A table's header height.
 pub const TABLE_HEADER_HEIGHT: f64 = 34.0;
@@ -152,20 +152,20 @@ pub fn index_entry_for(document: &Diagram, id: &str, view: ViewOptions) -> Optio
     if let Some(table) = schema.tables.iter().find(|table| table.id == id) {
         let foreign_key_columns = foreign_key_columns_of(document, id);
         return Some(table_index_entry(
-            document,
+            &document.layout,
             table,
             view,
             &foreign_key_columns,
         ));
     }
     if let Some(group) = schema.groups.iter().find(|group| group.id == id) {
-        return Some(group_index_entry(document, group));
+        return Some(group_index_entry(&document.layout, group));
     }
     schema
         .notes
         .iter()
         .find(|note| note.id == id)
-        .map(|note| note_index_entry(document, note))
+        .map(|note| note_index_entry(&document.layout, note))
 }
 
 /// The index entries of many ids at once: each object, and each table's foreign key columns, is
@@ -174,7 +174,7 @@ pub fn index_entry_for(document: &Diagram, id: &str, view: ViewOptions) -> Optio
 /// `index_entry_for` finds: the first table with it, else the first group, else the first note.
 #[derive(Debug)]
 pub struct IndexEntries<'document> {
-    document: &'document Diagram,
+    layout: &'document Layout,
     view: ViewOptions,
     tables: HashMap<&'document str, &'document Table>,
     groups: HashMap<&'document str, &'document Group>,
@@ -185,6 +185,15 @@ pub struct IndexEntries<'document> {
 impl<'document> IndexEntries<'document> {
     /// Finds every object of `document` once, for entries in `view`.
     pub fn new(document: &'document Diagram, view: ViewOptions) -> Self {
+        Self::of(&document.schema, &document.layout, view)
+    }
+
+    /// As `new`, for objects that are not a diagram yet (a parsed import's).
+    pub fn of(
+        schema: &'document SchemaSection,
+        layout: &'document Layout,
+        view: ViewOptions,
+    ) -> Self {
         fn first_by_id<'object, Object>(
             objects: &'object [Object],
             id_of: impl Fn(&'object Object) -> &'object str,
@@ -195,7 +204,6 @@ impl<'document> IndexEntries<'document> {
             }
             by_id
         }
-        let schema = &document.schema;
         let mut foreign_key_columns: HashMap<&str, HashSet<&str>> = HashMap::new();
         for relationship in &schema.relationships {
             foreign_key_columns
@@ -204,7 +212,7 @@ impl<'document> IndexEntries<'document> {
                 .extend(relationship.from.column_ids.iter().map(String::as_str));
         }
         Self {
-            document,
+            layout,
             view,
             tables: first_by_id(&schema.tables, |table| table.id.as_str()),
             groups: first_by_id(&schema.groups, |group| group.id.as_str()),
@@ -219,29 +227,29 @@ impl<'document> IndexEntries<'document> {
             let no_foreign_keys = HashSet::new();
             let foreign_key_columns = self.foreign_key_columns.get(id).unwrap_or(&no_foreign_keys);
             return Some(table_index_entry(
-                self.document,
+                self.layout,
                 table,
                 self.view,
                 foreign_key_columns,
             ));
         }
         if let Some(group) = self.groups.get(id) {
-            return Some(group_index_entry(self.document, group));
+            return Some(group_index_entry(self.layout, group));
         }
         self.notes
             .get(id)
-            .map(|note| note_index_entry(self.document, note))
+            .map(|note| note_index_entry(self.layout, note))
     }
 }
 
 fn table_index_entry(
-    document: &Diagram,
+    layout: &Layout,
     table: &Table,
     view: ViewOptions,
     foreign_key_columns: &HashSet<&str>,
 ) -> IndexEntry {
     let id = table.id.as_str();
-    let layout = document.layout.tables.get(id);
+    let layout = layout.tables.get(id);
     let is_collapsed = layout.is_some_and(|layout| layout.collapsed);
     IndexEntry {
         id: id.to_string(),
@@ -260,9 +268,9 @@ fn table_index_entry(
     }
 }
 
-fn group_index_entry(document: &Diagram, group: &Group) -> IndexEntry {
+fn group_index_entry(layout: &Layout, group: &Group) -> IndexEntry {
     let id = group.id.as_str();
-    let layout = document.layout.groups.get(id);
+    let layout = layout.groups.get(id);
     let is_collapsed = layout.is_some_and(|layout| layout.collapsed);
     IndexEntry {
         id: id.to_string(),
@@ -285,9 +293,9 @@ fn group_index_entry(document: &Diagram, group: &Group) -> IndexEntry {
     }
 }
 
-fn note_index_entry(document: &Diagram, note: &Note) -> IndexEntry {
+fn note_index_entry(layout: &Layout, note: &Note) -> IndexEntry {
     let id = note.id.as_str();
-    let layout = document.layout.notes.get(id);
+    let layout = layout.notes.get(id);
     IndexEntry {
         id: id.to_string(),
         kind: IndexEntryKind::Note,

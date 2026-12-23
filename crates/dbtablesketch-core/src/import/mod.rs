@@ -14,6 +14,9 @@
 
 mod convert_import;
 mod foreign_key_columns;
+mod import_placement;
+#[cfg(all(test, feature = "import"))]
+mod import_placement_tests;
 mod import_requests;
 mod json_importer;
 mod links_to_diagram;
@@ -158,14 +161,15 @@ impl ParsedImport {
         self.format == JsonImporter.format()
     }
 
-    /// The parsed objects as a clipboard payload, the `json` text of `objects.paste`.
-    pub fn clipboard_text(&self) -> String {
+    /// The parsed objects as a clipboard payload, the `json` text of `objects.paste`, with
+    /// `layout` as their places: their own, or the one the import is laid out in (CV-06.3).
+    pub fn clipboard_text(&self, layout: &Layout) -> String {
         write_compact_json(&ImportClipboardText {
             format: CLIPBOARD_FORMAT,
             format_version: CLIPBOARD_FORMAT_VERSION,
             dialect: &self.dialect,
             schema: &self.schema,
-            layout: &self.layout,
+            layout,
         })
     }
 

@@ -7,6 +7,7 @@ import { readDiagramFile, writeDiagramFile } from "@dbtablesketch/file-format";
 
 import type { ImportSource } from "#lib/features/canvas-ui/import-dialog/import-source.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
+import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
 
 import type { PreviewDiagram } from "./preview-diagram.svelte.ts";
 import { documentFromSample } from "./preview-document.ts";
@@ -31,6 +32,7 @@ function previewDiagramBytes(diagram: PreviewDiagram): ArrayBuffer {
 export function createPreviewImportSource(
   diagram: PreviewDiagram,
   startSession: () => Promise<CoreSession>,
+  layout: Pick<LayoutState, "gridStep" | "areCommentsShown">,
 ): ImportSource {
   const sessionsByImportId = new Map<string, CoreSession>();
   return {
@@ -64,7 +66,9 @@ export function createPreviewImportSource(
         throw new Error("The reading to import is no longer open; read the input again.");
       }
       try {
-        const applied = await session.applyImport(importId, onConflict);
+        // Table heights, which place the import, are the ones the preview draws.
+        await session.setCommentsShown(layout.areCommentsShown);
+        const applied = await session.applyImport(importId, onConflict, layout.gridStep);
         const read = readDiagramFile(await session.serialize({ markSaved: false }));
         if (!read.ok) {
           throw new Error(read.problem.message);

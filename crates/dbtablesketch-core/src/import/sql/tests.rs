@@ -291,7 +291,7 @@ fn import_json(text: &str, dialect: Dialect) -> serde_json::Value {
     let (result, _) = parse_to_end(input(text, Some(dialect), None));
     let parsed = result.expect("the input parses");
     let payload: serde_json::Value =
-        serde_json::from_str(&parsed.clipboard_text()).expect("the payload is JSON");
+        serde_json::from_str(&parsed.clipboard_text(&parsed.layout)).expect("the payload is JSON");
     serde_json::json!({
         "schema": payload["schema"],
         "warnings": parsed.warnings,

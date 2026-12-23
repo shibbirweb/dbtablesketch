@@ -22,6 +22,7 @@
   import { describeStorageProblem } from "#lib/features/diagrams/save-places.ts";
   import { messages } from "#lib/i18n/en.ts";
   import type { CoreSession } from "#lib/state/core-session.svelte.ts";
+  import { LayoutState } from "#lib/state/layout-state.svelte.ts";
   import type { DashboardDiagram } from "#lib/storage/server-storage.ts";
   import { StorageError, storageProblemOf } from "#lib/storage/storage-adapter.ts";
 
@@ -250,6 +251,8 @@
           diagram,
           target,
           onConflict: choice.onConflict,
+          // Snapping as this browser remembers it from the editor.
+          gridStep: new LayoutState().gridStep,
         }),
       );
       toast.success(messages.makeCopyDialog.addedTo(target.name));

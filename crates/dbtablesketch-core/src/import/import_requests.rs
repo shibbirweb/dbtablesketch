@@ -12,19 +12,18 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use super::convert_import::convert_import;
+use super::import_placement::{ImportPlacement, import_position, laid_out};
 use super::links_to_diagram::links_to_diagram;
 use super::parse_import::sort_warnings;
-use super::{
-    FIRST_IMPORT_POSITION, ImportWarning, ParsedImport, check_import_request, start_import_parse,
-};
+use super::{ImportWarning, ParsedImport, check_import_request, start_import_parse};
 use crate::clipboard::{ClipboardLayout, ClipboardPayload, ClipboardSchema};
 use crate::core::{CoreEnvironment, RequestHandler};
 use crate::editing::apply_as_one_step_with_paste;
-use crate::geometry::{ViewOptions, index_entry_for};
-use crate::model::{Diagram, Id, SchemaSection};
+use crate::model::{Diagram, Id, Layout, SchemaSection};
 use crate::operations::require_position;
 use crate::protocol::{CoreFailure, ErrorCode, javascript_text};
 use crate::session::CoreState;
+use crate::tools::require_snap_step;
 use crate::validation::name_key;
 
 /// The import requests by name, for the core's request registry.
@@ -33,9 +32,6 @@ pub const IMPORT_REQUESTS: [(&str, RequestHandler); 3] = [
     ("import.apply", import_apply_request),
     ("import.discard", import_discard_request),
 ];
-
-/// The space between the existing objects and an imported block (IM-05.6).
-const IMPORT_GAP: f64 = 80.0;
 
 /// The kinds of objects whose names can clash.
 #[derive(Clone, Copy)]
@@ -151,41 +147,14 @@ fn enum_overrides(document: &Diagram, parsed: &ParsedImport) -> Vec<Value> {
         .collect()
 }
 
-/// Where an import goes when the UI gives no position (IM-05.6): one block to the right of
-/// everything on the canvas, level with its top; in an empty diagram, near the top left.
-fn position_beside(document: &Diagram, leave_out: &HashSet<&str>) -> (f64, f64) {
-    let schema = &document.schema;
-    let ids = schema
-        .tables
-        .iter()
-        .map(|table| &table.id)
-        .chain(schema.groups.iter().map(|group| &group.id))
-        .chain(schema.notes.iter().map(|note| &note.id));
-    let entries: Vec<_> = ids
-        .filter(|id| !leave_out.contains(id.as_str()))
-        .filter_map(|id| index_entry_for(document, id, ViewOptions::default()))
-        .collect();
-    if entries.is_empty() {
-        return FIRST_IMPORT_POSITION;
-    }
-    let right = entries
-        .iter()
-        .map(|entry| entry.x + entry.w)
-        .fold(f64::NEG_INFINITY, f64::max);
-    let top = entries
-        .iter()
-        .map(|entry| entry.y)
-        .fold(f64::INFINITY, f64::min);
-    (right + IMPORT_GAP, top)
-}
-
-/// The `objects.paste` operation that adds the parsed objects with their top left at `position`.
+/// The `objects.paste` operation that adds the parsed objects, placed as in `layout`, with their
+/// top left at the position.
 /// `import.apply` records it in the history, so a redo pastes the same objects from its text;
 /// the apply itself and `open` of an imported format paste the typed objects (`prepared_paste`).
-pub fn paste_operation(parsed: &ParsedImport, (x, y): (f64, f64)) -> Value {
+pub fn paste_operation(parsed: &ParsedImport, layout: &Layout, (x, y): (f64, f64)) -> Value {
     json!({
         "op": "objects.paste",
-        "json": parsed.clipboard_text(),
+        "json": parsed.clipboard_text(layout),
         "position": { "x": x, "y": y },
     })
 }
@@ -193,7 +162,10 @@ pub fn paste_operation(parsed: &ParsedImport, (x, y): (f64, f64)) -> Value {
 /// The parsed import as the payload `objects.paste` would read from its clipboard text, with the
 /// tables kept typed (`ClipboardPayload::typed_tables`): a large import's tables are not written
 /// to text, read back and checked field by field.
-pub(super) fn prepared_paste(parsed: &ParsedImport) -> Result<ClipboardPayload, CoreFailure> {
+pub(super) fn prepared_paste(
+    parsed: &ParsedImport,
+    layout: &Layout,
+) -> Result<ClipboardPayload, CoreFailure> {
     fn json_list<Object: Serialize>(objects: &[Object]) -> Result<Vec<Value>, CoreFailure> {
         objects
             .iter()
@@ -207,7 +179,6 @@ pub(super) fn prepared_paste(parsed: &ParsedImport) -> Result<ClipboardPayload, 
             })
     }
     let schema = &parsed.schema;
-    let layout = &parsed.layout;
     Ok(ClipboardPayload {
         schema: ClipboardSchema {
             schemas: json_list(&schema.schemas)?,
@@ -327,9 +298,11 @@ fn import_apply_request(
             "on_conflict must be keep_both or override",
         ));
     }
+    let snap_step = require_snap_step(payload)?;
     // Converted again: the diagram's dialect may have changed since the input was parsed.
     let converted = convert_import(read, document, &mut || environment.new_id())?;
     let parsed = converted.as_ref().map_or(read, |(parsed, _)| parsed);
+    let layout = laid_out(parsed, state.view, snap_step);
     let is_override = on_conflict == Some("override");
     let mut overridden = Vec::new();
     let mut enum_updates = Vec::new();
@@ -339,29 +312,37 @@ fn import_apply_request(
         enum_updates = enum_overrides(document, parsed);
     }
     let leave_out: HashSet<&str> = overridden.iter().map(Id::as_str).collect();
-    let (x, y) = match require_position(payload.get("position"), "import.apply")? {
+    // Found again: the diagram may have changed since the input was parsed.
+    let links = links_to_diagram(document, parsed, &leave_out).links;
+    let position = match require_position(payload.get("position"), "import.apply")? {
         Some(position) => position,
-        None => position_beside(document, &leave_out),
+        None => import_position(&ImportPlacement {
+            document,
+            schema: &parsed.schema,
+            layout: &layout,
+            links: &links,
+            leave_out: &leave_out,
+            view: state.view,
+            snap_step,
+        }),
     };
     let mut operations = Vec::new();
     if !overridden.is_empty() {
         operations.push(json!({ "op": "objects.delete", "ids": overridden }));
     }
     operations.extend(enum_updates);
-    let mut paste = paste_operation(parsed, (x, y));
+    let mut paste = paste_operation(parsed, &layout, position);
     let has_clashes = |kind| !conflicts_of(document, parsed, kind).is_empty();
     if !is_override && (has_clashes(ClashKind::Groups) || has_clashes(ClashKind::Enums)) {
         paste["renames_clashes"] = json!(true);
     }
-    // Found again: the diagram may have changed since the input was parsed.
-    let links = links_to_diagram(document, parsed, &leave_out).links;
     if !links.is_empty() {
         paste["links_to_diagram"] = json!(links);
     }
     operations.push(paste);
     // The paste takes the parsed objects as they are, typed; the history keeps the operation's
     // text, which gives the same paste on redo.
-    let prepared_paste = prepared_paste(parsed)?;
+    let prepared_paste = prepared_paste(parsed, &layout)?;
     let applied =
         apply_as_one_step_with_paste(state, environment, "Import", &operations, &prepared_paste)?;
     if let Some(import_id) = import_id.and_then(Value::as_str) {

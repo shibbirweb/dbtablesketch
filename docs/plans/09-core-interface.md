@@ -394,7 +394,7 @@ worth of work.
 | Request | Payload | Result |
 | --- | --- | --- |
 | `import.parse` | `{ bytes, format?, dialect? }` | `{ import_id, format, dialect, stats: { tables, columns, relationships, indexes, groups, notes }, warnings, skipped, conflicts: [table names that exist], conflicting_groups, conflicting_enums }` (nothing changed yet) |
-| `import.apply` | `{ import_id, on_conflict: "keep_both" or "override", position? }` | `{ revision, created_ids }` (one undo step, IM-03) |
+| `import.apply` | `{ import_id, on_conflict: "keep_both" or "override", position?, snap_step? }` | `{ revision, created_ids }` (one undo step, IM-03) |
 | `import.discard` | `{ import_id }` | |
 
 Large imports report `progress` and can be cancelled.
@@ -460,10 +460,20 @@ Import details (settled 2026-11-30, while building the TypeScript core):
   and enums of our own files; Override deletes the clashing tables and groups,
   whose other members stay without a group, and gives a clashing enum the file's
   values and comment with `enum.update`, so it keeps its id, all in the same
-  undo step). Without `position`, the block is placed to the right
-  of everything on the canvas, level with its top (IM-05.6); in an empty
-  diagram at (80, 80). SQL imports come laid out on a near-square grid in
-  input order
+  undo step)
+- Where an import goes (CV-06, 2026-12-23): when it is applied, or opened as a
+  new diagram, the tables of every format but our own are laid out by their
+  relationships as `layout.auto` lays out a diagram of them alone, with the
+  session's view; the parse only gives them a start order. Our own files keep
+  their positions. The import then moves as one block: beside the box around
+  the tables on the canvas it links to, 80 units away, on the first side of
+  right, below, left and above where the block overlaps no table, group or
+  note that stays (right and left level with that box's top, below and above
+  with its left edge); without links, or with no side free, right of everything
+  on the canvas, level with its top; in an empty diagram at (80, 80). It moves
+  by whole steps of `snap_step`, as in `layout.auto` (whole units when null or
+  left out), away from what it stands beside, so the space can be up to one
+  step more. A `position` wins over all of this for the block's top left corner
 - `open` of SQL makes a new diagram in the detected dialect, named `name`
   (default "Imported diagram"), with the import applied and no undo history;
   its `warnings` are the import log as text (`Line 12: ...`)

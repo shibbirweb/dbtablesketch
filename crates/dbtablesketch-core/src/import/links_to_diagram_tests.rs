@@ -48,7 +48,7 @@ impl Canvas {
         canvas
     }
 
-    fn without_diagram() -> Self {
+    pub(super) fn without_diagram() -> Self {
         Self {
             core: Core::new("9.9.9"),
             environment: CountingEnvironment { next_number: 0 },

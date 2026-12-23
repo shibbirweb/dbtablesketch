@@ -30,6 +30,8 @@ type CommandOptions = {
   session: CoreSession | null;
   /** Starts a second core session, for Make a copy and for reading an SQL file. */
   startSession: () => Promise<CoreSession>;
+  /** The snap grid's step; null when snapping is off. */
+  gridStep: () => number | null;
   diagrams: StorageAdapter;
   files: FileStorage;
   handOff: OpenedFileHandOff;
@@ -296,6 +298,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
           storage: options.diagrams,
           targetDiagramId: choice.diagramId,
           onConflict: choice.onConflict,
+          gridStep: options.gridStep(),
           now: options.now,
         });
         toast.success(messages.makeCopyDialog.addedTo(target.name));

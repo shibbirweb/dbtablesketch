@@ -43,7 +43,7 @@ describe("editor import source", () => {
   test("parse reads through the editor's session", async () => {
     const session = await openBlogSession();
     const tablesBefore = session.counts.tables;
-    const source = createEditorImportSource(session);
+    const source = createEditorImportSource(session, { gridStep: 12 });
 
     const reading = await source.parse(bytesOf(importedSql));
 
@@ -62,7 +62,7 @@ describe("editor import source", () => {
 
   test("discard forgets the reading", async () => {
     const session = await openBlogSession();
-    const source = createEditorImportSource(session);
+    const source = createEditorImportSource(session, { gridStep: 12 });
     const reading = await source.parse(bytesOf(importedSql));
 
     await source.discard(reading.import_id);
@@ -74,7 +74,7 @@ describe("editor import source", () => {
   test("apply applies the reading with the name clash choice", async () => {
     const keepBothSession = await openBlogSession();
     const tablesBefore = keepBothSession.counts.tables;
-    const keepBothSource = createEditorImportSource(keepBothSession);
+    const keepBothSource = createEditorImportSource(keepBothSession, { gridStep: 12 });
     const keepBothReading = await keepBothSource.parse(bytesOf(importedSql));
 
     await keepBothSource.apply(keepBothReading.import_id, "keep_both");
@@ -85,7 +85,7 @@ describe("editor import source", () => {
     expect(keepBothSession.counts.tables).toBe(tablesBefore);
 
     const overrideSession = await openBlogSession();
-    const overrideSource = createEditorImportSource(overrideSession);
+    const overrideSource = createEditorImportSource(overrideSession, { gridStep: 12 });
     const overrideReading = await overrideSource.parse(bytesOf(importedSql));
 
     await overrideSource.apply(overrideReading.import_id, "override");

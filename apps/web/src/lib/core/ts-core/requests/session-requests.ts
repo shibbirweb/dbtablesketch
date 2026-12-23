@@ -11,6 +11,7 @@ import { checkSettings, newDiagram } from "../defaults";
 import { isDialect } from "../field-checks";
 import { newUuidV7 } from "../ids";
 import { detectImporter } from "../import";
+import { layOutImport } from "../import/import-placement";
 import { linksToDiagram } from "../import/links-to-diagram";
 import {
   checkImportRequest,
@@ -64,10 +65,11 @@ async function openImported(
     now: now.toISOString(),
     appVersion: state.options.appVersion,
   });
+  const laidOut = layOutImport(parsed, state.view, null);
   const outsideWarnings = linksToDiagram(document, parsed).warnings;
   runOperations(
     document,
-    [{ op: "objects.paste", json: JSON.stringify(parsed.payload), position: firstImportPosition }],
+    [{ op: "objects.paste", json: JSON.stringify(laidOut.payload), position: firstImportPosition }],
     state.makeId,
   );
   state.replaceDocument({ document, readOnly: false });

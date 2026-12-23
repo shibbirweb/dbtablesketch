@@ -69,7 +69,7 @@ fn import_sql(text: String) -> ParsedImport {
 /// them.
 fn import_value(parsed: &ParsedImport) -> Value {
     let payload: Value =
-        serde_json::from_str(&parsed.clipboard_text()).expect("the payload is JSON");
+        serde_json::from_str(&parsed.clipboard_text(&parsed.layout)).expect("the payload is JSON");
     with_float_numbers(json!({
         "dialect": parsed.dialect,
         "payload": payload,

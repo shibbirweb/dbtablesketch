@@ -591,10 +591,16 @@ pub struct ImportApplyPayload {
     pub import_id: String,
     /// What to do with tables whose names the diagram already has.
     pub on_conflict: ImportConflictChoice,
-    /// Where the imported objects' top left goes; right of the diagram when left out.
+    /// Where the imported objects' top left goes; beside the tables they link to, else right of
+    /// the diagram, when left out (CV-06).
     #[serde(default)]
     #[cfg_attr(feature = "typescript", ts(optional))]
     pub position: Option<Position>,
+    /// The grid the import is laid out and placed on, as in `layout.auto`; whole units when
+    /// `null` or left out.
+    #[serde(default)]
+    #[cfg_attr(feature = "typescript", ts(optional, type = "number | null"))]
+    pub snap_step: Option<f64>,
 }
 
 /// `import.apply`'s answer.

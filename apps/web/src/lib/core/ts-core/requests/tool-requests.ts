@@ -1,7 +1,7 @@
 // Tool requests: the type catalog, auto layout and the clipboard (09-core-interface.md, Tools).
 import type { Dialect } from "@dbtablesketch/core-protocol";
 
-import { autoLayoutOperations } from "../auto-layout";
+import { autoLayoutOperations, requireSnapStep } from "../auto-layout";
 import { buildClipboard } from "../clipboard";
 import { CoreFailure } from "../core-failure";
 import { writeDbml } from "../dbml/write-dbml";
@@ -33,10 +33,7 @@ export const toolRequests: RequestHandlers = {
     if (typeof payload.label !== "string") {
       throw new CoreFailure("invalid_request", "layout.auto needs a label for the undo history");
     }
-    const snapStep = payload.snap_step ?? null;
-    if (snapStep !== null && !(typeof snapStep === "number" && snapStep > 0)) {
-      throw new CoreFailure("invalid_request", "snap_step must be a number above 0 or null");
-    }
+    const snapStep = requireSnapStep(payload.snap_step);
     const operations = autoLayoutOperations(document, state.view, snapStep);
     if (operations.length > 0) {
       applyAsOneStep(state, document, payload.label, null, operations);

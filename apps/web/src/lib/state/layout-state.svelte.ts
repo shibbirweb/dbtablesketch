@@ -310,6 +310,11 @@ export class LayoutState {
     this.rememberLayout();
   }
 
+  /** The grid the core puts positions on: the snap step when snapping is on, else null. */
+  get gridStep(): number | null {
+    return this.isSnapToGridOn ? snapStep : null;
+  }
+
   /** Rounds a canvas position to the snap step when snapping is on. */
   snap(position: number): number {
     return this.isSnapToGridOn ? Math.round(position / snapStep) * snapStep : position;

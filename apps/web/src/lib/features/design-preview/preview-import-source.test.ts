@@ -20,6 +20,8 @@ CREATE TABLE gift_cards (
 CREATE VIEW recent_orders AS SELECT * FROM orders;
 `;
 
+const previewLayout = { gridStep: 12, areCommentsShown: false };
+
 function bytesOf(text: string): ArrayBuffer {
   return new TextEncoder().encode(text).buffer as ArrayBuffer;
 }
@@ -33,12 +35,13 @@ async function startSession(): Promise<CoreSession> {
 describe("design preview import source", () => {
   test("IM-03.1 a reading is made on the preview's current diagram, so its name clashes are real", async () => {
     const startedSessions: CoreSession[] = [];
-    const source = createPreviewImportSource(new PreviewDiagram(onlineShopSample()), async () => {
-      const session = new CoreSession(startCoreWorker());
-      await session.start("0.1.0");
+    const startRecordedSession = async () => {
+      const session = await startSession();
       startedSessions.push(session);
       return session;
-    });
+    };
+    const diagram = new PreviewDiagram(onlineShopSample());
+    const source = createPreviewImportSource(diagram, startRecordedSession, previewLayout);
 
     const reading = await source.parse(bytesOf(importedSql));
 
@@ -57,7 +60,7 @@ describe("design preview import source", () => {
   test("IM-03.1 Keep both adds the tables under new names, as one undo step", async () => {
     const diagram = new PreviewDiagram(onlineShopSample());
     const tablesBefore = JSON.parse(JSON.stringify(diagram.tables)) as typeof diagram.tables;
-    const source = createPreviewImportSource(diagram, startSession);
+    const source = createPreviewImportSource(diagram, startSession, previewLayout);
 
     const reading = await source.parse(bytesOf(importedSql));
     await source.apply(reading.import_id, "keep_both");
@@ -78,7 +81,7 @@ describe("design preview import source", () => {
 
   test("an imported enum column keeps its named enum and values", async () => {
     const diagram = new PreviewDiagram(onlineShopSample());
-    const source = createPreviewImportSource(diagram, startSession);
+    const source = createPreviewImportSource(diagram, startSession, previewLayout);
 
     const reading = await source.parse(
       bytesOf(
@@ -98,7 +101,7 @@ describe("design preview import source", () => {
   test("IM-03.1 Override replaces a clashing table and drops its lines", async () => {
     const diagram = new PreviewDiagram(onlineShopSample());
     const oldOrders = diagram.tables.find((table) => table.name === "orders");
-    const source = createPreviewImportSource(diagram, startSession);
+    const source = createPreviewImportSource(diagram, startSession, previewLayout);
 
     const reading = await source.parse(bytesOf(importedSql));
     await source.apply(reading.import_id, "override");
@@ -129,7 +132,7 @@ describe("design preview import source", () => {
     file.schema.enums[0]!.name = existingEnum.name;
     file.schema.enums[0]!.schema_id = null;
     file.schema.tables.forEach((table, position) => (table.name = `imported_${position}`));
-    const source = createPreviewImportSource(diagram, startSession);
+    const source = createPreviewImportSource(diagram, startSession, previewLayout);
 
     const reading = await source.parse(bytesOf(JSON.stringify(file)));
     expect(reading.conflicting_groups).toEqual([group.name]);
