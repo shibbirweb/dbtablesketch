@@ -109,6 +109,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D29 (2026-12-23, part 4): every script starts with `SET ANSI_NULLS ON` and `SET QUOTED_IDENTIFIER ON`, and a column that takes null says `NULL`. Reason: a filtered index needs both options and `sqlcmd` starts with the second off (Microsoft's sqlcmd and CREATE INDEX pages); without the word, what a column takes depends on the session.
 - D30 (2026-12-23, part 4): `SET NULL` on a column that is never null is left out for SQL Server too, and only the first counting column of a table is an identity, each with a `--` line. Reason: error 1761 and the IDENTITY page.
 - D31 (2026-12-23, part 4): MySQL, MariaDB and SQL Server get no table without columns either, with a `--` line in its place. Reason: the online shop has one, and both databases refused it in the `sql` job (error 1064). SQLite refuses it too, but its text stays as it was, as this part's plan says.
+- D32 (2026-12-23, adviser): Issues' Add an id primary key gives SQL Server the id template's `int` that counts. Reason: `uuid` is no type there, and DB-15.3 names this key; it is what the adviser recommends for MySQL too.
 
 ## Handoff
 
