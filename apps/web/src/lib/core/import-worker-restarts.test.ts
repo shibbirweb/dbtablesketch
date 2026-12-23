@@ -160,15 +160,31 @@ describe("keeping the import worker", () => {
     const kept = keptWorkers({ timeLimit: 250 });
     kept.start(loader);
     expect(kept.clock.waitingLimits()).toEqual([]);
-    kept.workers[0]?.report({ kind: "slice-starts" });
-    kept.workers[0]?.report({ kind: "slice-starts" });
+    kept.workers[0]?.report({ kind: "slice-starts", workKind: "parse" });
+    kept.workers[0]?.report({ kind: "slice-starts", workKind: "parse" });
     // Each slice starts the limit again: one timer waits.
     expect(kept.clock.waitingLimits()).toEqual([250]);
     kept.clock.fireAll();
     expect(kept.workers[0]?.isTerminated).toBe(true);
     expect(kept.workers).toHaveLength(2);
-    expect(kept.connections[1]?.previousWorkerStop).toEqual({ kind: "timed-out" });
+    expect(kept.connections[1]?.previousWorkerStop).toEqual({
+      kind: "timed-out",
+      workKind: "parse",
+    });
     expect(kept.clock.waitingLimits()).toEqual([]);
+    closePorts(kept.connections);
+  });
+
+  test("an export past the time limit replaces the worker and says it was an export", async () => {
+    const { loader } = await loadedModule();
+    const kept = keptWorkers({ timeLimit: 250 });
+    kept.start(loader);
+    kept.workers[0]?.report({ kind: "slice-starts", workKind: "export" });
+    kept.clock.fireAll();
+    expect(kept.connections[1]?.previousWorkerStop).toEqual({
+      kind: "timed-out",
+      workKind: "export",
+    });
     closePorts(kept.connections);
   });
 
@@ -176,7 +192,7 @@ describe("keeping the import worker", () => {
     const { loader } = await loadedModule();
     const kept = keptWorkers();
     kept.start(loader);
-    kept.workers[0]?.report({ kind: "slice-starts" });
+    kept.workers[0]?.report({ kind: "slice-starts", workKind: "parse" });
     kept.workers[0]?.report({ kind: "idle" });
     expect(kept.clock.waitingLimits()).toEqual([]);
     expect(kept.workers).toHaveLength(1);
@@ -187,7 +203,7 @@ describe("keeping the import worker", () => {
     const { loader } = await loadedModule();
     const kept = keptWorkers();
     const keeper = kept.start(loader);
-    kept.workers[0]?.report({ kind: "slice-starts" });
+    kept.workers[0]?.report({ kind: "slice-starts", workKind: "parse" });
     keeper.stop();
     expect(kept.workers[0]?.isTerminated).toBe(true);
     expect(kept.clock.waitingLimits()).toEqual([]);

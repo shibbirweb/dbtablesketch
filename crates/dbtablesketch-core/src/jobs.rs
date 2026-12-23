@@ -11,8 +11,9 @@
 //! whose diagram was replaced meanwhile, fails with `cancelled` at the start of its next slice.
 //!
 //! Some work is done outside the core (D1 of the rust-core-wasm plan: `core.wasm` has no parsers,
-//! so an import's parse runs in `import.wasm` in another worker). Such a job hands the host a
-//! request once ([`JobWork::take_outside_request`]), has nothing to do while it waits, and turns
+//! so an import's parse runs in `import.wasm` in another worker, and so does a framework export,
+//! D11). Such a job hands the host a request once ([`JobWork::take_outside_request`] for a parse,
+//! [`JobWork::take_outside_export`] for an export), has nothing to do while it waits, and turns
 //! each [`OutsideStep`] the host hands back into the same `progress` events and answer as work
 //! done in the core.
 
@@ -85,15 +86,30 @@ pub enum OutsideStep {
     Failed(CoreFailure),
 }
 
+/// An export the host must have written outside the core: the request, and the open document as
+/// its file's JSON.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OutsideExportRequest {
+    /// `{ format, scope, options, exported_at }`, to which the core adds `job_id` and `request_id`.
+    pub request: Value,
+    /// The whole document, before the scope is cut.
+    pub document_bytes: Vec<u8>,
+}
+
 /// The work of one job, done in slices.
 pub trait JobWork: Debug {
     /// Works until the slice is used up or the work is done. Work done outside the core turns
     /// its oldest step into this slice's step.
     fn advance(&mut self, slice: &mut WorkSlice<'_>) -> Result<JobStep, CoreFailure>;
 
-    /// What the host must do outside the core for this job, given out once; `None` for work done
-    /// in the core.
+    /// The parse the host must run outside the core for this job, given out once; `None` for work
+    /// done in the core.
     fn take_outside_request(&mut self) -> Option<Value> {
+        None
+    }
+
+    /// The export the host must have written outside the core for this job, given out once.
+    fn take_outside_export(&mut self) -> Option<OutsideExportRequest> {
         None
     }
 
@@ -152,9 +168,14 @@ impl RunningJob {
         !self.work.is_waiting_outside() || self.stop_reason(state).is_some()
     }
 
-    /// What the host must do outside the core for this job, given out once.
+    /// The parse the host must run outside the core for this job, given out once.
     pub fn take_outside_request(&mut self) -> Option<Value> {
         self.work.take_outside_request()
+    }
+
+    /// The export the host must have written outside the core for this job, given out once.
+    pub fn take_outside_export(&mut self) -> Option<OutsideExportRequest> {
+        self.work.take_outside_export()
     }
 
     /// Hands the job a step done outside the core; false when the job takes none.

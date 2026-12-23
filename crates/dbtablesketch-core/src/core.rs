@@ -7,10 +7,10 @@
 use serde_json::{Map, Value, json};
 
 use crate::editing::EDITING_REQUESTS;
-use crate::export::EXPORT_REQUESTS;
+use crate::export::{EXPORT_REQUESTS, WrittenExport};
 use crate::ids::new_uuid_v7;
 use crate::import::IMPORT_REQUESTS;
-use crate::jobs::{OutsideStep, SliceOutcome};
+use crate::jobs::{OutsideExportRequest, OutsideStep, SliceOutcome};
 use crate::protocol::{
     CoreFailure, ErrorCode, LogEvent, LogLevel, PROTOCOL_VERSION, REQUEST_TYPES, core_capabilities,
     event_message, failure_message, javascript_text, success_message,
@@ -135,7 +135,7 @@ impl Core {
 
     /// Whether a running job has work for a slice, so the caller should call
     /// [`Core::run_pending_work`] whenever no message is waiting. A job that waits for a step
-    /// from outside (an import parsed in `import.wasm`) has none until the step arrives.
+    /// from outside (an import or a framework export in `import.wasm`) has none until the step arrives.
     pub fn has_pending_work(&self) -> bool {
         self.state
             .jobs
@@ -216,6 +216,31 @@ impl Core {
     /// Hands the import job `job_id` the failure its parse ended with; its next slice fails the
     /// request with it. Returns false, and drops it, when no running job with that id waits.
     pub fn deliver_import_failure(&mut self, job_id: &str, failure: CoreFailure) -> bool {
+        self.deliver_outside_step(job_id, OutsideStep::Failed(failure))
+    }
+
+    /// The next export the host must have written outside the core, each given out once: in a core
+    /// without the `framework-exports` feature (`core.wasm`), every `export` of a framework format
+    /// waits for one. Its request is `{ job_id, request_id, format, scope, options, exported_at }`.
+    /// Always `None` with the feature.
+    pub fn take_export_request(&mut self) -> Option<OutsideExportRequest> {
+        self.state.jobs.iter_mut().find_map(|job| {
+            let mut export = job.take_outside_export()?;
+            export.request["job_id"] = json!(job.id);
+            export.request["request_id"] = job.request_id.clone();
+            Some(export)
+        })
+    }
+
+    /// Hands the export job `job_id` its written export; its next slice answers the request.
+    /// Returns false, and drops the export, when no running job with that id waits for one.
+    pub fn deliver_export_result(&mut self, job_id: &str, written: WrittenExport) -> bool {
+        self.deliver_outside_step(job_id, OutsideStep::Finished(written.into_json()))
+    }
+
+    /// Hands the export job `job_id` the failure it ended with; its next slice fails the request
+    /// with it. Returns false, and drops it, when no running job with that id waits.
+    pub fn deliver_export_failure(&mut self, job_id: &str, failure: CoreFailure) -> bool {
         self.deliver_outside_step(job_id, OutsideStep::Failed(failure))
     }
 

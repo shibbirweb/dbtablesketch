@@ -343,6 +343,16 @@ fn hello_lists_the_export_request_and_every_format() {
     assert_eq!(capabilities.last(), Some(&json!("export:laravel")));
 }
 
+#[cfg(feature = "framework-exports")]
+#[test]
+fn every_framework_format_has_its_exporter() {
+    let exporters: Vec<&str> = super::FRAMEWORK_EXPORTERS
+        .iter()
+        .map(|exporter| exporter.format())
+        .collect();
+    assert_eq!(exporters, super::FRAMEWORK_EXPORT_FORMATS);
+}
+
 /// A diagram of `table_count` tables, each with two foreign keys and a group of its own.
 fn large_diagram(table_count: usize) -> Diagram {
     let mut diagram: Value = serde_json::from_str(include_str!(

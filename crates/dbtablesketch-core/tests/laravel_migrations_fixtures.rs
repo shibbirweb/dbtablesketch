@@ -1,5 +1,6 @@
 //! The Laravel migrations on the shared golden files the TypeScript core's test writes
 //! (`ts-core/export/laravel/laravel-exporter.test.ts`): the same files, byte for byte.
+#![cfg(feature = "framework-exports")]
 
 use std::fs;
 use std::path::Path;

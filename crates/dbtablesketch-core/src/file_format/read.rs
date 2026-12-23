@@ -150,6 +150,14 @@ fn read_newer_document(parsed: &Value, version: u64) -> Result<ReadDocument, Fil
     })
 }
 
+/// Reads a document this app wrote itself (`write_document`) as it is: without the checks and
+/// upgrades of opening a file, so an open diagram of a newer version comes back too.
+pub fn read_written_document(bytes: &[u8]) -> Result<Diagram, String> {
+    // Through a JSON value, as files are read, so no second reader of the whole diagram is built.
+    let document = serde_json::from_slice(bytes).map_err(|error| error.to_string())?;
+    diagram_from_value(document)
+}
+
 /// The model of a document that passed the schema check. Whole numbers written with a fraction
 /// (`1.0`) are whole numbers to the schema, as in JavaScript, so they become integers first.
 fn diagram_from_value(mut document: Value) -> Result<Diagram, String> {

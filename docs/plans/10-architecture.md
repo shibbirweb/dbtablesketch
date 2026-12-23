@@ -202,7 +202,7 @@ src/lib.rs      wasm-bindgen entry: receives protocol messages, posts events
 ```
 
 Built twice with cargo features: without `import` for `core.wasm`, with
-only the import parsers for `import.wasm`.
+only the import parsers and the framework exports for `import.wasm`.
 
 ### Rust server: `crates/dbtablesketch-server/`
 

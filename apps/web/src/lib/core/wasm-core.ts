@@ -4,7 +4,8 @@
 // beside it (crates/dbtablesketch-wasm/README.md): every buffer becomes `{ "$bytes": <index> }`,
 // the buffers go one after another in one byte array, and their lengths in another. A running
 // job (an import) advances one slice per event loop turn, so a `cancel` sent meanwhile reaches
-// the core between slices. Parses run in `import.wasm` through an ImportModuleHost.
+// the core between slices. Parses and framework exports
+// (Laravel migrations) run in `import.wasm` through an ImportModuleHost.
 import {
   PROTOCOL_VERSION,
   type CoreMessage,
@@ -14,6 +15,8 @@ import type { CoreHandler } from "@dbtablesketch/core-protocol/conformance";
 
 import {
   failureJson,
+  type ExportAnswer,
+  type ImportModuleExportRequest,
   type ImportParseRequest,
   type ImportParseStep,
   type ImportModuleHost,
@@ -26,6 +29,14 @@ export type WasmOutgoingMessages = {
   readonly messagesJson: string;
   readonly bytes: Uint8Array;
   readonly byteLengths: Uint32Array;
+  free(): void;
+};
+
+/** An export to run in `import.wasm`, as `core.wasm` returns it (`OutsideExport`). */
+export type WasmOutsideExport = {
+  readonly requestJson: string;
+  /** The open document as its file's JSON. */
+  readonly documentBytes: Uint8Array;
   free(): void;
 };
 
@@ -42,6 +53,9 @@ export type WasmCoreInstance = {
   deliverImportProgress(jobId: string, done: number, total: number): boolean;
   deliverImportResult(jobId: string, parsedJson: string): boolean;
   deliverImportFailure(jobId: string, failureJson: string): boolean;
+  takeExportRequest(): WasmOutsideExport | undefined;
+  deliverExportResult(jobId: string, filename: string, mime: string, bytes: Uint8Array): boolean;
+  deliverExportFailure(jobId: string, failureJson: string): boolean;
 };
 
 /** A message with its ArrayBuffers taken out, as `handleMessage` takes it. */
@@ -151,12 +165,12 @@ export function createWasmCore({
 }: WasmCoreOptions): CoreHandler {
   let post: (message: CoreMessage) => void = () => {};
   let isTurnScheduled = false;
-  /** The parses running in `import.wasm`, by the request id they answer. */
+  /** The parses and exports running in `import.wasm`, by the request id they answer. */
   const runningWork = new Map<number, RunningModuleWork>();
 
   const postAll = (messages: CoreMessage[]) => {
     for (const message of messages) {
-      // A request that has answered (finished, failed or cancelled) needs its parse no more.
+      // A request that has answered (finished, failed or cancelled) needs its parse or export no more.
       if (!("event" in message)) {
         runningWork.get(message.id)?.stop();
         runningWork.delete(message.id);
@@ -215,6 +229,35 @@ export function createWasmCore({
     }
   };
 
+  const deliverExport = (exportRequest: ImportModuleExportRequest, answer: ExportAnswer) => {
+    runningWork.delete(exportRequest.request_id);
+    if (answer.kind === "written") {
+      core.deliverExportResult(exportRequest.job_id, answer.filename, answer.mime, answer.bytes);
+    } else {
+      core.deliverExportFailure(exportRequest.job_id, answer.failureJson);
+    }
+    scheduleWork();
+  };
+
+  /** Starts the exports the last request asked for (one at most). */
+  const startExports = () => {
+    for (
+      let outsideExport = core.takeExportRequest();
+      outsideExport;
+      outsideExport = core.takeExportRequest()
+    ) {
+      const exportRequest = JSON.parse(outsideExport.requestJson) as ImportModuleExportRequest;
+      const { documentBytes } = outsideExport;
+      outsideExport.free();
+      runningWork.set(
+        exportRequest.request_id,
+        importModuleHost.writeExport(exportRequest, documentBytes, (answer) =>
+          deliverExport(exportRequest, answer),
+        ),
+      );
+    }
+  };
+
   return (message: RequestMessage, postMessage) => {
     post = postMessage;
     const incoming = takeIncomingBytes(message);
@@ -234,6 +277,7 @@ export function createWasmCore({
         : outgoing,
     );
     startParses(typeof requestId === "number" ? requestId : -1, incoming.bytes);
+    startExports();
     scheduleWork();
   };
 }

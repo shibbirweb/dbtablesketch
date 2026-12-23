@@ -478,6 +478,16 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   export's time in UTC (held between 1980 and 2107), so both cores give the
   same bytes. No files give an empty zip; more than 65,535 files or a path
   over 65,535 bytes fails with `too_large`
+- The framework formats (`laravel`) are written in `import.wasm` (added
+  2026-12-23, D11). `core.wasm` lists them and checks the request (format,
+  options, scope), then starts a job: it announces `progress` with a
+  `job_id`, as an import does, and gives the host `{ job_id, request_id,
+  format, scope, options, exported_at }` with the open document as its
+  file's JSON. The import worker writes the export in one call, between the
+  slices of a parse that is running, and the job answers with it. The answer
+  and the failures are those of a core that has the exporter; `cancel`, or
+  another diagram, makes the request fail with `cancelled`, and a module that
+  cannot load or that stops makes it fail with `internal`
 - Such a format can put its tables in the order of their foreign keys: each
   after the tables it names, the first in the document first among those
   that are free. In a cycle the first remaining table goes, and its foreign

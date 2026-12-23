@@ -1,17 +1,67 @@
 //! The `export` request (`09-core-interface.md`, Export; `export-requests.ts`): the scope is cut
 //! first (EX-01.2), then the format's exporter writes it. Read-only diagrams export too
-//! (CR-06.3). The output travels as bytes: a text as UTF-8, several files as one zip.
+//! (CR-06.3). The output travels as bytes: a text as UTF-8, several files as one zip. Without the
+//! `framework-exports` feature a framework format is checked here and written outside the core
+//! (`outside_export.rs`).
 
 use serde_json::{Map, Value, json};
 
+#[cfg(not(feature = "framework-exports"))]
+use super::outside_export::start_outside_export;
 use super::zip_file::{ZIP_MIME_TYPE, zip_of};
-use super::{ExportContent, ExportInput, ExportOutput, exporter_for, scoped_document};
+use super::{
+    ExportContent, ExportInput, ExportOutput, Exporter, export_formats, exporter_for,
+    scoped_document,
+};
 use crate::core::{CoreEnvironment, RequestHandler};
+#[cfg(not(feature = "framework-exports"))]
+use crate::file_format::write_document;
+use crate::model::Diagram;
 use crate::protocol::{Bytes, CoreFailure, ErrorCode, javascript_text};
 use crate::session::CoreState;
 
 /// The export requests by name, for the core's request registry.
 pub const EXPORT_REQUESTS: [(&str, RequestHandler); 1] = [("export", export_request)];
+
+/// An export as it leaves the core: the answer to `export`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WrittenExport {
+    /// The suggested file name.
+    pub filename: String,
+    /// The media type of the bytes.
+    pub mime: String,
+    /// The bytes of the text, or of a zip of the files.
+    pub bytes: Vec<u8>,
+}
+
+impl WrittenExport {
+    /// The request's result as JSON.
+    pub fn into_json(self) -> Value {
+        json!({
+            "filename": self.filename,
+            "mime": self.mime,
+            "bytes": Bytes(self.bytes).into_json(),
+        })
+    }
+}
+
+/// Cuts `document` to `scope` and writes it with `exporter`.
+pub fn write_export(
+    exporter: &dyn Exporter,
+    document: &Diagram,
+    scope: Option<&Value>,
+    options: &Map<String, Value>,
+    exported_at: u64,
+) -> Result<WrittenExport, CoreFailure> {
+    let scoped = scoped_document(document, scope)?;
+    let output = exporter.write(&ExportInput {
+        document: &scoped,
+        whole_document: document,
+        options,
+        exported_at,
+    })?;
+    written_export(output, exported_at)
+}
 
 fn export_request(
     payload: &Map<String, Value>,
@@ -20,7 +70,10 @@ fn export_request(
 ) -> Result<Value, CoreFailure> {
     let document = &state.require_document()?.diagram;
     let format = payload.get("format");
-    let Some(exporter) = format.and_then(Value::as_str).and_then(exporter_for) else {
+    let Some(format_name) = format
+        .and_then(Value::as_str)
+        .filter(|name| export_formats().any(|known| known == *name))
+    else {
         let mut details = Map::new();
         if let Some(format) = format {
             details.insert("format".to_owned(), format.clone());
@@ -42,28 +95,45 @@ fn export_request(
             ));
         }
     };
-    let scoped = scoped_document(document, payload.get("scope"))?;
+    let scope = payload.get("scope");
     let exported_at = environment.now_milliseconds();
-    let output = exporter.write(&ExportInput {
-        document: &scoped,
-        whole_document: document,
-        options,
-        exported_at,
-    })?;
-    export_result(output, exported_at)
+    if let Some(exporter) = exporter_for(format_name) {
+        return write_export(exporter, document, scope, options, exported_at)
+            .map(WrittenExport::into_json);
+    }
+    // Only a framework format has no exporter here, and only in a build without them.
+    #[cfg(not(feature = "framework-exports"))]
+    {
+        // The scope is checked now, so a wrong one fails at once without starting a job.
+        scoped_document(document, scope)?;
+        let request = json!({
+            "format": format_name,
+            "scope": scope,
+            "options": options,
+            "exported_at": exported_at,
+        });
+        let document_bytes = write_document(document).into_bytes();
+        start_outside_export(state, request, document_bytes, environment);
+        Ok(Value::Null)
+    }
+    #[cfg(feature = "framework-exports")]
+    Err(CoreFailure::new(
+        ErrorCode::Internal,
+        format!("The {format_name} exporter is missing"),
+    ))
 }
 
-/// The answer to `export`: the bytes of the text, or of a zip of the files.
-fn export_result(output: ExportOutput, exported_at: u64) -> Result<Value, CoreFailure> {
+/// The bytes of the exporter's text, or of a zip of its files.
+fn written_export(output: ExportOutput, exported_at: u64) -> Result<WrittenExport, CoreFailure> {
     let (mime, bytes) = match output.content {
         ExportContent::Text(text) => (output.mime, text.into_bytes()),
         ExportContent::Files(files) => (ZIP_MIME_TYPE.to_owned(), zip_of(&files, exported_at)?),
     };
-    Ok(json!({
-        "filename": output.filename,
-        "mime": mime,
-        "bytes": Bytes(bytes).into_json(),
-    }))
+    Ok(WrittenExport {
+        filename: output.filename,
+        mime,
+        bytes,
+    })
 }
 
 #[cfg(test)]
@@ -77,7 +147,9 @@ mod tests {
             mime: "text/plain".to_owned(),
             content,
         };
-        export_result(output, 1_797_067_805_007).expect("an answer")
+        written_export(output, 1_797_067_805_007)
+            .expect("an answer")
+            .into_json()
     }
 
     // AC: EX-03.1

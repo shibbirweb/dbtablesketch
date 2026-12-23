@@ -4,7 +4,13 @@ import { describe, expect, test } from "vitest";
 
 import type { CoreMessage, RequestMessage } from "@dbtablesketch/core-protocol";
 
-import type { ImportParseRequest, ImportParseStep, ImportModuleHost } from "./import-module-host";
+import type {
+  ExportAnswer,
+  ImportModuleExportRequest,
+  ImportModuleHost,
+  ImportParseRequest,
+  ImportParseStep,
+} from "./import-module-host";
 import {
   createWasmCore,
   restoreOutgoingMessages,
@@ -58,6 +64,9 @@ class FakeWasmCore implements WasmCoreInstance {
   slicesLeft = 0;
   slicesRequestId = 0;
   private parseRequests: ImportParseRequest[] = [];
+  private exportRequests: ImportModuleExportRequest[] = [];
+  /** The answers of exports written outside, for the next slices. */
+  private exportAnswers: unknown[] = [];
   private waitingParse: { jobId: string; requestId: number } | null = null;
   private deliveredSteps: unknown[] = [];
 
@@ -101,15 +110,53 @@ class FakeWasmCore implements WasmCoreInstance {
       });
       return this.give([progress(0)]);
     }
+    if (message.type === "export") {
+      this.exportRequests.push({
+        job_id: `job-${message.id}`,
+        request_id: message.id,
+        format: "laravel",
+        scope: "all",
+        options: {},
+        exported_at: 1_798_070_398_000,
+      });
+      return this.give([progress(0)]);
+    }
     return this.give([response(message.id, { type: message.type })]);
   }
 
+  takeExportRequest() {
+    const exportRequest = this.exportRequests.shift();
+    return (
+      exportRequest && {
+        requestJson: JSON.stringify(exportRequest),
+        documentBytes: new TextEncoder().encode("the diagram"),
+        free: () => this.calls.push("free export"),
+      }
+    );
+  }
+
+  deliverExportResult(jobId: string, filename: string, mime: string, bytes: Uint8Array) {
+    this.calls.push(`export ${jobId}`);
+    this.exportAnswers.push(
+      response(Number(jobId.slice("job-".length)), { filename, mime, bytes: [...bytes] }),
+    );
+    return true;
+  }
+
+  deliverExportFailure(jobId: string, failureJson: string) {
+    this.calls.push(`export failure ${jobId} ${failureJson}`);
+    return true;
+  }
+
   hasPendingWork() {
-    return this.slicesLeft > 0 || this.deliveredSteps.length > 0;
+    return this.slicesLeft > 0 || this.deliveredSteps.length > 0 || this.exportAnswers.length > 0;
   }
 
   runPendingWork() {
     this.calls.push("slice");
+    if (this.exportAnswers.length > 0) {
+      return this.give([this.exportAnswers.shift()]);
+    }
     const step = this.deliveredSteps.shift();
     if (step !== undefined && this.waitingParse) {
       const { requestId } = this.waitingParse;
@@ -163,7 +210,7 @@ class FakeWasmCore implements WasmCoreInstance {
   }
 }
 
-/** A host that lets the test send each parse's steps and records stops. */
+/** A host that lets the test send each parse's steps and export's answer, and records stops. */
 function fakeHost() {
   const parses: {
     parseRequest: ImportParseRequest;
@@ -171,7 +218,22 @@ function fakeHost() {
     sendStep: (step: ImportParseStep) => void;
     isStopped: boolean;
   }[] = [];
+  const exports: {
+    exportRequest: ImportModuleExportRequest;
+    documentBytes: Uint8Array;
+    sendAnswer: (answer: ExportAnswer) => void;
+    isStopped: boolean;
+  }[] = [];
   const host: ImportModuleHost = {
+    writeExport(exportRequest, documentBytes, onAnswer) {
+      const sentExport = { exportRequest, documentBytes, sendAnswer: onAnswer, isStopped: false };
+      exports.push(sentExport);
+      return {
+        stop() {
+          sentExport.isStopped = true;
+        },
+      };
+    },
     parse(parseRequest, bytes, onStep) {
       const parse = { parseRequest, bytes, sendStep: onStep, isStopped: false };
       parses.push(parse);
@@ -182,7 +244,7 @@ function fakeHost() {
       };
     },
   };
-  return { host, parses };
+  return { host, parses, exports };
 }
 
 function manualTurns() {
@@ -205,7 +267,7 @@ function request(id: number, type: string, payload: Record<string, unknown> = {}
 
 function startAdapter(memoryBytes?: () => number) {
   const core = new FakeWasmCore();
-  const { host, parses } = fakeHost();
+  const { host, parses, exports } = fakeHost();
   const turns = manualTurns();
   const posted: CoreMessage[] = [];
   const handler = createWasmCore({
@@ -215,7 +277,7 @@ function startAdapter(memoryBytes?: () => number) {
     memoryBytes,
   });
   const send = (message: RequestMessage) => handler(message, (sent) => posted.push(sent));
-  return { core, parses, turns, posted, send };
+  return { core, parses, exports, turns, posted, send };
 }
 
 describe("file bytes beside the JSON", () => {
@@ -352,6 +414,40 @@ describe("WASM core adapter", () => {
     turns.runAllTurns();
     expect(posted.at(-1)).toMatchObject({ id: 4, ok: false, error: { code: "cancelled" } });
     expect(parses[0]?.isStopped).toBe(true);
+  });
+});
+
+describe("exports written in import.wasm", () => {
+  test("EX-03.1 an export runs through the host over the core's document, beside a parse, and its file reaches the core", () => {
+    const { core, parses, exports, turns, posted, send } = startAdapter();
+    send(request(4, "import.parse", { bytes: new ArrayBuffer(1), format: "sql" }));
+    send(request(5, "export", { format: "laravel", scope: "all" }));
+    expect(exports).toHaveLength(1);
+    expect(exports[0]?.exportRequest).toMatchObject({ job_id: "job-5", request_id: 5 });
+    expect(new TextDecoder().decode(exports[0]?.documentBytes)).toBe("the diagram");
+    expect(core.calls.at(-1)).toBe("free export");
+    expect(turns.waitingTurns()).toBe(0);
+
+    exports[0]?.sendAnswer({
+      kind: "written",
+      filename: "Shop.zip",
+      mime: "application/zip",
+      bytes: Uint8Array.from([80, 75]),
+    });
+    turns.runAllTurns();
+    expect(posted.at(-1)).toMatchObject({
+      id: 5,
+      result: { filename: "Shop.zip", mime: "application/zip", bytes: [80, 75] },
+    });
+    expect(exports[0]?.isStopped).toBe(false);
+    expect(parses[0]?.isStopped).toBe(false);
+  });
+
+  test("an export's failure reaches the core as JSON text", () => {
+    const { core, exports, send } = startAdapter();
+    send(request(5, "export", { format: "laravel", scope: "all" }));
+    exports[0]?.sendAnswer({ kind: "failed", failureJson: '{"code":"internal","message":"Bad"}' });
+    expect(core.calls.at(-1)).toBe('export failure job-5 {"code":"internal","message":"Bad"}');
   });
 });
 

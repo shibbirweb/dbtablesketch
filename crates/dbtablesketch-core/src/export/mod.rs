@@ -1,15 +1,22 @@
 //! Export (`09-core-interface.md`, Export; `export/` in the TypeScript core): the exporter
 //! registry, one exporter per output format, and the `export` request. A new format is a new
 //! exporter in [`EXPORTERS`], never a growing match; `hello` lists them as `export:<format>`.
-//! Exporters need no parser, so they are always built: `core.wasm` exports (D11).
+//! The exporters in [`EXPORTERS`] are always built. Those of framework files, in
+//! `FRAMEWORK_EXPORTERS`, stand behind the `framework-exports` feature: `core.wasm` leaves them to
+//! `import.wasm` (D11, `outside_export.rs`).
 
 mod dbml_exporter;
 mod export_file_name;
 mod export_requests;
 mod export_scope;
 mod json_exporter;
+#[cfg(feature = "framework-exports")]
 pub mod laravel;
 mod markdown_ai_exporter;
+#[cfg(not(feature = "framework-exports"))]
+mod outside_export;
+#[cfg(all(test, not(feature = "framework-exports")))]
+mod outside_export_tests;
 pub mod primary_key;
 pub mod sql;
 pub mod table_order;
@@ -24,9 +31,10 @@ use crate::protocol::CoreFailure;
 
 pub use dbml_exporter::DbmlExporter;
 pub use export_file_name::export_file_name;
-pub use export_requests::EXPORT_REQUESTS;
+pub use export_requests::{EXPORT_REQUESTS, WrittenExport, write_export};
 pub use export_scope::scoped_document;
 pub use json_exporter::JsonExporter;
+#[cfg(feature = "framework-exports")]
 pub use laravel::LaravelExporter;
 pub use markdown_ai_exporter::MarkdownAiExporter;
 pub use sql::SqlExporter;
@@ -84,19 +92,35 @@ pub trait Exporter: Sync {
     fn write(&self, input: &ExportInput<'_>) -> Result<ExportOutput, CoreFailure>;
 }
 
-/// The exporters, in the TypeScript core's order.
+/// The exporters every build has, in the TypeScript core's order.
 pub static EXPORTERS: &[&dyn Exporter] = &[
     &SqlExporter,
     &JsonExporter,
     &DbmlExporter,
     &MarkdownAiExporter,
-    &LaravelExporter,
 ];
 
-/// The exporter for a format name, if this core has one.
-pub fn exporter_for(format: &str) -> Option<&'static dyn Exporter> {
+/// The exporters of framework files, in the order of [`FRAMEWORK_EXPORT_FORMATS`].
+#[cfg(feature = "framework-exports")]
+pub static FRAMEWORK_EXPORTERS: &[&dyn Exporter] = &[&LaravelExporter];
+
+/// The formats of framework files, which every build takes and lists.
+pub const FRAMEWORK_EXPORT_FORMATS: [&str; 1] = ["laravel"];
+
+/// Every format the `export` request takes, in the TypeScript core's order.
+pub fn export_formats() -> impl Iterator<Item = &'static str> {
     EXPORTERS
         .iter()
+        .map(|exporter| exporter.format())
+        .chain(FRAMEWORK_EXPORT_FORMATS)
+}
+
+/// The exporter for a format name, if this build has one.
+pub fn exporter_for(format: &str) -> Option<&'static dyn Exporter> {
+    let exporters = EXPORTERS.iter();
+    #[cfg(feature = "framework-exports")]
+    let exporters = exporters.chain(FRAMEWORK_EXPORTERS);
+    exporters
         .copied()
         .find(|exporter| exporter.format() == format)
 }

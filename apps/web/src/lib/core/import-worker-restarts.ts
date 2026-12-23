@@ -8,7 +8,7 @@
 // - a parse stopped answering: the worker reports each slice before it runs, and no slice for
 //   longer than the time limit while a parse runs means it is stuck. A WebAssembly call that
 //   never returns can only be stopped by terminating its worker, and the core worker fails the
-//   parse with a message.
+//   parse with a message. A framework export that never ends is stopped the same way.
 //
 // Either way the core worker gets the new port with the reason (`previousWorkerStop`).
 import {
@@ -99,7 +99,7 @@ export function keepImportWorker({
       stopWatchdog();
       watchdogTimer = timers.setTimeout(() => {
         watchdogTimer = null;
-        restart({ kind: "timed-out" });
+        restart({ kind: "timed-out", workKind: report.workKind });
       }, timeLimitMilliseconds());
     } else if (report.kind === "idle") {
       stopWatchdog();

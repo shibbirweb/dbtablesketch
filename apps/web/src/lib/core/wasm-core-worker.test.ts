@@ -157,3 +157,18 @@ describe("import recovery in the WebAssembly core's workers", () => {
     client.close();
   }, 60_000);
 });
+
+describe("framework exports in the WebAssembly core's workers", () => {
+  test("EX-03.1 a Laravel export asked for while an import is read is answered, and so is the import", async () => {
+    const client = new CoreClient(startWasmCoreWorkers());
+    await client.request("new", { name: "Library", dialect: "mysql" });
+    const [parsed, exported] = await Promise.all([
+      client.request("import.parse", { bytes: sqlBytes(manyTablesSql), format: "sql" }),
+      client.request("export", { format: "laravel", scope: "all", options: {} }),
+    ]);
+    client.close();
+    expect(parsed.stats.tables).toBe(3000);
+    expect(exported.filename).toBe("Library-laravel-migrations.zip");
+    expect(exported.mime).toBe("application/zip");
+  }, 60_000);
+});
