@@ -68,7 +68,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 ## Status
 
 - [x] Plan drafted 2026-12-23.
-- [ ] Part 1 Links to existing tables
+- [x] Part 1 Links to existing tables (2026-12-23)
 - [ ] Part 2 Our own files
 - [ ] Part 3 One block beside the tables
 - [ ] Part 4 On the real page
@@ -83,11 +83,12 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 ## Handoff
 
-- Done: part 1's code and tests, in both cores; CI on it is not read yet, so the part is not ticked.
+- Done: part 1, in both cores. Every check run on its code commit `32f34714` passed, but `rust (macos-latest)`, cancelled without a runner.
   `ParsedImport.outside_foreign_keys` (a list of `ImportedForeignKey`) holds the foreign keys whose table is not in the input. `linksToDiagram` / `links_to_diagram` finds their tables by name for the log (`import.parse`, `open`) and again in `import.apply`, which passes the relationships to `objects.paste` as `links_to_diagram`.
-- Left: CI on part 1, then parts 2 to 4. The adviser writes the Code sections of parts 2 to 4 just before each starts.
+- Left: parts 2 to 4. The adviser writes the Code sections of parts 2 to 4 just before each starts.
 - Decisions: D1 to D5.
 - Files: `ts-core/import/links-to-diagram.ts` and `foreign-key-columns.ts` (the column and key rules both kinds of foreign key share), their Rust twins in `crates/dbtablesketch-core/src/import/`; the shared cases `packages/core-protocol/fixtures/import-links/cases.json`, which both cores' tests run (add a case there, not in one core); `09-core-interface.md`.
 - For the next parts: `linksToDiagram` returns the links before the paste, so part 3 can read from them which canvas tables an import links to. Our JSON gives an empty list. `FixedEnvironment` in the Rust tests repeats its ids every 16, so a test with many objects needs its own (`CountingEnvironment` in `links_to_diagram_tests.rs`).
-- Not run on the laptop: whatever needs the WebAssembly modules (`wasm-bindgen` is not installed): the modules' size, their tests, `scripts/design-preview-flag.test.ts` and two missing-module errors of `apps/web`'s typecheck. CI runs them.
-- Open questions: none.
+- Sizes (CI, `32f34714`): `core.wasm` 354,686 of 360,000 bytes, `import.wasm` 677,326 of 750,000. Only 5,314 bytes are left in `core.wasm`. Part 1 costs about 9,000 (its build against the one of `325d1194`, measured the same way); simpler map types in `links_to_diagram.rs` saved only 500, so they were not kept.
+- The laptop has no `wasm-bindgen`, so the modules' tests, `scripts/design-preview-flag.test.ts` and `apps/web`'s typecheck (two missing-module errors) pass only in CI. Sizes can be compared without it: `cargo build -p dbtablesketch-wasm --target wasm32-unknown-unknown --profile wasm-release --locked`, then `gzip -9c` of the `.wasm` (about 14,000 bytes over CI's number).
+- Open questions: where parts 2 and 3 find room in `core.wasm` if they need more than 5,314 bytes, since the budget is not raised. Work that needs no diagram can go in the parse, which is in `import.wasm`.
