@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | `0.1.0-beta.1`, the static mode editor, at the end of Phase 1 |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 0 / 241 features accepted, 570 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
+| **Feature acceptance** | 0 / 241 features accepted, 575 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -214,7 +214,8 @@ session in an Orca tab (owner, 2026-12-03 and 2026-12-05).
     needs no new screen. MariaDB as its own dialect merged (DB-02,
     DB-11; #864) and so did SQLite (DB-10; #873); the DBML parser
     (CM-03 and CM-05 in the core; #880) and Markdown for AI (EX-10; #882);
-    Laravel migrations (EX-03; #887) are in work. Waiting for the owner: the first
+    Laravel migrations (EX-03; #887) merged; imports into
+    a diagram that has tables (IM-13, IM-11, CV-06; #901) are in work. Waiting for the owner: the first
     beta (DR-04.2); the design preview's AdonisJS choice (5 and 4 to 7
     and 6, EX-05.2); and a look at the new screens the Phase 2 criteria
     send to the design preview first (the docs view, the Share menu and
@@ -243,17 +244,30 @@ in [HISTORY.md](HISTORY.md).
 
 - Phase 2 building (owner, 2026-12-22 and 2026-12-23: "keep going until
   the milestone is done"), independent tasks in at most two worktrees
-  (owner, 2026-12-23). In work: Laravel migrations (#887 for #137,
-  `tasks/laravel-migrations/` on its branch, six parts; framework
-  exports are written in `import.wasm`, D19 there).
-- For the owner, before code mode calls the parser: with the DBML reader
-  `core.wasm` is 432,512 bytes gzip (336,642 without it, measured
-  2026-12-23), over `coreGzipBytes` (360,000), and both modules together
-  pass `totalGzipBytes` too. Either the one budget reset D15 allows, or a
-  module of its own that only code mode loads (the adviser's
-  recommendation, if sending the diagram between the two is fast enough:
-  measure it first). A text of 2,000 tables takes 243 ms in WebAssembly on
-  the busy laptop; CM-03.6 allows 300 ms, so measure it in CI early.
+  (owner, 2026-12-23). In work: imports into a diagram that has tables
+  (#901 for #133, #131 and #6, `tasks/import-into-diagram/` on its
+  branch, four parts).
+- For the owner, before #901 can merge: the WebAssembly size budgets.
+  `develop` has `core.wasm` at 349,562 of 360,000 bytes gzip,
+  `import.wasm` at 740,235 of 750,000 and both at 1,089,797 of 1,100,000;
+  with part 1 of #901 about 361,500 and 1,101,700 (the growth of both
+  branches added up, not built together). Asked 2026-12-23: raise them
+  once to 400,000, 820,000 and 1,220,000. The next exports (EX-04, EX-05)
+  need the room too.
+- For the owner, before code mode calls the parser: the DBML reader adds
+  95,870 bytes gzip to `core.wasm` (measured 2026-12-23), which those
+  numbers do not cover. Either one more reset (D15) or a module of its
+  own that only code mode loads (the adviser's recommendation, if sending
+  the diagram between the two is fast enough: measure it first). A text
+  of 2,000 tables takes 243 ms in WebAssembly on the busy laptop; CM-03.6
+  allows 300 ms, so measure it in CI early.
+- Laravel migrations merged and folded (#887 for #137, part issues #888
+  to #892 and #899; plan in `archive/laravel-migrations/`, choices in its
+  D1 to D27): File > Export downloads a zip that the `sql` job runs and
+  rolls back in a Laravel 13 app on every database. EX-03.4 waits for SQL
+  Server (DB-15). Found and not fixed: the SQL export writes `enum()` and
+  `SET NULL` on a column that is never null for MySQL and MariaDB, which
+  refuse both.
 - The DBML parser merged and folded (#880 for #291 and #293, part issues
   #874 to #879 and #886, all on Opus; plan in `archive/dbml-parser/`,
   choices in its D1 to D40): nothing in the app reads DBML yet, but the
@@ -481,3 +495,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   migrations started (#887); EX-03.2 names `rawColumn` now.
 - 2026-12-23: Small fixes merged (#895 for #894, three parts). The
   required checks name the eight end-to-end jobs.
+- 2026-12-23: Laravel migrations merged (#887 for #137, six parts):
+  EX-03.1 to EX-03.3, EX-03.5 and EX-03.6 ticked, 575 / 843; the plan
+  archived. Running the files on real databases found two forms MySQL and
+  MariaDB refuse. Imports into a diagram that has tables started (#901).

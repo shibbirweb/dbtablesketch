@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 241 features, 570 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 241 features, 575 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get theirs before they start.
 
@@ -280,7 +280,7 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [EX-06](03-import-export.md#ex-06-json-export) | JSON export | Phase 1 | 1 | In progress |
 | [EX-07](03-import-export.md#ex-07-image-export) | Image export | Phase 1 | 5 | In progress |
 | [EX-08](03-import-export.md#ex-08-svg-export) | SVG export | Phase 1 | 1 | In progress |
-| [EX-03](03-import-export.md#ex-03-laravel-migrations) | Laravel migrations | Phase 2 | 6 | Not started |
+| [EX-03](03-import-export.md#ex-03-laravel-migrations) | Laravel migrations | Phase 2 | 6 | In progress |
 | [EX-04](03-import-export.md#ex-04-laravel-blueprint) | Laravel Blueprint | Phase 2 | 6 | Not started |
 | [EX-05](03-import-export.md#ex-05-adonisjs-migrations) | AdonisJS migrations | Phase 2 | 6 | Not started |
 | [EX-09](03-import-export.md#ex-09-data-dictionary-pdf) | Data dictionary PDF | Phase 2 | 3 | Not started |
