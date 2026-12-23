@@ -63,7 +63,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Partial unique indexes (2026-12-23)
 - [x] Part 2 The id key on SQLite (2026-12-23)
-- [ ] Part 3 The end-to-end jobs
+- [x] Part 3 The end-to-end jobs (2026-12-23)
 
 ## Decisions
 
@@ -73,11 +73,11 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 and 2 (see their commits). Part 3, stopped after its step 2, CI not read yet: the test fixes and the shards.
-- The cause of SE-10.1 is not the one the part file expected. The traces of `f9f53804` show both runs spent 26 and 28 seconds on the Shift-click on `products`, and every `boundingBox()` answered at once: Align tops and Equal gaps across keep the three tables in view. The real page opens with the Issues panel, so its canvas is narrower than the preview's, and at 100% the minimap lies over `products`' header (the panel over `reviews` and `payments`). The click went through only when Playwright's scrolling happened to free the header. SE-06.2 (17.2 s) and TB-14.1 (13.8 s) were slow in the same job, probably for the same reason.
-- The fix: `uncoverLowerRightTables` in `canvas-behavior-pages.ts` hides the minimap and closes the Issues panel, on both canvases, in the tests that press those tables' headers. Zooming out to fit was not used: the tests stay at 100%. `clickHeader` gives up after 10 seconds and `boxOf` after 5, each naming its locator.
-- PG-11.2: waits for the dialog to close after the second Save.
-- Shards: `app` 5 and `parity` 3 (`ci.yml`, `AGENTS.md`).
-- Left: read CI, three runs of the SE-10.1 and PG-11.2 shards, the job times, the pull request description, ready.
+- Done: all three parts. Part 1: a partial unique index imports as a plain index with a warning, in both cores (IM-05.1). Part 2: on SQLite, Add an id primary key adds a counting `integer` (EX-12.5). Part 3: SE-10.1, PG-11.2 and the end-to-end shards.
+- The cause of SE-10.1 was not the one the part file expected. The traces of `f9f53804` show both runs spent 26 and 28 seconds on the Shift-click on `products`, and every `boundingBox()` answered at once: Align tops and Equal gaps across keep the three tables in view. The real page opens with the Issues panel, so its canvas is narrower than the preview's, and at 100% the minimap lies over `products`' header (the panel over `reviews` and `payments`). The click went through only when Playwright's scrolling happened to free the header.
+- The fix: `uncoverLowerRightTables` in `canvas-behavior-pages.ts` hides the minimap and closes the Issues panel, on both canvases, in the tests that press those tables' headers (also in `selection*.spec.ts` and `screen-reader-names.spec.ts`). Zooming out to fit was not used: the tests stay at 100%. `clickHeader` gives up after 10 seconds and `boxOf` after 5, each naming its locator. On the real canvas SE-10.1 now takes 2 seconds, and SE-06.2 went from 17.2 to 2.6.
+- PG-11.2 waits for the dialog to close after the second Save.
+- Shards: `app` 5 and `parity` 3 (`ci.yml`, `AGENTS.md`). Three runs of `ffe63193`: SE-10.1 and PG-11.2 passed in each with no retry. The jobs took 4 to 5.8 minutes. The longest is `app 1/5` (5.8, 5.9 and 5.1): `canvas-behavior.spec.ts` gives it 171 of its 193 tests, and `axe-every-screen.spec.ts` most of the rest.
+- Left, for the adviser: `bun scripts/ci/sync-required-checks.ts 895 --apply` before the merge (the shard names changed), and `docs/plans/12-phase-0.md` still says five shards (lines 176 and 347), outside this part's files. In the re-runs no runner took `rust (macos-latest)`; it passed in the first run.
 - Decisions: D1 to D3, none new.
 - Open questions: for the owner, not blocking: on MySQL the id key is a `uuid` too, a type MySQL does not have, on both canvases.
