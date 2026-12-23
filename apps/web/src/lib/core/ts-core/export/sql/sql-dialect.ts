@@ -115,6 +115,8 @@ export type SqlDialect = {
   takesSetNullOnRequiredColumns: boolean;
   /** An enum may have no values yet (not in MySQL). */
   takesEnumsWithoutValues: boolean;
+  /** Creates a table without columns; one that is refused (MySQL) is left out. */
+  createsTablesWithoutColumns: boolean;
   /** Only one column of a table may count, and a second one is written without its counter. */
   countsOneColumn: boolean;
 };
@@ -141,6 +143,7 @@ export const usualSqlRules = {
   maximumInsertRows: null,
   takesSetNullOnRequiredColumns: true,
   takesEnumsWithoutValues: true,
+  createsTablesWithoutColumns: true,
   countsOneColumn: false,
 } satisfies Partial<SqlDialect>;
 

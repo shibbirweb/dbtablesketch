@@ -100,4 +100,5 @@ export const mysqlDialect: SqlDialect = {
   createSchema: () => "",
   takesSetNullOnRequiredColumns: false,
   takesEnumsWithoutValues: false,
+  createsTablesWithoutColumns: false,
 };

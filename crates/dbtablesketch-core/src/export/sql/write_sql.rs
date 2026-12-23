@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use super::sql_dialect::{DescribedPlace, SqlColumnContext, SqlDialect, has_expression_part};
 use crate::export::primary_key::primary_key_column_ids;
 use crate::export::refused_by_database::{
-    document_without_refused, refused_texts, refuses_nothing,
+    document_without_refused, is_refused_table, refused_texts, refuses_nothing,
 };
 use crate::file_format::javascript_number_text;
 use crate::index_names::{generated_index_name, shortened_name};
@@ -241,7 +241,9 @@ impl<'writer> SqlWriter<'writer> {
         blocks.extend(self.enum_type_statements());
         for table in &schema.tables {
             let mut lines = self.refused_lines(table);
-            lines.push(self.table_statements(table));
+            if !is_refused_table(table, self.sql) {
+                lines.push(self.table_statements(table));
+            }
             blocks.push(lines.join("\n"));
         }
         blocks.extend(inserts);

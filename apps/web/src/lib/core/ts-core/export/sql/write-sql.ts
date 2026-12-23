@@ -22,7 +22,7 @@ import type {
 
 import { generatedIndexName, shortenedName } from "../../index-names";
 import { primaryKeyColumnIds } from "../primary-key";
-import { documentWithoutRefused, refusedTexts } from "../refused-by-database";
+import { documentWithoutRefused, isRefusedTable, refusedTexts } from "../refused-by-database";
 import {
   hasExpressionPart,
   type DescribedPlace,
@@ -168,7 +168,8 @@ export class SqlWriter {
     }
     blocks.push(...this.enumTypeStatements());
     for (const table of this.document.schema.tables) {
-      blocks.push([...this.refusedLines(table), this.tableStatements(table)].join("\n"));
+      const statements = isRefusedTable(table, this.sql) ? [] : [this.tableStatements(table)];
+      blocks.push([...this.refusedLines(table), ...statements].join("\n"));
     }
     blocks.push(...inserts);
     const foreignKeys = this.document.schema.relationships

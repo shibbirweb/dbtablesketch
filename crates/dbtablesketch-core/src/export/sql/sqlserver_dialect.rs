@@ -351,6 +351,10 @@ impl SqlDialect for SqlServerDialect {
         false
     }
 
+    fn creates_tables_without_columns(&self) -> bool {
+        false
+    }
+
     fn counts_one_column(&self) -> bool {
         true
     }

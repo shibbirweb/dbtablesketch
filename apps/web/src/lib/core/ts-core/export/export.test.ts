@@ -317,7 +317,7 @@ describe("SQL export", () => {
     client.close();
   });
 
-  test("EX-02.2 MySQL and MariaDB get no empty enum and no SET NULL on a column that is never null", async () => {
+  test("EX-02.2 MySQL and MariaDB get no empty enum, no table without columns and no SET NULL on a column that is never null", async () => {
     const client = startCore();
     for (const [dialect, dialectName] of [
       ["mysql", "MySQL"],
@@ -330,6 +330,10 @@ describe("SQL export", () => {
       await client.request("open", { bytes: bytesOf(readFileSync(shopFile, "utf8")) });
       const { text } = await exportText(client, "sql", "all", { include_comments: false });
       expect(text).not.toContain("enum()");
+      expect(text).toContain(
+        `-- The table archived_orders has no columns, which ${dialectName} refuses, so it is not created\n`,
+      );
+      expect(text).not.toContain("CREATE TABLE `archived_orders`");
       expect(text).toContain("  `kind` varchar(255) NOT NULL,");
       expect(text).toContain(
         `-- The column kind is an enum without values, which ${dialectName} refuses, so it is a varchar(255)\nCREATE TABLE \`coupons\``,

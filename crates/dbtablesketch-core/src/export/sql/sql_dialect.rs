@@ -235,6 +235,11 @@ pub trait SqlDialect: Sync {
         true
     }
 
+    /// Creates a table without columns; one that is refused (MySQL) is left out.
+    fn creates_tables_without_columns(&self) -> bool {
+        true
+    }
+
     /// Only one column of a table may count, and a second one is written without its counter.
     fn counts_one_column(&self) -> bool {
         false

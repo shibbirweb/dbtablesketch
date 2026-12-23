@@ -113,6 +113,10 @@ impl SqlDialect for MariaDbDialect {
         false
     }
 
+    fn creates_tables_without_columns(&self) -> bool {
+        false
+    }
+
     fn takes_enums_without_values(&self) -> bool {
         false
     }

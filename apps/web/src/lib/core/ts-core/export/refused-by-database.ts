@@ -64,6 +64,11 @@ function refusedCounters(table: Table, sql: SqlDialect): Column[] {
     : [];
 }
 
+/** Whether the database refuses the whole table, since it has no columns. */
+export function isRefusedTable(table: Table, sql: SqlDialect): boolean {
+  return table.columns.length === 0 && !sql.createsTablesWithoutColumns;
+}
+
 /** What a comment says of a column whose enum is refused. */
 export function refusedEnumText({ name }: Column, dialect: Dialect): string {
   return `The column ${name} is an enum without values, which ${dialectDisplayNames[dialect]} refuses, so it is a varchar(255)`;
@@ -94,6 +99,11 @@ export function refusedTexts(
   { schema, dialect }: Diagram,
   sql: SqlDialect,
 ): string[] {
+  if (isRefusedTable(table, sql)) {
+    return [
+      `The table ${table.name} has no columns, which ${dialectDisplayNames[dialect]} refuses, so it is not created`,
+    ];
+  }
   const enumTexts = table.columns
     .filter((column) => isRefusedEnum(column, schema.enums, sql))
     .map((column) => refusedEnumText(column, dialect));

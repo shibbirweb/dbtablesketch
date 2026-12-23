@@ -179,6 +179,7 @@ export const sqlserverDialect: SqlDialect = {
   maximumInsertRows: 1000,
   // Error 1761
   takesSetNullOnRequiredColumns: false,
+  createsTablesWithoutColumns: false,
   countsOneColumn: true,
 };
 

@@ -80,6 +80,11 @@ fn refused_counters(table: &Table, sql: &dyn SqlDialect) -> Vec<usize> {
         .collect()
 }
 
+/// Whether the database refuses the whole table, since it has no columns.
+pub(super) fn is_refused_table(table: &Table, sql: &dyn SqlDialect) -> bool {
+    table.columns.is_empty() && !sql.creates_tables_without_columns()
+}
+
 /// What a comment says of a column whose enum is refused.
 pub(super) fn refused_enum_text(column: &Column, dialect: Dialect) -> String {
     format!(
@@ -145,6 +150,7 @@ pub(super) fn refused_action_texts(
 pub(super) fn refuses_nothing(sql: &dyn SqlDialect) -> bool {
     sql.takes_set_null_on_required_columns()
         && sql.takes_enums_without_values()
+        && sql.creates_tables_without_columns()
         && !sql.counts_one_column()
 }
 
@@ -159,6 +165,13 @@ pub(super) fn refused_texts(
     }
     let schema = &document.schema;
     let dialect = document.dialect;
+    if is_refused_table(table, sql) {
+        return vec![format!(
+            "The table {} has no columns, which {} refuses, so it is not created",
+            table.name,
+            dialect.display_name()
+        )];
+    }
     let mut texts: Vec<String> = table
         .columns
         .iter()

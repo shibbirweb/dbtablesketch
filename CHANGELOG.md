@@ -94,7 +94,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Fixed
 
-- SQL export for MySQL and MariaDB runs when an enum has no values yet or a foreign key sets null on a column that is never null, which both databases refuse: the enum is written as `varchar(255)`, the action is left out, and a comment above the table says so.
+- SQL export for MySQL and MariaDB runs when an enum has no values yet, a table has no columns yet or a foreign key sets null on a column that is never null, which both databases refuse: the enum is written as `varchar(255)`, the table or the action is left out, and a comment in its place says so.
 - On a SQLite diagram, the Issues panel's Add an id primary key now adds an `integer` key that counts up, as the id template does, instead of a `uuid`.
 - Importing SQL with a unique index that covers only some rows (`CREATE UNIQUE INDEX ... WHERE ...`) keeps it as a plain index with its name, and the import log says so. Before, its columns became unique for every row, and a foreign key on one of them was drawn as one to one.
 - A relationship line that crosses the view stays drawn when you zoom in along it, even when both of its tables are out of view.
