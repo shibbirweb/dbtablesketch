@@ -17,8 +17,8 @@
 # its commit and replaces its release's assets, without creating a release or pushing images
 # (DR-05.8). A pull request that changes this workflow or its scripts, and a run by hand without a
 # tag, build and smoke-test every target and both images as a dry run that publishes nothing
-# (DR-05.9); a pull request leaves out the two macOS targets, so it never waits for a Mac (owner,
-# 2026-12-24). Before any build the tag must match the repository's version at its commit (DR-05.3).
+# (DR-05.9). A pull request and a beta leave out the two macOS targets, so they never wait for a
+# Mac (owner, 2026-12-24); a run by hand for the beta's tag adds them once a Mac is free. Before any build the tag must match the repository's version at its commit (DR-05.3).
 #
 # Follows the gate rules (scripts/ci/workflow-gates.ts): no path filters and no job-level if, so
 # every job always reports; steps run only when the `changes` job's plan says the binaries build.
@@ -192,7 +192,7 @@ jobs:
       matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - if: ${{ !matrix.builds }}
-        run: echo "Nothing to build, since there is no release and no change to the release build, or this is a macOS target on a pull request."
+        run: echo "Nothing to build, since there is no release and no change to the release build, or this is a macOS target of a pull request or a beta."
       - if: matrix.builds
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -324,8 +324,8 @@ jobs:
       - if: needs.changes.outputs.should_build == 'true'
         name: Write release-manifest.json, then SHA256SUMS
         run: |
-          # The manifest names all five archives, and a pull request builds none for macOS.
-          if [ "$HAS_MACOS_BUILDS" = "true" ]; then
+          # Only a beta's manifest can do without the macOS archives, which a pull request lacks too.
+          if [ "$HAS_MACOS_BUILDS" = "true" ] || [ "$CHANNEL" = "beta" ]; then
             bun scripts/release/release-assets.ts manifest "$ASSETS_FOLDER" --version "$VERSION" --channel "$CHANNEL" --date "$(date -u +%F)"
           fi
           bun scripts/release/release-assets.ts sums "$ASSETS_FOLDER"
