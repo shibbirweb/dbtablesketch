@@ -14,7 +14,12 @@ import {
   withoutFileSystemAccess,
 } from "./diagram-files";
 import {
+  backButton,
+  backToOptions,
   choosePastedText,
+  expectStep,
+  nextButton,
+  showReview,
   expectRelationshipsInStatusBar,
   expectTablesInStatusBar,
   importButton,
@@ -112,27 +117,31 @@ test.describe("DBML in the import dialog", () => {
       await openSample(page, side);
       const dialog = await choosePastedText(page, giftCardsDbml);
 
-      await expect(counts(dialog)).toHaveText(giftCardsCounts);
       await expect(formatSelect(dialog)).toHaveValue("dbml");
       await expect(databaseSelect(dialog)).toHaveValue("postgresql");
+      await showReview(dialog);
+      await expect(counts(dialog)).toHaveText(giftCardsCounts);
       await expect(importButton(dialog)).toBeEnabled();
 
+      await backToOptions(dialog);
       await databaseSelect(dialog).selectOption("mysql");
 
       await expect(formatSelect(dialog)).toHaveValue("dbml");
       await expect(databaseSelect(dialog)).toHaveValue("mysql");
+      await showReview(dialog);
       await expect(counts(dialog)).toHaveText(giftCardsCounts);
     });
 
-    test(`IM-09.7 a syntax error shows its line and column, and Import stays disabled (${side})`, async ({
+    test(`IM-09.7 a syntax error shows its line and column, and the dialog stays on Source (${side})`, async ({
       page,
     }) => {
       await openSample(page, side);
       const dialog = await choosePastedText(page, dbmlWithAnError);
 
       await expect(problem(dialog)).toHaveText("Line 3, column 20: This [ has no closing ].");
+      await expectStep(dialog, "Source");
       await expect(counts(dialog)).toHaveCount(0);
-      await expect(importButton(dialog)).toBeDisabled();
+      await expect(importButton(dialog)).toHaveCount(0);
     });
 
     test(`IM-09.6 the blocks a diagram does not hold are listed with their lines, and the rest imports (${side})`, async ({
@@ -141,6 +150,7 @@ test.describe("DBML in the import dialog", () => {
       await openSample(page, side);
       const tablesBefore = await tablesInStatusBar(page);
       const dialog = await choosePastedText(page, dbmlWithLeftOutBlocks);
+      await showReview(dialog);
 
       await expect(counts(dialog)).toHaveText("1 table, 1 column, 0 relationships, 0 indexes");
       await expect(logLines(dialog)).toHaveCount(2);
@@ -160,6 +170,7 @@ test.describe("DBML in the import dialog", () => {
       const tablesBefore = await tablesInStatusBar(page);
       const relationshipsBefore = await relationshipsInStatusBar(page);
       const dialog = await choosePastedText(page, giftCardsDbml);
+      await showReview(dialog);
       await expect(counts(dialog)).toHaveText(giftCardsCounts);
 
       await importReading(dialog);
@@ -184,11 +195,14 @@ test.describe("DBML in the import dialog", () => {
       await openSample(page, side);
       const file = { name: "gift-cards.dbml", text: giftCardsDbml };
       const uploadDialog = await readUploadedFile(page, file);
+      await expect(formatSelect(uploadDialog)).toHaveValue("dbml");
+      await backButton(uploadDialog).click();
       await expect(uploadDialog.locator("[data-import-file-input]")).toHaveAttribute(
         "accept",
         /\.dbml/,
       );
-      await expect(formatSelect(uploadDialog)).toHaveValue("dbml");
+      await nextButton(uploadDialog).click();
+      await showReview(uploadDialog);
       await expect(counts(uploadDialog)).toHaveText(giftCardsCounts);
       await uploadDialog.getByRole("button", { name: "Cancel" }).click();
       await expect(uploadDialog).toBeHidden();
@@ -198,6 +212,7 @@ test.describe("DBML in the import dialog", () => {
       const dialog = importDialog(page);
       await expect(dialog.locator("[data-import-file-name]")).toHaveText("gift-cards.dbml");
       await expect(formatSelect(dialog)).toHaveValue("dbml");
+      await showReview(dialog);
       await expect(counts(dialog)).toHaveText(giftCardsCounts);
     });
   }
@@ -233,10 +248,12 @@ test.describe("DBML in the import dialog", () => {
     await expect(problem(dialog)).toHaveText(
       "The part of the app that reads DBML could not be loaded. Check your connection, then read the text again.",
     );
-    await expect(importButton(dialog)).toBeDisabled();
+    await expectStep(dialog, "Source");
+    await expect(importButton(dialog)).toHaveCount(0);
     await expectTablesInStatusBar(page, tablesBefore);
 
-    await dialog.getByRole("button", { name: "Read" }).click();
+    await nextButton(dialog).click();
+    await showReview(dialog);
 
     await expect(counts(dialog)).toHaveText(giftCardsCounts);
     expect(moduleRequests).toBe(2);

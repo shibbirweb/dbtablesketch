@@ -6,6 +6,7 @@ import { basePath } from "../../playwright.config";
 import { tableCount } from "./canvas-behavior-pages";
 import { readFixture } from "./design-parity-pages";
 import { withoutFileSystemAccess } from "./diagram-files";
+import { choosePastedText } from "./import-dialog-pages";
 
 /** Two new tables and one relationship, none named like the online shop's. */
 export const newTablesSql = `CREATE TABLE gift_cards (
@@ -72,14 +73,9 @@ export async function openOnlineShopOnWasmCore(page: Page) {
   return tableTotal;
 }
 
-/** Opens the import dialog with Mod+I, pastes the two new tables and reads them. */
+/** Opens the import dialog with Mod+I, pastes the two new tables and chooses Next to read them. */
 export async function readNewTablesSql(page: Page) {
-  await page.keyboard.press("ControlOrMeta+i");
-  const dialog = page.getByRole("dialog", { name: "Import" });
-  await expect(dialog).toBeVisible();
-  await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(newTablesSql);
-  await dialog.getByRole("button", { name: "Read" }).click();
-  return dialog;
+  return choosePastedText(page, newTablesSql);
 }
 
 /** The import's counts once it has read the two new tables. */

@@ -13,6 +13,7 @@ import {
   readNewTablesSql,
   recordWasmResponses,
 } from "./core-wasm-pages";
+import { importReading, pasteAndGoNext, showReview } from "./import-dialog-pages";
 
 test.describe("core on WebAssembly", () => {
   test("CR-04.2 core.wasm loads from a content-hashed name under the base path and opens a diagram", async ({
@@ -44,15 +45,14 @@ test.describe("core on WebAssembly", () => {
     await page.keyboard.press("ControlOrMeta+i");
     const dialog = page.getByRole("dialog", { name: "Import" });
     await expect(dialog).toBeVisible();
-    await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(newTablesSql);
-    await dialog.getByRole("button", { name: "Read" }).click();
+    await pasteAndGoNext(dialog, newTablesSql);
+    await showReview(dialog);
     await expect(dialog.locator("[data-import-counts]")).toHaveText(
       "2 tables, 4 columns, 1 relationship, 0 indexes",
     );
     await expectModuleLoaded(wasmResponses, "import");
 
-    await dialog.getByRole("button", { name: "Import", exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await importReading(dialog);
     await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${tableTotal + 2} tables`));
   });
 
@@ -67,16 +67,15 @@ test.describe("core on WebAssembly", () => {
     await openOnlineShopOnWasmCore(page);
     await expect(page.locator("html")).toHaveAttribute("data-app-code-prefetched", "true");
     const dialog = await readNewTablesSql(page);
+    await showReview(dialog);
     await expect(dialog.locator("[data-import-counts]")).toHaveText(newTablesCounts);
     expect(dbmlResponseCount()).toBe(0);
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await page.keyboard.press("ControlOrMeta+i");
-    await dialog
-      .getByLabel("SQL, DBML, schema.rb or diagram file")
-      .fill("Table gift_cards {\n  id int [pk]\n  code varchar(40)\n}\n");
-    await dialog.getByRole("button", { name: "Read" }).click();
+    await pasteAndGoNext(dialog, "Table gift_cards {\n  id int [pk]\n  code varchar(40)\n}\n");
+    await showReview(dialog);
     await expect(dialog.locator("[data-import-counts]")).toHaveText(
       "1 table, 2 columns, 0 relationships, 0 indexes",
     );

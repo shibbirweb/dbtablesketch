@@ -10,6 +10,14 @@ import { readFileSync } from "node:fs";
 import type { Locator, Page, Route } from "@playwright/test";
 
 import { tableCount } from "../e2e/canvas-behavior-pages";
+import {
+  backButton,
+  expectStep,
+  importDialog,
+  importReading,
+  pasteAndGoNext,
+  showReview,
+} from "../e2e/import-dialog-pages";
 import { setUpThroughApi } from "./account-steps";
 import { storedDiagram, storedDocument } from "./diagram-steps";
 import { expect, test } from "./server-fixture";
@@ -57,8 +65,6 @@ async function openTheLaunchpad(page: Page) {
 function isCreateRequest(route: Route): boolean {
   return route.request().method() === "POST";
 }
-
-const importDialog = (page: Page) => page.getByRole("dialog", { name: "Import" });
 
 /** Chooses Open a file and the blog file in the launchpad. */
 async function chooseBlogFile(launchpad: Locator): Promise<void> {
@@ -293,11 +299,9 @@ test("DM-07.3 Create with Import SQL opens the editor with the Import dialog; ap
   // The empty diagram is on the server before anything is imported.
   expect(await storedDiagram(page, diagramId)).toEqual({ revision: 1, name: "Gift cards" });
 
-  await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(giftCardsSql);
-  await dialog.getByRole("button", { name: "Read" }).click();
-  await expect(dialog.locator("[data-import-counts]")).toBeVisible();
-  await dialog.getByRole("button", { name: "Import", exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await expectStep(dialog, "Source");
+  await pasteAndGoNext(dialog, giftCardsSql);
+  await importReading(dialog);
   await expect(page.getByText("Imported 2 tables")).toBeVisible();
   await expect(tableCount(page)).toContainText(/(^|\D)2 tables/);
 
@@ -496,13 +500,18 @@ test("DM-07.5 dropping a .sql file opens it with Import SQL, and the file waits 
   await expect(page).toHaveURL(`${server.origin}/d/${diagramId}`);
   const dialog = importDialog(page);
   await expect(dialog).toBeVisible();
+  // The file is read already, so the dialog opens on Options; Source has it as an upload.
+  await expectStep(dialog, "Options");
+  await expect(dialog.locator("[data-import-file-name]")).toHaveText("gift-cards.sql");
+  await backButton(dialog).click();
   await expect(dialog.getByRole("radio", { name: /^Upload a file/ })).toBeChecked();
   await expect(dialog.locator("[data-import-file-name]")).toHaveText("gift-cards.sql");
+  await dialog.getByRole("button", { name: "Next", exact: true }).click();
+  await showReview(dialog);
   await expect(dialog.locator("[data-import-counts]")).toHaveText(
     "2 tables, 4 columns, 1 relationship, 0 indexes",
   );
-  await dialog.getByRole("button", { name: "Import", exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await importReading(dialog);
   await expect(tableCount(page)).toContainText(/(^|\D)2 tables/);
 });
 
@@ -534,6 +543,7 @@ for (const file of [
     const dialog = importDialog(page);
     await expect(dialog.locator("[data-import-file-name]")).toHaveText(file.name);
     await expect(dialog.getByRole("combobox", { name: /^Format/ })).toHaveValue(file.format);
+    await showReview(dialog);
     await expect(dialog.locator("[data-import-counts]")).toContainText("1 table, 1 column,");
   });
 }

@@ -3,10 +3,17 @@ import { expect, test } from "@playwright/test";
 import { openSample, sides, tableCount } from "./canvas-behavior-pages";
 import { dropFile } from "./diagram-files";
 import {
+  backButton,
+  backToOptions,
+  chooseUploadedFile,
+  expectStep,
   expectTablesInStatusBar,
   importButton,
   importDialog,
+  importReading,
+  nextButton,
   readPastedSql,
+  showReview,
   showTablesList,
   tableNamed,
   tableRows,
@@ -52,8 +59,8 @@ test.describe("import dialog", () => {
       await expect(dialog.getByRole("radio", { name: /^Paste text/ })).toBeChecked();
       await expect(dialog.getByRole("radio", { name: /^Paste text/ })).toBeFocused();
       await expect(dialog.getByRole("radio", { name: /^Upload a file/ })).not.toBeChecked();
-      await expect(dialog.getByRole("button", { name: "Read" })).toBeDisabled();
-      await expect(dialog.getByRole("button", { name: "Import", exact: true })).toBeDisabled();
+      await expect(nextButton(dialog)).toBeDisabled();
+      await expect(importButton(dialog)).toHaveCount(0);
 
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
@@ -71,17 +78,14 @@ test.describe("import dialog", () => {
       await dialog.getByText("Upload a file", { exact: true }).click();
       await expect(dialog.locator("[data-import-file-name]")).toHaveText("No file chosen");
 
-      const fileChooser = page.waitForEvent("filechooser");
-      await dialog.getByRole("button", { name: "Choose file" }).click();
-      await (
-        await fileChooser
-      ).setFiles({
-        name: "gift-cards.sql",
-        mimeType: "application/sql",
-        buffer: Buffer.from(newTablesSql),
-      });
+      await expect(nextButton(dialog)).toBeDisabled();
 
+      await chooseUploadedFile(page, dialog, { name: "gift-cards.sql", content: newTablesSql });
+      await nextButton(dialog).click();
+
+      await expectStep(dialog, "Options");
       await expect(dialog.locator("[data-import-file-name]")).toHaveText("gift-cards.sql");
+      await showReview(dialog);
       await expect(dialog.locator("[data-import-counts]")).toHaveText(
         "2 tables, 4 columns, 1 relationship, 0 indexes",
       );
@@ -96,19 +100,24 @@ test.describe("import dialog", () => {
       const dialectSelect = dialog.getByRole("combobox", { name: /^SQL dialect/ });
       await expect(formatSelect).toHaveValue("sql");
       await expect(dialectSelect).toHaveValue("postgresql");
+      await showReview(dialog);
       const log = dialog.locator("[data-import-log]");
       await expect(log.getByRole("listitem")).toHaveCount(1);
+      await backToOptions(dialog);
 
       await dialectSelect.selectOption("mysql");
 
       await expect(dialectSelect).toHaveValue("mysql");
+      await showReview(dialog);
       await expect(log).toContainText("The input is MySQL and the diagram is PostgreSQL");
       await expect(log.getByRole("listitem")).toHaveCount(2);
+      await backToOptions(dialog);
 
       await formatSelect.selectOption("dbtablesketch");
       await expect(dialog.locator("[data-import-problem]")).toBeVisible();
       await expect(dialectSelect).toHaveCount(0);
-      await expect(dialog.getByRole("button", { name: "Import", exact: true })).toBeDisabled();
+      await expect(nextButton(dialog)).toBeDisabled();
+      await expect(importButton(dialog)).toHaveCount(0);
     });
 
     test(`IM-04.1 counts and every skipped statement with its line show before Import (${side})`, async ({
@@ -119,6 +128,7 @@ test.describe("import dialog", () => {
       const tablesBefore = /(\d+) tables/.exec(statusBarText)?.[1];
       expect(tablesBefore).toBeDefined();
       const dialog = await readPastedSql(page, newTablesSql);
+      await showReview(dialog);
 
       await expect(dialog.locator("[data-import-counts]")).toHaveText(
         "2 tables, 4 columns, 1 relationship, 0 indexes",
@@ -150,9 +160,8 @@ test.describe("import dialog", () => {
 
       await expect(dialog.locator("[data-import-conflicts]")).toContainText("orders");
       await expect(dialog.getByRole("radio", { name: /^Keep both/ })).toBeChecked();
-      await importButton(dialog).click();
+      await importReading(dialog);
 
-      await expect(dialog).toBeHidden();
       await expect(page.getByText("Imported 1 table")).toBeVisible();
       await expect(tableRows(page, "orders")).toHaveCount(2);
       await expectTablesInStatusBar(page, tablesBefore + 1);
@@ -167,9 +176,8 @@ test.describe("import dialog", () => {
       await expect(dialog.locator("[data-import-conflicts]")).toContainText("orders");
       await dialog.getByText("Override existing", { exact: true }).click();
       await expect(dialog.getByRole("radio", { name: /^Override existing/ })).toBeChecked();
-      await importButton(dialog).click();
+      await importReading(dialog);
 
-      await expect(dialog).toBeHidden();
       await expect(page.getByText("Imported 1 table")).toBeVisible();
       await expect(tableRows(page, "orders")).toHaveCount(1);
       await expectTablesInStatusBar(page, tablesBefore);
@@ -186,9 +194,8 @@ test.describe("import dialog", () => {
       await showTablesList(page);
       const tablesBefore = await tablesInStatusBar(page);
       const dialog = await readPastedSql(page, newTablesSql);
-      await importButton(dialog).click();
+      await importReading(dialog);
 
-      await expect(dialog).toBeHidden();
       await expect(page.getByText("Imported 2 tables")).toBeVisible();
       await expectTablesInStatusBar(page, tablesBefore + 2);
       await expect(tableRows(page, "gift_cards")).toHaveCount(1);
@@ -209,8 +216,13 @@ test.describe("import dialog", () => {
 
       const dialog = importDialog(page);
       await expect(dialog).toBeVisible();
+      await expectStep(dialog, "Options");
+      await expect(dialog.locator("[data-import-file-name]")).toHaveText("gift-cards.sql");
+      await backButton(dialog).click();
       await expect(dialog.getByRole("radio", { name: /^Upload a file/ })).toBeChecked();
       await expect(dialog.locator("[data-import-file-name]")).toHaveText("gift-cards.sql");
+      await nextButton(dialog).click();
+      await showReview(dialog);
       await expect(dialog.locator("[data-import-counts]")).toHaveText(
         "2 tables, 4 columns, 1 relationship, 0 indexes",
       );

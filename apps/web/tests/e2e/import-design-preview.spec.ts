@@ -1,9 +1,20 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
 
 import { lines, tableNames } from "./canvas-behavior-pages";
+import {
+  backToOptions,
+  chooseUploadedFile,
+  expectStep,
+  importButton,
+  importDialog,
+  importReading,
+  nextButton,
+  pasteAndGoNext,
+  showReview,
+} from "./import-dialog-pages";
 
 // File > Import and the import dialog on the design preview (IM-01, IM-02, IM-03, IM-04). The
 // preview reads the input with a real core on its current diagram, and Import adds what was read
@@ -55,25 +66,19 @@ const tableNamed = (page: Page, tableName: string) =>
 
 const tablesPanel = (page: Page) => page.getByRole("tabpanel", { name: "Tables" });
 
-const importButton = (dialog: Locator) =>
-  dialog.getByRole("button", { name: "Import", exact: true });
-
 /** Opens the editor and waits for the canvas, so window shortcuts are listened to. */
 async function openEditor(page: Page) {
   await page.goto(`${basePath}/d/online-shop`);
   await expect(page.locator("[data-table-node]").first()).toBeVisible();
 }
 
-const importDialog = (page: Page) => page.getByRole("dialog", { name: "Import" });
-
-/** Opens the import dialog with Mod+I, pastes the SQL and reads it. */
+/** Opens the import dialog with Mod+I and reads the pasted SQL, which opens Options. */
 async function readPastedSql(page: Page, sql: string) {
   await page.keyboard.press("ControlOrMeta+i");
   const dialog = importDialog(page);
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(sql);
-  await dialog.getByRole("button", { name: "Read" }).click();
-  await expect(dialog.locator("[data-import-counts]")).toBeVisible();
+  await pasteAndGoNext(dialog, sql);
+  await expectStep(dialog, "Options");
   return dialog;
 }
 
@@ -90,8 +95,8 @@ test.describe("import design preview", () => {
     await expect(dialog.getByRole("radio", { name: /^Paste text/ })).toBeChecked();
     await expect(dialog.getByRole("radio", { name: /^Paste text/ })).toBeFocused();
     await expect(dialog.getByRole("radio", { name: /^Upload a file/ })).not.toBeChecked();
-    await expect(dialog.getByRole("button", { name: "Read" })).toBeDisabled();
-    await expect(dialog.getByRole("button", { name: "Import", exact: true })).toBeDisabled();
+    await expect(nextButton(dialog)).toBeDisabled();
+    await expect(importButton(dialog)).toHaveCount(0);
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
@@ -108,6 +113,8 @@ test.describe("import design preview", () => {
 
     await expect(dialog.getByRole("combobox", { name: /^Format/ })).toHaveValue("sql");
     await expect(dialog.getByRole("combobox", { name: /^SQL dialect/ })).toHaveValue("postgresql");
+    await expect(dialog.getByRole("heading", { name: "Name clashes" })).toHaveCount(0);
+    await showReview(dialog);
     await expect(dialog.locator("[data-import-counts]")).toHaveText(
       "2 tables, 4 columns, 1 relationship, 0 indexes",
     );
@@ -117,8 +124,7 @@ test.describe("import design preview", () => {
     await expect(log).toContainText(
       "Skipped: CREATE VIEW unused_gift_cards AS SELECT * FROM gift_cards",
     );
-    await expect(dialog.getByRole("heading", { name: "4. Name clashes" })).toHaveCount(0);
-    await expect(dialog.getByRole("button", { name: "Import", exact: true })).toBeEnabled();
+    await expect(importButton(dialog)).toBeEnabled();
 
     // Nothing changes until Import: closing leaves the diagram as it was.
     await page.keyboard.press("Escape");
@@ -132,18 +138,22 @@ test.describe("import design preview", () => {
     await openEditor(page);
     const dialog = await readPastedSql(page, newTablesSql);
     const log = dialog.locator("[data-import-log]");
+    await showReview(dialog);
     await expect(log.getByRole("listitem")).toHaveCount(1);
+    await backToOptions(dialog);
 
     await dialog.getByRole("combobox", { name: /^SQL dialect/ }).selectOption("mysql");
 
     await expect(dialog.getByRole("combobox", { name: /^SQL dialect/ })).toHaveValue("mysql");
+    await showReview(dialog);
     await expect(log).toContainText("The input is MySQL and the diagram is PostgreSQL");
     await expect(log.getByRole("listitem")).toHaveCount(2);
+    await backToOptions(dialog);
 
     await dialog.getByRole("combobox", { name: /^Format/ }).selectOption("dbtablesketch");
     await expect(dialog.locator("[data-import-problem]")).toBeVisible();
     await expect(dialog.getByRole("combobox", { name: /^SQL dialect/ })).toHaveCount(0);
-    await expect(dialog.getByRole("button", { name: "Import", exact: true })).toBeDisabled();
+    await expect(nextButton(dialog)).toBeDisabled();
   });
 
   test("an uploaded file is read", async ({ page }) => {
@@ -153,28 +163,21 @@ test.describe("import design preview", () => {
     await dialog.getByText("Upload a file", { exact: true }).click();
     await expect(dialog.locator("[data-import-file-name]")).toHaveText("No file chosen");
 
-    const fileChooser = page.waitForEvent("filechooser");
-    await dialog.getByRole("button", { name: "Choose file" }).click();
-    await (
-      await fileChooser
-    ).setFiles({
-      name: "gift-cards.sql",
-      mimeType: "application/sql",
-      buffer: Buffer.from(newTablesSql),
-    });
+    await chooseUploadedFile(page, dialog, { name: "gift-cards.sql", content: newTablesSql });
+    await nextButton(dialog).click();
 
-    await expect(dialog.locator("[data-import-file-name]")).toHaveText("gift-cards.sql");
+    await expect(dialog.getByRole("combobox", { name: /^Format/ })).toHaveValue("sql");
+    await showReview(dialog);
     await expect(dialog.locator("[data-import-counts]")).toHaveText(
       "2 tables, 4 columns, 1 relationship, 0 indexes",
     );
-    await expect(dialog.getByRole("combobox", { name: /^Format/ })).toHaveValue("sql");
   });
 
   test("a table named like an existing one shows the name clash choice", async ({ page }) => {
     await openEditor(page);
     const dialog = await readPastedSql(page, clashingSql);
 
-    await expect(dialog.getByRole("heading", { name: "4. Name clashes" })).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Name clashes" })).toBeVisible();
     await expect(dialog.locator("[data-import-conflicts]")).toHaveText(
       "These tables already exist: orders",
     );
@@ -190,7 +193,7 @@ test.describe("import design preview", () => {
     await openEditor(page);
     const tableTotal = await tableNodes(page).count();
     const dialog = await readPastedSql(page, giftCardsSql);
-    await importButton(dialog).click();
+    await importReading(dialog);
 
     await expect(dialog).toBeHidden();
     await expect(page.getByText("Imported 1 table")).toBeVisible();
@@ -211,7 +214,7 @@ test.describe("import design preview", () => {
     // Keep both: the imported orders gets the core's new name, the old one stays as it was.
     let dialog = await readPastedSql(page, ordersSql);
     await expect(dialog.getByRole("radio", { name: /^Keep both/ })).toBeChecked();
-    await importButton(dialog).click();
+    await importReading(dialog);
     await expect(dialog).toBeHidden();
     await expect(tableNodes(page)).toHaveCount(tableTotal + 1);
     await expect(ordersRows).toHaveCount(2);
@@ -225,7 +228,7 @@ test.describe("import design preview", () => {
     const lineCount = await lines(page).count();
     dialog = await readPastedSql(page, ordersSql);
     await dialog.getByText("Override existing", { exact: true }).click();
-    await importButton(dialog).click();
+    await importReading(dialog);
     await expect(dialog).toBeHidden();
     await expect(page.locator('[data-table-node="orders"]')).toHaveCount(0);
     await expect(tableNodes(page)).toHaveCount(tableTotal + 1);
@@ -241,7 +244,7 @@ test.describe("import design preview", () => {
     await openEditor(page);
     const tableTotal = await tableNodes(page).count();
     const dialog = await readPastedSql(page, newTablesSql);
-    await importButton(dialog).click();
+    await importReading(dialog);
     await expect(dialog).toBeHidden();
     await expect(page.getByText("Imported 2 tables")).toBeVisible();
     await expect(tableNodes(page)).toHaveCount(tableTotal + 2);
@@ -257,7 +260,7 @@ test.describe("import design preview", () => {
   test("an imported enum column keeps its values", async ({ page }) => {
     await openEditor(page);
     const dialog = await readPastedSql(page, enumSql);
-    await importButton(dialog).click();
+    await importReading(dialog);
     await expect(dialog).toBeHidden();
 
     const stateRow = tableNamed(page, "gift_cards")

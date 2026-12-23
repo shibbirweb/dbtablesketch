@@ -1,0 +1,81 @@
+// Written for this test suite: a small course platform.
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  @@map("enrollment_status")
+}
+
+model User {
+  id          Int          @id @default(autoincrement())
+  email       String       @unique
+  displayName String?      @db.VarChar(120)
+  role        Role         @default(STUDENT)
+  settings    Json?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  mentorId    Int?
+  mentor      User?        @relation("Mentoring", fields: [mentorId], references: [id])
+  students    User[]       @relation("Mentoring")
+  courses     Course[]
+  enrollments Enrollment[]
+
+  @@index([role, createdAt(sort: Desc)])
+}
+
+model Course {
+  id          String       @id @default(uuid())
+  slug        String       @unique @db.VarChar(80)
+  title       String
+  description String?      @db.Text
+  price       Decimal      @default(0) @db.Decimal(10, 2)
+  isPublished Boolean      @default(false)
+  teacherId   Int
+  teacher     User         @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  lessons     Lesson[]
+  tags        Tag[]
+  enrollments Enrollment[]
+}
+
+model Lesson {
+  id       BigInt @id @default(autoincrement())
+  courseId String
+  position Int    @db.SmallInt
+  title    String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, position])
+  @@map("lessons")
+}
+
+model Tag {
+  id      Int      @id @default(autoincrement())
+  label   String   @unique
+  courses Course[]
+}
+
+model Enrollment {
+  userId     Int
+  courseId   String
+  status     EnrollmentStatus @default(ACTIVE)
+  progress   Float            @default(0)
+  enrolledAt DateTime         @default(now()) @map("enrolled_at")
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course     Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, courseId])
+}

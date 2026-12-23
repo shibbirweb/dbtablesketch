@@ -8,7 +8,10 @@ import { expect, test, type Locator } from "@playwright/test";
 import { openSample, sides } from "./canvas-behavior-pages";
 import { dropFile } from "./diagram-files";
 import {
+  backToOptions,
   choosePastedText,
+  expectStep,
+  showReview,
   expectRelationshipsInStatusBar,
   expectTablesInStatusBar,
   importButton,
@@ -71,17 +74,20 @@ test.describe("Rails schema.rb in the import dialog", () => {
       await openSample(page, side);
       const dialog = await choosePastedText(page, giftCardsSchema);
 
-      await expect(counts(dialog)).toHaveText(giftCardsCounts);
       await expect(formatSelect(dialog)).toHaveValue("rails");
       await expect(databaseSelect(dialog)).toHaveValue("postgresql");
       await expect(databaseSelect(dialog).locator('option[value="sqlserver"]')).toHaveCount(0);
+      await showReview(dialog);
+      await expect(counts(dialog)).toHaveText(giftCardsCounts);
       await expect(logLines(dialog)).toHaveCount(2);
 
+      await backToOptions(dialog);
       await databaseSelect(dialog).selectOption("mysql");
 
-      await expect(counts(dialog)).toHaveText(giftCardsCounts);
       await expect(formatSelect(dialog)).toHaveValue("rails");
       await expect(databaseSelect(dialog)).toHaveValue("mysql");
+      await showReview(dialog);
+      await expect(counts(dialog)).toHaveText(giftCardsCounts);
       await expect(logLines(dialog).filter({ hasText: "labels" })).toContainText("Line 6");
       await expect(dialog.locator("[data-import-log]")).toContainText(
         "The input is MySQL and the diagram is PostgreSQL",
@@ -93,6 +99,7 @@ test.describe("Rails schema.rb in the import dialog", () => {
     }) => {
       await openSample(page, side);
       const dialog = await choosePastedText(page, giftCardsSchema);
+      await showReview(dialog);
 
       await expect(logLines(dialog)).toHaveCount(2);
       await expect(logLines(dialog).nth(0)).toContainText("Line 2");
@@ -106,15 +113,16 @@ test.describe("Rails schema.rb in the import dialog", () => {
       await expect(importButton(dialog)).toBeEnabled();
     });
 
-    test(`IM-10.7 a do without its end shows its line and column, and Import stays disabled (${side})`, async ({
+    test(`IM-10.7 a do without its end shows its line and column, and the dialog stays on Source (${side})`, async ({
       page,
     }) => {
       await openSample(page, side);
       const dialog = await choosePastedText(page, schemaWithoutAnEnd);
 
       await expect(dialog.locator("[data-import-problem]")).toContainText("line 2, column 29");
+      await expectStep(dialog, "Source");
       await expect(counts(dialog)).toHaveCount(0);
-      await expect(importButton(dialog)).toBeDisabled();
+      await expect(importButton(dialog)).toHaveCount(0);
     });
 
     test(`IM-10.7 a schema.rb dropped on the editor opens the import dialog with it read (${side})`, async ({
@@ -129,6 +137,7 @@ test.describe("Rails schema.rb in the import dialog", () => {
       await expect(dialog).toBeVisible();
       await expect(dialog.locator("[data-import-file-name]")).toHaveText("schema.rb");
       await expect(formatSelect(dialog)).toHaveValue("rails");
+      await showReview(dialog);
       await expect(counts(dialog)).toHaveText(giftCardsCounts);
 
       await importReading(dialog);
@@ -144,11 +153,12 @@ test.describe("Rails schema.rb in the import dialog", () => {
     const relationshipsBefore = await relationshipsInStatusBar(page);
 
     const dialog = await readUploadedFile(page, { name: "schema.rb", text: mastodonSchema });
+    await expect(databaseSelect(dialog)).toHaveValue("postgresql");
+    await showReview(dialog);
     // The 230 indexes and the three composite primary keys.
     await expect(counts(dialog)).toHaveText(
       "123 tables, 1079 columns, 166 relationships, 233 indexes",
     );
-    await expect(databaseSelect(dialog)).toHaveValue("postgresql");
     await importReading(dialog);
 
     await expect(page.getByText("Imported 123 tables")).toBeVisible();

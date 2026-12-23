@@ -17,6 +17,7 @@ import {
   tableNames,
   uncoverLowerRightTables,
 } from "./canvas-behavior-pages";
+import { importReading, pasteAndGoNext } from "./import-dialog-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -207,11 +208,8 @@ test.describe("undo and redo every change", () => {
           await page.keyboard.press("ControlOrMeta+i");
           const dialog = page.getByRole("dialog", { name: "Import" });
           await expect(dialog).toBeVisible();
-          await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(newTablesSql);
-          await dialog.getByRole("button", { name: "Read" }).click();
-          await expect(dialog.locator("[data-import-counts]")).toBeVisible();
-          await dialog.getByRole("button", { name: "Import", exact: true }).click();
-          await expect(dialog).toBeHidden();
+          await pasteAndGoNext(dialog, newTablesSql);
+          await importReading(dialog);
           await expect(tableCount(page)).toContainText(/(^|\D)19 tables/);
           await expect(giftCardRows).toHaveCount(1);
         },

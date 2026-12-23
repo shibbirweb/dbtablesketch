@@ -1082,6 +1082,7 @@
   />
   <ImportDialog
     flow={importFlow}
+    diagramDialect={diagram.dialect}
     isOpen={editor.isImportDialogOpen}
     onOpenChange={(isOpen) => {
       if (!isOpen) {

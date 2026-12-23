@@ -3,6 +3,13 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 import { openSample, tableCount } from "./canvas-behavior-pages";
+import {
+  chooseUploadedFile,
+  importDialog,
+  importReading,
+  nextButton,
+  showReview,
+} from "./import-dialog-pages";
 
 // DB-03.1: a schema dump from a hosted database, uploaded to the real editor's import dialog,
 // is read with the dialect it was written in. The fixtures are the ones the core's
@@ -13,25 +20,17 @@ const fixturesFolder = new URL(
   import.meta.url,
 );
 
-const importDialog = (page: Page) => page.getByRole("dialog", { name: "Import" });
-
-/** Opens the import dialog on the online shop and uploads a fixture, waiting for its counts. */
+/** Opens the import dialog on the online shop and reads an uploaded fixture. */
 async function uploadHostedDump(page: Page, fileName: string) {
   await openSample(page, "real");
   await page.keyboard.press("ControlOrMeta+i");
   const dialog = importDialog(page);
   await expect(dialog).toBeVisible();
-  await dialog.getByText("Upload a file", { exact: true }).click();
-  const fileChooser = page.waitForEvent("filechooser");
-  await dialog.getByRole("button", { name: "Choose file" }).click();
-  await (
-    await fileChooser
-  ).setFiles({
+  await chooseUploadedFile(page, dialog, {
     name: fileName,
-    mimeType: "application/sql",
-    buffer: readFileSync(new URL(fileName, fixturesFolder)),
+    content: readFileSync(new URL(fileName, fixturesFolder)),
   });
-  await expect(dialog.locator("[data-import-file-name]")).toHaveText(fileName);
+  await nextButton(dialog).click();
   return dialog;
 }
 
@@ -50,15 +49,15 @@ test.describe("hosted database dumps in the import dialog", () => {
     const dialog = await uploadHostedDump(page, "supabase.sql");
     const tablesBefore = await tablesInStatusBar(page);
 
+    await expect(dialog.getByRole("combobox", { name: /^Format/ })).toHaveValue("sql");
+    await expect(dialog.getByRole("combobox", { name: /^SQL dialect/ })).toHaveValue("postgresql");
+    await showReview(dialog);
     await expect(dialog.locator("[data-import-counts]")).toHaveText(
       "4 tables, 19 columns, 5 relationships, 3 indexes",
     );
-    await expect(dialog.getByRole("combobox", { name: /^Format/ })).toHaveValue("sql");
-    await expect(dialog.getByRole("combobox", { name: /^SQL dialect/ })).toHaveValue("postgresql");
 
-    await dialog.getByRole("button", { name: "Import", exact: true }).click();
+    await importReading(dialog);
 
-    await expect(dialog).toBeHidden();
     await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${tablesBefore + 4} tables`));
   });
 
@@ -67,9 +66,10 @@ test.describe("hosted database dumps in the import dialog", () => {
   }) => {
     const dialog = await uploadHostedDump(page, "planetscale.sql");
 
+    await expect(dialog.getByRole("combobox", { name: /^SQL dialect/ })).toHaveValue("mysql");
+    await showReview(dialog);
     await expect(dialog.locator("[data-import-counts]")).toHaveText(
       "4 tables, 18 columns, 3 relationships, 3 indexes",
     );
-    await expect(dialog.getByRole("combobox", { name: /^SQL dialect/ })).toHaveValue("mysql");
   });
 });

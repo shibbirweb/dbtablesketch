@@ -1780,6 +1780,7 @@
     />
     <ImportDialog
       flow={importFlow}
+      diagramDialect={controller.dialect as Dialect}
       dialects={["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"]}
       isOpen={layout.isImportDialogOpen}
       onOpenChange={(isOpen) => {

@@ -258,6 +258,7 @@ test.describe("Landing page", () => {
     for (const database of sqlImportDatabases) {
       await expect(sqlDump).toContainText(database.name);
     }
+    await expect(sqlDump).toContainText("public GitHub repository");
 
     // DBML is imported (IM-09); writing it next to the canvas, code mode, is not built yet.
     const sectionText = (await twoWays.innerText()).toLowerCase();
