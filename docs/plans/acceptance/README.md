@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 241 features, 575 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 241 features, 578 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get theirs before they start.
 
@@ -251,8 +251,8 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [PG-10](02-diagrams-and-storage.md#pg-10-static-mode-on-github-pages) | Static mode on GitHub Pages | Phase 1 | 3 | In progress |
 | [PG-11](02-diagrams-and-storage.md#pg-11-save-as-dialog) | Save as dialog | Phase 1 | 4 | In progress |
 | [PG-17](02-diagrams-and-storage.md#pg-17-autosave-for-browser-and-linked-files) | Autosave for browser and linked files | Phase 1 | 4 | In progress |
-| [VH-01](02-diagrams-and-storage.md#vh-01-tag-a-version) | Tag a version | Phase 2 | 5 | Not started |
-| [VH-02](02-diagrams-and-storage.md#vh-02-history-panel) | History panel | Phase 2 | 4 | Not started |
+| [VH-01](02-diagrams-and-storage.md#vh-01-tag-a-version) | Tag a version | Phase 2 | 5 | In progress |
+| [VH-02](02-diagrams-and-storage.md#vh-02-history-panel) | History panel | Phase 2 | 4 | In progress |
 | [VH-03](02-diagrams-and-storage.md#vh-03-preview-a-version) | Preview a version | Phase 2 | 3 | Not started |
 | [VH-04](02-diagrams-and-storage.md#vh-04-restore-a-version) | Restore a version | Phase 2 | 4 | Not started |
 | [VH-05](02-diagrams-and-storage.md#vh-05-canvas-compare-mode) | Canvas compare mode | Phase 2 | 4 | Not started |
