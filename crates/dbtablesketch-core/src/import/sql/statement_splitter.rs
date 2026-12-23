@@ -3,7 +3,8 @@
 //! comments, strings, quoted names and PostgreSQL dollar quotes are understood, MySQL versioned
 //! comments (`/*!40101 ... */`) count as code, `DELIMITER` lines change the statement end, and
 //! psql meta commands (`\connect`) and `COPY ... FROM stdin` data are passed over, and a SQLite
-//! trigger keeps the `;` inside its body. A statement's line is the line of its first token; an
+//! trigger keeps the `;` inside its body. A SQL Server script is cut at its `GO` lines and, since its
+//! statements may lack the `;`, before a line that starts the next one. A statement's line is the line of its first token; an
 //! empty statement (`;;`) is dropped.
 //!
 //! The boundaries come from our own scan (decision D3, spike #306: no dump parses as one file, so
@@ -110,6 +111,61 @@ impl TriggerProgress {
     }
 }
 
+/// Words that start a SQL Server statement on a line of its own, without a `;` before it.
+const BATCH_STATEMENT_WORDS: [&str; 18] = [
+    "CREATE", "ALTER", "DROP", "EXEC", "EXECUTE", "INSERT", "BULK", "SET", "USE", "PRINT",
+    "DECLARE", "GRANT", "DENY", "COMMIT", "IF", "ELSE", "BEGIN", "END",
+];
+
+/// After these, the statement they lead to may follow on the same line.
+const BATCH_CONTROL_WORDS: [&str; 4] = ["IF", "ELSE", "BEGIN", "END"];
+
+/// How far a SQL Server statement has come: as an object whose body runs to the end of its batch
+/// (`CREATE [OR ALTER] PROCEDURE`), or as `IF`, after which the next statement needs no new line.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum BatchProgress {
+    /// No token yet.
+    #[default]
+    Unstarted,
+    /// After `CREATE` or `ALTER`.
+    AfterCreate,
+    /// After `CREATE OR`.
+    AfterOr,
+    /// After `CREATE OR ALTER`.
+    AfterOrAlter,
+    /// In a procedure, a function, a trigger or a view.
+    InsideObject,
+    /// After one of [`BATCH_CONTROL_WORDS`].
+    Control,
+    /// Any other statement.
+    Other,
+}
+
+impl BatchProgress {
+    /// Where the statement is after one more token.
+    fn after(self, kind: ScannedKind, token_text: &str) -> Self {
+        let is_any = |words: &[&str]| kind == ScannedKind::Word && is_any_of(token_text, words);
+        match self {
+            Self::Unstarted if is_any(&["CREATE", "ALTER"]) => Self::AfterCreate,
+            Self::Unstarted if is_any(&BATCH_CONTROL_WORDS) => Self::Control,
+            Self::AfterCreate if is_any(&["OR"]) => Self::AfterOr,
+            Self::AfterOr if is_any(&["ALTER"]) => Self::AfterOrAlter,
+            Self::AfterCreate | Self::AfterOrAlter
+                if is_any(&["PROCEDURE", "PROC", "FUNCTION", "TRIGGER", "VIEW"]) =>
+            {
+                Self::InsideObject
+            }
+            Self::InsideObject | Self::Control => self,
+            _ => Self::Other,
+        }
+    }
+}
+
+/// Whether the word is one of these, ignoring case.
+fn is_any_of(word: &str, words: &[&str]) -> bool {
+    words.iter().any(|known| word.eq_ignore_ascii_case(known))
+}
+
 /// What the scan keeps of a statement's tokens: enough to tell a `COPY ... FROM stdin` and a SQLite
 /// trigger.
 #[derive(Debug, Default)]
@@ -126,6 +182,10 @@ struct StatementProgress {
     reads_standard_input: bool,
     /// How far a SQLite statement has come as a trigger.
     trigger: TriggerProgress,
+    /// How far a SQL Server statement has come.
+    batch: BatchProgress,
+    /// How many parentheses are open.
+    parenthesis_depth: i64,
 }
 
 struct StatementScanner<'text> {
@@ -266,8 +326,12 @@ impl<'text> StatementScanner<'text> {
                 return;
             }
         }
+        if self.flavor == SqlFlavor::SqlServer && self.scan_batch_line() {
+            return;
+        }
         if self.bytes[self.position..].starts_with(self.delimiter.as_bytes())
             && !self.statement.trigger.is_inside()
+            && self.statement.batch != BatchProgress::InsideObject
         {
             let delimiter_start = self.position;
             self.advance_to(self.position + self.delimiter.len());
@@ -292,7 +356,7 @@ impl<'text> StatementScanner<'text> {
                 let end = self.quoted_end(b'"', self.flavor == SqlFlavor::MySql);
                 self.push(ScannedKind::Quoted, self.position, end);
             }
-            (b'`', _) => {
+            (b'`', _) if self.flavor != SqlFlavor::SqlServer => {
                 let end = self.quoted_end(b'`', false);
                 self.push(ScannedKind::Quoted, self.position, end);
             }
@@ -303,6 +367,10 @@ impl<'text> StatementScanner<'text> {
                     .map_or(self.bytes.len(), |offset| self.position + offset + 1);
                 self.push(ScannedKind::Quoted, self.position, end);
             }
+            (b'[', _) if self.flavor == SqlFlavor::SqlServer => {
+                let end = self.quoted_end(b']', false);
+                self.push(ScannedKind::Quoted, self.position, end);
+            }
             (b'$', _) if self.flavor == SqlFlavor::PostgreSql && self.scan_dollar_string() => {}
             _ if current.is_ascii_digit()
                 || (current == b'.' && next.is_some_and(|byte| byte.is_ascii_digit())) =>
@@ -310,7 +378,7 @@ impl<'text> StatementScanner<'text> {
                 let end = self.position + number_length(&self.bytes[self.position..]);
                 self.push(ScannedKind::Other, self.position, end);
             }
-            _ if is_word_start(current) => self.scan_word(),
+            _ if is_word_start(current) || self.is_sqlserver_word_byte(current) => self.scan_word(),
             _ => {
                 let rest = &self.text[self.position..];
                 let length = MULTI_CHARACTER_SYMBOLS
@@ -340,6 +408,14 @@ impl<'text> StatementScanner<'text> {
         if self.flavor == SqlFlavor::Sqlite {
             statement.trigger = statement.trigger.after(kind, &self.text[start..end]);
         }
+        if self.flavor == SqlFlavor::SqlServer {
+            statement.batch = statement.batch.after(kind, &self.text[start..end]);
+            statement.parenthesis_depth += match &self.text[start..end] {
+                "(" => 1,
+                ")" => -1,
+                _ => 0,
+            };
+        }
         statement.follows_from = statement.is_copy
             && kind == ScannedKind::Word
             && self.text[start..end].to_uppercase() == "FROM";
@@ -361,10 +437,73 @@ impl<'text> StatementScanner<'text> {
             self.advance_to(self.position + opener_length);
             return;
         }
-        let end = self.text[self.position + 2..]
-            .find("*/")
-            .map_or(self.bytes.len(), |offset| self.position + 2 + offset + 2);
+        let end = if self.flavor == SqlFlavor::SqlServer {
+            self.nested_comment_end()
+        } else {
+            self.text[self.position + 2..]
+                .find("*/")
+                .map_or(self.bytes.len(), |offset| self.position + 2 + offset + 2)
+        };
         self.advance_to(end);
+    }
+
+    /// Where the block comment at the scan position ends; SQL Server's hold others.
+    fn nested_comment_end(&self) -> usize {
+        let mut cursor = self.position;
+        let mut depth = 0_u32;
+        while cursor < self.bytes.len() {
+            let rest = &self.bytes[cursor..];
+            if rest.starts_with(b"/*") {
+                depth += 1;
+                cursor += 2;
+            } else if rest.starts_with(b"*/") {
+                depth -= 1;
+                cursor += 2;
+                if depth == 0 {
+                    return cursor;
+                }
+            } else {
+                cursor += 1;
+            }
+        }
+        self.bytes.len()
+    }
+
+    /// Takes a `GO` line of SQL Server, or a line for `sqlcmd` (`:setvar name value`); false when
+    /// none is here.
+    fn scan_batch_line(&mut self) -> bool {
+        let is_sqlcmd_line = !self.has_tokens()
+            && self.byte(0) == Some(b':')
+            && self.byte(1).is_some_and(|byte| byte.is_ascii_alphabetic());
+        let batch_end = batch_end_length(&self.bytes[self.position..]);
+        if (!is_sqlcmd_line && batch_end.is_none()) || !self.is_at_line_start() {
+            return false;
+        }
+        if let Some(length) = batch_end {
+            let statement_end = self.position;
+            self.advance_to(self.position + length);
+            self.end_statement(statement_end);
+        } else {
+            self.skip_to_line_end();
+        }
+        true
+    }
+
+    /// Whether a SQL Server word at the scan position starts the next statement.
+    fn starts_batch_statement(&self, word: &str) -> bool {
+        self.flavor == SqlFlavor::SqlServer
+            && self.has_tokens()
+            && self.statement.parenthesis_depth <= 0
+            && self.statement.batch != BatchProgress::InsideObject
+            && is_any_of(word, &BATCH_STATEMENT_WORDS)
+            && (self.statement.batch == BatchProgress::Control || self.is_at_line_start())
+            && !continues_statement(word, &self.text[self.position + word.len()..])
+    }
+
+    /// Whether the byte is one that only SQL Server's words hold: `@` (variables) and `#`
+    /// (temporary tables).
+    fn is_sqlserver_word_byte(&self, byte: u8) -> bool {
+        self.flavor == SqlFlavor::SqlServer && matches!(byte, b'@' | b'#')
     }
 
     /// The end of a string whose opening quote is at `quote`.
@@ -397,9 +536,12 @@ impl<'text> StatementScanner<'text> {
         let end = start
             + self.bytes[start + 1..]
                 .iter()
-                .position(|byte| !is_word_part(*byte))
+                .position(|byte| !is_word_part(*byte) && !self.is_sqlserver_word_byte(*byte))
                 .map_or(self.bytes.len() - start, |offset| offset + 1);
         let word = &self.text[start..end];
+        if self.starts_batch_statement(word) {
+            self.end_statement(start);
+        }
         // A prefixed string: E'a\n' (PostgreSQL), b'1', x'ff', N'text' and _utf8mb4'text' (MySQL).
         if self.bytes.get(end) == Some(&b'\'') && is_string_prefix(word) {
             let has_backslash_escapes =
@@ -410,6 +552,55 @@ impl<'text> StatementScanner<'text> {
         }
         self.push(ScannedKind::Word, start, end);
     }
+}
+
+/// The length of a `GO` line of SQL Server up to its end or its comment
+/// (`/go(?:[ \t]+\d+)?[ \t]*(?=[\r\n]|--|\/\*|$)/iy`).
+fn batch_end_length(rest: &[u8]) -> Option<usize> {
+    if !rest.get(..2)?.eq_ignore_ascii_case(b"go") {
+        return None;
+    }
+    let length_of = |start: usize, is_part: fn(&u8) -> bool| {
+        rest[start..]
+            .iter()
+            .take_while(|byte| is_part(byte))
+            .count()
+    };
+    let is_space: fn(&u8) -> bool = |byte| matches!(byte, b' ' | b'\t');
+    let mut length = 2 + length_of(2, is_space);
+    if length > 2 {
+        length += length_of(length, u8::is_ascii_digit);
+        length += length_of(length, is_space);
+    }
+    let after = &rest[length..];
+    let is_end = matches!(after.first(), None | Some(b'\r' | b'\n'))
+        || after.starts_with(b"--")
+        || after.starts_with(b"/*");
+    is_end.then_some(length)
+}
+
+/// Whether a word of [`BATCH_STATEMENT_WORDS`] goes on with the statement before it: `ALTER COLUMN`
+/// and `DROP CONSTRAINT` of an `ALTER TABLE`, `SET NULL` of a foreign key.
+fn continues_statement(word: &str, after_word: &str) -> bool {
+    let next = after_word.trim_start_matches(is_javascript_whitespace);
+    if word.eq_ignore_ascii_case("SET") && next.starts_with('(') {
+        return true;
+    }
+    if next.len() == after_word.len() {
+        return false;
+    }
+    let next_length = next
+        .bytes()
+        .take_while(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+        .count();
+    let next_words: &[&str] = if word.eq_ignore_ascii_case("SET") {
+        &["NULL", "DEFAULT"]
+    } else if is_any_of(word, &["ALTER", "DROP"]) {
+        &["COLUMN", "CONSTRAINT", "PERIOD"]
+    } else {
+        &[]
+    };
+    is_any_of(&next[..next_length], next_words)
 }
 
 /// Whitespace as JavaScript's `\s` and `trim` see it.

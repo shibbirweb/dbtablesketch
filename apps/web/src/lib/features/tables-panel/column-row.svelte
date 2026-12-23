@@ -31,7 +31,7 @@
   import Settings2Icon from "@lucide/svelte/icons/settings-2";
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
-  import type { Column, Id, SuggestedLink, Table } from "@dbtablesketch/core-protocol";
+  import type { Column, Dialect, Id, SuggestedLink, Table } from "@dbtablesketch/core-protocol";
   import { tick } from "svelte";
 
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
@@ -152,6 +152,8 @@
   const isLast = $derived(columnPosition === table.columns.length - 1);
 
   const isMySql = $derived(usesMysqlRules(catalog.catalog?.dialect));
+  /** Dialects that call a counting column an identity column. */
+  const identityDialects: readonly (Dialect | undefined)[] = ["postgresql", "sqlserver"];
   const isSqlite = $derived(catalog.catalog?.dialect === "sqlite");
   const columnTypeText = $derived(typeText(column.type, namedEnums.names));
   /** On SQLite the type field's tooltip says the affinity its name gives (DB-10.3). */
@@ -624,7 +626,7 @@
       showsAutoIncrement={typeSupports(catalog.catalog, column.type, "auto_increment") &&
         (!isSqlite || canCountInSqlite(table, column))}
       showsUnsigned={typeSupports(catalog.catalog, column.type, "unsigned")}
-      saysAutoIncrement={catalog.catalog?.dialect !== "postgresql"}
+      saysAutoIncrement={!identityDialects.includes(catalog.catalog?.dialect)}
       isDisabled={!actions.isEditable}
       onDefaultValueChange={(defaultValue) => void actions.setDefault(table, column, defaultValue)}
       onAutoIncrementChange={(isAutoIncrement) =>

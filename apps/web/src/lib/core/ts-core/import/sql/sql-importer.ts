@@ -1,4 +1,4 @@
-// The SQL DDL importer (IM-05, IM-06, IM-07; MySQL, MariaDB, PostgreSQL and SQLite). It splits the
+// The SQL DDL importer (IM-05, IM-06, IM-07; MySQL, MariaDB, PostgreSQL, SQLite and SQL Server). It splits the
 // input into statements, reads each with the first matching statement kind, and lists what it
 // passed over in the import log (IM-04). The dialect is the user's choice, or detected (IM-02).
 import type { Dialect } from "@dbtablesketch/core-protocol";
@@ -14,11 +14,12 @@ import { TokenReader } from "./token-reader";
  * Dialects the SQL importer reads, and the rules each is read with. The website's
  * facts test reads it.
  */
-export const flavorOfDialect: Partial<Record<Dialect, SqlFlavor>> = {
+export const flavorOfDialect: Record<Dialect, SqlFlavor> = {
   mysql: "mysql",
   mariadb: "mysql",
   postgresql: "postgresql",
   sqlite: "sqlite",
+  sqlserver: "sqlserver",
 };
 
 const engineOption = /\bENGINE\s*=/i;
@@ -31,9 +32,14 @@ const castToType = /::[a-z]/i;
 const createTypeWords = /\bCREATE TYPE\b/i;
 const ownerToWords = /\bOWNER TO\b/i;
 const nextvalCall = /\bnextval\(/i;
+/** PostgreSQL writes `GENERATED ALWAYS AS IDENTITY (...)`, SQL Server the word alone. */
+const identityCall = /(?<!\bAS\s+)\bIDENTITY\s*\(/i;
+const nonclusteredWord = /\bNONCLUSTERED\b/i;
+const extendedPropertyCall = /\bsp_addextendedproperty\b/i;
+const sessionOption = /\bSET (ANSI_NULLS|QUOTED_IDENTIFIER)\b/i;
 
 /** Signs of each dialect in a dump; the dialect with more signs wins (IM-02.1). */
-const dialectSigns: Record<"mysql" | "postgresql", RegExp[]> = {
+const dialectSigns: Record<"mysql" | "postgresql" | "sqlserver", RegExp[]> = {
   mysql: [
     /`/,
     engineOption,
@@ -59,7 +65,35 @@ const dialectSigns: Record<"mysql" | "postgresql", RegExp[]> = {
     nextvalCall,
     /\bGENERATED (ALWAYS|BY DEFAULT) AS IDENTITY\b/i,
   ],
+  sqlserver: [
+    /\bNVARCHAR\b/i,
+    identityCall,
+    // A `GO` line
+    /^[ \t]*GO([ \t]+\d+)?[ \t]*(\r?$|--|\/\*)/im,
+    // A name in brackets
+    /(\bCREATE\s+TABLE\s+|\.)\[[a-z_]/i,
+    /\bUNIQUEIDENTIFIER\b/i,
+    /\bDATETIME2\b/i,
+    nonclusteredWord,
+    sessionOption,
+    extendedPropertyCall,
+  ],
 };
+
+/**
+ * Signs a script of SQL Server never holds, so MySQL's or PostgreSQL's SQL with as many of its signs
+ * (`NVARCHAR` is MySQL's too) keeps its dialect. `DATETIME` and `::` are not among them.
+ */
+const neverSqlserverSigns: RegExp[] = [
+  /`/,
+  engineOption,
+  autoIncrementWord,
+  mysqlDumpHeader,
+  mysqlVersionComment,
+  mariadbVersionComment,
+  postgresqlDumpHeader,
+  nextvalCall,
+];
 
 /** Signs that MySQL style SQL comes from MariaDB: its dump header, comments and server version. */
 const mariadbSigns: RegExp[] = [/MariaDB dump/i, mariadbVersionComment, /\d-MariaDB\b/i];
@@ -88,17 +122,20 @@ const neverSqliteSigns: RegExp[] = [
   createTypeWords,
   ownerToWords,
   nextvalCall,
+  identityCall,
+  nonclusteredWord,
+  extendedPropertyCall,
+  sessionOption,
 ];
 
 /**
  * The dialect the SQL looks like, or null when it shows as many signs of each. One of SQLite's signs
- * is enough, unless the text holds something SQLite's SQL never does (DB-10.7). A MariaDB sign
+ * is enough, unless the text holds something SQLite's SQL never does (DB-10.7). SQL Server needs as
+ * many signs as the others, or more when the text holds something of theirs (DB-15.6). A MariaDB sign
  * makes it MariaDB unless PostgreSQL has more signs than MySQL; a tie is MariaDB's too, since
  * `uuid` is also a PostgreSQL sign (DB-02.3).
  */
-export function detectSqlDialect(
-  text: string,
-): "mysql" | "mariadb" | "postgresql" | "sqlite" | null {
+export function detectSqlDialect(text: string): Dialect | null {
   const sample = text.length > 200_000 ? text.slice(0, 200_000) : text;
   const hasAny = (signs: RegExp[]) => signs.some((sign) => sign.test(sample));
   if (hasAny(sqliteSigns) && !hasAny(neverSqliteSigns)) {
@@ -108,6 +145,14 @@ export function detectSqlDialect(
     dialectSigns[flavor].filter((sign) => sign.test(sample)).length;
   const mysql = score("mysql");
   const postgresql = score("postgresql");
+  const sqlserver = score("sqlserver");
+  const others = Math.max(mysql, postgresql);
+  if (
+    sqlserver > others ||
+    (sqlserver > 0 && sqlserver === others && !hasAny(neverSqlserverSigns))
+  ) {
+    return "sqlserver";
+  }
   if (mysql >= postgresql && hasAny(mariadbSigns)) {
     return "mariadb";
   }
@@ -123,18 +168,7 @@ function importDialect(
   chosen: Dialect | null,
   diagramDialect: Dialect | null,
 ): Dialect {
-  const dialect = chosen ?? detectSqlDialect(text) ?? diagramDialect ?? "mysql";
-  if (!flavorOfDialect[dialect]) {
-    if (chosen) {
-      throw new CoreFailure(
-        "unsupported",
-        `SQL import reads MySQL, MariaDB, PostgreSQL and SQLite for now, not ${dialect}`,
-        { dialect },
-      );
-    }
-    return "mysql";
-  }
-  return dialect;
+  return chosen ?? detectSqlDialect(text) ?? diagramDialect ?? "mysql";
 }
 
 export const sqlImporter: Importer = {
@@ -145,7 +179,7 @@ export const sqlImporter: Importer = {
     ),
   async parse({ text, dialect: chosen, diagramDialect }, job) {
     const dialect = importDialect(text, chosen, diagramDialect);
-    const flavor = flavorOfDialect[dialect]!;
+    const flavor = flavorOfDialect[dialect];
     const statements = splitStatements(text, flavor);
     const builder = new SqlSchemaBuilder(flavor);
     for (const [index, statement] of statements.entries()) {

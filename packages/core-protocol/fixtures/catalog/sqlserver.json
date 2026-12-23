@@ -1,5 +1,418 @@
 {
  "dialect": "sqlserver",
- "types": [],
- "functions": []
+ "types": [
+  {
+   "name": "tinyint",
+   "aliases": [],
+   "params": [],
+   "family": "integer",
+   "supports": [
+    "auto_increment"
+   ],
+   "description": "1-byte integer, 0 to 255"
+  },
+  {
+   "name": "smallint",
+   "aliases": [],
+   "params": [],
+   "family": "integer",
+   "supports": [
+    "auto_increment"
+   ],
+   "description": "2-byte integer"
+  },
+  {
+   "name": "int",
+   "aliases": [
+    "integer"
+   ],
+   "params": [],
+   "family": "integer",
+   "supports": [
+    "auto_increment"
+   ],
+   "description": "4-byte integer"
+  },
+  {
+   "name": "bigint",
+   "aliases": [],
+   "params": [],
+   "family": "integer",
+   "supports": [
+    "auto_increment"
+   ],
+   "description": "8-byte integer"
+  },
+  {
+   "name": "decimal",
+   "aliases": [
+    "numeric",
+    "dec"
+   ],
+   "params": [
+    {
+     "name": "precision",
+     "required": false,
+     "default": 10
+    },
+    {
+     "name": "scale",
+     "required": false,
+     "default": 2
+    }
+   ],
+   "family": "decimal",
+   "supports": [
+    "auto_increment"
+   ],
+   "description": "exact number with fixed digits"
+  },
+  {
+   "name": "bit",
+   "aliases": [],
+   "params": [],
+   "family": "boolean",
+   "supports": [],
+   "description": "true or false, stored as 1 or 0"
+  },
+  {
+   "name": "money",
+   "aliases": [],
+   "params": [],
+   "family": "decimal",
+   "supports": [],
+   "description": "currency amount, 8 bytes, 4 decimals"
+  },
+  {
+   "name": "smallmoney",
+   "aliases": [],
+   "params": [],
+   "family": "decimal",
+   "supports": [],
+   "description": "currency amount, 4 bytes, 4 decimals"
+  },
+  {
+   "name": "float",
+   "aliases": [
+    "double precision"
+   ],
+   "params": [
+    {
+     "name": "precision",
+     "required": false,
+     "default": null
+    }
+   ],
+   "family": "float",
+   "supports": [],
+   "description": "8-byte floating point, 4-byte up to float(24)"
+  },
+  {
+   "name": "real",
+   "aliases": [],
+   "params": [],
+   "family": "float",
+   "supports": [],
+   "description": "4-byte floating point"
+  },
+  {
+   "name": "nvarchar",
+   "aliases": [
+    "national character varying",
+    "national char varying"
+   ],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 255,
+     "words": [
+      "max"
+     ]
+    }
+   ],
+   "family": "string",
+   "supports": [],
+   "description": "Unicode text, variable length, with a limit or max"
+  },
+  {
+   "name": "varchar",
+   "aliases": [
+    "character varying",
+    "char varying"
+   ],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 255,
+     "words": [
+      "max"
+     ]
+    }
+   ],
+   "family": "string",
+   "supports": [],
+   "description": "text, variable length, with a limit or max"
+  },
+  {
+   "name": "nchar",
+   "aliases": [
+    "national character",
+    "national char"
+   ],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 1
+    }
+   ],
+   "family": "string",
+   "supports": [],
+   "description": "Unicode text, fixed length, padded"
+  },
+  {
+   "name": "char",
+   "aliases": [
+    "character"
+   ],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 1
+    }
+   ],
+   "family": "string",
+   "supports": [],
+   "description": "text, fixed length, padded"
+  },
+  {
+   "name": "date",
+   "aliases": [],
+   "params": [],
+   "family": "date_time",
+   "supports": [],
+   "description": "calendar date"
+  },
+  {
+   "name": "time",
+   "aliases": [],
+   "params": [
+    {
+     "name": "precision",
+     "required": false,
+     "default": null
+    }
+   ],
+   "family": "date_time",
+   "supports": [],
+   "description": "time of day"
+  },
+  {
+   "name": "datetime2",
+   "aliases": [],
+   "params": [
+    {
+     "name": "precision",
+     "required": false,
+     "default": null
+    }
+   ],
+   "family": "date_time",
+   "supports": [],
+   "description": "date and time, to 100 nanoseconds"
+  },
+  {
+   "name": "datetimeoffset",
+   "aliases": [],
+   "params": [
+    {
+     "name": "precision",
+     "required": false,
+     "default": null
+    }
+   ],
+   "family": "date_time",
+   "supports": [],
+   "description": "date and time with a time zone offset"
+  },
+  {
+   "name": "datetime",
+   "aliases": [],
+   "params": [],
+   "family": "date_time",
+   "supports": [],
+   "description": "date and time, to 3 milliseconds"
+  },
+  {
+   "name": "smalldatetime",
+   "aliases": [],
+   "params": [],
+   "family": "date_time",
+   "supports": [],
+   "description": "date and time, to the minute"
+  },
+  {
+   "name": "uniqueidentifier",
+   "aliases": [],
+   "params": [],
+   "family": "uuid",
+   "supports": [],
+   "description": "16-byte GUID"
+  },
+  {
+   "name": "varbinary",
+   "aliases": [
+    "binary varying"
+   ],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 255,
+     "words": [
+      "max"
+     ]
+    }
+   ],
+   "family": "binary",
+   "supports": [],
+   "description": "variable length bytes, with a limit or max"
+  },
+  {
+   "name": "binary",
+   "aliases": [],
+   "params": [
+    {
+     "name": "length",
+     "required": false,
+     "default": 1
+    }
+   ],
+   "family": "binary",
+   "supports": [],
+   "description": "fixed length bytes"
+  },
+  {
+   "name": "xml",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [],
+   "description": "XML document"
+  },
+  {
+   "name": "text",
+   "aliases": [],
+   "params": [],
+   "family": "text",
+   "supports": [],
+   "description": "long text, will be removed by Microsoft, use varchar(max)",
+   "is_listed": false
+  },
+  {
+   "name": "ntext",
+   "aliases": [
+    "national text"
+   ],
+   "params": [],
+   "family": "text",
+   "supports": [],
+   "description": "long Unicode text, will be removed by Microsoft, use nvarchar(max)",
+   "is_listed": false
+  },
+  {
+   "name": "image",
+   "aliases": [],
+   "params": [],
+   "family": "binary",
+   "supports": [],
+   "description": "long bytes, will be removed by Microsoft, use varbinary(max)",
+   "is_listed": false
+  },
+  {
+   "name": "rowversion",
+   "aliases": [
+    "timestamp"
+   ],
+   "params": [],
+   "family": "binary",
+   "supports": [],
+   "description": "a counter that changes with each write to the row, not a time",
+   "is_listed": false
+  },
+  {
+   "name": "sql_variant",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [],
+   "description": "a value of almost any other type",
+   "is_listed": false
+  },
+  {
+   "name": "hierarchyid",
+   "aliases": [],
+   "params": [],
+   "family": "other",
+   "supports": [],
+   "description": "a position in a tree",
+   "is_listed": false
+  },
+  {
+   "name": "geometry",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [],
+   "description": "shapes on a flat plane",
+   "is_listed": false
+  },
+  {
+   "name": "geography",
+   "aliases": [],
+   "params": [],
+   "family": "spatial",
+   "supports": [],
+   "description": "shapes on the round earth",
+   "is_listed": false
+  },
+  {
+   "name": "json",
+   "aliases": [],
+   "params": [],
+   "family": "json",
+   "supports": [],
+   "description": "JSON document (SQL Server 2025)",
+   "is_listed": false
+  },
+  {
+   "name": "vector",
+   "aliases": [],
+   "params": [
+    {
+     "name": "length",
+     "required": true,
+     "default": 1998
+    }
+   ],
+   "family": "other",
+   "supports": [],
+   "description": "list of floats, for embeddings (SQL Server 2025)",
+   "is_listed": false
+  }
+ ],
+ "functions": [
+  "getdate",
+  "getutcdate",
+  "sysdatetime",
+  "sysutcdatetime",
+  "sysdatetimeoffset",
+  "current_timestamp",
+  "newid",
+  "newsequentialid",
+  "suser_sname"
+ ]
 }

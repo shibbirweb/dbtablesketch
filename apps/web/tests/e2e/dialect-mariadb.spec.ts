@@ -73,6 +73,7 @@ test("DB-02.1 a new diagram can be MariaDB, and the status bar's menu lists it",
     "MySQL",
     "MariaDB",
     "SQLite",
+    "SQL Server",
   ]);
   await expect(page.getByRole("menuitemradio", { name: "MariaDB" })).toBeChecked();
   await page.keyboard.press("Escape");

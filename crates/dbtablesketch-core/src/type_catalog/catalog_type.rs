@@ -68,6 +68,11 @@ pub struct TypeParam {
     pub required: bool,
     /// The value used when none is given; `None` when there is no default.
     pub default: Option<f64>,
+    /// Words the parameter takes in place of a number, in lower case (`max` in SQL Server's
+    /// `nvarchar(max)`, DB-15.2). Written only when there are any.
+    #[serde(skip_serializing_if = "<[&str]>::is_empty")]
+    #[cfg_attr(feature = "typescript", ts(optional, type = "Array<string>"))]
+    pub words: &'static [&'static str],
 }
 
 /// One type of a dialect's catalog (`CatalogType`).
@@ -151,6 +156,7 @@ pub const fn length(default_length: f64) -> TypeParam {
         name: "length",
         required: false,
         default: Some(default_length),
+        words: &[],
     }
 }
 
@@ -167,6 +173,21 @@ pub const NO_DEFAULT_LENGTH: TypeParam = TypeParam {
     name: "length",
     required: false,
     default: None,
+    words: &[],
+};
+
+/// A length that may also be the word `max` (SQL Server's `nvarchar(max)`, DB-15.2).
+pub const fn length_or_max(default_length: f64) -> TypeParam {
+    TypeParam {
+        words: &["max"],
+        ..length(default_length)
+    }
+}
+
+/// A precision without a default (`datetime2` without one has the most digits).
+pub const NO_DEFAULT_PRECISION: TypeParam = TypeParam {
+    name: "precision",
+    ..NO_DEFAULT_LENGTH
 };
 
 /// Precision and scale with their defaults (`decimal(10,2)`).
@@ -176,11 +197,13 @@ pub const fn precision_and_scale(precision: f64, scale: f64) -> [TypeParam; 2] {
             name: "precision",
             required: false,
             default: Some(precision),
+            words: &[],
         },
         TypeParam {
             name: "scale",
             required: false,
             default: Some(scale),
+            words: &[],
         },
     ]
 }

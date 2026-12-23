@@ -5,6 +5,7 @@ import {
   columnTypeParamsProblem,
   columnTypeText,
   columnTypeTextParts,
+  takesParams,
   type DiagramSettingsColumnType,
   type DiagramSettingsValues,
 } from "./diagram-settings.ts";
@@ -83,6 +84,39 @@ describe("DM-05.4 the Default column type params check", () => {
     expect(columnTypeParamsProblem(decimal, "10, -1")).toBe(scaleMessage);
     expect(columnTypeParamsProblem(decimal, "10, 0")).toBeNull();
     expect(columnTypeParamsProblem(decimal, "10, 10")).toBeNull();
+  });
+
+  test("DB-15.2 a length takes the type's words, in any letter case", () => {
+    const nvarchar: DiagramSettingsColumnType = { ...varchar, paramWords: [["max"]] };
+    expect(columnTypeParamsProblem(nvarchar, "max")).toBeNull();
+    expect(columnTypeParamsProblem(nvarchar, "MAX")).toBeNull();
+    expect(columnTypeParamsProblem(nvarchar, "0")).toBe(
+      "The length must be a whole number of 1 or more, or max.",
+    );
+    expect(columnTypeParamsProblem(varchar, "max")).toBe(lengthMessage);
+  });
+
+  test("DB-15.2 a precision of 0 is right only where the type takes it", () => {
+    const datetime2: DiagramSettingsColumnType = {
+      name: "datetime2",
+      paramNames: ["precision"],
+      takesZeroPrecision: true,
+    };
+    expect(columnTypeParamsProblem(datetime2, "0")).toBeNull();
+    expect(columnTypeParamsProblem(datetime2, "-1")).toBe(
+      "The precision must be a whole number of 0 or more.",
+    );
+    expect(columnTypeParamsProblem({ name: "float", paramNames: ["precision"] }, "0")).toBe(
+      precisionMessage,
+    );
+  });
+
+  test("DB-15.2 the params field shows for every type that takes params, with or without defaults", () => {
+    expect(takesParams(varchar)).toBe(true);
+    expect(takesParams({ name: "datetime2", paramNames: ["precision"] })).toBe(true);
+    expect(takesParams({ name: "varchar", defaultParams: "255" })).toBe(true);
+    expect(takesParams({ name: "bigint" })).toBe(false);
+    expect(takesParams(undefined)).toBe(false);
   });
 
   test("DM-05.4 no more params than the type has", () => {

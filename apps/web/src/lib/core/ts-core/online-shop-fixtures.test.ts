@@ -18,7 +18,7 @@ const sourceFile = new URL(
 
 const isWritingFixtures = process.env.WRITE_ONLINE_SHOP_FIXTURES === "1";
 
-const dialects: Dialect[] = ["postgresql", "mysql", "mariadb", "sqlite"];
+const dialects: Dialect[] = ["postgresql", "mysql", "mariadb", "sqlite", "sqlserver"];
 
 function sourceDocument(): Diagram {
   return (JSON.parse(readFileSync(sourceFile, "utf8")) as { document: Diagram }).document;

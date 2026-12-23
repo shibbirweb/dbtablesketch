@@ -1,5 +1,7 @@
 // Export in the TypeScript core, through messages only (09-core-interface.md, Export): SQL per
 // dialect, our JSON and DBML, the scope, and SQL round trips through the importer.
+import { readFileSync } from "node:fs";
+
 import type { Diagram } from "@dbtablesketch/core-protocol";
 import {
   blogDiagram,
@@ -315,6 +317,48 @@ describe("SQL export", () => {
     client.close();
   });
 
+  test("EX-02.2 MySQL and MariaDB get no empty enum, no table without columns and no SET NULL on a column that is never null", async () => {
+    const client = startCore();
+    for (const [dialect, dialectName] of [
+      ["mysql", "MySQL"],
+      ["mariadb", "MariaDB"],
+    ] as const) {
+      const shopFile = new URL(
+        `../../../../../../../packages/core-protocol/fixtures/online-shop/${dialect}.dbts.json`,
+        import.meta.url,
+      );
+      await client.request("open", { bytes: bytesOf(readFileSync(shopFile, "utf8")) });
+      const { text } = await exportText(client, "sql", "all", { include_comments: false });
+      expect(text).not.toContain("enum()");
+      expect(text).toContain(
+        `-- The table archived_orders has no columns, which ${dialectName} refuses, so it is not created\n`,
+      );
+      expect(text).not.toContain("CREATE TABLE `archived_orders`");
+      expect(text).toContain("  `kind` varchar(255) NOT NULL,");
+      expect(text).toContain(
+        `-- The column kind is an enum without values, which ${dialectName} refuses, so it is a varchar(255)\nCREATE TABLE \`coupons\``,
+      );
+      expect(text).toContain(
+        `-- The foreign key (category_id) to categories (id) has no ON DELETE SET NULL, which ${dialectName} refuses on a column that is never null\nCREATE TABLE \`products\``,
+      );
+      expect(text).toMatch(
+        /ALTER TABLE `products` ADD FOREIGN KEY .* REFERENCES `categories` \(`id`\);/,
+      );
+    }
+    // PostgreSQL and SQLite take both, so nothing is left out.
+    for (const dialect of ["postgresql", "sqlite"]) {
+      const shopFile = new URL(
+        `../../../../../../../packages/core-protocol/fixtures/online-shop/${dialect}.dbts.json`,
+        import.meta.url,
+      );
+      await client.request("open", { bytes: bytesOf(readFileSync(shopFile, "utf8")) });
+      const { text } = await exportText(client, "sql");
+      expect(text).toContain("ON DELETE SET NULL");
+      expect(text).not.toMatch(/^-- The (column|foreign key)/m);
+    }
+    client.close();
+  });
+
   test("SQL export options must be true or false", async () => {
     const client = startCore();
     await client.request("open", { bytes: bytesOf(postgresqlDump), name: "Shop" });
@@ -393,7 +437,7 @@ describe("JSON and DBML export, scope and refusals", () => {
     client.close();
   });
 
-  test("a read-only diagram exports; formats and dialects this core cannot write are refused with unsupported", async () => {
+  test("a read-only diagram exports; formats this core cannot write are refused with unsupported", async () => {
     const client = startCore();
     await client.request("open", { bytes: encodeDocument(blogDiagramFromNewerVersion()) });
     expect((await exportText(client, "sql")).text).toContain("CREATE TABLE users");
@@ -401,11 +445,6 @@ describe("JSON and DBML export, scope and refusals", () => {
       .request("export", { format: "adonis", scope: "all", options: {} })
       .catch((error: CoreRequestError) => error.code);
     expect(adonis).toBe("unsupported");
-    await client.request("new", { name: "Notes", dialect: "sqlserver" });
-    const sqlserver = await client
-      .request("export", { format: "sql", scope: "all", options: {} })
-      .catch((error: CoreRequestError) => error.code);
-    expect(sqlserver).toBe("unsupported");
     client.close();
   });
 });

@@ -16,6 +16,7 @@
     columnTypeParamsProblem,
     columnTypeText,
     columnTypeTextParts,
+    takesParams,
     type DiagramSettingsColumnType,
     type DiagramSettingsValues,
   } from "./diagram-settings.ts";
@@ -81,7 +82,7 @@
   );
   /** The params field shows for a type that takes params, or one that has them already. */
   const isParamsFieldShown = $derived(
-    chosenColumnType?.defaultParams !== undefined || columnTypeParams.trim() !== "",
+    takesParams(chosenColumnType) || columnTypeParams.trim() !== "",
   );
 
   /** What Apply hands over: every field, autosave kept as it is outside server mode. */

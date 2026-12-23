@@ -1,14 +1,14 @@
 # The online shop in each dialect
 
-The design preview's online shop as a diagram file in MySQL, MariaDB, PostgreSQL
-and SQLite: 17 tables, 14 relationships, 6 groups and 3 notes. The export golden
+The design preview's online shop as a diagram file in MySQL, MariaDB, PostgreSQL,
+SQLite and SQL Server: 17 tables, 14 relationships, 6 groups and 3 notes. The export golden
 files of both cores are written from these.
 
 - `postgresql.dbts.json` is the `document` of
   `../auto-layout/online-shop-whole-units.json`; it has 3 enums.
-- The other three are that document after `dialect.change` in the TypeScript
-  core. MySQL and MariaDB write the enums' values on the columns. SQLite has a
-  check of the values on each of the 3 columns whose enum has values
+- The other four are that document after `dialect.change` in the TypeScript
+  core. MySQL and MariaDB write the enums' values on the columns. SQLite and
+  SQL Server have a check of the values on each of the 3 columns whose enum has values
   (`coupon_kind` has none).
 - Ids the conversion makes are replaced by fixed ones, and `meta` is the
   source's, so the files are the same on every run.

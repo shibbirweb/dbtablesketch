@@ -266,10 +266,6 @@ impl SqlDialect for PostgreSqlDialect {
         false
     }
 
-    fn has_expression_indexes(&self) -> bool {
-        true
-    }
-
     fn expression_part(&self, expression: &str) -> String {
         format!("({expression})")
     }

@@ -433,9 +433,20 @@ Import details (settled 2026-11-30, while building the TypeScript core):
   session (`SET`, `LOCK`, `GRANT`, ownership, sequences) are passed over
   without a log entry; views, triggers, functions, procedures, `INSERT`,
   `COPY` data and anything else not read are listed in `skipped`
+- SQL is read as MySQL, MariaDB, PostgreSQL, SQLite or SQL Server (Azure SQL
+  too, DB-15.4 to DB-15.6). A script of SQL Server is cut at its `GO` lines,
+  and before a line that starts the next statement, since the `;` may be
+  missing; `IF`, `BEGIN`, `PRINT` and `DECLARE` are passed over as a session's
+  settings are. A type the script makes itself (`CREATE TYPE ... FROM`) is
+  replaced by the type behind it, with one warning per type. A computed column
+  becomes a plain one with a warning: of the type its `CONVERT` or `CAST`
+  names, else `sql_variant`
+- The input's bytes are UTF-8, or UTF-16 when they start with its byte order
+  mark, as SQL Server Management Studio can save a script
 - A foreign key to a table the input does not have is looked up on the
   canvas by name (IM-13, 2026-12-23): in the schema it is written with
-  (PostgreSQL's `public` and SQLite's `main` are the diagram's own), else in
+  (PostgreSQL's `public`, SQLite's `main` and SQL Server's `dbo` are the
+  diagram's own), else in
   the diagram's own schema, else the only table of that name in any. `warnings`
   has one line for each, with its line number: `Foreign key from orders to
   users links to the table on the canvas`, or why it was not imported (`Foreign
@@ -597,7 +608,10 @@ from the canvas, which only holds what is on screen
 Issue codes (settled 2026-11-30, `06-data-model.md`, Validation): errors
 `missing_reference`, `duplicate_table_name` (same schema, names compared
 without case), `duplicate_column_name`, `multiple_primary_keys` (column
-flags plus primary indexes above one), `relationship_column_count`;
+flags plus primary indexes above one), `relationship_column_count`,
+`multiple_cascade_paths` (SQL Server diagrams only: a cascading foreign key
+that reaches a table twice or closes a circle; object ids: the relationship
+and its `from` table; added 2026-12-23, DB-15.8);
 warnings `table_without_primary_key`, `foreign_key_type_mismatch` (the
 catalog types differ, an alias counting as its type's name, or the array
 dimensions differ; updated 2026-12-11), `relationship_target_not_unique`, `optional_mismatch`,

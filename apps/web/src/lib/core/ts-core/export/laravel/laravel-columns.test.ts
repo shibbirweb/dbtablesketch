@@ -497,7 +497,7 @@ test("EX-03.2 case names are not repeated", () => {
   expect(names.filter((name, position) => names.indexOf(name) !== position)).toEqual([]);
 });
 
-test("EX-03.2 every dialect with a type catalog has columns, and SQL Server has none yet", () => {
+test("EX-03.2 every dialect a Laravel migration is written for has columns, and SQL Server has none yet", () => {
   expect(dialects.map((dialect) => laravelDialectFor(dialect)?.dialect)).toEqual(dialects);
   expect(laravelDialectFor("sqlserver")).toBeUndefined();
 });

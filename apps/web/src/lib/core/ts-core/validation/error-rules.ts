@@ -1,7 +1,16 @@
 // Errors: the document is inconsistent (06-data-model.md, Validation).
-import type { Column, Diagram, Id, Issue, Table } from "@dbtablesketch/core-protocol";
+import type {
+  Column,
+  Diagram,
+  Dialect,
+  Id,
+  Issue,
+  ReferentialAction,
+  Table,
+} from "@dbtablesketch/core-protocol";
 
 import { collectObjectIds } from "../document-lookup";
+import { CascadeTree } from "./cascade-tree";
 import { nameKey, type ValidationRule } from "./validation-rule";
 
 function missingReferences(document: Diagram): Issue[] {
@@ -146,10 +155,70 @@ function relationshipColumnCounts(document: Diagram): Issue[] {
     }));
 }
 
+/** Whether the action goes on to the referencing table: only these three do (Microsoft's 1785). */
+const startsCascade = (action: ReferentialAction | null) =>
+  action === "cascade" || action === "set_null" || action === "set_default";
+
+/** Dialects that refuse a second cascading path to a table (SQL Server's error 1785, DB-15.8). */
+const dialectsRefusingCascadePaths: readonly Dialect[] = ["sqlserver"];
+
+/**
+ * Foreign keys the database refuses because their action would reach a table twice. They are taken
+ * in document order, as a script creates them, so each problem is listed once, on the key that
+ * closes it. Deletes and updates each have a tree of their own.
+ */
+function multipleCascadePaths(document: Diagram): Issue[] {
+  if (!dialectsRefusingCascadePaths.includes(document.dialect)) {
+    return [];
+  }
+  const { tables, relationships } = document.schema;
+  const tablePositions = new Map(tables.map((table, position) => [table.id, position]));
+  const deletes = new CascadeTree(tables.length);
+  const updates = new CascadeTree(tables.length);
+  const issues: Issue[] = [];
+  for (const relationship of relationships) {
+    const referencing = tablePositions.get(relationship.from.table_id);
+    const referenced = tablePositions.get(relationship.to.table_id);
+    if (
+      relationship.kind === "many_to_many" ||
+      referencing === undefined ||
+      referenced === undefined
+    ) {
+      continue;
+    }
+    const trees = [
+      ...(startsCascade(relationship.on_delete) ? [deletes] : []),
+      ...(startsCascade(relationship.on_update) ? [updates] : []),
+    ];
+    const conflict = trees
+      .map((tree) => tree.conflictOf(referenced, referencing))
+      .find((found) => found !== undefined);
+    if (!conflict) {
+      for (const tree of trees) {
+        tree.add(referenced, referencing);
+      }
+      continue;
+    }
+    const start = tables[conflict.start]!.name;
+    const reached = tables[conflict.reached]!.name;
+    issues.push({
+      code: "multiple_cascade_paths",
+      message: conflict.isCircle
+        ? conflict.start === conflict.reached
+          ? `${reached} is reached from itself by a cascading foreign key, which SQL Server refuses`
+          : `${reached} and ${start} reach each other by cascading foreign keys, which SQL Server refuses`
+        : `${reached} is reached from ${start} by two cascading foreign keys, which SQL Server refuses`,
+      object_ids: [relationship.id, relationship.from.table_id],
+    });
+  }
+  return issues;
+}
+
 export const errorRules: ValidationRule[] = [
   { code: "missing_reference", severity: "error", check: missingReferences },
   { code: "duplicate_table_name", severity: "error", check: duplicateTableNames },
   { code: "duplicate_column_name", severity: "error", check: duplicateColumnNames },
   { code: "multiple_primary_keys", severity: "error", check: multiplePrimaryKeys },
   { code: "relationship_column_count", severity: "error", check: relationshipColumnCounts },
+  { code: "multiple_cascade_paths", severity: "error", check: multipleCascadePaths },
 ];

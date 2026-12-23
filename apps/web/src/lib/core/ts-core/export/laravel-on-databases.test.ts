@@ -22,12 +22,14 @@ import {
   runInContainer,
   runProgram,
   type ProgramRun,
-  type TestedDialect,
 } from "./database-under-test";
 import { scopedDocument } from "./export-scope";
 import type { ExportedFile } from "./exporter";
 import { asLaravelMakesIt } from "./laravel/as-laravel-makes-it";
 import { schemaOutline } from "./laravel/schema-outline";
+
+/** The dialects with migrations (`laravelDialects`). */
+type TestedDialect = Exclude<Diagram["dialect"], "sqlserver">;
 
 const fixturesFolder = new URL(
   "../../../../../../../packages/core-protocol/fixtures/",

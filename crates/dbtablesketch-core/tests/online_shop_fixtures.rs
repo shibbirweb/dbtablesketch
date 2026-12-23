@@ -10,14 +10,15 @@ use dbtablesketch_core::file_format::read_document;
 use dbtablesketch_core::model::{Diagram, Dialect};
 use dbtablesketch_core::validation::validate_document;
 
-/// Each file with its dialect, its named enums and the checks on its columns. SQLite has no enum
+/// Each file with its dialect, its named enums and the checks on its columns. SQLite and SQL Server have no enum
 /// type, so each of the three enum columns whose enum has values gets a check instead; the
 /// `coupon_kind` enum has no values.
-const ONLINE_SHOPS: [(&str, Dialect, usize, usize); 4] = [
+const ONLINE_SHOPS: [(&str, Dialect, usize, usize); 5] = [
     ("postgresql", Dialect::Postgresql, 3, 0),
     ("mysql", Dialect::Mysql, 0, 0),
     ("mariadb", Dialect::Mariadb, 0, 0),
     ("sqlite", Dialect::Sqlite, 0, 3),
+    ("sqlserver", Dialect::Sqlserver, 0, 3),
 ];
 
 fn read_online_shop(file_name: &str) -> Diagram {

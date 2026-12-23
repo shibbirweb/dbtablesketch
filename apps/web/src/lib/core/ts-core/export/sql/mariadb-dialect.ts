@@ -3,7 +3,7 @@
 import type { Default } from "@dbtablesketch/core-protocol";
 
 import { mysqlDialect } from "./mysql-dialect";
-import type { SqlDialect } from "./sql-dialect";
+import { hasExpressionPart, type SqlDialect } from "./sql-dialect";
 
 /** The UUID functions, written as they are in a default. */
 const uuidDefaultExpression = /^(uuid|uuid_v4|uuid_v7)\(\)$/i;
@@ -17,5 +17,6 @@ export const mariadbDialect: SqlDialect = {
       : mysqlDialect.defaultValue(value);
   },
   takesOneUnnamedColumnCheck: true,
-  hasExpressionIndexes: false,
+  refusedIndexReason: (index) =>
+    hasExpressionPart(index) ? "is on an expression, which MariaDB does not index" : null,
 };

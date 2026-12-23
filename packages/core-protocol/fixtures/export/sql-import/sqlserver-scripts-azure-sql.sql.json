@@ -1,0 +1,23 @@
+[
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {},
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for sqlserver, exported from DBTableSketch\n\nSET ANSI_NULLS ON;\nSET QUOTED_IDENTIFIER ON;\nGO\n\nCREATE SCHEMA [ordering];\nGO\n\nCREATE TABLE [customers] (\n  [id] uniqueidentifier NOT NULL DEFAULT (newid()),\n  [email] nvarchar(254) NOT NULL UNIQUE,\n  [display_name] nvarchar(100) NULL,\n  [created_at] datetimeoffset(7) NOT NULL DEFAULT (sysdatetimeoffset()),\n  PRIMARY KEY ([id])\n);\n\nCREATE TABLE [ordering].[orders] (\n  [id] bigint IDENTITY(1,1) NOT NULL,\n  [customer_id] uniqueidentifier NOT NULL,\n  [total] decimal(18, 2) NOT NULL,\n  [details] nvarchar(max) NULL,\n  [valid_from] datetime2(7) NOT NULL,\n  [valid_to] datetime2(7) NOT NULL,\n  PRIMARY KEY ([id]),\n  CONSTRAINT [CK_orders_details] CHECK (isjson([details])=(1))\n);\nCREATE INDEX [IX_orders_customer_id] ON [ordering].[orders] ([customer_id]);\nEXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'One row for each order', @level0type = N'SCHEMA', @level0name = N'ordering', @level1type = N'TABLE', @level1name = N'orders';\n\nALTER TABLE [ordering].[orders] ADD CONSTRAINT [FK_orders_customers] FOREIGN KEY ([customer_id]) REFERENCES [customers] ([id]) ON DELETE CASCADE;\n\nGO\n"
+  },
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {
+      "include_records": true,
+      "include_drop_statements": true,
+      "include_comments": true,
+      "wrap_in_transaction": true
+    },
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for sqlserver, exported from DBTableSketch\n\nSET ANSI_NULLS ON;\nSET QUOTED_IDENTIFIER ON;\nGO\n\nSET XACT_ABORT ON;\nBEGIN TRANSACTION;\nGO\n\nDECLARE @dropForeignKeys nvarchar(max) = N'';\nSELECT @dropForeignKeys = COALESCE(STRING_AGG(CONVERT(nvarchar(max), N'ALTER TABLE ' + QUOTENAME(OBJECT_SCHEMA_NAME(parent_object_id)) + N'.' + QUOTENAME(OBJECT_NAME(parent_object_id)) + N' DROP CONSTRAINT ' + QUOTENAME(name) + N';'), N' '), N'')\nFROM sys.foreign_keys\nWHERE referenced_object_id IN (\n  OBJECT_ID(N'[ordering].[orders]'),\n  OBJECT_ID(N'[customers]')\n);\nEXEC sys.sp_executesql @dropForeignKeys;\nDROP TABLE IF EXISTS [ordering].[orders], [customers];\nGO\n\nIF SCHEMA_ID(N'ordering') IS NOT NULL SET NOEXEC ON;\nGO\nCREATE SCHEMA [ordering];\nGO\nSET NOEXEC OFF;\nGO\n\nCREATE TABLE [customers] (\n  [id] uniqueidentifier NOT NULL DEFAULT (newid()),\n  [email] nvarchar(254) NOT NULL UNIQUE,\n  [display_name] nvarchar(100) NULL,\n  [created_at] datetimeoffset(7) NOT NULL DEFAULT (sysdatetimeoffset()),\n  PRIMARY KEY ([id])\n);\n\nCREATE TABLE [ordering].[orders] (\n  [id] bigint IDENTITY(1,1) NOT NULL,\n  [customer_id] uniqueidentifier NOT NULL,\n  [total] decimal(18, 2) NOT NULL,\n  [details] nvarchar(max) NULL,\n  [valid_from] datetime2(7) NOT NULL,\n  [valid_to] datetime2(7) NOT NULL,\n  PRIMARY KEY ([id]),\n  CONSTRAINT [CK_orders_details] CHECK (isjson([details])=(1))\n);\nCREATE INDEX [IX_orders_customer_id] ON [ordering].[orders] ([customer_id]);\nEXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'One row for each order', @level0type = N'SCHEMA', @level0name = N'ordering', @level1type = N'TABLE', @level1name = N'orders';\n\nALTER TABLE [ordering].[orders] ADD CONSTRAINT [FK_orders_customers] FOREIGN KEY ([customer_id]) REFERENCES [customers] ([id]) ON DELETE CASCADE;\n\nCOMMIT;\n\nGO\n"
+  }
+]

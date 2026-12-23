@@ -1,10 +1,16 @@
 // The type catalog per dialect (DB-06.1), read with `catalog.get` through messages, and its
 // coverage of every type PostgreSQL, MySQL (DB-06.2) and MariaDB (DB-11.1) document as built in,
-// and SQLite's list and affinity rules (DB-10.2, DB-10.3).
+// SQLite's list and affinity rules (DB-10.2, DB-10.3) and every column type of SQL Server
+// (DB-15.2).
 import { readFileSync } from "node:fs";
 
 import type { CatalogType, Dialect, TypeAttribute, TypeFamily } from "@dbtablesketch/core-protocol";
-import { inProcessTransport } from "@dbtablesketch/core-protocol/conformance";
+import {
+  blogDiagram,
+  decodeDocument,
+  encodeDocument,
+  inProcessTransport,
+} from "@dbtablesketch/core-protocol/conformance";
 import { describe, expect, test } from "vitest";
 
 import { CoreClient } from "../../core-client";
@@ -255,6 +261,61 @@ const mariadbDocumentedTypes = [
   "xmltype",
 ];
 
+// SQL Server: Microsoft's Data types (Transact-SQL)
+// (https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-types-transact-sql) and the names of
+// Data type synonyms (https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-synonyms-transact-sql),
+// read 2026-12-23. Left out on purpose: `cursor` and `table`, types of variables and not of columns.
+const sqlserverDocumentedTypes = [
+  "tinyint",
+  "smallint",
+  "int",
+  "bigint",
+  "bit",
+  "decimal",
+  "numeric",
+  "money",
+  "smallmoney",
+  "float",
+  "real",
+  "date",
+  "time",
+  "datetime2",
+  "datetimeoffset",
+  "datetime",
+  "smalldatetime",
+  "char",
+  "varchar",
+  "text",
+  "nchar",
+  "nvarchar",
+  "ntext",
+  "binary",
+  "varbinary",
+  "image",
+  "geography",
+  "geometry",
+  "hierarchyid",
+  "json",
+  "vector",
+  "rowversion",
+  "sql_variant",
+  "uniqueidentifier",
+  "xml",
+  "binary varying",
+  "char varying",
+  "character",
+  "character varying",
+  "dec",
+  "double precision",
+  "integer",
+  "national character",
+  "national char",
+  "national character varying",
+  "national char varying",
+  "national text",
+  "timestamp",
+];
+
 const typeFamilies = Object.keys({
   integer: true,
   decimal: true,
@@ -281,7 +342,7 @@ const typeAttributes = Object.keys({
   values: true,
 } satisfies Record<TypeAttribute, true>);
 
-const dialectsWithCatalogs: Dialect[] = ["mysql", "mariadb", "postgresql"];
+const dialectsWithCatalogs: Dialect[] = ["mysql", "mariadb", "postgresql", "sqlserver"];
 
 async function catalogTypes(dialect: Dialect): Promise<CatalogType[]> {
   const client = new CoreClient(inProcessTransport(createTypescriptCore()));
@@ -384,6 +445,77 @@ describe("type catalog", () => {
     for (const typeName of ["uuid", "inet4", "inet6", "xmltype"]) {
       expect(findCatalogType("mysql", typeName), typeName).toBeUndefined();
     }
+  });
+
+  test("DB-15.2 the SQL Server catalog has every type Microsoft documents for columns", async () => {
+    const missing = sqlserverDocumentedTypes.filter(
+      (typeName) => findCatalogType("sqlserver", typeName) === undefined,
+    );
+    expect(missing).toEqual([]);
+    for (const typeName of ["cursor", "table"]) {
+      expect(findCatalogType("sqlserver", typeName), typeName).toBeUndefined();
+    }
+    const sqlserverTypes = await catalogTypes("sqlserver");
+    const namesWhere = (isWanted: (catalogType: CatalogType) => boolean) =>
+      sqlserverTypes.filter(isWanted).map((catalogType) => catalogType.name);
+    expect(namesWhere((catalogType) => catalogType.is_listed === false)).toEqual([
+      "text",
+      "ntext",
+      "image",
+      "rowversion",
+      "sql_variant",
+      "hierarchyid",
+      "geometry",
+      "geography",
+      "json",
+      "vector",
+    ]);
+    // The types an identity column may have, and no other setting on any type.
+    expect(namesWhere((catalogType) => catalogType.supports.length > 0)).toEqual([
+      "tinyint",
+      "smallint",
+      "int",
+      "bigint",
+      "decimal",
+    ]);
+    expect(new Set(sqlserverTypes.flatMap((catalogType) => catalogType.supports))).toEqual(
+      new Set(["auto_increment"]),
+    );
+  });
+
+  test("DB-15.2 the catalog says which SQL Server lengths may be the word max", async () => {
+    const lengthsWithMax = (await catalogTypes("sqlserver")).filter((catalogType) =>
+      catalogType.params.some((param) => param.words?.includes("max")),
+    );
+    expect(lengthsWithMax.map((catalogType) => catalogType.name)).toEqual([
+      "nvarchar",
+      "varchar",
+      "varbinary",
+    ]);
+    for (const { params } of lengthsWithMax) {
+      expect(params).toEqual([{ name: "length", required: false, default: 255, words: ["max"] }]);
+    }
+  });
+
+  test("DB-15.2 nvarchar(max) keeps max through an update, a save and an open", async () => {
+    const client = new CoreClient(inProcessTransport(createTypescriptCore()));
+    const diagram = blogDiagram();
+    diagram.dialect = "sqlserver";
+    await client.request("open", { bytes: encodeDocument(diagram) });
+    const type = { name: "nvarchar", params: ["max"], array_dims: 0 };
+    await client.request("apply", {
+      label: "Test",
+      merge_key: null,
+      ops: [{ op: "column.update", id: "c-users-email", set: { type } }],
+    });
+    const saved = await client.request("serialize", { format: "dbtablesketch" });
+    await client.request("open", { bytes: saved.bytes });
+    const reopened = await client.request("serialize", { format: "dbtablesketch" });
+    const email = decodeDocument(reopened.bytes)
+      .schema.tables.flatMap((table) => table.columns)
+      .find((column) => column.id === "c-users-email");
+    expect(email?.type).toEqual(type);
+    client.close();
   });
 
   test("DB-10.2 the SQLite catalog lists one type per storage class and the common names, each with its affinity", async () => {

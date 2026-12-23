@@ -531,7 +531,7 @@ impl RailsSchemaReading {
             Dialect::Sqlserver => Dialect::Postgresql,
             dialect => dialect,
         };
-        let flavor = flavor_of_dialect(dialect).unwrap_or(SqlFlavor::PostgreSql);
+        let flavor = flavor_of_dialect(dialect);
         Self {
             context: RailsContext {
                 builder: SqlSchemaBuilder::new(flavor),

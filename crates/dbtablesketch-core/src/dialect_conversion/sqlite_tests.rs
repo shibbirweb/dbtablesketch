@@ -31,14 +31,14 @@ fn suitable_affinities(catalog_type: &CatalogType) -> &'static [SqliteAffinity] 
 }
 
 /// A core with one open diagram, whose `things` table has the given columns.
-struct DialectSession {
+pub(super) struct DialectSession {
     core: Core,
     environment: FixedEnvironment,
     next_request_id: u64,
 }
 
 impl DialectSession {
-    fn new(dialect: &str, columns: Value) -> Self {
+    pub(super) fn new(dialect: &str, columns: Value) -> Self {
         let mut session = Self {
             core: Core::new("9.9.9"),
             environment: FixedEnvironment::new(),
@@ -51,7 +51,7 @@ impl DialectSession {
         session
     }
 
-    fn send(&mut self, request_type: &str, payload: Value) -> Value {
+    pub(super) fn send(&mut self, request_type: &str, payload: Value) -> Value {
         let request = json!({
             "v": 1, "id": self.next_request_id, "type": request_type, "payload": payload,
         });
@@ -70,7 +70,7 @@ impl DialectSession {
     }
 
     /// Switches the dialect and gives back the old and new type of each listed column.
-    fn change_dialect(&mut self, dialect: &str) -> Value {
+    pub(super) fn change_dialect(&mut self, dialect: &str) -> Value {
         let response = self.apply(json!([{ "op": "dialect.change", "dialect": dialect }]));
         let listed = response["result"]["dialect_change"]["columns_without_exact_match"]
             .as_array()
@@ -81,17 +81,17 @@ impl DialectSession {
             .collect()
     }
 
-    fn document(&mut self) -> Value {
+    pub(super) fn document(&mut self) -> Value {
         let open = self.core.state_for_tests().open.as_ref();
         serde_json::to_value(&open.expect("a document").diagram).expect("a diagram serializes")
     }
 
-    fn column(&mut self, position: usize) -> Value {
+    pub(super) fn column(&mut self, position: usize) -> Value {
         self.document()["schema"]["tables"][0]["columns"][position].clone()
     }
 }
 
-fn named(name: &str) -> Value {
+pub(super) fn named(name: &str) -> Value {
     json!({ "name": name, "params": [], "array_dims": 0 })
 }
 

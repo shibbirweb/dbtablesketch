@@ -5,6 +5,11 @@
       "code": "index_name_too_long",
       "message": "Index zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz in table posts is longer than 128 characters",
       "object_ids": ["t-posts", "i-posts-long"]
+    },
+    {
+      "code": "unknown_type",
+      "message": "users.email uses citext, which is not a SQL Server type; it is kept as a custom type",
+      "object_ids": ["t-users", "c-users-email"]
     }
   ]
 }

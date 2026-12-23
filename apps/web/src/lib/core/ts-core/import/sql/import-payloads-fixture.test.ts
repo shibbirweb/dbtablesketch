@@ -1,5 +1,5 @@
 // The shared import payloads (packages/core-protocol/fixtures/sql-import/): what the SQL importer
-// gives back for each of the 15 SQL fixtures (dialect, payload, warnings, skipped statements
+// gives back for each of the 19 SQL fixtures (dialect, payload, warnings, skipped statements
 // and foreign keys to tables outside the input).
 // The Rust core's test (crates/dbtablesketch-core/tests/sql_import_payloads.rs) imports the same
 // fixtures and compares its result with these files, so both cores read SQL the same way.
@@ -49,8 +49,8 @@ describe("shared import payloads", () => {
     JSON.parse(readFileSync(statementLinesFile, "utf8")) as Record<string, unknown>,
   );
 
-  test("there is one payload file for each of the 15 SQL fixtures", () => {
-    expect(fixturePaths).toHaveLength(15);
+  test("there is one payload file for each of the 19 SQL fixtures", () => {
+    expect(fixturePaths).toHaveLength(19);
   });
 
   for (const fixturePath of fixturePaths) {

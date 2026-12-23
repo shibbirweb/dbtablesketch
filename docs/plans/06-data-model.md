@@ -148,7 +148,7 @@ instead (see ColumnType), because MySQL has no named enum types.
 | `primary_key` | boolean | Single-column primary key only |
 | `unique` | boolean | Single-column unique only |
 | `auto_increment` | boolean | MySQL `AUTO_INCREMENT`, PostgreSQL / SQLite equivalents |
-| `identity` | `{ seed, increment }` or null | SQL Server `IDENTITY(1,1)` (CO-07) |
+| `identity` | `{ seed, increment }` or null | SQL Server `IDENTITY(1,1)` (CO-07); its import sets `auto_increment` too |
 | `unsigned` | boolean | MySQL integer, decimal and float types (CO-08) |
 | `default` | Default or null | See below |
 | `checks` | array of Check | Column-level checks |
@@ -393,7 +393,7 @@ export and autocomplete in code mode.
 | --- | --- |
 | `name` | `varchar` |
 | `aliases` | `character varying` |
-| `params` | `[{ "name": "length", "required": false, "default": 255 }]` |
+| `params` | `[{ "name": "length", "required": false, "default": 255 }]`; `words` lists the words a parameter takes in place of a number (`["max"]` in SQL Server), left out when there are none |
 | `family` | `string` (used to convert types when the dialect changes) |
 | `supports` | `unsigned`, `auto_increment`, `identity`, `array` flags, and `values` for inline enum and set values |
 | `description` | `variable length, with a limit` (shown in the picker) |
@@ -402,7 +402,8 @@ The UI reads it with `catalog.get` (`09-core-interface.md`, Tools), which
 also lists the functions a default value may call per dialect, so the UI
 can infer the default's kind (CO-05). Phase 1 has MySQL (also used for
 MariaDB) and PostgreSQL; Phase 2 adds SQL Server (DB-15, with `max` as a
-length param, stored as the string `"max"`), MariaDB's own list (DB-11)
+length param, stored as the string `"max"`, and `cursor` and `table` left
+out as types of variables), MariaDB's own list (DB-11)
 and SQLite (DB-10, where a name outside the list takes the affinity
 SQLite's rules give it and is not an unknown type); a column type in neither the catalog (by name or
 alias) nor the named enums raises the `unknown_type` warning (CO-03.3,
@@ -425,6 +426,12 @@ Errors (the document is inconsistent)
 - More than one primary key definition in a table (flags plus a primary
   index)
 - Relationship column counts differ between `from` and `to`
+- SQL Server only: a foreign key whose cascading action (`cascade`,
+  `set_null`, `set_default`) reaches a table twice, or closes a circle,
+  which the server refuses (its error 1785, DB-15.8). Deletes and updates
+  are followed on their own; `no_action`, `restrict` and none end a path.
+  Keys are taken in document order and each problem is listed once, on the
+  key that closes it
 
 Warnings (valid, but probably a mistake)
 - Table without a primary key

@@ -33,7 +33,29 @@ type ConvertedType = { type: ColumnType; isExact: boolean };
 
 const sameParams = (first: (number | string)[], second: (number | string)[]) =>
   first.length === second.length &&
-  first.every((param, position) => String(param) === String(second[position]));
+  first.every(
+    (param, position) => String(param).toLowerCase() === String(second[position]).toLowerCase(),
+  );
+
+/** The type with its first parameter brought under the dialect's limit for it (`max`, 38 digits). */
+function withinLimit(
+  { name, params, isExact }: { name: string; params: (number | string)[]; isExact: boolean },
+  typeLimits: DialectConversion["typeLimits"],
+) {
+  const limit = typeLimits?.[name];
+  const [first, ...others] = params;
+  if (!limit || !(Number(first) > limit.largest)) {
+    return { name, params, isExact };
+  }
+  const { firstParam } = limit;
+  const limitedParams =
+    firstParam === undefined
+      ? params
+      : firstParam === "max"
+        ? [firstParam]
+        : [firstParam, ...others.map((param) => (Number(param) > firstParam ? firstParam : param))];
+  return { name: limit.to, params: limitedParams, isExact: isExact && limit.isExact };
+}
 
 /**
  * The nearest type for a named type in the dialect switched to. Parameters are kept unless the
@@ -41,16 +63,20 @@ const sameParams = (first: (number | string)[], second: (number | string)[]) =>
  * drops them, since MySQL's display width means nothing elsewhere (`int(11)` is `integer`),
  * unless both dialects write it (`tinyint(1)` in MySQL and MariaDB).
  * A kept type is exact when the dialect knows it; array brackets need a type that takes them.
- * Where values become checks (SQLite), an array becomes `text` and no type holds values.
+ * Where values become checks (SQLite, SQL Server), the conversion says which type an array and an
+ * enum get, and no type holds values. A parameter over the new type's limit is brought under it.
  */
 export function convertNamedType(
   type: Extract<ColumnType, { name: string }>,
   conversion: DialectConversion,
 ): ConvertedType {
-  if (conversion.valuesBecomeChecks && type.array_dims > 0) {
-    return { type: { name: "text", params: [], array_dims: 0 }, isExact: false };
-  }
   const typeName = type.name.trim().toLowerCase().replace(/\s+/g, " ");
+  const { valuesBecomeChecks } = conversion;
+  if (valuesBecomeChecks && (type.array_dims > 0 || typeName === "enum")) {
+    const { name, params } =
+      type.array_dims > 0 ? valuesBecomeChecks.arrays : valuesBecomeChecks.values;
+    return { type: { name, params: [...params], array_dims: 0 }, isExact: false };
+  }
   const mapping = conversion.types.find(
     (candidate) =>
       candidate.from === typeName &&
@@ -65,27 +91,37 @@ export function convertNamedType(
   const params = isWidthOnly ? [] : (mapping?.toParams ?? type.params);
   const holdsArrays = type.array_dims === 0 || catalogType?.supports.includes("array") === true;
   const isKnownName = catalogType !== undefined || takesAnyTypeName(conversion.to);
-  const isExact = (mapping?.isExact ?? isKnownName) && holdsArrays;
+  const limited = withinLimit(
+    { name, params, isExact: (mapping?.isExact ?? isKnownName) && holdsArrays },
+    conversion.typeLimits,
+  );
   return {
     type: {
-      name,
-      params: [...params],
+      name: limited.name,
+      params: [...limited.params],
       array_dims: type.array_dims,
-      ...(type.values && !conversion.valuesBecomeChecks ? { values: [...type.values] } : {}),
+      ...(type.values && !valuesBecomeChecks ? { values: [...type.values] } : {}),
     },
-    isExact,
+    isExact: limited.isExact,
   };
 }
 
-/** A default function written the other dialect's way (`now()`, `CURRENT_TIMESTAMP`). */
+/**
+ * A default function written the other dialect's way (`now()`, `CURRENT_TIMESTAMP`), for a column
+ * of the new type (SQL Server has another one for a time with an offset).
+ */
 export function convertDefault(
   value: Default | null,
+  newType: ColumnType,
   conversion: DialectConversion,
 ): Default | null {
   if (value?.kind !== "expression") {
     return value;
   }
-  const rewritten = conversion.defaultFunctions[value.value.trim().toLowerCase()];
+  const written = value.value.trim().toLowerCase();
+  const functionsOfType =
+    "name" in newType ? conversion.defaultFunctionsByType?.[newType.name] : undefined;
+  const rewritten = functionsOfType?.[written] ?? conversion.defaultFunctions[written];
   return rewritten === undefined ? value : { kind: "expression", value: rewritten };
 }
 
@@ -192,10 +228,15 @@ class DialectChange {
     return type.name.trim().toLowerCase() === "enum" ? (type.values ?? []) : [];
   }
 
-  /** The values an enum column loses become one more check on it (DB-10.8). */
-  private addValuesCheck(table: Table, column: Column, values: string[]): void {
+  /** The values an enum column loses become one more check on it (DB-10.8, DB-15.9). */
+  private addValuesCheck(
+    table: Table,
+    column: Column,
+    values: string[],
+    wordsNeedingQuotes: ReadonlySet<string>,
+  ): void {
     const { recorder, change, newId } = this.context;
-    const expression = valuesCheckExpression(column.name, values);
+    const expression = valuesCheckExpression(column.name, values, wordsNeedingQuotes);
     const check: Check = { id: newId(), name: null, expression };
     recorder.insertAt(column.checks, column.checks.length, check);
     change.touch(check.id, column.id, table.id);
@@ -215,7 +256,7 @@ class DialectChange {
     const losesUnsigned = dropsUnsigned === true && column.unsigned;
     const stopsCounting =
       countsOnlyIntegerPrimaryKey === true && column.auto_increment && !isCountingKey;
-    const newDefault = convertDefault(column.default, this.conversion);
+    const newDefault = convertDefault(column.default, newType, this.conversion);
     if (JSON.stringify(newType) !== JSON.stringify(column.type)) {
       recorder.setField(column, "type", newType);
       change.touch(column.id, table.id);
@@ -232,8 +273,8 @@ class DialectChange {
       recorder.setField(column, "default", newDefault);
       change.touch(column.id, table.id);
     }
-    if (checkedValues.length > 0) {
-      this.addValuesCheck(table, column, checkedValues);
+    if (valuesBecomeChecks && checkedValues.length > 0) {
+      this.addValuesCheck(table, column, checkedValues, valuesBecomeChecks.wordsNeedingQuotes);
     }
     if (!converted.isExact || losesUnsigned || stopsCounting) {
       const lostAttributes = `${losesUnsigned ? " unsigned" : ""}${stopsCounting ? " auto_increment" : ""}`;

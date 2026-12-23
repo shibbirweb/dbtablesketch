@@ -93,12 +93,38 @@ describe("column templates", () => {
     ]);
   });
 
+  test("DB-15.3 on SQL Server the id key is an int that counts up and times are datetime2 with sysdatetime()", () => {
+    expect(templateColumns("id", "sqlserver")).toMatchObject([
+      {
+        name: "id",
+        type: "int",
+        isPrimaryKey: true,
+        isUnsigned: false,
+        isAutoIncrement: true,
+        defaultFunction: null,
+      },
+    ]);
+    expect(
+      templateColumns("timestamps", "sqlserver").map((column) => [
+        column.type,
+        column.defaultFunction,
+      ]),
+    ).toEqual([
+      ["datetime2", "sysdatetime()"],
+      ["datetime2", "sysdatetime()"],
+    ]);
+    expect(templateColumns("softDelete", "sqlserver")).toMatchObject([
+      { name: "deleted_at", type: "datetime2", isNullable: true, defaultFunction: null },
+    ]);
+  });
+
   test("CO-21.1 each dialect has its rules, MariaDB those of MySQL", () => {
     expect(
-      (["mysql", "mariadb", "postgresql", "sqlite"] as const).map((dialect) =>
+      (["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"] as const).map((dialect) =>
         templateRulesOf(dialect),
       ),
-    ).toEqual(["mysql", "mysql", "postgresql", "sqlite"]);
+    ).toEqual(["mysql", "mysql", "postgresql", "sqlite", "sqlserver"]);
+    expect(templateRulesOf("")).toBe("postgresql");
   });
 
   test("CO-21.1 columns the table has already are skipped, ignoring case", () => {

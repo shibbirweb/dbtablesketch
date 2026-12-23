@@ -1,0 +1,770 @@
+{
+ "dialect": "sqlserver",
+ "payload": {
+  "format": "dbtablesketch-clipboard",
+  "format_version": 1,
+  "dialect": "sqlserver",
+  "schema": {
+   "schemas": [
+    {
+     "id": "sql-import-1",
+     "name": "Lending",
+     "comment": "Everything about lending"
+    }
+   ],
+   "enums": [],
+   "tables": [
+    {
+     "id": "sql-import-2",
+     "schema_id": null,
+     "name": "Books",
+     "alias": null,
+     "comment": "The library's books",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-3",
+       "name": "Id",
+       "type": {
+        "name": "int",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": true,
+       "identity": {
+        "seed": 1,
+        "increment": 1
+       },
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-4",
+       "name": "Isbn",
+       "type": {
+        "name": "char",
+        "params": [
+         13
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": true,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": "As printed on the back,\nwithout dashes"
+      },
+      {
+       "id": "sql-import-5",
+       "name": "Title",
+       "type": {
+        "name": "nvarchar",
+        "params": [
+         200
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-6",
+       "name": "Summary",
+       "type": {
+        "name": "nvarchar",
+        "params": [
+         "max"
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-7",
+       "name": "Price",
+       "type": {
+        "name": "decimal",
+        "params": [
+         8,
+         2
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-8",
+       "name": "IsLent",
+       "type": {
+        "name": "bit",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "number",
+        "value": 0
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-9",
+       "name": "Shelf",
+       "type": {
+        "name": "sql_variant",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-10",
+       "name": "AddedOn",
+       "type": {
+        "name": "date",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-11",
+       "name": "AddedAt",
+       "type": {
+        "name": "datetime2",
+        "params": [
+         3
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "expression",
+        "value": "sysdatetime()"
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-12",
+       "name": "RowGuid",
+       "type": {
+        "name": "uniqueidentifier",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "expression",
+        "value": "newsequentialid()"
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-13",
+       "name": "Version",
+       "type": {
+        "name": "timestamp",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-14",
+       "name": "a ] b; -- GO",
+       "type": {
+        "name": "int",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-15",
+     "schema_id": "sql-import-1",
+     "name": "Members",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-16",
+       "name": "Id",
+       "type": {
+        "name": "bigint",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": true,
+       "identity": {
+        "seed": 1000,
+        "increment": 10
+       },
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-17",
+       "name": "FullName",
+       "type": {
+        "name": "nvarchar",
+        "params": [
+         120
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-18",
+       "name": "Phone",
+       "type": {
+        "name": "varchar",
+        "params": [
+         25
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-19",
+       "name": "OtherPhone",
+       "type": {
+        "name": "varchar",
+        "params": [
+         25
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-20",
+       "name": "Email",
+       "type": {
+        "name": "nvarchar",
+        "params": [
+         254
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": true,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-21",
+       "name": "LoginName",
+       "type": {
+        "name": "nvarchar",
+        "params": [
+         128
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "expression",
+        "value": "suser_sname()"
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-22",
+       "name": "Home",
+       "type": {
+        "name": "geography",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-23",
+       "name": "Settings",
+       "type": {
+        "name": "xml",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-24",
+     "schema_id": "sql-import-1",
+     "name": "Loans",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-25",
+       "name": "MemberId",
+       "type": {
+        "name": "bigint",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-26",
+       "name": "BookId",
+       "type": {
+        "name": "int",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-27",
+       "name": "LentAt",
+       "type": {
+        "name": "datetimeoffset",
+        "params": [
+         0
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-28",
+       "name": "DueOn",
+       "type": {
+        "name": "date",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-29",
+       "name": "ReturnedOn",
+       "type": {
+        "name": "date",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-30",
+       "name": "Fee",
+       "type": {
+        "name": "money",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "number",
+        "value": -1.5
+       },
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-31",
+       "name": "State",
+       "type": {
+        "name": "varchar",
+        "params": [
+         10
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "string",
+        "value": "open"
+       },
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-32",
+       "name": "PK_Loans",
+       "kind": "primary",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-25",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-26",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-27",
+         "order": "desc"
+        }
+       ],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-33",
+       "name": "IX_Loans_BookId",
+       "kind": "index",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-26",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-28",
+         "order": "desc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [
+      {
+       "id": "sql-import-34",
+       "name": "CK_Loans_DueOn",
+       "expression": "[DueOn]>=CONVERT([date],[LentAt])"
+      },
+      {
+       "id": "sql-import-35",
+       "name": null,
+       "expression": "[State]='returned' OR [State]='open'"
+      }
+     ],
+     "records": null
+    }
+   ],
+   "relationships": [
+    {
+     "id": "sql-import-36",
+     "name": "FK_Loans_Books",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-24",
+      "column_ids": [
+       "sql-import-26"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-2",
+      "column_ids": [
+       "sql-import-3"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": null,
+     "on_update": "cascade",
+     "color": null,
+     "comment": ""
+    },
+    {
+     "id": "sql-import-37",
+     "name": "FK_Loans_Members",
+     "kind": "many_to_one",
+     "from": {
+      "table_id": "sql-import-24",
+      "column_ids": [
+       "sql-import-25"
+      ]
+     },
+     "to": {
+      "table_id": "sql-import-15",
+      "column_ids": [
+       "sql-import-16"
+      ]
+     },
+     "from_optional": false,
+     "to_optional": false,
+     "on_delete": "cascade",
+     "on_update": null,
+     "color": null,
+     "comment": ""
+    }
+   ],
+   "groups": [],
+   "notes": []
+  },
+  "layout": {
+   "tables": {
+    "sql-import-2": {
+     "x": 0,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-15": {
+     "x": 320,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-24": {
+     "x": 0,
+     "y": 426,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    }
+   },
+   "groups": {},
+   "notes": {},
+   "relationships": {}
+  }
+ },
+ "warnings": [
+  {
+   "line": 10,
+   "message": "Type PhoneNumber is not kept; its columns are imported as varchar(25)"
+  },
+  {
+   "line": 47,
+   "message": "Column Books.Shelf is computed from (left([Title],(1))); it is imported as a plain column of type sql_variant, since the script does not write its type"
+  },
+  {
+   "line": 48,
+   "message": "Column Books.AddedOn is computed from (CONVERT([date],[AddedAt])); it is imported as a plain column"
+  }
+ ],
+ "skipped": [
+  {
+   "line": 4,
+   "statement": "CREATE USER [library_app] FOR LOGIN [library_app] WITH DEFAULT_SCHEMA=[dbo]"
+  },
+  {
+   "line": 13,
+   "statement": "CREATE TYPE [Lending].[BookIds] AS TABLE( [BookId] [int] NOT NULL, PRIMARY KEY CLUSTERED ( [BookI..."
+  },
+  {
+   "line": 26,
+   "statement": "CREATE FUNCTION [Lending].[OpenLoans] (@MemberId int) RETURNS int AS BEGIN DECLARE @open int; SEL..."
+  },
+  {
+   "line": 109,
+   "statement": "CREATE VIEW [Lending].[LateLoans] AS SELECT [MemberId], [BookId] FROM [Lending].[Loans] WHERE [Re..."
+  },
+  {
+   "line": 115,
+   "statement": "INSERT [dbo].[Books] ([Id], [Isbn], [Title], [Summary], [Price], [IsLent], [AddedAt], [RowGuid], ..."
+  },
+  {
+   "line": 176,
+   "statement": "CREATE PROCEDURE [Lending].[ReturnBook] @BookId int AS UPDATE [Lending].[Loans] SET [ReturnedOn] ..."
+  },
+  {
+   "line": 187,
+   "statement": "CREATE TRIGGER [Lending].[LoansChanged] ON [Lending].[Loans] AFTER INSERT AS BEGIN SET NOCOUNT ON..."
+  }
+ ],
+ "outside_foreign_keys": []
+}

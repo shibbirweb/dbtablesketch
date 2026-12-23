@@ -8,9 +8,14 @@
 use super::SqlFlavor;
 use super::column_definition::{read_column_definition, read_default};
 use super::schema_builder::{SqlSchemaBuilder, WrittenIndex, find_column_position};
-use super::table_constraint::{read_index_parts, read_table_constraint, starts_table_constraint};
+use super::sqlserver_columns::skip_clustering;
+use super::sqlserver_statements::{CreateScriptType, ExtendedProperty, ScriptControl};
+use super::table_constraint::{
+    read_index_condition, read_index_parts, read_table_constraint, starts_table_constraint,
+};
 use super::token_reader::{QualifiedName, TokenReader, has_value, split_at_commas};
 use crate::model::{ColumnType, IndexKind};
+use sqlparser::tokenizer::TokenWithSpan;
 
 /// One kind of statement.
 pub trait StatementKind: Sync {
@@ -38,6 +43,7 @@ fn creates_object(reader: &TokenReader<'_, '_>, object_words: &[&str]) -> bool {
         [
             "OR",
             "REPLACE",
+            "ALTER",
             "GLOBAL",
             "LOCAL",
             "TEMPORARY",
@@ -68,6 +74,24 @@ fn has_word_pair(reader: &TokenReader<'_, '_>, first: &str, second: &str) -> boo
         .tokens
         .windows(2)
         .any(|pair| has_value(&pair[0].token, first) && has_value(&pair[1].token, second))
+}
+
+/// Reads the parts of a table; the columns first, so keys written before a column still find it.
+fn read_table_parts(
+    reader: &TokenReader<'_, '_>,
+    tokens: &[TokenWithSpan],
+    table_position: usize,
+    builder: &mut SqlSchemaBuilder,
+) {
+    let (constraint_parts, column_parts): (Vec<_>, Vec<_>) = split_at_commas(tokens)
+        .into_iter()
+        .partition(|part| starts_table_constraint(&reader.reader_for(part)));
+    for part in column_parts {
+        read_column_definition(&mut reader.reader_for(part), table_position, builder);
+    }
+    for part in constraint_parts {
+        read_table_constraint(&mut reader.reader_for(part), table_position, builder);
+    }
 }
 
 /// `CREATE TABLE`.
@@ -102,18 +126,13 @@ impl StatementKind for CreateTable {
             builder.skip(line, reader.statement_summary());
             return;
         }
+        if reader.flavor == SqlFlavor::SqlServer && name.name.starts_with('#') {
+            // A temporary table, gone when the script ends.
+            builder.skip(line, reader.statement_summary());
+            return;
+        }
         let table_position = builder.add_table(&name, line);
-        let parts = split_at_commas(definitions);
-        let (constraint_parts, column_parts): (Vec<_>, Vec<_>) = parts
-            .into_iter()
-            .partition(|part| starts_table_constraint(&reader.reader_for(part)));
-        // Columns first, so keys written before a column still find it.
-        for part in column_parts {
-            read_column_definition(&mut reader.reader_for(part), table_position, builder);
-        }
-        for part in constraint_parts {
-            read_table_constraint(&mut reader.reader_for(part), table_position, builder);
-        }
+        read_table_parts(reader, definitions, table_position, builder);
         read_table_options(reader, builder, table_position);
     }
 }
@@ -170,6 +189,11 @@ impl StatementKind for CreateIndex {
             || creates_object(reader, &["UNIQUE", "INDEX"])
             || creates_object(reader, &["FULLTEXT", "INDEX"])
             || creates_object(reader, &["SPATIAL", "INDEX"])
+            || (reader.flavor == SqlFlavor::SqlServer
+                && ["CLUSTERED", "NONCLUSTERED"].iter().any(|clustering| {
+                    creates_object(reader, &[clustering, "INDEX"])
+                        || creates_object(reader, &["UNIQUE", clustering, "INDEX"])
+                }))
     }
 
     fn needs_parse(&self, _reader: &TokenReader<'_, '_>) -> bool {
@@ -178,11 +202,13 @@ impl StatementKind for CreateIndex {
 
     fn read(&self, reader: &mut TokenReader<'_, '_>, builder: &mut SqlSchemaBuilder, line: u64) {
         reader.next_token();
+        skip_clustering(reader);
         let kind_word = if reader.is_word(&["INDEX"]) {
             "INDEX".to_string()
         } else {
             reader.next_value().unwrap_or_default().to_uppercase()
         };
+        skip_clustering(reader);
         reader.accept_words(&["INDEX"]);
         reader.accept_words(&["CONCURRENTLY"]);
         reader.accept_words(&["IF", "NOT", "EXISTS"]);
@@ -222,48 +248,38 @@ impl StatementKind for CreateIndex {
             return;
         };
         let mut comment = String::new();
-        let mut is_unique = kind_word == "UNIQUE";
+        let mut kind = if kind_word == "UNIQUE" {
+            IndexKind::Unique
+        } else {
+            IndexKind::Index
+        };
+        let parts = read_index_parts(reader, parts);
         while !reader.is_at_end() {
             let option_line = reader.line();
-            if reader.accept_words(&["USING"]) {
+            // SQL Server's `USING` names the grid of a spatial index, not a kind of index.
+            if reader.flavor != SqlFlavor::SqlServer && reader.accept_words(&["USING"]) {
                 read_using_method(reader, &mut method);
             } else if reader.accept_words(&["COMMENT"]) {
                 comment = reader.read_string().unwrap_or_default();
             } else if reader.accept_words(&["WHERE"]) {
-                let condition = reader.rest();
-                let condition = reader.text_of(condition);
-                let table_name = builder.table_mut(table_position).table.name.clone();
-                let named = index_name
-                    .clone()
-                    .unwrap_or_else(|| format!("on {table_name}"));
-                builder.warn(
+                kind = read_index_condition(
+                    reader,
+                    builder,
+                    table_position,
+                    index_name.as_deref(),
+                    kind,
+                    &parts,
                     option_line,
-                    if is_unique {
-                        format!(
-                            "Index {named} is unique only for rows where {condition}; it was imported as a plain index"
-                        )
-                    } else {
-                        format!(
-                            "Index {named} only covers rows where {condition}; it was imported for every row"
-                        )
-                    },
                 );
-                // A unique key would refuse rows the database takes; a plain index only promises
-                // less.
-                is_unique = false;
             } else {
                 reader.skip_one();
             }
         }
         let index = WrittenIndex {
             name: index_name,
-            kind: if is_unique {
-                IndexKind::Unique
-            } else {
-                IndexKind::Index
-            },
+            kind,
             method,
-            parts: read_index_parts(reader, parts),
+            parts,
             comment,
         };
         builder.add_index(table_position, index, line);
@@ -325,12 +341,36 @@ impl StatementKind for AlterTable {
             builder.skip(line, reader.statement_summary());
             return;
         }
+        let is_sqlserver = reader.flavor == SqlFlavor::SqlServer;
+        if is_sqlserver
+            && let Some(name) = &name
+            && reader.is_word(&["DROP"])
+            && builder.find_table(name).is_none()
+        {
+            // A script that makes its tables again first drops what an older run left.
+            return;
+        }
         let Some(table_position) = name
             .as_ref()
             .and_then(|name| builder.require_table(name, line, "ALTER TABLE"))
         else {
             return;
         };
+        if is_sqlserver {
+            if !reader.accept_words(&["WITH", "CHECK"]) {
+                reader.accept_words(&["WITH", "NOCHECK"]);
+            }
+            if reader.accept_words(&["ADD"]) {
+                // One `ADD` is for every part after it.
+                let parts = reader.rest();
+                read_table_parts(reader, parts, table_position, builder);
+                return;
+            }
+            if reader.is_any_word(&["CHECK", "NOCHECK"]) {
+                // `CHECK CONSTRAINT name` switches a constraint on.
+                return;
+            }
+        }
         for action in split_at_commas(reader.rest()) {
             let mut action_reader = reader.reader_for(action);
             let action_line = action_reader.line();
@@ -434,12 +474,16 @@ impl StatementKind for CreateEnumType {
     }
 }
 
-/// PostgreSQL `CREATE SCHEMA`.
+/// `CREATE SCHEMA` of PostgreSQL and SQL Server.
 struct CreateSchema;
 
 impl StatementKind for CreateSchema {
     fn matches(&self, reader: &TokenReader<'_, '_>) -> bool {
-        reader.is_word(&["CREATE", "SCHEMA"]) && reader.flavor == SqlFlavor::PostgreSql
+        reader.is_word(&["CREATE", "SCHEMA"])
+            && (reader.flavor == SqlFlavor::PostgreSql
+                // `CREATE SCHEMA AUTHORIZATION owner` names no schema.
+                || (reader.flavor == SqlFlavor::SqlServer
+                    && !reader.is_word(&["CREATE", "SCHEMA", "AUTHORIZATION"])))
     }
 
     fn read(&self, reader: &mut TokenReader<'_, '_>, builder: &mut SqlSchemaBuilder, _line: u64) {
@@ -585,6 +629,9 @@ impl StatementKind for OtherStatement {
 
 /// The statement kinds, in the order they are asked; the last one takes any statement.
 pub static STATEMENT_KINDS: &[&dyn StatementKind] = &[
+    &CreateScriptType,
+    &ExtendedProperty,
+    &ScriptControl,
     &CreateTable,
     &CreateIndex,
     &AlterTable,

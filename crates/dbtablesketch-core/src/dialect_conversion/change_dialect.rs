@@ -12,7 +12,10 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::conversions::{DIALECTS_WITH_NAMED_ENUMS, DialectConversion, find_dialect_conversion};
+use super::conversions::{
+    DIALECTS_WITH_NAMED_ENUMS, DialectConversion, MappedParams, StandInType, TypeLimit,
+    find_dialect_conversion,
+};
 use super::values_check::values_check_expression;
 use crate::column_type_text::{column_type_text, type_parameter_text};
 use crate::model::{
@@ -67,16 +70,55 @@ pub struct ConvertedType {
     pub is_exact: bool,
 }
 
-/// Whether two parameter lists read the same, as JavaScript's `String(param)` writes each.
-fn same_params(first: &[TypeParameter], second: &[f64]) -> bool {
-    first.len() == second.len()
-        && first.iter().zip(second).all(|(param, other)| {
-            type_parameter_text(param) == type_parameter_text(&TypeParameter::Number(*other))
+/// The parameters an entry gives, as a column holds them.
+fn column_params(params: MappedParams) -> Vec<TypeParameter> {
+    match params {
+        MappedParams::Numbers(numbers) => {
+            numbers.iter().copied().map(TypeParameter::Number).collect()
+        }
+        MappedParams::Word(word) => vec![TypeParameter::Text(word.to_string())],
+    }
+}
+
+/// Whether a column's parameters read as an entry's, in any letter case, as JavaScript's
+/// `String(param)` writes each.
+fn same_params(params: &[TypeParameter], wanted: MappedParams) -> bool {
+    let wanted = column_params(wanted);
+    params.len() == wanted.len()
+        && params.iter().zip(&wanted).all(|(param, other)| {
+            type_parameter_text(param).to_lowercase() == type_parameter_text(other).to_lowercase()
         })
 }
 
-fn number_params(params: &[f64]) -> Vec<TypeParameter> {
-    params.iter().copied().map(TypeParameter::Number).collect()
+/// The number a parameter holds, also when it was written as text.
+fn parameter_number(param: &TypeParameter) -> Option<f64> {
+    match param {
+        TypeParameter::Number(number) => Some(*number),
+        TypeParameter::Text(text) => text.trim().parse().ok(),
+    }
+}
+
+/// The parameters brought under the limit (`withinLimit`), or `None` when they are not over it.
+fn limited_params(params: &[TypeParameter], limit: &TypeLimit) -> Option<Vec<TypeParameter>> {
+    let is_over =
+        |param: &TypeParameter, most: f64| parameter_number(param).is_some_and(|it| it > most);
+    if !is_over(params.first()?, limit.largest) {
+        return None;
+    }
+    Some(match limit.first_param {
+        None => params.to_vec(),
+        Some(MappedParams::Numbers(&[most])) => params
+            .iter()
+            .map(|param| {
+                if is_over(param, most) {
+                    TypeParameter::Number(most)
+                } else {
+                    param.clone()
+                }
+            })
+            .collect(),
+        Some(first_param) => column_params(first_param),
+    })
 }
 
 /// The nearest type for a named type in the dialect switched to (`convertNamedType`). Parameters
@@ -84,7 +126,8 @@ fn number_params(params: &[f64]) -> Vec<TypeParameter> {
 /// type that takes none drops them, since MySQL's display width means nothing elsewhere
 /// (`int(11)` is `integer`), unless both dialects write it (`tinyint(1)` in MySQL and MariaDB).
 /// A kept type is exact when the dialect knows it; array brackets need a type that takes them.
-/// Where values become checks (SQLite), an array becomes `text` and no type holds values.
+/// Where values become checks (SQLite, SQL Server), the conversion says which type an array and an
+/// enum get, and no type holds values. A parameter over the new type's limit is brought under it.
 pub fn convert_named_type(
     type_name: &str,
     params: &[TypeParameter],
@@ -92,13 +135,25 @@ pub fn convert_named_type(
     values: Option<&Vec<String>>,
     conversion: &DialectConversion,
 ) -> ConvertedType {
-    if conversion.values_become_checks && array_dims > 0 {
+    let normalized = normalized_type_name(type_name);
+    if let Some(as_checks) = conversion.values_become_checks
+        && (array_dims > 0 || normalized == "enum")
+    {
+        let StandInType { name, params } = if array_dims > 0 {
+            as_checks.arrays
+        } else {
+            as_checks.values
+        };
         return ConvertedType {
-            column_type: plain_type("text"),
+            column_type: ColumnType::Named {
+                name: name.to_string(),
+                params: column_params(params),
+                array_dims: 0,
+                values: None,
+            },
             is_exact: false,
         };
     }
-    let normalized = normalized_type_name(type_name);
     let mapping = conversion
         .types
         .iter()
@@ -120,7 +175,7 @@ pub fn convert_named_type(
         Vec::new()
     } else {
         match mapping.and_then(|mapping| mapping.to_params) {
-            Some(to_params) => number_params(to_params),
+            Some(to_params) => column_params(to_params),
             None => params.to_vec(),
         }
     };
@@ -128,27 +183,44 @@ pub fn convert_named_type(
         || catalog_type.is_some_and(|catalog_type| catalog_type.is_supported(TypeAttribute::Array));
     let is_known_name = catalog_type.is_some() || takes_any_type_name(conversion.to);
     let is_exact = mapping.map_or(is_known_name, |mapping| mapping.is_exact) && holds_arrays;
+    let limit = conversion
+        .type_limits
+        .iter()
+        .find(|limit| limit.type_name == name)
+        .and_then(|limit| Some((limit, limited_params(&params, limit)?)));
+    let (name, params, is_exact) = match limit {
+        Some((limit, params)) => (limit.to, params, is_exact && limit.is_exact),
+        None => (name, params, is_exact),
+    };
     ConvertedType {
         column_type: ColumnType::Named {
             name: name.to_string(),
             params,
             array_dims,
-            values: values.filter(|_| !conversion.values_become_checks).cloned(),
+            values: values
+                .filter(|_| conversion.values_become_checks.is_none())
+                .cloned(),
         },
         is_exact,
     }
 }
 
 /// A default function written the other dialect's way (`now()`, `CURRENT_TIMESTAMP`), or `None`
-/// when the default stays as it is (`convertDefault`).
+/// when the default stays as it is (`convertDefault`). The column's new type counts, since SQL
+/// Server has another function for a time with an offset.
 pub fn converted_default(
     default: Option<&ColumnDefault>,
+    new_type: &ColumnType,
     conversion: &DialectConversion,
 ) -> Option<ColumnDefault> {
     let Some(ColumnDefault::Expression { value }) = default else {
         return None;
     };
-    let rewritten = conversion.rewritten_default(&value.trim().to_lowercase())?;
+    let new_type_name = match new_type {
+        ColumnType::Named { name, .. } => Some(name.as_str()),
+        ColumnType::NamedEnum { .. } => None,
+    };
+    let rewritten = conversion.rewritten_default(&value.trim().to_lowercase(), new_type_name)?;
     Some(ColumnDefault::Expression {
         value: rewritten.to_string(),
     })
@@ -355,13 +427,12 @@ impl DialectChange {
         let column =
             context.document.schema.tables[table_position].columns[column_position].clone();
         let mut old_type_text = column_type_text(&column.column_type, &self.enum_names);
-        let checked_values = if self.conversion.values_become_checks {
+        let checked_values = if self.conversion.values_become_checks.is_some() {
             self.enum_values_of(&column.column_type)
         } else {
             Vec::new()
         };
         let converted = self.convert_type(context, table_position, &column);
-        let new_default = converted_default(column.default.as_ref(), self.conversion);
         let table = &context.document.schema.tables[table_position];
         let is_counting_key = column.auto_increment
             && is_whole_primary_key(table, &column)
@@ -372,6 +443,7 @@ impl DialectChange {
         } else {
             converted.column_type
         };
+        let new_default = converted_default(column.default.as_ref(), &new_type, self.conversion);
         let loses_unsigned = self.conversion.drops_unsigned && column.unsigned;
         let stops_counting = counts_only_integer_key && column.auto_increment && !is_counting_key;
         let touched = [column.id.clone(), table.id.clone()];
@@ -411,12 +483,18 @@ impl DialectChange {
             );
             context.change.touch(touched.iter().map(String::as_str));
         }
-        if !checked_values.is_empty() {
+        if let Some(as_checks) = self.conversion.values_become_checks
+            && !checked_values.is_empty()
+        {
             // The values an enum column loses become one more check on it (`addValuesCheck`).
             let check = Check {
                 id: (context.new_id)(),
                 name: None,
-                expression: values_check_expression(&column.name, &checked_values),
+                expression: values_check_expression(
+                    &column.name,
+                    &checked_values,
+                    as_checks.words_needing_quotes,
+                ),
             };
             context.change.touch([check.id.as_str()]);
             context.change.touch(touched.iter().map(String::as_str));
@@ -641,7 +719,7 @@ mod tests {
             value: " Current_Timestamp ".to_string(),
         };
         assert_eq!(
-            converted_default(Some(&current), conversion),
+            converted_default(Some(&current), &plain_type("timestamptz"), conversion),
             Some(ColumnDefault::Expression {
                 value: "now()".to_string()
             })
@@ -649,11 +727,17 @@ mod tests {
         let other = ColumnDefault::Expression {
             value: "uuid()".to_string(),
         };
-        assert_eq!(converted_default(Some(&other), conversion), None);
+        assert_eq!(
+            converted_default(Some(&other), &plain_type("uuid"), conversion),
+            None
+        );
         let text = ColumnDefault::String {
             value: "now()".to_string(),
         };
-        assert_eq!(converted_default(Some(&text), conversion), None);
+        assert_eq!(
+            converted_default(Some(&text), &plain_type("text"), conversion),
+            None
+        );
     }
 
     /// Each type converted from the first dialect to the second, with whether it is exact.
@@ -713,7 +797,7 @@ mod tests {
         let rewritten = |from, to, text: &str| {
             find_dialect_conversion(from, to)
                 .expect("a conversion")
-                .rewritten_default(text)
+                .rewritten_default(text, None)
         };
         for (mariadb_text, postgresql_text) in [
             ("uuid()", "gen_random_uuid()"),

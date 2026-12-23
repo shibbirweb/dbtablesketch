@@ -4,14 +4,14 @@
 use sqlparser::ast::Statement;
 use sqlparser::tokenizer::{Location, Token};
 
-use serde_json::{Map, json};
+use serde_json::json;
 
 use super::*;
 use crate::core::CoreEnvironment;
 use crate::import::{ImportInput, ImportStep, ParsedImport, detect_importer};
 use crate::jobs::WorkSlice;
 use crate::model::Dialect;
-use crate::protocol::{CoreFailure, ErrorCode};
+use crate::protocol::CoreFailure;
 
 /// A clock that moves one millisecond each time it is read, so a slice runs out after a few
 /// statements.
@@ -211,7 +211,7 @@ fn the_dialect_is_chosen_then_detected_then_the_diagrams_then_mysql() {
     assert_eq!(dialect_of(signless, None, None), Ok(Dialect::Mysql));
     assert_eq!(
         dialect_of(signless, None, Some(Dialect::Sqlserver)),
-        Ok(Dialect::Mysql)
+        Ok(Dialect::Sqlserver)
     );
 }
 
@@ -224,28 +224,6 @@ fn sql_with_no_signs_imported_into_a_sqlite_diagram_reads_as_sqlite() {
         Some(Dialect::Sqlite),
     ));
     assert_eq!(result.map(|parsed| parsed.dialect), Ok(Dialect::Sqlite));
-}
-
-#[test]
-fn a_chosen_dialect_the_importer_cannot_read_is_unsupported() {
-    let (result, _) = parse_to_end(input(
-        "CREATE TABLE a (id int);",
-        Some(Dialect::Sqlserver),
-        Some(Dialect::Mysql),
-    ));
-    let failure = result.expect_err("SQL Server is not read yet");
-    assert_eq!(failure.code, ErrorCode::Unsupported);
-    assert_eq!(
-        failure.message,
-        "SQL import reads MySQL, MariaDB, PostgreSQL and SQLite for now, not sqlserver"
-    );
-    assert_eq!(
-        failure.details,
-        Some(Map::from_iter([(
-            "dialect".to_string(),
-            json!("sqlserver")
-        )]))
-    );
 }
 
 #[test]

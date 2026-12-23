@@ -77,13 +77,11 @@ describe("import format and dialect", () => {
       dialect: "postgresql",
     });
     expect(chosen.dialect).toBe("postgresql");
-    const unsupported = await client
-      .request("import.parse", {
-        bytes: bytesOf("CREATE TABLE plain (id int);"),
-        dialect: "sqlserver",
-      })
-      .catch((error: CoreRequestError) => error.code);
-    expect(unsupported).toBe("unsupported");
+    const sqlserver = await client.request("import.parse", {
+      bytes: bytesOf("CREATE TABLE plain (id int);"),
+      dialect: "sqlserver",
+    });
+    expect(sqlserver.dialect).toBe("sqlserver");
     const unknown = await client
       .request("import.parse", { bytes: bytesOf("just some words") })
       .catch((error: CoreRequestError) => error.code);

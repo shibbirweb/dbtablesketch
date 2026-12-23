@@ -2,15 +2,17 @@
 // dump: comments, strings, quoted identifiers and PostgreSQL dollar quotes are understood, MySQL
 // versioned comments (`/*!40101 ... */`) count as code, `DELIMITER` lines change the statement
 // end, psql meta commands (`\connect`) and `COPY ... FROM stdin` data are passed over, and a SQLite
-// trigger keeps the `;` inside its body.
+// trigger keeps the `;` inside its body. A SQL Server script is cut at its `GO` lines and, since its
+// statements may lack the `;`, before a line that starts the next one.
 
 /** The SQL flavors the importer reads; MariaDB is read with the MySQL rules. */
-export type SqlFlavor = "mysql" | "postgresql" | "sqlite";
+export type SqlFlavor = "mysql" | "postgresql" | "sqlite" | "sqlserver";
 
 /** The name of the schema that is the diagram's own (null) in each flavor that has one. */
 const defaultSchemaNames: Partial<Record<SqlFlavor, string>> = {
   postgresql: "public",
   sqlite: "main",
+  sqlserver: "dbo",
 };
 
 /** Whether a written schema name is the flavor's default schema, which the diagram leaves out. */
@@ -18,16 +20,16 @@ export function isDefaultSchema(flavor: SqlFlavor, schemaName: string): boolean 
   return defaultSchemaNames[flavor] === schemaName.toLowerCase();
 }
 
-/** Whether a double-quoted text can be a string: PostgreSQL reads it only as a name. */
+/** Whether a double-quoted text can be a string: PostgreSQL and SQL Server read it as a name. */
 export function readsDoubleQuotedStrings(flavor: SqlFlavor): boolean {
-  return flavor !== "postgresql";
+  return flavor === "mysql" || flavor === "sqlite";
 }
 
 export type TokenKind =
   /** A bare word: a keyword or an unquoted identifier. */
   | "word"
   /**
-   * A quoted identifier (`name`, "name", SQLite's [name]); in MySQL and SQLite a double-quoted text
+   * A quoted identifier (`name`, "name", SQLite's and SQL Server's [name]); in MySQL and SQLite a double-quoted text
    * may also be a string.
    */
   | "quoted"
@@ -54,7 +56,43 @@ export type SqlStatement = { tokens: Token[]; line: number };
 
 const wordStart = /[A-Za-z_\u0080-￿]/;
 const wordPart = /[A-Za-z0-9_$\u0080-￿]/;
+/** SQL Server's words also hold `@` (variables) and `#` (temporary tables). */
+const sqlserverWordStart = /[A-Za-z_@#\u0080-\uffff]/;
+const sqlserverWordPart = /[A-Za-z0-9_$@#\u0080-\uffff]/;
 const digit = /[0-9]/;
+/** The line that ends a batch of SQL Server: `GO`, a count and a comment (`sqlcmd`, SSMS). */
+const batchEnd = /go(?:[ \t]+\d+)?[ \t]*(?=[\r\n]|--|\/\*|$)/iy;
+/** Words that start a SQL Server statement on a line of its own, without a `;` before it. */
+const batchStatementWords = new Set([
+  "CREATE",
+  "ALTER",
+  "DROP",
+  "EXEC",
+  "EXECUTE",
+  "INSERT",
+  "BULK",
+  "SET",
+  "USE",
+  "PRINT",
+  "DECLARE",
+  "GRANT",
+  "DENY",
+  "COMMIT",
+  "IF",
+  "ELSE",
+  "BEGIN",
+  "END",
+]);
+/** After these, the statement they lead to may follow on the same line. */
+const batchControlWords = ["IF", "ELSE", "BEGIN", "END"];
+/**
+ * What follows a word above that goes on with the statement before it: `ALTER COLUMN` and
+ * `DROP CONSTRAINT` of an `ALTER TABLE`, `SET NULL` of a foreign key.
+ */
+const continuedStatement =
+  /(?:(?:ALTER|DROP)\s+(?:COLUMN|CONSTRAINT|PERIOD)\b|SET\s+(?:NULL|DEFAULT)\b|SET\s*\()/iy;
+/** Objects of SQL Server whose body runs to the end of its batch, whatever `;` it holds. */
+const batchLongObjects = ["PROCEDURE", "PROC", "FUNCTION", "TRIGGER", "VIEW"];
 /** The version of a comment no server runs, being above every version (`mariadb-dump` line 1). */
 const neverRunVersion = "999999";
 const multiCharacterSymbols = ["::", "<=", ">=", "<>", "!=", "||", "->>", "->", ":=", "=>"];
@@ -64,6 +102,7 @@ class StatementScanner {
   private line = 1;
   private delimiter = ";";
   private insideVersionedComment = false;
+  private parenthesisDepth = 0;
   private tokens: Token[] = [];
   readonly statements: SqlStatement[] = [];
 
@@ -114,6 +153,7 @@ class StatementScanner {
     const statement = { tokens: this.tokens, line: this.tokens[0]!.line };
     this.statements.push(statement);
     this.tokens = [];
+    this.parenthesisDepth = 0;
     if (this.isCopyFromStandardInput(statement.tokens)) {
       this.skipCopyData();
     }
@@ -137,6 +177,47 @@ class StatementScanner {
       beforeEnd?.kind === "symbol" &&
       beforeEnd.value === ";";
     return !endsBody;
+  }
+
+  /** Whether the statement is a SQL Server object whose body runs to the end of its batch. */
+  private isInsideBatchLongObject(): boolean {
+    if (this.flavor !== "sqlserver" || !this.isWordAt(0, ["CREATE", "ALTER"])) {
+      return false;
+    }
+    const objectAt = this.isWordAt(1, ["OR"]) && this.isWordAt(2, ["ALTER"]) ? 3 : 1;
+    return this.isWordAt(objectAt, batchLongObjects);
+  }
+
+  /** Whether a SQL Server word at the scan position starts the next statement. */
+  private startsBatchStatement(word: string): boolean {
+    if (
+      this.flavor !== "sqlserver" ||
+      this.tokens.length === 0 ||
+      this.parenthesisDepth > 0 ||
+      !batchStatementWords.has(word.toUpperCase()) ||
+      !(this.isWordAt(0, batchControlWords) || this.isAtLineStart()) ||
+      this.isInsideBatchLongObject()
+    ) {
+      return false;
+    }
+    continuedStatement.lastIndex = this.position;
+    return !continuedStatement.test(this.text);
+  }
+
+  /** Takes a `GO` line, or a line for `sqlcmd` (`:setvar name value`); false when none is here. */
+  private scanBatchLine(): boolean {
+    if (this.tokens.length === 0 && this.character() === ":" && /[a-z]/i.test(this.character(1))) {
+      this.skipToLineEnd();
+      return true;
+    }
+    batchEnd.lastIndex = this.position;
+    const end = batchEnd.exec(this.text);
+    if (!end) {
+      return false;
+    }
+    this.advance(end[0].length);
+    this.endStatement();
+    return true;
   }
 
   /** Whether the statement's token at `index` is one of these keywords. */
@@ -192,7 +273,14 @@ class StatementScanner {
         return;
       }
     }
-    if (this.text.startsWith(this.delimiter, this.position) && !this.isInsideTrigger()) {
+    if (this.flavor === "sqlserver" && this.isAtLineStart() && this.scanBatchLine()) {
+      return;
+    }
+    if (
+      this.text.startsWith(this.delimiter, this.position) &&
+      !this.isInsideTrigger() &&
+      !this.isInsideBatchLongObject()
+    ) {
       this.advance(this.delimiter.length);
       this.endStatement();
       return;
@@ -222,11 +310,11 @@ class StatementScanner {
       this.scanQuoted('"', '"');
       return;
     }
-    if (current === "`") {
+    if (current === "`" && this.flavor !== "sqlserver") {
       this.scanQuoted("`", "`");
       return;
     }
-    if (current === "[" && this.flavor === "sqlite") {
+    if (current === "[" && (this.flavor === "sqlite" || this.flavor === "sqlserver")) {
       this.scanQuoted("[", "]");
       return;
     }
@@ -237,7 +325,7 @@ class StatementScanner {
       this.scanNumber();
       return;
     }
-    if (wordStart.test(current)) {
+    if ((this.flavor === "sqlserver" ? sqlserverWordStart : wordStart).test(current)) {
       this.scanWord();
       return;
     }
@@ -251,6 +339,9 @@ class StatementScanner {
     const line = this.line;
     const text = this.text.slice(start, end);
     this.advance(end - this.position);
+    if (kind === "symbol" && (value === "(" || value === ")")) {
+      this.parenthesisDepth += value === "(" ? 1 : -1;
+    }
     this.tokens.push({ kind, text, value, quote, line, start, end });
   }
 
@@ -262,8 +353,26 @@ class StatementScanner {
       this.advance(versioned[0].length);
       return;
     }
+    if (this.flavor === "sqlserver") {
+      this.advance(this.nestedCommentEnd() - this.position);
+      return;
+    }
     const end = this.text.indexOf("*/", this.position + 2);
     this.advance((end === -1 ? this.text.length : end + 2) - this.position);
+  }
+
+  /** Where the block comment at the scan position ends; SQL Server's hold others. */
+  private nestedCommentEnd(): number {
+    const marker = /\/\*|\*\//g;
+    marker.lastIndex = this.position;
+    let depth = 0;
+    for (let found = marker.exec(this.text); found; found = marker.exec(this.text)) {
+      depth += found[0] === "/*" ? 1 : -1;
+      if (depth === 0) {
+        return marker.lastIndex;
+      }
+    }
+    return this.text.length;
   }
 
   /** A string whose opening quote is at the scan position; `start` includes any prefix (`E`, `b`). */
@@ -304,8 +413,8 @@ class StatementScanner {
         continue;
       }
       if (character === close) {
-        // A `]` cannot be written inside SQLite's `[name]`, so it is never doubled.
-        if (this.text[cursor + 1] === close && close !== "]") {
+        // A `]` cannot be written inside SQLite's `[name]`, so it is never doubled there.
+        if (this.text[cursor + 1] === close && !(close === "]" && this.flavor === "sqlite")) {
           value += close;
           cursor += 2;
           continue;
@@ -348,11 +457,15 @@ class StatementScanner {
   }
 
   private scanWord(): void {
+    const part = this.flavor === "sqlserver" ? sqlserverWordPart : wordPart;
     let cursor = this.position + 1;
-    while (cursor < this.text.length && wordPart.test(this.text[cursor]!)) {
+    while (cursor < this.text.length && part.test(this.text[cursor]!)) {
       cursor += 1;
     }
     const word = this.text.slice(this.position, cursor);
+    if (this.startsBatchStatement(word)) {
+      this.endStatement();
+    }
     // A prefixed string: E'a\n' (PostgreSQL), b'1', x'ff', N'text' and _utf8mb4'text' (MySQL).
     if (this.text[cursor] === "'" && /^([ebnx]|_[a-z0-9]+)$/i.test(word)) {
       const start = this.position;

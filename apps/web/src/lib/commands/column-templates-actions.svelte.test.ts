@@ -22,8 +22,8 @@ afterEach(() => {
   }
 });
 
-/** The blog on PostgreSQL, or a new MySQL or MariaDB diagram with one `accounts` table holding `name`. */
-async function openDiagram(dialect: "postgresql" | "mysql" | "mariadb") {
+/** The blog on PostgreSQL, or a new diagram of another dialect with one `accounts` table holding `name`. */
+async function openDiagram(dialect: "postgresql" | "mysql" | "mariadb" | "sqlserver") {
   const session = new CoreSession(startCoreWorker());
   sessions.push(session);
   await session.start("test");
@@ -117,6 +117,28 @@ describe("column templates", () => {
       expect(column(accounts, columnName)).toMatchObject({
         type: { name: "datetime" },
         default: { kind: "expression", value: "CURRENT_TIMESTAMP" },
+      });
+    }
+  });
+
+  test("DB-15.3 on SQL Server the id key is an int that counts up and timestamps are datetime2 defaulting to sysdatetime()", async () => {
+    const { actions, table, column } = await openDiagram("sqlserver");
+    const accountsId = (await table("accounts")).id;
+
+    expect(await actions.addTemplateColumns(accountsId, "id")).toBe(1);
+    expect(await actions.addTemplateColumns(accountsId, "timestamps")).toBe(2);
+
+    const accounts = await table("accounts");
+    expect(column(accounts, "id")).toMatchObject({
+      type: { name: "int", params: [], array_dims: 0 },
+      primary_key: true,
+      auto_increment: true,
+      unsigned: false,
+    });
+    for (const columnName of ["created_at", "updated_at"]) {
+      expect(column(accounts, columnName)).toMatchObject({
+        type: { name: "datetime2", params: [] },
+        default: { kind: "expression", value: "sysdatetime()" },
       });
     }
   });

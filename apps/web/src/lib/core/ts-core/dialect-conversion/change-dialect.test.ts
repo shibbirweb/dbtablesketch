@@ -20,6 +20,8 @@ import {
 } from "./dialect-change-session";
 import { dialectConversions } from "./dialect-conversions";
 
+const allDialects: Dialect[] = ["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"];
+
 describe("dialect.change", () => {
   test("DB-14.1 PostgreSQL to MySQL maps every type of the registry to its nearest MySQL type", async () => {
     const { types, document } = await convertTypes("postgresql", "mysql", [
@@ -432,10 +434,14 @@ describe("dialect.change", () => {
     client.close();
   });
 
-  test("DB-14.1 a dialect with no conversion is refused and an unknown dialect is invalid", async () => {
+  test("DB-14.1 every pair of dialects converts and an unknown dialect is invalid", async () => {
+    const pairs = allDialects.flatMap((from) =>
+      allDialects.filter((to) => to !== from).map((to) => `${from} to ${to}`),
+    );
+    expect(
+      dialectConversions.map((conversion) => `${conversion.from} to ${conversion.to}`).sort(),
+    ).toEqual(pairs.sort());
     const client = await openCore(diagramWithTypes("postgresql", [named("text")]));
-    const unsupported = await changeDialect(client, "sqlserver").catch((error: unknown) => error);
-    expect((unsupported as CoreRequestError).code).toBe("unsupported");
     const invalid = await changeDialect(client, "oracle" as Dialect).catch(
       (error: unknown) => error,
     );
@@ -447,13 +453,13 @@ describe("dialect.change", () => {
   });
 
   test("DB-14.1 every registry entry maps to a type the dialect switched to knows", async () => {
-    const { findCatalogType } = await import("../type-catalog");
+    const { isKnownType } = await import("../type-catalog");
     for (const conversion of dialectConversions) {
       for (const mapping of conversion.types) {
         expect(
-          findCatalogType(conversion.to, mapping.to),
+          isKnownType(conversion.to, named(mapping.to)),
           `${conversion.to} ${mapping.to}`,
-        ).toBeDefined();
+        ).toBe(true);
       }
     }
   });
