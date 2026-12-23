@@ -21,6 +21,7 @@ use crate::features::diagrams::routes::diagram_routes;
 use crate::features::health::health_routes;
 use crate::features::instance::routes::instance_routes;
 use crate::features::update_check::routes::update_check_routes;
+use crate::features::versions::routes::version_routes;
 use crate::state::AppState;
 
 /// The folder of the app's built scripts, styles and modules: a missing file here is a 404, never
@@ -60,6 +61,7 @@ pub fn api_routes(state: &AppState) -> Router<AppState> {
         .merge(auth_routes())
         .merge(account_routes())
         .merge(diagram_routes(state.max_diagram_bytes))
+        .merge(version_routes())
         .merge(instance_routes())
         .merge(update_check_routes());
     #[cfg(debug_assertions)]
