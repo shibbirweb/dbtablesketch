@@ -67,11 +67,12 @@ describe("the bar of compare mode", () => {
 
   test("VH-08.1 Canvas and List say which is shown, and Show unchanged is there for the list only", () => {
     const pressedView = (view: "canvas" | "list") =>
-      /aria-pressed="true"[^>]*>\s*(?:<!--.*?-->)*\s*(\w+)/.exec(
-        render(CompareBar, { props: { ...baseProps, view } }).body,
-      )?.[1];
-    expect(pressedView("canvas")).toBe("Canvas");
-    expect(pressedView("list")).toBe("List");
+      render(CompareBar, { props: { ...baseProps, view } })
+        .body.split("<button")
+        .filter((part) => part.includes('aria-pressed="true"'))
+        .map((part) => ["Canvas", "List"].filter((viewName) => part.includes(viewName)).join());
+    expect(pressedView("canvas")).toEqual(["Canvas"]);
+    expect(pressedView("list")).toEqual(["List"]);
     expect(textOf(baseProps)).not.toContain("Show unchanged");
     expect(textOf({ ...baseProps, view: "list" })).toContain("Show unchanged");
   });

@@ -27,13 +27,17 @@ function renderList(comparison: Comparison, isUnchangedShown = false): string {
   }).body;
 }
 
+/** The text without the buttons: what follows each tag or comment. */
 function textOf(html: string): string {
   return html
-    .replace(/<button[^>]*>.*?<\/button>/gs, "")
-    .replace(/<!--.*?-->/gs, "")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&lt;/g, "<")
-    .replace(/&amp;/g, "&")
+    .split("<button")
+    .map((part, position) => (position === 0 ? part : (part.split("</button>")[1] ?? "")))
+    .join("")
+    .split("<")
+    .map((part) => part.slice(part.indexOf(">") + 1))
+    .join(" ")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&amp;", "&")
     .replace(/\s+/g, " ")
     .trim();
 }
