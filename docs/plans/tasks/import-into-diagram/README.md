@@ -34,9 +34,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/import-into-diagram` | 2026-12-23 |
 | Branch | `feat/import-into-diagram` from `origin/develop` at `325d1194`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#133] summary` | 2026-12-23 |
-| Pull request | TBD (draft; part 4 marks it ready) | 2026-12-23 |
+| Pull request | #901 (draft; part 4 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
-| Issues | #133 (IM-13), #131 (IM-11), #6 (CV-06); part sub-issues TBD to TBD under #133 (label `part`) | 2026-12-23 |
+| Issues | #133 (IM-13), #131 (IM-11), #6 (CV-06); part sub-issues #902 to #905 under #133 (label `part`) | 2026-12-23 |
 | Criteria | IM-13.1 to IM-13.4, IM-11.1 to IM-11.5, CV-06.1 to CV-06.3 (tests name them; the adviser ticks them at the fold) | 2026-12-23 |
 
 ## Rules for every part
@@ -60,10 +60,10 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 | Part | File | Model | Issue | Output |
 |---|---|---|---|---|
-| 1 | `part-01-links-to-existing-tables.md` | opus | TBD | An imported foreign key links to a table on the canvas, in both cores (IM-13) |
-| 2 | `part-02-our-own-files.md` | opus | TBD | Our JSON imports into a diagram with its groups, enums, types and layout (IM-11) |
-| 3 | `part-03-one-block-beside-the-tables.md` | opus | TBD | Imports are laid out by relationships and placed beside what they link to (CV-06) |
-| 4 | `part-04-on-the-real-page.md` | opus | TBD | Tests on the real page, speed, CHANGELOG, the pull request ready |
+| 1 | `part-01-links-to-existing-tables.md` | opus | #902 | An imported foreign key links to a table on the canvas, in both cores (IM-13) |
+| 2 | `part-02-our-own-files.md` | opus | #903 | Our JSON imports into a diagram with its groups, enums, types and layout (IM-11) |
+| 3 | `part-03-one-block-beside-the-tables.md` | opus | #904 | Imports are laid out by relationships and placed beside what they link to (CV-06) |
+| 4 | `part-04-on-the-real-page.md` | opus | #905 | Tests on the real page, speed, CHANGELOG, the pull request ready |
 
 ## Status
 
