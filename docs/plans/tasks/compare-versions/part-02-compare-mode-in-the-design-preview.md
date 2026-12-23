@@ -15,6 +15,9 @@ The design preview shows compare mode on the online shop pair (VH-05.2).
 - The real canvas draws with `features/canvas/` and the design preview with `features/design-preview/canvas/`; both take the look of cards, rows and lines from `features/canvas-ui/`.
 - `version-bar.svelte` is the bar above a version, and `shell/read-only-canvas.svelte` a canvas that edits nothing (D15 of version history).
 - The preview is the owner's reference: this part adds to it and changes nothing that is there. Colors come from the design tokens, in both themes.
+- The pair to draw is `online-shop.base.dbts.json` and `online-shop.other.dbts.json` in `packages/core-protocol/fixtures/document-diff/`. `readDiagramFile` and `knownDiagramParts` (`packages/file-format`) read a side as the core does.
+- What the bar counts and steps through is D8. `column_order` marks the table and no row; a changed `group_id` is a change of the table.
+- `core.wasm` has 787 bytes left: this task changes no Rust any more.
 
 ## Code
 
