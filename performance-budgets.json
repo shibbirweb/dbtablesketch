@@ -60,7 +60,7 @@
     "coreGzipBytes": 400000,
     "importGzipBytes": 820000,
     "dbmlGzipBytes": 177955,
-    "exportGzipBytes": 233754,
+    "exportGzipBytes": 233780,
     "totalGzipBytes": 1220000
   },
   "docker": {

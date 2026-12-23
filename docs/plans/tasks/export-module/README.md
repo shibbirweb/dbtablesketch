@@ -66,7 +66,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 The framework exports move
-- [ ] Part 2 SQL and Markdown leave the core
+- [x] Part 2 SQL and Markdown leave the core
 - [ ] Part 3 Speed, failures and the docs
 
 ## Decisions
@@ -79,8 +79,15 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- In progress: part 2. SQL and Markdown for AI are written by `export.wasm`, tests and local checks pass; waiting for CI, whose module sets `exportGzipBytes` (now from the local build).
-- Sizes, built locally (gzip bytes; after part 1 in brackets): `core.wasm` 363,422 (395,710) of 400,000; `import.wasm` 729,862 of 820,000; both 1,093,284 of 1,220,000; `dbml.wasm` 175,079 of 177,955; `export.wasm` 222,622 (206,386) of 233,754. All four are 1,490,985, under 2,000,000.
-- Left: CI on this part, then part 3.
+- Done: parts 1 and 2. `export.wasm` writes SQL, Markdown for AI, Laravel and Blueprint; `core.wasm` writes only our own file and DBML. Every file of `fixtures/export/` and the Laravel and Blueprint golden files come out of the built modules byte for byte (`crates/dbtablesketch-wasm/tests/`); no fixture changed.
+- Sizes on CI, commit `a0aa99c1` (gzip bytes; after part 1 in brackets): `core.wasm` 363,557 (395,766) of 400,000, so 36,443 are free; `import.wasm` 729,966 (729,861) of 820,000; both 1,093,523 (1,125,627) of 1,220,000; `dbml.wasm` 175,149 (175,204) of 177,955; `export.wasm` 222,647 (206,386) of 233,780, its size and 5% (D3). All four are 1,491,319, under 2,000,000. First load 206,621 of 210,000. Docker image 16,132,627 of 17,670,000.
+- What was freed: 32,209 bytes of `core.wasm`, measured for the whole move and not step by step: the exporters, the quoting of PostgreSQL names and the zip writer left together. Of `export/`, the core keeps only the request, the scope, the file name, our own file, DBML and the outside job.
+- CI: all 60 check runs on `a0aa99c1` passed. The commit after it changes only the budget and this README.
+- Changed from the Code section: one list, `EXPORT_FORMATS`, holds all six names in `hello`'s order, in place of `export_formats()` and a constant for the moved formats alone. The zip writer and `ExportContent::Files` are behind `file-exports` too.
+- Refusals: the TypeScript core and the WebAssembly core are compared over every refusal (`core-equal-results.test.ts`); the module test writes out the errors the native tests expect. No test runs the native Rust core and the modules side by side.
+- Seen once: one test of `apps/web/src/lib/core` failed in a local run beside other suites; its name was not kept. Four later runs passed, three of them under the same load. A cancel test that could race the export was then replaced by a fixed one in `wasm-core.test.ts`; whether it was that test is not known.
+- Left: part 3.
+- For part 3: SQL and Markdown now cross to another worker with the whole diagram as JSON, so their speed on a large diagram is the thing to measure; under Save-Data the first of them fetches the module, so it needs the network. A module that cannot load answers "The export module could not load: <the browser's words>". Still to correct: D11 in `04-decisions.md` (the other exports "stay in `core.wasm`", `import.wasm` writes the framework exports), CR-04.1 (two builds) and EX-11.4, which names the registry `EXPORTERS` (now `CORE_EXPORTERS` and `FILE_EXPORTERS`). `09-core-interface.md` and `10-architecture.md` are up to date.
 - Decisions: D1 to D5.
+- Files: `crates/dbtablesketch-core/src/export/` (`mod.rs`, `export_requests.rs`), `crates/dbtablesketch-core/src/postgresql_names.rs`, the feature `file-exports` in `crates/dbtablesketch-core/Cargo.toml`, `crates/dbtablesketch-wasm/src/export_writer.rs`, `performance-budgets.json`, `apps/web/tests/e2e/core-wasm-export-loading.spec.ts`.
 - Open questions: none.
