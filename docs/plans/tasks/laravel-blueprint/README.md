@@ -88,9 +88,11 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D12 (2026-12-23, part 2): a `uuid` column whose key cannot be made is written `uuid:User`, without `foreign:`. Reason: Blueprint then makes the right `belongsTo` and no key, so both models keep the relationship.
 - D13 (2026-12-23, part 2): an index of a method a btree cannot stand for (gin, gist and the like) is left out; a hash or brin one stays without its method. Reason: a btree of a large `jsonb` refuses rows, and `json` has none.
 - D14 (2026-12-23, adviser): the line this plan stops at for `import.wasm` is 819,500 for the fixes of part 3. Reason: only what a database or Blueprint refuses may still add Rust; the budget of 820,000 stays, and the next format needs a module of its own.
+- D15 (2026-12-23, part 3): two differences have no comment and `as-blueprint-makes-it.ts` names them: SQLite's `boolean` is Laravel's `tinyint(1)`, and PostgreSQL's `now()` is `CURRENT_TIMESTAMP`. Reason: they mean the same, so a comment would tell the user nothing.
 
 ## Handoff
 
+- Part 3 is under way: the test and the CI step stand, and all ten golden files build, migrate and compare on MySQL 8.4, MariaDB 12.3, PostgreSQL 19 and SQLite on the laptop, without a change of the exporter. Left: CI, and the golden file spoiled on purpose.
 - Done: part 2. The draft has its foreign keys, relationships, indexes, comments and scope in both cores, with ten golden files (`blueprint-*.json` in `fixtures/export-files/`, each `{ filename, mime, content }`): the online shop and the Laravel hard cases in four dialects, `blueprint-hard-cases-postgresql`, and two tables of the PostgreSQL shop.
 - Checked on the laptop with Blueprint 2.13.0: every golden file builds, and `php -l` reads its migrations, models and factories; the SQLite migrations ran on SQLite, and the others' SQL was only read. 1,280 random drafts (`scripts/stress.sh <count> <seed>`) had each key in the SQL and each relationship's columns right or named in a comment, except one case below; 1,120 random diagrams gave the same text in both cores.
 - Left: part 3, then part 4.

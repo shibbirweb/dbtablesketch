@@ -21,7 +21,8 @@ const replacedMethods: readonly (string | null)[] = [null, "btree", "hash", "bri
 const areNamesKept = (columnNames: readonly string[]): boolean =>
   columnNames.every((name) => !name.includes(",") && name === name.trim());
 
-function indexText(table: DraftTable["table"], { kind, name, parts }: Index): string {
+/** An index as a comment names it. */
+export function indexText(table: DraftTable["table"], { kind, name, parts }: Index): string {
   const partTexts = parts.map((part) =>
     "expression" in part
       ? part.expression
