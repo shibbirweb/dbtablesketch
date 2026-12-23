@@ -17,6 +17,10 @@ DBML is a format of the import dialog, and `.dbml` and `.rb` files open as `.sql
 - `.sql` is tested by name in `opened-files.ts`, `sql-file.ts`, `diagram-storage-controller.svelte.ts`, `launchpad-dialog.svelte` and `routes/+page.svelte`; `openableExtensions` and the picker's `accept` are in `storage/file-storage.ts`. In server mode a dropped SQL file goes to the launchpad's Import SQL.
 - `open` takes the formats of `IMPORTED_OPEN_FORMATS` (`open_imported.rs`).
 - The first load has about 3,000 bytes left; `editor-messages.ts` is not in it, `en.ts` is.
+- A refused text's message is "Line 6, column 3: ..." with `line` and `column` in the details (D10).
+- `import.wasm` has about 1,700 bytes left and `core.wasm` about 2,400: this part changes no Rust but for a fault, and nothing goes into either.
+- This branch changes `release.yml`, so CI builds the releases, and both `release build (...-apple-darwin)` jobs are required for the merge. When GitHub had no Mac for them, re-run them once (`gh run rerun <run> --failed`); if there is still none, say so in Handoff and end the part: the adviser sees to them. They do not keep `gh pr ready` from running.
+- Another branch (`feat/version-history`) changes `CHANGELOG.md`, `diagram-editor.svelte`, `app-prefetch.ts` and `diagram-storage-controller.svelte.ts`: keep changes there small.
 
 ## Code
 

@@ -98,6 +98,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - Hostile texts: 35 kinds at 0.25 and 0.5 MB grow with their length, and 10 of them ran at 10 MB. The slowest step was 2.4 s (one relationship over every column). What is left is memory: 670 MB for 10 MB of ordinary tables, 1.9 GB at worst.
 - Sizes (gzip, CI on `5efe3c86`): `core.wasm` 397,557 of 400,000, `import.wasm` 818,317 of 820,000 (the Laravel Blueprint export came with `develop`), both 1,215,874 of 1,220,000, `dbml.wasm` 175,229 of 177,955. The refusal and the steps fit because `DbmlParse` writes its own `Debug`: a derived one put 8,000 bytes of the model's formatting into the module.
 - CI on `5efe3c86`: every check passed but the Mac ones. `rust (macos-latest)` was still queued, and `release build (aarch64-apple-darwin)` was cancelled without a runner, which alone failed `release passed`.
+- Checked by the adviser on 2026-12-23: on `26e1ce0c` 47 checks passed and none failed; the Mac jobs got no Mac, or still waited.
 - Left: part 4.
 - For part 4: no CHANGELOG line yet, and the dialog's format list has no DBML, though an uploaded `.dbml` file is detected and read already. A custom setting or `~partial` in a table is logged as "Not shown on the diagram yet" with its line, the words CM-05.6 fixes, which do not name it.
 - A `'...'` text over several lines is a syntax error, as in DBML itself; one published file (not kept) was refused for it.
