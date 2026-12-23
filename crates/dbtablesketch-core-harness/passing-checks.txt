@@ -54,6 +54,7 @@ group.update recolors and renames a group; undo restores the diagram and redo ap
 hello answers with the protocol version, the core kind and its capabilities
 import.apply with override replaces the clashing tables and keeps the others
 import.discard forgets a parsed import; an unknown import id fails with not_found
+import.parse detects DBML and reads its tables in the diagram's dialect
 import.parse detects a Rails schema.rb: dialect, counts and skipped calls; Ruby it cannot follow fails with parse_error and its place
 import.parse of our JSON lists counts and clashing names and changes nothing; import.apply with keep_both adds renamed copies beside the diagram as one undo step
 import.parse reads SQL DDL: dialect, counts, warnings and skipped statements with line numbers

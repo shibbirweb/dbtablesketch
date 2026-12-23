@@ -166,7 +166,7 @@ script that does not exist yet:
 | Job | Added in | Does |
 | --- | --- | --- |
 | `changes` | W3 | lists changed files and decides which areas run (as in SendMock) |
-| `rust` | W3 | `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` on Linux and Windows, and on macOS in the job `rust-macos` (check `rust (macos-latest)`), which is not required by itself |
+| `rust` | W3 | `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` on Linux and Windows, and on macOS in the job `rust-macos` (check `rust (macos-latest)`), which is not required by itself and runs the tests on `develop` and `main` only, not on pull requests (owner, 2026-12-24) |
 | `js` | W3 | `bun install --frozen-lockfile`, `bun run check` (Prettier, ESLint, `tsc`), `bun run test` (script tests), license check (`scripts/ci/licenses.ts`); `svelte-check` and Vitest join when the first Svelte and Vitest code lands (W7, W8) |
 | `docs` | W3 | runs on every change (fast, and the em-dash check covers every file): no em-dash characters in tracked files (`scripts/ci/no-em-dash.ts`), relative Markdown links and `#anchors` resolve (`scripts/ci/links.ts`), issue forms, discussion forms and `dependabot.yml` pass a schema check (`scripts/ci/schemas.ts`) |
 | `pr` | W3 | pull requests only: the title and every commit message follow the commit format (`feat:[#N] ...`, `chore:[REL-N] ...`, see AGENTS.md), and no commit message, title or description carries a co-author trailer or AI attribution |

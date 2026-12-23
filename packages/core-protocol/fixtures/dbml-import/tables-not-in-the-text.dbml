@@ -1,0 +1,15 @@
+Table posts {
+  id int [pk]
+  user_id int [ref: > users.id]
+  editor_id int
+  shop_id int
+  shop_code int
+}
+
+Ref post_editor: auth.users.id < posts.editor_id [delete: cascade]
+Ref: posts.(shop_id, shop_code) > public.shops.(id, code)
+Ref: posts.id - extras.post_id
+Ref: comments.post_id > posts.id
+Ref: posts.id <> tags.id
+Ref: Posts.id > posts.id
+Ref: likes.id > stars.id

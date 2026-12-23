@@ -1,4 +1,4 @@
-//! A core without the `import` feature (`core.wasm`): `import.parse` and `open` of SQL start a
+//! A core without the import parsers (`core.wasm`): `import.parse` and `open` of SQL start a
 //! job that waits for the parse done outside, hands out one parse request, and turns the steps
 //! the host delivers into the same `progress` events and answers as a parse in process.
 
@@ -375,8 +375,10 @@ fn hello_lists_the_import_requests_and_formats() {
         "import:dbtablesketch",
         "import:sql",
         "import:rails",
+        "import:dbml",
         "open:sql",
         "open:rails",
+        "open:dbml",
     ] {
         assert!(
             capabilities

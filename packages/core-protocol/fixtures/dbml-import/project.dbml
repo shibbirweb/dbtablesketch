@@ -1,0 +1,9 @@
+Project shop {
+  database_type: 'PostgreSQL'
+  Note: 'Orders and customers'
+}
+
+Table users {
+  id int [pk]
+  settings jsonb
+}

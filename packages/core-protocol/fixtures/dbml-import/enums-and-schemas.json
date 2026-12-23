@@ -1,0 +1,215 @@
+{
+  "dialect": "postgresql",
+  "format": "dbml",
+  "layout": {
+    "groups": {},
+    "notes": {},
+    "relationships": {},
+    "tables": {
+      "dbml-4": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240.0,
+        "x": 0.0,
+        "y": 0.0
+      },
+      "dbml-5": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240.0,
+        "x": 320.0,
+        "y": 0.0
+      }
+    }
+  },
+  "outside_foreign_keys": [],
+  "schema": {
+    "enums": [
+      {
+        "comment": "",
+        "id": "dbml-2",
+        "name": "status",
+        "schema_id": "dbml-1",
+        "values": [
+          {
+            "comment": "Can sign in",
+            "name": "active"
+          },
+          {
+            "comment": "",
+            "name": "blocked"
+          }
+        ]
+      },
+      {
+        "comment": "",
+        "id": "dbml-3",
+        "name": "priority",
+        "schema_id": null,
+        "values": [
+          {
+            "comment": "",
+            "name": "low"
+          },
+          {
+            "comment": "",
+            "name": "very high"
+          }
+        ]
+      }
+    ],
+    "groups": [],
+    "notes": [],
+    "relationships": [
+      {
+        "color": null,
+        "comment": "",
+        "from": {
+          "column_ids": ["dbml-10"],
+          "table_id": "dbml-5"
+        },
+        "from_optional": false,
+        "id": "dbml-11",
+        "kind": "many_to_one",
+        "name": null,
+        "on_delete": null,
+        "on_update": null,
+        "to": {
+          "column_ids": ["dbml-6"],
+          "table_id": "dbml-4"
+        },
+        "to_optional": false
+      }
+    ],
+    "schemas": [
+      {
+        "comment": "",
+        "id": "dbml-1",
+        "name": "core"
+      }
+    ],
+    "tables": [
+      {
+        "alias": null,
+        "checks": [],
+        "color": null,
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-6",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": {
+              "kind": "string",
+              "value": "active"
+            },
+            "id": "dbml-7",
+            "identity": null,
+            "name": "status",
+            "nullable": false,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "enum_id": "dbml-2"
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "",
+        "group_id": null,
+        "id": "dbml-4",
+        "indexes": [],
+        "name": "users",
+        "records": null,
+        "schema_id": "dbml-1"
+      },
+      {
+        "alias": null,
+        "checks": [],
+        "color": null,
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-8",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-9",
+            "identity": null,
+            "name": "priority",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "enum_id": "dbml-3"
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-10",
+            "identity": null,
+            "name": "owner_id",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "",
+        "group_id": null,
+        "id": "dbml-5",
+        "indexes": [],
+        "name": "tasks",
+        "records": null,
+        "schema_id": null
+      }
+    ]
+  },
+  "skipped": [],
+  "warnings": []
+}

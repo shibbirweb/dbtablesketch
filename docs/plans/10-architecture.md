@@ -151,7 +151,7 @@ infrastructure   infrastructure/: sqlx repositories, SMTP, AI   (implements the 
 dbtablesketch/
 ├── crates/                      Rust (Cargo workspace)
 │   ├── dbtablesketch-core/      pure logic, no I/O (shared by browser and server)
-│   ├── dbtablesketch-wasm/      WASM wrapper around the core (builds core.wasm and import.wasm)
+│   ├── dbtablesketch-wasm/      WASM wrapper around the core (builds core.wasm, import.wasm and dbml.wasm)
 │   └── dbtablesketch-server/    Axum server (server mode)
 ├── apps/
 │   └── web/                     Svelte 5 app (static mode and server mode UI)
@@ -201,8 +201,9 @@ format/         file format versions and upgrade steps (same schema and fixtures
 src/lib.rs      wasm-bindgen entry: receives protocol messages, posts events
 ```
 
-Built twice with cargo features: without `import` for `core.wasm`, with
-only the import parsers and the framework exports for `import.wasm`.
+Built three times with cargo features: without any for `core.wasm`, with
+`import` (the import parsers and the framework exports) for `import.wasm`,
+and with `dbml-import` (the DBML parser) for `dbml.wasm`.
 
 ### Rust server: `crates/dbtablesketch-server/`
 

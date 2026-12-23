@@ -345,14 +345,14 @@ fn refused_inputs_fail_at_once_without_a_job() {
     );
     let other_format = session.send(
         "import.parse",
-        json!({ "bytes": text_bytes("Table users {}"), "format": "dbml" }),
+        json!({ "bytes": text_bytes("<tables/>"), "format": "xml" }),
     );
     assert_eq!(
         other_format[0]["error"],
         json!({
             "code": "unsupported",
-            "message": "This core cannot import dbml yet",
-            "details": { "format": "dbml" },
+            "message": "This core cannot import xml yet",
+            "details": { "format": "xml" },
         })
     );
     let not_a_file = session.call(
@@ -505,14 +505,14 @@ fn open_of_sql_takes_the_requested_name_and_refuses_formats_it_cannot_open() {
 
     let other_format = session.send(
         "open",
-        json!({ "bytes": text_bytes("Table users {}"), "format": "dbml" }),
+        json!({ "bytes": text_bytes("<tables/>"), "format": "xml" }),
     );
     assert_eq!(
         other_format[0]["error"],
         json!({
             "code": "unsupported",
-            "message": "This core cannot open dbml files yet",
-            "details": { "format": "dbml" },
+            "message": "This core cannot open xml files yet",
+            "details": { "format": "xml" },
         })
     );
     let too_large = session.send(

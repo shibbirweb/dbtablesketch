@@ -1,12 +1,13 @@
 // Starts the core, the Rust core from WebAssembly (CR-04), in its own Web Worker
 // (wasm-core-worker.ts) and returns a CoreClient talking to it. The core worker comes with an
 // import worker of its own (import-worker.ts, D16 of the rust-core-wasm plan), which runs
-// `import.wasm`: the page starts both and connects them with a MessagePort.
+// `import.wasm` and `dbml.wasm`: the page starts both and connects them with a MessagePort.
 //
-// The page loads both modules and posts each, compiled, to its workers, so no worker fetches a
+// The page loads the modules and posts each, compiled, to its workers, so no worker fetches a
 // `.wasm` file (D22): `core.wasm` once per page when the app prefetches its code or the first
 // core worker starts (core-module-loading.ts), `import.wasm` at low priority when the app is
-// idle (`prefetchImportModule`, CR-04.5) or when an import asks for it first. Both workers start
+// idle (`prefetchImportModule`, CR-04.5) or when an import asks for it first, `dbml.wasm` only when a
+// DBML text is read. Both workers start
 // from the scripts kept in memory once the app has fetched them (PG-10.2,
 // `core-worker-script.ts`), so a session started with the network gone still starts. Until then
 // the `new URL` forms start them, which Vite bundles with their dependencies (and Vitest runs
@@ -34,6 +35,11 @@ const coreModule = compiledModuleLoader(() =>
 /** `import.wasm`, loaded once per page for every import worker. */
 const importModule = compiledModuleLoader(() =>
   compileImportModule(new URL("./wasm-modules/import/import_bg.wasm", import.meta.url)),
+);
+
+/** `dbml.wasm`, loaded once per page, when an import worker first has a DBML text to read. */
+const dbmlModule = compiledModuleLoader(() =>
+  compileModule(new URL("./wasm-modules/dbml/dbml_bg.wasm", import.meta.url)),
 );
 
 /**
@@ -81,7 +87,7 @@ export function startWasmCoreWorkers(): WorkerTransport {
   serveCoreModule(coreWorker, coreModule);
   const importWorkerKeeper = keepImportWorker({
     startImportWorker: startImportWorkerScript,
-    importModule,
+    importModules: { import: importModule, dbml: dbmlModule },
     connectCoreWorker: (connection, transfer) => coreWorker.postMessage(connection, transfer),
   });
   const transport = workerTransport(coreWorker);

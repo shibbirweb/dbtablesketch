@@ -159,7 +159,7 @@ const featureCards: FeatureCard[] = [
   {
     id: "import-and-export",
     title: "Import and export",
-    description: `Import a SQL dump from ${namesInSentence(sqlImportDatabases)}, a Rails schema.rb or a diagram saved as JSON, and export ${namesInSentence(exportFormats, "and")}.`,
+    description: `Import a SQL dump from ${namesInSentence(sqlImportDatabases)}, DBML, a Rails schema.rb or a diagram saved as JSON, and export ${namesInSentence(exportFormats, "and")}.`,
     Icon: ArrowLeftRightIcon,
     scene: ImportAndExportScene,
     isWide: true,

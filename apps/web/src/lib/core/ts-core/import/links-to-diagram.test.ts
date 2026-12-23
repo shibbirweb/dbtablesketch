@@ -107,7 +107,9 @@ async function changeCanvas(client: CoreClient, change: NonNullable<LinkCase["be
 }
 
 /** Runs the cases of a criterion: the log, the count and the relationships; then undo and redo. */
-async function runCases(cases: LinkCase[]) {
+async function runCases(everyCase: LinkCase[]) {
+  // Only the Rust core reads DBML.
+  const cases = everyCase.filter((linkCase) => linkCase.format !== "dbml");
   expect(cases.length).toBeGreaterThan(0);
   for (const linkCase of cases) {
     const client = await startCanvas(linkCase.dialect, linkCase.canvas);

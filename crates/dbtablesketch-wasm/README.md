@@ -1,9 +1,9 @@
 # dbtablesketch-wasm
 
 The DBTableSketch core as WebAssembly for the app's worker (CR-04,
-decisions D10 and D11). One crate, built twice:
+decisions D10 and D11). One crate, built three times:
 
-- `core`: without the `import` feature. The document and every request,
+- `core`: without a feature. The document and every request,
   the import sessions included; the app loads it at startup and its worker
   talks only to it. Exports `WasmCore`.
 - `import`: with the `import` feature, which carries the import parsers
@@ -12,6 +12,9 @@ decisions D10 and D11). One crate, built twice:
   returns can be stopped by ending that worker, and is fetched later, when
   idle or on an import or such an export. Exports only `WasmImportParser`
   and `WasmExportWriter`.
+- `dbml`: with the `dbml-import` feature, the DBML parser alone. It runs in
+  the same import worker, beside `import`, and is fetched only when a DBML
+  text is read. Exports only `WasmImportParser`.
 
 `WasmCore` has the same entry points as `dbtablesketch_core::Core`, through
 `wasm-bindgen`: `new WasmCore(appVersion)`, `handleMessage(messageJson,
@@ -24,7 +27,8 @@ beside the JSON: every `ArrayBuffer` in a message is replaced by
 The clock and random bytes come from `Date.now` and
 `crypto.getRandomValues`, which a Web Worker and Bun both have.
 
-An import crosses both modules:
+An import crosses two modules, `core` and the one that has the format's
+parser:
 
 1. `import.parse` (or `open` of SQL) in `core` checks the request, sends
    its first `progress` event and waits; `hasPendingWork()` stays false.
@@ -141,8 +145,12 @@ to every import worker, which instantiates it with the glue's `initSync`;
 an import that arrives first asks the page for the module and waits for
 the same load (`import-module-loading.ts`). The module is referenced only
 from the page's bundle (`import_bg.<hash>.wasm` under `_app/immutable/assets/`):
-the worker build drops both glues' default URLs (`vite.config.ts`), so Vite
+the worker build drops every glue's default URL (`vite.config.ts`), so Vite
 emits no second copy next to the workers.
+
+`dbml.wasm` takes the same way without the idle fetch: the import worker
+asks the page for it when the first parse with the format `dbml` arrives,
+and a restarted worker gets the module the page kept.
 
 `wasm-core.ts` adapts `WasmCore` to the worker's messages (the bytes beside
 the JSON, one job slice per event loop turn) and runs each parse through an

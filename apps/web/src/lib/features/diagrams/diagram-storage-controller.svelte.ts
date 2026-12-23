@@ -46,6 +46,7 @@ import {
   type LinkedFileProblem,
   type OpenedFile,
 } from "#lib/storage/file-storage.ts";
+import { importedDiagramName } from "#lib/storage/imported-files.ts";
 import {
   DraftWriter,
   type RecoveryDraft,
@@ -356,16 +357,16 @@ export class DiagramStorageController {
 
   /**
    * Opens a file from the computer; it joins the list when it is saved (D10). A `.dbts.json` file
-   * with a handle becomes the diagram's linked file (PG-09.5). An SQL file becomes a new diagram
-   * named after the file, and is never linked, so Save never writes the diagram over it.
+   * with a handle becomes the diagram's linked file (PG-09.5). An SQL, DBML or schema.rb
+   * file becomes a new diagram named after it, and is never linked, so Save never writes over it.
    */
   async openFile(file: OpenedFile): Promise<void> {
-    const isSqlFile = file.name.toLowerCase().endsWith(".sql");
+    const importedName = importedDiagramName(file.name);
     await this.#open(async () => {
-      await this.#openBytes(file.bytes, isSqlFile ? file.name.slice(0, -".sql".length) : undefined);
+      await this.#openBytes(file.bytes, importedName);
       const documentId = this.#session.documentId ?? "";
       // In server mode the diagram's only save place is the server (D2), so a file is never linked.
-      if (!this.#isServerStorage && !isSqlFile && file.handle && isDiagramFileName(file.name)) {
+      if (!this.#isServerStorage && file.handle && isDiagramFileName(file.name)) {
         await this.#keepLink({
           diagramId: documentId,
           fileHandle: file.handle,
@@ -1075,7 +1076,7 @@ export class DiagramStorageController {
   async #openBytes(bytes: ArrayBuffer, diagramName?: string): Promise<void> {
     await this.#session.open(bytes, undefined, diagramName);
     this.#hasUnwrittenChanges = false;
-    // An SQL file becomes a new diagram with a new id: keep the diagram, not the SQL.
+    // An imported file becomes a new diagram with a new id: keep the diagram, not the file's text.
     const knownBytes =
       diagramName === undefined ? bytes : await this.#session.serialize({ markSaved: false });
     this.#rememberBytes(knownBytes, this.#session.documentId);

@@ -6,15 +6,15 @@ use std::fmt;
 
 use serde_json::{Map, Value, json};
 
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 use super::outside_parse::OutsideParse;
-#[cfg(feature = "import")]
+#[cfg(feature = "import-parsers")]
 use super::{ImportInput, ImportParse};
 use super::{
     ImportStep, ImportWarning, LARGEST_IMPORT_BYTES, ParsedImport, detect_importer, importer_for,
 };
 use crate::core::CoreEnvironment;
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 use crate::jobs::OutsideStep;
 use crate::jobs::{JobStep, JobWork, WorkSlice};
 use crate::model::Dialect;
@@ -113,11 +113,20 @@ fn requested_dialect(payload: &Map<String, Value>) -> Result<Option<Dialect>, Co
         })
 }
 
+/// The failure of a format this build has no importer or no parser for.
+pub fn unsupported_format(format: Option<&Value>) -> CoreFailure {
+    CoreFailure::with_details(
+        ErrorCode::Unsupported,
+        format!("This core cannot import {} yet", javascript_text(format)),
+        Map::from_iter([("format".to_string(), format.cloned().unwrap_or(Value::Null))]),
+    )
+}
+
 /// Picks the importer (the requested format, or the one that detects the text) and starts the
 /// parse as a job: its first `progress` event goes out now, before any parsing, and `completion`
 /// answers the request once the input is read. A format this core lacks is `unsupported`; text
-/// no importer recognizes is `parse_error`. With the `import` feature the job parses the input
-/// itself; without it the job waits for the parse done outside the core (`outside_parse.rs`).
+/// no importer recognizes is `parse_error`. With the parsers built in the job parses the input
+/// itself; without them the job waits for the parse done outside the core (`outside_parse.rs`).
 pub fn start_import_parse(
     state: &mut CoreState,
     payload: &Map<String, Value>,
@@ -134,28 +143,24 @@ pub fn start_import_parse(
                 "The format of this input could not be recognized",
             )
         })?,
-        Some(format) => format.as_str().and_then(importer_for).ok_or_else(|| {
-            CoreFailure::with_details(
-                ErrorCode::Unsupported,
-                format!(
-                    "This core cannot import {} yet",
-                    javascript_text(Some(format))
-                ),
-                Map::from_iter([("format".to_string(), format.clone())]),
-            )
-        })?,
+        Some(format) => format
+            .as_str()
+            .and_then(importer_for)
+            .ok_or_else(|| unsupported_format(Some(format)))?,
     };
     let dialect = requested_dialect(payload)?;
-    #[cfg(feature = "import")]
-    let parse = importer.start(ImportInput {
-        text,
-        bytes,
-        dialect,
-        diagram_dialect,
-        failed_statements: Vec::new(),
-    });
+    #[cfg(feature = "import-parsers")]
+    let parse = importer
+        .start(ImportInput {
+            text,
+            bytes,
+            dialect,
+            diagram_dialect,
+            failed_statements: Vec::new(),
+        })
+        .ok_or_else(|| unsupported_format(Some(&json!(importer.format()))))?;
     // The bytes stay with the host, which hands its own copy to the import worker.
-    #[cfg(not(feature = "import"))]
+    #[cfg(not(feature = "import-parsers"))]
     let parse = {
         drop((text, bytes));
         OutsideParse::new(importer.format(), dialect, diagram_dialect)
@@ -181,9 +186,9 @@ pub(super) fn sort_warnings(warnings: &mut [ImportWarning]) {
 
 /// An import as a job: the parse in slices, then the request's completion.
 struct ImportJob {
-    #[cfg(feature = "import")]
+    #[cfg(feature = "import-parsers")]
     parse: Box<dyn ImportParse>,
-    #[cfg(not(feature = "import"))]
+    #[cfg(not(feature = "import-parsers"))]
     parse: OutsideParse,
     parsed: Option<ParsedImport>,
     completion: Option<ImportCompletion>,
@@ -200,11 +205,11 @@ impl fmt::Debug for ImportJob {
 }
 
 impl JobWork for ImportJob {
-    #[cfg_attr(not(feature = "import"), allow(unused_variables))]
+    #[cfg_attr(not(feature = "import-parsers"), allow(unused_variables))]
     fn advance(&mut self, slice: &mut WorkSlice<'_>) -> Result<JobStep, CoreFailure> {
-        #[cfg(feature = "import")]
+        #[cfg(feature = "import-parsers")]
         let step = self.parse.advance(slice)?;
-        #[cfg(not(feature = "import"))]
+        #[cfg(not(feature = "import-parsers"))]
         let step = self.parse.advance()?;
         match step {
             ImportStep::Working { done, total } => Ok(JobStep::Working { done, total }),
@@ -221,17 +226,17 @@ impl JobWork for ImportJob {
         }
     }
 
-    #[cfg(not(feature = "import"))]
+    #[cfg(not(feature = "import-parsers"))]
     fn take_outside_request(&mut self) -> Option<Value> {
         self.parse.take_request()
     }
 
-    #[cfg(not(feature = "import"))]
+    #[cfg(not(feature = "import-parsers"))]
     fn is_waiting_outside(&self) -> bool {
         self.parse.is_waiting()
     }
 
-    #[cfg(not(feature = "import"))]
+    #[cfg(not(feature = "import-parsers"))]
     fn receive_outside_step(&mut self, step: OutsideStep) -> bool {
         self.parse.receive(step);
         true

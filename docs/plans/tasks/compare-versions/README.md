@@ -93,5 +93,5 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Decisions: D5 to D7.
 - Files: the two `diff` implementations above with `document_diff_fixtures.rs`, `document-diff-fixtures.test.ts` and `document-diff-equal-results.test.ts`, `conformance/checks/diff-checks.ts`, `packages/file-format/src/known-parts.ts`, `require_bytes` in `protocol/bytes.rs` (shared by `open`, `import.parse` and `diff`).
 - The slow `CR-02.1` test: each of its 124 checks started a worker that compiled the file format's schema again. The suite now runs in one worker with a new core behind a port of its own for each check (`core-worker.ts`): 8 s became 0.3 s on the laptop, no check dropped.
-- Sizes: `core.wasm` 397,589 of 400,000 bytes on this branch without the DBML import (395,499 before `diff`, so it costs 2,090).
+- Sizes: with the DBML import merged in from `develop`, `core.wasm` is 399,213 of 400,000 bytes (787 left; `diff` itself costs 2,090, measured before the merge) and `import.wasm` 818,291. JavaScript: first load 206,565 of 210,000 and all 529,732 of 580,000; nothing of `diff` is in it yet.
 - Open questions: none.

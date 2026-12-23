@@ -1,0 +1,211 @@
+{
+  "dialect": "postgresql",
+  "format": "dbml",
+  "layout": {
+    "groups": {},
+    "notes": {},
+    "relationships": {},
+    "tables": {
+      "dbml-1": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240.0,
+        "x": 0.0,
+        "y": 0.0
+      }
+    }
+  },
+  "outside_foreign_keys": [],
+  "schema": {
+    "enums": [],
+    "groups": [],
+    "notes": [],
+    "relationships": [],
+    "schemas": [],
+    "tables": [
+      {
+        "alias": null,
+        "checks": [
+          {
+            "expression": "price < 1000000",
+            "id": "dbml-7",
+            "name": "price_limit"
+          },
+          {
+            "expression": "id <> 0",
+            "id": "dbml-8",
+            "name": null
+          }
+        ],
+        "color": null,
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-2",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "int",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-3",
+            "identity": null,
+            "name": "country",
+            "nullable": false,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "varchar",
+              "params": [2.0]
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [
+              {
+                "expression": "price > 0",
+                "id": "dbml-5",
+                "name": null
+              }
+            ],
+            "comment": "",
+            "default": null,
+            "id": "dbml-4",
+            "identity": null,
+            "name": "price",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "decimal",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "dbml-6",
+            "identity": null,
+            "name": "created_at",
+            "nullable": true,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "timestamp",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "",
+        "group_id": null,
+        "id": "dbml-1",
+        "indexes": [
+          {
+            "comment": "",
+            "id": "dbml-9",
+            "kind": "primary",
+            "method": null,
+            "name": null,
+            "parts": [
+              {
+                "column_id": "dbml-2",
+                "order": "asc"
+              },
+              {
+                "column_id": "dbml-3",
+                "order": "asc"
+              }
+            ]
+          },
+          {
+            "comment": "Newest first",
+            "id": "dbml-10",
+            "kind": "index",
+            "method": null,
+            "name": "created_at_index",
+            "parts": [
+              {
+                "column_id": "dbml-6",
+                "order": "asc"
+              }
+            ]
+          },
+          {
+            "comment": "",
+            "id": "dbml-11",
+            "kind": "unique",
+            "method": "btree",
+            "name": null,
+            "parts": [
+              {
+                "column_id": "dbml-3",
+                "order": "asc"
+              },
+              {
+                "column_id": "dbml-6",
+                "order": "desc"
+              }
+            ]
+          },
+          {
+            "comment": "",
+            "id": "dbml-12",
+            "kind": "index",
+            "method": "hash",
+            "name": null,
+            "parts": [
+              {
+                "column_id": "dbml-3",
+                "order": "asc"
+              }
+            ]
+          },
+          {
+            "comment": "",
+            "id": "dbml-13",
+            "kind": "index",
+            "method": null,
+            "name": null,
+            "parts": [
+              {
+                "expression": "lower(country)",
+                "order": "asc"
+              },
+              {
+                "column_id": "dbml-2",
+                "order": "asc"
+              }
+            ]
+          }
+        ],
+        "name": "bookings",
+        "records": null,
+        "schema_id": null
+      }
+    ]
+  },
+  "skipped": [],
+  "warnings": []
+}

@@ -25,7 +25,7 @@
   let { flow, dialects = ["mysql", "postgresql"], isOpen, onOpenChange }: Props = $props();
   const labels = editorMessages.importDialog;
 
-  const formats: InputFormat[] = ["dbtablesketch", "sql", "rails"];
+  const formats: InputFormat[] = ["dbtablesketch", "sql", "dbml", "rails"];
   /** A Rails file is never read as SQL Server's (IM-10). */
   const formatDialects = $derived(
     flow.format === "rails" ? dialects.filter((dialect) => dialect !== "sqlserver") : dialects,
@@ -205,7 +205,7 @@
               bind:this={fileInput}
               type="file"
               class="hidden"
-              accept=".sql,.rb,.json"
+              accept=".sql,.dbml,.rb,.json"
               tabindex="-1"
               aria-hidden="true"
               data-import-file-input

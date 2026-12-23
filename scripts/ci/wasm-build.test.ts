@@ -58,10 +58,11 @@ describe("WebAssembly build in CI", () => {
     }
   });
 
-  test("CR-04.1 core.wasm is built without the import feature and import.wasm with it, on wasm-release", () => {
+  test("CR-04.1 core.wasm is built without the import feature and import.wasm and dbml.wasm with their own, on wasm-release", () => {
     expect(wasmModules).toEqual([
       { name: "core", features: [] },
       { name: "import", features: ["import"] },
+      { name: "dbml", features: ["dbml-import"] },
     ]);
     for (const wasmModule of wasmModules) {
       const buildArguments = cargoBuildArguments(wasmModule);
@@ -76,7 +77,12 @@ describe("WebAssembly build in CI", () => {
       dependencies: Record<string, { "default-features"?: boolean }>;
     };
     expect(crateManifest.features.default).toEqual([]);
+    expect(crateManifest.features["dbml-import"]).toEqual([
+      "import-parsers",
+      "dbtablesketch-core/dbml-import",
+    ]);
     expect(crateManifest.features.import).toEqual([
+      "import-parsers",
       "dbtablesketch-core/import",
       "dbtablesketch-core/framework-exports",
     ]);

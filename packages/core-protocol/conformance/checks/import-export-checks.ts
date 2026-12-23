@@ -47,6 +47,19 @@ const libraryRailsSchema = [
   "end",
 ].join("\n");
 
+/** A small DBML text. */
+const libraryDbml = [
+  "// The library",
+  "Table authors {",
+  "  id integer [pk]",
+  "  name varchar(100) [not null]",
+  "}",
+  "",
+  "Table books {",
+  "  id integer [pk]",
+  "}",
+].join("\n");
+
 /** Waits a few event loop turns for the first `progress` event. */
 async function firstProgress(session: ConformanceSession) {
   for (let turn = 0; turn < 500; turn += 1) {
@@ -238,6 +251,32 @@ export const importExportChecks: ConformanceCheck[] = [
       expect(
         failure.details?.line === 1 && typeof failure.details.column === "number",
         `the failure is ${JSON.stringify(failure)}`,
+      );
+    },
+  },
+  {
+    name: "import.parse detects DBML and reads its tables in the diagram's dialect",
+    requires: ["new", "serialize", "import.parse", "import.apply", "import:dbml"],
+    covers: { requests: ["import.parse", "import.apply"] },
+    async run(session) {
+      await session.call("new", { name: "Library", dialect: "sqlite" });
+      const parsed = await session.call("import.parse", { bytes: textBytes(libraryDbml) });
+      expect(
+        parsed.format === "dbml" && parsed.dialect === "sqlite",
+        `read as ${parsed.format} ${parsed.dialect}`,
+      );
+      expect(
+        parsed.stats.tables === 2 && parsed.stats.columns === 3,
+        `stats are ${JSON.stringify(parsed.stats)}`,
+      );
+      await session.call("import.apply", { import_id: parsed.import_id, on_conflict: "keep_both" });
+      const document = await session.document();
+      expect(
+        sameJson(
+          document.schema.tables.map((table) => table.name),
+          ["authors", "books"],
+        ),
+        "the tables were not imported",
       );
     },
   },

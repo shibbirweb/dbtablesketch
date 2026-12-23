@@ -1,7 +1,7 @@
 // Keeps the page's import worker running (CR-04.7, CR-04.8, part 6 of the rust-core-wasm plan).
 // The page starts the import worker next to the WebAssembly core worker, connects the two with a
-// MessagePort and serves it `import.wasm` (D16). It replaces the worker, with a fresh instance
-// from the kept compiled module (no fetch), when:
+// MessagePort and serves it `import.wasm` and `dbml.wasm` (D16). It replaces the worker, with fresh
+// instances from the kept compiled modules (no fetch), when:
 //
 // - `import.wasm` crashed on a parse (a stack overflow on one statement): the worker reports the
 //   parse and the statement, and the core worker sends the parse again without that statement;
@@ -19,7 +19,7 @@ import {
 } from "./import-module-host";
 import {
   serveImportModule,
-  type CompiledModuleLoader,
+  type ImportModuleLoaders,
   type ImportModuleMessage,
   type ImportWorkerOnPage,
 } from "./import-module-loading";
@@ -54,7 +54,7 @@ export type WatchdogTimers = {
 
 export type ImportWorkerKeeperOptions = {
   startImportWorker: () => ImportWorkerHandle;
-  importModule: CompiledModuleLoader;
+  importModules: ImportModuleLoaders;
   /** Sends the core worker the port of a new import worker (moving the port). */
   connectCoreWorker: (connection: ImportWorkerConnection, transfer: Transferable[]) => void;
   timeLimitMilliseconds?: () => number;
@@ -72,12 +72,12 @@ const pageTimers: WatchdogTimers = {
 };
 
 /**
- * Starts an import worker, connects it to the core worker and serves it the module, then
+ * Starts an import worker, connects it to the core worker and serves it the modules, then
  * replaces it whenever it crashes or a parse runs past the time limit.
  */
 export function keepImportWorker({
   startImportWorker,
-  importModule,
+  importModules,
   connectCoreWorker,
   timeLimitMilliseconds = importTimeLimitMilliseconds,
   timers = pageTimers,
@@ -129,7 +129,7 @@ export function keepImportWorker({
   const start = (previousWorkerStop?: ImportWorkerStop) => {
     importWorker = startImportWorker();
     importWorker.addEventListener("message", onMessage);
-    stopServingModule = serveImportModule(importWorker, importModule);
+    stopServingModule = serveImportModule(importWorker, importModules);
     const channel = new MessageChannel();
     importWorker.postMessage(
       { kind: "connect", port: channel.port2 } satisfies ImportModuleMessage,

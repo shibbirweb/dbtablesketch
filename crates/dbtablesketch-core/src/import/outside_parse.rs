@@ -1,4 +1,4 @@
-//! The parse of a core without the `import` feature (`core.wasm`, D1 of the rust-core-wasm plan):
+//! The parse of a core without the import parsers (`core.wasm`, D1 of the rust-core-wasm plan):
 //! the parsers live in `import.wasm`, which runs in its own import worker so a parse that never
 //! returns can be stopped by ending that worker. The import job therefore reads nothing itself.
 //! It gives the host one parse request (the format, the chosen dialect and the diagram's), then

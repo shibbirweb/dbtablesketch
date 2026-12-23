@@ -31,7 +31,7 @@ const browserSteps: QuickStartStep[] = [
   },
   {
     command: "import dump.sql",
-    sentence: `Draw tables on the canvas, or paste or drop a Rails schema.rb or a SQL dump from ${namesInSentence(sqlImportDatabases)}.`,
+    sentence: `Draw tables on the canvas, or paste or drop DBML, a Rails schema.rb or a SQL dump from ${namesInSentence(sqlImportDatabases)}.`,
   },
   {
     command: "export",

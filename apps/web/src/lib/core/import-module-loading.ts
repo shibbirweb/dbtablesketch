@@ -3,16 +3,21 @@
 // (or, under Save-Data, only when an import asks for it), keeps the compiled WebAssembly.Module
 // and posts it to every import worker, so a restarted worker (part 6) gets it without a fetch.
 // An import worker that has a parse before the module asks the page for it and waits.
+// `dbml.wasm`, the DBML parser, comes the same way but only when a DBML text is read: nothing
+// fetches it at idle.
 // `core.wasm` is loaded and kept by the same CompiledModuleLoader (core-module-loading.ts).
+
+/** The modules an import worker runs: `import.wasm`, and `dbml.wasm` for DBML texts. */
+export type ImportModuleName = "import" | "dbml";
 
 /** What the page sends an import worker. */
 export type ImportModuleMessage =
   | { kind: "connect"; port: MessagePort }
-  | { kind: "module"; module: WebAssembly.Module }
-  | { kind: "module-failed"; message: string };
+  | { kind: "module"; moduleName: ImportModuleName; module: WebAssembly.Module }
+  | { kind: "module-failed"; moduleName: ImportModuleName; message: string };
 
-/** What an import worker sends the page: it has a parse and no module yet. */
-export type ImportModuleWanted = { kind: "module-wanted" };
+/** What an import worker sends the page: it has a parse and not yet the module that reads it. */
+export type ImportModuleWanted = { kind: "module-wanted"; moduleName: ImportModuleName };
 
 export function isImportModuleWanted(message: unknown): message is ImportModuleWanted {
   return (
@@ -98,37 +103,48 @@ export function isSaveDataOn(browserNavigator: unknown = globalThis.navigator): 
   );
 }
 
-/** The part of a Worker the page uses to serve it the module. */
+/** The loader of each module an import worker runs. */
+export type ImportModuleLoaders = Record<ImportModuleName, CompiledModuleLoader>;
+
+/** The part of a Worker the page uses to serve it the modules. */
 export type ImportWorkerOnPage = Pick<
   Worker,
   "postMessage" | "addEventListener" | "removeEventListener"
 >;
 
 /**
- * Posts the module to `importWorker` as soon as it has loaded, and loads it when the worker asks
- * (an import before the idle load, or under Save-Data). Returns a function that stops serving.
+ * Posts each module to `importWorker` as soon as it has loaded, and loads it when the worker asks
+ * (an import before the idle load, or under Save-Data; always for `dbml.wasm`). Returns a function
+ * that stops serving.
  */
 export function serveImportModule(
   importWorker: ImportWorkerOnPage,
-  loader: CompiledModuleLoader,
+  loaders: ImportModuleLoaders,
 ): () => void {
   const post = (message: ImportModuleMessage) => importWorker.postMessage(message);
-  const stopHearing = loader.onLoaded((module) => post({ kind: "module", module }));
+  const moduleNames = Object.keys(loaders) as ImportModuleName[];
+  const stopsHearing = moduleNames.map((moduleName) =>
+    loaders[moduleName].onLoaded((module) => post({ kind: "module", moduleName, module })),
+  );
   const onMessage = (event: MessageEvent<unknown>) => {
     if (!isImportModuleWanted(event.data)) {
       return;
     }
+    const { moduleName } = event.data;
     // A load that succeeds reaches the worker through onLoaded.
-    loader.load().catch((error: unknown) => {
+    loaders[moduleName].load().catch((error: unknown) => {
       post({
         kind: "module-failed",
+        moduleName,
         message: error instanceof Error ? error.message : String(error),
       });
     });
   };
   importWorker.addEventListener("message", onMessage);
   return () => {
-    stopHearing();
+    for (const stopHearing of stopsHearing) {
+      stopHearing();
+    }
     importWorker.removeEventListener("message", onMessage);
   };
 }
@@ -141,7 +157,7 @@ export type ImportModuleReceiver = {
 };
 
 /**
- * The import worker's side: keeps the module the page sends and lets parses wait for it. Waits
+ * The import worker's side of one module: keeps the module the page sends and lets parses wait for it. Waits
  * that start together ask the page once.
  */
 export function importModuleReceiver(askForModule: () => void): ImportModuleReceiver {

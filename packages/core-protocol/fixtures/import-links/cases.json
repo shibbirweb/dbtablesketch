@@ -207,6 +207,68 @@
       ],
       "parsed_relationships": 1,
       "relationships": ["orders(user_id) > users(id) many_to_one required cascade"]
+    },
+    {
+      "title": "a DBML Ref",
+      "format": "dbml",
+      "dialect": "postgresql",
+      "canvas": ["CREATE TABLE users (id integer PRIMARY KEY);"],
+      "import": [
+        "Table orders {",
+        "  id integer [pk]",
+        "  user_id integer [not null]",
+        "}",
+        "",
+        "Ref order_user: orders.user_id > users.id [delete: cascade]"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 6,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 1,
+      "relationships": ["orders(user_id) > users(id) many_to_one required order_user cascade"]
+    },
+    {
+      "title": "DBML refs on columns, from the other side, one to one and written twice",
+      "format": "dbml",
+      "dialect": "mysql",
+      "canvas": ["CREATE TABLE users (id int PRIMARY KEY);"],
+      "import": [
+        "Table orders {",
+        "  id int [pk]",
+        "  user_id int [ref: > public.users.id]",
+        "  editor_id int",
+        "}",
+        "Table profiles {",
+        "  user_id int [pk, ref: - users.id]",
+        "}",
+        "Ref: users.id < orders.editor_id",
+        "Ref: orders.user_id > users.id"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 3,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        },
+        {
+          "line": 7,
+          "message": "Foreign key from profiles to users links to the table on the canvas"
+        },
+        {
+          "line": 9,
+          "message": "Foreign key from orders to users links to the table on the canvas"
+        }
+      ],
+      "parsed_relationships": 3,
+      "relationships": [
+        "orders(user_id) > users(id) many_to_one optional",
+        "profiles(user_id) > users(id) one_to_one required",
+        "orders(editor_id) > users(id) many_to_one optional"
+      ]
     }
   ],
   "IM-13.2": [
@@ -393,6 +455,38 @@
         }
       ],
       "parsed_relationships": 1,
+      "relationships": []
+    },
+    {
+      "title": "a DBML Ref to a table nobody has, and links that are no foreign key of the import",
+      "format": "dbml",
+      "dialect": "postgresql",
+      "canvas": ["CREATE TABLE users (id integer PRIMARY KEY);"],
+      "import": [
+        "Table orders {",
+        "  id integer [pk]",
+        "  person_id integer",
+        "}",
+        "Ref: orders.person_id > people.id",
+        "Ref: orders.id <> users.id",
+        "Ref: users.id > orders.id"
+      ],
+      "on_conflict": "keep_both",
+      "warnings": [
+        {
+          "line": 5,
+          "message": "Foreign key on orders refers to table people, which is not defined; it was not imported"
+        },
+        {
+          "line": 6,
+          "message": "There is no table \"users\"."
+        },
+        {
+          "line": 7,
+          "message": "There is no table \"users\"."
+        }
+      ],
+      "parsed_relationships": 0,
       "relationships": []
     }
   ],

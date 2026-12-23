@@ -1,0 +1,22 @@
+// Every form of a column and a default (IM-09.1).
+Table users as U [headercolor: #3498DB, note: 'People who can sign in'] {
+  id bigint [pk, increment]
+  email varchar(255) [not null, unique, note: 'Lower case']
+  balance decimal(12, 2) [default: 10.5]
+  attempts int [default: 0]
+  role varchar(20) [default: 'member']
+  created_at timestamp [default: `now()`]
+  is_active boolean [default: true]
+  is_hidden boolean [default: false]
+  deleted_at timestamp [null, default: null]
+}
+
+Table "audit log" {
+  "log id" int [primary key]
+  "event name" "character varying" [not null]
+
+  Note: '''
+    Every change.
+    Kept for a year.
+  '''
+}

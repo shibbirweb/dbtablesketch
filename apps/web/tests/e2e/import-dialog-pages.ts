@@ -56,7 +56,7 @@ export async function choosePastedText(page: Page, text: string) {
   await page.keyboard.press("ControlOrMeta+i");
   const dialog = importDialog(page);
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel("SQL, schema.rb or diagram file").fill(text);
+  await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(text);
   await dialog.getByRole("button", { name: "Read" }).click();
   return dialog;
 }

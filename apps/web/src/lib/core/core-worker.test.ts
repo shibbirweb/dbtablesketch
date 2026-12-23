@@ -56,18 +56,27 @@ function startTypeScriptCoreClient(): CoreClient {
   return new CoreClient(workerTransport(startWorker()));
 }
 
+/** DBML is read by the Rust core only, so the checks that need its reader are skipped here. */
+const dbmlCheckNames = conformanceChecks
+  .filter((check) => check.requires.includes("import:dbml"))
+  .map((check) => check.name);
+
 describe("core in a Web Worker", () => {
   test("CR-02.1 the TypeScript core answers in a Web Worker and passes every conformance check so far", async () => {
     const results = await runConformanceInWorker();
-    expect(results.filter((result) => result.status !== "passed")).toEqual([]);
+    expect(
+      results.filter(
+        (result) => result.status !== "passed" && !dbmlCheckNames.includes(result.name),
+      ),
+    ).toEqual([]);
     expect(results).toHaveLength(conformanceChecks.length);
   }, 30_000);
 
-  test("CR-05.2 the TypeScript core passes every conformance check in a Web Worker and skips none", async () => {
+  test("CR-05.2 the TypeScript core passes every conformance check in a Web Worker and skips only DBML's", async () => {
     const results = await runConformanceInWorker();
     expect(
       results.filter((result) => result.status === "skipped").map((result) => result.name),
-    ).toEqual([]);
+    ).toEqual(dbmlCheckNames);
     expect(results.filter((result) => result.status === "failed")).toEqual([]);
     expect(results).toHaveLength(conformanceChecks.length);
   }, 30_000);
@@ -82,6 +91,18 @@ describe("core in a Web Worker", () => {
     await expect(second.request("stats", {})).rejects.toMatchObject({ code: "no_document" });
     expect((await first.request("diagram.summary", {})).name).toBe("Shop");
     worker.terminate();
+  });
+
+  test("the TypeScript core refuses DBML as unsupported", async () => {
+    const client = startTypeScriptCoreClient();
+    await client.request("new", { name: "Shop", dialect: "mysql" });
+    const bytes = new TextEncoder().encode("Table users {\n  id int\n}").buffer as ArrayBuffer;
+    const failure = await client
+      .request("import.parse", { bytes, format: "dbml" })
+      .catch((error: unknown) => error);
+    client.close();
+    expect(failure).toBeInstanceOf(CoreRequestError);
+    expect((failure as CoreRequestError).code).toBe("unsupported");
   });
 
   test("CR-02.1 file bytes move to the worker and the saved file comes back as bytes", async () => {

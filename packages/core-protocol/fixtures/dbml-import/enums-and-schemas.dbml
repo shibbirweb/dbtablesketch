@@ -1,0 +1,20 @@
+Enum core.status {
+  active [note: 'Can sign in']
+  blocked
+}
+
+Enum priority {
+  low
+  "very high"
+}
+
+Table core.users {
+  id int [pk]
+  status core.status [not null, default: 'active']
+}
+
+Table public.tasks {
+  id int [pk]
+  priority priority
+  owner_id int [ref: > core.users.id]
+}

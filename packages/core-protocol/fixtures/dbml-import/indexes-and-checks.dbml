@@ -1,0 +1,19 @@
+Table bookings {
+  id int
+  country varchar(2)
+  price decimal [check: `price > 0`]
+  created_at timestamp
+
+  indexes {
+    (id, country) [pk]
+    created_at [name: 'created_at_index', note: 'Newest first']
+    (country, created_at [desc]) [unique, type: btree]
+    country [type: hash]
+    (`lower(country)`, id)
+  }
+
+  checks {
+    `price < 1000000` [name: 'price_limit']
+    `id <> 0`
+  }
+}

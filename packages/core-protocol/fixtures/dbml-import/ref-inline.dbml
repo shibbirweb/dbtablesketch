@@ -1,0 +1,17 @@
+Table users {
+  id int [pk, ref: < posts.editor_id]
+}
+
+Table posts {
+  id int [pk]
+  user_id int [not null, ref: > users.id]
+  editor_id int
+}
+
+Table profiles {
+  user_id int [pk, ref: - users.id]
+}
+
+Table tags {
+  id int [pk, ref: <> posts.id]
+}

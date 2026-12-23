@@ -12,14 +12,16 @@
 use std::collections::HashMap;
 
 /// A group's header height (`groupHeaderHeight` in `canvas-ui/table-geometry.ts`).
-const GROUP_HEADER_HEIGHT: f64 = 30.0;
+pub const GROUP_HEADER_HEIGHT: f64 = 30.0;
 /// A group's padding around its tables (`groupPadding`).
-const GROUP_PADDING: f64 = 20.0;
+pub const GROUP_PADDING: f64 = 20.0;
 
 const TABLE_GAP_X: f64 = 72.0;
-const TABLE_GAP_Y: f64 = 36.0;
+/// The space between two tables of a column.
+pub(crate) const TABLE_GAP_Y: f64 = 36.0;
 const BLOCK_GAP_X: f64 = 96.0;
-const BLOCK_GAP_Y: f64 = 48.0;
+/// The space between two blocks of a column.
+pub(crate) const BLOCK_GAP_Y: f64 = 48.0;
 const NOTE_GAP: f64 = 24.0;
 
 /// A table as the layout reads it: its place, its size, its group and whether it is locked.
@@ -118,9 +120,9 @@ pub fn javascript_round(value: f64) -> f64 {
 
 /// Links by item index, each list in the order the links were added, with no repeats
 /// (a `Map<string, Set<string>>` in the TypeScript).
-type Links = HashMap<usize, Vec<usize>>;
+pub(crate) type Links = HashMap<usize, Vec<usize>>;
 
-fn add_link(links: &mut Links, from: usize, to: usize) {
+pub(crate) fn add_link(links: &mut Links, from: usize, to: usize) {
     if from == to {
         return;
     }
@@ -132,45 +134,41 @@ fn add_link(links: &mut Links, from: usize, to: usize) {
 
 /// Column numbers by relationships: an item that references nothing is in column 0, any other
 /// one column after the furthest item it references. Cycles and self-references are cut.
-fn columns_by_reference(item_ids: &[usize], references: &Links) -> HashMap<usize, usize> {
-    struct ColumnSearch<'links> {
-        references: &'links Links,
-        columns: HashMap<usize, usize>,
-        visiting: Vec<usize>,
-    }
-    impl ColumnSearch<'_> {
-        fn column_of(&mut self, item_id: usize) -> usize {
-            if let Some(&known) = self.columns.get(&item_id) {
-                return known;
+pub(crate) fn columns_by_reference(
+    item_ids: &[usize],
+    references: &Links,
+) -> HashMap<usize, usize> {
+    // An item is in column 0 until its own references are counted, which cuts the cycles.
+    let mut columns: HashMap<usize, usize> = HashMap::new();
+    // The items being counted, each referenced by the one before it: its id, its next reference
+    // and its column so far. A list, since a chain of tables can be longer than the call stack.
+    let mut open_items: Vec<(usize, usize, usize)> = Vec::new();
+    for &first_id in item_ids {
+        if columns.contains_key(&first_id) {
+            continue;
+        }
+        columns.insert(first_id, 0);
+        open_items.push((first_id, 0, 0));
+        while let Some((item_id, next_reference, column)) = open_items.last_mut() {
+            let referenced_ids = references.get(item_id);
+            let Some(&referenced_id) = referenced_ids.and_then(|ids| ids.get(*next_reference))
+            else {
+                columns.insert(*item_id, *column);
+                open_items.pop();
+                continue;
+            };
+            if referenced_id == *item_id {
+                *next_reference += 1;
+            } else if let Some(&referenced_column) = columns.get(&referenced_id) {
+                *column = (*column).max(referenced_column + 1);
+                *next_reference += 1;
+            } else {
+                columns.insert(referenced_id, 0);
+                open_items.push((referenced_id, 0, 0));
             }
-            if self.visiting.contains(&item_id) {
-                return 0;
-            }
-            self.visiting.push(item_id);
-            let references = self.references;
-            let mut furthest: Option<usize> = None;
-            for &referenced_id in references.get(&item_id).into_iter().flatten() {
-                if referenced_id == item_id {
-                    continue;
-                }
-                let column = self.column_of(referenced_id);
-                furthest = Some(furthest.map_or(column, |furthest| furthest.max(column)));
-            }
-            let column = furthest.map_or(0, |furthest| furthest + 1);
-            self.visiting.retain(|visiting_id| *visiting_id != item_id);
-            self.columns.insert(item_id, column);
-            column
         }
     }
-    let mut search = ColumnSearch {
-        references,
-        columns: HashMap::new(),
-        visiting: Vec::new(),
-    };
-    for &item_id in item_ids {
-        search.column_of(item_id);
-    }
-    search.columns
+    columns
 }
 
 /// Orders the items of each column by the average row of the items they are linked to in the
