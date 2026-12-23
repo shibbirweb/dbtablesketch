@@ -80,6 +80,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D5 (2026-12-23, adviser): a version keeps its author's id, set to nothing when that account is deleted; the name is read when versions are listed. Reason: today the author is always the owner, whose deletion takes the diagram along, but teams (Phase 3) will have others.
 - D6 (2026-12-23, part 1): `diagram_versions` has a second index, on `author_user_id`. Reason: deleting an account looks for the versions its user tagged, as `diagram_favorites_user_id` does for favorites.
 - D7 (2026-12-23, adviser): reading one version answers its name, note, revision, time and author with the document. Reason: the preview's bar shows the name and the date (VH-03.1), and one request is enough.
+- D8 (2026-12-23, adviser): versions have a port of their own, `VersionStorage`, in place of more methods on `StorageAdapter`. Reason: drafts and file links are classes of their own already, and what only saves diagrams needs no versions.
+- D9 (2026-12-23, adviser): the version classes load with the History panel, not with the page. Reason: the first load has 3,149 bytes left.
 
 ## Handoff
 
@@ -93,6 +95,6 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - For part 3, the worktree: it has no WebAssembly modules yet, so `bun run check` stops on two missing modules in `apps/web/src/lib/core/`, and the script tests that build the app fail; run `bun run build:wasm` first, then `cargo clean`. Part 2 ran Prettier, ESLint and `tsc` on the scripts only, and left the full check to CI.
 - Changed beside the Code section: `user_id_at` moved from `auth/setup_service.rs` to `auth/clock.rs` as `uuid_v7_at`, since versions make their ids the same way. No plan doc lists the diagram endpoints one by one (D23 in `04-decisions.md` already names the versions paths), so none changed; the error codes are listed at the top of `error.rs`.
 - Left: part 3.
-- Decisions: D1 to D7, none new.
+- Decisions: D1 to D9 (D8 and D9 are for part 3).
 - Files: `crates/dbtablesketch-server/src/features/versions/`, `src/error.rs`, `tests/version_api.rs`.
 - Open questions: none.
