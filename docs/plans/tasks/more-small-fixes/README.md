@@ -64,7 +64,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Defaults that name a renamed enum
-- [x] Part 2 Two tests that fail now and then
+- [ ] Part 2 Two tests that fail now and then (work pushed; CI waits for the conflict with `develop`, see Handoff)
 - [ ] Part 3 Tables without columns on SQLite
 - [ ] Part 4 Casts without their enum
 
@@ -78,10 +78,11 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 and 2. Part 2 changes tests only, so no CHANGELOG line.
+- Blocked: part 2 is written and passes locally, but CI did not run on `2d0cec1b` (only the four CodeQL checks, which passed). #930 conflicts with `develop` at `503cfe98` (SQL Server, #913, merged): the one conflicting file is `CHANGELOG.md`. Once `develop` is merged into the branch, part 2 needs CI on the new head commit, WS-02.3 in the website build included, and then its tick.
+- Done: part 1, and part 2 up to CI. Part 2 changes tests only, so no CHANGELOG line.
   - The port: `RunningServer::start` in `binary.rs` takes a function that builds the command for a port. When the binary ends before its startup line with `cannot listen on` in its stderr, it starts again on another free port, at most five times; any other early end fails at once with the stderr in the message. `a_server_whose_port_is_taken_starts_on_another_one` holds a port and shows the second try. The binary tests passed ten times in a row locally.
   - WS-02.3, cause found: the test clicked during a smooth scroll. The import and export numbers both link to `#how-it-works`. The traces of #901's failed run (Website run 51247307473, attempt 1, both tries) show the third click failing each time: the heading was already in view while the second click's scroll was still running (scroll top 734, 727, 721, 715), Playwright jumped back to the link (4585) and clicked the same address, and the page stayed at 4585 until the timeout. It was not hydration or a layout shift. The test now waits for the `scrollend` that leaves the list in view before the next click. The page is not changed: a visitor would have to be back at the numbers and click within the second the scroll takes, and scrolling back by hand should stop that scroll (reasoned, not tried).
-- Left: parts 3 and 4 (both wait for #913, D3 and D5).
+- Left: part 2's CI, then parts 3 and 4 (#913, which they waited for, is merged).
 - Decisions: D1 to D5; none new.
 - Files: `crates/dbtablesketch-server/tests/binary.rs`, `website/tests/e2e/landing-page.spec.ts`. Part 1's: `apps/web/src/lib/core/ts-core/operations/` (`enum-casts.ts`, its test, `paste-operations.ts`, `schema-operations.ts`), `crates/dbtablesketch-core/src/operations/` (`enum_casts.rs`, `enum_casts_tests.rs`, `paste_operations.rs`, `schema_operations.rs`), `packages/core-protocol/fixtures/import-our-files/cases.json`, `CHANGELOG.md`.
 - For the next part: this worktree has the WebAssembly modules the core's Vitest needs; build them again after a Rust change with `cd apps/web && WASM_BINDGEN=~/prefetch/dbtablesketch/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin/wasm-bindgen bun run build:wasm`. Without them 18 tests fail, some after a minute each.
