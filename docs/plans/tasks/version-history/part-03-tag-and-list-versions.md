@@ -16,6 +16,9 @@ The real editor tags, lists and deletes versions on both builds.
 - `BrowserVersions` needs the connection `createBrowserAppStorage` shares, which `AppStorage` does not expose yet; `ServerVersions` needs the app's `ServerStorage` for `revisionOf`.
 - `list` of a diagram never saved is `not_found` in both adapters: the panel shows that as no versions.
 - `DiagramStorageController.save()` answers `never_saved`, `file_changed`, `read_only` or a storage problem; with a revision conflict waiting it shows its question. `diagramCommands.save` opens Save as for a diagram never saved.
+- Part 2's Tag a version keeps its fields only while it stays open (it empties them when it opens) and is busy until `onTag` settles; `onTag` that rejects is an error nobody handles. It has no place for a problem yet: add one, so a failed save or tag is told in the dialog, with the name and note still there.
+- A static diagram never saved needs Save as while Tag a version is open and busy. Two dialogs must not fight over focus or Escape: choose one order (Save as over a Tag a version that waits, or Tag a version again with its fields after a cancelled Save as), test both answers of Save as, and write the choice as a decision.
+- Each component leaves out an action whose callback is missing. `canTag` false disables Tag a version without a reason: the reason of point 4 is new, and so is disabling Delete version.
 
 ## Code
 
