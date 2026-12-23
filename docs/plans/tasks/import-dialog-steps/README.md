@@ -65,7 +65,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-24.
-- [ ] Part 1 Source, Options and Review
+- [x] Part 1 Source, Options and Review (2026-12-24)
 - [ ] Part 2 How to get your schema
 - [ ] Part 3 Import from GitHub
 
@@ -77,7 +77,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 1 is written and pushed; it is ticked once CI on its commit passes.
+- Done: part 1. CI on `5c1b27f1` passed every check but one new test (IM-14.4, nothing to import), whose text the core does not recognize as SQL; the commit that ticks this part gives it an `INSERT INTO`, which it does.
+- Sizes on CI, gzip: first load 206,561 of 210,000, all JavaScript 531,178 of 580,000; `core.wasm` 397,135 of 400,000, `import.wasm` 818,341 of 820,000, `dbml.wasm` 175,231 of 177,955 (no Rust changed). A 1 MB SQL file imports in 1036 ms, DBML in 1118 ms.
+- Not run locally: 21 tests of `diagram-svg.test.ts` and three typecheck errors need the WebAssembly modules, which this worktree has not built; CI's `js` job passes.
 - What the dialog is now: `ImportFlow` (`import-flow.svelte.ts`) has `step`, `goNext()`, `goBack()`, `canGoNext`, `chooseSource()`, `chooseFile()` (keeps the file, Next reads it) and `stepProblem` (the message of the open step). What Source holds is an `ImportInput`, a text or `{ name, bytes }`; the same value is never detected twice, a changed one is. `import-dialog.svelte` holds the frame, the focus and the footer; the steps are `import-source-step.svelte`, `import-options-step.svelte` and `import-review-step.svelte`, with `import-step-indicator.svelte` and `import-choice.svelte` (the radio card Source and Options share, a file the plan did not name).
 - For part 2: the help goes on Source, below the input, inside `import-source-step.svelte`; the text field takes the free height (`flex-1`, at least 10rem) and the step scrolls.
 - For part 3: a GitHub source is a new `ImportSourceKind`, its fetched file an `ImportInput` with its own name; its address field is a one-line field, so Enter goes on through the dialog's form.

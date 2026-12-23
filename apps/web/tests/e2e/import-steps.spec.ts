@@ -164,7 +164,7 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
-      const dialog = await readPastedSql(page, "CREATE VIEW recent AS SELECT 1;");
+      const dialog = await readPastedSql(page, "INSERT INTO settings VALUES (1);");
       await showReview(dialog);
       await expect(dialog.getByText("Nothing to import:")).toBeVisible();
       await expect(importButton(dialog)).toBeDisabled();
