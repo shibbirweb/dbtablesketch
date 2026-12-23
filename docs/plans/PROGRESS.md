@@ -571,3 +571,5 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-24: Version history merged (#950 for #153, six parts): 14 criteria
   ticked, 631 / 843, VH-02.3 and VH-03.1 wait for Compare with current;
   the plan archived.
+- 2026-12-24: The TypeScript core's conformance test runs in one worker:
+  it had timed out three times at 30 s on slow runners (#942, #957).
