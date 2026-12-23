@@ -44,6 +44,14 @@ export type ImportedPreviewObjects = {
   notes: SampleNote[];
 };
 
+/** What an import's Override replaced on the preview (IM-03.1, IM-11.2). */
+export type ReplacedPreviewObjects = {
+  removedTableIds: string[];
+  removedGroupIds: string[];
+  /** Enums that kept their id and took the file's values. */
+  overriddenEnums: SampleEnum[];
+};
+
 /** A new table's color on the preview (`PreviewDiagram.addTable`), for a color it has no name for. */
 const fallbackTableColor: TableColorName = "blue";
 const fallbackGroupColor: GroupColorName = "blue";

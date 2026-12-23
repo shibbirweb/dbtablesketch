@@ -4,17 +4,19 @@
 //! their order in the input does not matter. Ids come from one counter in the order objects are
 //! made, as in TypeScript, so both cores give the same ids.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use super::SqlFlavor;
 use super::token_reader::QualifiedName;
 use crate::defaults::{DEFAULT_TABLE_WIDTH, name_key};
 use crate::geometry::{ViewOptions, table_height};
-use crate::import::{ImportWarning, SkippedStatement};
+use crate::import::foreign_key_columns::{
+    find_column, missing_table_message, relationship_between,
+};
+use crate::import::{ImportWarning, ImportedForeignKey, SkippedStatement};
 use crate::model::{
-    Column, ColumnType, Enum, EnumValue, Id, Index, IndexKind, IndexPart, Layout,
-    ReferentialAction, Relationship, RelationshipEnd, RelationshipKind, Schema, SchemaSection,
-    SortOrder, Table, TableLayout,
+    ColumnType, Enum, EnumValue, Id, Index, IndexKind, IndexPart, Layout, ReferentialAction,
+    Relationship, Schema, SchemaSection, SortOrder, Table, TableLayout,
 };
 
 /// The space between imported tables in the import layout (IM-05.6).
@@ -97,6 +99,21 @@ pub struct ImportedTable {
     pub foreign_keys: Vec<WrittenForeignKey>,
 }
 
+/// What the statements came to.
+#[derive(Debug)]
+pub struct BuiltImport {
+    /// The objects.
+    pub schema: SchemaSection,
+    /// Their import layout (IM-05.6).
+    pub layout: Layout,
+    /// Warnings, in the order they were made.
+    pub warnings: Vec<ImportWarning>,
+    /// Skipped statements, in the order they were made.
+    pub skipped: Vec<SkippedStatement>,
+    /// Foreign keys to tables the input does not have (IM-13).
+    pub outside_foreign_keys: Vec<ImportedForeignKey>,
+}
+
 /// Collects the statements' objects.
 #[derive(Debug)]
 pub struct SqlSchemaBuilder {
@@ -105,6 +122,8 @@ pub struct SqlSchemaBuilder {
     pub warnings: Vec<ImportWarning>,
     /// Skipped statements, in the order they were made.
     pub skipped: Vec<SkippedStatement>,
+    /// Foreign keys to tables the input does not have, found once it is built (IM-13).
+    outside_foreign_keys: Vec<ImportedForeignKey>,
     schemas: Vec<Schema>,
     schema_positions: HashMap<String, usize>,
     enums: Vec<Enum>,
@@ -113,7 +132,7 @@ pub struct SqlSchemaBuilder {
     tables: Vec<Option<ImportedTable>>,
     table_positions: HashMap<String, usize>,
     /// Views and materialized views passed over, so statements on them are skipped, not warned.
-    skipped_views: std::collections::HashSet<String>,
+    skipped_views: HashSet<String>,
     next_id: u64,
 }
 
@@ -124,13 +143,14 @@ impl SqlSchemaBuilder {
             flavor,
             warnings: Vec::new(),
             skipped: Vec::new(),
+            outside_foreign_keys: Vec::new(),
             schemas: Vec::new(),
             schema_positions: HashMap::new(),
             enums: Vec::new(),
             enum_positions: HashMap::new(),
             tables: Vec::new(),
             table_positions: HashMap::new(),
-            skipped_views: std::collections::HashSet::new(),
+            skipped_views: HashSet::new(),
             next_id: 1,
         }
     }
@@ -325,16 +345,8 @@ impl SqlSchemaBuilder {
     pub fn require_table(&mut self, name: &QualifiedName, line: u64, what: &str) -> Option<usize> {
         let found = self.find_table(name);
         if found.is_none() {
-            let written_name = match &name.schema {
-                Some(schema) if !schema.is_empty() => format!("{schema}.{}", name.name),
-                _ => name.name.clone(),
-            };
-            self.warn(
-                line,
-                format!(
-                    "{what} refers to table {written_name}, which is not defined; it was not imported"
-                ),
-            );
+            let message = missing_table_message(what, name.schema.as_deref(), &name.name);
+            self.warn(line, message);
         }
         found
     }
@@ -446,16 +458,8 @@ impl SqlSchemaBuilder {
         }
     }
 
-    /// The finished import: the schema, the import layout (IM-05.6), the warnings and the
-    /// skipped statements.
-    pub fn build(
-        mut self,
-    ) -> (
-        SchemaSection,
-        Layout,
-        Vec<ImportWarning>,
-        Vec<SkippedStatement>,
-    ) {
+    /// The finished import.
+    pub fn build(mut self) -> BuiltImport {
         for position in 0..self.tables.len() {
             if let Some(mut imported) = self.tables[position].take() {
                 self.resolve_enum_types(&mut imported);
@@ -477,7 +481,13 @@ impl SqlSchemaBuilder {
             groups: Vec::new(),
             notes: Vec::new(),
         };
-        (schema, layout, self.warnings, self.skipped)
+        BuiltImport {
+            schema,
+            layout,
+            warnings: self.warnings,
+            skipped: self.skipped,
+            outside_foreign_keys: self.outside_foreign_keys,
+        }
     }
 
     fn resolve_enum_types(&mut self, imported: &mut ImportedTable) {
@@ -515,6 +525,12 @@ impl SqlSchemaBuilder {
 
     fn resolve_foreign_keys(&mut self) -> Vec<Relationship> {
         let mut relationships: Vec<Relationship> = Vec::new();
+        let table_names: HashSet<String> = self
+            .tables
+            .iter()
+            .flatten()
+            .map(|imported| name_key(&imported.table.name))
+            .collect();
         for position in 0..self.tables.len() {
             let Some(foreign_keys) = self.tables[position]
                 .as_ref()
@@ -523,7 +539,8 @@ impl SqlSchemaBuilder {
                 continue;
             };
             for foreign_key in &foreign_keys {
-                let Some(relationship) = self.relationship_for(position, foreign_key) else {
+                let Some(relationship) = self.relationship_for(position, foreign_key, &table_names)
+                else {
                     continue;
                 };
                 // The same foreign key written twice (IM-07.1) is imported once.
@@ -545,123 +562,72 @@ impl SqlSchemaBuilder {
             .table
     }
 
+    /// The relationship to a table of the input. A foreign key to a table the input does not
+    /// have goes to `outside_foreign_keys`; an unqualified name that several tables of the input
+    /// have is a warning, since the canvas cannot settle it.
     fn relationship_for(
         &mut self,
         from_position: usize,
         foreign_key: &WrittenForeignKey,
+        table_names: &HashSet<String>,
     ) -> Option<Relationship> {
-        let from_name = self.table_at(from_position).name.clone();
-        let target_position = self.require_table(
-            &foreign_key.to_table,
-            foreign_key.line,
-            &format!("Foreign key on {from_name}"),
-        )?;
         let from = self.table_at(from_position);
-        let target = self.table_at(target_position);
-        let from_columns: Vec<Option<&Column>> = foreign_key
-            .from_columns
-            .iter()
-            .map(|column_name| find_column(from, column_name))
-            .collect();
-        let to_columns: Vec<Option<&Column>> = match &foreign_key.to_columns {
-            Some(column_names) => column_names
-                .iter()
-                .map(|column_name| find_column(target, column_name))
-                .collect(),
-            None => primary_key_columns(target).into_iter().map(Some).collect(),
-        };
-        let mut missing: Vec<&str> = foreign_key
-            .from_columns
-            .iter()
-            .zip(&from_columns)
-            .filter(|(_, column)| column.is_none())
-            .map(|(name, _)| name.as_str())
-            .collect();
-        if let Some(column_names) = &foreign_key.to_columns {
-            missing.extend(
-                column_names
-                    .iter()
-                    .zip(&to_columns)
-                    .filter(|(_, column)| column.is_none())
-                    .map(|(name, _)| name.as_str()),
-            );
+        let from_name = from.name.clone();
+        let mut from_column_ids = Vec::new();
+        let mut missing_from_columns = Vec::new();
+        for column_name in &foreign_key.from_columns {
+            match find_column(from, column_name) {
+                Some(column) => from_column_ids.push(column.id.clone()),
+                None => missing_from_columns.push(column_name.clone()),
+            }
         }
-        if !missing.is_empty() || to_columns.is_empty() {
-            let listed = if missing.is_empty() {
-                "no primary key".to_string()
-            } else {
-                missing.join(", ")
-            };
-            let message = format!(
-                "Foreign key from {} to {} names columns that do not exist ({listed}); it was not imported",
-                from.name, target.name
-            );
-            self.warn(foreign_key.line, message);
-            return None;
-        }
-        if from_columns.len() != to_columns.len() {
-            let message = format!(
-                "Foreign key from {} to {} has {} columns on one side and {} on the other; it was not imported",
-                from.name,
-                target.name,
-                from_columns.len(),
-                to_columns.len()
-            );
-            self.warn(foreign_key.line, message);
-            return None;
-        }
-        let from_columns: Vec<&Column> = from_columns.into_iter().flatten().collect();
-        let from_column_ids: Vec<Id> = from_columns
-            .iter()
-            .map(|column| column.id.clone())
-            .collect();
-        let kind = if is_unique_key(from, &from_column_ids) {
-            RelationshipKind::OneToOne
-        } else {
-            RelationshipKind::ManyToOne
-        };
-        let from_end = RelationshipEnd {
-            table_id: from.id.clone(),
-            column_ids: from_column_ids,
-        };
-        let to_end = RelationshipEnd {
-            table_id: target.id.clone(),
-            column_ids: to_columns
-                .into_iter()
-                .flatten()
-                .map(|column| column.id.clone())
-                .collect(),
-        };
-        let from_optional = from_columns.iter().any(|column| column.nullable);
-        Some(Relationship {
-            id: self.make_id(),
+        let to_table = &foreign_key.to_table;
+        let resolved = ImportedForeignKey {
+            line: foreign_key.line,
             name: foreign_key.name.clone(),
-            kind,
-            from: from_end,
-            to: to_end,
-            from_optional,
-            to_optional: false,
+            from_table_id: from.id.clone(),
+            from_column_ids,
+            missing_from_columns,
+            to_schema: to_table.schema.clone(),
+            to_table: to_table.name.clone(),
+            to_columns: foreign_key.to_columns.clone(),
             on_delete: foreign_key.on_delete,
             on_update: foreign_key.on_update,
-            color: None,
-            comment: String::new(),
-        })
+        };
+        // A schema that only a foreign key names is part of the import too.
+        self.schema_id_for(to_table.schema.as_deref());
+        let is_name_in_input = table_names.contains(&name_key(&to_table.name));
+        let target_position = if is_name_in_input {
+            self.find_table(to_table)
+        } else {
+            None
+        };
+        let Some(target_position) = target_position else {
+            if is_name_in_input && to_table.schema.is_none() {
+                let what = format!("Foreign key on {from_name}");
+                let message = missing_table_message(&what, None, &to_table.name);
+                self.warn(foreign_key.line, message);
+            } else {
+                self.outside_foreign_keys.push(resolved);
+            }
+            return None;
+        };
+        let found = relationship_between(
+            self.table_at(from_position),
+            self.table_at(target_position),
+            &resolved,
+        );
+        match found {
+            Ok(mut relationship) => {
+                relationship.id = self.make_id();
+                Some(relationship)
+            }
+            Err(problem) => {
+                self.warn(foreign_key.line, problem);
+                None
+            }
+        }
     }
-}
-
-/// The column with this name: written the same, else the same ignoring case.
-pub fn find_column<'table>(table: &'table Table, column_name: &str) -> Option<&'table Column> {
-    table
-        .columns
-        .iter()
-        .find(|column| column.name == column_name)
-        .or_else(|| {
-            let wanted = name_key(column_name);
-            table
-                .columns
-                .iter()
-                .find(|column| name_key(&column.name) == wanted)
-        })
 }
 
 /// The position of the column with this name, by the rules of [`find_column`].
@@ -671,61 +637,6 @@ pub fn find_column_position(table: &Table, column_name: &str) -> Option<usize> {
         .columns
         .iter()
         .position(|candidate| std::ptr::eq(candidate, column))
-}
-
-fn primary_key_columns(table: &Table) -> Vec<&Column> {
-    let flagged: Vec<&Column> = table
-        .columns
-        .iter()
-        .filter(|column| column.primary_key)
-        .collect();
-    if !flagged.is_empty() {
-        return flagged;
-    }
-    let Some(primary) = table
-        .indexes
-        .iter()
-        .find(|index| index.kind == IndexKind::Primary)
-    else {
-        return Vec::new();
-    };
-    primary
-        .parts
-        .iter()
-        .filter_map(|part| match part {
-            IndexPart::Column { column_id, .. } => {
-                table.columns.iter().find(|column| &column.id == column_id)
-            }
-            IndexPart::Expression { .. } => None,
-        })
-        .collect()
-}
-
-/// Whether these columns are the table's primary key or a unique key (a one-to-one link).
-fn is_unique_key(table: &Table, column_ids: &[Id]) -> bool {
-    let mut wanted: Vec<&str> = column_ids.iter().map(String::as_str).collect();
-    wanted.sort_unstable();
-    if let [only_id] = column_ids
-        && let Some(column) = table.columns.iter().find(|column| &column.id == only_id)
-        && (column.unique || (column.primary_key && primary_key_columns(table).len() == 1))
-    {
-        return true;
-    }
-    table.indexes.iter().any(|index| {
-        if index.kind == IndexKind::Index {
-            return false;
-        }
-        let mut index_column_ids: Vec<&str> = index
-            .parts
-            .iter()
-            .filter_map(|part| match part {
-                IndexPart::Column { column_id, .. } => Some(column_id.as_str()),
-                IndexPart::Expression { .. } => None,
-            })
-            .collect();
-        index_column_ids.sort_unstable();
-        index_column_ids == wanted
-    })
 }
 
 /// The import layout (IM-05.6): imported tables in input order on a near-square grid, each row

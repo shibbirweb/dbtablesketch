@@ -565,6 +565,10 @@ pub struct ImportParseResult {
     pub skipped: Vec<SkippedStatement>,
     /// The names of tables the diagram already has.
     pub conflicts: Vec<String>,
+    /// The names of groups the diagram already has; only for our own files (IM-11.2).
+    pub conflicting_groups: Vec<String>,
+    /// The names of enums the diagram already has; only for our own files (IM-11.2).
+    pub conflicting_enums: Vec<String>,
 }
 
 /// What `import.apply` does with a table whose name the diagram already has.
@@ -587,10 +591,16 @@ pub struct ImportApplyPayload {
     pub import_id: String,
     /// What to do with tables whose names the diagram already has.
     pub on_conflict: ImportConflictChoice,
-    /// Where the imported objects' top left goes; right of the diagram when left out.
+    /// Where the imported objects' top left goes; beside the tables they link to, else right of
+    /// the diagram, when left out (CV-06).
     #[serde(default)]
     #[cfg_attr(feature = "typescript", ts(optional))]
     pub position: Option<Position>,
+    /// The grid the import is laid out and placed on, as in `layout.auto`; whole units when
+    /// `null` or left out.
+    #[serde(default)]
+    #[cfg_attr(feature = "typescript", ts(optional, type = "number | null"))]
+    pub snap_step: Option<f64>,
 }
 
 /// `import.apply`'s answer.

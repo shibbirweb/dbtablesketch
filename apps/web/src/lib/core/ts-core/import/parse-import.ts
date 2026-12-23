@@ -44,6 +44,14 @@ export function checkImportRequest(request: ImportRequest, requestType: string):
   return request.bytes;
 }
 
+/** Log entries in line order; the ones without a line go last. */
+export function sortedByLine<Entry extends { line: number | null }>(entries: Entry[]): Entry[] {
+  return [...entries].sort(
+    (first, second) =>
+      (first.line ?? Number.MAX_SAFE_INTEGER) - (second.line ?? Number.MAX_SAFE_INTEGER),
+  );
+}
+
 /** Parses an input as a job: the first progress event comes before any parsing. */
 export function parseImport(
   state: CoreState,
@@ -67,12 +75,10 @@ export function parseImport(
     );
     job.failWhenStopped();
     job.announceDone();
-    const byLine = (first: { line: number | null }, second: { line: number | null }) =>
-      (first.line ?? Number.MAX_SAFE_INTEGER) - (second.line ?? Number.MAX_SAFE_INTEGER);
     return {
       ...parsed,
-      warnings: [...parsed.warnings].sort(byLine),
-      skipped: [...parsed.skipped].sort(byLine),
+      warnings: sortedByLine(parsed.warnings),
+      skipped: sortedByLine(parsed.skipped),
     };
   });
 }

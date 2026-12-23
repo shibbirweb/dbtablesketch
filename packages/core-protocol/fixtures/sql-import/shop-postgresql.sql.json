@@ -536,5 +536,6 @@
    "line": 118,
    "statement": "CREATE TRIGGER customers_touch BEFORE UPDATE ON public.customers FOR EACH ROW EXECUTE FUNCTION pu..."
   }
- ]
+ ],
+ "outside_foreign_keys": []
 }

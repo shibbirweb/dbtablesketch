@@ -20,7 +20,7 @@ import type {
 } from "#lib/features/issues/dialect-change-issues.ts";
 
 import { baseTypeName } from "./postgresql-types.ts";
-import type { ImportedPreviewObjects } from "./preview-objects.ts";
+import type { ImportedPreviewObjects, ReplacedPreviewObjects } from "./preview-objects.ts";
 import { previewSampleFor } from "./preview-samples.ts";
 import {
   convertedType,
@@ -638,13 +638,23 @@ export class PreviewDiagram {
   }
 
   /**
-   * Import (IM-03): drops the tables Override replaced, with their lines, and adds what was
-   * read, as one undo step.
+   * Import (IM-03, IM-11.2): drops the tables Override replaced, with their lines, and the groups
+   * it replaced, whose other tables stay without a group; gives the enums it overrode their new
+   * values, and adds what was read, as one undo step.
    */
-  applyImport(imported: ImportedPreviewObjects, removedTableIds: string[]) {
+  applyImport(
+    imported: ImportedPreviewObjects,
+    { removedTableIds, removedGroupIds, overriddenEnums }: ReplacedPreviewObjects,
+  ) {
     this.change("Import", () => {
       this.tables = [
-        ...this.tables.filter((table) => !removedTableIds.includes(table.id)),
+        ...this.tables
+          .filter((table) => !removedTableIds.includes(table.id))
+          .map((table) =>
+            table.groupId && removedGroupIds.includes(table.groupId)
+              ? { ...table, groupId: undefined }
+              : table,
+          ),
         ...imported.tables,
       ];
       this.relationships = [
@@ -655,8 +665,17 @@ export class PreviewDiagram {
         ),
         ...imported.relationships,
       ];
-      this.enums = [...this.enums, ...imported.enums];
-      this.groups = [...this.groups, ...imported.groups];
+      this.enums = [
+        ...this.enums.map(
+          (existing) =>
+            overriddenEnums.find((overridden) => overridden.id === existing.id) ?? existing,
+        ),
+        ...imported.enums,
+      ];
+      this.groups = [
+        ...this.groups.filter((group) => !removedGroupIds.includes(group.id)),
+        ...imported.groups,
+      ];
       this.notes = [...this.notes, ...imported.notes];
     });
   }

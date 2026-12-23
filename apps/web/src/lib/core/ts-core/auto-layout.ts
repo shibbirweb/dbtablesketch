@@ -3,24 +3,36 @@
 // the design preview's (`features/canvas-ui/auto-layout.ts`, pure, shared so both canvases lay a
 // diagram out alike); this file reads the document into it and turns its answer into operations.
 // Table heights are the light index's, with the session's view options (comments shown or not).
-import type { Diagram, Operation } from "@dbtablesketch/core-protocol";
+import type { Diagram, Id, Layout, Operation, SchemaSection } from "@dbtablesketch/core-protocol";
 
 import { tidyLayout } from "#lib/features/canvas-ui/auto-layout.ts";
 
+import { CoreFailure } from "./core-failure";
 import { defaultTableWidth } from "./defaults";
 import { defaultNoteSize, tableHeight, type ViewOptions } from "./geometry";
 
+/** A request's `snap_step`: a number above 0, or null when it is null or left out. */
+export function requireSnapStep(value: unknown): number | null {
+  const snapStep = value ?? null;
+  if (snapStep !== null && !(typeof snapStep === "number" && snapStep > 0)) {
+    throw new CoreFailure("invalid_request", "snap_step must be a number above 0 or null");
+  }
+  return snapStep;
+}
+
+export type ObjectPosition = { id: Id; x: number; y: number };
+
 /**
- * Moves every table that is not locked (TB-14.1) and every note to its place in the tidy layout,
- * rounded to `snapStep` (whole units when null), and resets every line with a bend or a route,
- * as the preview's `resetAllPositions` does. Empty for a diagram with no tables.
+ * Where the tidy layout puts every table that is not locked (TB-14.1) and every note, rounded to
+ * `snapStep` (whole units when null). Empty without tables. An import is laid out by it too
+ * (CV-06.3).
  */
-export function autoLayoutOperations(
-  document: Diagram,
+export function tidyPositions(
+  schema: SchemaSection,
+  layout: Layout,
   view: ViewOptions,
   snapStep: number | null,
-): Operation[] {
-  const { schema, layout } = document;
+): ObjectPosition[] {
   if (schema.tables.length === 0) {
     return [];
   }
@@ -59,7 +71,7 @@ export function autoLayoutOperations(
       snapStep ? Math.round(position / snapStep) * snapStep : Math.round(position),
   });
 
-  const moves: { id: string; x: number; y: number }[] = [];
+  const moves: ObjectPosition[] = [];
   for (const table of tables) {
     const position = tidied.tablePositions.get(table.id);
     if (position && !table.isLocked) {
@@ -72,6 +84,23 @@ export function autoLayoutOperations(
       moves.push({ id: note.id, x: Math.round(position.x), y: Math.round(position.y) });
     }
   }
+  return moves;
+}
+
+/**
+ * Moves every table and note to its place in the tidy layout and resets every line with a bend or
+ * a route, as the preview's `resetAllPositions` does. Empty for a diagram with no tables.
+ */
+export function autoLayoutOperations(
+  document: Diagram,
+  view: ViewOptions,
+  snapStep: number | null,
+): Operation[] {
+  const { schema, layout } = document;
+  if (schema.tables.length === 0) {
+    return [];
+  }
+  const moves = tidyPositions(schema, layout, view, snapStep);
   const operations: Operation[] = moves.length > 0 ? [{ op: "layout.move", moves }] : [];
   for (const relationship of schema.relationships) {
     const relationshipLayout = layout.relationships[relationship.id];

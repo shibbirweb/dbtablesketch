@@ -94,11 +94,11 @@ Phase 2, static and server mode, MySQL, MariaDB, PostgreSQL and SQLite. Plan: [0
 
 Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#14-import). Phase 1 detects the format (IM-02.1) and imports a file into an empty diagram as it was exported (EX-06.1); this feature imports a full snapshot into a diagram that already has objects.
 
-- [ ] IM-11.1 Importing a `.dbts.json` into a diagram with tables adds its tables, enums, groups, sticky notes and relationships with new ids (none equal to an id in the open diagram), every group keeping its members and every relationship its ends; a test checks ids and references after the import.
-- [ ] IM-11.2 Name clashes (IM-03.1) cover groups and enums too: Keep both renames the imported ones as it renames tables and updates the columns that use a renamed enum; Override replaces the existing group or enum.
-- [ ] IM-11.3 The imported objects keep their own layout: every table, group, sticky note and line waypoint moves by one offset, so their positions relative to each other are unchanged, and the block is placed as CV-06 says.
-- [ ] IM-11.4 A file in another dialect has its types converted to the open diagram's dialect as a dialect change does (DB-14), and each type that could not convert exactly is listed in the log; the file's name, dialect and diagram settings are not applied.
-- [ ] IM-11.5 A file of every older format version (one fixture each) imports after its upgrade; a file of a newer version is refused with a message naming both versions, and an invalid file with its first error and its JSON path.
+- [x] IM-11.1 Importing a `.dbts.json` into a diagram with tables adds its tables, enums, groups, sticky notes and relationships with new ids (none equal to an id in the open diagram), every group keeping its members and every relationship its ends; a test checks ids and references after the import. (#901)
+- [x] IM-11.2 Name clashes (IM-03.1) cover groups and enums too: Keep both renames the imported ones as it renames tables and updates the columns that use a renamed enum; Override replaces the existing group or enum. (#901)
+- [x] IM-11.3 The imported objects keep their own layout: every table, group, sticky note and line waypoint moves by one offset, so their positions relative to each other are unchanged, and the block is placed as CV-06 says. (#901)
+- [x] IM-11.4 A file in another dialect has its types converted to the open diagram's dialect as a dialect change does (DB-14), and each type that could not convert exactly is listed in the log; the file's name, dialect and diagram settings are not applied. (#901)
+- [x] IM-11.5 A file of every older format version (one fixture each) imports after its upgrade; a file of a newer version is refused with a message naming both versions, and an invalid file with its first error and its JSON path. (#901)
 
 ## IM-12 Quick tools pages
 
@@ -113,10 +113,10 @@ Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-i
 
 Phase 2, static and server mode, every import source. Plan: [02-feature-inventory.md](../02-feature-inventory.md#14-import).
 
-- [ ] IM-13.1 A foreign key in the import to a table that is not in the import but is on the canvas (same name, same schema) becomes a relationship to that table's referenced columns, and the log lists it as linked to an existing table; one fixture each for SQL, DBML `Ref` and Rails `add_foreign_key`, imported into a diagram holding `users (id)`.
-- [ ] IM-13.2 When neither the import nor the canvas has the referenced table or column, no relationship is made, the column still imports, and the log lists the foreign key with its line and the missing name.
-- [ ] IM-13.3 When the import also has the referenced table, the foreign key points to the imported one: with Keep both to its renamed copy, with Override to the overriding table (IM-03.1).
-- [ ] IM-13.4 Undoing the import (IM-03.3) removes the links to existing tables with it, and the existing tables are unchanged.
+- [ ] IM-13.1 A foreign key in the import to a table that is not in the import but is on the canvas (same name, same schema) becomes a relationship to that table's referenced columns, and the log lists it as linked to an existing table; one fixture each for SQL, DBML `Ref` and Rails `add_foreign_key`, imported into a diagram holding `users (id)`. (SQL in #901; the DBML and Rails fixtures come with IM-09 and IM-10.)
+- [x] IM-13.2 When neither the import nor the canvas has the referenced table or column, no relationship is made, the column still imports, and the log lists the foreign key with its line and the missing name. (#901)
+- [x] IM-13.3 When the import also has the referenced table, the foreign key points to the imported one: with Keep both to its renamed copy, with Override to the overriding table (IM-03.1). (#901)
+- [x] IM-13.4 Undoing the import (IM-03.3) removes the links to existing tables with it, and the existing tables are unchanged. (#901)
 
 ## IM-14 Multi-step import dialog
 

@@ -28,6 +28,8 @@ type CopyIntoDashboardOptions = DashboardCopyOptions & {
   target: DashboardDiagram;
   /** What happens to a table whose name the target already uses (IM-03). */
   onConflict: ImportConflictChoice;
+  /** The grid the added objects are placed on; whole units when null. */
+  gridStep: number | null;
 };
 
 const currentTime = () => new Date().toISOString();
@@ -80,7 +82,7 @@ export async function makeDashboardCopy(options: DashboardCopyOptions): Promise<
 export async function copyIntoDashboardDiagram(
   options: CopyIntoDashboardOptions,
 ): Promise<DashboardDiagram> {
-  const { storage, startSession, target, onConflict } = options;
+  const { storage, startSession, target, onConflict, gridStep } = options;
   const now = options.now ?? currentTime;
   const savedAt = now();
   const targetSummary = await withSourceSession(options, (source) =>
@@ -90,6 +92,7 @@ export async function copyIntoDashboardDiagram(
       storage,
       targetDiagramId: target.id,
       onConflict,
+      gridStep,
       now: () => savedAt,
     }),
   );

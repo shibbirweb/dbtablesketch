@@ -15,6 +15,12 @@ import_id: string,
  */
 on_conflict: ImportConflictChoice, 
 /**
- * Where the imported objects' top left goes; right of the diagram when left out.
+ * Where the imported objects' top left goes; beside the tables they link to, else right of
+ * the diagram, when left out (CV-06).
  */
-position?: Position, };
+position?: Position, 
+/**
+ * The grid the import is laid out and placed on, as in `layout.auto`; whole units when
+ * `null` or left out.
+ */
+snap_step?: number | null, };

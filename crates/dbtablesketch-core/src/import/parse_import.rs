@@ -10,7 +10,9 @@ use serde_json::{Map, Value, json};
 use super::outside_parse::OutsideParse;
 #[cfg(feature = "import")]
 use super::{ImportInput, ImportParse};
-use super::{ImportStep, LARGEST_IMPORT_BYTES, ParsedImport, detect_importer, importer_for};
+use super::{
+    ImportStep, ImportWarning, LARGEST_IMPORT_BYTES, ParsedImport, detect_importer, importer_for,
+};
 use crate::core::CoreEnvironment;
 #[cfg(not(feature = "import"))]
 use crate::jobs::OutsideStep;
@@ -157,6 +159,11 @@ fn sort_line(line: Option<u64>) -> u64 {
     line.unwrap_or(u64::MAX)
 }
 
+/// Sorts the import log's warnings by line; a stable sort, so entries on one line keep their order.
+pub(super) fn sort_warnings(warnings: &mut [ImportWarning]) {
+    warnings.sort_by_key(|warning| sort_line(warning.line));
+}
+
 /// An import as a job: the parse in slices, then the request's completion.
 struct ImportJob {
     #[cfg(feature = "import")]
@@ -189,9 +196,7 @@ impl JobWork for ImportJob {
             ImportStep::Finished(parsed) => {
                 let mut parsed = *parsed;
                 // Stable sorts, so entries on one line keep the order the importer found them in.
-                parsed
-                    .warnings
-                    .sort_by_key(|warning| sort_line(warning.line));
+                sort_warnings(&mut parsed.warnings);
                 parsed
                     .skipped
                     .sort_by_key(|skipped| sort_line(skipped.line));

@@ -111,6 +111,7 @@
     controller: null,
     session: null,
     startSession: startSecondSession,
+    gridStep: () => editor.gridStep,
     diagrams: storage.diagrams,
     files: storage.files,
     handOff,
@@ -139,7 +140,7 @@
       tableCount: diagram.tables.filter((table) => table.groupId === group.id).length,
     })),
   );
-  const importFlow = new ImportFlow(createPreviewImportSource(diagram, startSecondSession));
+  const importFlow = new ImportFlow(createPreviewImportSource(diagram, startSecondSession, editor));
   const issues = $derived(diagramIssues(diagram));
 
   /**

@@ -32,18 +32,19 @@ fn table_layouts(document: &mut Diagram) -> &mut std::collections::BTreeMap<Id, 
 /// The name itself when free in its schema, otherwise `<name>_copy`, `<name>_copy_2`, ...
 /// (SE-03.1).
 pub fn unique_table_name(document: &Diagram, schema_id: Option<&str>, name: &str) -> String {
-    TakenTableNames::in_schema(document, schema_id).unique_name(schema_id, name)
+    TakenNames::in_schema(document, schema_id).unique_name(schema_id, name)
 }
 
-/// The table names taken in each schema (by `name_key`), for naming many new tables: a paste of
-/// hundreds of tables found the taken names again for each one. Add each new table's name.
+/// The names of one kind of object taken in each schema (by `name_key`), for naming many new
+/// ones: a paste of hundreds of tables found the taken names again for each one. Add each new
+/// object's name. Groups have no schema.
 #[derive(Debug, Default)]
-pub struct TakenTableNames {
+pub struct TakenNames {
     by_schema: HashMap<Option<String>, HashSet<String>>,
 }
 
-impl TakenTableNames {
-    /// The names taken in every schema of `document`.
+impl TakenNames {
+    /// The table names taken in every schema of `document`.
     pub fn of(document: &Diagram) -> Self {
         let mut taken_names = Self::default();
         for table in &document.schema.tables {
@@ -52,7 +53,7 @@ impl TakenTableNames {
         taken_names
     }
 
-    /// The names taken in one schema of `document` (enough for one name).
+    /// The table names taken in one schema of `document` (enough for one name).
     fn in_schema(document: &Diagram, schema_id: Option<&str>) -> Self {
         let mut taken_names = Self::default();
         for table in &document.schema.tables {
@@ -77,7 +78,7 @@ impl TakenTableNames {
             .is_some_and(|taken| taken.contains(&name_key(candidate)))
     }
 
-    /// `unique_table_name`: `name`, or `<name>_copy`, `<name>_copy_2`, ... when it is taken.
+    /// `name`, or `<name>_copy`, `<name>_copy_2`, ... when it is taken.
     pub fn unique_name(&self, schema_id: Option<&str>, name: &str) -> String {
         if !self.is_taken(schema_id, name) {
             return name.to_string();

@@ -168,6 +168,7 @@ describe("copyIntoDashboardDiagram", () => {
       diagram: sourceDiagram,
       target: targetDiagram,
       onConflict: "keep_both",
+      gridStep: null,
       now: () => savedAt,
     });
 
@@ -189,6 +190,7 @@ describe("copyIntoDashboardDiagram", () => {
       diagram: sourceDiagram,
       target: targetDiagram,
       onConflict: "override",
+      gridStep: null,
     }).catch((caught: unknown) => caught);
 
     expect((error as Error).message).toBe("The server refused the save.");

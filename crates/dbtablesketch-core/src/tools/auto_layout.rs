@@ -7,22 +7,31 @@
 use serde_json::{Value, json};
 
 use super::tidy_layout::{
-    LayoutInput, LayoutNote, LayoutRelationship, LayoutTable, javascript_round, tidy_layout,
+    LayoutInput, LayoutNote, LayoutRelationship, LayoutTable, Point, javascript_round, tidy_layout,
 };
 use crate::defaults::DEFAULT_TABLE_WIDTH;
 use crate::geometry::{DEFAULT_NOTE_SIZE, ViewOptions, table_height};
-use crate::model::Diagram;
+use crate::model::{Diagram, Id, Layout, SchemaSection};
 
-/// Moves every table that is not locked (TB-14.1) and every note to its place in the tidy layout,
-/// rounded to `snap_step` (whole units when `None`), and resets every line with a bend or a
-/// route, as the preview's `resetAllPositions` does. Empty for a diagram with no tables.
-pub fn auto_layout_operations(
-    document: &Diagram,
+/// A place the tidy layout gives an object.
+pub struct ObjectPosition<'schema> {
+    /// The table's or note's id.
+    pub id: &'schema Id,
+    /// Left edge.
+    pub x: f64,
+    /// Top edge.
+    pub y: f64,
+}
+
+/// Where the tidy layout puts every table that is not locked (TB-14.1) and every note, rounded
+/// to `snap_step` (whole units when `None`). Empty without tables. An import is laid out by it
+/// too (CV-06.3).
+pub fn tidy_positions<'schema>(
+    schema: &'schema SchemaSection,
+    layout: &Layout,
     view: ViewOptions,
     snap_step: Option<f64>,
-) -> Vec<Value> {
-    let schema = &document.schema;
-    let layout = &document.layout;
+) -> Vec<ObjectPosition<'schema>> {
     if schema.tables.is_empty() {
         return Vec::new();
     }
@@ -79,7 +88,12 @@ pub fn auto_layout_operations(
         snap: &snap,
     });
 
-    let mut moves: Vec<Value> = Vec::new();
+    let position_at = |id: &'schema Id, position: &Point| ObjectPosition {
+        id,
+        x: javascript_round(position.x),
+        y: javascript_round(position.y),
+    };
+    let mut positions = Vec::new();
     for table in &schema.tables {
         let is_locked = layout
             .tables
@@ -88,14 +102,33 @@ pub fn auto_layout_operations(
         if let Some(position) = tidied.table_positions.get(&table.id)
             && !is_locked
         {
-            moves.push(move_to(&table.id, position.x, position.y));
+            positions.push(position_at(&table.id, position));
         }
     }
     for note in &schema.notes {
         if let Some(position) = tidied.note_positions.get(&note.id) {
-            moves.push(move_to(&note.id, position.x, position.y));
+            positions.push(position_at(&note.id, position));
         }
     }
+    positions
+}
+
+/// Moves every table and note to its place in the tidy layout and resets every line with a bend
+/// or a route, as the preview's `resetAllPositions` does. Empty for a diagram with no tables.
+pub fn auto_layout_operations(
+    document: &Diagram,
+    view: ViewOptions,
+    snap_step: Option<f64>,
+) -> Vec<Value> {
+    let schema = &document.schema;
+    let layout = &document.layout;
+    if schema.tables.is_empty() {
+        return Vec::new();
+    }
+    let moves: Vec<Value> = tidy_positions(schema, layout, view, snap_step)
+        .into_iter()
+        .map(|ObjectPosition { id, x, y }| json!({ "id": id, "x": x, "y": y }))
+        .collect();
     let mut operations: Vec<Value> = Vec::new();
     if !moves.is_empty() {
         operations.push(json!({ "op": "layout.move", "moves": moves }));
@@ -110,9 +143,4 @@ pub fn auto_layout_operations(
         }
     }
     operations
-}
-
-/// One `layout.move` entry, at whole units.
-fn move_to(id: &str, x: f64, y: f64) -> Value {
-    json!({ "id": id, "x": javascript_round(x), "y": javascript_round(y) })
 }

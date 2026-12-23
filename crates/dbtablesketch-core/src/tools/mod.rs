@@ -11,10 +11,11 @@ pub mod tidy_layout;
 
 use crate::core::RequestHandler;
 
-pub use auto_layout::auto_layout_operations;
+pub use auto_layout::{ObjectPosition, auto_layout_operations, tidy_positions};
 use catalog_get::catalog_get_request;
 use clipboard_copy::clipboard_copy_request;
 use layout_auto::layout_auto_request;
+pub(crate) use layout_auto::require_snap_step;
 
 /// The tool requests by name, in the TypeScript core's order, for the core's request registry.
 pub const TOOL_REQUESTS: [(&str, RequestHandler); 3] = [

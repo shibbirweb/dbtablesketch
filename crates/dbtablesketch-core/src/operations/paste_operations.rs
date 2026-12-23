@@ -1,7 +1,8 @@
 //! `objects.paste` (`paste-operations.ts` in the TypeScript core): recreates a clipboard payload
 //! (`crate::clipboard`) at a position with new ids. A pasted table whose name is taken gets
 //! `_copy` (then `_copy_2`, ...); enums and schemas join the ones with the same name in this
-//! diagram, or are added. Types are kept as they were copied.
+//! diagram, or are added. With `renames_clashes` (Keep both of our own files, IM-11.2) an enum or
+//! group whose name is taken gets `_copy` as tables do. Types are kept as they were copied.
 //!
 //! New ids come from the context in the TypeScript core's order (each schema and enum added,
 //! each group, then per table its id, its columns, their checks, its indexes and its checks, then
@@ -12,8 +13,8 @@ use std::collections::HashMap;
 use serde_json::{Map, Value};
 
 use super::note_operations::DEFAULT_NOTE_COLOR;
-use super::relationship_operations::build_relationship;
-use super::table_operations::{TakenTableNames, require_position};
+use super::relationship_operations::{build_relationship, require_end};
+use super::table_operations::{TakenNames, require_position};
 use super::{Operation, OperationContext};
 use crate::clipboard::{ClipboardPayload, invalid_payload_part, read_clipboard_payload};
 use crate::defaults::{build_table, name_key};
@@ -168,7 +169,11 @@ impl Paste<'_, '_, '_> {
         Ok(())
     }
 
-    fn paste_enums(&mut self) -> Result<(), CoreFailure> {
+    fn paste_enums(&mut self, renames_clashes: bool) -> Result<(), CoreFailure> {
+        let mut taken_names = TakenNames::default();
+        for named_enum in &self.document().schema.enums {
+            taken_names.add(named_enum.schema_id.as_deref(), &named_enum.name);
+        }
         for named_enum in &self.payload.schema.enums {
             let (Some(copied_id), Some(name)) =
                 (text_field(named_enum, "id"), text_field(named_enum, "name"))
@@ -186,11 +191,15 @@ impl Paste<'_, '_, '_> {
                     candidate.schema_id == schema_id && name_key(&candidate.name) == name_key(name)
                 })
                 .map(|existing| existing.id.clone());
-            if let Some(existing_id) = existing {
+            if let Some(existing_id) = existing.filter(|_| !renames_clashes) {
                 self.id_map.set(copied_id, &existing_id);
                 continue;
             }
+            // The name as it is, unless it is taken and clashes are renamed.
+            let name = taken_names.unique_name(schema_id.as_deref(), name);
+            taken_names.add(schema_id.as_deref(), &name);
             let mut fields = named_enum.clone();
+            fields["name"] = Value::String(name);
             fields["id"] = Value::String(self.new_id());
             fields["schema_id"] = schema_id.map_or(Value::Null, Value::String);
             let added: Enum =
@@ -209,7 +218,11 @@ impl Paste<'_, '_, '_> {
         Ok(())
     }
 
-    fn paste_groups(&mut self) -> Result<(), CoreFailure> {
+    fn paste_groups(&mut self, renames_clashes: bool) -> Result<(), CoreFailure> {
+        let mut taken_names = TakenNames::default();
+        for group in &self.document().schema.groups {
+            taken_names.add(None, &group.name);
+        }
         for copied in &self.payload.schema.groups {
             let fields =
                 checked_fields_without_id(copied, &GROUP_FIELD_CHECKS, "objects.paste group")?;
@@ -219,7 +232,11 @@ impl Paste<'_, '_, '_> {
                 color: None,
                 comment: String::new(),
             };
-            let group = with_fields(&base, &fields, "objects.paste group")?;
+            let mut group = with_fields(&base, &fields, "objects.paste group")?;
+            if renames_clashes {
+                group.name = taken_names.unique_name(None, &group.name);
+                taken_names.add(None, &group.name);
+            }
             let copied_id = text_field(copied, "id").unwrap_or_default();
             self.id_map.set(copied_id, &group.id);
             let group_id = group.id.clone();
@@ -279,7 +296,7 @@ impl Paste<'_, '_, '_> {
 
     fn paste_tables(&mut self, names_copies: bool) -> Result<(), CoreFailure> {
         let table_count = self.payload.typed_tables.len() + self.payload.schema.tables.len();
-        let mut taken_names = TakenTableNames::of(self.document());
+        let mut taken_names = TakenNames::of(self.document());
         for position in 0..table_count {
             let mut table = self.copied_table(position)?;
             let copied_id = table.id.clone();
@@ -368,20 +385,24 @@ impl Paste<'_, '_, '_> {
         Ok(())
     }
 
+    /// A copied relationship's end on the pasted table.
+    fn mapped_end(&self, end: &RelationshipEnd) -> RelationshipEnd {
+        RelationshipEnd {
+            table_id: self.id_map.mapped(&end.table_id),
+            column_ids: end
+                .column_ids
+                .iter()
+                .map(|column_id| self.id_map.mapped(column_id))
+                .collect(),
+        }
+    }
+
     fn paste_relationships(&mut self) -> Result<(), CoreFailure> {
         for copied in &self.payload.schema.relationships {
             let mut relationship = build_relationship(Some(copied), "objects.paste relationship")?;
             let copied_id = relationship.id.clone();
-            let mapped_end = |end: &RelationshipEnd| RelationshipEnd {
-                table_id: self.id_map.mapped(&end.table_id),
-                column_ids: end
-                    .column_ids
-                    .iter()
-                    .map(|column_id| self.id_map.mapped(column_id))
-                    .collect(),
-            };
-            relationship.from = mapped_end(&relationship.from);
-            relationship.to = mapped_end(&relationship.to);
+            relationship.from = self.mapped_end(&relationship.from);
+            relationship.to = self.mapped_end(&relationship.to);
             relationship.id = self.new_id();
             let relationship_id = relationship.id.clone();
             let end = self.document().schema.relationships.len();
@@ -392,14 +413,48 @@ impl Paste<'_, '_, '_> {
                 relationship,
             );
             if let Some(layout) = self.payload.layout.relationships.get(&copied_id) {
+                let mut layout = layout.clone();
+                // A hand-shaped line's runs are canvas positions, so they move too; a bend is
+                // relative.
+                if let Some(route) = &mut layout.route {
+                    for x in &mut route.vertical_xs {
+                        *x = self.shift.shifted(*x, 0.0).0;
+                    }
+                    for y in &mut route.horizontal_ys {
+                        *y = self.shift.shifted(0.0, *y).1;
+                    }
+                }
                 self.context.recorder.set_entry(
                     self.context.document,
                     |document| &mut document.layout.relationships,
                     relationship_id.clone(),
-                    layout.clone(),
+                    layout,
                 );
             }
             self.context.change.touch([relationship_id.as_str()]);
+        }
+        Ok(())
+    }
+
+    /// An import's foreign keys to tables already here (IM-13): only `from` is a pasted table.
+    fn paste_links_to_diagram(&mut self, links: &[Value]) -> Result<(), CoreFailure> {
+        for link in links {
+            let mut relationship = build_relationship(Some(link), "objects.paste link")?;
+            relationship.from = self.mapped_end(&relationship.from);
+            relationship.id = self.new_id();
+            require_end(self.document(), &relationship.from, "from")?;
+            require_end(self.document(), &relationship.to, "to")?;
+            let touched = [relationship.id.clone(), relationship.to.table_id.clone()];
+            let end = self.document().schema.relationships.len();
+            self.context.recorder.insert_at(
+                self.context.document,
+                |document| &mut document.schema.relationships,
+                end,
+                relationship,
+            );
+            self.context
+                .change
+                .touch(touched.iter().map(String::as_str));
         }
         Ok(())
     }
@@ -443,7 +498,19 @@ impl Paste<'_, '_, '_> {
     }
 }
 
-/// `objects.paste { json, position, name_copies? }`.
+/// An optional field that is true or false; false when it is left out.
+fn optional_flag(operation: &Map<String, Value>, field: &str) -> Result<bool, CoreFailure> {
+    match operation.get(field) {
+        None => Ok(false),
+        Some(Value::Bool(flag)) => Ok(*flag),
+        Some(_) => Err(CoreFailure::new(
+            ErrorCode::InvalidOp,
+            format!("objects.paste: {field} must be true or false"),
+        )),
+    }
+}
+
+/// `objects.paste { json, position, name_copies?, renames_clashes?, links_to_diagram? }`.
 pub struct ObjectsPaste;
 
 impl Operation for ObjectsPaste {
@@ -462,13 +529,15 @@ impl Operation for ObjectsPaste {
                 "objects.paste needs a position",
             ));
         };
-        let names_copies = match operation.get("name_copies") {
-            None => false,
-            Some(Value::Bool(names_copies)) => *names_copies,
+        let names_copies = optional_flag(operation, "name_copies")?;
+        let renames_clashes = optional_flag(operation, "renames_clashes")?;
+        let links = match operation.get("links_to_diagram") {
+            None => &[],
+            Some(Value::Array(links)) => links.as_slice(),
             Some(_) => {
                 return Err(CoreFailure::new(
                     ErrorCode::InvalidOp,
-                    "objects.paste: name_copies must be true or false",
+                    "objects.paste: links_to_diagram must be a list",
                 ));
             }
         };
@@ -487,10 +556,11 @@ impl Operation for ObjectsPaste {
             id_map: IdMap::default(),
         };
         paste.paste_schemas()?;
-        paste.paste_enums()?;
-        paste.paste_groups()?;
+        paste.paste_enums(renames_clashes)?;
+        paste.paste_groups(renames_clashes)?;
         paste.paste_tables(names_copies)?;
         paste.paste_relationships()?;
+        paste.paste_links_to_diagram(links)?;
         paste.paste_notes()?;
         paste.context.change.mark_schema_changed();
         Ok(())

@@ -1,6 +1,7 @@
 //! The shared import payloads (`packages/core-protocol/fixtures/sql-import/`): the Rust SQL
 //! importer must read each of the 15 SQL fixtures into exactly what the TypeScript importer
-//! gives back (dialect, payload with its ids, warnings and skipped statements), whose test
+//! gives back (dialect, payload with its ids, warnings, skipped statements and
+//! foreign keys to tables outside the input), whose test
 //! (`ts-core/import/sql/import-payloads-fixture.test.ts`) writes and checks the same files
 //! (CR-03.5, CR-03.6).
 
@@ -68,12 +69,13 @@ fn import_sql(text: String) -> ParsedImport {
 /// them.
 fn import_value(parsed: &ParsedImport) -> Value {
     let payload: Value =
-        serde_json::from_str(&parsed.clipboard_text()).expect("the payload is JSON");
+        serde_json::from_str(&parsed.clipboard_text(&parsed.layout)).expect("the payload is JSON");
     with_float_numbers(json!({
         "dialect": parsed.dialect,
         "payload": payload,
         "warnings": parsed.warnings,
         "skipped": parsed.skipped,
+        "outside_foreign_keys": parsed.outside_foreign_keys,
     }))
 }
 

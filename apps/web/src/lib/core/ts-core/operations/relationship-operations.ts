@@ -9,7 +9,7 @@ import { applyFieldChanges, relationshipFieldChecks } from "../field-checks";
 import { removeRelationship } from "./delete-objects";
 import type { OperationHandlers } from "./operation-context";
 
-function requireEnd(document: Diagram, end: RelationshipEnd, side: string): void {
+export function requireEnd(document: Diagram, end: RelationshipEnd, side: string): void {
   const table = requireTable(document, end.table_id);
   for (const columnId of end.column_ids) {
     if (!table.columns.some((column) => column.id === columnId)) {

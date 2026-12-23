@@ -11,7 +11,7 @@ import { newObjectId } from "#lib/core";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
-import { snapStep, type LayoutState } from "#lib/state/layout-state.svelte.ts";
+import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 
 import {
@@ -453,10 +453,7 @@ export class TableActions {
       return false;
     }
     try {
-      await session.layOutDiagram(
-        labels.allPositionsReset,
-        layout.isSnapToGridOn ? snapStep : null,
-      );
+      await session.layOutDiagram(labels.allPositionsReset, layout.gridStep);
       return true;
     } catch (error) {
       toast.error(messages.tableEditing.notChanged, { description: (error as Error).message });

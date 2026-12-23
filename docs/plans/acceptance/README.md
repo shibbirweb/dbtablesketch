@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 0 / 241 features, 575 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 0 / 241 features, 589 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get theirs before they start.
 
@@ -109,7 +109,7 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [CV-03](01-canvas-editor.md#cv-03-viewport-culling) | Viewport culling | Phase 1 | 3 | In progress |
 | [CV-04](01-canvas-editor.md#cv-04-minimap) | Minimap | Phase 1 | 3 | In progress |
 | [CV-05](01-canvas-editor.md#cv-05-auto-layout-and-reset-all-positions) | Auto layout and Reset all positions | Phase 1 | 3 | In progress |
-| [CV-06](01-canvas-editor.md#cv-06-imported-tables-land-as-one-block) | Imported tables land as one block | Phase 2 | 3 | Not started |
+| [CV-06](01-canvas-editor.md#cv-06-imported-tables-land-as-one-block) | Imported tables land as one block | Phase 2 | 3 | In progress |
 | [CV-07](01-canvas-editor.md#cv-07-hover-outline) | Hover outline | Phase 1 | 1 | In progress |
 | [CV-08](01-canvas-editor.md#cv-08-locate-highlight) | Locate highlight | Phase 1 | 2 | In progress |
 | [CV-09](01-canvas-editor.md#cv-09-highlight-attached-relationships) | Highlight attached relationships | Phase 1 | 1 | In progress |
@@ -251,8 +251,8 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [PG-10](02-diagrams-and-storage.md#pg-10-static-mode-on-github-pages) | Static mode on GitHub Pages | Phase 1 | 3 | In progress |
 | [PG-11](02-diagrams-and-storage.md#pg-11-save-as-dialog) | Save as dialog | Phase 1 | 4 | In progress |
 | [PG-17](02-diagrams-and-storage.md#pg-17-autosave-for-browser-and-linked-files) | Autosave for browser and linked files | Phase 1 | 4 | In progress |
-| [VH-01](02-diagrams-and-storage.md#vh-01-tag-a-version) | Tag a version | Phase 2 | 5 | Not started |
-| [VH-02](02-diagrams-and-storage.md#vh-02-history-panel) | History panel | Phase 2 | 4 | Not started |
+| [VH-01](02-diagrams-and-storage.md#vh-01-tag-a-version) | Tag a version | Phase 2 | 5 | In progress |
+| [VH-02](02-diagrams-and-storage.md#vh-02-history-panel) | History panel | Phase 2 | 4 | In progress |
 | [VH-03](02-diagrams-and-storage.md#vh-03-preview-a-version) | Preview a version | Phase 2 | 3 | Not started |
 | [VH-04](02-diagrams-and-storage.md#vh-04-restore-a-version) | Restore a version | Phase 2 | 4 | Not started |
 | [VH-05](02-diagrams-and-storage.md#vh-05-canvas-compare-mode) | Canvas compare mode | Phase 2 | 4 | Not started |
@@ -270,9 +270,9 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [IM-08](03-import-export.md#im-08-dump-commands-in-the-import-help) | Dump commands in the import help | Phase 2 | 3 | Not started |
 | [IM-09](03-import-export.md#im-09-dbml-import) | DBML import | Phase 2 | 7 | Not started |
 | [IM-10](03-import-export.md#im-10-rails-schemarb-import) | Rails schema.rb import | Phase 2 | 7 | Not started |
-| [IM-11](03-import-export.md#im-11-our-json-format-import) | Our JSON format import | Phase 2 | 5 | Not started |
+| [IM-11](03-import-export.md#im-11-our-json-format-import) | Our JSON format import | Phase 2 | 5 | In progress |
 | [IM-12](03-import-export.md#im-12-quick-tools-pages) | Quick tools pages | Phase 2 | 4 | Not started |
-| [IM-13](03-import-export.md#im-13-imported-foreign-keys-link-to-existing-tables) | Imported foreign keys link to existing tables | Phase 2 | 4 | Not started |
+| [IM-13](03-import-export.md#im-13-imported-foreign-keys-link-to-existing-tables) | Imported foreign keys link to existing tables | Phase 2 | 4 | In progress |
 | [IM-14](03-import-export.md#im-14-multi-step-import-dialog) | Multi-step import dialog | Phase 2 | 6 | Not started |
 | [IM-16](03-import-export.md#im-16-import-from-github) | Import from GitHub | Phase 2 | 5 | Not started |
 | [EX-01](03-import-export.md#ex-01-export-dialog-with-scope-first) | Export dialog with scope first | Phase 1 | 2 | In progress |

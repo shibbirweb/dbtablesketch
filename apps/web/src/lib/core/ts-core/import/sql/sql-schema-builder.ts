@@ -2,7 +2,6 @@
 // other, and builds the clipboard payload `import.apply` pastes: foreign keys and comments are
 // resolved once every statement is read, so their order in the input does not matter.
 import type {
-  Column,
   ColumnType,
   Dialect,
   Enum,
@@ -21,7 +20,8 @@ import { clipboardFormat, clipboardFormatVersion, type ClipboardPayload } from "
 import { defaultTableWidth } from "../../defaults";
 import { tableHeight } from "../../geometry";
 import { nameKey } from "../../validation/validation-rule";
-import type { ImportWarning, SkippedStatement } from "../importer";
+import { findColumn, missingTableMessage, relationshipBetween } from "../foreign-key-columns";
+import type { ImportedForeignKey, ImportWarning, SkippedStatement } from "../importer";
 import { isDefaultSchema, type SqlFlavor } from "./sql-statements";
 import type { QualifiedName } from "./token-reader";
 
@@ -65,6 +65,8 @@ const layoutGap = 80;
 export class SqlSchemaBuilder {
   readonly warnings: ImportWarning[] = [];
   readonly skipped: SkippedStatement[] = [];
+  /** Foreign keys to tables the input does not have, found once it is built (IM-13). */
+  readonly outsideForeignKeys: ImportedForeignKey[] = [];
   private readonly schemas = new Map<string, Schema>();
   private readonly enums = new Map<string, Enum>();
   private readonly tables = new Map<string, ImportedTable>();
@@ -189,11 +191,7 @@ export class SqlSchemaBuilder {
   requireTable(name: QualifiedName, line: number, what: string): ImportedTable | undefined {
     const imported = this.findTable(name);
     if (!imported) {
-      const writtenName = name.schema ? `${name.schema}.${name.name}` : name.name;
-      this.warn(
-        line,
-        `${what} refers to table ${writtenName}, which is not defined; it was not imported`,
-      );
+      this.warn(line, missingTableMessage(what, name.schema, name.name));
     }
     return imported;
   }
@@ -321,9 +319,10 @@ export class SqlSchemaBuilder {
   private resolveForeignKeys(tables: ImportedTable[]): Relationship[] {
     const relationships: Relationship[] = [];
     const seen = new Set<string>();
+    const tableNames = new Set(tables.map((imported) => nameKey(imported.table.name)));
     for (const imported of tables) {
       for (const foreignKey of imported.foreignKeys) {
-        const relationship = this.relationshipFor(imported, foreignKey);
+        const relationship = this.relationshipFor(imported, foreignKey, tableNames);
         if (!relationship) {
           continue;
         }
@@ -338,100 +337,50 @@ export class SqlSchemaBuilder {
     return relationships;
   }
 
+  /**
+   * The relationship to a table of the input. A foreign key to a table the input does not have
+   * goes to `outsideForeignKeys`; an unqualified name that several tables of the input have is a
+   * warning, since the canvas cannot settle it.
+   */
   private relationshipFor(
     imported: ImportedTable,
     foreignKey: WrittenForeignKey,
+    tableNames: ReadonlySet<string>,
   ): Relationship | null {
     const from = imported.table;
-    const target = this.requireTable(
-      foreignKey.toTable,
-      foreignKey.line,
-      `Foreign key on ${from.name}`,
-    );
-    if (!target) {
-      return null;
-    }
+    const { toTable, line } = foreignKey;
     const fromColumns = foreignKey.fromColumns.map((columnName) => findColumn(from, columnName));
-    const toColumns = foreignKey.toColumns
-      ? foreignKey.toColumns.map((columnName) => findColumn(target.table, columnName))
-      : primaryKeyColumns(target.table);
-    const missing = [
-      ...foreignKey.fromColumns.filter((_, index) => !fromColumns[index]),
-      ...(foreignKey.toColumns ?? []).filter((_, index) => !toColumns[index]),
-    ];
-    if (missing.length > 0 || toColumns.length === 0) {
-      this.warn(
-        foreignKey.line,
-        `Foreign key from ${from.name} to ${target.table.name} names columns that do not exist (${missing.join(", ") || "no primary key"}); it was not imported`,
-      );
-      return null;
-    }
-    if (fromColumns.length !== toColumns.length) {
-      this.warn(
-        foreignKey.line,
-        `Foreign key from ${from.name} to ${target.table.name} has ${fromColumns.length} columns on one side and ${toColumns.length} on the other; it was not imported`,
-      );
-      return null;
-    }
-    const fromColumnIds = fromColumns.map((column) => column!.id);
-    return {
-      id: this.makeId(),
+    const resolved: ImportedForeignKey = {
+      line,
       name: foreignKey.name,
-      kind: isUniqueKey(from, fromColumnIds) ? "one_to_one" : "many_to_one",
-      from: { table_id: from.id, column_ids: fromColumnIds },
-      to: { table_id: target.table.id, column_ids: toColumns.map((column) => column!.id) },
-      from_optional: fromColumns.some((column) => column!.nullable),
-      to_optional: false,
+      from_table_id: from.id,
+      from_column_ids: fromColumns.flatMap((column) => (column ? [column.id] : [])),
+      missing_from_columns: foreignKey.fromColumns.filter((_, index) => !fromColumns[index]),
+      to_schema: toTable.schema,
+      to_table: toTable.name,
+      to_columns: foreignKey.toColumns,
       on_delete: foreignKey.onDelete,
       on_update: foreignKey.onUpdate,
-      color: null,
-      comment: "",
     };
-  }
-}
-
-export function findColumn(table: Table, columnName: string): Column | undefined {
-  return (
-    table.columns.find((column) => column.name === columnName) ??
-    table.columns.find((column) => nameKey(column.name) === nameKey(columnName))
-  );
-}
-
-function primaryKeyColumns(table: Table): Column[] {
-  const flagged = table.columns.filter((column) => column.primary_key);
-  if (flagged.length > 0) {
-    return flagged;
-  }
-  const primary = table.indexes.find((index) => index.kind === "primary");
-  return (primary?.parts ?? []).flatMap((part) => {
-    const column =
-      "column_id" in part
-        ? table.columns.find((candidate) => candidate.id === part.column_id)
-        : undefined;
-    return column ? [column] : [];
-  });
-}
-
-/** Whether these columns are the table's primary key or a unique key (a one-to-one link). */
-function isUniqueKey(table: Table, columnIds: Id[]): boolean {
-  const wanted = [...columnIds].sort().join(",");
-  if (columnIds.length === 1) {
-    const column = table.columns.find((candidate) => candidate.id === columnIds[0]);
-    if (
-      column &&
-      (column.unique || (column.primary_key && primaryKeyColumns(table).length === 1))
-    ) {
-      return true;
+    // A schema that only a foreign key names is part of the import too.
+    this.schemaIdFor(toTable.schema);
+    const isNameInInput = tableNames.has(nameKey(toTable.name));
+    const target = isNameInInput ? this.findTable(toTable) : undefined;
+    if (!target) {
+      if (isNameInInput && toTable.schema === null) {
+        this.warn(line, missingTableMessage(`Foreign key on ${from.name}`, null, toTable.name));
+      } else {
+        this.outsideForeignKeys.push(resolved);
+      }
+      return null;
     }
+    const found = relationshipBetween(from, target.table, resolved);
+    if ("problem" in found) {
+      this.warn(line, found.problem);
+      return null;
+    }
+    return { id: this.makeId(), ...found.relationship };
   }
-  return table.indexes.some(
-    (index) =>
-      index.kind !== "index" &&
-      index.parts
-        .flatMap((part) => ("column_id" in part ? [part.column_id] : []))
-        .sort()
-        .join(",") === wanted,
-  );
 }
 
 /**

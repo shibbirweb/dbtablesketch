@@ -569,5 +569,6 @@
    "message": "Column branches.updated_at: ON UPDATE current_timestamp() is not kept"
   }
  ],
- "skipped": []
+ "skipped": [],
+ "outside_foreign_keys": []
 }

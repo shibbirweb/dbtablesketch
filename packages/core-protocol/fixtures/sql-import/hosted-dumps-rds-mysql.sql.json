@@ -486,5 +486,6 @@
    "line": 166,
    "statement": "CREATE ALGORITHM=UNDEFINED DEFINER=`admin`@`%` SQL SECURITY DEFINER VIEW `upcoming_appointments` ..."
   }
- ]
+ ],
+ "outside_foreign_keys": []
 }

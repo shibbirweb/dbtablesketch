@@ -1,7 +1,18 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { openSample, sides, tableCount } from "./canvas-behavior-pages";
 import { dropFile } from "./diagram-files";
+import {
+  expectTablesInStatusBar,
+  importButton,
+  importDialog,
+  readPastedSql,
+  showTablesList,
+  tableNamed,
+  tableRows,
+  tablesInStatusBar,
+  undoLastChange,
+} from "./import-dialog-pages";
 
 // File > Import and the import dialog on both pages (IM-01.1, IM-02.1, IM-04.1): the same steps
 // on the design preview and the real editor, each on the online shop (PostgreSQL). The real
@@ -24,52 +35,6 @@ CREATE VIEW unused_gift_cards AS SELECT * FROM gift_cards;
 
 /** A table named like the online shop's `orders`. */
 const ordersSql = "CREATE TABLE orders (id bigint PRIMARY KEY);";
-
-const importDialog = (page: Page) => page.getByRole("dialog", { name: "Import" });
-
-const importButton = (dialog: Locator) =>
-  dialog.getByRole("button", { name: "Import", exact: true });
-
-const tablesList = (page: Page) => page.getByRole("tabpanel", { name: "Tables" });
-
-/** The Tables list rows whose name starts with this text. */
-const tableRows = (page: Page, namePrefix: string) =>
-  tablesList(page).getByRole("button", { name: new RegExp(`^${namePrefix}`) });
-
-/** The canvas card of the table with this name. */
-const tableNamed = (page: Page, tableName: string) =>
-  page.locator("[data-table-node]").filter({
-    has: page.getByTestId("table-name").getByText(tableName, { exact: true }),
-  });
-
-/** The table count the status bar shows. */
-async function tablesInStatusBar(page: Page): Promise<number> {
-  const statusBarText = (await tableCount(page).textContent()) ?? "";
-  const count = /(\d+) tables/.exec(statusBarText)?.[1];
-  expect(count).toBeDefined();
-  return Number(count);
-}
-
-async function expectTablesInStatusBar(page: Page, count: number) {
-  await expect(tableCount(page)).toContainText(new RegExp(`(^|\\D)${count} tables`));
-}
-
-/** Shows the Tables list in the left panel. */
-async function showTablesList(page: Page) {
-  await page.getByRole("tab", { name: "Tables" }).click();
-  await expect(tablesList(page)).toBeVisible();
-}
-
-/** Opens the import dialog with Mod+I, pastes the SQL and reads it. */
-async function readPastedSql(page: Page, sql: string) {
-  await page.keyboard.press("ControlOrMeta+i");
-  const dialog = importDialog(page);
-  await expect(dialog).toBeVisible();
-  await dialog.getByLabel("SQL or diagram file").fill(sql);
-  await dialog.getByRole("button", { name: "Read" }).click();
-  await expect(dialog.locator("[data-import-counts]")).toBeVisible();
-  return dialog;
-}
 
 test.describe("import dialog", () => {
   for (const side of sides) {
@@ -228,8 +193,7 @@ test.describe("import dialog", () => {
       await expectTablesInStatusBar(page, tablesBefore + 2);
       await expect(tableRows(page, "gift_cards")).toHaveCount(1);
 
-      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      await page.keyboard.press("ControlOrMeta+z");
+      await undoLastChange(page);
 
       await expectTablesInStatusBar(page, tablesBefore);
       await expect(tableRows(page, "gift_cards")).toHaveCount(0);

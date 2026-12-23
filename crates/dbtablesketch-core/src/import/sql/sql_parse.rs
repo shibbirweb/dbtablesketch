@@ -16,7 +16,7 @@ use super::statement_kinds::statement_kind_of;
 use super::token_reader::TokenReader;
 use super::{
     SqlFlavor, SqlStatement, add_stored_to_generated_columns, detect_sql_dialect,
-    drop_identity_sequence_name, drop_index_on_only, split_statements,
+    drop_identity_sequence_name, drop_index_on_only, flavor_of_dialect, split_statements,
 };
 use crate::import::{
     FailedStatement, ImportInput, ImportParse, ImportStep, ParsedImport, StatementWatch,
@@ -42,33 +42,9 @@ impl SqlFlavor {
         self != Self::Sqlite
     }
 
-    /// The name of the schema that is the diagram's own (none), if the flavor has one.
-    fn default_schema_name(self) -> Option<&'static str> {
-        match self {
-            Self::MySql => None,
-            Self::PostgreSql => Some("public"),
-            Self::Sqlite => Some("main"),
-        }
-    }
-
-    /// Whether a written schema name is the default schema, which the diagram leaves out.
-    pub fn is_default_schema(self, schema_name: &str) -> bool {
-        self.default_schema_name() == Some(schema_name.to_lowercase().as_str())
-    }
-
     /// Whether a double-quoted text can be a string: PostgreSQL reads it only as a name.
     pub fn reads_double_quoted_strings(self) -> bool {
         self != Self::PostgreSql
-    }
-}
-
-/// The flavor a dialect is read with, `None` for a dialect the SQL importer does not read yet.
-pub fn flavor_of_dialect(dialect: Dialect) -> Option<SqlFlavor> {
-    match dialect {
-        Dialect::Mysql | Dialect::Mariadb => Some(SqlFlavor::MySql),
-        Dialect::Postgresql => Some(SqlFlavor::PostgreSql),
-        Dialect::Sqlite => Some(SqlFlavor::Sqlite),
-        Dialect::Sqlserver => None,
     }
 }
 
@@ -309,14 +285,15 @@ impl ImportParse for SqlParse {
             .builder
             .take()
             .unwrap_or_else(|| SqlSchemaBuilder::new(flavor));
-        let (schema, layout, warnings, skipped) = builder.build();
+        let built = builder.build();
         Ok(ImportStep::Finished(Box::new(ParsedImport {
             format: "sql".to_string(),
             dialect,
-            schema,
-            layout,
-            warnings,
-            skipped,
+            schema: built.schema,
+            layout: built.layout,
+            warnings: built.warnings,
+            skipped: built.skipped,
+            outside_foreign_keys: built.outside_foreign_keys,
         })))
     }
 

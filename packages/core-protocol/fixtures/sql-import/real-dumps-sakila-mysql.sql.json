@@ -3180,5 +3180,6 @@
    "line": 925,
    "statement": "CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `staff_list` AS s..."
   }
- ]
+ ],
+ "outside_foreign_keys": []
 }

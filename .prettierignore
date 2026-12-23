@@ -47,6 +47,12 @@ packages/core-protocol/fixtures/online-shop/
 # SQL import results, written by import-payloads-fixture.test.ts exactly as the importer returns them.
 packages/core-protocol/fixtures/sql-import/
 
+# Imports of our own files, written by our-files.test.ts exactly as the import leaves the diagram.
+packages/core-protocol/fixtures/import-our-files/
+
+# Where imports are placed, written by import-placement.test.ts as JSON.stringify gives them.
+packages/core-protocol/fixtures/import-placement/
+
 # Export answers, written by export-fixtures.test.ts exactly as the export request returns them.
 packages/core-protocol/fixtures/export/
 

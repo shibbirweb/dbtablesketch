@@ -348,6 +348,7 @@
     controller,
     session,
     startSession: startSecondSession,
+    gridStep: () => layout.gridStep,
     diagrams: storage.diagrams,
     files: storage.files,
     handOff,
@@ -429,7 +430,7 @@
   }
 
   /** File > Import (IM-01): read and applied by the editor's own core session. */
-  const importFlow = new ImportFlow(createEditorImportSource(session));
+  const importFlow = new ImportFlow(createEditorImportSource({ session, layout, index, viewport }));
   /** File > Export (EX-01): written by the editor's own core session. */
   const exportSource = createEditorExportSource({
     session,

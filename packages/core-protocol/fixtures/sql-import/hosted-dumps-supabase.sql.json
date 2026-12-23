@@ -672,12 +672,7 @@
    "relationships": {}
   }
  },
- "warnings": [
-  {
-   "line": 189,
-   "message": "Foreign key on members refers to table auth.users, which is not defined; it was not imported"
-  }
- ],
+ "warnings": [],
  "skipped": [
   {
    "line": 78,
@@ -694,6 +689,24 @@
   {
    "line": 222,
    "statement": "CREATE POLICY \"Members can update their own profile\" ON \"public\".\"members\" FOR UPDATE USING ((( S..."
+  }
+ ],
+ "outside_foreign_keys": [
+  {
+   "line": 189,
+   "name": "members_id_fkey",
+   "from_table_id": "sql-import-2",
+   "from_column_ids": [
+    "sql-import-3"
+   ],
+   "missing_from_columns": [],
+   "to_schema": "auth",
+   "to_table": "users",
+   "to_columns": [
+    "id"
+   ],
+   "on_delete": "cascade",
+   "on_update": null
   }
  ]
 }

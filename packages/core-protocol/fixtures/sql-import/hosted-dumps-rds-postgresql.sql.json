@@ -455,5 +455,6 @@
    "line": 130,
    "statement": "CREATE VIEW public.open_stores AS SELECT id, name, location FROM public.stores WHERE is_open"
   }
- ]
+ ],
+ "outside_foreign_keys": []
 }

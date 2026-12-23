@@ -90,16 +90,12 @@ function orderedColumns(
   )) {
     ordered[columns.get(itemId) ?? 0]?.push(itemId);
   }
-  const rowOf = () => {
-    const rows = new Map<string, number>();
-    for (const column of ordered) {
-      column.forEach((itemId, row) => rows.set(itemId, row / Math.max(1, column.length - 1)));
-    }
-    return rows;
-  };
+  const rows = new Map<string, number>();
+  const setRows = (column: string[]) =>
+    column.forEach((itemId, row) => rows.set(itemId, row / Math.max(1, column.length - 1)));
+  ordered.forEach(setRows);
   const sweep = (columnIndexes: number[], neighbourOffset: number) => {
     for (const columnIndex of columnIndexes) {
-      const rows = rowOf();
       const column = ordered[columnIndex];
       if (!column) {
         continue;
@@ -114,6 +110,8 @@ function orderedColumns(
       };
       const weights = new Map(column.map((itemId) => [itemId, weight(itemId)]));
       column.sort((first, second) => (weights.get(first) ?? 0) - (weights.get(second) ?? 0));
+      // Sorting a column changes its own rows only, so a sweep over many columns stays linear.
+      setRows(column);
     }
   };
   const indexes = ordered.map((_column, index) => index);

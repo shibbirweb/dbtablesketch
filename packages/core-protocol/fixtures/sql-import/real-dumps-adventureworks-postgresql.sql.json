@@ -13669,5 +13669,6 @@
    "line": 7965,
    "statement": "ALTER TABLE production.vproductanddescription CLUSTER ON ix_vproductanddescription"
   }
- ]
+ ],
+ "outside_foreign_keys": []
 }

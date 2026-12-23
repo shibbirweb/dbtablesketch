@@ -208,15 +208,18 @@ export class CoreSession {
 
   /**
    * Applies a reading as one undo step (IM-03), keeping both tables or overriding existing ones
-   * on a name clash. Tracked like an `apply`.
+   * on a name clash; its positions go on `snapStep` (whole units when null). Tracked like an
+   * `apply`.
    */
   async applyImport(
     importId: string,
     onConflict: RequestPayload<"import.apply">["on_conflict"],
+    snapStep: number | null,
   ): Promise<RequestResult<"import.apply">> {
     const applying = this.#client.request("import.apply", {
       import_id: importId,
       on_conflict: onConflict,
+      snap_step: snapStep,
     });
     this.#pendingEdits.add(applying);
     let applied: RequestResult<"import.apply">;
