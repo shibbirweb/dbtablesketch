@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-24.
-- [ ] Part 1 The difference of two documents
+- [x] Part 1 The difference of two documents
 - [ ] Part 2 Compare mode in the design preview
 - [ ] Part 3 Compare mode in the editor
 - [ ] Part 4 The changes as a list
@@ -79,12 +79,19 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D2 (2026-12-24, adviser, the owner may change what the screens look like): the design preview gets compare mode first, and the real editor follows in the same task without waiting for the owner's look. Reason: the owner's standing "never wait"; the design preview stays the place to look.
 - D3 (2026-12-24, adviser): compare mode draws one document made of both sides, the newer one with what was removed put back at its old place, opened read-only in a core session of its own. Reason: table heights, lines and hit areas then come from the core as everywhere, a removed column has a row, and the open document is not touched (VH-05.4).
 - D4 (2026-12-24, adviser): that document is made from the two files and the `diff` answer in TypeScript, in `packages/file-format`, not in the core. Reason: it is a file made of two files, not the open model, and `core.wasm` has no room for it.
+- D5 (2026-12-24, part 1): a changed column order is one change of its table, `column_order` (the ids of the columns both files have, in each file's order), not a change of the columns that moved. Reason: which column of an order moved is a guess, swapped sides then give the exact reverse, and finding it in the core did not fit the room part 1 had in `core.wasm`.
+- D6 (2026-12-24, part 1): `diff` takes two files only; the payload with version ids is gone from the protocol. Reason: the core does no I/O and knows no versions; the caller reads both sides from storage.
+- D7 (2026-12-24, part 1): what is in an added or removed table is listed with it, a note's `font_size` is layout, and a changed `schema_id` is listed while renaming a named schema is not (VH-05.1 has no such kind). Reason: the criterion lists every added and removed column, and calls size layout.
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 5.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D4.
-- Files: none yet.
+- Done: part 1. `diff` answers in the Rust core (`crates/dbtablesketch-core/src/tools/document_diff.rs`) and the TypeScript core (`apps/web/src/lib/core/ts-core/document-diff.ts`), the same on the eleven pairs in `packages/core-protocol/fixtures/document-diff/`, also from `core.wasm` in its worker. The answer is described under Tools in `docs/plans/09-core-interface.md`; its types are `DiffResult`, `DiffObject`, `DiffChangedObject`, `DiffFieldChange` and `DiffObjectKind`.
+- Left: parts 2 to 5.
+- For part 2: draw the pair `online-shop.base.dbts.json` and `online-shop.other.dbts.json`. It has 14 added, 12 changed and 10 removed objects, with the new ones on free places. Two things to decide there: which objects the bar counts (an added table's columns are in `added` too; leave them out by their `table_id`), and what to show for a table with empty `changes` (only something in it changed). `column_order` marks the table, not a column's row; a changed `group_id` is a real change, listed on the table.
+- For parts 2 and 3: `readDiagramFile` gives a newer app's document with fields this version does not know; `knownDiagramParts` (`packages/file-format`) leaves them out, as the core does before it compares.
+- For part 4: `changes` can name any field of an object but `id` and layout; `records` holds whole sample data, `schema_id`, `group_id` and `enum_id` in a type hold ids to look up in the document of that side.
+- Decisions: D5 to D7.
+- Files: the two `diff` implementations above with `document_diff_fixtures.rs`, `document-diff-fixtures.test.ts` and `document-diff-equal-results.test.ts`, `conformance/checks/diff-checks.ts`, `packages/file-format/src/known-parts.ts`, `require_bytes` in `protocol/bytes.rs` (shared by `open`, `import.parse` and `diff`).
+- The slow `CR-02.1` test: each of its 124 checks started a worker that compiled the file format's schema again. The suite now runs in one worker with a new core behind a port of its own for each check (`core-worker.ts`): 8 s became 0.3 s on the laptop, no check dropped.
+- Sizes: `core.wasm` 397,589 of 400,000 bytes on this branch without the DBML import (395,499 before `diff`, so it costs 2,090).
 - Open questions: none.

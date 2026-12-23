@@ -1,0 +1,333 @@
+{
+  "added": [
+    {
+      "kind": "enum",
+      "id": "wishlist_visibility",
+      "name": "wishlist_visibility"
+    },
+    {
+      "kind": "column",
+      "id": "users.last_seen_at",
+      "name": "last_seen_at",
+      "table_id": "users"
+    },
+    {
+      "kind": "check",
+      "id": "orders.total_cents.check",
+      "name": "orders_total_positive",
+      "table_id": "orders"
+    },
+    {
+      "kind": "column",
+      "id": "products.sku",
+      "name": "sku",
+      "table_id": "products"
+    },
+    {
+      "kind": "index",
+      "id": "products.sku.index",
+      "name": "products_sku",
+      "table_id": "products"
+    },
+    {
+      "kind": "table",
+      "id": "wishlists",
+      "name": "wishlists"
+    },
+    {
+      "kind": "column",
+      "id": "wishlists.id",
+      "name": "id",
+      "table_id": "wishlists"
+    },
+    {
+      "kind": "column",
+      "id": "wishlists.user_id",
+      "name": "user_id",
+      "table_id": "wishlists"
+    },
+    {
+      "kind": "column",
+      "id": "wishlists.product_id",
+      "name": "product_id",
+      "table_id": "wishlists"
+    },
+    {
+      "kind": "column",
+      "id": "wishlists.visibility",
+      "name": "visibility",
+      "table_id": "wishlists"
+    },
+    {
+      "kind": "column",
+      "id": "wishlists.created_at",
+      "name": "created_at",
+      "table_id": "wishlists"
+    },
+    {
+      "kind": "relationship",
+      "id": "wishlists.user_id->users.id",
+      "name": null
+    },
+    {
+      "kind": "relationship",
+      "id": "wishlists.product_id->products.id",
+      "name": null
+    },
+    {
+      "kind": "note",
+      "id": "note-wishlists",
+      "name": null
+    }
+  ],
+  "changed": [
+    {
+      "kind": "enum",
+      "id": "payment_method",
+      "name": "payment_method",
+      "changes": [
+        {
+          "field": "values",
+          "before": [
+            {
+              "name": "card",
+              "comment": ""
+            },
+            {
+              "name": "bank_transfer",
+              "comment": ""
+            },
+            {
+              "name": "wallet",
+              "comment": ""
+            }
+          ],
+          "after": [
+            {
+              "name": "card",
+              "comment": ""
+            },
+            {
+              "name": "bank_transfer",
+              "comment": ""
+            },
+            {
+              "name": "wallet",
+              "comment": ""
+            },
+            {
+              "name": "cash_on_delivery",
+              "comment": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "users",
+      "name": "users",
+      "changes": []
+    },
+    {
+      "kind": "column",
+      "id": "users.email",
+      "name": "email_address",
+      "table_id": "users",
+      "changes": [
+        {
+          "field": "name",
+          "before": "email",
+          "after": "email_address"
+        },
+        {
+          "field": "type",
+          "before": {
+            "name": "varchar",
+            "params": [
+              255
+            ],
+            "array_dims": 0
+          },
+          "after": {
+            "name": "varchar",
+            "params": [
+              320
+            ],
+            "array_dims": 0
+          }
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "orders",
+      "name": "orders",
+      "changes": []
+    },
+    {
+      "kind": "table",
+      "id": "products",
+      "name": "products",
+      "changes": []
+    },
+    {
+      "kind": "column",
+      "id": "products.price_cents",
+      "name": "price_cents",
+      "table_id": "products",
+      "changes": [
+        {
+          "field": "type",
+          "before": {
+            "name": "integer",
+            "params": [],
+            "array_dims": 0
+          },
+          "after": {
+            "name": "bigint",
+            "params": [],
+            "array_dims": 0
+          }
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "categories",
+      "name": "categories",
+      "changes": [
+        {
+          "field": "column_order",
+          "before": [
+            "categories.id",
+            "categories.name",
+            "categories.slug"
+          ],
+          "after": [
+            "categories.slug",
+            "categories.name",
+            "categories.id"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "supplier_warehouses",
+      "name": "supplier_warehouses",
+      "changes": [
+        {
+          "field": "group_id",
+          "before": "supply",
+          "after": null
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "suppliers",
+      "name": "suppliers",
+      "changes": [
+        {
+          "field": "group_id",
+          "before": "supply",
+          "after": null
+        }
+      ]
+    },
+    {
+      "kind": "relationship",
+      "id": "orders.user_id->users.id",
+      "name": null,
+      "changes": [
+        {
+          "field": "on_delete",
+          "before": "restrict",
+          "after": "cascade"
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "id": "accounts",
+      "name": "Customers",
+      "changes": [
+        {
+          "field": "name",
+          "before": "Accounts",
+          "after": "Customers"
+        }
+      ]
+    },
+    {
+      "kind": "note",
+      "id": "note-review-key",
+      "name": null,
+      "changes": [
+        {
+          "field": "content",
+          "before": "reviews: one review per user and product, so the unique index on (product_id, user_id) can become the primary key.",
+          "after": "reviews: one review per user and product."
+        }
+      ]
+    }
+  ],
+  "removed": [
+    {
+      "kind": "column",
+      "id": "users.phone",
+      "name": "phone",
+      "table_id": "users"
+    },
+    {
+      "kind": "table",
+      "id": "user_profiles",
+      "name": "user_profiles"
+    },
+    {
+      "kind": "column",
+      "id": "user_profiles.user_id",
+      "name": "user_id",
+      "table_id": "user_profiles"
+    },
+    {
+      "kind": "column",
+      "id": "user_profiles.display_name",
+      "name": "display_name",
+      "table_id": "user_profiles"
+    },
+    {
+      "kind": "column",
+      "id": "user_profiles.avatar_url",
+      "name": "avatar_url",
+      "table_id": "user_profiles"
+    },
+    {
+      "kind": "column",
+      "id": "user_profiles.birthday",
+      "name": "birthday",
+      "table_id": "user_profiles"
+    },
+    {
+      "kind": "table",
+      "id": "archived_orders",
+      "name": "archived_orders"
+    },
+    {
+      "kind": "relationship",
+      "id": "user_profiles.user_id->users.id",
+      "name": null
+    },
+    {
+      "kind": "group",
+      "id": "supply",
+      "name": "Supply"
+    },
+    {
+      "kind": "note",
+      "id": "note-ungrouped",
+      "name": null
+    }
+  ]
+}

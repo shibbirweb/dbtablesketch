@@ -1,0 +1,75 @@
+{
+  "added": [
+    {
+      "kind": "table",
+      "id": "t-posts-new",
+      "name": "posts"
+    },
+    {
+      "kind": "column",
+      "id": "c-new-id",
+      "name": "id",
+      "table_id": "t-posts-new"
+    },
+    {
+      "kind": "column",
+      "id": "c-new-user",
+      "name": "user_id",
+      "table_id": "t-posts-new"
+    },
+    {
+      "kind": "column",
+      "id": "c-new-status",
+      "name": "status",
+      "table_id": "t-posts-new"
+    },
+    {
+      "kind": "relationship",
+      "id": "r-new",
+      "name": "user_posts"
+    }
+  ],
+  "changed": [],
+  "removed": [
+    {
+      "kind": "table",
+      "id": "t-posts",
+      "name": "posts"
+    },
+    {
+      "kind": "column",
+      "id": "c-posts-id",
+      "name": "id",
+      "table_id": "t-posts"
+    },
+    {
+      "kind": "column",
+      "id": "c-posts-user",
+      "name": "user_id",
+      "table_id": "t-posts"
+    },
+    {
+      "kind": "column",
+      "id": "c-posts-status",
+      "name": "status",
+      "table_id": "t-posts"
+    },
+    {
+      "kind": "index",
+      "id": "i-posts-user",
+      "name": null,
+      "table_id": "t-posts"
+    },
+    {
+      "kind": "index",
+      "id": "i-posts-pair",
+      "name": "posts_pair",
+      "table_id": "t-posts"
+    },
+    {
+      "kind": "relationship",
+      "id": "r-user-posts",
+      "name": "user_posts"
+    }
+  ]
+}

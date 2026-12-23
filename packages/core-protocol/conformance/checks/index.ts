@@ -4,6 +4,7 @@ import { catalogChecks } from "./catalog-checks";
 import { clipboardChecks } from "./clipboard-checks";
 import type { ConformanceCheck } from "./conformance-check";
 import { dialectChecks } from "./dialect-checks";
+import { diffChecks } from "./diff-checks";
 import { documentChecks } from "./document-checks";
 import { editingChecks } from "./editing-checks";
 import { envelopeChecks } from "./envelope-checks";
@@ -27,6 +28,7 @@ export const conformanceChecks: ConformanceCheck[] = [
   ...validationChecks,
   ...catalogChecks,
   ...clipboardChecks,
+  ...diffChecks,
   ...importExportChecks,
   ...readOnlyChecks,
 ];

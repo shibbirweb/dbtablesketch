@@ -1,0 +1,54 @@
+{
+  "added": [
+    {
+      "kind": "column",
+      "id": "c-users-phone",
+      "name": "phone",
+      "table_id": "t-users"
+    },
+    {
+      "kind": "column",
+      "id": "c-posts-title",
+      "name": "title",
+      "table_id": "t-posts"
+    }
+  ],
+  "changed": [
+    {
+      "kind": "table",
+      "id": "t-users",
+      "name": "users",
+      "changes": [
+        {
+          "field": "column_order",
+          "before": [
+            "c-users-id",
+            "c-users-email",
+            "c-users-name",
+            "c-users-created"
+          ],
+          "after": [
+            "c-users-id",
+            "c-users-created",
+            "c-users-email",
+            "c-users-name"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "t-posts",
+      "name": "posts",
+      "changes": []
+    }
+  ],
+  "removed": [
+    {
+      "kind": "column",
+      "id": "c-users-city",
+      "name": "city",
+      "table_id": "t-users"
+    }
+  ]
+}

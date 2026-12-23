@@ -714,40 +714,110 @@ pub struct ClipboardCopyResult {
     pub dbml: String,
 }
 
-/// `diff`: compares two files, or two saved versions.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
-#[serde(untagged)]
-pub enum DiffPayload {
-    /// Two files.
-    Files {
-        /// The file compared against.
-        #[cfg_attr(feature = "typescript", ts(type = "ArrayBuffer"))]
-        base: Bytes,
-        /// The file compared.
-        #[cfg_attr(feature = "typescript", ts(type = "ArrayBuffer"))]
-        other: Bytes,
-    },
-    /// Two saved versions.
-    Versions {
-        /// The version compared against.
-        base_version: Id,
-        /// The version compared.
-        other_version: Id,
-    },
-}
-
-/// `diff`'s answer: the ids of the objects added, changed and removed.
+/// `diff`: compares two diagram files (two versions, or a version and the open diagram as
+/// `serialize` gives it). Both are read as `open` reads them; a newer app's file may be compared.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
+pub struct DiffPayload {
+    /// The older file, compared against.
+    #[cfg_attr(feature = "typescript", ts(type = "ArrayBuffer"))]
+    pub base: Bytes,
+    /// The newer file.
+    #[cfg_attr(feature = "typescript", ts(type = "ArrayBuffer"))]
+    pub other: Bytes,
+}
+
+/// What an object in a `diff` is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "snake_case")]
+pub enum DiffObjectKind {
+    /// An enum.
+    Enum,
+    /// A table.
+    Table,
+    /// A table's column.
+    Column,
+    /// A table's index.
+    Index,
+    /// A check of a table or of one of its columns.
+    Check,
+    /// A relationship.
+    Relationship,
+    /// A group.
+    Group,
+    /// A sticky note.
+    Note,
+}
+
+/// An object only one of the two files has.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct DiffObject {
+    /// What it is; ids are unique per kind.
+    pub kind: DiffObjectKind,
+    /// Its id.
+    pub id: Id,
+    /// The table it is in; left out for what is in no table.
+    #[serde(default)]
+    #[cfg_attr(feature = "typescript", ts(optional))]
+    pub table_id: Option<Id>,
+    /// Its name, null when it has none of its own.
+    #[serde(deserialize_with = "required_nullable")]
+    pub name: Option<String>,
+}
+
+/// One field of an object that both files have, with its two values as the file writes them.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct DiffFieldChange {
+    /// The field's name in the file format (`name` for a rename), or `column_order` on a table:
+    /// the ids of the columns both files have, in each file's order.
+    pub field: String,
+    /// The value in `base`.
+    #[cfg_attr(feature = "typescript", ts(type = "unknown"))]
+    pub before: Value,
+    /// The value in `other`.
+    #[cfg_attr(feature = "typescript", ts(type = "unknown"))]
+    pub after: Value,
+}
+
+/// An object both files have that differs, in itself or in what is in it.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct DiffChangedObject {
+    /// What it is; ids are unique per kind.
+    pub kind: DiffObjectKind,
+    /// Its id.
+    pub id: Id,
+    /// The table it is in; left out for what is in no table.
+    #[serde(default)]
+    #[cfg_attr(feature = "typescript", ts(optional))]
+    pub table_id: Option<Id>,
+    /// Its name in `other`, null when it has none of its own.
+    #[serde(deserialize_with = "required_nullable")]
+    pub name: Option<String>,
+    /// Its own fields that differ, in alphabetical order, a table's `column_order` last. Empty
+    /// when only what is in it differs: a table's columns, indexes and checks, a column's checks.
+    pub changes: Vec<DiffFieldChange>,
+}
+
+/// `diff`'s answer. Each object once; layout (positions, sizes, colors, collapsed, locked) is no
+/// difference.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
 pub struct DiffResult {
-    /// Objects only in `other`.
-    pub added: Vec<Id>,
-    /// Objects in both that differ.
-    pub changed: Vec<Id>,
-    /// Objects only in `base`.
-    pub removed: Vec<Id>,
+    /// Objects only in `other`, in its order, a table before what is in it.
+    pub added: Vec<DiffObject>,
+    /// Objects in both that differ, in the order of `other`.
+    pub changed: Vec<DiffChangedObject>,
+    /// Objects only in `base`, in its order.
+    pub removed: Vec<DiffObject>,
 }
 
 // Code mode (Phase 2: the types are fixed now, nothing answers these requests yet).

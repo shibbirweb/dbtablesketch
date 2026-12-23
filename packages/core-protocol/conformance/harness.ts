@@ -101,8 +101,8 @@ export function conformanceCoverage(
 
 /** Requests and error codes outside Phase 1, which the checks need not cover (D7 of the core handoff plan). */
 export const phaseOneExceptions = {
-  // Version compare (VH-05) and Code mode, Phase 2.
-  requests: ["diff", "dbml.get", "dbml.edit"] as RequestType[],
+  // Code mode, Phase 2.
+  requests: ["dbml.get", "dbml.edit"] as RequestType[],
   // No request causes it on purpose.
   errors: ["internal"] as ErrorCode[],
 };

@@ -4,6 +4,7 @@
 // Rust core's format module follows the same schema and fixtures.
 export { diagramFileName, isDiagramFileName } from "./file-name";
 export { currentFormatVersion, fileExtension, fileMimeType, formatName } from "./format";
+export { knownDiagramParts } from "./known-parts";
 export {
   readDiagramFile,
   type FileProblem,
