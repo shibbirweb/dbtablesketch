@@ -39,6 +39,11 @@ export class ImportFlow {
         this.reading.conflicting_enums,
       ].some((names) => names.length > 0),
   );
+  /** Whether no group or enum of the reading clashes, so the choices are about tables. */
+  hasOnlyTableConflicts = $derived(
+    this.reading === null ||
+      (this.reading.conflicting_groups.length === 0 && this.reading.conflicting_enums.length === 0),
+  );
 
   #bytes: ArrayBuffer | null = null;
   /** Counts reads, so an answer to an older read that arrives late is discarded, not shown. */

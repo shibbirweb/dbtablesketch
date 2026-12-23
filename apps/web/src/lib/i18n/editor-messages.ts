@@ -277,8 +277,10 @@ export const editorMessages = {
     existingEnums: (names: string[]) => `These enums already exist: ${names.join(", ")}`,
     keepBoth: "Keep both",
     keepBothDetail: "Imported tables get a new name",
+    keepBothObjectsDetail: "Imported objects get a new name",
     override: "Override existing",
     overrideDetail: "Existing tables are replaced",
+    overrideObjectsDetail: "Existing objects are replaced",
     cancel: "Cancel",
     import: "Import",
     imported: (tableCount: number) =>

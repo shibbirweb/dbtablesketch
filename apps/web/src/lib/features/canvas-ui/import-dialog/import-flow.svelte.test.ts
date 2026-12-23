@@ -101,18 +101,19 @@ describe("import flow", () => {
 
   test("IM-11.2 the name clash step shows when a table, a group or an enum has a taken name", async () => {
     const none = { conflicts: [], conflicting_groups: [], conflicting_enums: [] };
-    const readings: [Partial<ImportReading>, boolean][] = [
-      [none, false],
-      [{ ...none, conflicts: ["orders"] }, true],
-      [{ ...none, conflicting_groups: ["Sales"] }, true],
-      [{ ...none, conflicting_enums: ["order_status"] }, true],
+    const readings: [Partial<ImportReading>, boolean, boolean][] = [
+      [none, false, true],
+      [{ ...none, conflicts: ["orders"] }, true, true],
+      [{ ...none, conflicting_groups: ["Sales"] }, true, false],
+      [{ ...none, conflicts: ["orders"], conflicting_enums: ["order_status"] }, true, false],
     ];
-    for (const [clashes, hasConflicts] of readings) {
+    for (const [clashes, hasConflicts, hasOnlyTableConflicts] of readings) {
       const flow = new ImportFlow(fakeSource({ clashes }).source);
       expect(flow.hasConflicts).toBe(false);
       flow.pastedText = "{}";
       await flow.readPastedText();
       expect(flow.hasConflicts).toBe(hasConflicts);
+      expect(flow.hasOnlyTableConflicts).toBe(hasOnlyTableConflicts);
     }
   });
 

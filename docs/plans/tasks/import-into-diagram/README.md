@@ -92,6 +92,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D15 (2026-12-23, owner): the size budgets are raised once, to 400,000 (`core.wasm`), 820,000 (`import.wasm`) and 1,220,000 (both), in #911. D6 is settled with it. Reason: measured size plus about 10%, the rule that set them.
 - D16 (2026-12-23, part 3): the app sends the snap step (12 with snapping on, else null) from the real editor, the design preview and both ways of copying into another diagram; the preview also sends whether comments are shown. Reason: these are all the callers of `import.apply`, and an import on the grid has to stay on it in each.
 - D17 (2026-12-23, part 3): the tidy layout sets the rows of one column again after sorting it, not of every column, in both cores. Reason: a chain of tables, as in the 1 MiB file, has as many columns as tables. The positions are the same (the auto layout fixtures did not change).
+- D18 (2026-12-23, part 4): the real editor fits the view after an import into an empty diagram, in its import source; the design preview does not. Reason: CV-06.2 asks for it, and the preview, which opens on its samples, changes only with the owner's approval.
 
 ## Handoff
 
@@ -99,7 +100,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
   Part 1: `ParsedImport.outside_foreign_keys` holds the foreign keys whose table is not in the input. `linksToDiagram` / `links_to_diagram` finds their tables by name for the log and again in `import.apply`.
   Part 2: `convertImport` / `convert_import` gives our own files the diagram's dialect; clashing groups and enums are listed, renamed (Keep both) or replaced (Override).
   Part 3: `layOutImport` / `laid_out` lays out every format but ours by relationships when it is applied or opened, and `importPosition` / `import_position` picks the side. `import.apply` takes an optional `snap_step`, checked as in `layout.auto`. A `position` in the request still wins.
-- Left: part 4. The adviser writes its Code section just before it starts.
+- Left: part 4's CI. Its code, tests and CHANGELOG lines are written; the pull request is not ready yet.
 - Decisions: D1 to D17 (D16 and D17 are part 3's).
 - Files: of part 3, `ts-core/import/import-placement.ts` and `crates/dbtablesketch-core/src/import/import_placement.rs`; `tidyPositions` / `tidy_positions` in the two auto layout files, shared with Reset all positions; `IndexEntries::of` in `geometry.rs`; `gridStep` in `layout-state.svelte.ts`; the shared cases `packages/core-protocol/fixtures/import-placement/cases.json` (positions written by `WRITE_IMPORT_PLACEMENT_FIXTURES=1 bunx --bun vitest run src/lib/core/ts-core/import/import-placement.test.ts` in `apps/web`; the side of each case is written by hand); `09-core-interface.md`, Where an import goes.
 - Fixtures: in `import-our-files/cases.json` only positions changed (`WRITE_IMPORT_OUR_FILES_FIXTURES=1`, `our-files.test.ts`). `import-links/cases.json` holds no positions, so it did not change.
