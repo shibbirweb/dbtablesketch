@@ -92,6 +92,10 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D12 (2026-12-23, part 2): an `array: true` column is `json` where there are no arrays, with a line in the log. Reason: it holds the same values, and its default is written as JSON.
 - D13 (2026-12-23, part 2): an index without `name:` gets the name Rails makes (`index_orders_on_user_id`); above 62 bytes Rails puts a hash in it, and we leave the name out. Reason: D7, and a hash function only for that is not worth its size.
 - D14 (2026-12-23, part 2): a SQL Server diagram reads the file as PostgreSQL, and the general "column types are kept as written" warning says so. Reason: IM-10 leaves SQL Server out, and there is no conversion to it on this branch.
+- D15 (2026-12-23, adviser): a unique index with `where:` comes in as a plain index with a line in the log. Reason: the SQL import does so (`archive/small-fixes/`, D2); a unique key would promise what the database does not.
+- D16 (2026-12-23, adviser): check constraints, `t.unique_constraint` and `create_schema` are read, though IM-10 does not name them. Reason: Rails writes them itself and the diagram has a place for each.
+- D17 (2026-12-23, adviser): IM-10.1's count of indexes is of the `t.index` lines; a composite primary key is a key, whatever the log's number counts. Reason: the criterion compares lines of the file.
+- D18 (2026-12-23, adviser): a unique index over one column stays a named index in a Rails import. Reason: Rails makes a unique index there, never a constraint, its name is in the file, and IM-10.1 counts it.
 
 ## Handoff
 
