@@ -393,7 +393,7 @@ worth of work.
 
 | Request | Payload | Result |
 | --- | --- | --- |
-| `import.parse` | `{ bytes, format?, dialect? }` | `{ import_id, format, dialect, stats: { tables, columns, relationships, indexes, groups, notes }, warnings, skipped, conflicts: [table names that exist] }` (nothing changed yet) |
+| `import.parse` | `{ bytes, format?, dialect? }` | `{ import_id, format, dialect, stats: { tables, columns, relationships, indexes, groups, notes }, warnings, skipped, conflicts: [table names that exist], conflicting_groups, conflicting_enums }` (nothing changed yet) |
 | `import.apply` | `{ import_id, on_conflict: "keep_both" or "override", position? }` | `{ revision, created_ids }` (one undo step, IM-03) |
 | `import.discard` | `{ import_id }` | |
 
@@ -407,8 +407,25 @@ Import details (settled 2026-11-30, while building the TypeScript core):
   asked for, else detected from the text (MySQL, MariaDB or PostgreSQL signs), else
   the open diagram's. SQL reads MySQL, MariaDB (its own types, MySQL's
   syntax rules; DB-11) and PostgreSQL; asking for another dialect fails with `unsupported`. When it
-  differs from the diagram's dialect, the first warning says so (types are
-  kept as written until DB-14)
+  differs from the diagram's dialect, the first warning says so and types are
+  kept as written; our own files are converted instead (below)
+- Our own files take the diagram's dialect (IM-11.4, 2026-12-23): once read,
+  their types, defaults and enums are converted as `dialect.change` converts a
+  diagram, and `warnings` has one line, with no line number, for each column
+  without an exact match: `users.email changed from uuid to char(36), the
+  nearest MySQL type`, or `customers.tags keeps text[], which has no exact match
+  in MySQL`. The result's `dialect` stays the file's own. For a pair without a
+  conversion (SQL Server) types are kept with the warning above.
+  `import.apply` converts again when the diagram's dialect changed in between.
+  The file's name, dialect and settings are never applied
+- `conflicting_groups` and `conflicting_enums` (IM-11.2) hold the names the
+  diagram already has, groups by name and enums by schema and name; only our own
+  files have them, both are empty for other formats, whose enums join the ones
+  with the same name
+- A file from a newer format version fails with `unsupported` and one message
+  that names its version and the version this app reads; an invalid one with
+  `parse_error`, its first problem and JSON path in the message and all of them
+  in `details.problems` (IM-11.5)
 - Inputs over 10 MB fail with `too_large` before any parsing (IM-06.2); a
   format that cannot be recognized fails with `parse_error`
 - `warnings` and `skipped` are `{ line, ... }` entries sorted by line
@@ -439,8 +456,11 @@ Import details (settled 2026-11-30, while building the TypeScript core):
   finished or unknown job id fails `cancel` with `not_found`
 - `import.parse` works on a read-only diagram; `import.apply` refuses it
   with `unsupported`. Applying goes through `objects.paste` (Keep both
-  names clashing tables `_copy`; Override deletes the clashing tables in
-  the same undo step). Without `position`, the block is placed to the right
+  names clashing tables `_copy`, and with `renames_clashes` the clashing groups
+  and enums of our own files; Override deletes the clashing tables and groups,
+  whose other members stay without a group, and gives a clashing enum the file's
+  values and comment with `enum.update`, so it keeps its id, all in the same
+  undo step). Without `position`, the block is placed to the right
   of everything on the canvas, level with its top (IM-05.6); in an empty
   diagram at (80, 80). SQL imports come laid out on a near-square grid in
   input order
@@ -560,12 +580,13 @@ of the copy at `position`; with `name_copies: true` (the editor's paste and dupl
 2026-12-02, as the design preview names them) every table gets `_copy`, then `_copy_2`, even
 when its own name is free; without it (imports) a table whose name is taken gets `_copy`, then
 `_copy_2` and so on (SE-03.1, the design preview's names, 2026-12-02); enums and schemas join the ones with the same name or
-are added; a pasted table keeps its group when that group exists here.
+are added; with `renames_clashes: true` (only `import.apply` sends it) an enum or
+group whose name is taken gets `_copy` as tables do; a hand-shaped line's `route`
+moves with the tables; a pasted table keeps its group when that group exists here.
 `links_to_diagram` (only `import.apply` sends it) lists relationships whose
 `from` end has the payload's ids and whose `to` end is a table already in the
 diagram; an end that does not exist fails with `not_found`.
-Types are pasted as they were copied (dialect conversion comes with
-DB-14).
+Types are pasted as they were copied.
 
 ## Code mode (Phase 2)
 

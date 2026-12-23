@@ -283,6 +283,7 @@ fn an_example_of_every_operation_the_core_applies_reads_as_a_typed_operation() {
         "json": copied["result"]["json"],
         "position": { "x": 800, "y": 0 },
         "name_copies": true,
+        "renames_clashes": true,
         "links_to_diagram": [{
             "id": "link-1",
             "kind": "many_to_one",

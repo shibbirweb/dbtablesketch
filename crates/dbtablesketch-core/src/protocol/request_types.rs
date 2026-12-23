@@ -565,6 +565,10 @@ pub struct ImportParseResult {
     pub skipped: Vec<SkippedStatement>,
     /// The names of tables the diagram already has.
     pub conflicts: Vec<String>,
+    /// The names of groups the diagram already has; only for our own files (IM-11.2).
+    pub conflicting_groups: Vec<String>,
+    /// The names of enums the diagram already has; only for our own files (IM-11.2).
+    pub conflicting_enums: Vec<String>,
 }
 
 /// What `import.apply` does with a table whose name the diagram already has.

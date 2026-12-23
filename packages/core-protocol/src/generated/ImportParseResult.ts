@@ -36,4 +36,12 @@ skipped: Array<SkippedStatement>,
 /**
  * The names of tables the diagram already has.
  */
-conflicts: Array<string>, };
+conflicts: Array<string>, 
+/**
+ * The names of groups the diagram already has; only for our own files (IM-11.2).
+ */
+conflicting_groups: Array<string>, 
+/**
+ * The names of enums the diagram already has; only for our own files (IM-11.2).
+ */
+conflicting_enums: Array<string>, };

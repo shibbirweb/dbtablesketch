@@ -273,6 +273,8 @@ export const editorMessages = {
     line: (line: number) => `Line ${line}`,
     skipped: "Skipped: ",
     existingTables: (names: string[]) => `These tables already exist: ${names.join(", ")}`,
+    existingGroups: (names: string[]) => `These groups already exist: ${names.join(", ")}`,
+    existingEnums: (names: string[]) => `These enums already exist: ${names.join(", ")}`,
     keepBoth: "Keep both",
     keepBothDetail: "Imported tables get a new name",
     override: "Override existing",

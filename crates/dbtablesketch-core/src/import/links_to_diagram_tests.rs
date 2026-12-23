@@ -31,20 +31,34 @@ impl CoreEnvironment for CountingEnvironment {
     }
 }
 
-struct Canvas {
+pub(super) struct Canvas {
     core: Core,
     environment: CountingEnvironment,
     next_request_id: u64,
 }
 
 impl Canvas {
-    /// A diagram that holds the tables of the SQL.
-    fn new(dialect: &Value, sql: &str) -> Self {
-        let mut canvas = Self {
+    /// The file as the open diagram.
+    pub(super) fn open(file_text: &str) -> Self {
+        let mut canvas = Self::without_diagram();
+        canvas.call(
+            "open",
+            json!({ "bytes": { "$bytes": file_text.as_bytes() } }),
+        );
+        canvas
+    }
+
+    fn without_diagram() -> Self {
+        Self {
             core: Core::new("9.9.9"),
             environment: CountingEnvironment { next_number: 0 },
             next_request_id: 1,
-        };
+        }
+    }
+
+    /// A diagram that holds the tables of the SQL.
+    fn new(dialect: &Value, sql: &str) -> Self {
+        let mut canvas = Self::without_diagram();
         canvas.call("new", json!({ "name": "Shop", "dialect": dialect }));
         let parsed = canvas.parse(dialect, sql);
         canvas.apply_import(&parsed, &json!("keep_both"));
@@ -52,7 +66,14 @@ impl Canvas {
     }
 
     /// Sends a request, runs any job it starts to the end and returns its result.
-    fn call(&mut self, request_type: &str, payload: Value) -> Value {
+    pub(super) fn call(&mut self, request_type: &str, payload: Value) -> Value {
+        let response = self.respond(request_type, payload);
+        assert_eq!(response["ok"], json!(true), "{request_type}: {response}");
+        response["result"].clone()
+    }
+
+    /// As `call`, with the whole response, which can be a failure.
+    pub(super) fn respond(&mut self, request_type: &str, payload: Value) -> Value {
         let request = json!({
             "v": 1, "id": self.next_request_id, "type": request_type, "payload": payload,
         });
@@ -61,12 +82,10 @@ impl Canvas {
         while self.core.has_pending_work() {
             messages.extend(self.core.run_pending_work(&mut self.environment));
         }
-        let response = messages
+        messages
             .into_iter()
             .find(|message| message.get("ok").is_some())
-            .expect("a response");
-        assert_eq!(response["ok"], json!(true), "{request_type}: {response}");
-        response["result"].clone()
+            .expect("a response")
     }
 
     fn parse(&mut self, dialect: &Value, sql: &str) -> Value {
@@ -76,20 +95,20 @@ impl Canvas {
         )
     }
 
-    fn apply_import(&mut self, parsed: &Value, on_conflict: &Value) -> Value {
+    pub(super) fn apply_import(&mut self, parsed: &Value, on_conflict: &Value) -> Value {
         self.call(
             "import.apply",
             json!({ "import_id": parsed["import_id"], "on_conflict": on_conflict }),
         )
     }
 
-    fn diagram(&mut self) -> Diagram {
+    pub(super) fn diagram(&mut self) -> Diagram {
         let open = self.core.state_for_tests().open.as_ref();
         open.expect("a document").diagram.clone()
     }
 
     /// The schema, layout and settings as JSON text.
-    fn content(&mut self) -> String {
+    pub(super) fn content(&mut self) -> String {
         let diagram = self.diagram();
         json!([diagram.schema, diagram.layout, diagram.settings]).to_string()
     }

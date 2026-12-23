@@ -3,13 +3,15 @@
 //! until they are applied or discarded. Applying adds them through `objects.paste` as one undo
 //! step (IM-03.3), with Keep both (clashing imported tables get `_copy` names) or Override
 //! existing (the clashing tables are deleted first in the same step); nothing outside the import
-//! is removed (IM-03.2).
+//! is removed (IM-03.2). The groups and enums of our own files clash too (IM-11.2, D7 of the
+//! import-into-diagram plan).
 
 use std::collections::HashSet;
 
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
+use super::convert_import::convert_import;
 use super::links_to_diagram::links_to_diagram;
 use super::parse_import::sort_warnings;
 use super::{
@@ -19,7 +21,7 @@ use crate::clipboard::{ClipboardLayout, ClipboardPayload, ClipboardSchema};
 use crate::core::{CoreEnvironment, RequestHandler};
 use crate::editing::apply_as_one_step_with_paste;
 use crate::geometry::{ViewOptions, index_entry_for};
-use crate::model::{Diagram, Id, Schema, SchemaSection, Table};
+use crate::model::{Diagram, Id, SchemaSection};
 use crate::operations::require_position;
 use crate::protocol::{CoreFailure, ErrorCode, javascript_text};
 use crate::session::CoreState;
@@ -35,59 +37,117 @@ pub const IMPORT_REQUESTS: [(&str, RequestHandler); 3] = [
 /// The space between the existing objects and an imported block (IM-05.6).
 const IMPORT_GAP: f64 = 80.0;
 
-/// A table's `schema.table` name key, the way table name clashes are found.
-fn table_name_key(table: &Table, schemas: &[Schema]) -> String {
-    let schema_name = table
-        .schema_id
-        .as_deref()
-        .and_then(|schema_id| schemas.iter().find(|namespace| namespace.id == schema_id))
-        .map_or("", |namespace| namespace.name.as_str());
-    format!("{}.{}", name_key(schema_name), name_key(&table.name))
+/// The kinds of objects whose names can clash.
+#[derive(Clone, Copy)]
+enum ClashKind {
+    Tables,
+    Groups,
+    Enums,
 }
 
-/// Each table's name key with its name, in table order. A key that comes twice keeps its first
-/// place and its last name, as a JavaScript `Map` does.
-fn qualified_table_names(schema: &SchemaSection) -> Vec<(String, String)> {
-    let mut names: Vec<(String, String)> = Vec::new();
-    for table in &schema.tables {
-        let key = table_name_key(table, &schema.schemas);
-        match names.iter_mut().find(|(existing, _)| *existing == key) {
-            Some(entry) => entry.1.clone_from(&table.name),
-            None => names.push((key, table.name.clone())),
-        }
-    }
-    names
+/// A table, group or enum as clashes see it: `key` is its `schema.name` name key.
+struct NamedObject<'schema> {
+    id: &'schema Id,
+    name: &'schema str,
+    key: String,
 }
 
-/// Imported table names that already exist in the diagram (IM-03.1).
-fn conflicts_of(document: &Diagram, parsed: &ParsedImport) -> Vec<String> {
-    let existing: HashSet<String> = document
-        .schema
-        .tables
-        .iter()
-        .map(|table| table_name_key(table, &document.schema.schemas))
-        .collect();
-    qualified_table_names(&parsed.schema)
+/// The objects of a kind, in their order.
+fn named_objects(section: &SchemaSection, kind: ClashKind) -> Vec<NamedObject<'_>> {
+    let objects: Vec<(&Id, &str, Option<&Id>)> = match kind {
+        ClashKind::Tables => section
+            .tables
+            .iter()
+            .map(|table| (&table.id, table.name.as_str(), table.schema_id.as_ref()))
+            .collect(),
+        ClashKind::Groups => section
+            .groups
+            .iter()
+            .map(|group| (&group.id, group.name.as_str(), None))
+            .collect(),
+        ClashKind::Enums => section
+            .enums
+            .iter()
+            .map(|named_enum| {
+                let schema_id = named_enum.schema_id.as_ref();
+                (&named_enum.id, named_enum.name.as_str(), schema_id)
+            })
+            .collect(),
+    };
+    objects
         .into_iter()
-        .filter(|(key, _)| existing.contains(key))
-        .map(|(_, table_name)| table_name)
+        .map(|(id, name, schema_id)| {
+            let schema_name = schema_id
+                .and_then(|schema_id| {
+                    let mut schemas = section.schemas.iter();
+                    schemas.find(|namespace| namespace.id == *schema_id)
+                })
+                .map_or("", |namespace| namespace.name.as_str());
+            NamedObject {
+                id,
+                name,
+                key: format!("{}.{}", name_key(schema_name), name_key(name)),
+            }
+        })
         .collect()
 }
 
-/// Ids of the diagram's tables whose names the import takes over (Override existing).
-fn overridden_table_ids(document: &Diagram, parsed: &ParsedImport) -> Vec<Id> {
-    let imported: HashSet<String> = parsed
-        .schema
-        .tables
-        .iter()
-        .map(|table| table_name_key(table, &parsed.schema.schemas))
-        .collect();
-    document
-        .schema
-        .tables
-        .iter()
-        .filter(|table| imported.contains(&table_name_key(table, &document.schema.schemas)))
-        .map(|table| table.id.clone())
+/// The imported objects of a kind that can clash: groups and enums only for our own files.
+fn clashing_candidates(parsed: &ParsedImport, kind: ClashKind) -> Vec<NamedObject<'_>> {
+    if matches!(kind, ClashKind::Tables) || parsed.is_our_own_file() {
+        named_objects(&parsed.schema, kind)
+    } else {
+        Vec::new()
+    }
+}
+
+fn keys_of(objects: Vec<NamedObject<'_>>) -> HashSet<String> {
+    objects.into_iter().map(|object| object.key).collect()
+}
+
+/// Imported names of a kind that already exist in the diagram (IM-03.1, IM-11.2). A name that
+/// comes twice keeps its first place and its last spelling, as a JavaScript `Map` does.
+fn conflicts_of(document: &Diagram, parsed: &ParsedImport, kind: ClashKind) -> Vec<String> {
+    let existing = keys_of(named_objects(&document.schema, kind));
+    let mut conflicts: Vec<NamedObject<'_>> = Vec::new();
+    for object in clashing_candidates(parsed, kind) {
+        if !existing.contains(&object.key) {
+            continue;
+        }
+        match conflicts.iter_mut().find(|found| found.key == object.key) {
+            Some(found) => found.name = object.name,
+            None => conflicts.push(object),
+        }
+    }
+    let names = conflicts.iter().map(|conflict| conflict.name.to_string());
+    names.collect()
+}
+
+/// Ids of the diagram's objects whose names the import takes over (Override existing).
+fn overridden_ids(document: &Diagram, parsed: &ParsedImport, kind: ClashKind) -> Vec<Id> {
+    let imported = keys_of(clashing_candidates(parsed, kind));
+    named_objects(&document.schema, kind)
+        .into_iter()
+        .filter(|object| imported.contains(&object.key))
+        .map(|object| object.id.clone())
+        .collect()
+}
+
+/// Override of an enum: it takes the file's values and comment and keeps its id, so the columns
+/// that use it stay whole (D8 of the import-into-diagram plan), and the paste joins it.
+fn enum_overrides(document: &Diagram, parsed: &ParsedImport) -> Vec<Value> {
+    let existing = named_objects(&document.schema, ClashKind::Enums);
+    clashing_candidates(parsed, ClashKind::Enums)
+        .into_iter()
+        .zip(&parsed.schema.enums)
+        .filter_map(|(object, imported)| {
+            let overridden = existing.iter().find(|found| found.key == object.key)?;
+            Some(json!({
+                "op": "enum.update",
+                "id": overridden.id,
+                "set": { "values": imported.values, "comment": imported.comment },
+            }))
+        })
         .collect()
 }
 
@@ -215,9 +275,13 @@ fn finish_import_parse(
     environment: &mut dyn CoreEnvironment,
 ) -> Result<Value, CoreFailure> {
     let current = &state.require_document()?.diagram;
+    let file_dialect = parsed.dialect;
+    let (parsed, type_warnings) = convert_import(&parsed, current, &mut || environment.new_id())?
+        .unwrap_or((parsed, Vec::new()));
     let found = links_to_diagram(current, &parsed, &HashSet::new());
     let mut warnings = parsed.warnings.clone();
     warnings.extend(found.warnings);
+    warnings.extend(type_warnings);
     sort_warnings(&mut warnings);
     if parsed.dialect != current.dialect {
         warnings.insert(
@@ -234,11 +298,13 @@ fn finish_import_parse(
     }
     let mut result = json!({
         "format": parsed.format,
-        "dialect": parsed.dialect,
+        "dialect": file_dialect,
         "stats": parsed.stats(found.links.len()),
         "warnings": warnings,
         "skipped": parsed.skipped,
-        "conflicts": conflicts_of(current, &parsed),
+        "conflicts": conflicts_of(current, &parsed, ClashKind::Tables),
+        "conflicting_groups": conflicts_of(current, &parsed, ClashKind::Groups),
+        "conflicting_enums": conflicts_of(current, &parsed, ClashKind::Enums),
     });
     let import_id = environment.new_id();
     state.imports.insert(import_id.clone(), parsed);
@@ -253,7 +319,7 @@ fn import_apply_request(
 ) -> Result<Value, CoreFailure> {
     let document = state.require_editable_document("import.apply")?;
     let import_id = payload.get("import_id");
-    let parsed = require_import(state, import_id)?;
+    let read = require_import(state, import_id)?;
     let on_conflict = payload.get("on_conflict").and_then(Value::as_str);
     if on_conflict != Some("keep_both") && on_conflict != Some("override") {
         return Err(CoreFailure::new(
@@ -261,11 +327,17 @@ fn import_apply_request(
             "on_conflict must be keep_both or override",
         ));
     }
-    let overridden = if on_conflict == Some("override") {
-        overridden_table_ids(document, parsed)
-    } else {
-        Vec::new()
-    };
+    // Converted again: the diagram's dialect may have changed since the input was parsed.
+    let converted = convert_import(read, document, &mut || environment.new_id())?;
+    let parsed = converted.as_ref().map_or(read, |(parsed, _)| parsed);
+    let is_override = on_conflict == Some("override");
+    let mut overridden = Vec::new();
+    let mut enum_updates = Vec::new();
+    if is_override {
+        overridden = overridden_ids(document, parsed, ClashKind::Tables);
+        overridden.extend(overridden_ids(document, parsed, ClashKind::Groups));
+        enum_updates = enum_overrides(document, parsed);
+    }
     let leave_out: HashSet<&str> = overridden.iter().map(Id::as_str).collect();
     let (x, y) = match require_position(payload.get("position"), "import.apply")? {
         Some(position) => position,
@@ -275,7 +347,12 @@ fn import_apply_request(
     if !overridden.is_empty() {
         operations.push(json!({ "op": "objects.delete", "ids": overridden }));
     }
+    operations.extend(enum_updates);
     let mut paste = paste_operation(parsed, (x, y));
+    let has_clashes = |kind| !conflicts_of(document, parsed, kind).is_empty();
+    if !is_override && (has_clashes(ClashKind::Groups) || has_clashes(ClashKind::Enums)) {
+        paste["renames_clashes"] = json!(true);
+    }
     // Found again: the diagram may have changed since the input was parsed.
     let links = links_to_diagram(document, parsed, &leave_out).links;
     if !links.is_empty() {

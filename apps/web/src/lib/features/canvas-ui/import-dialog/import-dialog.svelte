@@ -282,10 +282,22 @@
         </section>
       {/if}
 
-      {#if reading && !flow.isReading && reading.conflicts.length > 0}
+      {#if reading && !flow.isReading && flow.hasConflicts}
         <section aria-labelledby="import-conflicts-heading" class="flex flex-col gap-2">
           {@render sectionHeading("import-conflicts-heading", labels.conflictsStep)}
-          <p class="text-sm" data-import-conflicts>{labels.existingTables(reading.conflicts)}</p>
+          {#if reading.conflicts.length > 0}
+            <p class="text-sm" data-import-conflicts>{labels.existingTables(reading.conflicts)}</p>
+          {/if}
+          {#if reading.conflicting_groups.length > 0}
+            <p class="text-sm" data-import-conflicting-groups>
+              {labels.existingGroups(reading.conflicting_groups)}
+            </p>
+          {/if}
+          {#if reading.conflicting_enums.length > 0}
+            <p class="text-sm" data-import-conflicting-enums>
+              {labels.existingEnums(reading.conflicting_enums)}
+            </p>
+          {/if}
           <fieldset class="grid gap-1.5 sm:grid-cols-2">
             <legend class="sr-only">{labels.conflictsStep}</legend>
             {#each conflictChoices as conflictChoice (conflictChoice.value)}

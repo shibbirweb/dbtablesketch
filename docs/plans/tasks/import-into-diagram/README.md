@@ -69,7 +69,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 - [x] Plan drafted 2026-12-23.
 - [x] Part 1 Links to existing tables (2026-12-23)
-- [ ] Part 2 Our own files
+- [ ] Part 2 Our own files (code pushed, waiting for CI)
 - [ ] Part 3 One block beside the tables
 - [ ] Part 4 On the real page
 
@@ -84,15 +84,19 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D7 (2026-12-23, adviser): clashes of groups and enums count for our own files only; SQL goes on joining an enum of the same name. Reason: IM-11 is about our files, and a dump that repeats a type should not copy it. The owner may change it.
 - D8 (2026-12-23, adviser): Override changes an enum in place and replaces a group. Reason: deleting the enum would break the columns of tables that are not in the import.
 - D9 (2026-12-23, adviser): only our own files are converted to the diagram's dialect. Reason: IM-11.4 asks it for them; SQL keeps its types as written, with the warning.
+- D10 (2026-12-23, part 2): a paste moves a hand-shaped line's `route` with its tables, in every paste. Reason: its runs are canvas positions and stayed where the copied line was (IM-11.3); a bend is relative and needs no move.
+- D11 (2026-12-23, part 2): the design preview's own import (`preview-import-source.ts`, `PreviewDiagram.applyImport`) takes over what Override does to groups and enums, although the Code section does not name it. Reason: it copies the core's result onto the preview, and would have kept the old group and the old values. Its look is unchanged.
 
 ## Handoff
 
-- Done: part 1, in both cores. Every check run on its code commit `32f34714` passed, but `rust (macos-latest)`, cancelled without a runner.
-  `ParsedImport.outside_foreign_keys` (a list of `ImportedForeignKey`) holds the foreign keys whose table is not in the input. `linksToDiagram` / `links_to_diagram` finds their tables by name for the log (`import.parse`, `open`) and again in `import.apply`, which passes the relationships to `objects.paste` as `links_to_diagram`.
-- Left: parts 2 to 4. The adviser writes the Code sections of parts 2 to 4 just before each starts.
-- Decisions: D1 to D9 (D6 to D9 are for part 2).
-- Files: `ts-core/import/links-to-diagram.ts` and `foreign-key-columns.ts` (the column and key rules both kinds of foreign key share), their Rust twins in `crates/dbtablesketch-core/src/import/`; the shared cases `packages/core-protocol/fixtures/import-links/cases.json`, which both cores' tests run (add a case there, not in one core); `09-core-interface.md`.
-- For the next parts: `linksToDiagram` returns the links before the paste, so part 3 can read from them which canvas tables an import links to. Our JSON gives an empty list. `FixedEnvironment` in the Rust tests repeats its ids every 16, so a test with many objects needs its own (`CountingEnvironment` in `links_to_diagram_tests.rs`).
-- Sizes (CI, `32f34714`): `core.wasm` 354,686 of 360,000 bytes, `import.wasm` 677,326 of 750,000. Only 5,314 bytes are left in `core.wasm`. Part 1 costs about 9,000 (its build against the one of `325d1194`, measured the same way); simpler map types in `links_to_diagram.rs` saved only 500, so they were not kept.
+- Done: parts 1 and 2, in both cores. CI: see Sizes.
+  Part 1: `ParsedImport.outside_foreign_keys` holds the foreign keys whose table is not in the input. `linksToDiagram` / `links_to_diagram` finds their tables by name for the log (`import.parse`, `open`) and again in `import.apply`, which passes the relationships to `objects.paste` as `links_to_diagram`.
+  Part 2: `convertImport` / `convert_import` gives our own files the diagram's dialect, in `import.parse` and again in `import.apply`. `conflicting_groups` and `conflicting_enums` are in the `import.parse` result; Keep both sends `renames_clashes` to `objects.paste` only when a group or enum clashes; Override deletes the groups with the tables and sends one `enum.update` for each clashing enum. The dialog lists groups and enums under the tables.
+- Left: parts 3 and 4. The adviser writes their Code sections just before each starts.
+- Decisions: D1 to D11.
+- Files: `ts-core/import/` `links-to-diagram.ts`, `foreign-key-columns.ts`, `convert-import.ts`, and their Rust twins in `crates/dbtablesketch-core/src/import/`; the shared cases `packages/core-protocol/fixtures/import-links/cases.json` and `import-our-files/cases.json` (what the second expects is written by `WRITE_IMPORT_OUR_FILES_FIXTURES=1 bunx --bun vitest run src/lib/core/ts-core/import/our-files.test.ts` in `apps/web`; add a case there, not in one core); `09-core-interface.md`.
+- For the next parts: `linksToDiagram` returns the links before the paste, so part 3 can read from them which canvas tables an import links to; our JSON gives an empty list. The `objects` of the import-our-files cases hold positions, so part 3's placement changes them: rewrite them with the command and check that only positions differ. `Canvas` in `links_to_diagram_tests.rs` opens a file too (`Canvas::open`). `make-diagram-copy.ts` (copy into another diagram) imports our JSON, so it converts types and handles clashes the same way now.
+- `upgrade/blog-version-0` is refused, not imported: version 0 never shipped and only the format's tests have a step for it, so IM-11.5 covers versions 1 to 5.
+- Sizes: `core.wasm` was 354,686 of 360,000 bytes after part 1; part 2 adds about 2,800 (local build), CI has the exact number.
 - The laptop has no `wasm-bindgen`, so the modules' tests, `scripts/design-preview-flag.test.ts` and `apps/web`'s typecheck (two missing-module errors) pass only in CI. Sizes can be compared without it: `cargo build -p dbtablesketch-wasm --target wasm32-unknown-unknown --profile wasm-release --locked`, then `gzip -9c` of the `.wasm` (about 14,000 bytes over CI's number).
-- Open questions: where parts 2 and 3 find room in `core.wasm` if they need more than 5,314 bytes, since the budget is not raised. Work that needs no diagram can go in the parse, which is in `import.wasm`.
+- Open questions: where part 3 finds room in `core.wasm`, since the budget is not raised (work that needs no diagram can go in the parse, in `import.wasm`). Two small ones for the owner, neither changed: the dialog's choices still read "Imported tables get a new name" and "Existing tables are replaced" when only a group or enum clashes; and a default that casts to a renamed enum (`'pending'::core.order_status`) keeps the old name in its text.

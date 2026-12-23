@@ -16,6 +16,8 @@ mod write;
 
 pub use file_name::diagram_file_name;
 pub use read::{ReadDocument, read_document, read_document_with_upgrade_steps};
+#[cfg(feature = "import")]
+pub(crate) use upgrade::format_version_of;
 pub use upgrade::{MissingUpgradeStep, UpgradeStep, upgrade_document, upgrade_step_problems};
 pub use upgrade_steps::{
     DEFAULT_AUTOSAVE_SECONDS, FromVersion1To2, FromVersion2To3, FromVersion3To4, FromVersion4To5,

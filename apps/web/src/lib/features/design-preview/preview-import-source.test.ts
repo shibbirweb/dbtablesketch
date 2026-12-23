@@ -1,5 +1,7 @@
+import type { Diagram } from "@dbtablesketch/core-protocol";
 import { describe, expect, test } from "vitest";
 
+import everyFieldFileText from "../../../../../../packages/file-format/fixtures/valid/every-field.dbts.json?raw";
 import { startCoreWorker } from "#lib/core";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 
@@ -111,5 +113,43 @@ describe("design preview import source", () => {
           relationship.fromTableId === oldOrders?.id || relationship.toTableId === oldOrders?.id,
       ),
     ).toBe(false);
+  });
+
+  test("IM-11.2 Override of a diagram file replaces a clashing group and gives a clashing enum the file's values", async () => {
+    const diagram = new PreviewDiagram(onlineShopSample());
+    const group = diagram.groups[0]!;
+    const memberIds = diagram.tables
+      .filter((table) => table.groupId === group.id)
+      .map((table) => table.id);
+    const existingEnum = diagram.enums[0]!;
+    const groupsBefore = JSON.stringify(diagram.groups);
+    const enumsBefore = JSON.stringify(diagram.enums);
+    const file = JSON.parse(everyFieldFileText) as Diagram;
+    file.schema.groups[0]!.name = group.name;
+    file.schema.enums[0]!.name = existingEnum.name;
+    file.schema.enums[0]!.schema_id = null;
+    file.schema.tables.forEach((table, position) => (table.name = `imported_${position}`));
+    const source = createPreviewImportSource(diagram, startSession);
+
+    const reading = await source.parse(bytesOf(JSON.stringify(file)));
+    expect(reading.conflicting_groups).toEqual([group.name]);
+    expect(reading.conflicting_enums).toEqual([existingEnum.name]);
+    await source.apply(reading.import_id, "override");
+
+    const sameName = diagram.groups.filter((candidate) => candidate.name === group.name);
+    expect(sameName).toHaveLength(1);
+    expect(sameName[0]?.id).not.toBe(group.id);
+    expect(memberIds.length).toBeGreaterThan(0);
+    for (const memberId of memberIds) {
+      expect(diagram.table(memberId)?.groupId).toBeUndefined();
+    }
+    expect(diagram.enums.find((candidate) => candidate.id === existingEnum.id)?.values).toEqual([
+      "pending",
+      "shipped",
+    ]);
+
+    diagram.undo();
+    expect(JSON.stringify(diagram.groups)).toBe(groupsBefore);
+    expect(JSON.stringify(diagram.enums)).toBe(enumsBefore);
   });
 });

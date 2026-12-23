@@ -30,6 +30,15 @@ export class ImportFlow {
   canImport = $derived(
     this.reading !== null && !this.isReading && objectCount(this.reading.stats) > 0,
   );
+  /** Whether a table, group or enum of the reading has a name the diagram already has. */
+  hasConflicts = $derived(
+    this.reading !== null &&
+      [
+        this.reading.conflicts,
+        this.reading.conflicting_groups,
+        this.reading.conflicting_enums,
+      ].some((names) => names.length > 0),
+  );
 
   #bytes: ArrayBuffer | null = null;
   /** Counts reads, so an answer to an older read that arrives late is discarded, not shown. */

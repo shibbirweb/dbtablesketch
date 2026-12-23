@@ -12,6 +12,7 @@
 //! `import.wasm` and hands the steps back with `Core::deliver_import_progress`,
 //! `deliver_import_result` and `deliver_import_failure`.
 
+mod convert_import;
 mod foreign_key_columns;
 mod import_requests;
 mod json_importer;
@@ -19,6 +20,8 @@ mod links_to_diagram;
 #[cfg(all(test, feature = "import"))]
 mod links_to_diagram_tests;
 mod open_imported;
+#[cfg(all(test, feature = "import"))]
+mod our_files_tests;
 #[cfg(not(feature = "import"))]
 mod outside_parse;
 #[cfg(all(test, not(feature = "import")))]
@@ -149,6 +152,12 @@ struct ImportClipboardText<'parsed> {
 }
 
 impl ParsedImport {
+    /// Whether the input was a file of our own format, whose groups and enums clash by name and
+    /// whose types are converted (IM-11).
+    pub fn is_our_own_file(&self) -> bool {
+        self.format == JsonImporter.format()
+    }
+
     /// The parsed objects as a clipboard payload, the `json` text of `objects.paste`.
     pub fn clipboard_text(&self) -> String {
         write_compact_json(&ImportClipboardText {

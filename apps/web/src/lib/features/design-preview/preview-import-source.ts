@@ -69,16 +69,26 @@ export function createPreviewImportSource(
         if (!read.ok) {
           throw new Error(read.problem.message);
         }
-        // The session was opened with the preview's own ids, so a preview table missing from
-        // the result is one Override replaced.
-        const keptTableIds = new Set(read.diagram.schema.tables.map((table) => table.id));
-        const removedTableIds = diagram.tables
-          .map((table) => table.id)
-          .filter((tableId) => !keptTableIds.has(tableId));
-        diagram.applyImport(
-          previewObjectsFromDocument(read.diagram, applied.created_ids),
-          removedTableIds,
-        );
+        // The session was opened with the preview's own ids, so a preview table or group missing
+        // from the result is one Override replaced.
+        const { tables, groups, enums } = read.diagram.schema;
+        const missingIds = (before: { id: string }[], after: { id: string }[]) => {
+          const keptIds = new Set(after.map(({ id }) => id));
+          return before.map(({ id }) => id).filter((id) => !keptIds.has(id));
+        };
+        const existingEnums = new Map(diagram.enums.map((existing) => [existing.id, existing]));
+        const overriddenEnumIds = enums
+          .filter(({ id, values }) => {
+            const existing = existingEnums.get(id);
+            const valueNames = values.map((value) => value.name);
+            return existing && JSON.stringify(existing.values) !== JSON.stringify(valueNames);
+          })
+          .map(({ id }) => id);
+        diagram.applyImport(previewObjectsFromDocument(read.diagram, applied.created_ids), {
+          removedTableIds: missingIds(diagram.tables, tables),
+          removedGroupIds: missingIds(diagram.groups, groups),
+          overriddenEnums: previewObjectsFromDocument(read.diagram, overriddenEnumIds).enums,
+        });
       } finally {
         sessionsByImportId.delete(importId);
         session.close();

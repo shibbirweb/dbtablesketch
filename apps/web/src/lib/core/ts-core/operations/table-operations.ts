@@ -32,6 +32,11 @@ export function uniqueTableName(document: Diagram, schemaId: Id | null, name: st
       .filter((table) => table.schema_id === schemaId)
       .map((table) => nameKey(table.name)),
   );
+  return freeCopyName(taken, name);
+}
+
+/** The name itself when its key is not in `taken`, otherwise `<name>_copy`, `<name>_copy_2`, ... */
+export function freeCopyName(taken: ReadonlySet<string>, name: string): string {
   if (!taken.has(nameKey(name))) {
     return name;
   }

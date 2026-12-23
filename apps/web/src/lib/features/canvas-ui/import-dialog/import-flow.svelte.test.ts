@@ -9,7 +9,7 @@ import type { ImportReading, ImportSource } from "./import-source.ts";
 type ParseCall = { text: string; format?: InputFormat; dialect?: Dialect };
 
 /** A source that reads every input as SQL, in the dialect asked for or MySQL. */
-function fakeSource(options: { problem?: string } = {}) {
+function fakeSource(options: { problem?: string; clashes?: Partial<ImportReading> } = {}) {
   const parseCalls: ParseCall[] = [];
   const discarded: string[] = [];
   const applied: { importId: string; onConflict: string }[] = [];
@@ -29,6 +29,9 @@ function fakeSource(options: { problem?: string } = {}) {
         warnings: [{ line: 3, message: "column type geometry read as text" }],
         skipped: [{ line: 9, statement: "CREATE VIEW recent AS SELECT 1" }],
         conflicts: ["orders"],
+        conflicting_groups: [],
+        conflicting_enums: [],
+        ...options.clashes,
       };
       return reading;
     },
@@ -94,6 +97,23 @@ describe("import flow", () => {
     ]);
     expect(flow.reading?.conflicts).toEqual(["orders"]);
     expect(flow.canImport).toBe(true);
+  });
+
+  test("IM-11.2 the name clash step shows when a table, a group or an enum has a taken name", async () => {
+    const none = { conflicts: [], conflicting_groups: [], conflicting_enums: [] };
+    const readings: [Partial<ImportReading>, boolean][] = [
+      [none, false],
+      [{ ...none, conflicts: ["orders"] }, true],
+      [{ ...none, conflicting_groups: ["Sales"] }, true],
+      [{ ...none, conflicting_enums: ["order_status"] }, true],
+    ];
+    for (const [clashes, hasConflicts] of readings) {
+      const flow = new ImportFlow(fakeSource({ clashes }).source);
+      expect(flow.hasConflicts).toBe(false);
+      flow.pastedText = "{}";
+      await flow.readPastedText();
+      expect(flow.hasConflicts).toBe(hasConflicts);
+    }
   });
 
   test("readFileBytes reads a dropped file as an upload", async () => {

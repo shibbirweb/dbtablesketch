@@ -1,6 +1,8 @@
 // `objects.paste`: recreates a clipboard payload (../clipboard.ts) at a position with new ids. A
 // pasted table whose name is taken gets `_copy` (then `_copy_2`, ...); enums and schemas join the
-// ones with the same name in this diagram, or are added. Types are kept as they were copied.
+// ones with the same name in this diagram, or are added. With `renames_clashes` (Keep both of our own
+// files, IM-11.2) an enum or group whose name is taken gets `_copy` as tables do. Types are kept as
+// they were copied.
 import type {
   Column,
   ColumnType,
@@ -9,6 +11,7 @@ import type {
   Id,
   Note,
   Relationship,
+  RelationshipLayout,
   Table,
 } from "@dbtablesketch/core-protocol";
 
@@ -25,7 +28,7 @@ import {
 import { nameKey } from "../validation/validation-rule";
 import type { OperationContext, OperationHandlers } from "./operation-context";
 import { requireEnd } from "./relationship-operations";
-import { copyTableName, requirePosition, uniqueTableName } from "./table-operations";
+import { copyTableName, freeCopyName, requirePosition, uniqueTableName } from "./table-operations";
 
 function readPayload(json: unknown): ClipboardPayload {
   let payload: unknown;
@@ -54,12 +57,17 @@ function readPayload(json: unknown): ClipboardPayload {
   return payload as ClipboardPayload;
 }
 
+type PasteOptions = {
+  namesCopies: boolean;
+  renamesClashes: boolean;
+  linksToDiagram: readonly unknown[];
+};
+
 function pasteObjects(
   payload: ClipboardPayload,
   position: { x: number; y: number },
   context: OperationContext,
-  namesCopies: boolean,
-  linksToDiagram: readonly unknown[],
+  { namesCopies, renamesClashes, linksToDiagram }: PasteOptions,
 ): void {
   const { document, recorder, change, newId } = context;
   const schema = document.schema;
@@ -81,14 +89,22 @@ function pasteObjects(
   }
   for (const namedEnum of payload.schema.enums) {
     const schemaId = namedEnum.schema_id ? mapped(namedEnum.schema_id) : null;
-    const existing = schema.enums.find(
-      (candidate) =>
-        candidate.schema_id === schemaId && nameKey(candidate.name) === nameKey(namedEnum.name),
+    const inSchema = schema.enums.filter((candidate) => candidate.schema_id === schemaId);
+    const existing = inSchema.find(
+      (candidate) => nameKey(candidate.name) === nameKey(namedEnum.name),
     );
-    if (existing) {
+    if (existing && !renamesClashes) {
       idMap.set(namedEnum.id, existing.id);
     } else {
-      const added: Enum = { ...structuredClone(namedEnum), id: newId(), schema_id: schemaId };
+      const added: Enum = {
+        ...structuredClone(namedEnum),
+        id: newId(),
+        schema_id: schemaId,
+        name: freeCopyName(
+          new Set(inSchema.map((candidate) => nameKey(candidate.name))),
+          namedEnum.name,
+        ),
+      };
       idMap.set(namedEnum.id, added.id);
       recorder.insertAt(schema.enums, schema.enums.length, added);
       change.touch(added.id);
@@ -106,10 +122,26 @@ function pasteObjects(
     x: position.x + layout.x - (Number.isFinite(left) ? left : 0),
     y: position.y + layout.y - (Number.isFinite(top) ? top : 0),
   });
+  // A hand-shaped line's runs are canvas positions, so they move too; a bend is relative.
+  const shiftLine = (layout: RelationshipLayout): RelationshipLayout =>
+    layout.route
+      ? {
+          ...structuredClone(layout),
+          route: {
+            ...layout.route,
+            vertical_xs: layout.route.vertical_xs.map((x) => shift({ x, y: 0 }).x),
+            horizontal_ys: layout.route.horizontal_ys.map((y) => shift({ x: 0, y }).y),
+          },
+        }
+      : structuredClone(layout);
 
   for (const copied of payload.schema.groups) {
     checkFields(copied, { id: isNonEmptyText, ...groupFieldChecks }, "objects.paste group");
     const group: Group = { ...structuredClone(copied), id: newId() };
+    if (renamesClashes) {
+      const taken = new Set(schema.groups.map((candidate) => nameKey(candidate.name)));
+      group.name = freeCopyName(taken, group.name);
+    }
     idMap.set(copied.id, group.id);
     recorder.insertAt(schema.groups, schema.groups.length, group);
     const layout = payload.layout.groups?.[copied.id];
@@ -199,7 +231,7 @@ function pasteObjects(
     recorder.insertAt(schema.relationships, schema.relationships.length, relationship);
     const layout = payload.layout.relationships?.[copied.id];
     if (layout) {
-      recorder.setField(document.layout.relationships, relationship.id, structuredClone(layout));
+      recorder.setField(document.layout.relationships, relationship.id, shiftLine(layout));
     }
     change.touch(relationship.id);
   }
@@ -249,11 +281,18 @@ export const pasteOperations: OperationHandlers = {
     if (operation.name_copies !== undefined && typeof operation.name_copies !== "boolean") {
       throw new CoreFailure("invalid_op", "objects.paste: name_copies must be true or false");
     }
+    if (operation.renames_clashes !== undefined && typeof operation.renames_clashes !== "boolean") {
+      throw new CoreFailure("invalid_op", "objects.paste: renames_clashes must be true or false");
+    }
     const links = operation.links_to_diagram ?? [];
     if (!Array.isArray(links)) {
       throw new CoreFailure("invalid_op", "objects.paste: links_to_diagram must be a list");
     }
     const payload = readPayload(operation.json);
-    pasteObjects(payload, position, context, operation.name_copies === true, links);
+    pasteObjects(payload, position, context, {
+      namesCopies: operation.name_copies === true,
+      renamesClashes: operation.renames_clashes === true,
+      linksToDiagram: links,
+    });
   },
 };
