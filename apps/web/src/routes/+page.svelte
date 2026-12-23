@@ -79,6 +79,7 @@
   import { messages } from "#lib/i18n/en.ts";
   import { CoreSession } from "#lib/state/core-session.svelte.ts";
   import { hasFileNamed, type OpenedFile } from "#lib/storage/file-storage.ts";
+  import { isImportedFileName } from "#lib/storage/imported-files.ts";
   import { ServerStorage } from "#lib/storage/server-storage.ts";
   import { storageProblemOf, type DiagramSummary } from "#lib/storage/storage-adapter.ts";
   import { useAppStorage } from "#lib/storage/storage-context.ts";
@@ -222,7 +223,7 @@
     dialect: Dialect;
   } | null>(null);
 
-  /** Starts a short-lived core session, for a new diagram or an SQL file. */
+  /** Starts a short-lived core session, for a new diagram or an imported file. */
   async function startSession(): Promise<CoreSession> {
     const session = new CoreSession(startCoreWorker());
     await session.start(appVersion);
@@ -368,16 +369,15 @@
   }
 
   /**
-   * Server mode's drop (DM-07.5): an SQL file opens the launchpad with Import SQL and the file,
-   * which then waits in the editor's Import dialog; any other file with Open a file and the file,
+   * Server mode's drop (DM-07.5): an SQL, DBML or schema.rb file opens the launchpad with
+   * Import and the file, which then waits in the editor's Import dialog; any other file with Open a file and the file,
    * which the launchpad checks.
    */
   function openLaunchpadWithFile(file: OpenedFile | null) {
     if (!file) {
       return;
     }
-    const isSqlFile = file.name.toLowerCase().endsWith(".sql");
-    launchpadStart = { start: isSqlFile ? "import_sql" : "open_file", file };
+    launchpadStart = { start: isImportedFileName(file.name) ? "import_sql" : "open_file", file };
     isNewDiagramOpen = true;
   }
 

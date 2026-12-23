@@ -10,14 +10,14 @@
     diagramName: string;
     dialect: Dialect;
     start: DiagramStart;
-    /** Open a file's `.dbts.json` file, or Import SQL's dropped `.sql` file; null otherwise. */
+    /** Open a file's `.dbts.json` file, or the file dropped for Import; null otherwise. */
     file: OpenedFile | null;
   };
 </script>
 
 <script lang="ts">
   // Server mode's New diagram, the launchpad (DM-07.1): a name, a dialect (MySQL by default) and
-  // how to start, Empty, Import SQL or Open a file. Create waits for the page's answer: null once
+  // how to start, Empty, Import or Open a file. Create waits for the page's answer: null once
   // the diagram is created (the page opens the editor), or the reason it was not, shown here with
   // the values kept as typed (DM-07.6). Open a file takes a `.dbts.json` file whose name and
   // database show read-only, since the document is created as it is (DM-07.4, D7 of the
@@ -28,6 +28,7 @@
   import { messages } from "#lib/i18n/en.ts";
   import { describeDiagramFile } from "#lib/storage/diagram-summary.ts";
   import { isOpenableFileName, openedFileFromFile } from "#lib/storage/file-storage.ts";
+  import { isImportedFileName } from "#lib/storage/imported-files.ts";
 
   import { newDiagramDialects } from "./create-new-diagram.ts";
 
@@ -38,7 +39,7 @@
     onCreate: (choice: LaunchpadChoice) => Promise<string | null>;
     /** The start chosen when the dialog opens; Empty when left out. */
     initialStart?: DiagramStart;
-    /** A dropped file for `initialStart`: a `.dbts.json` for Open a file, a `.sql` for Import SQL. */
+    /** A dropped file for `initialStart`: a `.dbts.json` to open, or one Import reads. */
     initialFile?: OpenedFile | null;
   };
 
@@ -67,8 +68,8 @@
     void isOpen;
     return initialStart === "open_file" ? initialFile : null;
   });
-  /** Import SQL's dropped file, which waits in the editor's Import dialog. */
-  const sqlFile = $derived(isOpen && initialStart === "import_sql" ? initialFile : null);
+  /** Import's dropped file, which waits in the editor's Import dialog. */
+  const importedFile = $derived(isOpen && initialStart === "import_sql" ? initialFile : null);
   const fileDetails = $derived(diagramFile ? detailsOf(diagramFile) : null);
   const isFromFile = $derived(start === "open_file");
   const fileProblem = $derived(
@@ -85,8 +86,8 @@
   );
 
   function detailsOf(file: OpenedFile): FileDetails {
-    if (file.name.toLowerCase().endsWith(".sql")) {
-      return { ok: false, message: launchpadLabels.sqlFileIsImport(file.name) };
+    if (isImportedFileName(file.name)) {
+      return { ok: false, message: launchpadLabels.fileIsImport(file.name) };
     }
     try {
       const described = describeDiagramFile(file.bytes);
@@ -119,7 +120,7 @@
         file: diagramFile,
       };
     }
-    return { diagramName, dialect, start, file: start === "import_sql" ? sqlFile : null };
+    return { diagramName, dialect, start, file: start === "import_sql" ? importedFile : null };
   }
 
   async function create(event: SubmitEvent) {
@@ -248,9 +249,9 @@
             {diagramFile?.name ?? launchpadLabels.noFileChosen}
           </span>
         </div>
-      {:else if start === "import_sql" && sqlFile}
-        <p class="text-sm text-muted-foreground" data-launchpad-sql-file>
-          {launchpadLabels.sqlFileWaits(sqlFile.name)}
+      {:else if start === "import_sql" && importedFile}
+        <p class="text-sm text-muted-foreground" data-launchpad-imported-file>
+          {launchpadLabels.importedFileWaits(importedFile.name)}
         </p>
       {/if}
       {#if fileProblem}

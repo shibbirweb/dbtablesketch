@@ -207,7 +207,7 @@ test.describe("undo and redo every change", () => {
           await page.keyboard.press("ControlOrMeta+i");
           const dialog = page.getByRole("dialog", { name: "Import" });
           await expect(dialog).toBeVisible();
-          await dialog.getByLabel("SQL, schema.rb or diagram file").fill(newTablesSql);
+          await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(newTablesSql);
           await dialog.getByRole("button", { name: "Read" }).click();
           await expect(dialog.locator("[data-import-counts]")).toBeVisible();
           await dialog.getByRole("button", { name: "Import", exact: true }).click();

@@ -155,6 +155,14 @@ export function messageChannelTurns(): ScheduleTurn {
 const finishedPrefix = '{"finished":';
 const failedPrefix = '{"failed":';
 
+/**
+ * What a DBML text is refused with when `dbml.wasm` did not load. It is fetched only for the first
+ * DBML text, so a person without a connection meets this one; the browser's own words for a
+ * failed fetch would not help them.
+ */
+export const dbmlLoadFailureMessage =
+  "The part of the app that reads DBML could not be loaded. Check your connection, then read the text again.";
+
 /** A failure as `core.wasm` reads it (`CoreFailure`), as JSON text. */
 export function failureJson(code: string, message: string): string {
   return JSON.stringify({ code, message });
@@ -288,17 +296,15 @@ export function inWorkerImportModuleHost(
   const loadImport = loadOnce(() => loadModule("import"));
   const loadDbml = loadOnce(() => loadModule("dbml"));
 
-  /** Hands over the module once it is loaded, or the failure for work called `workName`. */
+  /** Hands over the module once it is loaded, or the failure `failureMessage` words. */
   const whenLoaded = <Classes>(
-    workName: string,
+    failureMessage: (problem: string) => string,
     loading: Promise<Classes>,
     onLoaded: (module: Classes) => void,
     onLoadFailure: (failureJson: string) => void,
   ) => {
     loading.then(onLoaded, (error: unknown) => {
-      onLoadFailure(
-        failureJson("internal", `The ${workName} module could not load: ${problemOf(error)}`),
-      );
+      onLoadFailure(failureJson("internal", failureMessage(problemOf(error))));
     });
   };
 
@@ -344,7 +350,10 @@ export function inWorkerImportModuleHost(
       };
       const moduleName = importModuleFor(parseRequest.format);
       whenLoaded<ParserModuleClasses>(
-        "import",
+        (problem) =>
+          moduleName === "dbml"
+            ? dbmlLoadFailureMessage
+            : `The import module could not load: ${problem}`,
         moduleName === "dbml" ? loadDbml() : loadImport(),
         ({ WasmImportParser: Parser }) => {
           if (isStopped || hasCrashed) {
@@ -398,7 +407,7 @@ export function inWorkerImportModuleHost(
         onAnswer(answer);
       };
       whenLoaded(
-        "export",
+        (problem) => `The export module could not load: ${problem}`,
         loadImport(),
         (module) => scheduleTurn(() => writeInOneTurn(module)),
         (loadFailureJson) => {

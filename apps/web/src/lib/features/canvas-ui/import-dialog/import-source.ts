@@ -10,7 +10,7 @@ export type ImportReading = RequestResult<"import.parse">;
  * The formats read as a database's own: the dialog offers a dialect for them, and it is kept when
  * the input is read again as another of them (IM-02.1, IM-10.7).
  */
-export const formatsWithDialect: readonly InputFormat[] = ["sql", "rails"];
+export const formatsWithDialect: readonly InputFormat[] = ["sql", "dbml", "rails"];
 
 /** What happens to an existing table with the same name as an imported one (IM-03.1). */
 export type ImportConflictChoice = "keep_both" | "override";

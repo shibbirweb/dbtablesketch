@@ -63,8 +63,12 @@ test("WS-02.3 SQL import reads the databases the importer has rules for", () => 
   expect(idsOf(sqlImportDatabases)).toEqual(Object.keys(flavorOfDialect).sort());
 });
 
-test("WS-02.3 the import formats are the importer registry's formats", () => {
-  expect(idsOf(importFormats)).toEqual(importers.map((importer) => importer.format).sort());
+test("WS-02.3 the import formats are the ones the import dialog names", () => {
+  expect(idsOf(importFormats)).toEqual(Object.keys(editorMessages.importDialog.formats).sort());
+  // DBML is read by the Rust core only, so the TypeScript registry lacks it.
+  expect(idsOf(importFormats)).toEqual(
+    ["dbml", ...importers.map((importer) => importer.format)].sort(),
+  );
 });
 
 test("WS-02.3 SQL export writes the registry's SQL formats the editor can write", () => {

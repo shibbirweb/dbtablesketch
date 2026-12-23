@@ -7,6 +7,7 @@
 import { fileMimeType } from "@dbtablesketch/file-format";
 
 import { stampOf, type FileLink, type FileStamp } from "./file-links.ts";
+import { importedFileExtensions } from "./imported-files.ts";
 
 /** A file the user opened, with the handle to write back to where the browser gives one. */
 export type OpenedFile = {
@@ -44,13 +45,13 @@ export type FileSystemAccess = {
   download: (bytes: ArrayBuffer, fileName: string) => void;
 };
 
-/** The extensions Open accepts (PG-09.1); `.dbml` joins with DBML import (IM-09). */
-export const openableExtensions = [".dbts.json", ".json", ".sql"] as const;
+/** The extensions Open accepts (PG-09.1). */
+export const openableExtensions = [".dbts.json", ".json", ...importedFileExtensions] as const;
 
 const openPickerTypes: PickerType[] = [
   {
-    description: "Diagrams and SQL",
-    accept: { "application/json": [".json"], "application/sql": [".sql"] },
+    description: "Diagrams, SQL, DBML and schema.rb",
+    accept: { "application/json": [".json"], "text/plain": [...importedFileExtensions] },
   },
 ];
 

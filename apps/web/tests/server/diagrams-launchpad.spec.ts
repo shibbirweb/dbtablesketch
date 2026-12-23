@@ -293,7 +293,7 @@ test("DM-07.3 Create with Import SQL opens the editor with the Import dialog; ap
   // The empty diagram is on the server before anything is imported.
   expect(await storedDiagram(page, diagramId)).toEqual({ revision: 1, name: "Gift cards" });
 
-  await dialog.getByLabel("SQL, schema.rb or diagram file").fill(giftCardsSql);
+  await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(giftCardsSql);
   await dialog.getByRole("button", { name: "Read" }).click();
   await expect(dialog.locator("[data-import-counts]")).toBeVisible();
   await dialog.getByRole("button", { name: "Import", exact: true }).click();
@@ -485,7 +485,7 @@ test("DM-07.5 dropping a .sql file opens it with Import SQL, and the file waits 
   const launchpad = page.getByRole("dialog", { name: "New diagram" });
   await expect(launchpad).toBeVisible();
   await expect(launchpad.getByRole("radio", { name: "Import SQL" })).toBeChecked();
-  await expect(launchpad.locator("[data-launchpad-sql-file]")).toContainText("gift-cards.sql");
+  await expect(launchpad.locator("[data-launchpad-imported-file]")).toContainText("gift-cards.sql");
   await launchpad.getByRole("textbox", { name: "Name" }).fill("Gift cards");
   await launchpad.getByRole("radio", { name: "PostgreSQL" }).check();
 
@@ -505,3 +505,35 @@ test("DM-07.5 dropping a .sql file opens it with Import SQL, and the file waits 
   await expect(dialog).toBeHidden();
   await expect(tableCount(page)).toContainText(/(^|\D)2 tables/);
 });
+
+for (const file of [
+  { name: "gift-cards.dbml", text: "Table gift_cards {\n  id bigint [pk]\n}\n", format: "dbml" },
+  {
+    name: "schema.rb",
+    text: 'ActiveRecord::Schema[8.1].define(version: 1) do\n  create_table "gift_cards"\nend\n',
+    format: "rails",
+  },
+]) {
+  test(`DM-07.5 IM-09.7 dropping ${file.name} opens it with Import, and the file waits in the Import dialog`, async ({
+    page,
+    server,
+  }) => {
+    await openTheStartPage(page);
+
+    await dropFile(page, file);
+
+    const launchpad = page.getByRole("dialog", { name: "New diagram" });
+    await expect(launchpad.getByRole("radio", { name: "Import SQL, DBML" })).toBeChecked();
+    await expect(launchpad.locator("[data-launchpad-imported-file]")).toContainText(file.name);
+
+    const diagramId = await createdDiagramId(page, () =>
+      launchpad.getByRole("button", { name: "Create" }).click(),
+    );
+
+    await expect(page).toHaveURL(`${server.origin}/d/${diagramId}`);
+    const dialog = importDialog(page);
+    await expect(dialog.locator("[data-import-file-name]")).toHaveText(file.name);
+    await expect(dialog.getByRole("combobox", { name: /^Format/ })).toHaveValue(file.format);
+    await expect(dialog.locator("[data-import-counts]")).toContainText("1 table, 1 column,");
+  });
+}

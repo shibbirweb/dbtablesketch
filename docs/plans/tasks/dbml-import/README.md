@@ -88,9 +88,12 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D12 (2026-12-23, part 3): `columns_by_reference` keeps its open tables in a list instead of calling itself, in `core.wasm` too. Reason: a long chain of tables ended the call stack in every import and in Reset all positions; the columns are the same.
 - D13 (2026-12-23, part 3): `every-field` makes its round trip in MySQL. Reason: it is a PostgreSQL file with unsigned columns, which only MySQL and MariaDB read, as in the reader's own round trip test.
 - D14 (2026-12-23, part 3, the owner may change): the budget of a 1 MB DBML import is 1,500 ms (`import.dbmlMilliseconds`). Reason: CI measured 1,056 ms once; the SQL import took 967 ms in that run and 743 to 1,225 ms in 20 others, so the slowest runner would need about 1,340 ms, and 10% goes on top.
+- D15 (2026-12-23, part 4): the launchpad's start reads "Import SQL, DBML or schema.rb", and its description "An empty diagram, an import or a file". Reason: it takes all three, and DM-07's "Import SQL" is still in the words. Its code name stays `import_sql`.
+- D16 (2026-12-23, part 4): a `dbml.wasm` that cannot be fetched has a message of its own, which says to check the connection and read again; the browser's own words for the failure are left out. Reason: it is the only module a person can meet without having it.
 
 ## Handoff
 
+- In the app: DBML is a format of the import dialog with a database choice. `apps/web/src/lib/storage/imported-files.ts` is the one list of the files the core reads (`.sql`, `.dbml`, `.rb`) and gives the new diagram's name; File > Open, a drop on the start page, the storage controller and the launchpad ask it. `sql-file.ts` is now `read-imported-file.ts`.
 - Done: parts 1 to 3. A text with a syntax error is refused at the first one ("Line 6, column 3: ...", with `line` and `column` in the details), in the native core and in `dbml.wasm`. Mistakes of the model stay in the log. The parse is three steps (read, map, log and layout), between which the job reports and can be cancelled.
 - Round trip: the DBML texts of `fixtures/export/` (6 in `blog`, `empty` and `every-field`; the other files there have none) come back as they were (CM-10.3). `as_dbml_can_say` in `dbml/round_trip_tests.rs` is the one list of what DBML cannot say.
 - Published files: `fixtures/dbml-import/published/` has VaahCMS, SelfKey Identity Wallet and ExamForge (all MIT), imported whole, without a warning, with the counts taken line by line by a script without a grammar.
@@ -99,11 +102,13 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - Sizes (gzip, CI on `5efe3c86`): `core.wasm` 397,557 of 400,000, `import.wasm` 818,317 of 820,000 (the Laravel Blueprint export came with `develop`), both 1,215,874 of 1,220,000, `dbml.wasm` 175,229 of 177,955. The refusal and the steps fit because `DbmlParse` writes its own `Debug`: a derived one put 8,000 bytes of the model's formatting into the module.
 - CI on `5efe3c86`: every check passed but the Mac ones. `rust (macos-latest)` was still queued, and `release build (aarch64-apple-darwin)` was cancelled without a runner, which alone failed `release passed`.
 - Checked by the adviser on 2026-12-23: on `26e1ce0c` 47 checks passed and none failed; the Mac jobs got no Mac, or still waited.
-- Left: part 4.
-- For part 4: no CHANGELOG line yet, and the dialog's format list has no DBML, though an uploaded `.dbml` file is detected and read already. A custom setting or `~partial` in a table is logged as "Not shown on the diagram yet" with its line, the words CM-05.6 fixes, which do not name it.
+- A custom setting or `~partial` in a table is logged as "Not shown on the diagram yet" with its line, the words CM-05.6 fixes, which do not name it.
 - A `'...'` text over several lines is a syntax error, as in DBML itself; one published file (not kept) was refused for it.
 - A group with tables has only a small place of its own in the corner of the import, since the canvas draws it around its tables.
 - The TypeScript core's test of `import-links/cases.json` leaves the DBML cases out.
-- Decisions: D1 to D14 (D10 to D14 are part 3's).
-- Files: `crates/dbtablesketch-core/src/import/` (`dbml_parse.rs`, `dbml_layout.rs`, `dbml_importer.rs`, `dbml_importer_tests.rs`), `src/dbml/diagnostics/` (`first_syntax_error` in `mod.rs`, `reading_log.rs`), `src/dbml/mapping/mod.rs`, `src/tools/tidy_layout.rs`, `tests/dbml_import.rs`, `packages/core-protocol/fixtures/dbml-import/`, `crates/dbtablesketch-wasm/tests/wasm-core.test.ts`, `apps/web/tests/performance/`, `performance-budgets.json`.
+- A `.rb` or `.dbml` file whose text nothing recognizes is refused by File > Open with the core's "The file is not valid JSON.", as such an `.sql` file is. Better words would go into `core.wasm`, so they are left for a task of their own.
+- Local builds need `WASM_BINDGEN` set to the pinned program; without a fresh `bun run build:wasm` the unit tests read DBML with an old module.
+- Decisions: D1 to D16 (D15 and D16 are part 4's).
+- Files: `crates/dbtablesketch-core/src/import/` (`dbml_parse.rs`, `dbml_layout.rs`, `dbml_importer.rs`, `dbml_importer_tests.rs`), `src/dbml/diagnostics/` (`first_syntax_error` in `mod.rs`, `reading_log.rs`), `src/dbml/mapping/mod.rs`, `src/tools/tidy_layout.rs`, `tests/dbml_import.rs`, `packages/core-protocol/fixtures/dbml-import/`, `crates/dbtablesketch-wasm/tests/wasm-core.test.ts`, `apps/web/tests/performance/`, `performance-budgets.json`. Part 4: the files above, `import-dialog.svelte`, `import-module-host.ts` (`dbmlLoadFailureMessage`), `tests/e2e/import-dbml.spec.ts`, `website/lib/landing/product-facts.ts`.
+- Left: part 4 is built; it is ticked once its end-to-end tests pass in CI and the pull request is ready.
 - Open questions: none.

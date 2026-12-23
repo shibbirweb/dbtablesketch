@@ -134,6 +134,23 @@ describe("DBML in the WebAssembly core's workers", () => {
     client.close();
     expect(sql.format).toBe("sql");
   }, 60_000);
+
+  test("IM-09.7 PG-09.1 a DBML text opens as a new diagram with the name given, and a broken one is refused at its place", async () => {
+    const client = startCoreWorker();
+    const bytesOf = (text: string) => new TextEncoder().encode(text).buffer;
+    await client.request("open", {
+      bytes: bytesOf("Table authors {\n  id int [pk]\n}\n\nTable books {\n  id int [pk]\n}\n"),
+      name: "library",
+    });
+    expect(await client.request("diagram.summary", {})).toMatchObject({
+      name: "library",
+      tables: 2,
+    });
+    await expect(
+      client.request("open", { bytes: bytesOf("Table authors {\n  id int [pk\n}\n") }),
+    ).rejects.toThrow(/^Line \d+, column \d+: /);
+    client.close();
+  }, 60_000);
 });
 
 describe("import recovery in the WebAssembly core's workers", () => {

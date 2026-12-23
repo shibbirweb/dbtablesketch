@@ -77,7 +77,7 @@ export async function readNewTablesSql(page: Page) {
   await page.keyboard.press("ControlOrMeta+i");
   const dialog = page.getByRole("dialog", { name: "Import" });
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel("SQL, schema.rb or diagram file").fill(newTablesSql);
+  await dialog.getByLabel("SQL, DBML, schema.rb or diagram file").fill(newTablesSql);
   await dialog.getByRole("button", { name: "Read" }).click();
   return dialog;
 }

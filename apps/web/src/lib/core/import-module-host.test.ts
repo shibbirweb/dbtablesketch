@@ -294,6 +294,32 @@ describe("in-worker import module host", () => {
     expect(steps.at(-1)).toEqual({ kind: "finished", parsedJson: "{}" });
   });
 
+  test("IM-09.7 a DBML module that fails to load says what to do, and the next DBML text loads it again", async () => {
+    const { classes } = fakeParserModule(['{"finished":{}}']);
+    const turns = manualTurns();
+    let loads = 0;
+    const host = inWorkerImportModuleHost(() => {
+      loads += 1;
+      return loads === 1 ? Promise.reject(new Error("Failed to fetch")) : Promise.resolve(classes);
+    }, turns.scheduleTurn);
+    const steps: InWorkerParseStep[] = [];
+    const parseDbml = () =>
+      host.parse({ ...parseRequest, format: "dbml" }, new Uint8Array(), (step) => steps.push(step));
+    parseDbml();
+    await settle();
+    expect(JSON.parse((steps[0] as { failureJson: string }).failureJson)).toEqual({
+      code: "internal",
+      message:
+        "The part of the app that reads DBML could not be loaded. Check your connection, then read the text again.",
+    });
+
+    parseDbml();
+    await settle();
+    turns.runNextTurn();
+    expect(loads).toBe(2);
+    expect(steps.at(-1)).toEqual({ kind: "finished", parsedJson: "{}" });
+  });
+
   test("a parse that traps outside any statement ends with a crash and its parser is left alone", async () => {
     const { classes, made } = fakeParserModule([new Error("unreachable executed")]);
     const turns = manualTurns();

@@ -182,7 +182,7 @@ test("DB-15.6 the import dialog shows SQL Server for a script with GO lines, and
   });
   await page.keyboard.press("ControlOrMeta+i");
   const dialog = page.getByRole("dialog", { name: "Import" });
-  const pasteField = dialog.getByLabel("SQL, schema.rb or diagram file");
+  const pasteField = dialog.getByLabel("SQL, DBML, schema.rb or diagram file");
   await pasteField.fill(sqlserverScript);
   await dialog.getByRole("button", { name: "Read" }).click();
   await expect(dialog.locator("[data-import-counts]")).toHaveText(/^2 tables, 4 columns/);

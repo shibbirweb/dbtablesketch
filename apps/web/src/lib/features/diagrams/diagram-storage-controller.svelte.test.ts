@@ -1094,6 +1094,23 @@ describe("DiagramStorageController", () => {
     expect(await thisBrowser.fileLinks.list()).toEqual([]);
   });
 
+  test("PG-09.1 a schema.rb opened from the computer is named after the file and never linked", async () => {
+    const thisBrowser = browser({ canWriteFiles: true });
+    const { controller } = await thisBrowser.openPage();
+    const schemaFile = fakeFileHandle("schema.rb");
+    await controller.openFile(
+      openedFile(
+        "schema.rb",
+        'ActiveRecord::Schema[8.1].define(version: 1) do\n  create_table "customers"\nend\n',
+        schemaFile.handle,
+      ),
+    );
+    expect(controller.diagramName).toBe("schema");
+    expect(controller.link).toBeNull();
+    expect(await saveInBrowser(controller)).toEqual(savedWithoutProblems);
+    expect(schemaFile.writes).toEqual([]);
+  });
+
   test("PG-17.1 an edit in a browser diagram saves itself", async () => {
     const thisBrowser = browser({ isAutosaveOn: () => true });
     const { controller, storage } = await thisBrowser.openPage();
