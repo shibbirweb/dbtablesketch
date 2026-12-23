@@ -34,9 +34,9 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/sqlserver-dialect` | 2026-12-23 |
 | Branch | `feat/sqlserver-dialect` from `origin/develop` at `0958c380`; each part pulls it first | 2026-12-23 |
 | Commits | `<type>:[#856] summary` | 2026-12-23 |
-| Pull request | TBD (draft; part 5 marks it ready) | 2026-12-23 |
+| Pull request | #913 (draft; part 5 marks it ready) | 2026-12-23 |
 | CI | every part | 2026-12-23 |
-| Issues | #856 (DB-15); part sub-issues TBD to TBD under it (label `part`) | 2026-12-23 |
+| Issues | #856 (DB-15); part sub-issues #914 to #918 under it (label `part`) | 2026-12-23 |
 | Criteria | DB-15.1 to DB-15.9 (tests name them; the adviser ticks them at the fold) | 2026-12-23 |
 | Documentation | Microsoft's Data types (Transact-SQL), last updated 2026-09-21, read 2026-12-23 | 2026-12-23 |
 
@@ -61,11 +61,11 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 
 | Part | File | Model | Issue | Output |
 |---|---|---|---|---|
-| 1 | `part-01-types.md` | opus | TBD | SQL Server's type catalog and functions in both cores (DB-15.2, DB-15.3 in the core) |
-| 2 | `part-02-conversions-and-cascades.md` | opus | TBD | `dialect.change` to and from SQL Server, and the rule for two cascading paths (DB-15.9, DB-15.8) |
-| 3 | `part-03-detection-and-import.md` | opus | TBD | Scripts of SQL Server and Azure SQL detected and imported (DB-15.4 to DB-15.6) |
-| 4 | `part-04-sql-writer-on-sql-server.md` | opus | TBD | SQL Server's SQL writer, run on a server in the CI `sql` job; the SQL export without what MySQL and MariaDB refuse (DB-15.7) |
-| 5 | `part-05-sql-server-in-the-app.md` | opus | TBD | SQL Server in every dialect choice, its column templates (DB-15.1, DB-15.3 on screen), CHANGELOG, the pull request ready |
+| 1 | `part-01-types.md` | opus | #914 | SQL Server's type catalog and functions in both cores (DB-15.2, DB-15.3 in the core) |
+| 2 | `part-02-conversions-and-cascades.md` | opus | #915 | `dialect.change` to and from SQL Server, and the rule for two cascading paths (DB-15.9, DB-15.8) |
+| 3 | `part-03-detection-and-import.md` | opus | #916 | Scripts of SQL Server and Azure SQL detected and imported (DB-15.4 to DB-15.6) |
+| 4 | `part-04-sql-writer-on-sql-server.md` | opus | #917 | SQL Server's SQL writer, run on a server in the CI `sql` job; the SQL export without what MySQL and MariaDB refuse (DB-15.7) |
+| 5 | `part-05-sql-server-in-the-app.md` | opus | #918 | SQL Server in every dialect choice, its column templates (DB-15.1, DB-15.3 on screen), CHANGELOG, the pull request ready |
 
 ## Status
 
