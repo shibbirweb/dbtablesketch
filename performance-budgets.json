@@ -57,7 +57,7 @@
   "wasm": {
     "coreGzipBytes": 400000,
     "importGzipBytes": 820000,
-    "dbmlGzipBytes": 177700,
+    "dbmlGzipBytes": 177955,
     "totalGzipBytes": 1220000
   },
   "docker": {

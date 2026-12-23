@@ -67,7 +67,7 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 ## Status
 
 - [x] Plan drafted 2026-12-23.
-- [ ] Part 1 A module of its own
+- [x] Part 1 A module of its own (2026-12-23)
 - [ ] Part 2 Everything the text says
 - [ ] Part 3 Refusals, files and speed
 - [ ] Part 4 DBML in the app
@@ -95,5 +95,6 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - The four fixtures of `dbml/fixtures/dbml-core/` that hold only tokens, no block, are not detected as DBML (named in `dbml_importer_tests.rs`).
 - The TypeScript core skips the one conformance check of DBML (`core-worker.test.ts`).
 - Decisions: D1 to D6.
-- Sizes (gzip, laptop build): `core.wasm` 397,346 of 400,000, `import.wasm` 795,639 of 820,000, both 1,192,985 of 1,220,000, `dbml.wasm` 169,446, first load 207,109 of 210,000.
+- Sizes (gzip, CI on `3f345550`): `core.wasm` 397,452 of 400,000, `import.wasm` 795,703 of 820,000, both 1,193,155 of 1,220,000, `dbml.wasm` 169,481 of 177,955 (5% on top, D3), first load 207,098 of 210,000. `core.wasm` has 2,548 bytes left, so later parts add nothing to it; `dbml.wasm` has 8,474 left for parts 2 and 3.
+- Files: `crates/dbtablesketch-core/src/import/` (`dbml_importer.rs`, `dbml_importer_tests.rs`, `import_layout.rs`), `crates/dbtablesketch-wasm/`, `apps/web/src/lib/core/` (`import-worker.ts`, `import-module-host.ts`, `import-module-loading.ts`), `scripts/build-wasm.ts`, `scripts/bundle-size.ts`.
 - Open questions: none.
