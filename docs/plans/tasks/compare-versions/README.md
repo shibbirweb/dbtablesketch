@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/compare-versions` | 2026-12-24 |
 | Branch | `feat/compare-versions` from `origin/develop` at `3c898633`; each part pulls it first | 2026-12-24 |
 | Commits | `<type>:[#157] summary` | 2026-12-24 |
-| Pull request | PULL_REQUEST (draft; part 5 marks it ready) | 2026-12-24 |
+| Pull request | #956 (draft; part 5 marks it ready) | 2026-12-24 |
 | CI | every part | 2026-12-24 |
 | Issues | #157 (VH-05), with #160 (VH-08); part sub-issues #951 to #955 (label `part`) | 2026-12-24 |
 | Criteria | VH-05.1 to VH-05.4, VH-08.1 to VH-08.3, VH-02.3, VH-03.1 (tests name them; the adviser ticks them at the fold) | 2026-12-24 |
