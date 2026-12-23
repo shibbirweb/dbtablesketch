@@ -16,6 +16,9 @@ A schema is imported from a GitHub address, and the pull request is ready (IM-16
 - The server sends no content security policy that would stop the request (searched 2026-12-24).
 - A branch name may hold slashes, so `/blob/<branch>/<path>` does not say where the path starts.
 - The import limit is 10 MB (IM-06.2). The offline tests list the hosts the page asks.
+- Parts 1 and 2 left the places to plug in: a new `ImportSourceKind`, the fetched file as an `ImportInput` with its own name, a one-line address field whose Enter goes on through the dialog's form, and the help below whichever source is chosen. The dialog has one `role="status"` region (older tests count on it).
+- The fetch runs while Next is pressed, so it takes part in what `ImportFlow` already does with late answers: a newer address, another source or closing drops it.
+- Three facts of GitHub are only known by asking it once by hand, from this laptop with `curl` and never from a test: the CORS header, the length header, and what a missing file and a private repository answer. Ask for a public file of a well-known project and send nothing about this project or its owner.
 
 ## Code
 

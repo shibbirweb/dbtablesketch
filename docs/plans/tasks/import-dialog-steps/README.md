@@ -87,6 +87,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Not run locally: three typecheck errors need the WebAssembly modules, which this worktree has not built; CI's `js` job has them.
 - For part 3: a GitHub source is a new `ImportSourceKind`, its fetched file an `ImportInput` with its own name; its address field is a one-line field, so Enter goes on through the dialog's form. The help stays below whichever source is chosen.
 - `develop` is merged up to `3b6e0f50` (#957, with the fix for the slow `CR-02.1` test).
+- Checked by the adviser on 2026-12-24: every check on `833701a0` passed, and each fixture's license allows keeping it.
 - Left: part 3.
 - Decisions: D1 to D4.
 - Files: `apps/web/src/lib/features/canvas-ui/import-dialog/`, `apps/web/src/lib/i18n/editor-messages.ts`, `apps/web/src/lib/core/ts-core/import/dump-commands.test.ts`, `apps/web/tests/e2e/import-schema-help.spec.ts`, `packages/core-protocol/fixtures/`.
