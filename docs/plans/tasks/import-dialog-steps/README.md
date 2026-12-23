@@ -66,7 +66,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 Source, Options and Review (2026-12-24)
-- [ ] Part 2 How to get your schema
+- [x] Part 2 How to get your schema (2026-12-24)
 - [ ] Part 3 Import from GitHub
 
 ## Decisions
@@ -78,7 +78,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 2's code, waiting for CI. Source has "How to get your schema" below the input (`schema-help.svelte`, its list in `schema-commands.ts`): nine sources, the open diagram's database first, Copy on the eight that are commands. All six new fixtures import in both cores without a fault, so no Rust source changed, only its tests' counts.
+- Done: part 2. CI on `d7a929fb` passed every check but two older tests (CR-04.6, IM-09.7), which expect one `role="status"` in the dialog; the commit that ticks this part makes the help's announcement a plain `aria-live` region, as the step announcement is.
+- Sizes on CI, gzip: first load 206,554 of 210,000, all JavaScript 532,847 of 580,000; `core.wasm` 397,135 of 400,000, `import.wasm` 818,341 of 820,000, `dbml.wasm` 175,231 of 177,955.
+- What it built: Source has "How to get your schema" below the input (`schema-help.svelte`, its list in `schema-commands.ts`): nine sources, the open diagram's database first, Copy on the eight that are commands. All six new fixtures import in both cores without a fault, so no Rust source changed, only its tests' counts.
 - What the dialog has now: `ImportDialog` takes `diagramDialect` (both pages pass it); `ImportFlow.isSchemaHelpOpen` keeps the help open or closed over the steps and starts over when the dialog closes.
 - The commands name what they need as `<database>`, `<table>` and `<file>`, as IM-08.1 does for `sqlite3 <file> .schema`.
 - Fixtures: `ts-core/import/sql/fixtures/dump-commands/`, its README has each source, commit and license. All are real output: haxelib (`SHOW CREATE TABLE`), laravel.io and jonnybarnes.uk (Laravel), rubytoolbox (Rails, PostgreSQL), and Prisma 7.10.1 run on a schema of our own, which needs no database. The shared SQL fixtures are 25 now.

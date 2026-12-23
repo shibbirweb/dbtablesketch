@@ -62,7 +62,7 @@
       {labels.title}
     </button>
   </h3>
-  <p class="sr-only" role="status" data-schema-copy-announcement>
+  <p class="sr-only" aria-live="polite" data-schema-copy-announcement>
     {#if copyResult !== null}
       {copyResult.isCopied ? labels.copied : labels.copyByHand}
     {/if}
