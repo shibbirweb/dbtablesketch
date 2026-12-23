@@ -332,8 +332,14 @@ Approach (recommended, open)
   its own instance, so a parser that fails hard (a stack overflow on a
   very long expression, `RangeError`, seen in every WebAssembly build)
   is replaced from the compiled module without touching the document.
-  The DBML parser lives where code mode (D15) runs: `core.wasm`, with the
-  open document (spike #308); `import.wasm` keeps the SQL and Rails parsers
+  `import.wasm` keeps the SQL and Rails parsers
+- The DBML parser is a third module, `dbml.wasm` (decided 2026-12-23, #129;
+  before that it was planned in `core.wasm`, spike #308): it fits neither
+  budget. The import worker runs it beside `import.wasm`; it is fetched when
+  the first DBML text is read, never at startup or at idle, and code mode
+  (D15) will load the same reader when it opens. So a first DBML import
+  needs the network. `core.wasm` only recognizes a DBML text. Its budget,
+  `dbmlGzipBytes`, is its size on CI plus 5%
 - `import.wasm` also writes the framework exports (Laravel migrations, later
   Blueprint and AdonisJS; decided 2026-12-23, #137): like the parsers they
   are used after the first moments and only now and then, while `core.wasm`
@@ -361,7 +367,7 @@ Performance targets (confirmed by SPIKE-01 for the canvas, 2026-11-30)
 - 60 fps pan, zoom and drag at 500 tables; usable (30 fps or more) at 2,000
 - 1 MB SQL dump imports in under 1 second without blocking the UI
 - Auto layout of 200 tables in under 500 ms
-- WASM under 2 MB gzip for both modules together; spike #307 estimates
+- WASM under 2 MB gzip for `core.wasm` and `import.wasm` together; spike #307 estimates
   760 KB to 1.22 MB (38% to 61%). CI budgets in a `wasm` block of
   `performance-budgets.json` (`coreGzipBytes`, `importGzipBytes`,
   `totalGzipBytes`, PF-03.2), set from the first real build plus about
@@ -497,7 +503,7 @@ phase-2-criteria part 8, criteria CM-01 to CM-12 in
 - DBML parser: our own lossless parser in `dbtablesketch-core`
   (`crates/dbtablesketch-core/src/dbml/`, next to `write_dbml.rs`), on
   `logos` (lexer) and `rowan` (lossless tree; `cstree` as the fallback),
-  all MIT OR Apache-2.0, in `core.wasm`; not the `dbml-rs` crate, which
+  all MIT OR Apache-2.0, in `dbml.wasm` (D11); not the `dbml-rs` crate, which
   is a reference only with `@dbml/core` (decided 2026-12-19, spike #308,
   `archive/dbml-rs-spike/findings.md`). `dbml-rs` 1.0.1 parsed 40 of 53
   Phase 2 constructs (no `?` sides, Records, Checks block, index sort
@@ -528,9 +534,8 @@ phase-2-criteria part 8, criteria CM-01 to CM-12 in
   only what the model cannot hold is an error, other problems stay in the
   Issues panel (CM-05.3). A `Project` block's `database_type` is read on
   open and import only, never applied while typing (CM-03.8)
-- Budgets: the parser in `core.wasm` resets `coreGzipBytes` (and
-  `totalGzipBytes` if needed) once, by CR-04.10's rule, in the pull request
-  that adds it; CodeMirror and the Lezer grammar are a lazily loaded chunk
+- Budgets: the parser is in `dbml.wasm`, with a budget of its own (D11,
+  2026-12-23), so `coreGzipBytes` stays; CodeMirror and the Lezer grammar are a lazily loaded chunk
   with its own `codeEditor` budget, so the canvas's startup bundle does not
   grow (CM-01.4); a new `dbmlSync` budget times a full re-parse and
   mapping of 2,000 generated tables in Chrome, never above the 300 ms

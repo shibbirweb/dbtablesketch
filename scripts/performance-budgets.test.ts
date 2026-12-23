@@ -142,6 +142,7 @@ describe("performance budgets file", () => {
   test("PF-03.2 the WASM size budgets live in the same file (CR-04.10)", () => {
     expect(Object.keys(budgets.wasm).sort()).toEqual([
       "coreGzipBytes",
+      "dbmlGzipBytes",
       "importGzipBytes",
       "totalGzipBytes",
     ]);

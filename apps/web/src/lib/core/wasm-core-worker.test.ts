@@ -110,6 +110,32 @@ describe("the app's core", () => {
   }, 60_000);
 });
 
+describe("DBML in the WebAssembly core's workers", () => {
+  test("a DBML text is read by dbml.wasm beside import.wasm, and SQL is read after it", async () => {
+    const client = startCoreWorker();
+    await client.request("new", { name: "Library", dialect: "postgresql" });
+    const bytesOf = (text: string) => new TextEncoder().encode(text).buffer;
+    await client.request("import.parse", { bytes: bytesOf("CREATE TABLE shelves (id int);") });
+    const before = await client.request("stats", {});
+    const dbml = await client.request("import.parse", {
+      bytes: bytesOf("Table authors {\n  id int [pk]\n  name text\n}\n"),
+    });
+    expect(dbml).toMatchObject({
+      format: "dbml",
+      dialect: "postgresql",
+      stats: { tables: 1, columns: 2 },
+    });
+    const after = await client.request("stats", {});
+    // The second module's memory is counted too (CR-04.11).
+    expect(after.wasm_memory_bytes - before.wasm_memory_bytes).toBeGreaterThanOrEqual(65_536);
+    const sql = await client.request("import.parse", {
+      bytes: bytesOf("CREATE TABLE books (id int);"),
+    });
+    client.close();
+    expect(sql.format).toBe("sql");
+  }, 60_000);
+});
+
 describe("import recovery in the WebAssembly core's workers", () => {
   test("CR-04.7 a statement that overflows import.wasm is a failed statement, the rest imports and the next import works", async () => {
     const client = new CoreClient(startWasmCoreWorkers());

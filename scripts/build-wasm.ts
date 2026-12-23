@@ -1,9 +1,10 @@
-// Builds the core's two WebAssembly modules (CR-04.1, decisions D10 and D11) from
+// Builds the core's three WebAssembly modules (CR-04.1, decisions D10 and D11) from
 // `crates/dbtablesketch-wasm` with `[profile.wasm-release]` and no `wasm-opt`:
 //
 // - `core`: without the `import` feature, the document and every request (`WasmCore`);
 // - `import`: with the `import` feature, only the import parsers (`WasmImportParser`)
-//   and the framework exports (`WasmExportWriter`).
+//   and the framework exports (`WasmExportWriter`);
+// - `dbml`: with the `dbml-import` feature, only the DBML import parser (`WasmImportParser`).
 //
 // Each goes through the `wasm-bindgen` CLI (`--target web`) into `<out>/<module>/`: the module
 // `<module>_bg.wasm`, its JavaScript glue `<module>.js` and types `<module>.d.ts`. The CLI comes
@@ -24,6 +25,7 @@ export type WasmModule = { name: string; features: string[] };
 export const wasmModules: WasmModule[] = [
   { name: "core", features: [] },
   { name: "import", features: ["import"] },
+  { name: "dbml", features: ["dbml-import"] },
 ];
 
 export const defaultOutputFolder = join("target", "wasm-modules");

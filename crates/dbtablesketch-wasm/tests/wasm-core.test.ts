@@ -48,9 +48,11 @@ type CoreModuleGlue = {
   initSync(options: { module: Uint8Array }): unknown;
   WasmCore: { new (appVersion: string): WasmCore; memoryBytes(): number };
 };
-type ImportModuleGlue = {
+type ParserModuleGlue = {
   initSync(options: { module: Uint8Array }): unknown;
   WasmImportParser: { new (parseRequestJson: string, bytes: Uint8Array): WasmImportParser };
+};
+type ImportModuleGlue = ParserModuleGlue & {
   WasmExportWriter: { write(requestJson: string, documentBytes: Uint8Array): WasmExportAnswer };
 };
 type ImportParseRequest = {
@@ -83,9 +85,10 @@ const modulesFolder = resolve(
 /** Loads one built module synchronously from its file, as a worker would with its bytes. */
 async function loadModule(moduleName: "core"): Promise<CoreModuleGlue>;
 async function loadModule(moduleName: "import"): Promise<ImportModuleGlue>;
+async function loadModule(moduleName: "dbml"): Promise<ParserModuleGlue>;
 async function loadModule(
-  moduleName: "core" | "import",
-): Promise<CoreModuleGlue | ImportModuleGlue> {
+  moduleName: "core" | "import" | "dbml",
+): Promise<CoreModuleGlue | ParserModuleGlue> {
   const gluePath = join(modulesFolder, moduleName, `${moduleName}.js`);
   const modulePath = join(modulesFolder, moduleName, `${moduleName}_bg.wasm`);
   if (!existsSync(gluePath) || !existsSync(modulePath)) {
@@ -93,7 +96,7 @@ async function loadModule(
       `Build the modules first: bun scripts/build-wasm.ts (looked in ${modulesFolder})`,
     );
   }
-  const glue = (await import(gluePath)) as CoreModuleGlue | ImportModuleGlue;
+  const glue = (await import(gluePath)) as CoreModuleGlue | ParserModuleGlue;
   glue.initSync({ module: readFileSync(modulePath) });
   return glue;
 }
@@ -124,7 +127,7 @@ function request(id: number, type: string, payload: Record<string, unknown>): st
  * Runs each parse `core` hands out in `import.wasm`, as the import worker will: a parser per
  * request over the request's own bytes, every step handed back to `core`.
  */
-function runImportParses(core: WasmCore, importGlue: ImportModuleGlue, bytes: Uint8Array): void {
+function runImportParses(core: WasmCore, importGlue: ParserModuleGlue, bytes: Uint8Array): void {
   const parseRequests = JSON.parse(core.takeImportParseRequests()) as ImportParseRequest[];
   for (const parseRequest of parseRequests) {
     const parser = new importGlue.WasmImportParser(JSON.stringify(parseRequest), bytes);
@@ -152,7 +155,7 @@ function call(
   type: string,
   payload: Record<string, unknown>,
   buffers: Uint8Array[] = [],
-  importGlue?: ImportModuleGlue,
+  importGlue?: ParserModuleGlue,
 ): CoreMessage {
   const bytes = new Uint8Array(buffers.reduce((total, buffer) => total + buffer.byteLength, 0));
   let offset = 0;
@@ -195,8 +198,10 @@ test("core.wasm answers hello as the Rust core, with the import requests and for
       "import:dbtablesketch",
       "import:sql",
       "import:rails",
+      "import:dbml",
       "open:sql",
       "open:rails",
+      "open:dbml",
     ]),
   );
   expect(glue.WasmCore.memoryBytes()).toBeGreaterThan(0);
@@ -410,6 +415,42 @@ end
   });
   const refused = parse(3, schemaText.replace("  end\n", ""));
   expect(refused.error).toMatchObject({ code: "parse_error", details: { line: 2, column: 35 } });
+  core.free();
+});
+
+test("IM-09.1 dbml.wasm has only the DBML parser, and its tables cross to core.wasm", async () => {
+  const coreGlue = await loadModule("core");
+  const dbmlGlue = (await loadModule("dbml")) as ParserModuleGlue & Record<string, unknown>;
+  expect(dbmlGlue.WasmCore).toBeUndefined();
+  expect(dbmlGlue.WasmExportWriter).toBeUndefined();
+  const core = new coreGlue.WasmCore("9.9.9");
+  call(core, 1, "new", { name: "Blog", dialect: "sqlite" });
+  const parse = (requestId: number, text: string, payload: Record<string, unknown> = {}) =>
+    call(
+      core,
+      requestId,
+      "import.parse",
+      { bytes: { $bytes: 0 }, ...payload },
+      [new TextEncoder().encode(text)],
+      dbmlGlue,
+    );
+  const parsed = parse(2, "Table users {\n  id int [pk]\n  name text\n}\n");
+  expect(parsed.result).toMatchObject({
+    format: "dbml",
+    dialect: "sqlite",
+    stats: { tables: 1, columns: 2 },
+  });
+  const applied = call(core, 3, "import.apply", {
+    import_id: parsed.result?.import_id,
+    on_conflict: "keep_both",
+  });
+  expect(applied.ok).toBe(true);
+  expect(tableNames(core, 4)).toEqual(["users"]);
+  // The parsers of the other formats are not in this module.
+  expect(parse(5, sqlText, { format: "sql" }).error).toMatchObject({
+    code: "unsupported",
+    details: { format: "sql" },
+  });
   core.free();
 });
 

@@ -47,13 +47,15 @@ fn fixture_paths() -> Vec<String> {
 }
 
 fn import_sql(text: String) -> ParsedImport {
-    let mut parse = SqlImporter.start(ImportInput {
-        text,
-        bytes: Vec::new(),
-        dialect: None,
-        diagram_dialect: None,
-        failed_statements: Vec::new(),
-    });
+    let mut parse = SqlImporter
+        .start(ImportInput {
+            text,
+            bytes: Vec::new(),
+            dialect: None,
+            diagram_dialect: None,
+            failed_statements: Vec::new(),
+        })
+        .expect("this build reads the format");
     let mut environment = StoppedClock;
     loop {
         let mut slice = WorkSlice::new(&mut environment);

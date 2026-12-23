@@ -58,8 +58,8 @@ impl Importer for JsonImporter {
     }
 
     #[cfg(feature = "import")]
-    fn start(&self, input: ImportInput) -> Box<dyn ImportParse> {
-        Box::new(JsonParse { bytes: input.bytes })
+    fn start(&self, input: ImportInput) -> Option<Box<dyn ImportParse>> {
+        Some(Box::new(JsonParse { bytes: input.bytes }))
     }
 }
 

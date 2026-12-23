@@ -79,11 +79,21 @@ None: the output is the code, its fixtures and its tests. Handoff carries what t
 - D3 (2026-12-23, adviser, the owner may change): the new module's budget is its measured size in CI and 5% on top. Reason: the budgets the owner approved cover the two modules that load with the editor, and stay as they are.
 - D4 (2026-12-23, adviser): a DBML text is read in the open diagram's dialect; a `database_type` it names is told in the log, and is the dialect when there is no diagram. Reason: DBML's types are free words, and the mapping reads them as a dialect has them.
 - D5 (2026-12-23, adviser): File > Open takes `.rb` as well as `.dbml`. Reason: the core opens both, and one list of files says which (`archive/rails-import/`, D22).
+- D6 (2026-12-23, part 1): detection also knows a `Note` block with a name, and skips the front matter a text can start with. Reason: two of the reader's own fixtures are found only so.
 
 ## Handoff
 
-- Done: the plan. Nothing is built.
-- Left: parts 1 to 4.
-- Decisions: D1 to D5.
-- Files: none yet.
+- Done: part 1. `dbml.wasm` is built from `dbtablesketch-wasm` with the feature `dbml-import`, has its budget, and the import worker loads it the first time a parse request has the format `dbml`. A DBML text is detected and its schema comes through `import.parse`, `import.apply` and `open`.
+- Left: parts 2 to 4.
+- Features: `import-parsers` is what the parsers share (`Importer::start`, which now gives `None` when the build has no parser for the format); `import` and `dbml-import` turn it on. Code used by the DBML importer alone sits behind `dbml-import`.
+- For part 2, `import/dbml_importer.rs`:
+  - The whole mapped schema goes into `ParsedImport`, with the diagnostics as warnings with their line (`warnings_from`, one pass over the text). `skipped` and `outside_foreign_keys` are empty, and groups and notes have no layout yet.
+  - The dialect is the chosen one, the diagram's, or MySQL. A `database_type` without a diagram (D4) is not used yet.
+  - The start layout is `import/import_layout.rs`, taken out of the SQL builder.
+- For part 3: the parse runs in one slice, so a long text reports no progress and is not stopped until it ends. An error in the text is a warning so far, never a refusal.
+- For part 4: the import dialog detects DBML already, but its format list has no entry for it, and there is no CHANGELOG line. `core-wasm-loading.spec.ts` reads a DBML text in the dialog.
+- The four fixtures of `dbml/fixtures/dbml-core/` that hold only tokens, no block, are not detected as DBML (named in `dbml_importer_tests.rs`).
+- The TypeScript core skips the one conformance check of DBML (`core-worker.test.ts`).
+- Decisions: D1 to D6.
+- Sizes (gzip, laptop build): `core.wasm` 397,346 of 400,000, `import.wasm` 795,639 of 820,000, both 1,192,985 of 1,220,000, `dbml.wasm` 169,446, first load 207,109 of 210,000.
 - Open questions: none.

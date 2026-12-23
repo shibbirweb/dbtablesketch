@@ -465,6 +465,10 @@ Import details (settled 2026-11-30, while building the TypeScript core):
   one with `done` equal to `total`. `cancel { job_id }` makes the request
   fail with `cancelled`; so does `new`, `open` or `close` while it runs. A
   finished or unknown job id fails `cancel` with `not_found`
+- `dbml` is read by the Rust core only (added 2026-12-23, #129), in
+  `dbml.wasm` (D11); `core.wasm` lists the format and recognizes the text.
+  The TypeScript core answers `unsupported` and does not list
+  `import:dbml`, so the conformance suite skips its DBML check there
 - `import.parse` works on a read-only diagram; `import.apply` refuses it
   with `unsupported`. Applying goes through `objects.paste` (Keep both
   names clashing tables `_copy`, and with `renames_clashes` the clashing groups

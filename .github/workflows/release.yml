@@ -156,7 +156,7 @@ jobs:
         name: Install the pinned wasm-bindgen CLI, sha256 checked (CR-04.1)
         run: bun scripts/ci/install-wasm-bindgen.ts "$RUNNER_TEMP/wasm-bindgen"
       - if: needs.changes.outputs.should_build == 'true'
-        name: Build core.wasm and import.wasm for the app
+        name: Build core.wasm, import.wasm and dbml.wasm for the app
         working-directory: apps/web
         run: bun run build:wasm
       - if: needs.changes.outputs.should_build == 'true'

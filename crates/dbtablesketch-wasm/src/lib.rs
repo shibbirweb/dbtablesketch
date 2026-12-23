@@ -1,9 +1,12 @@
-//! The DBTableSketch core as WebAssembly (CR-04, decisions D10 and D11). One crate, two builds
-//! with `[profile.wasm-release]` and the `wasm-bindgen` CLI (`scripts/build-wasm.ts`):
-//! `core.wasm` without the `import` feature (the document and every request) exports
-//! `WasmCore`, and `import.wasm` with it (the import parsers and the framework exports) exports
-//! only `WasmImportParser` (`import_parser.rs`) and `WasmExportWriter` (`export_writer.rs`), which
-//! run in their own import worker (D1 of the rust-core-wasm plan).
+//! The DBTableSketch core as WebAssembly (CR-04, decisions D10 and D11). One crate, three
+//! builds with `[profile.wasm-release]` and the `wasm-bindgen` CLI (`scripts/build-wasm.ts`):
+//!
+//! - `core.wasm` without features (the document and every request) exports `WasmCore`;
+//! - `import.wasm` with `import` (the import parsers and the framework exports) exports only
+//!   `WasmImportParser` (`import_parser.rs`) and `WasmExportWriter` (`export_writer.rs`);
+//! - `dbml.wasm` with `dbml-import` (the DBML parser) exports only `WasmImportParser`.
+//!
+//! The last two run in their own import worker (D1 of the rust-core-wasm plan).
 //!
 //! `WasmCore`'s entry points mirror `dbtablesketch_core::Core`, for the core's worker to call:
 //!
@@ -14,7 +17,7 @@
 //! - `hasPendingWork()` and `runPendingWork()`: a running job (`import.parse`), one slice of
 //!   about 20 ms per call.
 //! - `WasmCore.memoryBytes()`: the module's linear memory in bytes.
-//! - `takeImportParseRequests()`: the parses to run in `import.wasm`, as a JSON array of
+//! - `takeImportParseRequests()`: the parses to run in `import.wasm` (or `dbml.wasm`), a JSON array of
 //!   `{ job_id, request_id, format, dialect, diagram_dialect }`; each parse reads the bytes of the
 //!   request `request_id` names, which the worker still holds.
 //! - `deliverImportProgress(jobId, done, total)`, `deliverImportResult(jobId, parsedJson)` and
@@ -33,33 +36,33 @@ pub mod bytes;
 pub mod environment;
 #[cfg(feature = "import")]
 pub mod export_writer;
-#[cfg(feature = "import")]
+#[cfg(feature = "import-parsers")]
 pub mod import_parser;
 
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 use dbtablesketch_core::Core;
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 use dbtablesketch_core::export::WrittenExport;
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 use dbtablesketch_core::jobs::OutsideExportRequest;
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 use dbtablesketch_core::protocol::{CoreFailure, ErrorCode};
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 use serde_json::Value;
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 use wasm_bindgen::prelude::wasm_bindgen;
 
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 use crate::bytes::{OutgoingBytes, insert_incoming_bytes, take_outgoing_bytes};
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 use crate::environment::BrowserEnvironment;
 
 /// The bytes in one WebAssembly memory page.
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 const MEMORY_PAGE_BYTES: usize = 65_536;
 
 /// The messages one call caused, as JSON text, with the bytes they hold beside it.
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 #[wasm_bindgen]
 #[derive(Debug)]
 pub struct OutgoingMessages {
@@ -67,7 +70,7 @@ pub struct OutgoingMessages {
     outgoing_bytes: OutgoingBytes,
 }
 
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 #[wasm_bindgen]
 impl OutgoingMessages {
     /// The messages as a JSON array, in the order they happened.
@@ -89,7 +92,7 @@ impl OutgoingMessages {
     }
 }
 
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 impl OutgoingMessages {
     fn from_messages(mut messages: Vec<Value>) -> Self {
         let outgoing_bytes = take_outgoing_bytes(&mut messages);
@@ -101,14 +104,14 @@ impl OutgoingMessages {
 }
 
 /// A framework export for the worker to have written in `import.wasm`.
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 #[wasm_bindgen]
 #[derive(Debug)]
 pub struct OutsideExport {
     export: OutsideExportRequest,
 }
 
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 #[wasm_bindgen]
 impl OutsideExport {
     /// The request as JSON text.
@@ -125,7 +128,7 @@ impl OutsideExport {
 }
 
 /// The failure `import.wasm` ended with, read from its JSON text, or `internal` when it cannot be.
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 fn failure_from(failure_json: &str) -> CoreFailure {
     serde_json::from_str::<CoreFailure>(failure_json).unwrap_or_else(|error| {
         CoreFailure::new(
@@ -136,7 +139,7 @@ fn failure_from(failure_json: &str) -> CoreFailure {
 }
 
 /// One core instance with its document, for the worker.
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 #[wasm_bindgen]
 #[derive(Debug)]
 pub struct WasmCore {
@@ -144,7 +147,7 @@ pub struct WasmCore {
     environment: BrowserEnvironment,
 }
 
-#[cfg(not(feature = "import"))]
+#[cfg(not(feature = "import-parsers"))]
 #[wasm_bindgen]
 impl WasmCore {
     /// A core with no document open; `app_version` goes into `meta.app_version`.

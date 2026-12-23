@@ -2,15 +2,15 @@
 //! request by its name, `op:<name>` per supported operation, and `open:<format>`,
 //! `serialize:<format>`, `import:<format>` and `export:<format>` per format. The conformance suite
 //! skips a check unless every capability it needs is listed, so the list holds only what the core
-//! really implements, or answers with the other module (`import.wasm`).
+//! really implements, or answers with another module (`import.wasm`, `dbml.wasm`).
 
 use crate::core::supported_request_types;
 use crate::export::export_formats;
 use crate::operations::OPERATIONS;
 
 /// The formats `open` reads: our own, and the formats it reads through the importer registry
-/// (`openFormats`). DBML and Rails join with their importers. A core without the `import`
-/// feature lists them too, since its import jobs take the parse from `import.wasm`.
+/// (`openFormats`). A core without the parsers lists them too, since its import jobs take the parse
+/// from the module that has them.
 pub fn open_formats() -> Vec<&'static str> {
     std::iter::once("dbtablesketch")
         .chain(crate::import::IMPORTED_OPEN_FORMATS)
@@ -21,7 +21,7 @@ pub fn open_formats() -> Vec<&'static str> {
 pub const SERIALIZE_FORMATS: [&str; 1] = ["dbtablesketch"];
 
 /// `import:<format>` per reported importer. The registry's names and detection are always built,
-/// so a core without the `import` feature (`core.wasm`) lists the same formats.
+/// so a core without the parsers (`core.wasm`) lists the same formats.
 fn import_formats() -> Vec<String> {
     crate::import::IMPORTERS
         .iter()
@@ -99,8 +99,10 @@ mod tests {
             "import:dbtablesketch",
             "import:sql",
             "import:rails",
+            "import:dbml",
             "open:sql",
             "open:rails",
+            "open:dbml",
         ] {
             assert!(
                 capabilities.iter().any(|capability| capability == expected),

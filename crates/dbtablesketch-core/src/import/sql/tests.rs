@@ -42,7 +42,9 @@ fn input(text: &str, chosen: Option<Dialect>, diagram_dialect: Option<Dialect>) 
 
 /// Runs a parse to the end and returns its result and how many slices it took.
 fn parse_to_end(input: ImportInput) -> (Result<ParsedImport, CoreFailure>, usize) {
-    let mut parse = SqlImporter.start(input);
+    let mut parse = SqlImporter
+        .start(input)
+        .expect("this build reads the format");
     let mut environment = TickingEnvironment {
         now_milliseconds: 0,
     };
@@ -174,12 +176,12 @@ fn a_statement_sqlparser_cannot_tokenize_fails_alone() {
 }
 
 #[test]
-fn the_sql_importer_is_in_the_registry_after_json_and_rails() {
+fn the_sql_importer_is_the_last_in_the_registry() {
     let formats: Vec<&str> = crate::import::IMPORTERS
         .iter()
         .map(|importer| importer.format())
         .collect();
-    assert_eq!(formats, vec!["dbtablesketch", "rails", "sql"]);
+    assert_eq!(formats, vec!["dbtablesketch", "rails", "dbml", "sql"]);
     assert_eq!(
         detect_importer("CREATE TABLE a (id int);").map(|importer| importer.format()),
         Some("sql")
@@ -537,7 +539,9 @@ fn cr_04_7_failed_statements_are_reported_and_skipped_without_reading_them() {
             reason: "the reader stopped".to_string(),
         },
     ];
-    let mut parse = SqlImporter.start(parse_input);
+    let mut parse = SqlImporter
+        .start(parse_input)
+        .expect("this build reads the format");
     let heard = HeardStatements::default();
     let events = std::rc::Rc::clone(&heard.events);
     parse.watch_statements(Box::new(heard));
@@ -599,7 +603,9 @@ fn cr_04_7_failed_statements_are_reported_and_skipped_without_reading_them() {
 fn a_parse_with_no_failed_statements_reads_every_statement_as_before() {
     let text = "CREATE TABLE a (id int);\nCREATE TABLE b (id int);";
     let (watched, _) = parse_to_end(input(text, Some(Dialect::Mysql), None));
-    let mut parse = SqlImporter.start(input(text, Some(Dialect::Mysql), None));
+    let mut parse = SqlImporter
+        .start(input(text, Some(Dialect::Mysql), None))
+        .expect("this build reads the format");
     let heard = HeardStatements::default();
     let events = std::rc::Rc::clone(&heard.events);
     parse.watch_statements(Box::new(heard));

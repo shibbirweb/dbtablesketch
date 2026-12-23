@@ -177,9 +177,9 @@ impl Core {
     }
 
     /// The parses the host must run outside the core, each given out once: in a core without
-    /// the `import` feature (`core.wasm`), every `import.parse` and `open` of an imported format
+    /// the import parsers (`core.wasm`), every `import.parse` and `open` of an imported format
     /// waits for one. Each is `{ job_id, request_id, format, dialect, diagram_dialect }`; the
-    /// parse reads the bytes of the request `request_id` names. Always empty with the feature.
+    /// parse reads the bytes of the request `request_id` names. Always empty with them.
     pub fn take_import_parse_requests(&mut self) -> Vec<Value> {
         self.state
             .jobs

@@ -20,10 +20,10 @@ CREATE TABLE gift_card_uses (
 
 /**
  * A module's URL: under the base path, with Vite's content hash in its file name. The page loads
- * both modules (D16, D22), so SvelteKit names them `<name>_bg.<hash>.wasm`; a worker bundle
+ * the modules (D16, D22), so SvelteKit names them `<name>_bg.<hash>.wasm`; a worker bundle
  * would name one `<name>_bg-<hash>.wasm`.
  */
-export function moduleUrlPattern(moduleName: "core" | "import"): RegExp {
+export function moduleUrlPattern(moduleName: "core" | "import" | "dbml"): RegExp {
   return new RegExp(`${basePath}/_app/immutable/.*/${moduleName}_bg[.-][A-Za-z0-9_-]{6,}\\.wasm$`);
 }
 
@@ -38,7 +38,10 @@ export function recordWasmResponses(page: Page): Response[] {
   return wasmResponses;
 }
 
-export async function expectModuleLoaded(wasmResponses: Response[], moduleName: "core" | "import") {
+export async function expectModuleLoaded(
+  wasmResponses: Response[],
+  moduleName: "core" | "import" | "dbml",
+) {
   await expect
     .poll(() => wasmResponses.map((response) => new URL(response.url()).pathname))
     .toContainEqual(expect.stringMatching(moduleUrlPattern(moduleName)));

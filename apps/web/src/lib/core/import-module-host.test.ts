@@ -180,6 +180,32 @@ describe("import parse steps", () => {
 });
 
 describe("in-worker import module host", () => {
+  test("a DBML text is parsed by the DBML module, other formats and exports by the import module", async () => {
+    const importParser = fakeParserModule(['{"finished":{"format":"sql"}}']);
+    const dbmlParser = fakeParserModule([
+      '{"finished":{"format":"dbml"}}',
+      '{"finished":{"format":"dbml"}}',
+    ]);
+    importParser.exportAnswers.push(writtenExport());
+    const loads: string[] = [];
+    const host = inWorkerImportModuleHost((moduleName) => {
+      loads.push(moduleName);
+      return Promise.resolve(moduleName === "dbml" ? dbmlParser.classes : importParser.classes);
+    }, messageChannelTurns());
+    const parse = (format: string) =>
+      new Promise((resolve) => {
+        host.parse({ ...parseRequest, format }, new Uint8Array(), resolve);
+      });
+    expect(await parse("sql")).toMatchObject({ parsedJson: '{"format":"sql"}' });
+    await new Promise((resolve) => {
+      host.writeExport(exportRequest, documentBytes, resolve);
+    });
+    expect(loads).toEqual(["import"]);
+    expect(await parse("dbml")).toMatchObject({ parsedJson: '{"format":"dbml"}' });
+    expect(await parse("dbml")).toMatchObject({ parsedJson: '{"format":"dbml"}' });
+    expect(loads).toEqual(["import", "dbml"]);
+  });
+
   test("loads the module once, advances one slice per turn and ends with the finished step", async () => {
     const { classes, made } = fakeParserModule([
       '{"working":{"done":1,"total":3}}',
