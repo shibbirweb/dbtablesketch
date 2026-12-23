@@ -13,8 +13,8 @@ import {
   saveInBrowser,
   withoutFileSystemAccess,
 } from "./diagram-files";
-import { expectComparison } from "./version-compare-pages";
-import { expectVersionPage } from "./version-pages";
+import { compareWithCurrent, expectComparison } from "./version-compare-pages";
+import { expectVersionPage, openHistoryTab, tagVersion } from "./version-pages";
 
 const colorSchemes = ["light", "dark"] as const;
 
@@ -255,6 +255,16 @@ test.describe("axe on every screen", () => {
     await inBothThemes(page, () => expectNoAxeViolations(page, "compare mode"));
     await page.getByRole("button", { name: "Next change" }).click();
     await inBothThemes(page, () => expectNoAxeViolations(page, "compare mode at a change"));
+  });
+
+  test("TH-04.4 compare mode on the real editor, over the editor behind it", async ({ page }) => {
+    await withoutFileSystemAccess(page);
+    await openBlogFromTheList(page);
+    await saveInBrowser(page);
+    await tagVersion(page, "First draft");
+    await openHistoryTab(page);
+    await compareWithCurrent(page, "First draft");
+    await inBothThemes(page, () => expectNoAxeViolations(page, "compare mode, nothing changed"));
   });
 
   // The preview links columns inline in the Tables list.

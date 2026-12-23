@@ -1,5 +1,5 @@
 // The open diagram's versions in the real editor (VH-01, VH-02, VH-04), over the build's
-// VersionStorage: the History tab's list, tagging, deleting and restoring. The editor loads it when versions are first needed
+// VersionStorage: the History tab's list, tagging, deleting, restoring and reading one to compare. The editor loads it when versions are first needed
 // (load-history-panel.ts) and closes it with itself. An answer that comes after the editor closed
 // or after a newer request is dropped.
 import { readDiagramFile } from "@dbtablesketch/file-format";
@@ -7,7 +7,12 @@ import { readDiagramFile } from "@dbtablesketch/file-format";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 import { toStorageError } from "#lib/storage/storage-adapter.ts";
-import type { VersionInput, VersionStorage, VersionSummary } from "#lib/storage/version-storage.ts";
+import type {
+  LoadedVersion,
+  VersionInput,
+  VersionStorage,
+  VersionSummary,
+} from "#lib/storage/version-storage.ts";
 
 import { beforeRestoringName } from "./version-dialog.ts";
 
@@ -151,17 +156,11 @@ export class VersionHistoryState {
       return readOnlyReason;
     }
     const labels = editorMessages.versionHistory;
-    let bytes: ArrayBuffer;
-    try {
-      const storage = await this.#options.openStorage();
-      ({ bytes } = await storage.load(this.#options.diagramId, version.id));
-    } catch (error) {
-      if (toStorageError(error, "").problem !== "not_found") {
-        return this.#describeProblem(error);
-      }
-      void this.load();
-      return labels.versionGone;
+    const loaded = await this.#readVersion(version.id);
+    if (typeof loaded === "string") {
+      return loaded;
     }
+    const { bytes } = loaded;
     const read = readDiagramFile(bytes);
     if (read.ok ? read.readOnly : read.problem.code === "unreadable_newer_version") {
       this.newerVersionIds = [...this.newerVersionIds, version.id];
@@ -189,6 +188,33 @@ export class VersionHistoryState {
       return error instanceof Error && error.message !== ""
         ? error.message
         : labels.storageProblems.failed;
+    }
+  }
+
+  /**
+   * One version to compare with the open diagram (VH-05.2), or in words why it cannot be: it is
+   * gone, or its document cannot be read.
+   */
+  async readForComparison(versionId: string): Promise<LoadedVersion | string> {
+    const loaded = await this.#readVersion(versionId);
+    if (typeof loaded === "string") {
+      return loaded;
+    }
+    const read = readDiagramFile(loaded.bytes);
+    return read.ok ? loaded : read.problem.message;
+  }
+
+  /** A version with its document, or in words why there is none; one that is gone leaves the list. */
+  async #readVersion(versionId: string): Promise<LoadedVersion | string> {
+    try {
+      const storage = await this.#options.openStorage();
+      return await storage.load(this.#options.diagramId, versionId);
+    } catch (error) {
+      if (toStorageError(error, "").problem !== "not_found") {
+        return this.#describeProblem(error);
+      }
+      void this.load();
+      return editorMessages.versionHistory.versionGone;
     }
   }
 

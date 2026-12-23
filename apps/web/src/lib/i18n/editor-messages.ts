@@ -365,6 +365,10 @@ export const editorMessages = {
       currentDiagram: "the current diagram",
       loading: "Comparing...",
       failed: "The versions could not be compared.",
+      /** Why compare mode closed by itself (VH-05.4). */
+      closedByReopening: "The comparison was closed, because the diagram was opened again.",
+      closedByTakeOver:
+        "The comparison was closed, because the diagram is now edited in another tab.",
       noDifference: "No differences",
       counts: {
         added: (count: number) => `${count} added`,

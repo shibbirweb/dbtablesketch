@@ -10,7 +10,10 @@ import {
   compareCounts,
   comparedCanvas,
   comparedChange,
+  compareWithCurrent,
   expectComparison,
+  nextChange,
+  previousChange,
 } from "./version-compare-pages";
 
 const versionRow = (page: Page, versionName: string) =>
@@ -19,8 +22,6 @@ const table = (page: Page, tableId: string) =>
   comparedCanvas(page).locator(`[data-table-node="${tableId}"]`);
 const columnRow = (page: Page, columnId: string) =>
   comparedCanvas(page).locator(`[data-column-row="${columnId}"]`);
-const nextChange = (page: Page) => page.getByRole("button", { name: "Next change" });
-const previousChange = (page: Page) => page.getByRole("button", { name: "Previous change" });
 
 async function openComparison(page: Page) {
   await page.goto(`${basePath}/d/online-shop?compare=first-draft`);
@@ -33,9 +34,7 @@ async function openComparisonFromTheMenu(page: Page) {
     .getByRole("button", { name: "File", exact: true })
     .click();
   await page.getByRole("menuitem", { name: "Version history" }).click();
-  await versionRow(page, "First draft").press("Shift+F10");
-  await page.getByRole("menuitem", { name: "Compare with current" }).click();
-  await expectComparison(page, "First draft");
+  await compareWithCurrent(page, "First draft");
 }
 
 test.describe("compare mode on the design preview", () => {
@@ -137,9 +136,7 @@ test.describe("compare mode on the design preview", () => {
     await expect(versionRow(page, "First draft")).toBeFocused();
     await expect(page.getByTestId("status-bar")).toContainText("17 tables");
 
-    await versionRow(page, "First draft").press("Shift+F10");
-    await page.getByRole("menuitem", { name: "Compare with current" }).click();
-    await expectComparison(page, "First draft");
+    await compareWithCurrent(page, "First draft");
     await page.keyboard.press("Escape");
     await expect(comparedCanvas(page)).toHaveCount(0);
     await expect(versionRow(page, "First draft")).toBeFocused();

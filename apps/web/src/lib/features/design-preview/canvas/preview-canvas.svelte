@@ -1946,6 +1946,10 @@
    * (TH-04.5); Enter and Space are the card's own (`table-node.svelte`).
    */
   function handleTableKeys(event: KeyboardEvent) {
+    // Behind compare mode (VH-05.4) every key is for the canvas in front.
+    if (canvasSection?.closest("[inert]")) {
+      return;
+    }
     if (event.target instanceof Element && event.target.matches("[data-editor-region]")) {
       return;
     }

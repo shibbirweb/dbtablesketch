@@ -79,10 +79,19 @@
     canvas?.locate(comparison.placeOf(comparison.changes[changeIndex]!));
   }
 
-  /** Escape leaves, before the canvas would clear its selection, but closes an open menu first. */
+  /** A line's popup is a dialog too, on this canvas or the one behind, but no question. */
+  function isMenuOrQuestionOpen(): boolean {
+    return [...document.querySelectorAll("[role=menu], [role=dialog]")].some(
+      (element) => element.closest("[inert], [data-compare-mode]") === null,
+    );
+  }
+
+  /**
+   * Escape leaves, before the canvas would clear its selection, but first closes an open menu or a
+   * question the editor behind asks, such as about a revision conflict.
+   */
   function leaveOnEscape(event: KeyboardEvent): void {
-    const isMenuOpen = document.querySelector("[role=menu]") !== null;
-    if (event.key === "Escape" && !event.defaultPrevented && !isMenuOpen) {
+    if (event.key === "Escape" && !event.defaultPrevented && !isMenuOrQuestionOpen()) {
       event.preventDefault();
       event.stopPropagation();
       onExit();

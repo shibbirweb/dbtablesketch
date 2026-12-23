@@ -967,7 +967,11 @@
 
 <svelte:window onkeydown={handleShortcut} />
 
-<FileDropTarget onFile={importDroppedFile} dropMessage={editorMessages.importDialog.dropToImport} />
+<FileDropTarget
+  onFile={importDroppedFile}
+  dropMessage={editorMessages.importDialog.dropToImport}
+  isIgnored={comparedVersion !== null}
+/>
 
 {#if comparedVersion}
   {#await loadCompareMode() then { default: CompareMode }}
@@ -981,7 +985,10 @@
   {/await}
 {/if}
 
-<div class="flex h-dvh flex-col overflow-hidden {comparedVersion ? 'invisible' : ''}">
+<div
+  class="flex h-dvh flex-col overflow-hidden {comparedVersion ? 'invisible' : ''}"
+  inert={comparedVersion !== null}
+>
   {#if !editor.isPresenting}
     <EditorTopBar
       diagramName={diagram.settings.name}

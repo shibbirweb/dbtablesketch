@@ -520,6 +520,16 @@ export class DiagramStorageController {
     this.loadProblem = messages.coreCrash.stoppedTooOften;
   }
 
+  /**
+   * The open diagram's bytes with its unsaved changes, which stay unsaved (VH-05.4). A newer app's
+   * file is read-only and cannot be serialized, so its bytes are the ones that were opened.
+   */
+  async readOpenDocument(): Promise<ArrayBuffer> {
+    return this.#session.isReadOnly && this.#lastKnownBytes
+      ? this.#lastKnownBytes
+      : this.#session.serialize({ markSaved: false });
+  }
+
   /** Opens the recovered changes; they stay unsaved until Save. */
   async restoreRecoveryDraft(): Promise<void> {
     const draft = this.recoveryDraft;

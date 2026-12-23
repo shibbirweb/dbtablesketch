@@ -39,10 +39,10 @@ export function regionAfter<Region extends RegionLike>(
   return regions[nextPosition];
 }
 
-/** The open regions on the page, in document order. */
+/** The open regions on the page, in document order; none of an editor behind compare mode. */
 export function editorRegions(root: ParentNode = document): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(`[${editorRegionAttribute}]`)].filter(
-    (region) => region.checkVisibility?.() ?? true,
+    (region) => region.closest("[inert]") === null && (region.checkVisibility?.() ?? true),
   );
 }
 

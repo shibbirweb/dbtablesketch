@@ -44,10 +44,10 @@ export async function tagVersion(page: Page, versionName: string, note = ""): Pr
 /** Delete version in the version's menu, confirmed. */
 export async function deleteVersion(page: Page, versionName: string): Promise<void> {
   await versionRow(page, versionName).press("Shift+F10");
-  // What does not work yet, such as Compare with current, is not offered.
   await expect(page.getByRole("menuitem")).toHaveText([
     "Open preview",
     "Restore",
+    "Compare with current",
     "Delete version",
   ]);
   await page.getByRole("menuitem", { name: "Delete version" }).click();
