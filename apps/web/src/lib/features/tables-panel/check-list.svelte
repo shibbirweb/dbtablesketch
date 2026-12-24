@@ -249,13 +249,13 @@
     aria-label={checkMessages.sectionOf(ownerName)}
     data-check-section
   >
-    <h3 class="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+    <p class="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
       {checkMessages.section}
-    </h3>
+    </p>
     {@render checkRows()}
   </section>
 {:else}
-  <div bind:this={container} class="flex basis-full items-start gap-1.5" data-column-checks>
+  <div bind:this={container} class="flex min-w-0 basis-full items-start gap-1.5" data-column-checks>
     <span class="leading-6 text-muted-foreground">{checkMessages.field}</span>
     <div class="min-w-0 flex-1 space-y-1">{@render checkRows()}</div>
   </div>

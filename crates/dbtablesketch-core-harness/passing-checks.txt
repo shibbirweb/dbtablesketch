@@ -101,6 +101,7 @@ relationship.delete deletes a relationship; undo restores the diagram and redo a
 relationship.swap swaps the ends of a relationship; undo restores the diagram and redo applies it again
 relationship.update changes a relationship's actions; undo restores the diagram and redo applies it again
 render data carries comment text; view.set with show_comments adds a comment line to the height of tables with comments
+render data carries the expressions of a column's own checks, in order, and none of the table's
 render.get renders a scope at the asked detail without culling or stubs
 requests that need a diagram fail with no_document before new or open
 responses carry the protocol version, the request id and a revision

@@ -93,6 +93,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Sizes, local build (gzip): `core.wasm` 383,581 of 400,000, `import.wasm` 755,588 of 820,000, `export.wasm` 243,684 of 250,360, first load 208,856 of 210,000, all JavaScript 582,758 of 590,000 (D7). Part 4's screens have about 1,100 bytes of first load: load them later, as the check editors.
 - Left: parts 3 and 4.
 - For the next parts: a fresh worktree has no WebAssembly modules, and about 240 unit tests time out without them. Build them once with `bun run build:wasm` in `apps/web`, with `~/prefetch/dbtablesketch/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin` in `PATH`, then `cargo clean`.
+- A new conformance check also goes in `crates/dbtablesketch-core-harness/passing-checks.txt`, sorted. A row of text fields inside the attributes row needs `min-w-0`, or it is wider than the panel on a phone. A heading in the Tables list is a `<p>` (axe, heading order).
 - From part 1: MariaDB takes no name on a column's check, so the export writes a named one as the table's, and importing that gives a table check.
 - Decisions: D1 to D8.
 - Files: the ones above, `columns-checks.spec.ts`, `columns-checks-pages.ts`, `design-parity-checks.spec.ts`, `fixtures/issues/checks.*`, `performance-budgets.json`.
