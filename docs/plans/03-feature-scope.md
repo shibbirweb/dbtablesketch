@@ -145,9 +145,10 @@ Goal: the same editor, self-hosted, with accounts and server storage.
 - Folders: DM-02; multiple teams: DM-06
 - Real-time: RT-01 to RT-03; autosave rules from DM-03
 - Discussions: DS-01 to DS-08
-- Auth: OIDC and SAML SSO (TM-08), audit trail (TM-08)
-- Email: SMTP settings (SV-05), invites, notifications and password
-  reset by email (D6; PostgreSQL as the app database moved to Phase 1b,
+- Auth: OpenID Connect sign-in (TM-08; SAML not in this milestone, D25),
+  teams from a claim (TM-10), audit log (SV-12)
+- Email: SMTP settings (SV-11), invites (TM-09), notifications (AC-06) and
+  password reset by email (AC-05; D6, D25; PostgreSQL as the app database moved to Phase 1b,
   SV-07)
 
 ## Phase 4: API, agents and AI

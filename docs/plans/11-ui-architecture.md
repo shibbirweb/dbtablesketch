@@ -83,13 +83,14 @@ website's 404 page. So:
 | `/embed/[shareId]`, `/embed/[shareId]/docs/...` | none | the embed: the read-only canvas or docs without the app's chrome, the only pages another site may frame (SH-03, DC-06.3, Phase 2) |
 | `/embed/d/[id]`, `/connect-embed` | none | the embed of a private diagram for people with access, and the small window that signs them in for it (SH-05, D24, Phase 3) |
 | `/invite` (the token after `#`) | none | an invitation to a team, a diagram or the instance: sign in or create an account, then join (TM-01.3, TM-06, SV-10.2, Phase 3) |
+| `/forgot-password`, `/reset-password`, `/confirm-email`, `/unsubscribe` (tokens after `#`) | none | password reset, confirming an address and turning a notification off from a mail (AC-05, AC-06, Phase 3) |
 | `/draw`, `/draw/d/[id]` | none: the whole app is the playground | the playground without signing in: the static build's diagram list and editor on browser storage, Save to account (PG-01 to PG-03, D22, Phase 2) |
 | `/#ddl=`, `#dbml=`, `#patch=`, `#gh=` (with `?driver=`) | opens a new local diagram from the link, not saved yet (PG-04, Phase 2) | signed in, a draft until saved; signed out, it opens on `/draw`; `/draw#...` opens in the playground |
 | `/#snapshot=` | opens a new local diagram from a snapshot link (PG-07, Phase 2) | none |
 | `/snapshot/[snapshotId]` | none | a playground snapshot: read-only view of a frozen copy with Open a copy, signed out (PG-07, PG-05, Phase 2) |
 | `/tools`, `/tools/sql-to-diagram`, `/tools/dbml-to-diagram`, `/tools/sql-formatter` | the tools list and the quick tools pages, read and formatted in the browser by the core; Create diagram makes a local diagram (IM-12, TL-01, Phase 2) | same, without signing in; Create diagram makes a draft until saved |
 | `/login`, `/sign-up`, `/setup` | none | sign in; sign up while the instance allows it; first-run admin setup (SV-03, SV-04, AC-01; Phase 1b) |
-| `/settings/...` | app settings (theme, memory panel) | plus account, team and instance settings; Phase 3: `/settings/teams`, `/settings/teams/[teamId]` with its groups (TM-01, TM-02, TM-05) and `/settings/users` (SV-10) |
+| `/settings/...` | app settings (theme, memory panel) | plus account, team and instance settings; Phase 3: `/settings/teams`, `/settings/teams/[teamId]` with its groups (TM-01, TM-02, TM-05), `/settings/users` (SV-10), `/settings/notifications` (AC-06), `/settings/audit` and `/settings/teams/[teamId]/audit` (SV-12) |
 
 Mode and capabilities come from the build (`PUBLIC_APP_MODE=static` or
 `server`) plus the core's `hello` capabilities. Server-only UI (share, teams,

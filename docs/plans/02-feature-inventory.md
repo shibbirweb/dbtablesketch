@@ -429,7 +429,10 @@ instance settings.
 - TM-06 Guests: invite by email to one diagram, view or comment only, do not
   count as seats
 - TM-07 Owners, team admins and diagram admins manage access
-- TM-08 Enterprise: SSO (SAML), audit trail
+- TM-08 Single sign-on with OpenID Connect; SAML through an identity broker
+  (D25). The audit trail is SV-12
+- TM-09 Invitations by email, beside the link to copy
+- TM-10 Teams filled from a claim of the identity provider
 
 Self-host note: an instance admin role (manage users, settings, SMTP,
 SSO) beside teams, without access to their diagrams (SV-10, D24).
@@ -566,6 +569,9 @@ Anthropic, local).
   alone in; a team with other members needs another owner first, D24)
 - AC-03 Not used (no billing in a free app)
 - AC-04 Not used (no discounts needed)
+- AC-05 Password reset by email
+- AC-06 Email notifications: confirmed address, a choice for each kind,
+  unsubscribe link
 
 Self-host note: instance setup (first admin), SMTP config, user management
 and an optional public sign-up toggle.
@@ -664,13 +670,15 @@ Server mode
 - SV-03 First-run setup creates the instance admin
 - SV-04 Email and password accounts, sessions
 - SV-05 Instance settings: public sign-up toggle, optional limits (none
-  in Phase 1b), SMTP (Phase 3, D6)
+  in Phase 1b); SMTP is SV-11
 - SV-06 Server storage with autosave
 - SV-07 SQLite by default, PostgreSQL optional for the app database
 - SV-08 Update check (off, manual, daily)
 - SV-09 Source code link in the app footer (AGPL)
 - SV-10 User management by the instance admin: list, invite, suspend and
   delete accounts, more than one admin
+- SV-11 Email over SMTP: settings, test email, sending
+- SV-12 Audit log of access, teams, accounts and settings, with export
 
 Distribution and releases (`08-releases.md`)
 - DR-01 Repository setup: `develop` and `main`, rulesets with every check

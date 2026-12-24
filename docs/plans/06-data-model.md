@@ -413,6 +413,23 @@ becomes null for a team's diagram, and a check holds exactly one of
 diagram it made for a team. `users` gains `suspended_at` and
 `last_sign_in_at`.
 
+Email, single sign-on and the audit log (Phase 3, D25):
+
+| Table | Holds | Goes with |
+| --- | --- | --- |
+| `account_tokens` | `token_hash`, `user_id`, `purpose` (`reset_password`, `confirm_email`), `email` it was sent to, `expires_at` | the user |
+| `notification_choices` | `user_id`, `kind`, `is_on`; no row means the kind's default | the user |
+| `external_identities` | `issuer`, `subject` (unique together), `user_id`, `connected_at` | the user |
+| `sign_in_attempts` | `state_hash`, `nonce`, the PKCE verifier, `next`, the session that connects an identity, `expires_at` (TM-08.3) | |
+| `team_claim_values` | `team_id`, `value`, `role` (`member`, `admin`) | the team |
+| `audit_events` | `id`, `at`, `actor_user_id`, `kind`, the subject's type and id, `details` (JSON), `team_id` (null for an instance event), `client_address` | the team |
+
+`users` gains `email_confirmed_at`, and `password_hash` becomes null for an
+account made by the provider. `sessions` gains `signed_in_with` (`password`
+or `provider`) and `signed_in_at`, `team_members` gains `is_from_provider`.
+Secrets in the instance settings are encrypted; waiting mails are in no
+table.
+
 Static mode keeps versions in IndexedDB the same way, beside the diagram
 and without an author; a `.dbts.json` file never holds versions.
 

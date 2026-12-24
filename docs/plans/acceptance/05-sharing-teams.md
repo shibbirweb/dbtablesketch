@@ -96,7 +96,7 @@ Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md
 - [ ] TM-01.8 `DELETE /api/teams/{team_id}` with `confirmation` equal to the team's name answers 204 and deletes the team, its diagrams with everything stored beside them, folders, groups, grants and invitations in one transaction; a wrong confirmation answers 422 `confirmation_mismatch`, and a transaction made to fail halfway leaves everything. The dialog says how many diagrams go ("This deletes the team and its 12 diagrams. This cannot be undone.").
 - [ ] TM-01.9 Deleting an account (AC-02.2) also deletes the teams where the person is the only member, which its dialog names; while they are the only owner of a team with other members it answers 409 `last_owner` with those teams' names and deletes nothing; diagrams they created in other teams stay, without a creator.
 
-Later: teams filled from a claim of the identity provider (TM-08).
+Later: teams filled from a claim of the identity provider (Phase 3, TM-10).
 
 ## TM-02 Team roles
 
@@ -164,3 +164,40 @@ Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md
 - [ ] TM-07.2 A member with a direct admin grant can do all of row A4 on that diagram, and gets 403 on every B5 and B6 request and A3 and A4 requests on a diagram where they only view.
 - [ ] TM-07.3 Nobody can lock a team out of its own diagram: removing every grant leaves the team's owners and admins with admin, and a grant or removal aimed at them changes nothing about it; a diagram admin who removes their own grant is asked first and loses the level at the next request.
 - [ ] TM-07.4 A person whose admin level ends while Manage access is open gets 403 on their next change, and the dialog closes with "You can no longer manage access to this diagram." and the entry unchanged (Playwright).
+
+## TM-08 Single sign-on
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#19-teams-roles-and-permissions), decision: [D25](../04-decisions.md#d25-email-single-sign-on-and-the-audit-log). OpenID Connect with one provider per instance, off on a new instance. Refusals are Rust tests against a fake provider inside the test, which can sign anything wrongly; the way through is Playwright against a real provider in a container in CI. SAML is not in this milestone (D25). The design preview gets the sign-in button and the settings first for the owner's look.
+
+- [ ] TM-08.1 An instance admin sets the issuer, client id, client secret and the button's name on `/settings/instance`, or the environment does as in SV-11.3; saving reads the provider's discovery document and answers 422 `issuer_unreachable`, or `issuer_mismatch` when it names another issuer, and saves nothing; an issuer without `https` answers 422 unless it is a loopback address. The secret is kept and answered as SV-11.2 says; everybody else gets 403 `forbidden`.
+- [ ] TM-08.2 With a provider set, `/login` shows "Continue with <name>" and signing in there opens the page asked for, with SV-04.1's rule for `next`; without one, `/login` is as before and `/api/auth/oidc/` answers 404 (Playwright with the real provider).
+- [ ] TM-08.3 The sign-in uses the authorization code flow with PKCE `S256`, a `state` and a `nonce`, kept for 10 minutes and tied to the browser by an `HttpOnly`, `SameSite=Lax` cookie. A wrong, missing, used or expired `state`, one from another browser, and an ID token with a wrong signature, the algorithm `none`, another issuer or audience, a wrong `nonce` or an expiry in the past each answer 401 `sign_in_failed`, with no session and no user made (a Rust test for each).
+- [ ] TM-08.4 An account is found by issuer and subject only. An identity that is not connected, with the email of an existing account, `email_verified` or not, instance admin or not, gets no session, connects nothing and changes nothing in that account: it gets 403 `no_account`, the same body, byte for byte, as an identity that may not join (TM-08.5), saying "This sign-in has no account here. If you have one, sign in with your password and connect <name> in your account settings." (a Rust test).
+- [ ] TM-08.5 A sign-in makes an account only with `sso_creates_accounts` on (off by default), or on `/invite` under TM-01.5's rules when the provider's email is the invited one, else 403 `invitation_email_mismatch` and no user. The account has the role `member` and no password, and its email counts as confirmed only when `email_verified` is `true`. With a required claim set, an identity without that value gets `no_account` at every sign-in, also a connected one.
+- [ ] TM-08.6 Connect on `/settings/account` asks for the password (wrong ones count as in AC-01.7) and ties the identity to the account of the session that started it; an identity another account has answers 409 `identity_in_use`. Disconnect does the same backwards and answers 409 `last_sign_in_method` for an account without a password.
+- [ ] TM-08.7 A suspended account gets 403 `account_suspended` after a good sign-in at the provider, and no session. A session from the provider ends 24 hours after its sign-in however much it is used (`sso_session_hours`, 1 to 720), and its next request answers 401 (a Rust test with a fake clock); a person the provider no longer lets in gets no new one.
+- [ ] TM-08.8 With `password_sign_in` off, `POST /api/auth/sign-in` answers SV-04.3's 401 for everybody but instance admins, `/login` shows the password form only behind "Sign in as admin", and sign-up and password reset make or change nothing for the others; turning it off needs a provider, else 422, and its dialog says how many people have not connected yet. Sessions stay.
+- [ ] TM-08.9 Actions that ask for the password (AC-02.2) ask an account without one to sign in at the provider again instead, and take only a sign-in of the same identity from the last 5 minutes, else 403 `sign_in_again`. Sign out ends the session here and `/login` then offers "Sign out of <name> too" when the provider has an `end_session_endpoint`.
+
+Later: SAML (after 1.0.0, TM-08), sign-out sent by the provider (after 1.0.0, TM-08).
+
+## TM-09 Invitations by email
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#19-teams-roles-and-permissions), decision: [D25](../04-decisions.md#d25-email-single-sign-on-and-the-audit-log). The invitations of TM-01, TM-06 and SV-10.2, sent as well as copied. The link and who may use it stay as they are.
+
+- [ ] TM-09.1 With email on, inviting to a team, a diagram or the instance also sends the mail, with the same link the answer holds, unless `send_email` is `false`; the answer adds `email_status` (`queued`, `not_sent`), the same whether or not the address has an account (a Rust test for the three).
+- [ ] TM-09.2 With email off the invitation works as TM-01.2: 201 with the link, `email_status` is `not_sent`, and the dialogs show Copy link and nothing about email (Playwright without SMTP).
+- [ ] TM-09.3 The mail names the inviter, the role or level, the team or diagram, until when it works and the link; a guest's mail does not name the diagram's team (TM-06.3), and no mail says whether the address has an account.
+- [ ] TM-09.4 The list of pending invitations shows Sent, Waiting or Not sent, without the mail server's answer. Send again makes a new link, as the old one is not stored, and the old one then answers TM-01.6's 404.
+- [ ] TM-09.5 One person's invitations send at most 20 mails an hour and 3 a day to one address; beyond that the invitation is still made with its link, and `email_status` is `not_sent` (a Rust test with a fake clock).
+
+## TM-10 Teams from the identity provider
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#19-teams-roles-and-permissions), decision: [D25](../04-decisions.md#d25-email-single-sign-on-and-the-audit-log). The instance admin names the claim that lists a person's groups (`sso_groups_claim`, empty by default); each team decides which values belong to it. Applied at every sign-in through the provider.
+
+- [ ] TM-10.1 With the claim named, `/settings/teams/<team id>` shows "Members from <name>", where an owner or admin adds a value with the role `member` or `admin`; `owner` answers 422 `invalid_role`, a member gets 403, and an instance admin who is not in the team 404 (row B5). Without a claim named the section is not there.
+- [ ] TM-10.2 Signing in with a value of the claim adds the person to each team that lists it, with the highest role of the matching values; a value no team lists does nothing, and the claim makes no account by itself (TM-08.5).
+- [ ] TM-10.3 Signing in without the value ends the membership with everything TM-01.7 says; a membership from an invitation is never changed or ended by the provider, also when a value matches it (a Rust test with both kinds).
+- [ ] TM-10.4 A member from the provider shows as such, and changing their role between member and admin or removing them by hand answers 409 `managed_by_provider`; an owner can make them an owner, which turns it into a membership by hand, so the team keeps its owner whatever the claim says (TM-02.4).
+- [ ] TM-10.5 A missing claim counts as no groups. A claim that is not a text or a list of texts, or that `_claim_names` says was left out for its size, changes no membership and logs a warning, and the sign-in still works (a Rust test).
+- [ ] TM-10.6 Removing a value from a team asks first and says that its people leave at their next sign-in; at the latest that is when their session ends (TM-08.7).

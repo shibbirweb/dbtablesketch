@@ -191,7 +191,7 @@ Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#routes) (`/sett
 - [x] SV-05.7 `GET /api/instance/public` needs no session and answers only what the signed-out pages need (`sign_up_open` and the source link of SV-09.3), never another setting. (#757)
 - [x] SV-05.8 A request body larger than `DBTABLESKETCH_MAX_DIAGRAM_BYTES` (default 64 MiB, a safety bound well above the largest supported diagram, not a feature limit) answers 413 with the code `diagram_too_large`; the editor shows that message and keeps the unsaved changes. (#757)
 
-Later: SMTP settings and email: invites, notifications and password reset by email (Phase 3, TM-01). Later: user management by the admin (Phase 3, SV-10).
+Later: SMTP settings and email: invites, notifications and password reset by email (Phase 3, SV-11, TM-09, AC-05, AC-06). Later: user management by the admin (Phase 3, SV-10).
 
 ## SV-06 Server storage with autosave
 
@@ -260,3 +260,29 @@ Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md
 - [ ] SV-10.6 `/settings/users` works by keyboard, keeps fewer than 60 rows in the DOM with 500 accounts, and axe finds no violations; Users shows in the settings navigation only to an instance admin, and another user opening the page is sent to `/settings/account` (Playwright, as SV-05.1).
 
 Later: accounts from an identity provider (TM-08).
+
+## SV-11 Email over SMTP
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#30-our-additions), decision: [D25](../04-decisions.md#d25-email-single-sign-on-and-the-audit-log). Email is off until an admin sets it up, and nothing else needs it: every invitation is a link to copy (D24) and a password can be reset by the operator (SV-04.15). The mails themselves are TM-09, AC-05 and AC-06. The design preview gets the settings section first for the owner's look.
+
+- [ ] SV-11.1 `/settings/instance` has an Email section with host, port, security (`starttls`, `tls` or `none`), username, password, sender address and sender name; `GET` and `PUT /api/instance/email` answer 403 `forbidden` to a user who is not an instance admin, a wrong value answers 422 with the field errors, and turning email on without `DBTABLESKETCH_PUBLIC_URL` answers 422 `public_url_required`. With email turned off again, the server behaves as one where it was never set up.
+- [ ] SV-11.2 The password is never answered: `GET` says only `password_set`; no answer or log line at the `trace` level holds it, and the table holds it encrypted with the instance key (a Rust test reads all three). Leaving it out of a `PUT` keeps it, but changing host, port or security then answers 422 `password_required`, so a stored password cannot be sent to another server.
+- [ ] SV-11.3 `DBTABLESKETCH_SMTP_*` variables set the same values and win over the page, which shows them as set by the environment; `PUT` on them answers 409 `set_by_environment`. The instance key is `DBTABLESKETCH_SECRET_KEY` or the file `secret.key`, made once with mode 0600; with another key the server starts, email is off, and the page says the password must be entered again (a Rust test).
+- [ ] SV-11.4 Send a test email sends to the admin's own address with the saved settings and answers 200, or 502 `email_failed` with the step (`connect`, `tls`, `sign_in`, `send`) and the mail server's reply, never the password; it gives up after 10 seconds and takes no other address.
+- [ ] SV-11.5 The mail server's certificate is checked with `starttls` and `tls`; with a wrong certificate, or a server that offers no STARTTLS, neither the username nor a mail is sent. `none` with a username answers 422 `insecure_sign_in` (a Rust test counts what the fake server receives).
+- [ ] SV-11.6 No request but the test waits for the mail server: with one that never answers, an invitation still answers 201 within 1 second. A temporary failure is tried again after 1, 5 and 15 minutes, a 5xx reply is not; the queue holds 1000 mails and drops the newest with a warning beyond that, and no table or log holds a mail's text or token (a Rust test with a fake clock).
+- [ ] SV-11.7 Every mail has a text and an HTML part with the same content; names people chose are escaped in HTML, and one with a line break cannot add a header or a recipient; a mail loads nothing from any server (a Rust test over every kind of mail).
+- [ ] SV-11.8 The tests send to a fake SMTP server that runs inside the test and keeps the mails, over plain, STARTTLS and TLS connections; no test needs the network (CI).
+
+## SV-12 Audit log
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#30-our-additions), decision: [D25](../04-decisions.md#d25-email-single-sign-on-and-the-audit-log). Who did what with access, teams, accounts and settings. The design preview gets the page first for the owner's look.
+
+- [ ] SV-12.1 Each successful request of the rows A4 and A5 on a team's diagram, B5, B6 and C2 writes one event with the time, the person, the kind, what it was done to and the old and new value of a level, role or setting; a refused one writes none. A Rust test walks the route table of TM-03.1 and TM-02.1 and fails for a route of these rows without a kind.
+- [ ] SV-12.2 Sign-in, a failed sign-in to an existing account, sign out everywhere, and a changed or reset password, email or identity write an instance event with the client address (SV-04.12) and the way of signing in; a failed sign-in with an unknown email stores no email. The operator's `reset-password` writes one too. Teams' members changed by the provider (TM-10) write team events.
+- [ ] SV-12.3 No event holds a password, a token, a secret (a changed one says only that it changed) or anything from inside a diagram (a Rust test reads every event the other tests wrote).
+- [ ] SV-12.4 The event is written in the transaction of its change: a test that makes writing it fail finds the change undone. No route changes or deletes an event.
+- [ ] SV-12.5 `GET /api/instance/audit` answers instance events to an instance admin, 403 `forbidden` to others, and no team's events: of a deleted team it knows only the id. `GET /api/teams/{team_id}/audit` answers the team's events to its owners and admins, 403 to a member and 404 to anyone outside, an instance admin included, and holds no client address (a Rust test with the five kinds of person).
+- [ ] SV-12.6 Events are kept 365 days, or what `audit_days` says (30 to 3650, else 422), and older ones are deleted once a day; a team's go with the team, and a deleted account shows as "Deleted account" with none of its name or email left in the table (a Rust test with a fake clock).
+- [ ] SV-12.7 `/settings/audit` and `/settings/teams/<team id>/audit` show the newest first, 50 at a time with a cursor, filtered by person, kind and dates; they work by keyboard and axe finds no violations (Playwright).
+- [ ] SV-12.8 Export gives the filtered events as CSV or JSON to the same people; it is streamed, writes an event of its own, and in CSV a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front, so a spreadsheet runs nothing (a Rust test).

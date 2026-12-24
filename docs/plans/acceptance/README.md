@@ -98,9 +98,9 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 187 / 252 features, 733 / 914 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 187 / 259 features, 733 / 963 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
-Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams and access of Phase 3; later phases get theirs before they start.
+Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams, access, email and single sign-on of Phase 3; later phases get theirs before they start.
 
 | Feature | Name | Phase | Criteria | Status |
 | --- | --- | --- | --- | --- |
@@ -262,6 +262,8 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams and acc
 | [VH-08](02-diagrams-and-storage.md#vh-08-compare-two-versions-side-by-side) | Compare two versions side by side | Phase 2 | 3 | In progress |
 | [AC-01](02-diagrams-and-storage.md#ac-01-sign-up-log-in-profile-manage-account) | Sign up, log in, profile, manage account | Phase 1b | 8 | Accepted 2026-12-24 |
 | [AC-02](02-diagrams-and-storage.md#ac-02-delete-account) | Delete account | Phase 1b | 5 | Accepted 2026-12-24 |
+| [AC-05](02-diagrams-and-storage.md#ac-05-password-reset-by-email) | Password reset by email | Phase 3 | 6 | Not started |
+| [AC-06](02-diagrams-and-storage.md#ac-06-email-notifications) | Email notifications | Phase 3 | 7 | Not started |
 | [IM-01](03-import-export.md#im-01-import-entry-and-sources) | Import entry and sources | Phase 1 | 2 | Accepted 2026-12-24 |
 | [IM-02](03-import-export.md#im-02-format-detection) | Format detection | Phase 1 | 1 | Accepted 2026-12-24 |
 | [IM-03](03-import-export.md#im-03-name-clashes-and-undo) | Name clashes and undo | Phase 1 | 3 | Accepted 2026-12-24 |
@@ -321,6 +323,9 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams and acc
 | [TM-05](05-sharing-teams.md#tm-05-user-groups) | User groups | Phase 3 | 6 | Not started |
 | [TM-06](05-sharing-teams.md#tm-06-guests) | Guests | Phase 3 | 6 | Not started |
 | [TM-07](05-sharing-teams.md#tm-07-who-manages-access) | Who manages access | Phase 3 | 4 | Not started |
+| [TM-08](05-sharing-teams.md#tm-08-single-sign-on) | Single sign-on | Phase 3 | 9 | Not started |
+| [TM-09](05-sharing-teams.md#tm-09-invitations-by-email) | Invitations by email | Phase 3 | 5 | Not started |
+| [TM-10](05-sharing-teams.md#tm-10-teams-from-the-identity-provider) | Teams from the identity provider | Phase 3 | 6 | Not started |
 | [CR-01](07-platform.md#cr-01-core-protocol-package) | Core protocol package | Phase 0 | 2 | Accepted 2026-12-24 |
 | [CR-02](07-platform.md#cr-02-temporary-typescript-core) | Temporary TypeScript core | Phase 1 | 4 | Accepted 2026-12-24 |
 | [CR-03](07-platform.md#cr-03-rust-core-crate) | Rust core crate | Phase 1b | 13 | Accepted 2026-12-24 |
@@ -342,6 +347,8 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams and acc
 | [SV-08](07-platform.md#sv-08-update-check) | Update check | Phase 1b | 8 | Accepted 2026-12-24 |
 | [SV-09](07-platform.md#sv-09-source-code-link) | Source code link | Phase 1b | 3 | Accepted 2026-12-24 |
 | [SV-10](07-platform.md#sv-10-user-management) | User management | Phase 3 | 6 | Not started |
+| [SV-11](07-platform.md#sv-11-email-over-smtp) | Email over SMTP | Phase 3 | 8 | Not started |
+| [SV-12](07-platform.md#sv-12-audit-log) | Audit log | Phase 3 | 8 | Not started |
 | [DR-01](08-distribution-website.md#dr-01-repository-setup) | Repository setup | Phase 0 | 4 | Accepted 2026-12-24 |
 | [DR-02](08-distribution-website.md#dr-02-ci-with-gate-jobs) | CI with gate jobs | Phase 0 | 6 | Accepted 2026-12-24 |
 | [DR-03](08-distribution-website.md#dr-03-version-script-and-changelog) | Version script and changelog | Phase 0 | 4 | Accepted 2026-12-24 |

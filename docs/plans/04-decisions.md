@@ -73,7 +73,7 @@ the OWASP minimum `m=19456, t=2, p=1`; session cookies), sessions, the
 sign-in rate limit, command line, settings and logs, serving the frontend
 (rust-embed) and image and PDF export (browser only). Decided by their
 phase: real-time sync in Phase 3 (SPIKE-05, RT-01), SSO with
-`openidconnect` in Phase 3 (TM-08), API docs with utoipa in Phase 4
+`openidconnect` and mail with `lettre` in Phase 3 (TM-08, SV-11, D25), API docs with utoipa in Phase 4
 (AP-11). Every crate here is MIT or Apache-2.0, compatible with
 AGPL-3.0.
 
@@ -194,7 +194,8 @@ keeping two from the first migration.
 - Email (decided with D6, 2026-12-12): no Phase 1b feature needs to send
   mail, so SMTP settings move to Phase 3 with invites and notifications,
   and password reset by email with them. In Phase 1b the operator resets a
-  forgotten password with `dbtablesketch reset-password` (SV-04.15).
+  forgotten password with `dbtablesketch reset-password` (SV-04.15). How
+  email works in Phase 3 is D25.
 - Limits (2026-12-12): no per-user or per-instance limit settings in Phase
   1b. One safety bound on the request body, `DBTABLESKETCH_MAX_DIAGRAM_BYTES`
   (default 64 MiB, well above the largest supported diagram), answers 413
@@ -1005,3 +1006,134 @@ Sources (read 2026-12-25)
   none today. That a window opened from a cross-site frame keeps its opener
   in Firefox and Safari too: (verify), SH-05.3's test proves it for the
   browsers CI runs
+
+## D25. Email, single sign-on and the audit log
+
+Decided 2026-12-25 (phase-3-criteria part 2), server mode only. Criteria:
+SV-11 and SV-12 in `acceptance/07-platform.md`, TM-08 to TM-10 in
+`acceptance/05-sharing-teams.md`, AC-05 and AC-06 in
+`acceptance/02-diagrams-and-storage.md`. Email and single sign-on are off on
+a new instance, and a server with neither works as before.
+
+**Secrets of the instance**
+- The SMTP password and the provider's client secret come from the
+  environment or from the admin's page. One set by the environment wins and
+  is read-only on the page. No answer or log line ever holds one
+- Set on the page, a secret is stored encrypted (an AEAD cipher; the crate is
+  chosen in SV-11) with the instance key: `DBTABLESKETCH_SECRET_KEY`, else
+  the file `secret.key` that the server makes in the data folder, readable
+  only by its user. Reason: a database backup alone then gives no secret
+  away. Whoever has the data folder has both. The AI provider's key (D8,
+  Phase 4) can be kept the same way
+
+**Email**
+- `lettre` sends over SMTP, with rustls as the update check already uses it
+  (its `ring` backend is marked deprecated; which one to build with: (verify)
+  in SV-11).
+  There is no other way to send, so every mail service with an SMTP address
+  works
+- Links in mails start with `DBTABLESKETCH_PUBLIC_URL`, never with the
+  request's `Host`, so email cannot be turned on without it
+- Mails wait in a bounded queue in memory, not in a table. Reason: an
+  invitation or reset mail holds a token of which the database keeps only
+  the hash (D24), and a table of waiting mails would hold it in the open. A
+  restart can lose a waiting mail; the person asks again
+- **Confirmed addresses.** Sign-up proves nothing about an email (D24), so an
+  account has `email_confirmed_at`, set by a link the person opens while
+  signed in to that same account, by a password reset, or by a provider that
+  says `email_verified`. An invitation confirms nothing, since its link can
+  also be copied. Notifications, which name diagrams and people, go only to
+  confirmed addresses
+- **Password reset** goes to the account's address, confirmed or not. Reason:
+  every account made before email was set up is unconfirmed, and the people
+  who forgot their password cannot sign in to confirm. The risk, a mistyped
+  address whose real owner asks for a reset, is accepted and noted here.
+  `dbtablesketch reset-password` (SV-04.15) stays for servers without email
+- **Notifications** start with two kinds, access given to a diagram and an
+  invitation accepted. Discussions add theirs (DS). Each person turns each
+  kind off, in the settings or from the mail itself. Notices about the
+  account's own security are not a choice
+
+**Single sign-on**
+- OpenID Connect through the `openidconnect` crate: the authorization code
+  flow with PKCE (`S256`), `state` and `nonce`. One provider per instance,
+  which also rules out mix-up attacks between providers. The redirect back
+  is a top-level `GET`, so `SameSite=Lax` stays
+- **An identity is the issuer plus the subject**, never the email. The
+  standard forbids using the email as an identifier, and some providers let
+  a person set it freely. An account gets an identity in two ways only: the
+  account is made by that sign-in, or its owner connects it while signed in
+  and with the password. An identity whose email belongs to an existing
+  account gets nothing, and the page does not say why
+- **Who may join**: by default nobody new, as with sign-up (SV-05.5); only
+  connected accounts and people with an invitation. The admin can let
+  sign-ins make accounts, and can require a claim with a value from everyone,
+  at every sign-in. Reason: with a public provider "everyone it knows" is the
+  whole world
+- **When the provider takes a person away** the server is not told. So a
+  session that came from the provider ends after 24 hours however much it is
+  used (the admin can set 1 to 720), and the next sign-in asks the provider
+  again. Suspending (SV-10.3) stays the way to end access at once
+- The admin can turn password sign-in off. Instance admins always keep it, so
+  a broken provider locks nobody out for good. After a change of provider,
+  `dbtablesketch reset-password` gives an account without a password one
+- Sign out ends the session here and then offers to sign out at the provider,
+  rather than doing it unasked: that session belongs to other apps too
+- **Teams from a claim** are chosen by the team, not by the instance admin.
+  Reason: an admin who could map a claim to any team could map themself into
+  it, and D24 gives the instance admin no access to teams. The admin only
+  names the claim. The provider adds and removes only the memberships it
+  made; it never makes an owner, so a team keeps its owner (TM-02.4)
+
+**SAML is not in this milestone.** Reasons:
+- `samael`, the most used Rust library for it, came out as 0.1.0 on
+  2026-12-21, a new pure-Rust version with crates of its own for signatures,
+  four days old when this was decided. `saml-rs` is MPL-2.0 and younger
+- What goes wrong in SAML is the XML signature, and there it means signing in
+  as anybody. An established OpenID Connect provider written in Go marks its
+  own SAML connector as unmaintained and "likely vulnerable to
+  authentication bypass vulnerabilities"
+- SAML answers with a `POST` from another site, which the `Lax` cookie does
+  not go along with, so it needs a second way to tie the answer to the
+  browser
+- In its place: an organization that has only SAML puts an identity broker in
+  front that speaks SAML to its provider and OpenID Connect to this server.
+  Keycloak does so and can be self-hosted (Apache-2.0)
+- Looked at again after 1.0.0, when the library has a record
+
+**The audit log**
+- Records who did what for the rows A4, A5, B5, B6 and C2 of D24, and for
+  accounts (sign-in, password, email, identities). It never records what is
+  in a diagram
+- Two readers: the instance admin reads the instance's events, a team's
+  owners and admins read the team's. The instance admin sees no team's
+  events, as they would name its diagrams and people. Changes to a personal
+  diagram are not recorded, since only its owner can make them
+- Written in the transaction of the change itself, so there is no change
+  without its event; no request changes or deletes one
+- Kept 365 days by default (30 to 3650). People are stored by id and named
+  when read, so deleting an account takes its name out of the log too
+
+Sources (read 2026-12-25)
+- OpenID Connect Core 1.0, section 5.7: issuer and subject together are the
+  only stable identifier; `email` "MUST NOT be used as unique identifiers"
+  (openid.net/specs/openid-connect-core-1_0.html)
+- Microsoft: never use `email` for authorization, tenant administrators and
+  sometimes users control it
+  (learn.microsoft.com/en-us/entra/identity-platform/claims-validation); past
+  200 groups a JWT has no `groups` claim but names it in `_claim_names`
+  (.../access-token-claims-reference)
+- RFC 9700: PKCE with `S256`, and mix-up attacks (section 4.4)
+- OpenID Connect RP-Initiated Logout 1.0: `end_session_endpoint`,
+  `client_id`, `post_logout_redirect_uri`. Without `id_token_hint` a provider
+  may ask the person first
+- OWASP Forgot Password Cheat Sheet: the same answer in the same time,
+  single-use tokens stored securely, no `Host` header in links, no automatic
+  sign-in, a mail after the change
+- RFC 8058: one-click unsubscribe needs an HTTPS link, a `POST` without
+  cookies, and a DKIM signature, which the mail service adds, not this server
+- crates.io: `openidconnect` 4.1.0 (MIT), `lettre` 0.11.26 (MIT), `samael`
+  0.1.0 (MIT), `saml-rs` 0.11.0 (MPL-2.0)
+- The SAML connector warning: dexidp.io/docs/connectors/saml/
+- Keycloak's Server Administration Guide, SAML v2.0 Identity Providers.
+  Its container in CI, start time and memory: (verify) in TM-08

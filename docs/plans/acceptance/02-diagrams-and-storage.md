@@ -350,3 +350,28 @@ Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.
 - [x] AC-02.5 The instance admin cannot delete their account: `/settings/account` shows "The instance admin cannot delete their account." in place of the Delete account button, and `DELETE /api/account` for the admin answers 409 with the code `last_admin` and deletes nothing. (#785)
 
 Later: the teams of a deleted account (Phase 3, TM-01.9), and the admin's own account once there is a second admin (Phase 3, SV-10.4).
+
+## AC-05 Password reset by email
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#29-accounts), decision: [D25](../04-decisions.md#d25-email-single-sign-on-and-the-audit-log). Needs email (SV-11). The operator's `reset-password` command (SV-04.15) stays. The design preview gets both pages first for the owner's look.
+
+- [ ] AC-05.1 While email is on, `/login` shows Forgot password, which opens `/forgot-password`; while it is off, the link is not there, `/forgot-password` says "This instance does not send email. Ask its admin to reset your password.", and `POST /api/auth/password-reset` answers 409 `email_not_configured`. `/forgot-password` and `/reset-password` open signed out (added to SV-04.14's exceptions).
+- [ ] AC-05.2 `POST /api/auth/password-reset` with an `email` answers the same 202, byte for byte, for an address with an account, without one, with a suspended one and with one that has no password; the request itself looks up no account, which happens after the answer, so its time tells nothing either (a service test counts the repository's calls before the answer).
+- [ ] AC-05.3 An account with a password gets one mail with the link `<public url>/reset-password#<token>`, built from `DBTABLESKETCH_PUBLIC_URL` also when the request names another `Host`; an account without a password (TM-08) gets a mail that names the provider and holds no link; an unknown address and a suspended account get no mail (a Rust test with the fake SMTP server of SV-11.8).
+- [ ] AC-05.4 The token has 32 random bytes, the table holds only its SHA-256 hash, it works once and for 1 hour, and a newer request replaces it; a used, expired, replaced or unknown token, and one of an account suspended since, answer 404 `reset_link_not_found` with one body; two requests using it at once give one 200 and one 404 (a Rust test with a fake clock).
+- [ ] AC-05.5 Setting the new password follows SV-04.10, ends every session of the account, sets its email as confirmed (AC-06.1), signs nobody in and opens `/login` with "Your password is changed. Sign in with it."; the account then gets AC-06.7's notice (Playwright on the server build).
+- [ ] AC-05.6 At most 3 reset mails go to one address in an hour, and further requests still answer 202; 20 requests from one client address (SV-04.12) in 15 minutes answer 429 with `Retry-After` from then on, the same for known and unknown addresses (a Rust test with a fake clock).
+
+## AC-06 Email notifications
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#29-accounts), decision: [D25](../04-decisions.md#d25-email-single-sign-on-and-the-audit-log). Needs email (SV-11); without it `/settings/account` and the settings navigation show none of this. The kinds are a registry; this feature brings `diagram_shared` and `invitation_accepted`, both on by default. The design preview gets the settings page first for the owner's look.
+
+- [ ] AC-06.1 `/settings/account` shows whether the email is confirmed and has Send confirmation; its link `/confirm-email#<token>` works once, for 24 hours, only for the address it was sent to and only in a session of the same account: signed in as somebody else it answers 404 `confirmation_not_found` and confirms nothing, and signed out the page asks to sign in first and keeps the link. The table holds only the token's hash, and at most 3 such mails go out in an hour for one account (a Rust test).
+- [ ] AC-06.2 Changing the email (AC-01.5) makes it unconfirmed and voids open confirmation and reset links of the account (a Rust test).
+- [ ] AC-06.3 A direct grant (TM-04) mails the person it is for, and an accepted invitation (TM-01.3, TM-06.2) the person who made it; nobody gets a mail about what they did themself, and an unconfirmed address or a suspended account gets none (a Rust test for each case).
+- [ ] AC-06.4 The level is read again just before sending: a person whose level on the diagram is none by then gets no mail. The mail names the person who acted, the diagram and the level, and holds a link and nothing from inside the diagram.
+- [ ] AC-06.5 `/settings/notifications` has a switch for each kind; a kind turned off sends nothing from the next event on, and the choice survives a reload (Playwright and a Rust test).
+- [ ] AC-06.6 Every notification ends with a link that turns its kind off: `/unsubscribe#<token>` works signed out and changes nothing until the button is pressed, and with an `https` public URL the mail has the `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` headers of RFC 8058, whose `POST` without cookie or `Origin` answers 200 and turns off that kind for that account only. A changed token answers 404, and no such token can do anything else.
+- [ ] AC-06.7 A changed or reset password, a changed email (to the old address) and a connected or disconnected provider (TM-08.6) always send a notice, to unconfirmed addresses too, without a switch or an unsubscribe link; it names the instance and what happened, and holds no token (a Rust test).
+
+Later: notifications about discussions (Phase 3, DS-01).
