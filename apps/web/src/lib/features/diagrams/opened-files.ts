@@ -3,6 +3,7 @@
 // opened file in memory until Save puts it in browser storage (D10).
 import { getContext, setContext } from "svelte";
 
+import type { ImportReading } from "#lib/features/canvas-ui/import-dialog/import-source.ts";
 import { messages } from "#lib/i18n/en.ts";
 import { describeDiagramFile } from "#lib/storage/diagram-summary.ts";
 import { isOpenableFileName, type OpenedFile } from "#lib/storage/file-storage.ts";
@@ -30,16 +31,24 @@ export function checkOpenedFile(file: OpenedFile): FileCheck {
   }
 }
 
+/**
+ * A diagram file for the editor to open. `openedLink` is set when it was made from a link that
+ * holds a schema (PG-04), or on a server from a tools page's text (IM-12.3): the diagram is a draft
+ * that only Save stores (PG-04.4). Its reading is null when there is nothing to report: the person
+ * still has to pick a file, or has seen the log on the tools page.
+ */
+export type LinkedDiagramFile = OpenedFile & { openedLink?: { reading: ImportReading | null } };
+
 /** Files waiting for the editor page that opens them, by diagram id. */
 export class OpenedFileHandOff {
-  readonly #files = new Map<string, OpenedFile>();
+  readonly #files = new Map<string, LinkedDiagramFile>();
 
-  put(diagramId: string, file: OpenedFile): void {
+  put(diagramId: string, file: LinkedDiagramFile): void {
     this.#files.set(diagramId, file);
   }
 
   /** The file for the diagram, once; null when it did not come from a file. */
-  take(diagramId: string): OpenedFile | null {
+  take(diagramId: string): LinkedDiagramFile | null {
     const file = this.#files.get(diagramId) ?? null;
     this.#files.delete(diagramId);
     return file;

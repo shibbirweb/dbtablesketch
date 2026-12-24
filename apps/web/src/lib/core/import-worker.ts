@@ -1,6 +1,6 @@
 // The import worker (D1, D16 of the rust-core-wasm plan): holds the `import.wasm` instance, one of
 // `dbml.wasm` once a DBML text is read and one of `export.wasm` once an export it writes
-// is asked for, and runs the parses and exports the core
+// is asked for, and runs the parses, the exports and the SQL formatting the core
 // worker sends over a MessagePort, a parse one slice per event loop turn, so one that never
 // returns can be stopped by terminating this worker without touching the core worker (part 6). The
 // page starts it next to the WebAssembly core worker, hands it one end of the port and posts it the
@@ -14,6 +14,7 @@ import {
   messageChannelTurns,
   serveImportModuleWork,
   type ExportModuleClasses,
+  type ImportModuleClasses,
   type ImportWorkerReport,
   type ParserModuleClasses,
   type ParserModuleName,
@@ -35,6 +36,7 @@ import {
 import {
   initSync as instantiateImportModule,
   WasmImportParser,
+  WasmSqlFormatter,
 } from "./wasm-modules/import/import.js";
 
 const receiverOf = (moduleName: ImportModuleName) =>
@@ -59,11 +61,12 @@ function instantiateImport(module: WebAssembly.Module) {
   memories.import = instantiateImportModule({ module }).memory;
 }
 
+function loadModule(moduleName: "import"): Promise<ImportModuleClasses>;
 function loadModule(moduleName: ParserModuleName): Promise<ParserModuleClasses>;
 function loadModule(moduleName: "export"): Promise<ExportModuleClasses>;
 async function loadModule(
   moduleName: ImportModuleName,
-): Promise<ParserModuleClasses | ExportModuleClasses> {
+): Promise<ParserModuleClasses | ImportModuleClasses | ExportModuleClasses> {
   const module = await receivers[moduleName].wait();
   if (moduleName === "dbml") {
     memories.dbml = instantiateDbmlModule({ module }).memory;
@@ -74,7 +77,7 @@ async function loadModule(
     return { WasmExportWriter };
   }
   instantiateImport(module);
-  return { WasmImportParser };
+  return { WasmImportParser, WasmSqlFormatter };
 }
 
 /** Tells the page about the parses and exports, for its time limit and restarts (import-worker-restarts.ts). */

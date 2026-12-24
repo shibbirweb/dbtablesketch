@@ -19,6 +19,9 @@
 // in the same worker. It goes the same way, with the open document's bytes, and is written in one
 // turn of its own, so it goes between the slices of a parse that is running. `core.wasm` writes our
 // own file and DBML itself.
+//
+// SQL to format (`sql.format`, TL-01) goes to `import.wasm` the same way as an export goes to
+// `export.wasm`: one call in a turn of its own, one answer.
 
 import type { ImportModuleName } from "./import-module-loading";
 
@@ -61,7 +64,20 @@ export type ExportAnswer =
   | { kind: "written"; filename: string; mime: string; bytes: Uint8Array<ArrayBuffer> }
   | { kind: "failed"; failureJson: string };
 
-/** A running parse or export. */
+/** SQL `core.wasm` asks to have formatted (`takeSqlFormatRequest`), as it gives it. */
+export type ImportModuleSqlFormatRequest = {
+  job_id: string;
+  request_id: number;
+  text: string;
+  dialect: string;
+  options: Record<string, unknown>;
+};
+
+/** What a formatting ended with: the SQL, or the failure as JSON text for `core.wasm`. */
+export type SqlFormatAnswer =
+  { kind: "formatted"; text: string } | { kind: "failed"; failureJson: string };
+
+/** A running parse, export or formatting. */
 export type RunningModuleWork = {
   /** Stops the work; no step or answer is reported after it. */
   stop(): void;
@@ -85,6 +101,11 @@ export type ImportModuleHost = {
     exportRequest: ImportModuleExportRequest,
     documentBytes: Uint8Array,
     onAnswer: (answer: ExportAnswer) => void,
+  ): RunningModuleWork;
+  /** Formats SQL. `onAnswer` hears the one answer, and nothing after `stop`. */
+  formatSql(
+    sqlFormatRequest: ImportModuleSqlFormatRequest,
+    onAnswer: (answer: SqlFormatAnswer) => void,
   ): RunningModuleWork;
 };
 
@@ -121,6 +142,18 @@ export type ParserModuleClasses = {
   WasmImportParser: WasmImportParserConstructor;
 };
 
+/** What `WasmSqlFormatter.format` returns: the SQL, or `failureJson` with an empty text. */
+export type WasmSqlFormatAnswer = {
+  readonly text: string;
+  readonly failureJson: string | undefined;
+  free(): void;
+};
+
+/** What the host uses of `import.wasm`'s glue: a parser, and the SQL formatter it has alone. */
+export type ImportModuleClasses = ParserModuleClasses & {
+  WasmSqlFormatter: { format(requestJson: string): WasmSqlFormatAnswer };
+};
+
 /** What the host uses of `export.wasm`'s glue. */
 export type ExportModuleClasses = {
   WasmExportWriter: { write(requestJson: string, documentBytes: Uint8Array): WasmExportAnswer };
@@ -131,6 +164,7 @@ export type ParserModuleName = Exclude<ImportModuleName, "export">;
 
 /** Loads a module and instantiates it. Only `export.wasm` writes exports. */
 export type LoadImportModule = {
+  (moduleName: "import"): Promise<ImportModuleClasses>;
   (moduleName: ParserModuleName): Promise<ParserModuleClasses>;
   (moduleName: "export"): Promise<ExportModuleClasses>;
 };
@@ -174,6 +208,10 @@ export const dbmlLoadFailureMessage =
  */
 export const exportLoadFailureMessage =
   "The part of the app that writes exports could not be loaded. Check your connection, then download again.";
+
+/** What a formatting is refused with when `import.wasm` did not load. */
+export const sqlFormatLoadFailureMessage =
+  "The part of the app that formats SQL could not be loaded. Check your connection, then try again.";
 
 /** A failure as `core.wasm` reads it (`CoreFailure`), as JSON text. */
 export function failureJson(code: string, message: string): string {
@@ -235,10 +273,15 @@ export type InWorkerImportModuleHost = {
     documentBytes: Uint8Array,
     onAnswer: (answer: ExportAnswer | ImportModuleCrash) => void,
   ): RunningModuleWork;
+  /** As ImportModuleHost's `formatSql`; a crash ends the formatting with a `crashed` answer. */
+  formatSql(
+    sqlFormatRequest: ImportModuleSqlFormatRequest,
+    onAnswer: (answer: SqlFormatAnswer | ImportModuleCrash) => void,
+  ): RunningModuleWork;
 };
 
 /** What the import worker was doing when a slice started. */
-export type ImportModuleWorkKind = "parse" | "export";
+export type ImportModuleWorkKind = "parse" | "export" | "sql-format";
 
 /** Why a statement stopped `import.wasm`, as its warning shows it. */
 export function crashReasonOf(error: unknown): string {
@@ -256,6 +299,14 @@ export function exportCrashReasonOf(error: unknown): string {
   return `the writer stopped: ${problemOf(error)}`;
 }
 
+/** Why SQL stopped the formatter, as its failure shows it. */
+export function sqlFormatCrashReasonOf(error: unknown): string {
+  if (error instanceof RangeError) {
+    return "it needs more memory than there is";
+  }
+  return `the formatter stopped: ${problemOf(error)}`;
+}
+
 function problemOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -269,6 +320,18 @@ function exportAnswerFrom(answer: WasmExportAnswer): ExportAnswer {
     // The glue's bytes are its own copy; `slice` would copy them once more.
     const bytes = answer.bytes as Uint8Array<ArrayBuffer>;
     return { kind: "written", filename: answer.filename, mime: answer.mime, bytes };
+  } finally {
+    answer.free();
+  }
+}
+
+/** Reads what the module returned for SQL and frees it. */
+function sqlFormatAnswerFrom(answer: WasmSqlFormatAnswer): SqlFormatAnswer {
+  try {
+    const { failureJson: answeredFailureJson } = answer;
+    return answeredFailureJson === undefined
+      ? { kind: "formatted", text: answer.text }
+      : { kind: "failed", failureJson: answeredFailureJson };
   } finally {
     answer.free();
   }
@@ -435,6 +498,38 @@ export function inWorkerImportModuleHost(
         },
       };
     },
+    formatSql(sqlFormatRequest, onAnswer) {
+      let isStopped = false;
+      const formatInOneTurn = ({ WasmSqlFormatter }: ImportModuleClasses) => {
+        if (isStopped || hasCrashed) {
+          return;
+        }
+        onSliceStarts("sql-format");
+        let answer: SqlFormatAnswer | ImportModuleCrash;
+        try {
+          answer = sqlFormatAnswerFrom(WasmSqlFormatter.format(JSON.stringify(sqlFormatRequest)));
+        } catch (error) {
+          hasCrashed = true;
+          answer = { kind: "crashed", statementIndex: null, reason: sqlFormatCrashReasonOf(error) };
+        }
+        onAnswer(answer);
+      };
+      whenLoaded(
+        () => sqlFormatLoadFailureMessage,
+        loadImport(),
+        (module) => scheduleTurn(() => formatInOneTurn(module)),
+        (loadFailureJson) => {
+          if (!isStopped) {
+            onAnswer({ kind: "failed", failureJson: loadFailureJson });
+          }
+        },
+      );
+      return {
+        stop() {
+          isStopped = true;
+        },
+      };
+    },
   };
 }
 
@@ -452,6 +547,7 @@ export type ImportWorkerRequest =
       exportRequest: ImportModuleExportRequest;
       documentBytes: Uint8Array;
     }
+  | { kind: "sql-format"; workId: number; sqlFormatRequest: ImportModuleSqlFormatRequest }
   | { kind: "stop"; workId: number };
 
 /**
@@ -470,6 +566,14 @@ export type ImportWorkerExportAnswer = {
   kind: "export-answer";
   workId: number;
   answer: ExportAnswer;
+  memoryBytes: number;
+};
+
+/** What the import worker sends back for SQL to format: its one answer, with the same memory. */
+export type ImportWorkerSqlFormatAnswer = {
+  kind: "sql-format-answer";
+  workId: number;
+  answer: SqlFormatAnswer;
   memoryBytes: number;
 };
 
@@ -532,6 +636,12 @@ export const exportTimedOutFailureJson = failureJson(
   "The export took too long and was stopped. Try exporting fewer tables at a time.",
 );
 
+/** The failure of a formatting the page stopped for running past the time limit. */
+export const sqlFormatTimedOutFailureJson = failureJson(
+  "internal",
+  "Formatting took too long and was stopped. Try a shorter text.",
+);
+
 export type ImportWorkerHost = ImportModuleHost & {
   /**
    * Connects the host to an import worker's port. Parses and exports started before the first port wait for
@@ -559,6 +669,12 @@ type SentExport = {
   exportRequest: ImportModuleExportRequest;
   documentBytes: Uint8Array;
   onAnswer: (answer: ExportAnswer) => void;
+};
+
+/** SQL the host has sent to be formatted and not yet heard the answer of. */
+type SentSqlFormat = {
+  sqlFormatRequest: ImportModuleSqlFormatRequest;
+  onAnswer: (answer: SqlFormatAnswer) => void;
 };
 
 /**
@@ -629,6 +745,22 @@ export function exportFailureAfterWorkerStop(
 }
 
 /**
+ * The failure of a formatting the stopped import worker held, or null when other work stopped the
+ * worker and the SQL is sent again.
+ */
+export function sqlFormatFailureAfterWorkerStop(
+  workId: number,
+  workerStop: ImportWorkerStop,
+): string | null {
+  if (workerStop.kind === "timed-out") {
+    return workerStop.workKind === "sql-format" ? sqlFormatTimedOutFailureJson : null;
+  }
+  return workerStop.workId === workId
+    ? failureJson("internal", `This SQL could not be formatted (${workerStop.reason}).`)
+    : null;
+}
+
+/**
  * The host in the core worker: each parse goes to the import worker as a message and each step
  * comes back as the worker sent it. `stop` tells the import worker to stop and drops any step
  * still on its way. The host keeps each parse's request and bytes until it ends, so it can send
@@ -641,6 +773,7 @@ export function importWorkerHost(): ImportWorkerHost {
   let lastImportMemoryBytes = 0;
   const sentParses = new Map<number, SentParse>();
   const sentExports = new Map<number, SentExport>();
+  const sentSqlFormats = new Map<number, SentSqlFormat>();
   const waitingRequests: ImportWorkerRequest[] = [];
 
   const send = (request: ImportWorkerRequest) => {
@@ -651,7 +784,9 @@ export function importWorkerHost(): ImportWorkerHost {
     }
   };
 
-  const hearWorker = (event: MessageEvent<ImportWorkerStep | ImportWorkerExportAnswer>) => {
+  const hearWorker = (
+    event: MessageEvent<ImportWorkerStep | ImportWorkerExportAnswer | ImportWorkerSqlFormatAnswer>,
+  ) => {
     const { workId, memoryBytes } = event.data;
     if (typeof memoryBytes === "number") {
       lastImportMemoryBytes = memoryBytes;
@@ -660,6 +795,12 @@ export function importWorkerHost(): ImportWorkerHost {
       const sentExport = sentExports.get(workId);
       sentExports.delete(workId);
       sentExport?.onAnswer(event.data.answer);
+      return;
+    }
+    if (event.data.kind === "sql-format-answer") {
+      const sentSqlFormat = sentSqlFormats.get(workId);
+      sentSqlFormats.delete(workId);
+      sentSqlFormat?.onAnswer(event.data.answer);
       return;
     }
     const { step } = event.data;
@@ -673,7 +814,7 @@ export function importWorkerHost(): ImportWorkerHost {
     sentParse.onStep(step);
   };
 
-  /** Sends again, or fails, every parse and export the stopped import worker held. */
+  /** Sends again, or fails, every parse, export and formatting the stopped import worker held. */
   const recoverWork = (workerStop: ImportWorkerStop) => {
     for (const [workId, sentParse] of [...sentParses]) {
       const outcome = parseAfterWorkerStop(workId, sentParse.parseRequest, workerStop);
@@ -692,6 +833,15 @@ export function importWorkerHost(): ImportWorkerHost {
       } else {
         sentExports.delete(workId);
         onAnswer({ kind: "failed", failureJson: exportFailureJson });
+      }
+    }
+    for (const [workId, { sqlFormatRequest, onAnswer }] of [...sentSqlFormats]) {
+      const sqlFormatFailureJson = sqlFormatFailureAfterWorkerStop(workId, workerStop);
+      if (sqlFormatFailureJson === null) {
+        send({ kind: "sql-format", workId, sqlFormatRequest });
+      } else {
+        sentSqlFormats.delete(workId);
+        onAnswer({ kind: "failed", failureJson: sqlFormatFailureJson });
       }
     }
   };
@@ -737,6 +887,19 @@ export function importWorkerHost(): ImportWorkerHost {
       return {
         stop() {
           if (sentExports.delete(workId)) {
+            send({ kind: "stop", workId });
+          }
+        },
+      };
+    },
+    formatSql(sqlFormatRequest, onAnswer) {
+      const workId = nextWorkId;
+      nextWorkId += 1;
+      sentSqlFormats.set(workId, { sqlFormatRequest, onAnswer });
+      send({ kind: "sql-format", workId, sqlFormatRequest });
+      return {
+        stop() {
+          if (sentSqlFormats.delete(workId)) {
             send({ kind: "stop", workId });
           }
         },
@@ -801,6 +964,27 @@ export function serveImportModuleWork(
       );
       if (!hasEnded) {
         runningWork.set(workId, runningExport);
+      }
+      return;
+    }
+    if (request.kind === "sql-format") {
+      const runningSqlFormat = host.formatSql(request.sqlFormatRequest, (answer) => {
+        hasEnded = true;
+        if (answer.kind === "crashed") {
+          const { statementIndex, reason } = answer;
+          report({ kind: "crashed", workId, statementIndex, reason });
+          return;
+        }
+        port.postMessage({
+          kind: "sql-format-answer",
+          workId,
+          answer,
+          memoryBytes: readMemoryBytes(),
+        } satisfies ImportWorkerSqlFormatAnswer);
+        forget(workId);
+      });
+      if (!hasEnded) {
+        runningWork.set(workId, runningSqlFormat);
       }
       return;
     }

@@ -21,6 +21,7 @@ use crate::model::{Dialect, Enum, Group, Id, Note, Relationship, RelationshipSty
 use crate::operations::{OperationPayload, Position, SettingsChanges};
 use crate::rendering::{Detail, Rect, RenderData, Scope};
 use crate::search::{SearchMatch, SearchMatchRule};
+use crate::sql_format::SqlFormatOptions;
 
 /// Reads a field that may be `null` but must be present: `Option`'s own reader, which serde
 /// otherwise skips for a missing `Option` field.
@@ -300,6 +301,23 @@ pub struct ApplyResult {
     #[serde(default)]
     #[cfg_attr(feature = "typescript", ts(optional))]
     pub dialect_change: Option<DialectChangeReport>,
+}
+
+/// `patch.apply`: the operations of a link, with ids the link chose, as one undo step on a diagram
+/// without objects (PG-04.3). The core gives every object a new id and lays out the tables and
+/// notes without a position. It answers as `apply` does.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct PatchApplyPayload {
+    /// The operations, in order; `document.replace` and `objects.paste` are refused.
+    pub ops: Vec<OperationPayload>,
+    /// The undo step's name.
+    pub label: String,
+    /// The grid positions are rounded to; whole units when `null` or left out.
+    #[serde(default)]
+    #[cfg_attr(feature = "typescript", ts(optional, type = "number | null"))]
+    pub snap_step: Option<f64>,
 }
 
 /// `undo`'s answer.
@@ -726,6 +744,30 @@ pub struct DiffPayload {
     /// The newer file.
     #[cfg_attr(feature = "typescript", ts(type = "ArrayBuffer"))]
     pub other: Bytes,
+}
+
+/// `sql.format`: SQL laid out anew (TL-01). It needs no open document.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct SqlFormatPayload {
+    /// The SQL.
+    pub text: String,
+    /// The dialect it is written in.
+    pub dialect: Dialect,
+    /// How it is laid out; the defaults when left out.
+    #[serde(default)]
+    #[cfg_attr(feature = "typescript", ts(as = "Option<SqlFormatOptions>", optional))]
+    pub options: SqlFormatOptions,
+}
+
+/// `sql.format`'s answer.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct SqlFormatResult {
+    /// The SQL with the same tokens, but for the case of the words the options name.
+    pub text: String,
 }
 
 /// What an object in a `diff` is.

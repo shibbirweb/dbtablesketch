@@ -2,8 +2,8 @@
 //! builds with `[profile.wasm-release]` and the `wasm-bindgen` CLI (`scripts/build-wasm.ts`):
 //!
 //! - `core.wasm` without features (the document and every request) exports `WasmCore`;
-//! - `import.wasm` with `import` (the import parsers) exports only `WasmImportParser`
-//!   (`import_parser.rs`);
+//! - `import.wasm` with `import` (the import parsers and the SQL formatter) exports only
+//!   `WasmImportParser` (`import_parser.rs`) and `WasmSqlFormatter` (`sql_formatter.rs`);
 //! - `dbml.wasm` with `dbml-import` (the DBML parser) exports only `WasmImportParser`;
 //! - `export.wasm` with `export` (SQL, Markdown for AI, Laravel, Blueprint) exports only `WasmExportWriter`
 //!   (`export_writer.rs`).
@@ -30,6 +30,10 @@
 //!   exported_at }`) and `documentBytes`, or undefined.
 //! - `deliverExportResult(jobId, filename, mime, bytes)` and `deliverExportFailure(jobId,
 //!   failureJson)`: that export's answer, which the next `runPendingWork` call sends.
+//! - `takeSqlFormatRequest()`: the next SQL to format in `import.wasm`, as JSON text
+//!   (`{ job_id, request_id, text, dialect, options }`), or undefined.
+//! - `deliverSqlFormatResult(jobId, text)` and `deliverSqlFormatFailure(jobId, failureJson)`:
+//!   its answer, which the next `runPendingWork` call sends.
 //!
 //! `handleMessage` and `runPendingWork` return `OutgoingMessages`: `messagesJson`, a JSON array
 //! of the messages in order, with their bytes the same way in `bytes` and `byteLengths`.
@@ -40,6 +44,8 @@ pub mod environment;
 pub mod export_writer;
 #[cfg(feature = "import-parsers")]
 pub mod import_parser;
+#[cfg(feature = "import")]
+pub mod sql_formatter;
 
 #[cfg(not(feature = "outside-module"))]
 use dbtablesketch_core::Core;
@@ -254,6 +260,30 @@ impl WasmCore {
     pub fn deliver_export_failure(&mut self, job_id: &str, failure_json: &str) -> bool {
         self.core
             .deliver_export_failure(job_id, failure_from(failure_json))
+    }
+
+    /// The next SQL the worker must have formatted in `import.wasm`, as JSON text, each given out
+    /// once; undefined when there is none. Ask after every `handleMessage`.
+    #[wasm_bindgen(js_name = takeSqlFormatRequest)]
+    pub fn take_sql_format_request(&mut self) -> Option<String> {
+        self.core
+            .take_sql_format_request()
+            .map(|request| request.to_string())
+    }
+
+    /// SQL formatted in `import.wasm`; false when no job `job_id` waits for it (it was cancelled,
+    /// for example), and the text is dropped.
+    #[wasm_bindgen(js_name = deliverSqlFormatResult)]
+    pub fn deliver_sql_format_result(&mut self, job_id: &str, formatted_text: String) -> bool {
+        self.core.deliver_sql_format_result(job_id, formatted_text)
+    }
+
+    /// The failure the formatting ended with in `import.wasm`, as JSON text, read as a parse's is.
+    /// False when no job `job_id` waits for it.
+    #[wasm_bindgen(js_name = deliverSqlFormatFailure)]
+    pub fn deliver_sql_format_failure(&mut self, job_id: &str, failure_json: &str) -> bool {
+        self.core
+            .deliver_sql_format_failure(job_id, failure_from(failure_json))
     }
 
     /// The module's linear memory in bytes (for the memory panel, CR-04.11); 0 outside

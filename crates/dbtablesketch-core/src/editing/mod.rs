@@ -5,6 +5,9 @@
 mod apply;
 mod change_recorder;
 mod history;
+mod link_ids;
+mod link_layout;
+mod link_patch;
 
 pub use apply::{
     AppliedStep, BatchResult, EDITING_REQUESTS, apply_as_one_step, apply_as_one_step_with_paste,
@@ -13,5 +16,7 @@ pub use apply::{
 pub use change_recorder::{ChangeRecorder, UndoStep, undo_all};
 pub use history::{History, HistoryEntry};
 
+#[cfg(test)]
+mod link_patch_tests;
 #[cfg(test)]
 mod tests;

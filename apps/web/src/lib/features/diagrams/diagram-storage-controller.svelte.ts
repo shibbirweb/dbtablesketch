@@ -214,6 +214,8 @@ export class DiagramStorageController {
   #saveQueue: Promise<void> = Promise.resolve();
   /** Server mode: the saves started and not yet answered or skipped, this one included. */
   #unfinishedServerSaveCount = 0;
+  /** Whether the diagram was opened from a link (PG-04.4): only Save stores it the first time. */
+  #isLinkDraft = false;
   /** The Save as > This device choice waiting for the Replace answer (D9). */
   #choiceToReplace: { folder: FileSystemDirectoryHandle; fileName: string } | null = null;
 
@@ -359,8 +361,11 @@ export class DiagramStorageController {
    * Opens a file from the computer; it joins the list when it is saved (D10). A `.dbts.json` file
    * with a handle becomes the diagram's linked file (PG-09.5). An SQL, DBML or schema.rb
    * file becomes a new diagram named after it, and is never linked, so Save never writes over it.
+   * `isLinkDraft` says it was made from a link that holds a schema: autosave leaves it alone until
+   * Save has stored it, in server mode too (PG-04.4, PG-17.4).
    */
-  async openFile(file: OpenedFile): Promise<void> {
+  async openFile(file: OpenedFile, { isLinkDraft = false } = {}): Promise<void> {
+    this.#isLinkDraft = isLinkDraft;
     const importedName = importedDiagramName(file.name);
     await this.#open(async () => {
       await this.#openBytes(file.bytes, importedName);
@@ -433,13 +438,14 @@ export class DiagramStorageController {
 
   /**
    * Whether autosave may run now (PG-17.2, PG-17.4, SV-06.10): it is on, the diagram is editable,
-   * has been saved somewhere, is open, and no file changed or revision conflict question is waiting.
+   * has been saved somewhere (a diagram from a link by its first Save), is open, and no file changed or revision conflict question is waiting.
    */
   get canAutosave(): boolean {
     return (
       this.#isAutosaveOn() &&
       !this.#session.isReadOnly &&
       this.savePlace !== null &&
+      !(this.#isLinkDraft && this.savedAt === null) &&
       this.fileChangedQuestion === null &&
       this.conflictQuestion === null &&
       this.status === "ready"

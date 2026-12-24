@@ -42,9 +42,9 @@ type ImportInput = string | ImportFile;
 /** How a read ended; "outdated" when a newer read or closing came before its answer. */
 type ReadOutcome = "read" | "failed" | "outdated";
 
-/** Tables, groups and notes: what an import adds to the canvas. */
-function objectCount(stats: ImportReading["stats"]): number {
-  return stats.tables + stats.groups + stats.notes;
+/** Whether a reading has tables, groups or notes: what an import adds to the canvas. */
+export function hasImportableObjects(stats: ImportReading["stats"]): boolean {
+  return stats.tables + stats.groups + stats.notes > 0;
 }
 
 /** The input's bytes as a copy of their own, since the core takes the ones it is given. */
@@ -54,7 +54,8 @@ function inputBytes(input: ImportInput): ArrayBuffer {
     : input.bytes.slice(0);
 }
 
-function problemMessage(error: unknown): string {
+/** What went wrong, in words for the person: GitHub's problems have their own (IM-16.5). */
+export function problemMessage(error: unknown): string {
   if (error instanceof GithubFetchError) {
     return editorMessages.importDialog.github.problems[error.problem];
   }
@@ -130,7 +131,7 @@ export class ImportFlow {
     return this.step === "options" && this.reading !== null;
   });
   canImport = $derived(
-    this.reading !== null && !this.isReading && objectCount(this.reading.stats) > 0,
+    this.reading !== null && !this.isReading && hasImportableObjects(this.reading.stats),
   );
   /** Whether a table, group or enum of the reading has a name the diagram already has. */
   hasConflicts = $derived(
@@ -210,6 +211,16 @@ export class ImportFlow {
     if ((await this.#detect(file)) === "failed") {
       this.step = "source";
     }
+  }
+
+  /**
+   * Opens Source on a GitHub address and asks for it at once, as Next does: a link to a repository
+   * with several schema files, to pick one of them (PG-04.2, IM-16.2).
+   */
+  async openGithubAddress(address: string): Promise<void> {
+    this.chooseSource("github");
+    this.changeGithubAddress(address);
+    await this.goNext();
   }
 
   /** Goes on: Next on Source reads the input, unless it is the one already read (IM-14.2). */

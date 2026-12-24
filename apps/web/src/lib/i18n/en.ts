@@ -23,6 +23,8 @@ export const messages = {
   diagramsStoredOnServer: "Diagrams are saved on this server.",
   newDiagram: "New diagram",
   openFile: "Open file",
+  /** The link to /tools (IM-12.4); the pages' own words are in tools-messages.ts. */
+  tools: "Tools",
   dropFileHint: "or drop a .dbts.json diagram file anywhere on the page",
   storageNote:
     "This browser may clear diagrams saved here when the disk runs low. To keep a copy, use Save as > This device or Download in the editor.",

@@ -183,6 +183,33 @@ atomic (all or nothing) and is one undo step.
   A new column without `type` (in `column.add` or `table.add`) takes the
   diagram's `default_column_type` setting (CO-18.2, added 2026-11-30)
 
+### A link's operations: `patch.apply`
+
+`patch.apply { ops, label, snap_step? }` applies the operations of a `#patch=`
+link (PG-04.3, settled 2026-12-24) to an open diagram without objects, as one
+undo step, and answers as `apply` does. Unlike `apply` it takes the ids as the
+link's writer chose them, which may look like names (`"id": "users"`):
+
+- Every object the operations make gets a new id from the core, and every
+  field that names an id is changed with it: `id`, `ids`, `*_id`, `*_ids`, the
+  `columns` of `records` and both sides of an `id_map`. A name, a comment or a
+  value with the same text stays
+- An operation that names an id no operation before it made fails with
+  `not_found`, one that makes an id a second time with `conflict`, also after
+  that object was deleted. Every failure carries `details.op_index` (from 0),
+  tells the link's own ids and leaves the diagram as it was
+- Every operation is taken but `document.replace` and `objects.paste`, which
+  carry whole documents with ids of their own (`invalid_request`); so are an
+  empty list and a diagram that has objects
+- Tables and notes the link gives no position (in the operation or by a later
+  `layout.move`) are laid out in the same step as `layout.auto` does, rounded
+  to `snap_step`, and placed as one block beside the tables they are related
+  to, else right of the others, as an import is (CV-06). A copy of a table
+  counts as placed when its source is
+- The core never sees the link's text, so the app checks its size and that it
+  is not nested deeper than JSON messages may be. The TypeScript core answers
+  `unsupported`
+
 ### Operations
 
 | Group | Operations |
@@ -619,6 +646,34 @@ from the canvas, which only holds what is on screen
 | `validate` | | current issues (also pushed as `issues`) |
 | `clipboard.copy` | `{ ids }` | `{ json, dbml }`: the UI writes both to the system clipboard (our JSON as a web custom format for exact pasting where the browser supports it, DBML as plain text for text editors and chats; fallback in `11-ui-architecture.md`, Clipboard) |
 | `diff` | `{ base: bytes, other: bytes }` | `{ added, changed, removed }`: what differs from the older file `base` to the newer file `other` (version compare, VH-05; settled below) |
+| `sql.format` | `{ text, dialect, options? }` | `{ text }`: the SQL laid out anew (SQL formatter, TL-01; settled below). Needs no document |
+| `patch.apply` | `{ ops, label, snap_step? }` | as `apply`: a link's operations on a new diagram, with new ids for the link's own (PG-04.3; settled in Editing) |
+
+`sql.format` (settled 2026-12-24, TL-01) changes white space and, where asked,
+the case of words, and nothing else:
+- `options`, each with a default: `indent` (`"2"`, `"4"`, `"8"`, `"tab"`; two
+  spaces), `style` (`standard`, `tabular`), `keyword_case`, `type_case`,
+  `function_case` and `identifier_case` (`as_written`, `upper`, `lower`),
+  `logical_operators` (`AND` and `OR` `before` or `after` the line break; after),
+  `width` (0 to 1000, the longest bracketed expression kept on one line; 50),
+  `blank_lines` (0 to 5 between statements; 1), `spaces_around_operators` (true)
+  and `semicolon` (`same_line`, `own_line`). An unknown option or value fails
+  with `invalid_request`
+- A text over the import limit fails with `too_large` before it is read; an
+  unclosed string, quoted name or comment with `parse_error`, whose `details`
+  are the `line` and `column` it starts at, both from 1
+- It is a job in the core that has no parser: `core.wasm` checks the request,
+  announces `progress` and gives the host `{ job_id, request_id, text, dialect,
+  options }`, `import.wasm` formats it in one call, and the job answers. So it
+  runs beside an import, `cancel` stops it, and opening another diagram does too
+- `spaces_around_operators` is about operators between two values, PostgreSQL's
+  comparisons (`@>`, `&&`, `~*`) too; `::` and its arrows into JSON (`->>`) stay
+  as written
+- Lines for the client program (`GO`, `DELIMITER`, `\connect`) and the rows of
+  `COPY ... FROM stdin` are kept, and a routine or trigger keeps its own line
+  breaks and indentation. A word is only told to be a keyword, type or function
+  where that is sure; any other is a name
+- The TypeScript core has no formatter: `unsupported`
 
 The answer of `diff` (settled 2026-12-24, VH-05.1). Both files are read as
 `open` reads them, an older format upgraded; a newer app's file is compared by

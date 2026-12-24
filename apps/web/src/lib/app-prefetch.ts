@@ -10,6 +10,11 @@ import {
   prefetchImportModule,
 } from "#lib/core";
 import {
+  loadDiagramLinkOpening,
+  loadLinkProblemDialog,
+  loadOpenedLinkLog,
+} from "#lib/features/diagram-links/load-diagram-links.ts";
+import {
   loadPreviewEditor,
   loadPreviewVersionPages,
 } from "#lib/features/diagrams/sample-diagrams.ts";
@@ -27,6 +32,11 @@ export async function prefetchAppCode(): Promise<void> {
     preloadCode("/d/[id]"),
     // A version's page (VH-03).
     preloadCode("/d/[id]/versions/[versionId]"),
+    // The tools pages (IM-12, TL-01).
+    preloadCode("/tools"),
+    preloadCode("/tools/sql-to-diagram"),
+    preloadCode("/tools/dbml-to-diagram"),
+    preloadCode("/tools/sql-formatter"),
     // Both workers' scripts and `core.wasm`, so a diagram opens with the network gone.
     keepWorkerScripts(),
     prefetchCoreModule(),
@@ -38,6 +48,10 @@ export async function prefetchAppCode(): Promise<void> {
     loadHistoryPanel(),
     loadVersionDialogs(),
     loadVersionHistoryState(),
+    // Links that hold a schema (PG-04).
+    loadDiagramLinkOpening(),
+    loadLinkProblemDialog(),
+    loadOpenedLinkLog(),
     // Compare mode (VH-05).
     loadCompareMode(),
     isServerMode ? loadServerVersions() : loadBrowserVersions(),

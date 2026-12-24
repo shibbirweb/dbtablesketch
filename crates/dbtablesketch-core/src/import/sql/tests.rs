@@ -121,6 +121,15 @@ fn psql_meta_commands_and_copy_data_are_passed_over() {
 }
 
 #[test]
+fn a_postgresql_comment_holds_others_and_a_mysql_one_ends_at_the_first_end() {
+    let text = "/* a /* b */ ; */\nSELECT 1;";
+    let postgresql = split_statements(text, SqlFlavor::PostgreSql);
+    assert_eq!(lines(&postgresql), vec![2]);
+    let mysql = split_statements(text, SqlFlavor::MySql);
+    assert_eq!(lines(&mysql), vec![1]);
+}
+
+#[test]
 fn mysql_versioned_comments_are_code_and_open_their_statement() {
     let text = "/*!40101 SET NAMES utf8 */;\n/* plain */;\n# a comment\nCREATE TABLE a (id int) /*!50100 ENGINE=InnoDB */;";
     let statements = split_statements(text, SqlFlavor::MySql);

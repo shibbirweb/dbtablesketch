@@ -45,6 +45,63 @@ pub fn split_statements(text: &str, flavor: SqlFlavor) -> Vec<SqlStatement> {
         .collect()
 }
 
+/// What the scan met between or inside statements, in the order of the text: what the SQL
+/// formatter (`sql_format/`) must know beside sqlparser's tokens.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SqlLandmark {
+    /// Where it is in the text, in bytes.
+    pub range: Range<usize>,
+    /// What it is.
+    pub kind: SqlLandmarkKind,
+}
+
+/// The kind of a [`SqlLandmark`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SqlLandmarkKind {
+    /// The `;`, or the delimiter of a `DELIMITER` line, that ends a statement.
+    Delimiter,
+    /// A SQL Server statement starts here (an empty range) without a delimiter before it.
+    StatementStart,
+    /// The `GO` of a line that ends a SQL Server batch, with its count.
+    BatchEnd,
+    /// A line for the client program: psql's `\connect`, MySQL's `DELIMITER`, sqlcmd's `:setvar`.
+    ClientLine,
+    /// What follows the `;` of a `COPY ... FROM stdin`: the rest of its line and the rows, up to
+    /// and with the `\.` line.
+    CopyData,
+    /// `/*!40101` or `/*M!100100`: the text after it is code.
+    VersionedCommentStart,
+    /// The `*/` that ends a versioned comment.
+    VersionedCommentEnd,
+    /// A comment up to the end of its line.
+    LineComment,
+    /// A comment between `/*` and `*/`, or up to the end of the text when it is not closed.
+    BlockComment,
+}
+
+/// The landmarks of the text, read with the flavor's rules.
+pub(crate) fn sql_landmarks(text: &str, flavor: SqlFlavor) -> Vec<SqlLandmark> {
+    let mut scanner = StatementScanner::new(text, flavor);
+    scanner.scan();
+    scanner.landmarks
+}
+
+/// Every token as the scan reads it, a word without quotes in small letters: what the formatter's
+/// tests hold its output against (TL-01.4).
+#[cfg(test)]
+pub(crate) fn scanned_token_texts(text: &str, flavor: SqlFlavor) -> Vec<String> {
+    let mut scanner = StatementScanner::new(text, flavor);
+    scanner.scan();
+    scanner
+        .token_texts
+        .into_iter()
+        .map(|(kind, token_text)| match kind {
+            ScannedKind::Word => token_text.to_lowercase(),
+            _ => token_text.to_string(),
+        })
+        .collect()
+}
+
 /// Where one statement is in the input, as the scan found it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct StatementText {
@@ -112,7 +169,7 @@ impl TriggerProgress {
 }
 
 /// Words that start a SQL Server statement on a line of its own, without a `;` before it.
-const BATCH_STATEMENT_WORDS: [&str; 18] = [
+pub(crate) const BATCH_STATEMENT_WORDS: [&str; 18] = [
     "CREATE", "ALTER", "DROP", "EXEC", "EXECUTE", "INSERT", "BULK", "SET", "USE", "PRINT",
     "DECLARE", "GRANT", "DENY", "COMMIT", "IF", "ELSE", "BEGIN", "END",
 ];
@@ -202,6 +259,9 @@ struct StatementScanner<'text> {
     versioned_comment_markers: Vec<Range<usize>>,
     statement: StatementProgress,
     statement_texts: Vec<StatementText>,
+    landmarks: Vec<SqlLandmark>,
+    #[cfg(test)]
+    token_texts: Vec<(ScannedKind, &'text str)>,
 }
 
 /// The kind of a token, as far as the scan needs it.
@@ -226,7 +286,14 @@ impl<'text> StatementScanner<'text> {
             versioned_comment_markers: Vec::new(),
             statement: StatementProgress::default(),
             statement_texts: Vec::new(),
+            landmarks: Vec::new(),
+            #[cfg(test)]
+            token_texts: Vec::new(),
         }
+    }
+
+    fn mark(&mut self, kind: SqlLandmarkKind, range: Range<usize>) {
+        self.landmarks.push(SqlLandmark { range, kind });
     }
 
     fn scan(&mut self) {
@@ -255,6 +322,13 @@ impl<'text> StatementScanner<'text> {
             .iter()
             .position(|byte| *byte == b'\n')
             .map_or(self.bytes.len(), |offset| self.position + offset);
+    }
+
+    /// Passes over a line for the client program, which is no SQL.
+    fn skip_client_line(&mut self) {
+        let line_start = self.position;
+        self.skip_to_line_end();
+        self.mark(SqlLandmarkKind::ClientLine, line_start..self.position);
     }
 
     fn is_at_line_start(&self) -> bool {
@@ -289,6 +363,12 @@ impl<'text> StatementScanner<'text> {
 
     /// PostgreSQL `COPY table (...) FROM stdin;` is followed by data lines up to `\.`.
     fn skip_copy_data(&mut self) {
+        let data_start = self.position;
+        self.skip_copy_rows();
+        self.mark(SqlLandmarkKind::CopyData, data_start..self.position);
+    }
+
+    fn skip_copy_rows(&mut self) {
         self.skip_to_line_end();
         while self.position < self.bytes.len() {
             self.advance_to(self.position + 1);
@@ -315,14 +395,14 @@ impl<'text> StatementScanner<'text> {
         if !self.has_tokens() && self.is_at_line_start() {
             if current == b'\\' {
                 // A psql meta command (`\connect db`, `\restrict key`) runs to the end of its line.
-                self.skip_to_line_end();
+                self.skip_client_line();
                 return;
             }
             if self.flavor == SqlFlavor::MySql
                 && let Some(delimiter) = delimiter_line(&self.text[self.position..])
             {
                 self.delimiter = delimiter;
-                self.skip_to_line_end();
+                self.skip_client_line();
                 return;
             }
         }
@@ -335,16 +415,21 @@ impl<'text> StatementScanner<'text> {
         {
             let delimiter_start = self.position;
             self.advance_to(self.position + self.delimiter.len());
+            self.mark(SqlLandmarkKind::Delimiter, delimiter_start..self.position);
             self.end_statement(delimiter_start);
             return;
         }
         match (current, next) {
-            (b'-', Some(b'-')) => self.skip_to_line_end(),
-            (b'#', _) if self.flavor == SqlFlavor::MySql => self.skip_to_line_end(),
+            (b'-', Some(b'-')) => self.scan_line_comment(),
+            (b'#', _) if self.flavor == SqlFlavor::MySql => self.scan_line_comment(),
             (b'*', Some(b'/')) if self.is_inside_versioned_comment => {
                 self.is_inside_versioned_comment = false;
                 self.versioned_comment_markers
                     .push(self.position..self.position + 2);
+                self.mark(
+                    SqlLandmarkKind::VersionedCommentEnd,
+                    self.position..self.position + 2,
+                );
                 self.advance_to(self.position + 2);
             }
             (b'/', Some(b'*')) => self.scan_block_comment(),
@@ -394,6 +479,8 @@ impl<'text> StatementScanner<'text> {
     fn push(&mut self, kind: ScannedKind, start: usize, end: usize) {
         let end = end.min(self.bytes.len());
         let line = self.line;
+        #[cfg(test)]
+        self.token_texts.push((kind, &self.text[start..end]));
         let statement = &mut self.statement;
         if statement.first_token.is_none() {
             statement.first_token = Some((start, line));
@@ -422,6 +509,12 @@ impl<'text> StatementScanner<'text> {
         self.advance_to(end);
     }
 
+    fn scan_line_comment(&mut self) {
+        let start = self.position;
+        self.skip_to_line_end();
+        self.mark(SqlLandmarkKind::LineComment, start..self.position);
+    }
+
     fn scan_block_comment(&mut self) {
         // MySQL runs the inside of `/*!40101 ... */` and MariaDB of `/*M!100100 ... */`.
         if self.flavor == SqlFlavor::MySql
@@ -434,20 +527,25 @@ impl<'text> StatementScanner<'text> {
             self.is_inside_versioned_comment = true;
             self.versioned_comment_markers
                 .push(self.position..self.position + opener_length);
+            self.mark(
+                SqlLandmarkKind::VersionedCommentStart,
+                self.position..self.position + opener_length,
+            );
             self.advance_to(self.position + opener_length);
             return;
         }
-        let end = if self.flavor == SqlFlavor::SqlServer {
+        let end = if matches!(self.flavor, SqlFlavor::SqlServer | SqlFlavor::PostgreSql) {
             self.nested_comment_end()
         } else {
             self.text[self.position + 2..]
                 .find("*/")
                 .map_or(self.bytes.len(), |offset| self.position + 2 + offset + 2)
         };
+        self.mark(SqlLandmarkKind::BlockComment, self.position..end);
         self.advance_to(end);
     }
 
-    /// Where the block comment at the scan position ends; SQL Server's hold others.
+    /// Where the block comment at the scan position ends; SQL Server's and PostgreSQL's hold others.
     fn nested_comment_end(&self) -> usize {
         let mut cursor = self.position;
         let mut depth = 0_u32;
@@ -482,9 +580,10 @@ impl<'text> StatementScanner<'text> {
         if let Some(length) = batch_end {
             let statement_end = self.position;
             self.advance_to(self.position + length);
+            self.mark(SqlLandmarkKind::BatchEnd, statement_end..self.position);
             self.end_statement(statement_end);
         } else {
-            self.skip_to_line_end();
+            self.skip_client_line();
         }
         true
     }
@@ -540,6 +639,7 @@ impl<'text> StatementScanner<'text> {
                 .map_or(self.bytes.len() - start, |offset| offset + 1);
         let word = &self.text[start..end];
         if self.starts_batch_statement(word) {
+            self.mark(SqlLandmarkKind::StatementStart, start..start);
             self.end_statement(start);
         }
         // A prefixed string: E'a\n' (PostgreSQL), b'1', x'ff', N'text' and _utf8mb4'text' (MySQL).

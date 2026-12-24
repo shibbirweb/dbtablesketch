@@ -12,7 +12,7 @@ pub const PROTOCOL_VERSION: u32 = 1;
 /// Every request name, in the order of `09-core-interface.md` (`requestTypes` in
 /// `requests.ts`). A name here that the core has no handler for is `unsupported`; any other name
 /// is `invalid_request`.
-pub const REQUEST_TYPES: [&str; 29] = [
+pub const REQUEST_TYPES: [&str; 31] = [
     "hello",
     "new",
     "open",
@@ -22,6 +22,7 @@ pub const REQUEST_TYPES: [&str; 29] = [
     "diagram.summary",
     "cancel",
     "apply",
+    "patch.apply",
     "undo",
     "redo",
     "index.get",
@@ -40,6 +41,7 @@ pub const REQUEST_TYPES: [&str; 29] = [
     "validate",
     "clipboard.copy",
     "diff",
+    "sql.format",
     "dbml.get",
     "dbml.edit",
 ];

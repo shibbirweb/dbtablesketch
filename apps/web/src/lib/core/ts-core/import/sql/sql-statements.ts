@@ -353,7 +353,7 @@ class StatementScanner {
       this.advance(versioned[0].length);
       return;
     }
-    if (this.flavor === "sqlserver") {
+    if (this.flavor === "sqlserver" || this.flavor === "postgresql") {
       this.advance(this.nestedCommentEnd() - this.position);
       return;
     }
@@ -361,7 +361,7 @@ class StatementScanner {
     this.advance((end === -1 ? this.text.length : end + 2) - this.position);
   }
 
-  /** Where the block comment at the scan position ends; SQL Server's hold others. */
+  /** Where the block comment at the scan position ends; SQL Server's and PostgreSQL's hold others. */
   private nestedCommentEnd(): number {
     const marker = /\/\*|\*\//g;
     marker.lastIndex = this.position;
