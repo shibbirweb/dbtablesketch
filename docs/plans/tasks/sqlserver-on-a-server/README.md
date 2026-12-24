@@ -64,7 +64,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-24.
-- [ ] Part 1 The SQL export runs on SQL Server
+- [x] Part 1 The SQL export runs on SQL Server (2026-12-24)
 - [ ] Part 2 Laravel migrations for SQL Server
 - [ ] Part 3 Laravel Blueprint for SQL Server
 - [ ] Part 4 Quoted PostgreSQL type names
@@ -75,11 +75,19 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D2 (2026-12-24, owner): SQL Server's container runs in CI only, its license terms accepted there. Reason: the owner's answer to the adviser's question.
 - D3 (2026-12-24, adviser): #461 goes with this task. Reason: it is the only bug that keeps SQL import (IM-05) from being accepted, and it touches the same import and export code.
 
+- D4 (2026-12-24, part 1): a delete that sets null or the default updates the rows it reaches, so the path goes on only by the `ON UPDATE` keys to their table; this replaces D11 of `archive/sqlserver-dialect/`. Reason: SQL Server 2022 answers so in every case of `sqlserver-on-database.test.ts`, and the Issues panel listed keys it takes.
+- D5 (2026-12-24, part 1): the image is `mcr.microsoft.com/mssql/server:2022-latest`, the Developer edition. Reason: the other databases follow their version's newest patch too, and this edition is free for tests.
+
 ## Handoff
 
-- Done: part 1 is in work: SQL Server 2022 is in the `sql` job's matrix and `sqlserver-on-database.test.ts` asks it about the objects and the cascading keys. First fault, fixed in both cores: the server takes one CHECK in a column's definition (error 8148), so with more of them the column's own become table lines.
-- Left: parts 1 to 4.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D3.
-- Files: none yet.
+- Done: part 1. CI's `sql` job runs every SQL Server fixture on SQL Server 2022, plain and twice with every option, and `sqlserver-on-database.test.ts` (new, in the same step) asks the server what it made (DB-15.7) and which cascading keys it refuses (DB-15.8).
+- For the adviser: `sql (SQL Server 2022)` is a new check; once it has passed on the pull request, make it a required one (`bun scripts/ci/sync-required-checks.ts 982 --apply`).
+- Faults, fixed in both cores: (1) error 8148, one CHECK in a column's definition, so when a column has more, its own checks become table lines and the check of its values stays (`takesOneColumnCheck`, `takes_one_column_check`); of the golden files only `export/sqlserver-hard-cases.json` changed. (2) The rule for cascading keys (D4), in `cascade-tree.ts` and `cascade_tree.rs`; the shared issue fixture did not change.
+- What had never run, all taken by the server: the whole script in one transaction over several batches (nothing stays open after it, and a script that fails in the middle leaves no table and no schema); dropping the foreign keys with `STRING_AGG` and `sp_executesql`, also with an empty text on the first run; `SET NOEXEC` around `CREATE SCHEMA`, which passes over it on the second run and keeps the schema's comment; the filtered unique indexes; a foreign key to a nullable `UNIQUE` column; `CREATE SPATIAL INDEX` on `geography`; `sp_addextendedproperty` on a schema, a table, a column, an index and a constraint; `IDENTITY_INSERT`, after which the counter stands at the last row's 1010; `numeric(12) IDENTITY`; `DEFAULT NULL`, kept as `(NULL)`; keys with `DESC`.
+- The two open questions: a `SET NULL` key above a `CASCADE` key is not a second path, so the server takes it, and `SET DEFAULT` is the same. A circle over `ON UPDATE` only is refused (error 1785), as the rule said, also when its keys set null.
+- The container: `/opt/mssql-tools18/bin/sqlcmd` is right. The matrix has `options` in place of `health`, where this image alone gets its variables. Test files run at the same time, so each `sqlcmd` run has a script file of its own (`database-under-test.ts`).
+- Left: parts 2 to 4. For part 2: the five Laravel steps of the `sql` job have `matrix.database.dialect != 'sqlserver'`; take it off all but the Blueprint step, which part 3 opens. The container's password is in the matrix entry in `ci.yml`, not in a variable of the job, and whether the runner's PHP has `pdo_sqlsrv` was not looked at (verify).
+- For part 4: CHANGELOG has two lines of this part at the end of Fixed under Unreleased. SQL Server was in 0.1.0-beta.1, so they must stay under Unreleased when develop with the beta's dated section is merged in.
+- Local checks: without the built WebAssembly modules, `svelte-check`, the tests that load them and `bun test scripts` (the design preview builds) fail on the laptop; CI builds them.
+- Decisions: D1 to D5.
 - Open questions: none.

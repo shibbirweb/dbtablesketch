@@ -387,6 +387,57 @@ describe("multiple_cascade_paths", () => {
     }
   });
 
+  test("DB-15.8 set null and set default update the rows they reach, so only update keys go on from there", () => {
+    for (const action of ["set_null", "set_default"] as const) {
+      expect(
+        cascadeIssues([
+          ["teams", "companies", action],
+          ["desks", "teams", "cascade"],
+          ["desks", "companies", "cascade"],
+          ["books", "authors", action],
+          ["authors", "books", action],
+        ]),
+        action,
+      ).toEqual([]);
+      expect(
+        cascadeIssues([
+          ["teams", "companies", action],
+          ["desks", "teams", null, "cascade"],
+          ["desks", "companies", "cascade"],
+          ["books", "authors", "cascade"],
+          ["authors", "books", action],
+        ]),
+        action,
+      ).toEqual([
+        [twoKeys("desks", "companies"), "r-desks-companies-2"],
+        [
+          "authors and books reach each other by cascading foreign keys, which SQL Server refuses",
+          "r-authors-books-4",
+        ],
+      ]);
+    }
+    // The last key closes a circle that goes through neither of its own tables first.
+    expect(
+      cascadeIssues([
+        ["pages", "books", null, "cascade"],
+        ["authors", "books", "cascade"],
+        ["books", "pages", null, "set_null"],
+      ]),
+    ).toHaveLength(1);
+    expect(
+      cascadeIssues([
+        ["authors", "pages", "cascade"],
+        ["pages", "books", null, "cascade"],
+        ["books", "authors", "set_null"],
+      ]),
+    ).toEqual([
+      [
+        "pages is reached from itself by a cascading foreign key, which SQL Server refuses",
+        "r-books-authors-2",
+      ],
+    ]);
+  });
+
   test("DB-15.8 deletes and updates are each followed on their own", () => {
     expect(
       cascadeIssues([

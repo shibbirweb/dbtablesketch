@@ -5,11 +5,11 @@ use std::collections::{HashMap, HashSet};
 
 use crate::document_lookup::{ObjectKind, collect_object_ids};
 use crate::model::{
-    ColumnType, Diagram, Dialect, Id, IndexKind, IndexPart, ReferentialAction, RelationshipKind,
-    Table,
+    ColumnType, Diagram, Dialect, Id, IndexKind, IndexPart, ReferentialAction, Relationship,
+    RelationshipKind, Table,
 };
 
-use super::cascade_tree::{CascadeConflict, CascadeTree};
+use super::cascade_tree::{CascadeConflict, CascadeStep, CascadeTree, RowChange};
 use super::{Issue, Severity, ValidationRule, name_key};
 
 /// Groups items by a key, keeping the order in which each key first appears (a JavaScript `Map`).
@@ -354,9 +354,32 @@ fn starts_cascade(action: Option<ReferentialAction>) -> bool {
     )
 }
 
+/// What the key's actions do; a delete that sets null or the default updates the rows it reaches.
+fn cascade_steps(relationship: &Relationship) -> Vec<CascadeStep> {
+    let mut steps = Vec::new();
+    if starts_cascade(relationship.on_delete) {
+        let effect = if relationship.on_delete == Some(ReferentialAction::Cascade) {
+            RowChange::Deleted
+        } else {
+            RowChange::Updated
+        };
+        steps.push(CascadeStep {
+            cause: RowChange::Deleted,
+            effect,
+        });
+    }
+    if starts_cascade(relationship.on_update) {
+        steps.push(CascadeStep {
+            cause: RowChange::Updated,
+            effect: RowChange::Updated,
+        });
+    }
+    steps
+}
+
 /// Foreign keys the database refuses because their action would reach a table twice. They are
 /// taken in document order, as a script creates them, so each problem is listed once, on the key
-/// that closes it. Deletes and updates each have a tree of their own.
+/// that closes it.
 pub struct MultipleCascadePaths;
 
 impl ValidationRule for MultipleCascadePaths {
@@ -378,8 +401,7 @@ impl ValidationRule for MultipleCascadePaths {
             .enumerate()
             .map(|(position, table)| (table.id.as_str(), position))
             .collect();
-        let mut deletes = CascadeTree::new(tables.len());
-        let mut updates = CascadeTree::new(tables.len());
+        let mut cascades = CascadeTree::new(tables.len());
         let mut issues = Vec::new();
         for relationship in &document.schema.relationships {
             let (Some(&referencing), Some(&referenced)) = (
@@ -391,24 +413,18 @@ impl ValidationRule for MultipleCascadePaths {
             if relationship.kind == RelationshipKind::ManyToMany {
                 continue;
             }
-            let mut trees: Vec<&mut CascadeTree> = Vec::new();
-            if starts_cascade(relationship.on_delete) {
-                trees.push(&mut deletes);
-            }
-            if starts_cascade(relationship.on_update) {
-                trees.push(&mut updates);
-            }
-            let conflict = trees
-                .iter_mut()
-                .find_map(|tree| tree.conflict_of(referenced, referencing));
+            let steps = cascade_steps(relationship);
+            let conflict = steps
+                .iter()
+                .find_map(|&step| cascades.conflict_of(referenced, referencing, step));
             let Some(CascadeConflict {
                 start,
                 reached,
                 is_circle,
             }) = conflict
             else {
-                for tree in trees {
-                    tree.add(referenced, referencing);
+                for step in steps {
+                    cascades.add(referenced, referencing, step);
                 }
                 continue;
             };

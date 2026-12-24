@@ -273,6 +273,11 @@ const keysByCase: Record<string, CascadingKey[]> = {
     ["books", "authors", "cascade"],
     ["authors", "books", "set_null"],
   ],
+  "a circle that changes how it goes on": [
+    ["authors", "pages", "cascade"],
+    ["pages", "books", null, "cascade"],
+    ["books", "authors", "set_null"],
+  ],
   "a circle that sets null and then cascades": [
     ["books", "authors", "set_null"],
     ["authors", "books", "cascade"],
