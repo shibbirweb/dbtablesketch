@@ -14,6 +14,10 @@ The owner decides who can look, from the editor, and sees it everywhere at once.
 
 - The top bar is `shell/editor-top-bar.svelte`, shared by both pages; Save to account's button is the pattern for one that a place has or has not.
 - Diagram settings is one dialog on both pages (`canvas-ui/`), and its Apply is one undo step of the document; the dashboard's card is `dashboard/diagram-card.svelte`.
+- All JavaScript is at 599,226 of 600,000 (gzip): this part raises that budget, by the measured size plus a little, with the numbers in Handoff and in the comment of `performance-budgets.json`. The first load keeps 210,000: 793 bytes are left for the Share button and the badge, so the menu, the dialog and their words load when first opened.
+- The code mode session changes the same top bar later (its view switch): keep the Share button a component of its own with one line in `editor-top-bar.svelte`.
+- `/s/` works on this branch only while a diagram is public by a request; this part is where the owner first can, so the CHANGELOG line comes here.
+- An owner who saves while the diagram is public changes what visitors see at once: Manage access says so in its words for Public.
 
 ## Code
 
