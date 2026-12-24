@@ -212,7 +212,7 @@ Phase 1b. Plan: [06-data-model.md](../06-data-model.md#meta-and-things-outside-t
 - [x] SV-06.13 `PUT /api/diagrams/{diagram_id}/thumbnail?revision=<n>` with an `image/webp` body of at most 256 KiB stores it as the thumbnail of revision `n` and answers 204; another content type answers 415, a larger body 413, and a revision older than the stored thumbnail's answers 409 `thumbnail_outdated` and keeps the stored one, so a slow upload never replaces a newer thumbnail. (#747)
 - [x] SV-06.14 `GET /api/diagrams/{diagram_id}/thumbnail` answers the stored image with `Content-Type: image/webp`, and 404 `not_found` when the diagram has none; another user's diagram id answers 404 to both thumbnail requests, and deleting the diagram (SV-06.5) deletes its thumbnail. (#747)
 
-Later: sharing and visibility (Phase 2, SH-01 and DM-09). Later: version history snapshots (Phase 2, VH-01). Later: folders (Phase 3, DM-02) and diagrams shared inside a team (Phase 3, TM-03). Later: real-time editing in place of revision conflicts (Phase 3, RT-01).
+Later: sharing and visibility (Phase 2, SH-01 and DM-09). Later: version history snapshots (Phase 2, VH-01). Later: folders (Phase 3, DM-02) and diagrams shared inside a team (Phase 3, TM-03). Later: real-time editing in place of revision conflicts (Phase 3, RT-01 and RT-07).
 
 ## SV-07 SQLite by default, PostgreSQL optional
 

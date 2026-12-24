@@ -19,7 +19,7 @@ the UI never notices the swap.
 4. One protocol, two implementations (TypeScript now, Rust later), proven
    identical by one shared conformance test suite.
 5. Everything that changes the schema or layout goes through `apply`, so
-   undo, redo, autosave, validation and (later) real-time all see every
+   undo, redo, autosave, validation and live editing all see every
    change.
 
 ## Pieces
@@ -915,6 +915,73 @@ not part of the `.dbts.json` file or the core's document. Save requests
 the write permission (`createWritable`) on the click, before `serialize`,
 since the prompt needs the click's user activation (PG-09.9). Autosave
 (PG-17) uses the same path after editing stops and never prompts.
+
+## Live editing (Phase 3)
+
+Decision: D26 in `04-decisions.md`. Criteria: RT-01, RT-02 and RT-04 to RT-07.
+A plan until it is built: names may still change in the building tasks, the
+rules may not without a new decision.
+
+The core has no socket. `LiveConnection` (main thread, an adapter beside
+`StorageAdapter`) carries messages between the core worker and
+`GET /api/diagrams/{diagram_id}/live`.
+
+| Core request / event | Payload |
+| --- | --- |
+| `live.start` | `{ revision, access }`: the open document is the server's at that revision. From here `apply`, `undo`, `redo`, `import.apply` and code changes also make `live.send` |
+| `live.receive` | `{ message }`: a `batch` or `refused` from the server. Takes the waiting batches back, runs it, runs them again, and sends one `changed` for all of it |
+| `live.stop` | keeps the document and the waiting batches, for Save as a copy and for coming back |
+| event `live.send` | `{ message }`: a batch for the server |
+| event `live.waiting` | `{ count }`: batches the server has not confirmed; the save status shows it |
+
+Messages on the socket are JSON texts with a `type`.
+
+| From the editor | Fields |
+| --- | --- |
+| `join` | `revision` (what `GET` answered or the last one received), `app_version` |
+| `batch` | `batch_id` (UUIDv7), `base_revision` (the last revision received), `created_ids`, and either `operations` or `code_changes` (as `dbml.edit`'s `changes`, placed in the text of `base_revision` with this person's own waiting changes) |
+| `presence` | `cursor` (`{ x, y }` on the canvas, or null), `selection` (ids), `code_selection` (`{ from, to }` or null), `view` (the visible rectangle) |
+
+| From the server | Fields |
+| --- | --- |
+| `joined` | `revision`, `access`, `connection_id`, `people`; the missing batches follow |
+| `reload_needed` | the batches after the editor's revision are gone (24 hours), or the revision is unknown |
+| `batch` | `revision`, `batch_id`, `connection_id`, `user_id`, `operations` or `schema_change`, `code_changes`, `created_ids`, `updated_at`, `replaced` (`[{ user_id, id, field }]`, values of others set at the same moment); the sender gets it too, as the confirmation |
+| `refused` | `batch_id`, `code`, `message`, `details` (with `user_id` when somebody else's change is the reason) |
+| `access` | `access`, the new level |
+| `people` | who is here: `connection_id`, `user_id`, `name`, `is_guest`, `color` |
+| `presence` | the latest of every connection that changed, in one message |
+
+- **Undo** is a batch with one operation, `changes.revert { changes, mode }`.
+  A change is `{ id, field, before, after }`, an object that came or went
+  `{ id, before, after }` with the whole object or null. With `mode` `fields`
+  each field goes back where its value still is `after`, and the others stay;
+  with `whole` one that is not fails the batch with `conflict`. An object
+  goes away only as the step left it, else `conflict`. Redo is the same with
+  `before` and `after` exchanged. When nothing is left to take back the batch
+  fails with `conflict` too, and the step is passed over
+- **`created_ids`** are taken in order. When running a batch needs others (a
+  dialect change that met a new column), the server's list in `batch` counts,
+  and the sender runs its batch again with it. New objects of typed code take
+  the sender's id for the object of that name
+- **The same batch twice** (`batch_id` is known) is answered with the `batch`
+  message of the first time and changes nothing
+- **Code**: the server moves `code_changes` behind the changes after
+  `base_revision`, reads the text and derives the schema change. A text that
+  then has errors is `refused` with `code_conflict`. A `batch` of operations
+  carries the text edits the server made of it, so an editor without the code
+  open never loads `dbml.wasm` for it
+- **Refused** codes: those of the core, `forbidden` (the level), `code_conflict`
+  and `diagram_too_large`
+- **Close codes**: 1001 the server stops, 1009 too large, 4401 no session,
+  4404 no diagram or no access to it, 4408 too slow to receive. After 1001,
+  4408 and a lost network the editor connects again
+- The server sends a ping every 20 seconds and drops a connection that has not
+  answered two
+- `operations` are the operations of `apply`, except that a list position past
+  the end is the end
+- The TypeScript core answers `unsupported`, and the static build has neither
+  the adapter nor the requests in its first load
 
 ## Temporary TypeScript core
 

@@ -43,7 +43,7 @@ Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.
 - [x] DM-03.6 Leaving the editor inside the app (the logo, File > Close) with unsaved changes saves first when autosave is on and asks Save, Don't save or Cancel when it is off, as PG-08.7; closing the tab is SV-06.11. (#773)
 - [x] DM-03.7 Autosave sends one save at a time: edits made while a save runs are sent by the next save with the revision the first save answered, so a burst of edits never gives a 409 from the same tab (a test delays the first response). (#773)
 
-Later: autosave is off while real-time collaboration is active (Phase 3, RT-01).
+Later: on a server with live editing changes are saved as they are made, and the autosave setting has no effect (Phase 3, RT-07).
 
 ## DM-04 Make a copy
 

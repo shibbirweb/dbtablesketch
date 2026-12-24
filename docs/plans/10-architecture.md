@@ -230,7 +230,7 @@ src/
 │   ├── accounts/
 │   ├── settings/           instance settings, update check
 │   ├── teams/              Phase 3
-│   ├── realtime/           WebSocket + yrs, Phase 3
+│   ├── realtime/           WebSocket, one ordered document per open diagram, presence, Phase 3 (D26)
 │   └── api/                REST API and MCP, Phase 4
 └── infrastructure/         adapters that implement the ports
     ├── db/                 sqlx pool, migrations, SQLite and PostgreSQL repositories

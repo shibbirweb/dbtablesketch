@@ -284,8 +284,8 @@ palette.
 - DM-03 Save button (always available) plus autosave about a second after
   editing stops and at least every 20 seconds (as static mode, PG-17), on
   by default, switchable in File > Diagram settings with an interval of 20
-  seconds, 1 minute or 5 minutes. Autosave is off while real-time
-  collaboration is active
+  seconds, 1 minute or 5 minutes. On a server with live
+  editing changes are saved as they are made, without autosave (RT-07)
 - DM-04 Make a copy (from dashboard card menu or File > Make a copy): into a
   new diagram or appended into an existing one; across teams if allowed
 - DM-05 Diagram settings dialog: name (the URL is `/d/<id>` with no slug,
@@ -439,9 +439,17 @@ SSO) beside teams, without access to their diagrams (SV-10, D24).
 
 ## 20. Real-time collaboration
 
-- RT-01 Multiplayer editing with instant updates
+Decision: D26 in `04-decisions.md`.
+
+- RT-01 Multiplayer editing with instant updates, and a named outcome for
+  every conflict
 - RT-02 Live cursors and selections; avatars of who is present
 - RT-03 Discussions sync live
+- RT-04 The live connection: who may join, a level that changes, going
+  offline and coming back, a server that restarts
+- RT-05 Undo and redo of one's own steps only
+- RT-06 Code mode with several people
+- RT-07 Saving and versions while live: changes are saved as they are made
 
 ## 21. Discussions
 

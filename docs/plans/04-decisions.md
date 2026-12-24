@@ -53,7 +53,7 @@ Candidates confirmed row by row (Status below); versions are pinned exactly when
 | HTTP framework | Axum on Tokio | Most used async web stack, good websocket support |
 | Database access | SQLx | Compile-time checked SQL, supports SQLite and Postgres |
 | Migrations | SQLx migrations | Same tool, runs at startup |
-| Real-time sync | yrs (Rust port of Yjs) | CRDT compatible with the Yjs client libraries |
+| Real-time sync | Operations in the server's order over a WebSocket (axum's `ws`), run by the core on both sides; not `yrs` | The core keeps the model's rules, which a merge does not know (D26) |
 | SQL DDL parsing | sqlparser-rs, pinned exactly, behind our own statement splitter and a reader over its tokens, with token pre-passes for `AS IDENTITY (SEQUENCE NAME ...)` and two PostgreSQL forms 0.64.0 does not parse | Dialects for MySQL, PostgreSQL, SQL Server, SQLite. Spike #306: reads every diagram statement in 13 real MySQL and PostgreSQL dumps except that identity form (fixed by the pre-pass); a 1 MiB dump in 75 ms native |
 | SQL formatting (TL-01) | Our own formatter in the core, over sqlparser's tokenizer (already a dependency, keeps comments as tokens), built into `import.wasm` beside the importers (`sql_format/`, built 2026-12-24; the importer's own scan finds statements and comments, sqlparser reads the code between them); decided 2026-12-19 (phase-2-criteria part 2) | sqlparser's `Display` drops comments and rewrites the text; the `sqlformat` crate (0.5.1, MIT or Apache-2.0, checked 2026-12-19) has indent, keyword case and widths, but not data type, function and identifier case, AND and OR placement or semicolon placement, which TL-01 lists. Its layout rules may be reused with its license notice |
 | Auth | argon2 password hashing, session cookies, openidconnect crate for SSO | Standard, no external service |
@@ -72,7 +72,7 @@ auth for Phase 1b (argon2id through the `argon2` crate at its defaults,
 the OWASP minimum `m=19456, t=2, p=1`; session cookies), sessions, the
 sign-in rate limit, command line, settings and logs, serving the frontend
 (rust-embed) and image and PDF export (browser only). Decided by their
-phase: real-time sync in Phase 3 (SPIKE-05, RT-01), SSO with
+phase: real-time sync in Phase 3 (RT-01, D26, in place of SPIKE-05), SSO with
 `openidconnect` and mail with `lettre` in Phase 3 (TM-08, SV-11, D25), API docs with utoipa in Phase 4
 (AP-11). Every crate here is MIT or Apache-2.0, compatible with
 AGPL-3.0.
@@ -205,15 +205,15 @@ keeping two from the first migration.
 
 Recommendation: one JSON document per diagram with a versioned schema.
 Version history stores
-document snapshots. Once real-time lands, the live document is a Yjs doc that
-is snapshotted to JSON on save.
+document snapshots. A live document is this JSON plus the batches since it was
+written (D26).
 
 Status: decided 2026-11-29: one JSON document per diagram with a versioned
 format (`format_version`, upgrade steps on open), exactly as specified in
 `06-data-model.md` (UUIDv7 ids, `.dbts.json` files, viewport kept out of
 the file); version history stores document snapshots. The real-time part
-(a Yjs document, yrs on the server, snapshotted to JSON on save) stays the
-recommendation and is confirmed when Phase 3 is planned.
+was decided 2026-12-25 (D26): the JSON document stays what is stored, with no
+Yjs document beside it.
 
 ## D8. AI provider
 
@@ -1137,3 +1137,157 @@ Sources (read 2026-12-25)
 - The SAML connector warning: dexidp.io/docs/connectors/saml/
 - Keycloak's Server Administration Guide, SAML v2.0 Identity Providers.
   Its container in CI, start time and memory: (verify) in TM-08
+
+## D26. Real-time editing
+
+Decided 2026-12-25 (phase-3-criteria part 3), server mode only. Criteria:
+RT-01, RT-02 and RT-04 to RT-07 in `acceptance/05-sharing-teams.md`.
+Messages: `09-core-interface.md`, Live editing. This replaces the Yjs
+recommendation of D3 and D7.
+
+**How changes meet: operations in the server's order.** Every change is sent
+to the server as the batch of operations the core already has. The server
+gives each diagram one order, runs each batch with the same core and sends it
+to everybody, who run it too. The other way was a Yjs document (`yrs`) from
+which the core is built.
+
+| | Operations in one order (chosen) | A Yjs document |
+| --- | --- | --- |
+| Rules of the model (one primary key, no relationship to a missing column, an enum in use) | the server's core refuses the batch that breaks one, as `apply` does today | a merge knows no rules: two good changes can meet in a broken document, which every client then has to repair in the same way |
+| Existing code | all operations stay as they are | every operation is written again on Yjs types, or the two are kept equal |
+| Code mode | one reader on the server keeps text and schema saying the same | text and schema merge apart from each other and can disagree |
+| Undo of one's own steps | has to be built (below) | `UndoManager` does it by origin |
+| Offline | the waiting batches run again on return; some can be refused | merges after any time |
+| Rights | the server sees each operation and refuses it | an update is a binary change of the document, to be opened before it can be judged |
+| Size | nothing new in `core.wasm` | `ywasm` is 344 KB gzip with its JavaScript bindings; `core.wasm` is at 362 KB of its 400 KB budget, in static mode too |
+
+Editing without any server for days is what Yjs is best at, and this app does
+not need it: static mode has one person, and server mode has a server.
+
+**The order**
+- A batch raises the diagram's `revision` by one and is stored before anybody
+  is told, so a change that shows as saved survives a crash
+- The person who makes a change sees it at once. When somebody else's batch
+  comes in first, their core takes its waiting batches back, runs the other
+  one and runs its own again. The undo steps of today do that, since the
+  waiting batches are always the newest
+- What a run makes by itself travels with the batch: the ids the core made
+  and `updated_at`. So every copy is equal byte for byte
+- In a live batch a list position past the end means the end, since somebody
+  may have deleted a row meanwhile
+
+**Conflicts.** "At the same moment" means that the second person had not
+received the first one's batch when they made theirs, whether for
+milliseconds or for an hour offline.
+
+| Two people | Outcome | Who is told |
+| --- | --- | --- |
+| change different objects, or different fields of one | both stay | nobody needs to be |
+| change the same field at the same moment | the one that reaches the server last stays | both, with the two values |
+| move or shape the same thing at the same moment | the last stays | nobody: it is on the screen, and Undo works |
+| one deletes, the other changes it after | the change is refused | the one who changed it, with who deleted it |
+| one changes, the other deletes it at the same moment | it is deleted with the change; undoing the delete brings back both | both |
+| add rows or objects at the same place | both stay, in the server's order | nobody needs to be |
+| make changes that break a rule together | the second is refused with the core's message | the second |
+| give two tables one name | both stay, and Issues names them | everybody, in Issues |
+| one restores a version, the other goes on | the restored document, with a version tagged just before it; later changes run on it or are refused | everybody |
+| type code that no longer fits | the code stays with the person who typed it, with its errors | that person |
+
+**Undo is one's own.** Each tab undoes only its own steps, as a new batch in
+the order:
+- A field goes back only while it still has the value the step gave it. What
+  somebody else set since stays
+- It never takes away what somebody else made: undoing "Add table" is refused
+  once another person has changed that table or added to it
+- A step that changes the whole diagram (Restore, an import, a dialect
+  change) goes back whole or not at all
+- Today's undo steps are functions that hold list positions and work only
+  newest first. The recorder therefore keeps each change as data: the id, the
+  field, the value before and after. One recorder serves static mode too,
+  where nothing changes for the person
+
+**Code mode**
+- The server keeps the DBML text and reads it natively with the reader that
+  `dbml.wasm` has. A canvas change becomes edits of the text there, and typed
+  code becomes a change of the schema, each in one batch
+- **The shared text always reads without errors and says what the diagram
+  has.** Code with errors stays in the editor of the person typing until it
+  reads, so half a table in one person's code never stops another from
+  drawing (CM-04.7 holds for the person with the errors only). The price:
+  others see code when it is right, not letter by letter
+- That unshared code is kept in the browser as a recovery draft (PG-08.3),
+  since the server does not have it
+- A diagram saved with broken code before live editing keeps it: everybody
+  sees its errors until somebody sends code without them
+
+**One way to save.** Every diagram on a server is live for everybody who can
+open it, also for one person alone, so there is no switch in the middle of
+the work when a second one comes:
+- Changes are saved as they are made. The autosave setting (DM-03.4) has no
+  effect there and says so; it stays for static mode. Trying something out
+  without saving is Make a copy, or a tagged version to go back to
+- Save stays, and the save status says what is not at the server yet
+- Without a WebSocket (some proxies block it) the editor saves as it did
+  before (SV-06), with its revision check, and says that live editing is not
+  available. A save by `PUT` takes its place in the same order, so nothing is
+  overwritten
+- The shared view and the embeds, private ones too, have no live connection
+  and keep their check every 30 seconds (SH-03.6). As changes are saved as
+  they are made, that check now shows them. Reason: a public page can have
+  any number of readers
+
+**Connection**
+- One WebSocket per open tab, `GET /api/diagrams/{diagram_id}/live`, through
+  axum's `ws` feature. The browser sends the session cookie from any site, so
+  the handshake checks `Origin`, which SV-04.13 does only for writes
+- Joining reads the document with `GET`, which is compressed, then asks the
+  socket for what came after that revision. Reason: the socket's library has
+  no compression
+- The level is asked for each batch. Whoever only receives is told at once
+  when a grant, a suspension or a session ends in this process, and every
+  connection is checked again every 30 seconds for what happened elsewhere
+- **Batches are kept for 24 hours.** Whoever comes back within that time gets
+  what they missed and sends what they made. After it, the editor offers
+  Reload or Save as a copy (SV-06.10) instead of putting day-old changes over
+  newer ones
+- **An instance is one server process.** Two on one PostgreSQL database, as
+  in a rolling update, stay correct, since the table takes each revision
+  once, but their people see each other's changes late. Spreading over
+  several servers is not in this milestone
+
+**What goes over the wire** (measured 2026-12-25 on made-up messages and the
+generated test diagrams, which compress better than real ones):
+
+| What | Size |
+| --- | --- |
+| Moving a table, renaming a column | about 215 bytes |
+| Adding a column | about 340 bytes |
+| A cursor with a selection | about 105 bytes, at most 10 a second |
+| Joining 50, 500, 2,000 tables | 84 KB, 840 KB, 3.4 MB; with gzip 3, 24, 87 KB |
+
+By the estimate in `06-data-model.md` (about 10 times smaller) a real diagram
+of 2,000 tables is about 340 KB to join.
+
+**Presence.** Cursors, selections and who is here are sent on and never
+stored. Everybody with a level is seen, viewers too: nobody watches unseen.
+Names only, never emails, as a guest sees them as well (TM-06.3).
+
+Sources (read 2026-12-25)
+- crates.io: `yrs` 0.28.2 (MIT). npm: `ywasm` 0.28.2 (MIT), its module
+  measured with gzip at level 9. docs.yjs.dev, Y.UndoManager:
+  `trackedOrigins`
+- A design tool's published account of its live editing (not named
+  here, by our writing rules): the server is the authority, the last value per
+  object and property stays, undo never overwrites others, no CRDT
+- CodeMirror's collaborative editing example: an authority that orders text
+  changes and moves late ones behind the others
+  (codemirror.net/examples/collab/)
+- RFC 6455: `Origin` (10.2), close codes 1001, 1009 and 4000 to 4999 (7.4)
+- OWASP WebSocket Security Cheat Sheet: check `Origin` on every handshake,
+  close connections when the session ends, limit sizes and rates
+- docs.rs, axum 0.8.9 `WebSocketUpgrade`: 64 MB a message, 16 MB a frame by
+  default. `tungstenite`'s README: no support for permessage-deflate
+- nginx.org, WebSocket proxying: needs the `Upgrade` headers and closes after
+  60 seconds without data by default
+- To measure when building: (verify) the time and memory of a live diagram of
+  2,000 tables on the server (RT-01.9, RT-06.8)

@@ -55,7 +55,7 @@ Phase 2, server mode, public diagrams only; static mode has no embeds (SH-01.9).
 - [x] SH-03.6 The shared view and the embed check for a save every 30 seconds while the page is visible, and at once when it is shown again, with `GET /api/shared/{share_id}` and `If-None-Match` set to the `ETag` they hold, answered 304 without a body while the revision is the same; a newer revision is drawn without a reload, keeping pan, zoom and selection, and no request is sent while the page is hidden (Playwright with a fake clock: the owner adds a table and saves, and the embed shows it after 30 seconds). (#1014)
 - [x] SH-03.7 An embed or shared view of a private diagram, an old share id or a deleted diagram shows "This diagram is not shared." without the app's chrome; one already open shows it at its next check (SH-03.6) after the owner makes the diagram private. (#1014)
 
-Later: live updates while the owner edits, before a save (Phase 3, RT-01).
+Later: each change is saved as it is made, so the check of SH-03.6 shows it without a Save (Phase 3, RT-07).
 
 ## SH-04 Links for pull requests and READMEs
 
@@ -80,7 +80,7 @@ Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md
 - [ ] SH-05.5 The token, sent as `Authorization: Bearer`, opens only `GET /api/embedded-diagrams/{diagram_id}` of its own diagram, which answers what SH-01.2 answers; another diagram's id answers 404, and every other `/api/` route that needs a user answers 401 to it (a Rust test over the route table of TM-03.1).
 - [ ] SH-05.6 A token answers 401 after 8 hours, and at the next request once its session has ended (sign-out, sign-out everywhere, SV-10's suspend); once the person's level is none it answers 404. The frame checks as SH-03.6 does and then goes back to "Sign in to see this diagram." or shows "You do not have access to this diagram." (a Rust test with a fake clock, Playwright for the message).
 
-Later: private embeds that update before a save (RT-01 decides it in Phase 3).
+Decided 2026-12-25 (D26): private embeds have no live connection. Changes are saved as they are made (RT-07.1), so the check of SH-05.6 shows them within 30 seconds.
 
 ## TM-01 Teams, members and invitations
 
@@ -201,3 +201,90 @@ Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md
 - [ ] TM-10.4 A member from the provider shows as such, and changing their role between member and admin or removing them by hand answers 409 `managed_by_provider`; an owner can make them an owner, which turns it into a membership by hand, so the team keeps its owner whatever the claim says (TM-02.4).
 - [ ] TM-10.5 A missing claim counts as no groups. A claim that is not a text or a list of texts, or that `_claim_names` says was left out for its size, changes no membership and logs a warning, and the sign-in still works (a Rust test).
 - [ ] TM-10.6 Removing a value from a team asks first and says that its people leave at their next sign-in; at the latest that is when their session ends (TM-08.7).
+
+## RT-01 Editing together
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#20-real-time-collaboration), decision: [D26](../04-decisions.md#d26-real-time-editing) (How changes meet, Conflicts), messages: [09-core-interface.md](../09-core-interface.md#live-editing-phase-3). Several people with edit or admin change one diagram; the server puts the changes in one order. "At the same moment" means the second person had not received the first one's change. The Playwright tests use two browser contexts with two accounts.
+
+- [ ] RT-01.1 However changes meet, every copy ends equal: a Rust test runs three simulated editors and the server with random batches of every operation in `apply`'s list, random delays and random refusals, 1,000 runs with printed seeds, and after the last message the serialized documents of all four are equal byte for byte.
+- [ ] RT-01.2 A table added, a column renamed and a table moved by one person appear on the other's canvas without a reload, from operation to screen within the `live` budget of `performance-budgets.json` on the 500-table diagram in the CI performance job (set from the worst CI measurement plus about 10%, never above 500 ms).
+- [ ] RT-01.3 Changes to different fields of one column at the same moment (the name and the type), and two columns added to the same place of one table, both stay in both documents (a Rust test and Playwright with the messages held back).
+- [ ] RT-01.4 When two people set the same field at the same moment, the one the server receives last stays, and both see a notice with the other's name and both values ("Omar set the type of users.email to text at the same moment. Yours was varchar(255)."). A change made after having received the other's gives no notice, and neither does layout.
+- [ ] RT-01.5 A change to something already deleted is refused with `not_found`, and the person sees what was not applied and who deleted it ("Rename column was not applied: Omar deleted the table users."). A delete that meets a change made at the same moment takes it along and tells both, and undoing the delete brings the object back with that change.
+- [ ] RT-01.6 Two changes that break a rule of the core together (a second primary key on a table, a column that uses an enum the other deletes, a relationship to a deleted column) leave the first; the second is refused with the core's error, its canvas goes back, and the person sees the reason. Two tables given the same name both stay and are listed in Issues for both people.
+- [ ] RT-01.7 An import, a dialect change and Reset all positions while another person edits reach the other as one change each, and a change the other made at the same moment is applied after it or refused with a notice, never dropped in silence (a Rust test for each of the three).
+- [ ] RT-01.8 An incoming change disturbs nobody's work: text being typed into a name field, a table being dragged, the selection, pan and zoom stay as they are, and a panel whose object was deleted closes with "Omar deleted this table." (Playwright for each).
+- [ ] RT-01.9 On the 2,000-table diagram, 10 changes a second from another person make no main-thread task over 50 ms (CR-02.2's rule), and the server needs at most 20 ms for a batch that changes one object and at most 10 times the document's JSON size in memory for the open diagram (measured first, in the building task's first part; a larger number needs the owner).
+
+Later: tables that move on the other's screen while they are still being dragged (Phase 5, RT-01).
+
+## RT-02 Who is here, cursors and selections
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#20-real-time-collaboration), decision: [D26](../04-decisions.md#d26-real-time-editing) (Presence). The design preview gets the avatars, the cursors and the selections first for the owner's look.
+
+- [ ] RT-02.1 The top bar shows an avatar with initials for each other person who has the diagram open, up to 5 and then "+n" with the list; somebody with two tabs is there once; an avatar's tooltip has the name, the level when it is view or comment, and Guest for a guest (Playwright with three people).
+- [ ] RT-02.2 Another person's pointer shows on the canvas at the same place of the diagram whatever the pan and zoom of the two are, with their name beside it (a test compares diagram coordinates at two zooms); it goes after 30 seconds without moving and when the pointer leaves the canvas.
+- [ ] RT-02.3 Tables, groups, notes, relationships and columns another person has selected have an outline in their color with their name; one's own selection looks as it did, and selecting what another has selected is not blocked.
+- [ ] RT-02.4 In Code mode another person's cursor and selection show in the text with their name, and stay at their text when lines are added above it (Playwright).
+- [ ] RT-02.5 A click on an avatar, or Enter on it, moves the canvas to what that person sees, once.
+- [ ] RT-02.6 Names and levels are all that is sent about people: no message holds an email or a team's name, also to a guest (TM-06.3), and presence is in no table, log line or undo step (a Rust test reads every message two people and a guest receive). Somebody with view or comment is shown like everybody else. The shared view and the embeds show nobody, and nobody there is shown.
+- [ ] RT-02.7 An editor sends at most 10 presence messages a second and the server at most 20 to each person whatever the number of people, dropping older positions, not batches; with 20 people moving on the 500-table diagram no main-thread task is over 50 ms.
+- [ ] RT-02.8 Closing the tab removes the avatar, cursor and selection for the others within 2 seconds, and a lost network within 60 seconds.
+- [ ] RT-02.9 Colors come from the design tokens with a contrast of at least 4.5 to 1 for the name in both themes, and a name always stands beside the color; the avatars are reached by keyboard and read as "<name>, viewing" or "<name>, editing"; with reduced motion cursors jump and do not glide; View > Show other cursors turns cursors off in this browser (axe and Playwright).
+
+Later: following a person's view as it moves (Phase 5, RT-02).
+
+## RT-04 The live connection
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#20-real-time-collaboration), decision: [D26](../04-decisions.md#d26-real-time-editing) (Connection), levels: [D24](../04-decisions.md#d24-teams-and-access). `GET /api/diagrams/{diagram_id}/live` is a WebSocket; the editor, and the docs opened by a signed-in person, use it.
+
+- [ ] RT-04.1 The handshake answers 401 without a session, 404 `not_found` with the level none as for an unknown id, 403 `cross_origin` when `Origin` is missing or not the instance's (as SV-04.13 finds it), 426 to a request that is no WebSocket, and 101 from view on; the route is in the table of TM-03.1's test.
+- [ ] RT-04.2 Somebody with view or comment receives every change, and a batch they send is refused with `forbidden`, stores nothing and reaches nobody (a Rust test that writes to the socket directly). The docs at `/d/<id>/docs` follow the changes the same way.
+- [ ] RT-04.3 When a level changes, the open connection has it within 1 second, and the next batch after the change is judged by the new level: below edit the editor turns read-only with TM-03.5's message, back at edit it can edit again without a reload, and at none, or when the diagram is deleted, the connection closes with 4404 and TM-03.5's message or "This diagram was deleted." Changes not sent yet stay on screen with Save as a copy and Export (a Rust test for a grant, a group, a team membership and a team role; Playwright for the messages).
+- [ ] RT-04.4 Signing out, sign out everywhere, suspending and a session's end by time (TM-08.7) close its connections with 4401: at once when done in this server, else at the check every 30 seconds (a fake clock). The editor keeps everything on screen and shows "You have been signed out." with Sign in, which opens in a new tab; after signing in as the same account the waiting changes are sent, and as another account the editor offers Reload and Save as a copy instead.
+- [ ] RT-04.5 Without a network editing goes on, the save status says "Offline. 3 changes are waiting.", and closing the tab asks first (SV-06.11). Back online the editor connects by itself (after 1 second, doubling to 30, and at once when the browser says it is online), gets what it missed and sends what waited; everything refused then is in one list with each change's name and reason (Playwright offline with changes by both people).
+- [ ] RT-04.6 After more than 24 hours away with changes waiting, nothing is sent: the editor says "This diagram changed while you were away." with SV-06.10's Reload and Save as a copy; without waiting changes it loads the diagram again by itself, keeping pan and zoom (a Rust test with a fake clock, Playwright for the choice).
+- [ ] RT-04.7 A batch sent again after a lost answer is applied once: with the same `batch_id` the server answers as the first time, and the document and revision stay (a Rust test that drops the connection between storing and answering).
+- [ ] RT-04.8 A restart loses no confirmed change: a test kills the server with SIGKILL during a run of batches, and after the start every confirmed batch is in the document, once. On SIGTERM the server closes connections with 1001 within SV-01.9's 10 seconds, and the editors come back and send what was not confirmed. A tab from before an update of the server can still send what waits, and then says "DBTableSketch was updated." with Reload.
+- [ ] RT-04.9 Two server processes on one PostgreSQL database never overwrite each other: with both accepting batches for one diagram each revision exists once, the one that comes second runs its batch on the other's document, and people on the other server see a change after at most 30 seconds (a Rust test with two `AppState`s).
+- [ ] RT-04.10 A receiver that is too slow (over 1,000 messages or 16 MiB waiting) is closed with 4408 and comes back by RT-04.5 without holding up the others; a batch over `DBTABLESKETCH_MAX_DIAGRAM_BYTES`, or that would make the document larger, is refused with `diagram_too_large`; a presence message over 16 KiB closes the connection with 1009 (Rust tests).
+
+Later: several servers for one instance that pass changes on at once (after 1.0.0, RT-04).
+
+## RT-05 Undo of one's own steps
+
+Phase 3, static and server mode: static mode only for RT-05.7. Plan: [02-feature-inventory.md](../02-feature-inventory.md#20-real-time-collaboration), decision: [D26](../04-decisions.md#d26-real-time-editing) (Undo is one's own).
+
+- [ ] RT-05.1 Undo takes back the last step made in this tab, never another person's or another tab's, whatever came after it, and the others see it as a change; Edit > Undo names one's own step, and is disabled when there is none, however much the others did (Playwright).
+- [ ] RT-05.2 Undoing a step with several fields puts back those that still have the value it gave them and leaves those another person changed since; when none is left it changes nothing, says "Nothing to undo: Omar has changed this since." and goes to the step before at the next Undo (Rust tests).
+- [ ] RT-05.3 Undoing an added object is refused when another person has changed it or added to it since (a column, a relationship, a group membership), with "Omar has changed this table since. Delete it if you do not want it.", and the object stays (Rust tests for a table, a column and a group).
+- [ ] RT-05.4 Undoing a delete brings the object back with its id, its place, its lines' shapes and the relationships whose other end is still there, and says which relationships did not come back; when another person has used its name since, both stay and Issues lists them (Rust tests).
+- [ ] RT-05.5 Undoing Restore version, an import or a dialect change is all or nothing: when another person has changed something it would touch, it is refused with who did, and for Restore the notice names the version tagged before it (RT-07.6).
+- [ ] RT-05.6 After undoing ten steps and redoing ten with nobody else editing the document is as it was apart from `meta.updated_at`, and with others editing in between nothing they set is changed (a Rust test with random steps and seeds); the history stays through a lost connection and ends with the tab.
+- [ ] RT-05.7 In static mode undo and redo do what they did: every history test from before passes unchanged on the new recorder, undoing the delete of all 2,000 tables takes no longer than before by more than 10%, and `core.wasm` stays in its budget.
+
+## RT-06 Code mode with several people
+
+Phase 3, server mode. Plan: [05-code-mode.md](../05-code-mode.md#how-sync-works-design), decision: [D26](../04-decisions.md#d26-real-time-editing) (Code mode). Builds on CM-03 to CM-05; the server has the text and reads it.
+
+- [ ] RT-06.1 Code typed by one person that reads without errors is sent after CM-03.5's pause and appears in the other's code and on their canvas; the other's cursor, selection and scroll place stay at their text (Playwright).
+- [ ] RT-06.2 Code with errors stays with the person typing: the other's code and canvas do not change and they can go on editing the schema, while CM-04.7 holds for the person with the errors only. Their save status says "Fix the errors in the code to save it.", closing the tab asks first, and after a reload the code is offered back from the recovery draft of that browser and account (Playwright).
+- [ ] RT-06.3 Two people typing in different lines at the same moment, also in one table's block, both keep every character, and both texts end equal byte for byte with comments and blank lines (a Rust test with random edits and seeds, Playwright once).
+- [ ] RT-06.4 Code that is right alone but not after another's change (a `Ref` to a table deleted at the same moment, two columns of the same name) is refused with `code_conflict`: the text of the others stays right, and the person keeps what they typed in their editor, with the errors marked and "Your code no longer fits: Omar deleted the table users."
+- [ ] RT-06.5 One person draws while another types: a table renamed on the canvas changes its lines in the code of the person typing in another table, also while that code has errors, and what they typed stays and is sent once it reads (Playwright, and a Rust test for each command of CM-04.1).
+- [ ] RT-06.6 After every accepted batch, of operations or of code, the server's `dbml_text` reads without errors to the server's schema (RT-01.1's test with code edits among the batches, on a document with comments); a diagram whose `dbml_text` is null keeps it null until somebody types code.
+- [ ] RT-06.7 Undoing typed code takes back one's own characters and what they changed in the diagram, and leaves what others typed since; when the text would then have errors it is refused with the reason (Rust tests).
+- [ ] RT-06.8 On the 2,000-table text the server reads a typed change in at most 300 ms on CI's runner, off the threads that answer requests: another diagram's batches meanwhile stay within RT-01.9's time (measured first, in the building task's first part).
+
+## RT-07 Saving and versions while live
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), decision: [D26](../04-decisions.md#d26-real-time-editing) (One way to save). Takes the place of DM-03.3, DM-03.4 and SV-06.9 while the editor is connected; they stay as they are in static mode and without a connection (RT-07.7).
+
+- [ ] RT-07.1 Every change is sent as it is made and stored before it is confirmed: the save status says "Saving..." until then and "Saved" with the time after, the editor sends no `PUT`, and Save and Ctrl/Cmd+S send what waits and nothing more (Playwright counts the requests).
+- [ ] RT-07.2 In Diagram settings autosave is disabled with "Changes are saved as you make them." while connected; a diagram stored with `autosave_seconds: null` keeps the value, and its changes are saved as they are made. Static mode and `/draw` keep the setting (Playwright on both builds).
+- [ ] RT-07.3 `GET /api/diagrams/{diagram_id}`, the list's `revision`, `updated_at`, name and table count, and `GET /api/shared/{share_id}` with its `ETag` have every confirmed change, also one confirmed just before, and each confirmed batch raises `revision` by exactly one (a Rust test on SQLite and PostgreSQL).
+- [ ] RT-07.4 `PUT` with `base_revision` equal to the current revision works while others are connected, and reaches them as one change; an older one answers SV-06.4's 409 and changes nothing, so a tab without a connection never overwrites live changes (a Rust test).
+- [ ] RT-07.5 Tag a version while others edit never answers 409: the editor waits for its own changes to be confirmed and sends no `revision`, and the server tags the document as it is then, names that revision in the answer and holds everything confirmed before (a Rust test); a request with a `revision` behaves as VH-01.3.
+- [ ] RT-07.6 Restoring a version while others have the diagram open says who ("Omar is editing this diagram."), and "Tag the current diagram first" is on and cannot be turned off; the tagged version holds every change confirmed before the restore, and the others see "Sara restored the version <name>." (Playwright). Alone, VH-04.1 holds.
+- [ ] RT-07.7 When the WebSocket cannot be opened (three tries) but the API answers, the editor saves as SV-06.9 to SV-06.11 and DM-03 say, with the notice "Live editing is not available. Others see your changes after a reload." once, and tries live again at the next load (Playwright through a proxy that refuses `Upgrade`).
+- [ ] RT-07.8 With several people connected one of them, the last to change something, sends the thumbnail and the share image, 10 seconds after the last change (a test counts one upload for changes by three people); a diagram from before live editing opens with the same document, versions and revision (a Rust test on a database of the last release).

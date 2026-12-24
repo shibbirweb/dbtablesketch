@@ -143,7 +143,7 @@ Goal: the same editor, self-hosted, with accounts and server storage.
   management (SV-10); the rights matrix is D24
 - Private embeds: SH-05 (moved from Phase 5 on 2026-12-25, D24)
 - Folders: DM-02; multiple teams: DM-06
-- Real-time: RT-01 to RT-03; autosave rules from DM-03
+- Real-time: RT-01 to RT-07 (D26); autosave rules from DM-03
 - Discussions: DS-01 to DS-08
 - Auth: OpenID Connect sign-in (TM-08; SAML not in this milestone, D25),
   teams from a claim (TM-10), audit log (SV-12)
