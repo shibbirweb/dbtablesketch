@@ -2,24 +2,8 @@
 // tables, identity columns, arrays, `CREATE INDEX` and `COMMENT ON` after each table.
 import type { Column, Default } from "@dbtablesketch/core-protocol";
 
+import { quotePostgresqlName } from "../../postgresql-names";
 import { usualSqlRules, type SqlColumnContext, type SqlDialect } from "./sql-dialect";
-
-/** Words PostgreSQL reserves; a name spelled like one is quoted. */
-const reservedWords = new Set(
-  (
-    "all analyse analyze and any array as asc asymmetric authorization binary both case cast check " +
-    "collate collation column concurrently constraint create cross current_catalog current_date " +
-    "current_role current_schema current_time current_timestamp current_user default deferrable " +
-    "desc distinct do else end except false fetch for foreign freeze from full grant group having " +
-    "ilike in initially inner intersect into is isnull join lateral leading left like limit " +
-    "localtime localtimestamp natural not notnull null offset on only or order outer overlaps " +
-    "placing primary references returning right select session_user similar some symmetric " +
-    "system_user table tablesample then to trailing true union unique user using variadic verbose " +
-    "when where window with"
-  ).split(" "),
-);
-
-const plainName = /^[a-z_][a-z0-9_$]*$/;
 
 /** Integer types an identity column can have. */
 const countingTypes = new Set(["smallint", "integer", "int", "int2", "int4", "int8", "bigint"]);
@@ -36,8 +20,7 @@ export const postgresqlDialect: SqlDialect = {
   ...usualSqlRules,
   maximumNameLength: 63,
   dialects: ["postgresql"],
-  quoteName: (name) =>
-    plainName.test(name) && !reservedWords.has(name) ? name : `"${name.replaceAll('"', '""')}"`,
+  quoteName: quotePostgresqlName,
   quoteText,
   columnType(column: Column, context: SqlColumnContext) {
     const type = column.type;

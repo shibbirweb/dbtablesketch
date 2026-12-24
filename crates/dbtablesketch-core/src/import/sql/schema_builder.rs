@@ -217,6 +217,12 @@ impl SqlSchemaBuilder {
         format!("{}.{}", schema_id.unwrap_or_default(), name_key(&name.name))
     }
 
+    /// An enum's key has its name as it is: `"Mood"` and `mood` are two types in PostgreSQL.
+    fn enum_key(&mut self, name: &QualifiedName) -> String {
+        let schema_id = self.schema_id_for(name.schema.as_deref());
+        format!("{}.{}", schema_id.unwrap_or_default(), name.name)
+    }
+
     /// `CREATE SCHEMA`.
     pub fn add_schema(&mut self, schema_name: &str) {
         self.schema_id_for(Some(schema_name));
@@ -247,7 +253,7 @@ impl SqlSchemaBuilder {
     /// `CREATE TYPE ... AS ENUM`; a second one of the same name replaces the first in place.
     pub fn add_enum(&mut self, name: &QualifiedName, values: Vec<String>) {
         let schema_id = self.schema_id_for(name.schema.as_deref());
-        let key = self.key(name);
+        let key = self.enum_key(name);
         let named_enum = Enum {
             id: self.make_id(),
             schema_id,
@@ -563,7 +569,7 @@ impl SqlSchemaBuilder {
 
     /// The enum with this name; an unqualified name finds the first one in any schema.
     pub fn find_enum(&mut self, name: &QualifiedName) -> Option<Id> {
-        let key = self.key(name);
+        let key = self.enum_key(name);
         let exact = self
             .enum_positions
             .get(&key)
@@ -571,10 +577,9 @@ impl SqlSchemaBuilder {
         if exact.is_some() || name.schema.is_some() {
             return exact;
         }
-        let wanted = name_key(&name.name);
         self.enums
             .iter()
-            .find(|named_enum| name_key(&named_enum.name) == wanted)
+            .find(|named_enum| named_enum.name == name.name)
             .map(|named_enum| named_enum.id.clone())
     }
 

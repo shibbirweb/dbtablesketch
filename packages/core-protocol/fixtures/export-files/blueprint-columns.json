@@ -5168,6 +5168,37 @@
       ]
     },
     {
+      "name": "postgresql: a type name in quotes",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "\"Name\""
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say \"Name\""
+      ]
+    },
+    {
+      "name": "postgresql: an array of a type of another schema, in quotes",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "sales.\"Owner's name\"",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say sales.\"Owner's name\"[]"
+      ]
+    },
+    {
       "name": "postgresql: a vector",
       "dialect": "postgresql",
       "columns": [

@@ -83,20 +83,20 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D9 (2026-12-24, part 3): a draft for SQL Server leaves out a key's actions when they would reach a table a second time, and says so. Reason: SQL Server refuses the migration (error 1785), and the key itself can stay; the check is the Issues panel's own (`cascade-tree.ts`).
 - D10 (2026-12-24, part 3): a unique key over columns that may be empty stays in the draft, with a comment that it takes empty values as equal. Reason: Laravel makes no filtered index, and without the key the column would take anything twice.
 - D11 (2026-12-24, adviser): a type name that PostgreSQL reads only in quotes keeps the quotes in the diagram (`"Name"`, `sales."Name"`). Reason: `Citext` typed in the app is `citext` to PostgreSQL, so capitals alone do not say that a name needs quotes, and a new field in the file format would be read-only for older apps.
+- D12 (2026-12-24, part 4): `"char"`, `"position"` and the other words PostgreSQL's grammar reads its own way as a type keep their quotes too, not only names with capitals. Reason: `"char"` is another type than `char`, and `position` is none.
+- D13 (2026-12-24, part 4): an imported enum that differs from one of the diagram only by case is still that one (IM-11.2), unless the import has both. Reason: the criterion stays, and `"Mood"` beside `mood` no longer become one enum.
 
 ## Handoff
 
-- Done: parts 1 to 3. Both cores write `draft.yaml` for SQL Server, byte for byte the same. CI's `sql (SQL Server 2022)` builds the drafts with Blueprint, migrates them and compares the schema with the diagram (EX-04.4, EX-04.5), next to the SQL (DB-15.7) and the Laravel migrations (EX-03.4, EX-03.5).
-- Golden files, new: `blueprint-online-shop-sqlserver.json`, `blueprint-laravel-hard-cases-sqlserver.json`, and `blueprint-hard-cases-sqlserver.json` with its diagram (two paths of actions, types without a word, long names). `blueprint-columns.json` has new SQL Server cases. The other dialects' cases and files did not change.
-- What the draft says in its comments on SQL Server, since Laravel does it otherwise: comments of columns, a counter's own start and step, the order of a primary key, unique keys with empty values (D10), actions on a second path (D9), spatial indexes, names over 128 letters, indexes of `nvarchar(max)` and the like. `RESTRICT` is written as `no_action`, and `GETDATE()` as `useCurrent`.
-- Shared code that changed: `cascade-tree.ts` and `cascade_tree.rs` now hold the actions' steps and `join`, which the Issues panel's rule uses too, with the same issues as before. In the tests, `sqlserver-schema.ts` reads a key's columns by `key_ordinal`, and `schema-outline.ts` takes `dbo` as no schema.
-- Checked by the adviser on 2026-12-24: every check on `701818c9` (part 1), `206afbd4` (part 2) and `ec9071be` (part 3) passed, `sql (SQL Server 2022)` with them.
-- Checks: all 61 on `f7c4324c` (part 3) passed, `sql (SQL Server 2022)` with them.
-- Left: part 4.
-- For the adviser: make `sql (SQL Server 2022)` a required check at the merge, not before (`bun scripts/ci/sync-required-checks.ts 982 --apply`): other open pull requests do not have the job yet.
-- For part 4: CHANGELOG has lines of this task under Unreleased, two at the end of Added and two at the end of Fixed. SQL Server was in 0.1.0-beta.1, so they must stay under Unreleased when develop with the beta's dated section is merged in.
-- Sizes (gzip, budgets not raised): `export.wasm` 243,701 of 250,360, `import.wasm` 729,702 of 820,000, `core.wasm` 365,870 of 400,000.
-- Local checks: without the built WebAssembly modules, `svelte-check`, the tests that load them (`core-equal-results`, `document-diff-equal-results` and others in `lib/core/`, which wait 30 seconds each) and `bun test scripts` fail on the laptop; CI builds them. Run `vitest run src/lib/core/ts-core`, which takes 5 seconds.
-- Decisions: D1 to D10.
-- Files: `ts-core/export/blueprint/`, `ts-core/validation/cascade-tree.ts` and their twins in `crates/dbtablesketch-core/src/`; `blueprint-on-databases.test.ts`, `ci.yml`, `CHANGELOG.md`.
+- Done: part 4, in work: the code and its tests are written, CI is still to run.
+- What part 4 changed: a type name in quotes that PostgreSQL reads as another type without them keeps them from import to export (`"Name"`, `sales."Name"`, `"char"`), in both cores; `public.` is left out as before. Enums are found by their exact name. DBML reads a type with quotes of its own whole (`type_text.rs`), and so does the type field (`column-type-text.ts`).
+- New: `ts-core/postgresql-names.ts` (twin of `postgresql_names.rs`), the SQL fixture `quoted-types/postgresql.sql` (26 SQL fixtures now) and `import/quoted-type-names.test.ts`, which compares every column's type after export and import, AdventureWorks' 456 with them. In CI's `sql` job the exports of that fixture and of AdventureWorks run on PostgreSQL, after their domains are made.
+- Golden files that changed, for the fault #461: AdventureWorks for PostgreSQL in `sql-import/` and `export/sql-import/`, only its six domain names. `laravel-columns.json` and `blueprint-columns.json` have two new cases.
+- Criteria tested, for the adviser to tick: DB-15.7 (part 1), EX-03.4 (part 2), EX-04.4 (part 3).
+- For the adviser: make `sql (SQL Server 2022)` a required check at the merge, not before (`bun scripts/ci/sync-required-checks.ts 982 --apply`): other open pull requests do not have the job yet. The pull request fixes #461.
+- CHANGELOG: this task has two lines at the end of Added and three at the end of Fixed, all under Unreleased. SQL Server was in 0.1.0-beta.1, so they must stay there when develop with the beta's dated section is merged in.
+- Local checks: without the built WebAssembly modules, `svelte-check` and the tests that load them fail on the laptop; CI builds them.
+- Decisions: D1 to D13.
+- Files: `postgresql-names.ts`, `import/sql/column-definition.ts`, `sql-schema-builder.ts`, `operations/paste-operations.ts` and their twins in `crates/dbtablesketch-core/src/`; `dbml/type_text.rs`, `column-type-text.ts`, `sql-on-databases.test.ts`, `CHANGELOG.md`.
+- Left: nothing after this part.
 - Open questions: none.

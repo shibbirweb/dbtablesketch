@@ -296,6 +296,10 @@ const typeCases: StatementCase[] = [
     type: { name: "numeric", params: [5] },
   }),
   special("bpchar has no limit", "postgresql", { type: { name: "bpchar" } }),
+  special("a type name in quotes", "postgresql", { type: { name: '"Name"' } }),
+  special("an array of a type of another schema, in quotes", "postgresql", {
+    type: { name: 'sales."Owner\'s name"', array_dims: 1 },
+  }),
   special("a vector", "postgresql", { type: { name: "vector", params: [1536] } }),
   special("a shape with its coordinate system", "postgresql", {
     type: { name: "geometry", params: ["Point", 4326] },

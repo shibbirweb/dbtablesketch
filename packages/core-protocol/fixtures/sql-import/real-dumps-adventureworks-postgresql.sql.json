@@ -90,7 +90,7 @@
        "id": "sql-import-13",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -108,7 +108,7 @@
        "id": "sql-import-14",
        "name": "groupname",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -315,7 +315,7 @@
        "id": "sql-import-25",
        "name": "salariedflag",
        "type": {
-        "name": "flag",
+        "name": "\"Flag\"",
         "params": [],
         "array_dims": 0
        },
@@ -378,7 +378,7 @@
        "id": "sql-import-28",
        "name": "currentflag",
        "type": {
-        "name": "flag",
+        "name": "\"Flag\"",
         "params": [],
         "array_dims": 0
        },
@@ -907,7 +907,7 @@
        "id": "sql-import-61",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -1338,7 +1338,7 @@
        "id": "sql-import-83",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -1559,7 +1559,7 @@
        "id": "sql-import-94",
        "name": "namestyle",
        "type": {
-        "name": "namestyle",
+        "name": "\"NameStyle\"",
         "params": [],
         "array_dims": 0
        },
@@ -1600,7 +1600,7 @@
        "id": "sql-import-96",
        "name": "firstname",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -1618,7 +1618,7 @@
        "id": "sql-import-97",
        "name": "middlename",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -1636,7 +1636,7 @@
        "id": "sql-import-98",
        "name": "lastname",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -1816,7 +1816,7 @@
        "id": "sql-import-109",
        "name": "phonenumber",
        "type": {
-        "name": "phone",
+        "name": "\"Phone\"",
         "params": [],
         "array_dims": 0
        },
@@ -1927,7 +1927,7 @@
        "id": "sql-import-114",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -2038,7 +2038,7 @@
        "id": "sql-import-120",
        "name": "isonlystateprovinceflag",
        "type": {
-        "name": "flag",
+        "name": "\"Flag\"",
         "params": [],
         "array_dims": 0
        },
@@ -2059,7 +2059,7 @@
        "id": "sql-import-121",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -2169,7 +2169,7 @@
        "id": "sql-import-127",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -2467,7 +2467,7 @@
        "id": "sql-import-142",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -2865,7 +2865,7 @@
        "id": "sql-import-166",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -2956,7 +2956,7 @@
        "id": "sql-import-171",
        "name": "folderflag",
        "type": {
-        "name": "flag",
+        "name": "\"Flag\"",
         "params": [],
         "array_dims": 0
        },
@@ -3284,7 +3284,7 @@
        "id": "sql-import-189",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -3411,7 +3411,7 @@
        "id": "sql-import-197",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -3449,7 +3449,7 @@
        "id": "sql-import-199",
        "name": "makeflag",
        "type": {
-        "name": "flag",
+        "name": "\"Flag\"",
         "params": [],
         "array_dims": 0
        },
@@ -3470,7 +3470,7 @@
        "id": "sql-import-200",
        "name": "finishedgoodsflag",
        "type": {
-        "name": "flag",
+        "name": "\"Flag\"",
         "params": [],
         "array_dims": 0
        },
@@ -3957,7 +3957,7 @@
        "id": "sql-import-233",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -4682,7 +4682,7 @@
        "id": "sql-import-272",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -5159,7 +5159,7 @@
        "id": "sql-import-296",
        "name": "primary",
        "type": {
-        "name": "flag",
+        "name": "\"Flag\"",
         "params": [],
         "array_dims": 0
        },
@@ -5269,7 +5269,7 @@
        "id": "sql-import-301",
        "name": "reviewername",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -5443,7 +5443,7 @@
        "id": "sql-import-311",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -5535,7 +5535,7 @@
        "id": "sql-import-316",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -5994,7 +5994,7 @@
        "id": "sql-import-342",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -7311,7 +7311,7 @@
        "id": "sql-import-427",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -7456,7 +7456,7 @@
        "id": "sql-import-436",
        "name": "accountnumber",
        "type": {
-        "name": "accountnumber",
+        "name": "\"AccountNumber\"",
         "params": [],
         "array_dims": 0
        },
@@ -7474,7 +7474,7 @@
        "id": "sql-import-437",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -7510,7 +7510,7 @@
        "id": "sql-import-439",
        "name": "preferredvendorstatus",
        "type": {
-        "name": "flag",
+        "name": "\"Flag\"",
         "params": [],
         "array_dims": 0
        },
@@ -7531,7 +7531,7 @@
        "id": "sql-import-440",
        "name": "activeflag",
        "type": {
-        "name": "flag",
+        "name": "\"Flag\"",
         "params": [],
         "array_dims": 0
        },
@@ -8130,7 +8130,7 @@
        "id": "sql-import-472",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -8290,7 +8290,7 @@
        "id": "sql-import-480",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -9146,7 +9146,7 @@
        "id": "sql-import-530",
        "name": "onlineorderflag",
        "type": {
-        "name": "flag",
+        "name": "\"Flag\"",
         "params": [],
         "array_dims": 0
        },
@@ -9167,7 +9167,7 @@
        "id": "sql-import-531",
        "name": "purchaseordernumber",
        "type": {
-        "name": "ordernumber",
+        "name": "\"OrderNumber\"",
         "params": [],
         "array_dims": 0
        },
@@ -9185,7 +9185,7 @@
        "id": "sql-import-532",
        "name": "accountnumber",
        "type": {
-        "name": "accountnumber",
+        "name": "\"AccountNumber\"",
         "params": [],
         "array_dims": 0
        },
@@ -10126,7 +10126,7 @@
        "id": "sql-import-588",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -10144,7 +10144,7 @@
        "id": "sql-import-589",
        "name": "reasontype",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -10215,7 +10215,7 @@
        "id": "sql-import-593",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },
@@ -10665,7 +10665,7 @@
        "id": "sql-import-619",
        "name": "name",
        "type": {
-        "name": "name",
+        "name": "\"Name\"",
         "params": [],
         "array_dims": 0
        },

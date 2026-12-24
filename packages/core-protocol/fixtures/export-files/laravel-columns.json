@@ -5555,6 +5555,37 @@
       "is_primary_key": false
     },
     {
+      "name": "postgresql: a type name in quotes",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "\"Name\""
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', '\"Name\"'); // No Blueprint method makes \"Name\""
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "postgresql: an array of a type of another schema, in quotes",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "sales.\"Owner's name\"",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'sales.\"Owner\\'s name\"[]'); // No Blueprint method makes sales.\"Owner's name\"[]"
+      ],
+      "is_primary_key": false
+    },
+    {
       "name": "postgresql: a vector",
       "dialect": "postgresql",
       "columns": [
