@@ -21,6 +21,7 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { generatedIndexName, shortenedName } from "../../index-names";
+import { isDefaultSchemaName, schemaNameKey } from "../../schema-names";
 import { orderedPrimaryIndex, primaryKeyColumnIds } from "../primary-key";
 import { documentWithoutRefused, isRefusedTable, refusedTexts } from "../refused-by-database";
 import {
@@ -198,11 +199,24 @@ export class SqlWriter {
     return `${blocks.join("\n\n")}\n`;
   }
 
-  /** The schemas, made only where they are missing when `isRepeatable`. */
+  /**
+   * The schemas, made only where they are missing when `isRepeatable`. A diagram from another
+   * dialect can name the default schema, which is always there, or one schema twice in two cases.
+   */
   private schemaStatements(isRepeatable: boolean): string[] {
-    return this.sql.hasSchemas
-      ? this.document.schema.schemas.map((schema) => this.sql.createSchema(schema, isRepeatable))
-      : [];
+    if (!this.sql.hasSchemas) {
+      return [];
+    }
+    const { dialect, schema } = this.document;
+    const madeKeys = new Set<string>();
+    return schema.schemas
+      .filter(({ name }) => {
+        const key = schemaNameKey(dialect, name);
+        const isMissing = !isDefaultSchemaName(dialect, name) && !madeKeys.has(key);
+        madeKeys.add(key);
+        return isMissing;
+      })
+      .map((namespace) => this.sql.createSchema(namespace, isRepeatable));
   }
 
   /** What the table has otherwise than the diagram, as `--` lines. */

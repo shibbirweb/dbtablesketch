@@ -20,6 +20,8 @@ import {
   loadPreviewVersionPages,
 } from "#lib/features/diagrams/sample-diagrams.ts";
 import { loadSaveToAccount } from "#lib/features/diagrams/load-save-to-account.ts";
+import { loadSchemaFieldEditor } from "#lib/features/inspector/load-schema-field.ts";
+import { loadCheckEditor } from "#lib/features/tables-panel/load-check-editor.ts";
 import { loadCompareMode } from "#lib/features/version-history/compare/load-compare-mode.ts";
 import {
   loadHistoryPanel,
@@ -54,6 +56,10 @@ export async function prefetchAppCode(): Promise<void> {
     loadDiagramLinkOpening(),
     loadLinkProblemDialog(),
     loadOpenedLinkLog(),
+    // The check editors in the Tables list (CO-20).
+    loadCheckEditor(),
+    // The Schema field in the Inspector (DB-09).
+    loadSchemaFieldEditor(),
     // Compare mode (VH-05).
     loadCompareMode(),
     // The playground on a server keeps its versions in the browser too (PG-01).

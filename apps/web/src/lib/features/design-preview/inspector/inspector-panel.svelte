@@ -8,6 +8,7 @@
   import ListIcon from "@lucide/svelte/icons/list";
   import MousePointerClickIcon from "@lucide/svelte/icons/mouse-pointer-click";
 
+  import SchemaPrefixedName from "#lib/features/canvas-ui/schema-prefixed-name.svelte";
   import SeveralTablesInspector from "#lib/features/canvas-ui/several-tables-inspector.svelte";
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
@@ -20,6 +21,7 @@
   import { messages } from "#lib/i18n/en.ts";
 
   import { alignSelection, distributeSelection } from "../editor-actions.ts";
+  import PreviewSchemaField from "./preview-schema-field.svelte";
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
@@ -60,7 +62,9 @@
           class="size-3 shrink-0 rounded-[3px]"
           style="background: var(--table-{table.color});"
         ></span>
-        <h2 class="min-w-0 flex-1 truncate font-mono text-sm font-semibold">{table.name}</h2>
+        <h2 class="flex min-w-0 flex-1 font-mono text-sm font-semibold">
+          <SchemaPrefixedName name={table.name} schemaName={diagram.schemaNameOf(table)} />
+        </h2>
       </div>
 
       {#key table.id}
@@ -115,6 +119,8 @@
           </select>
         </label>
 
+        <PreviewSchemaField tables={[table]} />
+
         <label class="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -161,6 +167,7 @@
     tables={multipleTables.map((table) => ({
       id: table.id,
       name: table.name,
+      schemaName: diagram.schemaNameOf(table),
       color: `var(--table-${table.color})`,
     }))}
     groupField={{
@@ -179,7 +186,9 @@
       diagram.deleteTables(multipleTables.map((table) => table.id));
       editor.select(null);
     }}
-  />
+  >
+    {#snippet schemaField()}<PreviewSchemaField tables={multipleTables} />{/snippet}
+  </SeveralTablesInspector>
 {:else if selectedGroup}
   {@const group = selectedGroup}
   <GroupSettings
@@ -191,6 +200,7 @@
     tables={selectedGroupTables.map((table) => ({
       id: table.id,
       name: table.name,
+      schemaName: diagram.schemaNameOf(table),
       color: `var(--table-${table.color})`,
     }))}
     onRename={(name) => diagram.renameGroup(group.id, name)}

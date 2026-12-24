@@ -1,0 +1,303 @@
+[
+  {
+    "query": "core.",
+    "limit": 20,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-core-users",
+        "table_id": "t-core-users",
+        "name": "users",
+        "score": 0.895
+      },
+      {
+        "kind": "column",
+        "id": "c-sales-core-email",
+        "table_id": "t-sales-core",
+        "name": "email",
+        "score": 0.75,
+        "column_type": "varchar(255)"
+      },
+      {
+        "kind": "column",
+        "id": "c-sales-core-id",
+        "table_id": "t-sales-core",
+        "name": "id",
+        "score": 0.75,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "core.users",
+    "limit": 20,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-core-users",
+        "table_id": "t-core-users",
+        "name": "users",
+        "score": 1
+      }
+    ]
+  },
+  {
+    "query": "core.users.em",
+    "limit": 20,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-core-users-email",
+        "table_id": "t-core-users",
+        "name": "email",
+        "score": 0.949,
+        "column_type": "varchar(255)"
+      }
+    ]
+  },
+  {
+    "query": "CORE.US",
+    "limit": 20,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-core-users",
+        "table_id": "t-core-users",
+        "name": "users",
+        "score": 0.897
+      }
+    ]
+  },
+  {
+    "query": "core",
+    "limit": 20,
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-sales-core",
+        "table_id": "t-sales-core",
+        "name": "core",
+        "score": 1
+      }
+    ]
+  },
+  {
+    "query": "users.em",
+    "limit": 20,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-core-users-email",
+        "table_id": "t-core-users",
+        "name": "email",
+        "score": 0.949,
+        "column_type": "varchar(255)"
+      },
+      {
+        "kind": "column",
+        "id": "c-users-email",
+        "table_id": "t-users",
+        "name": "email",
+        "score": 0.949,
+        "column_type": "varchar(255)"
+      }
+    ]
+  },
+  {
+    "query": "core.id",
+    "limit": 20,
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-sales-core-id",
+        "table_id": "t-sales-core",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      }
+    ]
+  },
+  {
+    "query": "core.",
+    "limit": 20,
+    "match": "contains",
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-core-users",
+        "table_id": "t-core-users",
+        "name": "users",
+        "score": 0.895
+      }
+    ]
+  },
+  {
+    "query": "core.users",
+    "limit": 20,
+    "match": "contains",
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-core-users",
+        "table_id": "t-core-users",
+        "name": "users",
+        "score": 1
+      }
+    ]
+  },
+  {
+    "query": "core",
+    "limit": 20,
+    "match": "contains",
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-sales-core",
+        "table_id": "t-sales-core",
+        "name": "core",
+        "score": 1
+      }
+    ]
+  },
+  {
+    "query": "public.users",
+    "limit": 20,
+    "match": "contains",
+    "expected": []
+  },
+  {
+    "query": "e.u",
+    "limit": 20,
+    "match": "contains",
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-core-users",
+        "table_id": "t-core-users",
+        "name": "users",
+        "score": 0.69
+      }
+    ]
+  },
+  {
+    "query": "core.",
+    "limit": 20,
+    "match": "qualified",
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-core-users",
+        "table_id": "t-core-users",
+        "name": "users",
+        "score": 1
+      },
+      {
+        "kind": "column",
+        "id": "c-core-users-id",
+        "table_id": "t-core-users",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-core-users-email",
+        "table_id": "t-core-users",
+        "name": "email",
+        "score": 1,
+        "column_type": "varchar(255)"
+      },
+      {
+        "kind": "column",
+        "id": "c-sales-core-id",
+        "table_id": "t-sales-core",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-sales-core-email",
+        "table_id": "t-sales-core",
+        "name": "email",
+        "score": 1,
+        "column_type": "varchar(255)"
+      }
+    ]
+  },
+  {
+    "query": "core.users.em",
+    "limit": 20,
+    "match": "qualified",
+    "expected": [
+      {
+        "kind": "column",
+        "id": "c-core-users-email",
+        "table_id": "t-core-users",
+        "name": "email",
+        "score": 1,
+        "column_type": "varchar(255)"
+      }
+    ]
+  },
+  {
+    "query": "core",
+    "limit": 20,
+    "match": "qualified",
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-sales-core",
+        "table_id": "t-sales-core",
+        "name": "core",
+        "score": 1
+      },
+      {
+        "kind": "column",
+        "id": "c-sales-core-id",
+        "table_id": "t-sales-core",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-sales-core-email",
+        "table_id": "t-sales-core",
+        "name": "email",
+        "score": 1,
+        "column_type": "varchar(255)"
+      }
+    ]
+  },
+  {
+    "query": "sales.core",
+    "limit": 20,
+    "match": "qualified",
+    "expected": [
+      {
+        "kind": "table",
+        "id": "t-sales-core",
+        "table_id": "t-sales-core",
+        "name": "core",
+        "score": 1
+      },
+      {
+        "kind": "column",
+        "id": "c-sales-core-id",
+        "table_id": "t-sales-core",
+        "name": "id",
+        "score": 1,
+        "column_type": "bigint"
+      },
+      {
+        "kind": "column",
+        "id": "c-sales-core-email",
+        "table_id": "t-sales-core",
+        "name": "email",
+        "score": 1,
+        "column_type": "varchar(255)"
+      }
+    ]
+  }
+]

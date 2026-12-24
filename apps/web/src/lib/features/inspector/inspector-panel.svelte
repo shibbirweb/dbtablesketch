@@ -7,11 +7,13 @@
   import ListIcon from "@lucide/svelte/icons/list";
   import MousePointerClickIcon from "@lucide/svelte/icons/mouse-pointer-click";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
+  import type { IndexEntry } from "@dbtablesketch/core-protocol";
 
   import { useNoteAndGroupActions } from "#lib/commands/note-and-group-actions.ts";
   import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
   import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
   import GroupSettings from "#lib/features/canvas-ui/group-settings.svelte";
+  import SchemaPrefixedName from "#lib/features/canvas-ui/schema-prefixed-name.svelte";
   import SeveralTablesInspector from "#lib/features/canvas-ui/several-tables-inspector.svelte";
   import {
     tableColorName,
@@ -24,6 +26,8 @@
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { useTableDetails } from "#lib/state/table-details.svelte.ts";
   import { useViewportState } from "#lib/state/viewport-state.svelte.ts";
+
+  import { loadSchemaFieldEditor } from "./load-schema-field.ts";
 
   const actions = useTableActions();
   const notesAndGroups = useNoteAndGroupActions();
@@ -86,6 +90,13 @@
     "inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-3 text-sm hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
 </script>
 
+<!-- The schema of the tables (DB-09.1), where the dialect has schemas; as in the design preview. -->
+{#snippet schemaFieldOf(tables: readonly IndexEntry[])}
+  {#await loadSchemaFieldEditor() then { default: SchemaFieldEditor }}
+    <SchemaFieldEditor {tables} />
+  {/await}
+{/snippet}
+
 {#if selectedTables.length > 1}
   <!-- Its list is built when the tab is shown, not in the task that selected the tables
        (PF-01.5). -->
@@ -94,6 +105,7 @@
       tables={selectedTables.map((entry) => ({
         id: entry.id,
         name: entry.name,
+        schemaName: entry.schema_name,
         color: tableColorStyle(entry.color),
       }))}
       isEditable={actions.isEditable}
@@ -110,7 +122,9 @@
       }}
       onLocate={locateTable}
       onDelete={() => void actions.deleteTables(selection.selectedIds)}
-    />
+    >
+      {#snippet schemaField()}{@render schemaFieldOf(selectedTables)}{/snippet}
+    </SeveralTablesInspector>
   {/if}
 {:else if selectedGroup}
   {@const group = selectedGroup}
@@ -123,6 +137,7 @@
     tables={index.tablesOf(group.id).map((entry) => ({
       id: entry.id,
       name: entry.name,
+      schemaName: entry.schema_name,
       color: tableColorStyle(entry.color),
     }))}
     isEditable={notesAndGroups.isEditable}
@@ -143,7 +158,9 @@
           class="size-3 shrink-0 rounded-[3px]"
           style="background: {tableColorStyle(table.color)};"
         ></span>
-        <h2 class="min-w-0 flex-1 truncate font-mono text-sm font-semibold">{table.name}</h2>
+        <h2 class="flex min-w-0 flex-1 font-mono text-sm font-semibold">
+          <SchemaPrefixedName name={table.name} schemaName={index.get(table.id)?.schema_name} />
+        </h2>
       </div>
 
       {#key `${table.id}-${table.name}`}
@@ -212,6 +229,8 @@
           <option value="">{messages.noGroup}</option>
         </select>
       </label>
+
+      {@render schemaFieldOf(selectedTables)}
 
       <label class="flex items-center gap-2 text-sm">
         <input

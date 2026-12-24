@@ -4,7 +4,8 @@
 //! and column name. The `contains` match keeps only names that hold the query as written,
 //! ignoring case (the Tables list search, NV-07). The `qualified` match lists tables whose name
 //! contains the query and columns whose `table.column` contains it, in diagram order (the
-//! command palette, NV-03). Lengths and positions count UTF-16 code units, as JavaScript strings
+//! command palette, NV-03). Where a table is outside the default schema, a query with a dot also
+//! reads its name with the schema before it, such as `core.users` (DB-09.3). Lengths and positions count UTF-16 code units, as JavaScript strings
 //! do, so scores are equal on every name.
 
 mod name_order;
@@ -14,7 +15,8 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use crate::column_type_text::column_type_text;
-use crate::model::{Diagram, Id};
+use crate::model::{Diagram, Id, Table};
+use crate::schema_names::shown_schema_names;
 
 pub use name_order::locale_compare;
 
@@ -125,6 +127,22 @@ fn rounded_score(score: f64) -> f64 {
     (score * 1000.0).round() / 1000.0
 }
 
+/// What a query with a dot also finds before the name of each table outside the default schema, by
+/// schema id: the schema in lower case and a dot. Empty for a query without one.
+fn schema_prefixes<'document>(
+    document: &'document Diagram,
+    normalized: &str,
+) -> HashMap<&'document str, String> {
+    if !normalized.contains('.') {
+        return HashMap::new();
+    }
+    let with_dot = |(id, name): (&'document str, &str)| (id, format!("{}.", name.to_lowercase()));
+    shown_schema_names(document)
+        .into_iter()
+        .map(with_dot)
+        .collect()
+}
+
 /// The matches for `query`, best first, at most `limit` of them.
 pub fn search_document(
     document: &Diagram,
@@ -142,8 +160,9 @@ pub fn search_document(
         .iter()
         .map(|named_enum| (named_enum.id.clone(), named_enum.name.clone()))
         .collect();
+    let prefixes = schema_prefixes(document, &normalized);
     if match_rule == SearchMatchRule::Qualified {
-        let mut matches = qualified_matches(document, &normalized, &enum_names);
+        let mut matches = qualified_matches(document, &normalized, &enum_names, &prefixes);
         matches.truncate(limit);
         return matches;
     }
@@ -154,11 +173,6 @@ pub fn search_document(
         } else {
             match_score(&normalized, text)
         }
-    };
-    let dotted_parts = if is_contains_only {
-        None
-    } else {
-        normalized.split_once('.')
     };
     let mut matches = Vec::new();
     let mut add = |kind, id: &Id, table_id: &Id, name: &str, score: f64, column_type| {
@@ -176,7 +190,23 @@ pub fn search_document(
     };
     for table in &document.schema.tables {
         let table_name = table.name.to_lowercase();
+        let prefix = prefix_of(&prefixes, table);
+        let qualified_name = format!("{prefix}{table_name}");
+        let dotted_parts = if is_contains_only {
+            None
+        } else {
+            // `core.users.em` is a column of `core.users`; `core.users` can be one of a table `core`.
+            let in_schema = normalized.strip_prefix(prefix);
+            in_schema
+                .and_then(|rest| rest.split_once('.'))
+                .or_else(|| normalized.split_once('.'))
+        };
         if let Some((table_part, column_part)) = dotted_parts {
+            if !prefix.is_empty() && qualified_name.contains(&normalized) {
+                let score = match_score(&normalized, &qualified_name);
+                let kind = SearchMatchKind::Table;
+                add(kind, &table.id, &table.id, &table.name, score, None);
+            }
             let table_score = match_score(table_part, &table_name);
             if table_score == 0.0 {
                 continue;
@@ -209,7 +239,7 @@ pub fn search_document(
             &table.id,
             &table.id,
             &table.name,
-            name_score(&table_name),
+            name_score(&qualified_name),
             None,
         );
         for column in &table.columns {
@@ -236,16 +266,29 @@ pub fn search_document(
     matches
 }
 
+/// The prefix of a table's schema, empty when it has none to show.
+fn prefix_of<'prefix>(prefixes: &'prefix HashMap<&str, String>, table: &Table) -> &'prefix str {
+    let schema_id = table.schema_id.as_deref();
+    schema_id
+        .and_then(|schema_id| prefixes.get(schema_id))
+        .map_or("", String::as_str)
+}
+
 /// Tables whose name contains `normalized` and columns whose `table.column` contains it, in
 /// diagram order: each table, then its columns (the command palette, NV-03).
 fn qualified_matches(
     document: &Diagram,
     normalized: &str,
     enum_names: &HashMap<Id, String>,
+    prefixes: &HashMap<&str, String>,
 ) -> Vec<SearchMatch> {
     let mut matches = Vec::new();
     for table in &document.schema.tables {
-        let table_name = table.name.to_lowercase();
+        let table_name = format!(
+            "{}{}",
+            prefix_of(prefixes, table),
+            table.name.to_lowercase()
+        );
         if table_name.contains(normalized) {
             matches.push(SearchMatch {
                 kind: SearchMatchKind::Table,

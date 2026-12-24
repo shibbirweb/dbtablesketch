@@ -41,6 +41,7 @@
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { linkToSuggestedTarget, suggestedLinkLabel } from "#lib/features/issues/issue-fixes.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
+  import { shownNameOf } from "#lib/features/canvas-ui/name-with-schema.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { useCoreSession } from "#lib/state/core-session.svelte.ts";
   import { useDiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
@@ -62,6 +63,7 @@
   import { catalogTypeOf, typeSupports, typeText } from "./column-type-text.ts";
   import { defaultText } from "./default-values.ts";
   import EnumValuesRow from "./enum-values-row.svelte";
+  import { loadCheckEditor } from "./load-check-editor.ts";
   import { usesMysqlRules } from "./mysql-rules.ts";
   import { canCountInSqlite, sqliteAffinity } from "./sqlite-rules.ts";
 
@@ -113,6 +115,7 @@
   let isLinkDialogOpen = $state(false);
   /** The attributes row (CO-04.2), opened by its toggle on the row or from the ... menu. */
   let areAttributesOpen = $state(false);
+  let isCheckDraftOpen = $state(false);
   /**
    * The column's links, read when its `...` menu opens, each with an Edit link item (TH-04.1),
    * and while Show link details is on, for its link pills (RL-08.2).
@@ -131,7 +134,7 @@
   const linkSuggestionLabel = $derived(
     suggestedLink && actions.isEditable
       ? suggestedLinkLabel(suggestedLink, {
-          tableName: (tableId) => index.get(tableId)?.name,
+          tableName: (tableId) => shownNameOf(index.get(tableId)) || undefined,
           loadedTable: (tableId) => details.table(tableId),
         })
       : undefined,
@@ -196,6 +199,7 @@
       defaultValue: defaultValueText,
       isAutoIncrement: column.auto_increment,
       isUnsigned: column.unsigned && isMySql,
+      checks: column.checks.map((check) => check.expression),
     }),
   );
 
@@ -633,7 +637,11 @@
         void actions.setAutoIncrement(table, column, isAutoIncrement)}
       onUnsignedChange={(isUnsigned) => void actions.setUnsigned(table, column, isUnsigned)}
       onClose={() => (areAttributesOpen = false)}
-    />
+    >
+      {#await loadCheckEditor() then { default: CheckEditor }}
+        <CheckEditor {table} {column} bind:isDraftOpen={isCheckDraftOpen} />
+      {/await}
+    </ColumnAttributesRow>
   {/if}
   {#if isLinkDialogOpen}
     <LinkColumnDialog {table} {column} onClose={() => (isLinkDialogOpen = false)} />

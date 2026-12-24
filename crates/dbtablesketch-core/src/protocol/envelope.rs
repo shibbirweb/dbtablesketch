@@ -12,7 +12,7 @@ pub const PROTOCOL_VERSION: u32 = 1;
 /// Every request name, in the order of `09-core-interface.md` (`requestTypes` in
 /// `requests.ts`). A name here that the core has no handler for is `unsupported`; any other name
 /// is `invalid_request`.
-pub const REQUEST_TYPES: [&str; 31] = [
+pub const REQUEST_TYPES: [&str; 32] = [
     "hello",
     "new",
     "open",
@@ -29,6 +29,7 @@ pub const REQUEST_TYPES: [&str; 31] = [
     "viewport.set",
     "object.get",
     "enums.get",
+    "schemas.get",
     "render.get",
     "view.set",
     "search",

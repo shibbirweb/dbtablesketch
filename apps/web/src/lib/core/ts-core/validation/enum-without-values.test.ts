@@ -61,7 +61,7 @@ describe("enum_without_values", () => {
     expect(emptyEnumWarnings(document)).toEqual([
       {
         code: "enum_without_values",
-        message: "users.email is an enum with no values yet",
+        message: "auth.users.email is an enum with no values yet",
         object_ids: ["t-users", "c-users-email", "e-status"],
       },
       {

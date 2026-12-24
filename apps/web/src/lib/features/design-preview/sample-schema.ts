@@ -57,7 +57,12 @@ export type SampleColumn = {
   isUnsigned?: boolean;
   isAutoIncrement?: boolean;
   defaultValue?: string;
+  /** The column's checks (CO-20.1). */
+  checks?: SampleCheck[];
 };
+
+/** A check constraint of a column or a table (CO-20), without a name when it is null. */
+export type SampleCheck = { id: string; name: string | null; expression: string };
 
 /** A PostgreSQL named enum type (`CREATE TYPE ... AS ENUM`), shared by the columns using it. */
 export type SampleEnum = {
@@ -76,6 +81,8 @@ export type SampleTable = {
   id: string;
   name: string;
   color: TableColorName;
+  /** The schema it is in (DB-09); the default one when left out. */
+  schemaId?: string;
   /** The group the table belongs to (GR-01); its region on the canvas wraps its tables. */
   groupId?: string;
   comment?: string;
@@ -88,7 +95,12 @@ export type SampleTable = {
   isLocked?: boolean;
   columns: SampleColumn[];
   indexes: SampleIndex[];
+  /** The table's own checks (CO-20.2); a column's are on the column. */
+  checks?: SampleCheck[];
 };
+
+/** A schema outside the default one (DB-09). */
+export type SampleSchema = { id: string; name: string };
 
 export type SampleGroup = {
   id: string;
@@ -161,6 +173,8 @@ export type SampleDiagramData = {
   groups: SampleGroup[];
   notes: SampleNote[];
   enums: SampleEnum[];
+  /** Schemas outside the default one (DB-09); the samples have none. */
+  schemas?: SampleSchema[];
 };
 
 export function onlineShopSample(): SampleDiagramData {

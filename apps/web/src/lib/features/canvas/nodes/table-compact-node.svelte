@@ -38,6 +38,8 @@
       ? 'line-through'
       : ''}"
   >
-    {table.name}
+    {#if table.schema_name}<span class="font-normal text-muted-foreground"
+        >{table.schema_name}.</span
+      >{/if}{table.name}
   </div>
 </div>

@@ -9,6 +9,7 @@ import {
   requireUnusedIds,
 } from "../document-lookup";
 import { applyFieldChanges, columnFieldChecks, isWholeNumber } from "../field-checks";
+import { renameColumnInChecks } from "./check-expressions";
 import type { OperationHandlers } from "./operation-context";
 import { deleteColumn } from "./delete-objects";
 import { requireNoOtherPrimaryKey } from "./index-operations";
@@ -44,14 +45,18 @@ export const columnOperations: OperationHandlers = {
     change.touch(column.id, table.id);
     change.markSchemaChanged();
   },
-  "column.update": (operation, { document, recorder, change }) => {
+  "column.update": (operation, context) => {
+    const { document, recorder, change } = context;
     const { table, column } = requireColumn(document, operation.id);
     if (operation.set?.primary_key === true && !column.primary_key) {
       requireNoOtherPrimaryKey(table, { columnId: column.id });
     }
+    const previousName = column.name;
     applyFieldChanges(column, operation.set, columnFieldChecks, recorder, "column.update");
     requireEnumReference(document, column);
     change.touch(column.id, table.id);
+    // A new name is written in the table's checks too (CO-20.6).
+    renameColumnInChecks(context, table, column, previousName);
     change.markSchemaChanged();
   },
   "column.delete": (operation, context) => {

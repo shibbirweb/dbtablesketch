@@ -236,6 +236,16 @@
   {/each}
 {/snippet}
 
+<!-- The schema before the name (DB-09.3): quieter, and cut before the name is when there is no room.
+     The negative margin takes back the header's gap, so the two read as one name. -->
+<!-- prettier-ignore -->
+{#snippet schemaPrefix(schemaName: string)}<span
+    aria-hidden="true"
+    data-schema-prefix
+    class="-mr-2 min-w-0 shrink-9999 truncate text-muted-foreground"
+  >{schemaName}.</span
+  >{/snippet}
+
 <!-- The collapsed form, every table at the name-only level (PF-01.4): the header only, its tags
      edge to edge so no text node stands between them, and the chevron pointing right as a plain
      icon, the expanded card's chevron turned -90 degrees without a transform of its own. A canvas
@@ -245,7 +255,7 @@
   >{/if}<div
     class="table-header flex cursor-grab items-center gap-2 rounded-lg border-t-[3px] border-t-(--table-color) px-3 active:cursor-grabbing"
     style={headerStyle}
-  ><span aria-hidden="true" class="truncate font-semibold text-foreground" data-testid="table-name"
+  >{#if table.schemaName}{@render schemaPrefix(table.schemaName)}{/if}<span aria-hidden="true" class="truncate font-semibold text-foreground" data-testid="table-name"
       >{table.name}</span
     ><span aria-hidden="true" class="ml-auto shrink-0 text-[11px] text-muted-foreground" data-collapsed-count
       >{messages.columnCount(table.columnCount)}</span
@@ -297,6 +307,9 @@
       class="table-header flex cursor-grab items-center gap-2 rounded-t-lg border-t-[3px] border-b border-t-(--table-color) px-3 active:cursor-grabbing"
       style={headerStyle}
     >
+      {#if table.schemaName}
+        {@render schemaPrefix(table.schemaName)}
+      {/if}
       <span
         aria-hidden="true"
         class="truncate font-semibold text-foreground"
@@ -503,6 +516,14 @@
             data-default-value
             class="shrink-0 rounded-[3px] bg-muted px-1 font-sans text-[9px] leading-[14px] font-semibold text-muted-foreground"
             title={messages.columnAttributes.defaultBadge(column.defaultValue)}>=</span
+          >
+        {/if}
+        {#if column.checks?.length}
+          <span
+            aria-hidden="true"
+            data-check-badge
+            class="shrink-0 rounded-[3px] bg-muted px-1 font-sans text-[9px] leading-[14px] font-semibold text-muted-foreground"
+            title={messages.columnAttributes.checkBadge(column.checks)}>CK</span
           >
         {/if}
         {#if column.enumValues}

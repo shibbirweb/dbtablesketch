@@ -672,6 +672,12 @@ pub fn change_dialect(
         .replace(context.document, |document| &mut document.dialect, dialect);
     let diagram_id = context.document.id.clone();
     context.change.touch([diagram_id.as_str()]);
+    // A table shows its schema in some dialects only (DB-09.7).
+    let tables = context.document.schema.tables.iter();
+    let in_schemas = tables.filter(|table| table.schema_id.is_some());
+    context
+        .change
+        .touch(in_schemas.map(|table| table.id.as_str()));
     context.change.mark_schema_changed();
     Ok(DialectChangeReport {
         from,

@@ -68,6 +68,8 @@ pub struct ColumnRender {
     pub auto_increment: bool,
     /// The default value, if any.
     pub default: Option<ColumnDefault>,
+    /// The expressions of the column's own checks, in order (CO-20.3).
+    pub checks: Vec<String>,
 }
 
 /// One index as the canvas lists it.
@@ -92,6 +94,9 @@ pub struct TableRender {
     pub id: Id,
     /// The table's name.
     pub name: String,
+    /// The schema shown before the name; `None` in the default schema and in a dialect without
+    /// schemas (DB-09.3).
+    pub schema_name: Option<String>,
     /// Its color, if any.
     pub color: Option<Color>,
     /// Left edge.

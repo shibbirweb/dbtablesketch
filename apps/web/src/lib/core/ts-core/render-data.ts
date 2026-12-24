@@ -139,6 +139,7 @@ export function tableRender(
     enum_values: context.enumValuesOf(column.type),
     auto_increment: column.auto_increment,
     default: structuredClone(column.default),
+    checks: column.checks.map((check) => check.expression),
   }));
   const shownColumns =
     detail === "full"
@@ -150,6 +151,7 @@ export function tableRender(
     kind: "table",
     id: table.id,
     name: table.name,
+    schema_name: entry.schema_name,
     color: table.color,
     x: entry.x,
     y: entry.y,

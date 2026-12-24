@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./both-sides": "./src/both-sides.ts",
     "./known-parts": "./src/known-parts.ts",
+    "./schema-names": "./src/schema-names.ts",
     "./schema": "./schema/dbtablesketch.schema.json"
   },
   "scripts": {

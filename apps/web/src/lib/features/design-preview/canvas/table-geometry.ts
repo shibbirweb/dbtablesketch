@@ -64,11 +64,13 @@ export function groupRegion(tables: SampleTable[], showsComments = false): Recta
 
 /**
  * A sample table's columns as the shared width rules read them, with `unsigned` after a MySQL
- * number type as the card writes it (an enum counts its type name only) and the AI and `=` badges.
+ * number type as the card writes it (an enum counts its type name only) and the AI, `=`
+ * and CK badges.
  */
-function widthTable(table: SampleTable, isMysql = false) {
+function widthTable(table: SampleTable, isMysql = false, schemaName: string | null = null) {
   return {
     name: table.name,
+    schemaName,
     comment: table.comment ?? "",
     columns: table.columns.map((column) => ({
       name: column.name,
@@ -80,6 +82,7 @@ function widthTable(table: SampleTable, isMysql = false) {
       comment: column.comment ?? "",
       isAutoIncrement: column.isAutoIncrement ?? false,
       hasDefault: Boolean(column.defaultValue),
+      hasCheck: Boolean(column.checks?.length),
     })),
   };
 }
@@ -89,9 +92,13 @@ export function tableMinimumWidthFor(table: SampleTable): number {
   return sharedMinimumWidthFor(widthTable(table));
 }
 
-/** The width that fits the name and every column's name and type on one line. */
-export function tableContentWidth(table: SampleTable, isMysql = false): number {
-  return sharedContentWidth(widthTable(table, isMysql));
+/** The width that fits the name with its schema and every column's name and type on one line. */
+export function tableContentWidth(
+  table: SampleTable,
+  isMysql = false,
+  schemaName: string | null = null,
+): number {
+  return sharedContentWidth(widthTable(table, isMysql, schemaName));
 }
 
 /** The header, plus the table comment's line when comments are shown. */

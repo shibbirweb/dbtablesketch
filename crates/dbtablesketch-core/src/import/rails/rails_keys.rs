@@ -161,7 +161,9 @@ pub fn read_check_constraint(
     let check = Check {
         id: builder.make_id(),
         name: options.name_of("name", builder).map(str::to_string),
-        expression: expression.unwrap_or_else(|| written.to_string()),
+        expression: expression
+            .filter(|expression| !expression.is_empty())
+            .unwrap_or_else(|| written.to_string()),
     };
     builder.table_mut(table_position).table.checks.push(check);
     options.warn_about_rest(&["validate", "if_exists", "if_not_exists"], builder);

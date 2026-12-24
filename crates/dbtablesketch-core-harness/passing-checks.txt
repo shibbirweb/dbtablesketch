@@ -14,6 +14,7 @@ a new table without a color takes the default table color: auto gives the next p
 a newer format_version opens read-only with a warning; apply, undo, redo and serialize fail with unsupported
 a read-only diagram parses imports but refuses import.apply with unsupported; it exports as SQL, not as JSON that would drop its newer fields
 a running import reports progress with a job id; cancel stops it with cancelled; cancel of an unknown job fails with not_found
+a table's schema is in the index and the render data outside the default one only, follows a rename and a change of dialect, and schemas.get lists the schemas
 a type the catalog does not know is kept as typed and flagged by unknown_type; aliases and named enums are known
 adding an object with an id that is taken fails with conflict and changes nothing
 after viewport.set, changed carries render data for changed objects on screen only
@@ -103,10 +104,12 @@ relationship.delete deletes a relationship; undo restores the diagram and redo a
 relationship.swap swaps the ends of a relationship; undo restores the diagram and redo applies it again
 relationship.update changes a relationship's actions; undo restores the diagram and redo applies it again
 render data carries comment text; view.set with show_comments adds a comment line to the height of tables with comments
+render data carries the expressions of a column's own checks, in order, and none of the table's
 render.get renders a scope at the asked detail without culling or stubs
 requests that need a diagram fail with no_document before new or open
 responses carry the protocol version, the request id and a revision
 schema.add adds a schema; undo restores the diagram and redo applies it again
+schema.add and schema.update refuse the default schema's name and one that is taken with conflict, and a dialect without schemas lists the tables outside the default one
 schema.delete deletes a schema and moves its tables to the default schema; undo restores the diagram and redo applies it again
 schema.update renames a schema; undo restores the diagram and redo applies it again
 search finds tables and columns, best matches first, within the limit

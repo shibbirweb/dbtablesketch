@@ -3,7 +3,7 @@
 
 mod change_dialect;
 mod conversions;
-mod values_check;
+pub(crate) mod values_check;
 
 pub use change_dialect::{
     ColumnWithoutExactMatch, ConvertedType, DialectChangeReport, change_dialect,

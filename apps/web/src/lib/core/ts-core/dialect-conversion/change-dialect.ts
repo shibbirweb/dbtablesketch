@@ -368,6 +368,12 @@ export function changeDialect(context: OperationContext, dialect: Dialect): Dial
   dialectChange.removeNamedEnums();
   recorder.setField(document, "dialect", dialect);
   change.touch(document.id);
+  // A table shows its schema in some dialects only (DB-09.7).
+  for (const table of document.schema.tables) {
+    if (table.schema_id !== null) {
+      change.touch(table.id);
+    }
+  }
   change.markSchemaChanged();
   return {
     from,

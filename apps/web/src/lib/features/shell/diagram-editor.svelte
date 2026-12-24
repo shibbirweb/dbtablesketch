@@ -50,6 +50,7 @@
     type PaletteTable,
   } from "#lib/features/canvas-ui/command-palette-entries.ts";
   import CommandPalette from "#lib/features/canvas-ui/command-palette.svelte";
+  import { shownNameOf } from "#lib/features/canvas-ui/name-with-schema.ts";
   import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
   import ImportDialog from "#lib/features/canvas-ui/import-dialog/import-dialog.svelte";
   import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
@@ -277,7 +278,7 @@
   // details through the session, each fix one undoable change.
   const issueFixContext: IssueFixContext = {
     dialect: () => session.dialect as Dialect | "",
-    tableName: (tableId) => index.get(tableId)?.name,
+    tableName: (tableId) => shownNameOf(index.get(tableId)) || undefined,
     loadedTable: (tableId) => details.table(tableId),
     tableDetail: async (tableId) => {
       const detail = await session.objectDetail(tableId).catch(() => null);
@@ -943,7 +944,7 @@
   const paletteTables = $derived<PaletteTable[]>(
     index.tables.map((table) => ({
       id: table.id,
-      name: table.name,
+      name: shownNameOf(table),
       columnCount: table.column_count,
     })),
   );
@@ -964,7 +965,7 @@
       .map((match) => ({
         id: match.id,
         tableId: match.table_id,
-        tableName: index.entries.get(match.table_id)?.name ?? "",
+        tableName: shownNameOf(index.get(match.table_id)),
         name: match.name,
         type: match.column_type ?? "",
       }));
@@ -1014,7 +1015,7 @@
         severity,
         message: issue.message,
         tableId: table?.id,
-        tableName: table?.name,
+        tableName: table && shownNameOf(table),
         // Built when the panel draws the row (it draws only the rows in view, PF-01.3), so a
         // diagram with thousands of issues never reads their tables' details here (EX-12.5).
         get fix() {

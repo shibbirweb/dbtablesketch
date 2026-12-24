@@ -369,11 +369,14 @@ pub fn read_table_constraint(
     }
     if reader.accept_words(&["CHECK"]) {
         reader.accept_words(&["NOT", "FOR", "REPLICATION"]);
-        if let Some(expression) = reader.read_parenthesized() {
+        let expression = reader
+            .read_parenthesized()
+            .map(|expression| reader.text_of(without_outer_parentheses(expression)));
+        if let Some(expression) = expression.filter(|expression| !expression.is_empty()) {
             let check = Check {
                 id: builder.make_id(),
                 name: constraint_name,
-                expression: reader.text_of(without_outer_parentheses(expression)),
+                expression,
             };
             builder.table_mut(table_position).table.checks.push(check);
         }

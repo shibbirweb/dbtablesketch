@@ -26,12 +26,14 @@ import {
   type GroupColorName,
   type NoteColorName,
   type NoteFontSize,
+  type SampleCheck,
   type SampleColumn,
   type SampleEnum,
   type SampleGroup,
   type SampleIndex,
   type SampleNote,
   type SampleRelationship,
+  type SampleSchema,
   type SampleTable,
   type TableColorName,
 } from "./sample-schema.ts";
@@ -40,6 +42,7 @@ export type ImportedPreviewObjects = {
   tables: SampleTable[];
   relationships: SampleRelationship[];
   enums: SampleEnum[];
+  schemas: SampleSchema[];
   groups: SampleGroup[];
   notes: SampleNote[];
 };
@@ -152,6 +155,11 @@ function previewIndexes(table: Table): SampleIndex[] {
     }));
 }
 
+/** The checks of a column or a table, left out when it has none. */
+function previewChecks(checks: readonly SampleCheck[]): { checks?: SampleCheck[] } {
+  return checks.length === 0 ? {} : { checks: checks.map((check) => ({ ...check })) };
+}
+
 function previewColumn(column: Column, table: Table, document: Diagram): SampleColumn {
   const comment = column.comment === "" ? {} : { comment: column.comment };
   const defaultValue = defaultText(column.default);
@@ -159,6 +167,7 @@ function previewColumn(column: Column, table: Table, document: Diagram): SampleC
     ...(column.unsigned ? { isUnsigned: true } : {}),
     ...(column.auto_increment || column.identity !== null ? { isAutoIncrement: true } : {}),
     ...(defaultValue === undefined ? {} : { defaultValue }),
+    ...previewChecks(column.checks),
   };
   const base = {
     id: column.id,
@@ -192,6 +201,7 @@ function previewTable(table: Table, layout: Layout, document: Diagram): SampleTa
     id: table.id,
     name: table.name,
     color: tableColorName(table.color),
+    ...(table.schema_id ? { schemaId: table.schema_id } : {}),
     ...(table.group_id ? { groupId: table.group_id } : {}),
     ...(table.comment === "" ? {} : { comment: table.comment }),
     x: position.x,
@@ -201,6 +211,7 @@ function previewTable(table: Table, layout: Layout, document: Diagram): SampleTa
     ...(position.locked ? { isLocked: true } : {}),
     columns: table.columns.map((column) => previewColumn(column, table, document)),
     indexes: previewIndexes(table),
+    ...previewChecks(table.checks),
   };
 }
 
@@ -282,6 +293,7 @@ export function previewObjectsFromDocument(
       name: namedEnum.name,
       values: namedEnum.values.map((value) => value.name),
     })),
+    schemas: schema.schemas.filter(isListed).map(({ id, name }) => ({ id, name })),
     groups: schema.groups.filter(isListed).map((group) => ({
       id: group.id,
       name: group.name,

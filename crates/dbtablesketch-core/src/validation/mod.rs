@@ -10,7 +10,8 @@ mod warning_rules;
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::{Diagram, Id};
+use crate::model::{Check, Diagram, Id, Table};
+use crate::schema_names::shown_table_name;
 
 pub use validate_request::VALIDATION_REQUESTS;
 
@@ -91,6 +92,8 @@ pub static VALIDATION_RULES: &[&dyn ValidationRule] = &[
     &error_rules::MultiplePrimaryKeys,
     &error_rules::RelationshipColumnCount,
     &error_rules::MultipleCascadePaths,
+    &error_rules::EmptyCheck,
+    &error_rules::DuplicateCheckName,
     &warning_rules::TableWithoutPrimaryKey,
     &warning_rules::ForeignKeyTypeMismatch,
     &warning_rules::RelationshipTargetNotUnique,
@@ -101,6 +104,8 @@ pub static VALIDATION_RULES: &[&dyn ValidationRule] = &[
     &warning_rules::IdColumnWithoutRelationship,
     &warning_rules::ForeignKeyWithoutIndex,
     &warning_rules::OneToOneNotUnique,
+    &warning_rules::CheckUnknownColumn,
+    &warning_rules::SchemaNotExported,
 ];
 
 /// Runs every rule on the document (`validateDocument`).
@@ -119,6 +124,33 @@ pub fn validate_document(document: &Diagram) -> IssueList {
 /// A case-insensitive name key: databases treat most identifiers that way (`nameKey`).
 pub fn name_key(name: &str) -> String {
     name.trim().to_lowercase()
+}
+
+/// The checks of a table's columns, each with its column's id, then the table's own (`checksOf`).
+fn checks_of(table: &Table) -> impl Iterator<Item = (Option<&Id>, &Check)> {
+    let on_columns = table
+        .columns
+        .iter()
+        .flat_map(|column| column.checks.iter().map(|check| (Some(&column.id), check)));
+    on_columns.chain(table.checks.iter().map(|check| (None, check)))
+}
+
+/// The objects an issue of a check names: the table, the column when the check is on one, and
+/// the check (`checkObjectIds`).
+fn check_object_ids(table: &Table, column_id: Option<&Id>, check: &Check) -> Vec<Id> {
+    let mut object_ids = vec![table.id.clone()];
+    object_ids.extend(column_id.cloned());
+    object_ids.push(check.id.clone());
+    object_ids
+}
+
+/// What messages call a check: by its name when it has one (`checkLabel`).
+fn check_label(document: &Diagram, table: &Table, check: &Check) -> String {
+    let table_name = shown_table_name(document, table);
+    match check.name.as_deref().map(str::trim) {
+        Some(name) if !name.is_empty() => format!("Check {name} of table {table_name}"),
+        _ => format!("A check of table {table_name}"),
+    }
 }
 
 #[cfg(test)]

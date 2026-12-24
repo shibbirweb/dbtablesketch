@@ -14,6 +14,7 @@
   import LinkIcon from "@lucide/svelte/icons/link";
   import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
   import PencilIcon from "@lucide/svelte/icons/pencil";
+  import ShieldCheckIcon from "@lucide/svelte/icons/shield-check";
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import type { Id, IndexEntry, RelationshipRender } from "@dbtablesketch/core-protocol";
@@ -24,6 +25,8 @@
 
   import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
   import { tableColorStyle } from "#lib/features/canvas/table-colors.ts";
+  import { shownNameOf } from "#lib/features/canvas-ui/name-with-schema.ts";
+  import SchemaPrefixedName from "#lib/features/canvas-ui/schema-prefixed-name.svelte";
   import { messages } from "#lib/i18n/en.ts";
   import { useCoreSession } from "#lib/state/core-session.svelte.ts";
   import { useDiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
@@ -54,6 +57,8 @@
 
   const tableId = $derived(entry.id);
   const tableName = $derived(entry.name);
+  /** With its schema when it shows one (DB-09.3), for the labels of a table's buttons. */
+  const shownName = $derived(shownNameOf(entry));
 
   const actions = useTableActions();
   const indexActions = useIndexActions();
@@ -72,6 +77,8 @@
   let nameField = $state<HTMLInputElement | null>(null);
   let isRenaming = $state(false);
   let isRenameCancelled = false;
+  /** Add check in the `...` menu opens a new check under the table's indexes (CO-20.2). */
+  let isCheckDraftOpen = $state(false);
   /** Every relationship's ends, read while the table is open. */
   let relationships = $state.raw<RelationshipRender[]>([]);
   /** Relationships that touch the open table, for its Show link details button (RL-08.2). */
@@ -173,7 +180,11 @@
       aria-expanded="false"
       class="group flex w-full items-center gap-2.5 py-2 pr-3 pl-4 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
     >
-      <span class="min-w-0 flex-1 truncate font-mono text-[13px] text-foreground">{tableName}</span>
+      <SchemaPrefixedName
+        name={tableName}
+        schemaName={entry.schema_name}
+        class="min-w-0 flex-1 font-mono text-[13px] text-foreground"
+      />
       <span class="font-mono text-xs text-muted-foreground">
         {messages.columnCount(entry.column_count)}
       </span>
@@ -186,7 +197,7 @@
     {#if showsColumns && table && table.columns.length > 0}
       <ul
         class="pr-3 pb-2 pl-4 font-mono text-[11.5px]"
-        aria-label={messages.columnsOfTable(tableName)}
+        aria-label={messages.columnsOfTable(shownName)}
         data-read-only-columns={tableId}
       >
         {#each table.columns as column (column.id)}
@@ -205,7 +216,7 @@
       </ul>
     {/if}
   {:else}
-    <section class="pb-3" aria-label={messages.editTable(tableName)}>
+    <section class="pb-3" aria-label={messages.editTable(shownName)}>
       <div class="flex items-center gap-1 py-1.5 pr-2 pl-4">
         {#if isRenaming}
           <input
@@ -234,14 +245,17 @@
             onclick={closeTable}
           >
             <ChevronDownIcon aria-hidden="true" class="size-3.5 shrink-0 text-muted-foreground" />
-            <span class="truncate font-mono text-sm font-semibold text-foreground">{tableName}</span
-            >
+            <SchemaPrefixedName
+              name={tableName}
+              schemaName={entry.schema_name}
+              class="font-mono text-sm font-semibold text-foreground"
+            />
           </button>
           <button
             type="button"
             class={iconButton}
-            aria-label={messages.renameTable(tableName)}
-            title="{messages.renameTable(tableName)} (F2)"
+            aria-label={messages.renameTable(shownName)}
+            title="{messages.renameTable(shownName)} (F2)"
             disabled={!actions.isEditable}
             onclick={startRenaming}
           >
@@ -274,16 +288,28 @@
         <button
           type="button"
           class={iconButton}
-          aria-label={messages.locateTable(tableName)}
+          aria-label={messages.locateTable(shownName)}
           onclick={openTable}
         >
           <CrosshairIcon aria-hidden="true" class="size-3.5" />
         </button>
         <DropdownMenu.Root>
-          <DropdownMenu.Trigger class={iconButton} aria-label={messages.tableMoreOf(tableName)}>
+          <DropdownMenu.Trigger
+            class={iconButton}
+            aria-label={messages.tableMoreOf(shownName)}
+            data-table-menu
+          >
             <EllipsisVerticalIcon aria-hidden="true" class="size-4" />
           </DropdownMenu.Trigger>
-          <DropdownMenu.Content class="w-56" align="end">
+          <DropdownMenu.Content
+            class="w-56"
+            align="end"
+            onCloseAutoFocus={(event) => {
+              if (isCheckDraftOpen) {
+                event.preventDefault();
+              }
+            }}
+          >
             <DropdownMenu.Item
               onSelect={() => {
                 selection.select(tableId);
@@ -298,6 +324,12 @@
             >
               <CopyIcon aria-hidden="true" />{messages.tableEditing.duplicate}
             </DropdownMenu.Item>
+            <DropdownMenu.Item
+              disabled={!actions.isEditable}
+              onSelect={() => (isCheckDraftOpen = true)}
+            >
+              <ShieldCheckIcon aria-hidden="true" />{messages.addCheck}
+            </DropdownMenu.Item>
             <DropdownMenu.Separator />
             <DropdownMenu.Item
               variant="destructive"
@@ -311,7 +343,7 @@
       </div>
 
       {#if table}
-        <ColumnList {table} {foreignKeyColumnIds} />
+        <ColumnList {table} {foreignKeyColumnIds} bind:isCheckDraftOpen />
       {/if}
     </section>
   {/if}

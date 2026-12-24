@@ -94,6 +94,7 @@
       defaultValue: column.defaultValue ?? "",
       isAutoIncrement: Boolean(column.isAutoIncrement),
       isUnsigned: Boolean(column.isUnsigned) && diagram.dialect === "mysql",
+      checks: (column.checks ?? []).map((check) => check.expression),
     }),
   );
 
@@ -155,7 +156,7 @@
         .map((targetColumn) => ({
           tableId: targetTable.id,
           columnId: targetColumn.id,
-          label: `${targetTable.name}.${targetColumn.name}`,
+          label: `${diagram.shownNameOf(targetTable)}.${targetColumn.name}`,
         })),
     ),
   );

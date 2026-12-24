@@ -4,6 +4,7 @@
 import { expect, test } from "@playwright/test";
 
 import { card, clickHeader, openSample, selectedTables, sides } from "./canvas-behavior-pages";
+import { closeIssuesPanel } from "./design-parity-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -13,6 +14,8 @@ for (const side of sides) {
   }) => {
     await openSample(page, side);
     const menu = page.locator("[data-canvas-context-menu]");
+    // order_items is under the open Issues panel at 100%.
+    await closeIssuesPanel(page);
     await clickHeader(page, "orders");
     await clickHeader(page, "order_items", ["Shift"]);
     await expect(selectedTables(page).getByRole("heading")).toHaveText("2 tables selected");

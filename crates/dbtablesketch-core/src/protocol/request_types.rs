@@ -17,7 +17,9 @@ use serde_json::{Map, Value};
 use super::{Bytes, DbmlDiagnostic, TextChange};
 use crate::dialect_conversion::DialectChangeReport;
 use crate::geometry::IndexEntry;
-use crate::model::{Dialect, Enum, Group, Id, Note, Relationship, RelationshipStyle, Table};
+use crate::model::{
+    Dialect, Enum, Group, Id, Note, Relationship, RelationshipStyle, Schema, Table,
+};
 use crate::operations::{OperationPayload, Position, SettingsChanges};
 use crate::rendering::{Detail, Rect, RenderData, Scope};
 use crate::search::{SearchMatch, SearchMatchRule};
@@ -438,6 +440,28 @@ pub struct EnumDetail {
 pub struct EnumsGetResult {
     /// The enum types.
     pub enums: Vec<EnumDetail>,
+}
+
+/// A schema outside the default one, with the number of tables in it (`schemas.get`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+pub struct SchemaDetail {
+    /// The schema as the document holds it.
+    #[serde(flatten)]
+    pub namespace: Schema,
+    /// The number of tables in it.
+    pub table_count: usize,
+}
+
+/// `schemas.get`'s answer: the diagram's schemas in its order, for the Schema field (DB-09.1).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct SchemasGetResult {
+    /// The dialect's default schema (`public`, `dbo`); null in a dialect without schemas.
+    pub default_name: Option<String>,
+    /// The schemas outside the default one.
+    pub schemas: Vec<SchemaDetail>,
 }
 
 /// `render.get`: render data for a scope, whatever is in view.

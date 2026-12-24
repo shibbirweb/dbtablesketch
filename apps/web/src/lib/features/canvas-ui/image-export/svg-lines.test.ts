@@ -22,6 +22,7 @@ function columnNamed(id: string): ColumnRender {
     enum_values: null,
     auto_increment: false,
     default: null,
+    checks: [],
   };
 }
 
@@ -30,6 +31,7 @@ function tableAt(id: string, x: number, columnIds: string[]): TableRender {
     kind: "table",
     id,
     name: id,
+    schema_name: null,
     color: null,
     x,
     y: 0,

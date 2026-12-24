@@ -565,6 +565,7 @@ export const messages = {
   addColumnBelow: "Add a column below",
   deleteColumn: "Delete column",
   addIndex: "Add index",
+  addCheck: "Add check",
   indexColumns: (columnNames: string) => `(${columnNames})`,
   noIndexColumns: "pick columns",
   indexColumnsPicker: "Columns in this index, in order",
@@ -757,6 +758,7 @@ export const messages = {
     close: "Close the attributes",
     autoIncrementBadge: "Auto increment",
     defaultBadge: (defaultValue: string) => `Default ${defaultValue}`,
+    checkBadge: (expressions: readonly string[]) => `Check ${expressions.join(", ")}`,
   },
   arrange: {
     title: "Arrange",

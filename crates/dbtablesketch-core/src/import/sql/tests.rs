@@ -741,3 +741,21 @@ fn a_sqlite_statement_sqlparser_cannot_tokenize_is_still_skipped_alone() {
     );
     assert_eq!(imported["skipped"][0]["line"], json!(2));
 }
+
+// AC: CO-20.5
+#[test]
+fn a_check_without_an_expression_is_left_out() {
+    // sqlparser refuses the whole statement in the other dialects.
+    for dialect in [Dialect::Sqlite, Dialect::Sqlserver] {
+        let imported = import_json(
+            "CREATE TABLE a (id int CHECK (), CHECK (( )), CHECK (id > 0));",
+            dialect,
+        );
+        assert_eq!(column(&imported, "id")["checks"], json!([]));
+        let checks = imported["schema"]["tables"][0]["checks"]
+            .as_array()
+            .expect("the checks");
+        assert_eq!(checks.len(), 1);
+        assert_eq!(checks[0]["expression"], json!("id > 0"));
+    }
+}

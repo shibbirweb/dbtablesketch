@@ -10,7 +10,8 @@ use super::foreign_key_columns::{missing_table_message, relationship_between};
 use super::sql::flavor_of_dialect;
 use super::{ImportWarning, ImportedForeignKey, ParsedImport};
 use crate::defaults::name_key;
-use crate::model::{Diagram, Id, Relationship, Table};
+use crate::model::{Diagram, Dialect, Id, Relationship, Table};
+use crate::schema_names::{schema_keys_by_id, schema_name_key};
 
 /// What the open foreign keys of an import come to in a diagram.
 #[derive(Debug, Default)]
@@ -24,17 +25,13 @@ pub struct LinksToDiagram {
 /// The diagram's tables by name, so no foreign key searches them: by table name key, each with
 /// its schema's name key (empty for the diagram's own schema).
 struct TablesByName<'diagram> {
+    dialect: Dialect,
     tables: HashMap<String, Vec<(String, &'diagram Table)>>,
 }
 
 impl<'diagram> TablesByName<'diagram> {
     fn new(document: &'diagram Diagram, leave_out: &HashSet<&str>) -> Self {
-        let schema_keys: HashMap<&str, String> = document
-            .schema
-            .schemas
-            .iter()
-            .map(|namespace| (namespace.id.as_str(), name_key(&namespace.name)))
-            .collect();
+        let schema_keys = schema_keys_by_id(document.dialect, &document.schema.schemas);
         let mut tables: HashMap<String, Vec<(String, &Table)>> = HashMap::new();
         for table in &document.schema.tables {
             if leave_out.contains(table.id.as_str()) {
@@ -51,7 +48,10 @@ impl<'diagram> TablesByName<'diagram> {
                 same_name.push((schema_key, table));
             }
         }
-        Self { tables }
+        Self {
+            dialect: document.dialect,
+            tables,
+        }
     }
 
     /// The tables a written name can mean: the one of its schema; without a schema the one of
@@ -79,7 +79,7 @@ impl<'diagram> TablesByName<'diagram> {
         is_own_schema(schema_name)
             .then(|| in_schema(""))
             .flatten()
-            .or_else(|| in_schema(&name_key(schema_name)))
+            .or_else(|| in_schema(&schema_name_key(self.dialect, schema_name)))
             .into_iter()
             .collect()
     }

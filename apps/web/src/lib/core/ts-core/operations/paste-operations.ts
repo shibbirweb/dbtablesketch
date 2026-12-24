@@ -25,6 +25,7 @@ import {
   isRecord,
   noteFieldChecks,
 } from "../field-checks";
+import { isDefaultSchemaName, schemaNameKey } from "../schema-names";
 import { nameKey } from "../validation/validation-rule";
 import { columnDefaultWithRenamedEnum, enumTypeName, type EnumTypeName } from "./enum-casts";
 import type { OperationContext, OperationHandlers } from "./operation-context";
@@ -75,9 +76,18 @@ function pasteObjects(
   const idMap = new Map<Id, Id>();
   const mapped = (id: Id) => idMap.get(id) ?? id;
 
+  /** Copied schemas named as this diagram's default schema, which a diagram writes as none. */
+  const defaultSchemaIds = new Set<Id>();
+  const schemaFor = (schemaId: Id | null) =>
+    schemaId && !defaultSchemaIds.has(schemaId) ? mapped(schemaId) : null;
   for (const namespace of payload.schema.schemas) {
+    if (isDefaultSchemaName(document.dialect, namespace.name)) {
+      defaultSchemaIds.add(namespace.id);
+      continue;
+    }
+    const key = schemaNameKey(document.dialect, namespace.name);
     const existing = schema.schemas.find(
-      (candidate) => nameKey(candidate.name) === nameKey(namespace.name),
+      (candidate) => schemaNameKey(document.dialect, candidate.name) === key,
     );
     if (existing) {
       idMap.set(namespace.id, existing.id);
@@ -93,7 +103,7 @@ function pasteObjects(
   const namespacesOfPayload = [...payload.schema.schemas, ...schema.schemas];
   const enumNamesOfPayload = new Set(payload.schema.enums.map((namedEnum) => namedEnum.name));
   for (const namedEnum of payload.schema.enums) {
-    const schemaId = namedEnum.schema_id ? mapped(namedEnum.schema_id) : null;
+    const schemaId = schemaFor(namedEnum.schema_id);
     const inSchema = schema.enums.filter((candidate) => candidate.schema_id === schemaId);
     // Case does not tell two enums apart, unless the payload has both: PostgreSQL's `"Mood"` and
     // `mood` (#461).
@@ -207,7 +217,7 @@ function pasteObjects(
       default: remapDefault(column),
       checks: column.checks.map((check) => ({ ...check, id: newId() })),
     }));
-    const schemaId = source.schema_id ? mapped(source.schema_id) : null;
+    const schemaId = schemaFor(source.schema_id);
     const table: Table = {
       ...source,
       id: tableId,

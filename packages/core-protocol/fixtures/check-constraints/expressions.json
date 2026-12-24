@@ -1,0 +1,646 @@
+{
+  "renames": [
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "price > 0 AND price < max_price",
+      "before": "price",
+      "after": "cost",
+      "renamed": "cost > 0 AND cost < max_price"
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "expression": "price > 0 AND price < max_price",
+      "before": "price",
+      "after": "cost",
+      "renamed": "cost > 0 AND cost < max_price"
+    },
+    {
+      "dialect": "mariadb",
+      "table": "products",
+      "expression": "price > 0 AND price < max_price",
+      "before": "price",
+      "after": "cost",
+      "renamed": "cost > 0 AND cost < max_price"
+    },
+    {
+      "dialect": "sqlite",
+      "table": "products",
+      "expression": "price > 0 AND price < max_price",
+      "before": "price",
+      "after": "cost",
+      "renamed": "cost > 0 AND cost < max_price"
+    },
+    {
+      "dialect": "sqlserver",
+      "table": "products",
+      "expression": "price > 0 AND price < max_price",
+      "before": "price",
+      "after": "cost",
+      "renamed": "cost > 0 AND cost < max_price"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "PRICE > 0",
+      "before": "price",
+      "after": "cost",
+      "renamed": "cost > 0"
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "expression": "PRICE > 0",
+      "before": "price",
+      "after": "cost",
+      "renamed": "cost > 0"
+    },
+    {
+      "dialect": "mariadb",
+      "table": "products",
+      "expression": "PRICE > 0",
+      "before": "price",
+      "after": "cost",
+      "renamed": "cost > 0"
+    },
+    {
+      "dialect": "sqlite",
+      "table": "products",
+      "expression": "PRICE > 0",
+      "before": "price",
+      "after": "cost",
+      "renamed": "cost > 0"
+    },
+    {
+      "dialect": "sqlserver",
+      "table": "products",
+      "expression": "PRICE > 0",
+      "before": "price",
+      "after": "cost",
+      "renamed": "cost > 0"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "\"price\" > 0",
+      "before": "price",
+      "after": "unit cost",
+      "renamed": "\"unit cost\" > 0"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "\"Price\" > 0",
+      "before": "price",
+      "after": "cost",
+      "renamed": "\"Price\" > 0"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "price > 0",
+      "before": "price",
+      "after": "Unit \"Cost\"",
+      "renamed": "\"Unit \"\"Cost\"\"\" > 0"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "price > 0",
+      "before": "price",
+      "after": "order",
+      "renamed": "\"order\" > 0"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "price > 0",
+      "before": "price",
+      "after": "Price",
+      "renamed": "\"Price\" > 0"
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "expression": "`price` > 0",
+      "before": "price",
+      "after": "a`b",
+      "renamed": "`a``b` > 0"
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "expression": "price > 0",
+      "before": "price",
+      "after": "rank",
+      "renamed": "`rank` > 0"
+    },
+    {
+      "dialect": "mariadb",
+      "table": "products",
+      "expression": "price > 0",
+      "before": "price",
+      "after": "rank",
+      "renamed": "`rank` > 0"
+    },
+    {
+      "dialect": "mariadb",
+      "table": "products",
+      "expression": "rank > 0",
+      "before": "rank",
+      "after": "place",
+      "renamed": "place > 0"
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "expression": "price > 0",
+      "before": "price",
+      "after": "unit cost",
+      "renamed": "`unit cost` > 0"
+    },
+    {
+      "dialect": "sqlite",
+      "table": "products",
+      "expression": "\"price\" > 0 AND [price] < 9 AND `price` <> 5",
+      "before": "price",
+      "after": "cost",
+      "renamed": "\"cost\" > 0 AND [cost] < 9 AND `cost` <> 5"
+    },
+    {
+      "dialect": "sqlite",
+      "table": "products",
+      "expression": "[price] > 0",
+      "before": "price",
+      "after": "a]b",
+      "renamed": "\"a]b\" > 0"
+    },
+    {
+      "dialect": "sqlite",
+      "table": "products",
+      "expression": "price > 0",
+      "before": "price",
+      "after": "group",
+      "renamed": "\"group\" > 0"
+    },
+    {
+      "dialect": "sqlserver",
+      "table": "products",
+      "expression": "[price]>(0) AND \"price\"<(9)",
+      "before": "price",
+      "after": "a]b",
+      "renamed": "[a]]b]>(0) AND \"a]b\"<(9)"
+    },
+    {
+      "dialect": "sqlserver",
+      "table": "products",
+      "expression": "price > 0",
+      "before": "price",
+      "after": "plan",
+      "renamed": "[plan] > 0"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "status <> 'status' AND note <> 'it''s status'",
+      "before": "status",
+      "after": "state",
+      "renamed": "state <> 'status' AND note <> 'it''s status'"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "status <> E'\\' status' AND status <> $$status$$ AND status <> $a$ $$ status $a$",
+      "before": "status",
+      "after": "state",
+      "renamed": "state <> E'\\' status' AND state <> $$status$$ AND state <> $a$ $$ status $a$"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "status <> '\\' AND status <> 'x'",
+      "before": "status",
+      "after": "state",
+      "renamed": "state <> '\\' AND state <> 'x'"
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "expression": "status <> \"status\" AND status <> 'a\\' status'",
+      "before": "status",
+      "after": "state",
+      "renamed": "state <> \"status\" AND state <> 'a\\' status'"
+    },
+    {
+      "dialect": "sqlserver",
+      "table": "products",
+      "expression": "status <> N'status'",
+      "before": "status",
+      "after": "state",
+      "renamed": "state <> N'status'"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "status > 0 /* status */ -- status\n AND status < 9",
+      "before": "status",
+      "after": "state",
+      "renamed": "state > 0 /* status */ -- status\n AND state < 9"
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "expression": "price > 5--price # price",
+      "before": "price",
+      "after": "cost",
+      "renamed": "cost > 5--cost # price"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "note <> 'status",
+      "before": "status",
+      "after": "state",
+      "renamed": "note <> 'status"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "price_total > 0 AND total_price > 0 AND price2 > 0 AND \"price \" > 0",
+      "before": "price",
+      "after": "cost",
+      "renamed": "price_total > 0 AND total_price > 0 AND price2 > 0 AND \"price \" > 0"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "length(length) > 0",
+      "before": "length",
+      "after": "size",
+      "renamed": "length(size) > 0"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "products.price > 0 AND \"products\".\"price\" < 9 AND other.price > 0 AND (dimensions).price > 0",
+      "before": "price",
+      "after": "cost",
+      "renamed": "products.cost > 0 AND \"products\".\"cost\" < 9 AND other.price > 0 AND (dimensions).price > 0"
+    },
+    {
+      "dialect": "sqlserver",
+      "table": "products",
+      "expression": "[dbo].[products].[price]>(0)",
+      "before": "price",
+      "after": "cost",
+      "renamed": "[dbo].[products].[cost]>(0)"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "date > '2020-01-01'::date AND date > date '2020-01-01' AND CAST(note AS date) < date",
+      "before": "date",
+      "after": "day",
+      "renamed": "day > '2020-01-01'::date AND day > date '2020-01-01' AND CAST(note AS date) < day"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "time > '2020-01-01'::timestamp with time zone",
+      "before": "time",
+      "after": "at_time",
+      "renamed": "at_time > '2020-01-01'::timestamp with time zone"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "precision > 0::double precision",
+      "before": "precision",
+      "after": "digits",
+      "renamed": "digits > 0::double precision"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "EXTRACT(year FROM born_on) > year",
+      "before": "year",
+      "after": "since",
+      "renamed": "EXTRACT(year FROM born_on) > since"
+    },
+    {
+      "dialect": "sqlserver",
+      "table": "products",
+      "expression": "DATEDIFF(day, day, ends_on) > 1",
+      "before": "day",
+      "after": "starts_on",
+      "renamed": "DATEDIFF(day, starts_on, ends_on) > 1"
+    },
+    {
+      "dialect": "sqlserver",
+      "table": "products",
+      "expression": "[ends_on]>CONVERT([date],[date])",
+      "before": "date",
+      "after": "starts_on",
+      "renamed": "[ends_on]>CONVERT([date],[starts_on])"
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "expression": "ends_on > day + INTERVAL 1 DAY",
+      "before": "day",
+      "after": "starts_on",
+      "renamed": "ends_on > starts_on + INTERVAL 1 DAY"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "make_interval(days => days) > interval '1 day'",
+      "before": "days",
+      "after": "length",
+      "renamed": "make_interval(days => length) > interval '1 day'"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "name COLLATE \"name\" <> ''",
+      "before": "name",
+      "after": "title",
+      "renamed": "title COLLATE \"name\" <> ''"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "data->>'price' <> '' AND price > 0",
+      "before": "price",
+      "after": "cost",
+      "renamed": "data->>'price' <> '' AND cost > 0"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "prices[price] > 0 AND flags # price > 0",
+      "before": "price",
+      "after": "cost",
+      "renamed": "prices[cost] > 0 AND flags # cost > 0"
+    },
+    {
+      "dialect": "sqlserver",
+      "table": "products",
+      "expression": "price > @price AND price < 9",
+      "before": "price",
+      "after": "cost",
+      "renamed": "cost > @price AND cost < 9"
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "expression": "état > 0 AND \"naïve\" > 0",
+      "before": "état",
+      "after": "prix",
+      "renamed": "prix > 0 AND \"naïve\" > 0"
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "expression": "status IN ('a','b') AND NOT (status LIKE 'c%')",
+      "before": "status",
+      "after": "state",
+      "renamed": "state IN ('a','b') AND NOT (state LIKE 'c%')"
+    },
+    {
+      "dialect": "sqlite",
+      "table": "products",
+      "expression": "flags[price]]+[price] > 0",
+      "before": "price",
+      "after": "cost",
+      "renamed": "flags[price]]+[cost] > 0"
+    }
+  ],
+  "unknown_names": [
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price > discount",
+      "unknown_names": ["discount"]
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price > discount",
+      "unknown_names": ["discount"]
+    },
+    {
+      "dialect": "mariadb",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price > discount",
+      "unknown_names": ["discount"]
+    },
+    {
+      "dialect": "sqlite",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price > discount",
+      "unknown_names": ["discount"]
+    },
+    {
+      "dialect": "sqlserver",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price > discount",
+      "unknown_names": ["discount"]
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "discount IS NOT NULL AND discount > 0 AND (tax BETWEEN low AND high)",
+      "unknown_names": ["discount", "tax", "low", "high"]
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "discount IS NOT NULL AND discount > 0 AND (tax BETWEEN low AND high)",
+      "unknown_names": ["discount", "tax", "low", "high"]
+    },
+    {
+      "dialect": "mariadb",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "discount IS NOT NULL AND discount > 0 AND (tax BETWEEN low AND high)",
+      "unknown_names": ["discount", "tax", "low", "high"]
+    },
+    {
+      "dialect": "sqlite",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "discount IS NOT NULL AND discount > 0 AND (tax BETWEEN low AND high)",
+      "unknown_names": ["discount", "tax", "low", "high"]
+    },
+    {
+      "dialect": "sqlserver",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "discount IS NOT NULL AND discount > 0 AND (tax BETWEEN low AND high)",
+      "unknown_names": ["discount", "tax", "low", "high"]
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "active",
+      "unknown_names": ["active"]
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "NOT active OR price > 0",
+      "unknown_names": ["active"]
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "\"Price\" > 0",
+      "unknown_names": ["Price"]
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "\"price\" > 0 AND Price > 0",
+      "unknown_names": []
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "`discount` > 0",
+      "unknown_names": ["discount"]
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price <> \"discount\"",
+      "unknown_names": []
+    },
+    {
+      "dialect": "sqlite",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price <> \"discount\" AND [tax] > 0",
+      "unknown_names": ["tax"]
+    },
+    {
+      "dialect": "sqlserver",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "[price]>([discount])",
+      "unknown_names": ["discount"]
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "products.discount > other.tax",
+      "unknown_names": ["discount"]
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price > '1'::numeric AND length(code) > 0",
+      "unknown_names": ["code"]
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "upper((price)::text) = ANY (ARRAY['M'::text, 'F'::character varying])",
+      "unknown_names": []
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price < now() + '1 day'::interval AND price < CURRENT_TIMESTAMP AND price <> '2020-01-01'::timestamp with time zone",
+      "unknown_names": []
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price IS JSON AND price IS NOT UNKNOWN AND true",
+      "unknown_names": []
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price > 0::double precision AND EXTRACT(year FROM price) > 2000",
+      "unknown_names": []
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "products IS NOT NULL AND normalize(price, NFC) = price",
+      "unknown_names": []
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price > utc_date AND price < price + INTERVAL 1 DAY AND CONVERT(price, SIGNED) > 0",
+      "unknown_names": []
+    },
+    {
+      "dialect": "mysql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "TIMESTAMPDIFF(MONTH, price, price) > 1 AND price <> _utf8mb4'x'",
+      "unknown_names": []
+    },
+    {
+      "dialect": "sqlserver",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "DATEDIFF(day, price, getdate()) > 1 AND [price]>=CONVERT([date],getdate()) AND price > @limit",
+      "unknown_names": []
+    },
+    {
+      "dialect": "sqlite",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price GLOB 'a*' AND typeof(price) = 'text' AND price COLLATE nocase <> 'b' AND rowid > 0",
+      "unknown_names": []
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "date > 0",
+      "unknown_names": []
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "",
+      "unknown_names": []
+    },
+    {
+      "dialect": "postgresql",
+      "table": "products",
+      "columns": ["id", "price"],
+      "expression": "price <> 'discount",
+      "unknown_names": []
+    }
+  ]
+}

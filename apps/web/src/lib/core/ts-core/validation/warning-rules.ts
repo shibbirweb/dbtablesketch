@@ -10,9 +10,12 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { columnTypeText } from "../column-type-text";
+import { dialectDisplayNames } from "../export/dialect-display-names";
+import { unknownColumnNames } from "../operations/check-expressions";
+import { hasSchemas, shownTableName } from "../schema-names";
 import { findCatalogType, isKnownType, takesAnyTypeName } from "../type-catalog";
 import { sqliteAffinity } from "../type-catalog/sqlite-affinity";
-import { nameKey, type ValidationRule } from "./validation-rule";
+import { checkLabel, checksOf, nameKey, type ValidationRule } from "./validation-rule";
 
 /** The longest identifier each dialect accepts; SQLite has no limit. */
 const identifierLimits: Record<Dialect, number | null> = {
@@ -32,7 +35,7 @@ function tableWithoutPrimaryKey(document: Diagram): Issue[] {
     )
     .map((table) => ({
       code: "table_without_primary_key",
-      message: `${table.name} has no primary key`,
+      message: `${shownTableName(document, table)} has no primary key`,
       object_ids: [table.id],
     }));
 }
@@ -87,7 +90,7 @@ function foreignKeyTypeMismatch(document: Diagram): Issue[] {
       return [
         {
           code: "foreign_key_type_mismatch",
-          message: `${from.table.name}.${column.name} and ${to.table.name}.${target.name} have different types`,
+          message: `${shownTableName(document, from.table)}.${column.name} and ${shownTableName(document, to.table)}.${target.name} have different types`,
           object_ids: [relationship.id, from.table.id, column.id, target.id],
         },
       ];
@@ -116,7 +119,7 @@ function targetNotUnique(document: Diagram): Issue[] {
     )
     .map(({ relationship, to }) => ({
       code: "relationship_target_not_unique",
-      message: `Relationship ${relationship.name ?? relationship.id} points to columns of ${to.table.name} that are not a primary key or unique`,
+      message: `Relationship ${relationship.name ?? relationship.id} points to columns of ${shownTableName(document, to.table)} that are not a primary key or unique`,
       object_ids: [relationship.id, to.table.id, ...to.columns.map((column) => column.id)],
     }));
 }
@@ -131,8 +134,8 @@ function optionalMismatch(document: Diagram): Issue[] {
       {
         code: "optional_mismatch",
         message: relationship.from_optional
-          ? `Relationship ${relationship.name ?? relationship.id} is optional, but its foreign key in ${from.table.name} is not nullable`
-          : `Relationship ${relationship.name ?? relationship.id} is required, but its foreign key in ${from.table.name} is nullable`,
+          ? `Relationship ${relationship.name ?? relationship.id} is optional, but its foreign key in ${shownTableName(document, from.table)} is not nullable`
+          : `Relationship ${relationship.name ?? relationship.id} is required, but its foreign key in ${shownTableName(document, from.table)} is nullable`,
         // No table yet: the online shop's products would get a badge the design preview does not
         // draw, which changes its selected header (CV-19.4).
         object_ids: [relationship.id, ...from.columns.map((column) => column.id)],
@@ -151,19 +154,11 @@ function indexNameTooLong(document: Diagram): Issue[] {
       .filter((index) => index.name !== null && index.name.length > limit)
       .map((index) => ({
         code: "index_name_too_long",
-        message: `Index ${index.name} in table ${table.name} is longer than ${limit} characters`,
+        message: `Index ${index.name} in table ${shownTableName(document, table)} is longer than ${limit} characters`,
         object_ids: [table.id, index.id],
       })),
   );
 }
-
-const dialectNames: Record<Dialect, string> = {
-  mysql: "MySQL",
-  mariadb: "MariaDB",
-  postgresql: "PostgreSQL",
-  sqlserver: "SQL Server",
-  sqlite: "SQLite",
-};
 
 /** Named enum columns are always known, so the unknown type rule never looks up an enum's name. */
 const noEnumNames: ReadonlyMap<string, string> = new Map();
@@ -178,7 +173,7 @@ function unknownType(document: Diagram): Issue[] {
       .filter((column) => !isKnownType(document.dialect, column.type))
       .map((column) => ({
         code: "unknown_type",
-        message: `${table.name}.${column.name} uses ${columnTypeText(column.type, noEnumNames)}, which is not a ${dialectNames[document.dialect]} type; it is kept as a custom type`,
+        message: `${shownTableName(document, table)}.${column.name} uses ${columnTypeText(column.type, noEnumNames)}, which is not a ${dialectDisplayNames[document.dialect]} type; it is kept as a custom type`,
         object_ids: [table.id, column.id],
       })),
   );
@@ -206,7 +201,7 @@ function enumWithoutValues(document: Diagram): Issue[] {
       .filter((column) => columnEnumValues(document, column.type)?.length === 0)
       .map((column) => ({
         code: "enum_without_values",
-        message: `${table.name}.${column.name} is an enum with no values yet`,
+        message: `${shownTableName(document, table)}.${column.name} is an enum with no values yet`,
         object_ids:
           "enum_id" in column.type
             ? [table.id, column.id, column.type.enum_id]
@@ -294,7 +289,7 @@ function idColumnWithoutRelationship(document: Diagram): Issue[] {
       return [
         {
           code: "id_column_without_relationship",
-          message: `${table.name}.${column.name} looks like a foreign key but has no relationship`,
+          message: `${shownTableName(document, table)}.${column.name} looks like a foreign key but has no relationship`,
           object_ids: [table.id, column.id],
           suggested_link: { table_id: target.table.id, column_id: target.column.id },
         },
@@ -322,7 +317,7 @@ function foreignKeyWithoutIndex(document: Diagram): Issue[] {
       .filter((column) => linkedColumnIds.has(column.id) && !isIndexed(table, column))
       .map((column) => ({
         code: "foreign_key_without_index",
-        message: `${table.name}.${column.name} is a foreign key without an index`,
+        message: `${shownTableName(document, table)}.${column.name} is a foreign key without an index`,
         object_ids: [table.id, column.id],
       })),
   );
@@ -342,11 +337,45 @@ function oneToOneNotUnique(document: Diagram): Issue[] {
     return [
       {
         code: "one_to_one_not_unique",
-        message: `${from.table.name}.${column.name} is one-to-one but not unique`,
+        message: `${shownTableName(document, from.table)}.${column.name} is one-to-one but not unique`,
         object_ids: [from.table.id, column.id, relationship.id],
       },
     ];
   });
+}
+
+/**
+ * Checks that name a column their table does not have, on the table or on one of its columns, each
+ * name once (CO-20.6). Only a name where nothing but a column can stand is listed.
+ */
+function checkUnknownColumn(document: Diagram): Issue[] {
+  return document.schema.tables.flatMap((table) =>
+    checksOf(table).flatMap(({ columnIds, check }) =>
+      unknownColumnNames(document.dialect, table, check.expression).map((name) => ({
+        code: "check_unknown_column",
+        message: `${checkLabel(document, table, check)} names ${name}, which is no column of the table`,
+        object_ids: [table.id, ...columnIds, check.id],
+      })),
+    ),
+  );
+}
+
+/**
+ * A table in a schema of a dialect that has none: the file keeps the schema, the export writes the
+ * table's name alone (DB-09.7).
+ */
+function schemaNotExported(document: Diagram): Issue[] {
+  if (hasSchemas(document.dialect)) {
+    return [];
+  }
+  const schemaNames = new Map(document.schema.schemas.map(({ id, name }) => [id, name]));
+  return document.schema.tables
+    .filter(({ schema_id: schemaId }) => schemaId !== null && schemaNames.has(schemaId))
+    .map((table) => ({
+      code: "schema_not_exported",
+      message: `${table.name} is in the schema ${schemaNames.get(table.schema_id!)}, which ${dialectDisplayNames[document.dialect]} does not have; it is exported without it`,
+      object_ids: [table.id],
+    }));
 }
 
 export const warningRules: ValidationRule[] = [
@@ -364,4 +393,6 @@ export const warningRules: ValidationRule[] = [
   },
   { code: "foreign_key_without_index", severity: "warning", check: foreignKeyWithoutIndex },
   { code: "one_to_one_not_unique", severity: "warning", check: oneToOneNotUnique },
+  { code: "check_unknown_column", severity: "warning", check: checkUnknownColumn },
+  { code: "schema_not_exported", severity: "warning", check: schemaNotExported },
 ];

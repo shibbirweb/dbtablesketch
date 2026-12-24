@@ -8,11 +8,16 @@ use crate::model::{
     Column, ColumnType, Diagram, Dialect, IndexKind, IndexPart, Relationship, RelationshipEnd,
     RelationshipKind, Table,
 };
+use crate::operations::check_expressions::unknown_column_names;
+use crate::schema_names::{has_schemas, shown_table_name};
 use crate::type_catalog::{
     TypeAttribute, find_catalog_type, is_known_type_name, sqlite_affinity, takes_any_type_name,
 };
 
-use super::{Issue, Severity, SuggestedLink, ValidationRule, name_key};
+use super::{
+    Issue, Severity, SuggestedLink, ValidationRule, check_label, check_object_ids, checks_of,
+    name_key,
+};
 
 /// The longest identifier each dialect accepts; SQLite has no limit.
 fn identifier_limit(dialect: Dialect) -> Option<usize> {
@@ -100,7 +105,7 @@ impl ValidationRule for TableWithoutPrimaryKey {
             .map(|table| {
                 Issue::new(
                     self.code(),
-                    format!("{} has no primary key", table.name),
+                    format!("{} has no primary key", shown_table_name(document, table)),
                     vec![table.id.clone()],
                 )
             })
@@ -166,7 +171,10 @@ impl ValidationRule for ForeignKeyTypeMismatch {
                     self.code(),
                     format!(
                         "{}.{} and {}.{} have different types",
-                        from.table.name, column.name, to.table.name, target.name
+                        shown_table_name(document, from.table),
+                        column.name,
+                        shown_table_name(document, to.table),
+                        target.name
                     ),
                     vec![
                         relationship.id.clone(),
@@ -227,7 +235,7 @@ impl ValidationRule for RelationshipTargetNotUnique {
                     format!(
                         "Relationship {} points to columns of {} that are not a primary key or unique",
                         relationship_label(relationship),
-                        to.table.name
+                        shown_table_name(document, to.table)
                     ),
                     object_ids,
                 )
@@ -262,12 +270,12 @@ impl ValidationRule for OptionalMismatch {
                 let message = if relationship.from_optional {
                     format!(
                         "Relationship {label} is optional, but its foreign key in {} is not nullable",
-                        from.table.name
+                        shown_table_name(document, from.table)
                     )
                 } else {
                     format!(
                         "Relationship {label} is required, but its foreign key in {} is nullable",
-                        from.table.name
+                        shown_table_name(document, from.table)
                     )
                 };
                 // No table yet: the online shop's products would get a badge the design preview
@@ -311,7 +319,7 @@ impl ValidationRule for IndexNameTooLong {
                     self.code(),
                     format!(
                         "Index {name} in table {} is longer than {limit} characters",
-                        table.name
+                        shown_table_name(document, table)
                     ),
                     vec![table.id.clone(), index.id.clone()],
                 ));
@@ -349,7 +357,7 @@ impl ValidationRule for UnknownType {
                     self.code(),
                     format!(
                         "{}.{} uses {}, which is not a {} type; it is kept as a custom type",
-                        table.name,
+                        shown_table_name(document, table),
                         column.name,
                         column_type_text(&column.column_type, &no_enum_names),
                         document.dialect.display_name()
@@ -409,7 +417,8 @@ impl ValidationRule for EnumWithoutValues {
                     self.code(),
                     format!(
                         "{}.{} is an enum with no values yet",
-                        table.name, column.name
+                        shown_table_name(document, table),
+                        column.name
                     ),
                     object_ids,
                 ));
@@ -536,7 +545,8 @@ impl ValidationRule for IdColumnWithoutRelationship {
                         self.code(),
                         format!(
                             "{}.{} looks like a foreign key but has no relationship",
-                            table.name, column.name
+                            shown_table_name(document, table),
+                            column.name
                         ),
                         vec![table.id.clone(), column.id.clone()],
                     )
@@ -582,7 +592,8 @@ impl ValidationRule for ForeignKeyWithoutIndex {
                     self.code(),
                     format!(
                         "{}.{} is a foreign key without an index",
-                        table.name, column.name
+                        shown_table_name(document, table),
+                        column.name
                     ),
                     vec![table.id.clone(), column.id.clone()],
                 ));
@@ -623,7 +634,8 @@ impl ValidationRule for OneToOneNotUnique {
                         self.code(),
                         format!(
                             "{}.{} is one-to-one but not unique",
-                            from.table.name, column.name
+                            shown_table_name(document, from.table),
+                            column.name
                         ),
                         vec![
                             from.table.id.clone(),
@@ -633,6 +645,78 @@ impl ValidationRule for OneToOneNotUnique {
                     ))
                 },
             )
+            .collect()
+    }
+}
+
+/// A check that names a column its table does not have, on the table or on one of its columns,
+/// listed once per name (CO-20.6).
+/// Only a name where nothing but a column can stand is listed.
+pub struct CheckUnknownColumn;
+
+impl ValidationRule for CheckUnknownColumn {
+    fn code(&self) -> &'static str {
+        "check_unknown_column"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Warning
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        let mut issues = Vec::new();
+        for table in &document.schema.tables {
+            for (column_id, check) in checks_of(table) {
+                for name in unknown_column_names(document.dialect, table, &check.expression) {
+                    issues.push(Issue::new(
+                        self.code(),
+                        format!(
+                            "{} names {name}, which is no column of the table",
+                            check_label(document, table, check)
+                        ),
+                        check_object_ids(table, column_id, check),
+                    ));
+                }
+            }
+        }
+        issues
+    }
+}
+
+/// A table in a schema of a dialect that has none: the file keeps the schema, the export writes the
+/// table's name alone (DB-09.7).
+pub struct SchemaNotExported;
+
+impl ValidationRule for SchemaNotExported {
+    fn code(&self) -> &'static str {
+        "schema_not_exported"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Warning
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        if has_schemas(document.dialect) {
+            return Vec::new();
+        }
+        let schemas = &document.schema.schemas;
+        let tables = document.schema.tables.iter();
+        tables
+            .filter_map(|table| {
+                let schema_id = table.schema_id.as_ref()?;
+                let namespace = schemas.iter().find(|found| found.id == *schema_id)?;
+                Some(Issue::new(
+                    self.code(),
+                    format!(
+                        "{} is in the schema {}, which {} does not have; it is exported without it",
+                        table.name,
+                        namespace.name,
+                        document.dialect.display_name()
+                    ),
+                    vec![table.id.clone()],
+                ))
+            })
             .collect()
     }
 }

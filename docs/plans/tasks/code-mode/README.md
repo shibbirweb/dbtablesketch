@@ -117,6 +117,6 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - For part 6 and 7: send `dbml.edit` with a `text_revision` one higher for each edit sent; an edit that changes nothing leaves the revision, so do not send one. `dbml.edits` comes with a `text_revision` too. `dirty` follows a comment at once; `changed` comes only when the diagram changed.
 - Decisions: D1 to D13.
 - Sizes (gzip): `core.wasm` 408,849 of 450,000 (377,204 before; #994 adds about 6,500), `dbml.wasm` 230,340 of 241,857 (175,650 before; most of it reads the schema's JSON), `core.wasm` and `import.wasm` together 1,164,554 of 1,290,000.
-- Speed on the laptop, 2,000 tables and 1.44 MB: an edit 205 ms (reading 140, taking it in 65), a comment 142 ms, the first text 494 ms, a reading that needs the schema 208 ms. CI: see below.
+- Speed on the laptop, 2,000 tables and 1.44 MB: an edit 205 ms (reading 140, taking it in 65), a comment 142 ms, the first text 494 ms, a reading that needs the schema 208 ms. The first CI run took 510 ms for an edit, far over the 300 ms, with `dbml.wasm` built for size; #994 is merged into the branch since.
 - Setup: a new worktree needs `bunx --bun svelte-kit sync` in `apps/web`, and `bun run build:wasm` there with `WASM_BINDGEN` set to the binary under `~/prefetch/dbtablesketch/wasm-bindgen/`; without them the web tests time out.
 - Open questions: none.

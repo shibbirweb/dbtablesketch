@@ -17,6 +17,7 @@
   import { useEditorPreviewState } from "#lib/features/design-preview/editor-preview-state.svelte.ts";
   import { usePreviewDiagram } from "#lib/features/design-preview/preview-diagram.svelte.ts";
   import type { SampleTable } from "#lib/features/design-preview/sample-schema.ts";
+  import { searchedNameOf } from "#lib/features/design-preview/searched-name.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   import { RowReorderDrag } from "./row-reorder-drag.svelte.ts";
@@ -46,7 +47,7 @@
   function matchesSearch(table: SampleTable, search: string): boolean {
     return (
       search === "" ||
-      table.name.toLowerCase().includes(search) ||
+      searchedNameOf(diagram, table, search).includes(search) ||
       table.columns.some((column) => column.name.toLowerCase().includes(search))
     );
   }
