@@ -65,7 +65,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 The SQL export runs on SQL Server (2026-12-24)
-- [ ] Part 2 Laravel migrations for SQL Server
+- [x] Part 2 Laravel migrations for SQL Server (2026-12-24)
 - [ ] Part 3 Laravel Blueprint for SQL Server
 - [ ] Part 4 Quoted PostgreSQL type names
 
@@ -78,20 +78,22 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D6 (2026-12-24, adviser): Laravel reaches SQL Server through `pdo_dblib`, which the runner has, and Microsoft's ODBC driver is not installed. Reason: that driver has license terms of its own, and the owner accepted those of the container only.
 - D4 (2026-12-24, part 1): a delete that sets null or the default updates the rows it reaches, so the path goes on only by the `ON UPDATE` keys to their table; this replaces D11 of `archive/sqlserver-dialect/`. Reason: SQL Server 2022 answers so in every case of `sqlserver-on-database.test.ts`, and the Issues panel listed keys it takes.
 - D5 (2026-12-24, part 1): the image is `mcr.microsoft.com/mssql/server:2022-latest`, the Developer edition. Reason: the other databases follow their version's newest patch too, and this edition is free for tests.
+- D7 (2026-12-24, part 2): an enum is `string(name, 255)` with a check as a statement, not Blueprint's `enum()`. Reason: Laravel does not escape the values it writes into SQL Server's check, and the SQL export writes the same type.
+- D8 (2026-12-24, part 2): schemas, and their comments, are made only where they are missing. Reason: a rollback leaves the schemas, so migrating again would fail on `CREATE SCHEMA`.
 
 ## Handoff
 
-- Done: part 1. CI's `sql` job runs every SQL Server fixture on SQL Server 2022, plain and twice with every option, and `sqlserver-on-database.test.ts` (new, in the same step) asks the server what it made (DB-15.7) and which cascading keys it refuses (DB-15.8).
-- For the adviser: `sql (SQL Server 2022)` is a new check; once it has passed on the pull request, make it a required one (`bun scripts/ci/sync-required-checks.ts 982 --apply`).
-- Faults, fixed in both cores: (1) error 8148, one CHECK in a column's definition, so when a column has more, its own checks become table lines and the check of its values stays (`takesOneColumnCheck`, `takes_one_column_check`); of the golden files only `export/sqlserver-hard-cases.json` changed. (2) The rule for cascading keys (D4), in `cascade-tree.ts` and `cascade_tree.rs`; the shared issue fixture did not change.
-- What had never run, all taken by the server: the whole script in one transaction over several batches (nothing stays open after it, and a script that fails in the middle leaves no table and no schema); dropping the foreign keys with `STRING_AGG` and `sp_executesql`, also with an empty text on the first run; `SET NOEXEC` around `CREATE SCHEMA`, which passes over it on the second run and keeps the schema's comment; the filtered unique indexes; a foreign key to a nullable `UNIQUE` column; `CREATE SPATIAL INDEX` on `geography`; `sp_addextendedproperty` on a schema, a table, a column, an index and a constraint; `IDENTITY_INSERT`, after which the counter stands at the last row's 1010; `numeric(12) IDENTITY`; `DEFAULT NULL`, kept as `(NULL)`; keys with `DESC`.
-- The two open questions: a `SET NULL` key above a `CASCADE` key is not a second path, so the server takes it, and `SET DEFAULT` is the same. A circle over `ON UPDATE` only is refused (error 1785), as the rule said, also when its keys set null.
-- The container: `/opt/mssql-tools18/bin/sqlcmd` is right. The matrix has `options` in place of `health`, where this image alone gets its variables. Test files run at the same time, so each `sqlcmd` run has a script file of its own (`database-under-test.ts`).
-- Checked by the adviser on 2026-12-24: every check on `701818c9` (part 1) passed, `sql (SQL Server 2022)` with it. The adviser makes it a required check at the merge, not before: other open pull requests do not have the job yet.
-- Left: parts 2 to 4. For part 2: the five Laravel steps of the `sql` job have `matrix.database.dialect != 'sqlserver'`; take it off all but the Blueprint step, which part 3 opens. The container's password is in the matrix entry in `ci.yml`, not in a variable of the job. The runner's PHP 8.5 has `pdo_dblib` and no `pdo_sqlsrv` (part 2's facts).
-- For part 4: CHANGELOG has two lines of this part at the end of Fixed under Unreleased. SQL Server was in 0.1.0-beta.1, so they must stay under Unreleased when develop with the beta's dated section is merged in.
-- Local checks: without the built WebAssembly modules, `svelte-check`, the tests that load them and `bun test scripts` (the design preview builds) fail on the laptop; CI builds them.
-- Decisions: D1 to D5.
-- Files: `.github/workflows/ci.yml`; in `ts-core/export/` `sqlserver-on-database.test.ts` (new), `database-under-test.ts`, `sql/write-sql.ts`, `sql/sql-dialect.ts` and `sql/sqlserver-dialect.ts`; `ts-core/validation/cascade-tree.ts` and `error-rules.ts`; their twins in `crates/dbtablesketch-core/src/export/sql/` and `src/validation/`.
+- Done: parts 1 and 2. Both cores write Laravel migrations for SQL Server, byte for byte the same. CI's `sql (SQL Server 2022)` migrates the online shop and the hard cases, compares the schema with the diagram, and rolls back (EX-03.4, EX-03.5).
+- What Laravel does not do on SQL Server, now SQL statements after the table: comments (`sp_addextendedproperty`), unique keys that leave nulls out (filtered indexes), a primary key with `DESC`, spatial indexes (they need the key first). A counter with its own start or step, without a key or with a `DESC` key is a `rawColumn` with `IDENTITY`. A table with `'` in its name is dropped by SQL, since Laravel does not escape it. `RESTRICT` is written as `no action`.
+- Laravel's connection: `pdo_dblib` could do everything, so no migration goes through `sqlcmd`. FreeTDS does not set the options Microsoft's driver sets (`ANSI_NULLS` and five more), and a filtered index needs them, so `laravel-app-under-test.ts` turns them on for the test database. The password is read from the container (`printenv`), so `ci.yml` has no variable for it.
+- The comparison: SQL Server has no dump tool, so `laravel/sqlserver-schema.ts` (new) builds the diagram from its catalog with `sqlcmd`; `importedDiagram` uses it, so part 3 gets it too.
+- Golden files: `laravel-online-shop-sqlserver.json`, `laravel-hard-cases-sqlserver.json` and their diagram are new, and `laravel-columns.json` has new SQL Server cases. The other dialects' cases and files did not change.
+- Left: parts 3 and 4. For part 3, take SQL Server's exclusion off in these places (each says EX-04.4 or filters `sqlserver`): `blueprint-exporter.ts`, `blueprint_exporter.rs`, `blueprint-exporter.test.ts` (also its refusal test), `blueprint-columns.test.ts` (two filters), `blueprint-on-databases.test.ts`, the Blueprint step in `ci.yml`, and `goldenDrafts` in `wasm-core.test.ts`. `indexMethod` answers `sql` for a spatial index, which the Blueprint index code does not know yet.
+- For the adviser: make `sql (SQL Server 2022)` a required check at the merge, not before (`bun scripts/ci/sync-required-checks.ts 982 --apply`): other open pull requests do not have the job yet.
+- For part 4: CHANGELOG has lines of this task under Unreleased, one at the end of Added and two at the end of Fixed. SQL Server was in 0.1.0-beta.1, so they must stay under Unreleased when develop with the beta's dated section is merged in.
+- CI: on `60478206`, `docker image` failed because Docker Hub refused a download, and `e2e (app 2/5)` failed on CO-09.3 (PostgreSQL enums on the canvas), which this part does not touch.
+- Sizes (gzip, budgets not raised): `export.wasm` 241,333 of 250,360, `import.wasm` 729,702 of 820,000, `core.wasm` 365,825 of 400,000.
+- Local checks: without the built WebAssembly modules, `svelte-check`, the tests that load them and `bun test scripts` fail on the laptop; CI builds them.
+- Decisions: D1 to D8.
+- Files: `ts-core/export/laravel/`, `ts-core/export/sql/` (`write-sql.ts`, `sqlserver-dialect.ts`), `primary-key.ts`, `refused-by-database.ts`, and their twins in `crates/dbtablesketch-core/src/export/`; `laravel-on-databases.test.ts`, `ci.yml`, `CHANGELOG.md`.
 - Open questions: none.
-- Part 2, in work: both cores write Laravel migrations for SQL Server, byte for byte the same; the run on SQL Server in CI is next.
