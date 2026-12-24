@@ -22,6 +22,9 @@
 
   let { headingId, heading, relationships, isReferencedBy = false, docsAddress }: Props = $props();
 
+  /** Underlined, since these links stand in a line of text. */
+  const linkClass = `${docsLinkClass} underline`;
+
   const actionText = (action: ReferentialAction | null) =>
     action === null ? messages.referentialDefault : messages.referentialActions[action];
 
@@ -37,8 +40,8 @@
 {#snippet otherColumns({ otherTable, otherColumnNames }: DocsRelationship)}
   {#each otherColumnNames as columnName, position (position)}{position === 0 ? "" : ", "}<a
       href={docsColumnAddress(docsAddress, otherTable, columnName)}
-      class={docsLinkClass}>{shownDocsName(otherTable)}.{columnName}</a
-    >{:else}<a href={docsTableAddress(docsAddress, otherTable)} class={docsLinkClass}
+      class={linkClass}>{shownDocsName(otherTable)}.{columnName}</a
+    >{:else}<a href={docsTableAddress(docsAddress, otherTable)} class={linkClass}
       >{shownDocsName(otherTable)}</a
     >{/each}
 {/snippet}
