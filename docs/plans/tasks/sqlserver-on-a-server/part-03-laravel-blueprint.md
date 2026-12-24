@@ -13,6 +13,8 @@ File > Export writes a Laravel Blueprint draft for a SQL Server diagram (EX-04.4
 ## Known facts
 
 - Both cores refuse a SQL Server diagram in `blueprint_exporter.rs` and its TypeScript twin.
+- Every place that leaves SQL Server out is in the README's Handoff ("For part 3"). `indexMethod` answers `sql` for a spatial index, which the draft's index code does not know: it goes into the comments at the top.
+- The test connection, `sqlserver-schema.ts` (the diagram from SQL Server's catalog) and `importedDiagram` are part 2's and work for the draft's run too. Blueprint's own tool writes the migrations here, so it decides what Laravel is asked: where its migration cannot run on SQL Server (an enum with a quote in a value, several cascading paths), the draft must avoid it and say so in a comment, as the other dialects' drafts do.
 - `blueprint-on-databases.test.ts` builds the draft with Blueprint's own tool and migrates what it makes.
 
 ## Code
