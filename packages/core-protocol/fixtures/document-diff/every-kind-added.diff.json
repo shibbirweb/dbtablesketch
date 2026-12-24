@@ -1,0 +1,105 @@
+{
+  "added": [
+    {
+      "kind": "enum",
+      "id": "e-status",
+      "name": "post_status"
+    },
+    {
+      "kind": "check",
+      "id": "k-users-email",
+      "name": "email_has_at",
+      "table_id": "t-users"
+    },
+    {
+      "kind": "check",
+      "id": "k-users-id",
+      "name": null,
+      "table_id": "t-users"
+    },
+    {
+      "kind": "column",
+      "id": "c-posts-status",
+      "name": "status",
+      "table_id": "t-posts"
+    },
+    {
+      "kind": "index",
+      "id": "i-posts-pair",
+      "name": "posts_pair",
+      "table_id": "t-posts"
+    },
+    {
+      "kind": "table",
+      "id": "t-tags",
+      "name": "tags"
+    },
+    {
+      "kind": "column",
+      "id": "c-tags-id",
+      "name": "id",
+      "table_id": "t-tags"
+    },
+    {
+      "kind": "column",
+      "id": "c-tags-post",
+      "name": "post_id",
+      "table_id": "t-tags"
+    },
+    {
+      "kind": "check",
+      "id": "k-tags-post",
+      "name": null,
+      "table_id": "t-tags"
+    },
+    {
+      "kind": "index",
+      "id": "i-tags-post",
+      "name": "tags_post",
+      "table_id": "t-tags"
+    },
+    {
+      "kind": "check",
+      "id": "k-tags",
+      "name": "tags_ids",
+      "table_id": "t-tags"
+    },
+    {
+      "kind": "relationship",
+      "id": "r-post-tags",
+      "name": null
+    },
+    {
+      "kind": "group",
+      "id": "g-content",
+      "name": "Content"
+    },
+    {
+      "kind": "note",
+      "id": "n-todo",
+      "name": null
+    }
+  ],
+  "changed": [
+    {
+      "kind": "table",
+      "id": "t-users",
+      "name": "users",
+      "changes": []
+    },
+    {
+      "kind": "column",
+      "id": "c-users-email",
+      "name": "email",
+      "table_id": "t-users",
+      "changes": []
+    },
+    {
+      "kind": "table",
+      "id": "t-posts",
+      "name": "posts",
+      "changes": []
+    }
+  ],
+  "removed": []
+}

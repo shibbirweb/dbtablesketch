@@ -13,7 +13,9 @@ use crate::field_checks::{SETTINGS_FIELD_CHECKS, check_fields};
 use crate::file_format::{FileProblem, FileProblemCode, read_document, write_document};
 use crate::import::detect_open_format;
 use crate::model::{Diagram, Dialect};
-use crate::protocol::{Bytes, CoreFailure, ErrorCode, javascript_text, open_formats};
+use crate::protocol::{
+    Bytes, CoreFailure, ErrorCode, javascript_text, open_formats, require_bytes,
+};
 
 /// The session requests by name, for the core's request registry.
 pub const SESSION_REQUESTS: [(&str, RequestHandler); 7] = [
@@ -112,12 +114,11 @@ fn open_request(
     state: &mut CoreState,
     environment: &mut dyn CoreEnvironment,
 ) -> Result<Value, CoreFailure> {
-    let Some(Bytes(bytes)) = payload.get("bytes").and_then(Bytes::from_json) else {
-        return Err(CoreFailure::new(
-            ErrorCode::InvalidRequest,
-            "open needs the file's bytes as an ArrayBuffer",
-        ));
-    };
+    let bytes = require_bytes(
+        payload,
+        "bytes",
+        "open needs the file's bytes as an ArrayBuffer",
+    )?;
     if payload.get("name").is_some_and(|name| !name.is_string()) {
         return Err(CoreFailure::new(
             ErrorCode::InvalidRequest,

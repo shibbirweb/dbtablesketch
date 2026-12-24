@@ -25,11 +25,16 @@
   const layout = useLayoutState();
   const selection = useSelectionState();
   const note = $derived(data.note);
-  /** A color outside the 8 (from another file) is drawn yellow, the default. */
+  /**
+   * A color outside the 8 (from another file) is drawn yellow, the default. Compare mode leaves
+   * the notes' own colors out, as the tables' (VH-05.2).
+   */
   const colorName = $derived<NoteColorName>(
-    (noteColorNames as readonly string[]).includes(note.color)
-      ? (note.color as NoteColorName)
-      : "yellow",
+    canvas.changeMarks
+      ? "gray"
+      : (noteColorNames as readonly string[]).includes(note.color)
+        ? (note.color as NoteColorName)
+        : "yellow",
   );
 </script>
 
@@ -37,6 +42,7 @@
   id={note.id}
   text={note.content}
   {colorName}
+  change={canvas.changeOf("note", note.id)}
   fontSize={noteFontSizeFromCore[note.font_size]}
   box={{ x: 0, y: 0, width: width ?? note.w, height: height ?? note.h }}
   isSelected={selection.isSelected(note.id)}

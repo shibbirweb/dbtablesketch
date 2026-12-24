@@ -1,10 +1,12 @@
-// Tool requests: the type catalog, auto layout and the clipboard (09-core-interface.md, Tools).
+// Tool requests: the type catalog, auto layout, the clipboard and the difference
+// of two files (09-core-interface.md, Tools).
 import type { Dialect } from "@dbtablesketch/core-protocol";
 
 import { autoLayoutOperations, requireSnapStep } from "../auto-layout";
 import { buildClipboard } from "../clipboard";
 import { CoreFailure } from "../core-failure";
 import { writeDbml } from "../dbml/write-dbml";
+import { diffFiles } from "../document-diff";
 import { typeCatalog } from "../type-catalog";
 import { applyAsOneStep } from "./editing-requests";
 import type { RequestHandlers } from "./request-handler";
@@ -45,4 +47,6 @@ export const toolRequests: RequestHandlers = {
     const clipboard = buildClipboard(document, payload.ids);
     return { json: JSON.stringify(clipboard), dbml: writeDbml(clipboard.schema) };
   },
+  // Needs no open document and leaves the open one, its history and its revision as they are.
+  diff: (payload) => diffFiles(payload.base, payload.other),
 };

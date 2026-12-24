@@ -699,6 +699,16 @@ describe("canvas Tab stops", () => {
     // Tables stay Tab stops, named by their label.
     expect(focusableByType.get("table")).not.toBe(false);
   });
+
+  test("VH-05.2 a group without tables is drawn only where it is given a place", () => {
+    const group = indexEntry("accounts", "group", null);
+    const regionNodesOf = (emptyRegion?: { x: number; y: number; w: number; h: number }) =>
+      buildFlowElements([], options({ groups: [{ group, tables: [], emptyRegion }] })).nodes;
+    expect(regionNodesOf()).toEqual([]);
+    expect(regionNodesOf({ x: 10, y: 20, w: 300, h: 200 })).toMatchObject([
+      { id: "accounts", type: "group-region", position: { x: 10, y: 20 } },
+    ]);
+  });
 });
 
 describe("canvas object names", () => {
@@ -709,6 +719,10 @@ describe("canvas object names", () => {
     ];
     expect(tableAccessibleLabel(tables[0]!)).toBe("Table users, 6 columns, 2 relationships");
     expect(tableAccessibleLabel(tables[1]!)).toBe("Table posts, 1 column, 1 relationship");
+    // Compare mode says what happened to it (VH-05.2).
+    expect(tableAccessibleLabel(tables[1]!, "removed")).toBe(
+      "Table posts, 1 column, 1 relationship, removed",
+    );
     // Every level draws its own node type; each is a button, pressed while selected, named by
     // its content (the card's hidden label), so no aria-label holds less than the card shows;
     // the name-only level (`compact`) draws collapsed cards, named by the node's own label.

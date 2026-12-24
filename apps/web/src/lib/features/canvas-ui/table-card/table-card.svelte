@@ -15,6 +15,7 @@
   import InfoTooltip from "#lib/components/info-tooltip.svelte";
   import { messages } from "#lib/i18n/en.ts";
 
+  import type { ChangeMark } from "../change-marks.ts";
   import { columnRowHeight, commentLineHeight, tableHeaderHeight } from "../table-geometry.ts";
   import {
     tableHeaderTintPercent,
@@ -39,6 +40,9 @@
     /** The column selected in the Tables list (CO-17). */
     selectedColumnId?: string | null;
     isDimmed?: boolean;
+    /** What compare mode says of the table and of each row (VH-05.2); left out elsewhere. */
+    change?: ChangeMark;
+    columnChanges?: ReadonlyMap<string, ChangeMark>;
     /** Issues about the table (CV-23): a badge in the header. */
     issueCount?: number;
     /** Whether the corner marks and header edges resize (an editable, unlocked table). */
@@ -73,6 +77,8 @@
     connectionTargetColumnId = null,
     selectedColumnId = null,
     isDimmed = false,
+    change,
+    columnChanges,
     issueCount = 0,
     canResize,
     class: extraClass = "",
@@ -271,6 +277,7 @@
 <div
   {...attributes}
   data-table-node={table.id}
+  data-change={change}
   data-dimmed={isDimmed ? "" : undefined}
   data-locked={table.isLocked ? "" : undefined}
   class="group/table rounded-lg border bg-card text-left font-mono text-[12px] shadow-sm transition-[box-shadow,opacity] select-none {isDimmed
@@ -362,6 +369,7 @@
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <div
         data-column-row={column.id}
+        data-change={columnChanges?.get(column.id)}
         data-table-id={table.id}
         onclick={onColumnClick ? () => onColumnClick(column.id) : undefined}
         ondblclick={onColumnDoubleClick
@@ -472,6 +480,7 @@
         </span>
         <span
           aria-hidden="true"
+          data-column-name
           class="truncate text-foreground {column.keyIcon === 'primary' ? 'font-semibold' : ''}"
         >
           {column.name}

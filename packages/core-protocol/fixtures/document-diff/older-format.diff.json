@@ -1,0 +1,25 @@
+{
+  "added": [],
+  "changed": [
+    {
+      "kind": "table",
+      "id": "01a2291d-7571-7137-9195-a41b879f8eca",
+      "name": "users",
+      "changes": []
+    },
+    {
+      "kind": "column",
+      "id": "01a2291d-7571-7136-baea-0cf918346611",
+      "name": "email",
+      "table_id": "01a2291d-7571-7137-9195-a41b879f8eca",
+      "changes": [
+        {
+          "field": "nullable",
+          "before": false,
+          "after": true
+        }
+      ]
+    }
+  ],
+  "removed": []
+}

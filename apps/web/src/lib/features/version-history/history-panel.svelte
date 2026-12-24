@@ -28,6 +28,7 @@
     onTag?: () => void;
     onOpenPreview?: (version: VersionSummary) => void;
     onRestore?: (version: VersionSummary) => void;
+    onCompare?: (version: VersionSummary) => void;
     onDelete?: (version: VersionSummary) => void;
   };
 
@@ -40,6 +41,7 @@
     onTag,
     onOpenPreview,
     onRestore,
+    onCompare,
     onDelete,
   }: Props = $props();
   const labels = editorMessages.versionHistory;
@@ -112,6 +114,7 @@
           isFromNewerApp={newerVersionIds?.includes(version.id) ?? false}
           {onOpenPreview}
           {onRestore}
+          {onCompare}
           {onDelete}
         />
       {/each}

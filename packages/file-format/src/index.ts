@@ -1,7 +1,8 @@
 // @dbtablesketch/file-format: reads, upgrades, validates and writes DBTableSketch diagram files
 // (docs/plans/06-data-model.md, File format; docs/plans/10-architecture.md, File format). Pure
 // functions, no I/O: the temporary TypeScript core uses them for `open` and `serialize`, and the
-// Rust core's format module follows the same schema and fixtures.
+// Rust core's format module follows the same schema and fixtures. The start page loads this file,
+// so what only comparing needs has entries of its own: `./both-sides` and `./known-parts`.
 export { diagramFileName, isDiagramFileName } from "./file-name";
 export { currentFormatVersion, fileExtension, fileMimeType, formatName } from "./format";
 export {

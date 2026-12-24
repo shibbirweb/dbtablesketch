@@ -13,8 +13,10 @@
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
 
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
 
+  import type { ChangeMark } from "./change-marks.ts";
   import { groupHeaderHeight } from "./table-geometry.ts";
 
   type Props = {
@@ -24,6 +26,8 @@
     color: string;
     tableCount: number;
     isSelected: boolean;
+    /** What compare mode says of the group (VH-05.2). */
+    change?: ChangeMark;
     /** Whether the header takes the pointer and focus (the drag, rename and toolbar). */
     isInteractive?: boolean;
     class?: string;
@@ -41,6 +45,7 @@
     color,
     tableCount,
     isSelected,
+    change,
     isInteractive = true,
     class: extraClass = "",
     style: extraStyle = "",
@@ -52,6 +57,7 @@
 
 <div
   data-group-region={id}
+  data-change={change}
   class="pointer-events-none rounded-xl border-2 border-transparent {extraClass}"
   style="{extraStyle} --group-color: {color}; --group-border-color: color-mix(in oklab, var(--group-color) {isSelected
     ? 70
@@ -75,7 +81,9 @@
     role={isInteractive ? "button" : undefined}
     tabindex={isInteractive ? 0 : undefined}
     aria-pressed={isInteractive ? isSelected : undefined}
-    aria-label={isInteractive ? messages.groupLabel(name, tableCount) : undefined}
+    aria-label={isInteractive
+      ? editorMessages.withChange(messages.groupLabel(name, tableCount), change)
+      : undefined}
     aria-hidden={isInteractive ? undefined : "true"}
     {...headerAttributes}
     class="{isInteractive
@@ -87,7 +95,7 @@
     {#if headerContent}
       {@render headerContent()}
     {:else}
-      <span class="truncate">{name}</span>
+      <span class="truncate" data-group-name>{name}</span>
       <span class="font-normal text-muted-foreground">{tableCount}</span>
     {/if}
   </div>

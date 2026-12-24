@@ -617,7 +617,36 @@ from the canvas, which only holds what is on screen
 | `layout.auto` | `{ scope: "all" or { ids }, label, snap_step? }` | `{ revision }`: Reset all positions (CV-05.2), applied as one undoable change named `label`. Every table and note moves to the design preview's tidy layout by relationships (shared code, `features/canvas-ui/auto-layout.ts`; table heights as in the light index, with the session's view options), each position rounded to `snap_step` (whole units when null or left out); locked tables (TB-14) stay where they are and every line with a bend or a route goes back to its automatic route. The history replays it as its `layout.move` and `layout.route` operations. The TypeScript core lays out scope `"all"` only and refuses `{ ids }` with `unsupported` (updated 2026-12-04) |
 | `validate` | | current issues (also pushed as `issues`) |
 | `clipboard.copy` | `{ ids }` | `{ json, dbml }`: the UI writes both to the system clipboard (our JSON as a web custom format for exact pasting where the browser supports it, DBML as plain text for text editors and chats; fallback in `11-ui-architecture.md`, Clipboard) |
-| `diff` | `{ base: bytes, other: bytes }` or version ids | `{ added, changed, removed }` per object (version compare, VH-05) |
+| `diff` | `{ base: bytes, other: bytes }` | `{ added, changed, removed }`: what differs from the older file `base` to the newer file `other` (version compare, VH-05; settled below) |
+
+The answer of `diff` (settled 2026-12-24, VH-05.1). Both files are read as
+`open` reads them, an older format upgraded; a newer app's file is compared by
+the fields this version knows. It needs no open document, and leaves the open
+one, its history and its revision as they are. The caller reads versions from
+storage and sends their bytes: the core knows no version ids.
+
+- `added` and `removed` list objects as `{ kind, id, table_id?, name }`,
+  `changed` as the same plus `changes: [{ field, before, after }]`. Kinds:
+  `enum`, `table`, `column`, `index`, `check`, `relationship`, `group`, `note`;
+  an id is unique within its kind. `table_id` stands on what is in a table
+  (a column's check too), `name` is null where there is none
+- `added` and `changed` follow the newer file's order, `removed` the older
+  one's: enums, tables, relationships, groups, notes, as the file has them, and
+  a table before its columns, indexes and checks, a column before its checks.
+  What is in an added or removed table is listed too
+- `changes` holds the object's own fields that differ, in alphabetical order,
+  with the values as the file writes them; a rename is the field `name`. A
+  table is `changed` once when anything in it was added, removed or changed,
+  and a column when its checks were; with no field of its own changed,
+  `changes` is empty
+- `column_order`, a table's last change, holds the ids of the columns both
+  files have, in each file's order, when that order differs. The place of any
+  other object in its list is no difference; an enum's `values` are a field, so
+  their order is
+- Layout is no difference: the layout section, and `color` and a note's
+  `font_size` in the schema section. Neither are the diagram's name, settings
+  and `meta`. A named schema is no kind of its own: a table or enum put in
+  another one has a changed `schema_id`, and renaming a schema is not listed
 
 Issue codes (settled 2026-11-30, `06-data-model.md`, Validation): errors
 `missing_reference`, `duplicate_table_name` (same schema, names compared

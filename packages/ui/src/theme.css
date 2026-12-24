@@ -69,6 +69,10 @@
   --table-pink: #db2777;
   --table-violet: #7c3aed;
   --table-slate: #475569;
+  /* Compare mode (VH-05.2): what was added, changed and removed. */
+  --change-added: #146c38;
+  --change-changed: #854d0e;
+  --change-removed: #991b1b;
 }
 
 /* Dark: a neutral near-black canvas with no blue cast, dark grey cards with clearly visible
@@ -127,6 +131,9 @@
   --table-pink: #f472b6;
   --table-violet: #a78bfa;
   --table-slate: #94a3b8;
+  --change-added: #4ade80;
+  --change-changed: #fbbf24;
+  --change-removed: #fca5a5;
 }
 
 @theme inline {

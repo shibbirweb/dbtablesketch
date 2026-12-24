@@ -1,0 +1,74 @@
+/* The look of compare mode's marks (VH-05.2), loaded with compare mode only. The shared card, row,
+   line, group and note say `data-change`; a marked object is drawn in its mark's color with its
+   sign (`changeSigns` in change-marks.ts), and a removed name is struck through. */
+[data-change="added"] {
+  --change-color: var(--change-added);
+  --change-sign: "+";
+}
+[data-change="changed"] {
+  --change-color: var(--change-changed);
+  --change-sign: "~";
+}
+[data-change="removed"] {
+  --change-color: var(--change-removed);
+  --change-sign: "\2212";
+}
+
+/* A table: its border and header, whose stripe and tint take the color it is given. */
+[data-table-node][data-change] {
+  border-color: var(--change-color);
+}
+[data-table-node][data-change] > .table-header,
+[data-column-row][data-change],
+[data-note-node][data-change] {
+  position: relative;
+}
+/* The sign stands in the free space before the name, so nothing moves. */
+[data-table-node][data-change] > .table-header::before,
+[data-column-row][data-change]::before,
+[data-note-node][data-change]::before {
+  content: var(--change-sign);
+  position: absolute;
+  left: 2px;
+  width: 9px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--change-color);
+}
+[data-column-row][data-change] {
+  background: color-mix(in oklab, var(--change-color) 12%, var(--card));
+}
+[data-table-node][data-change="removed"] > .table-header [data-testid="table-name"],
+[data-column-row][data-change="removed"] [data-column-name],
+[data-group-region][data-change="removed"] [data-group-name],
+[data-note-node][data-change="removed"] p {
+  text-decoration: line-through;
+}
+
+[data-group-region][data-change] > [data-group-header]::before {
+  content: var(--change-sign);
+  font-weight: 700;
+  color: var(--change-color);
+}
+
+[data-note-node][data-change] {
+  border-color: var(--change-color);
+  outline: 1px solid var(--change-color);
+}
+[data-note-node][data-change]::before {
+  top: 4px;
+  left: 4px;
+}
+
+/* A line is thin, so a marked one is drawn wider for its color to show. */
+[data-change] > .relationship-line,
+.relationship-line[data-change] {
+  stroke-width: 2.5;
+}
+/* A removed line is dashed; a selected line has moving dashes of its own. */
+.relationship-line[data-change="removed"]:not(.relationship-line-selected),
+[data-change="removed"] > .relationship-line:not(.relationship-line-selected) {
+  stroke-dasharray: 6 4;
+}

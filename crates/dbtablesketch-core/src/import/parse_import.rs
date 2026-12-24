@@ -18,7 +18,7 @@ use crate::core::CoreEnvironment;
 use crate::jobs::OutsideStep;
 use crate::jobs::{JobStep, JobWork, WorkSlice};
 use crate::model::Dialect;
-use crate::protocol::{Bytes, CoreFailure, ErrorCode, javascript_text};
+use crate::protocol::{CoreFailure, ErrorCode, javascript_text, require_bytes};
 use crate::session::CoreState;
 
 /// Where an import goes in an empty diagram: near the top left, not on the origin (IM-05.6).
@@ -66,12 +66,11 @@ pub fn check_import_request(
     payload: &Map<String, Value>,
     request_type: &str,
 ) -> Result<Vec<u8>, CoreFailure> {
-    let Some(Bytes(bytes)) = payload.get("bytes").and_then(Bytes::from_json) else {
-        return Err(CoreFailure::new(
-            ErrorCode::InvalidRequest,
-            format!("{request_type} needs the input's bytes as an ArrayBuffer"),
-        ));
-    };
+    let bytes = require_bytes(
+        payload,
+        "bytes",
+        &format!("{request_type} needs the input's bytes as an ArrayBuffer"),
+    )?;
     check_import_size(&bytes)?;
     requested_dialect(payload)?;
     Ok(bytes)

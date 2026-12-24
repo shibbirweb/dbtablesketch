@@ -8,7 +8,9 @@
 //! build hands the bytes over beside the JSON. The core itself never encodes base64.
 
 use serde::{Deserialize, Deserializer, de};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
+
+use super::{CoreFailure, ErrorCode};
 
 /// The key of the marker object.
 pub const BYTES_MARKER: &str = "$bytes";
@@ -53,6 +55,19 @@ impl Bytes {
     pub fn marker_of(bytes: &[u8]) -> Value {
         let byte_text: String = bytes.iter().map(|&byte| char::from(byte)).collect();
         json!({ BYTES_MARKER: byte_text })
+    }
+}
+
+/// The bytes in a field of a request's payload; without them the request is invalid, with
+/// `message` as the reason.
+pub(crate) fn require_bytes(
+    payload: &Map<String, Value>,
+    field: &str,
+    message: &str,
+) -> Result<Vec<u8>, CoreFailure> {
+    match payload.get(field).and_then(Bytes::from_json) {
+        Some(Bytes(bytes)) => Ok(bytes),
+        None => Err(CoreFailure::new(ErrorCode::InvalidRequest, message)),
     }
 }
 

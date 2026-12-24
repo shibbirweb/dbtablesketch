@@ -13,6 +13,12 @@ function fittedView() {
   return { viewport, moves };
 }
 
+test("VH-08.2 a view that is not saved starts where it is told, or nowhere", () => {
+  const startView = { x: 10, y: -20, zoom: 0.5 };
+  expect(new ViewportState(null, startView).restore()).toEqual(startView);
+  expect(new ViewportState(null).restore()).toBeNull();
+});
+
 describe("fit to view", () => {
   test("CV-17.1 a wide diagram that fits above 45% leaves 40 px on each side, centred", () => {
     const { viewport, moves } = fittedView();

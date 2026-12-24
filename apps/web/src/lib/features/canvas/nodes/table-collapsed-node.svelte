@@ -27,7 +27,11 @@
 </script>
 
 <TableCard
-  table={{ ...cardTableOf(table, width ?? table.w), isCollapsed: true }}
+  table={{
+    ...cardTableOf(table, width ?? table.w, canvas.colorOf("table", table.id, table.color)),
+    isCollapsed: true,
+  }}
+  change={canvas.changeOf("table", table.id)}
   columns={[]}
   isSelected={isDrawnSelected}
   isDimmed={canvas.isDimmed(table.id)}

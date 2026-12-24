@@ -15,7 +15,6 @@
   import { useCanvasState } from "./canvas-state.svelte.ts";
   import { plainLinePath, type PlainLine } from "./flow-elements.ts";
   import type { Box } from "./relationship-route.ts";
-  import { tableColorStyle } from "./table-colors.ts";
   import type { ScreenView } from "./table-rectangles.ts";
 
   type Props = {
@@ -113,17 +112,21 @@
       {@const isDimmed =
         canvas.isDimmed(plainLine.relationship.from.table_id) ||
         canvas.isDimmed(plainLine.relationship.to.table_id)}
+      {@const change = canvas.changeOf("relationship", plainLine.id)}
+      {@const isColored =
+        change !== undefined || (plainLine.relationship.color && !canvas.changeMarks)}
       <path
         d={plainLinePath(plainLine)}
         fill="none"
         stroke="currentColor"
         stroke-width="1.5"
         class="relationship-line transition-opacity {isDimmed ? 'opacity-20' : ''}"
-        style={plainLine.relationship.color
-          ? `color: ${tableColorStyle(plainLine.relationship.color)};`
+        style={isColored
+          ? `color: ${canvas.colorOf("relationship", plainLine.id, plainLine.relationship.color)};`
           : undefined}
         data-plain-line={plainLine.id}
-        data-line-color={plainLine.relationship.color ? "" : undefined}
+        data-line-color={isColored ? "" : undefined}
+        data-change={change}
         data-dimmed={isDimmed ? "" : undefined}
       />
     {/each}

@@ -19,6 +19,7 @@ import {
   type FileProblemCode,
   type UpgradeStep,
 } from "./index";
+import { knownDiagramParts } from "./known-parts";
 
 const packageFolder = join(import.meta.dirname, "..");
 const fixturesFolder = join(packageFolder, "fixtures");
@@ -578,6 +579,33 @@ describe("reading bytes", () => {
   test("refuses bytes that are not UTF-8", () => {
     const result = readDiagramFile(new Uint8Array([0x7b, 0xff, 0xfe, 0x7d]));
     expect(result.ok ? null : result.problem.code).toBe("not_json");
+  });
+});
+
+describe("the known parts of a newer document", () => {
+  const everyField = JSON.parse(readFixture("valid", "every-field.dbts.json"));
+
+  test("VH-05.1 a document of this version keeps every field", () => {
+    expect(knownDiagramParts(everyField)).toEqual(everyField);
+  });
+
+  test("VH-05.1 fields this version does not know are left out at every depth", () => {
+    const withNewFields = (value: unknown): unknown => {
+      if (Array.isArray(value)) {
+        return value.map(withNewFields);
+      }
+      if (value === null || typeof value !== "object") {
+        return value;
+      }
+      const fields = Object.entries(value).map(([field, inner]) => [field, withNewFields(inner)]);
+      return { ...Object.fromEntries(fields), field_of_a_newer_app: { kept: false } };
+    };
+    const newer = withNewFields(everyField) as typeof everyField;
+    // The maps of the layout section are keyed by object id, so any key is a known one there.
+    for (const places of Object.values(newer.layout) as Record<string, unknown>[]) {
+      delete places.field_of_a_newer_app;
+    }
+    expect(knownDiagramParts(newer)).toEqual(everyField);
   });
 });
 

@@ -639,8 +639,8 @@ export async function remeasureSide(side: CanvasSide, sampleId: SampleId): Promi
  */
 export async function compareElements(
   testInfo: TestInfo,
-  preview: CanvasSide,
-  real: CanvasSide,
+  preview: Pick<CanvasSide, "page">,
+  real: Pick<CanvasSide, "page">,
   label: string,
   previewSelector: string,
   realSelector: string,

@@ -44,6 +44,9 @@ apps/web/tests/design-parity/fixtures/
 # The online shop in each dialect, written by online-shop-fixtures.test.ts as diagram files.
 packages/core-protocol/fixtures/online-shop/
 
+# Pairs of diagram files and their difference, written by the file writer and document-diff-fixtures.test.ts.
+packages/core-protocol/fixtures/document-diff/
+
 # SQL import results, written by import-payloads-fixture.test.ts exactly as the importer returns them.
 packages/core-protocol/fixtures/sql-import/
 

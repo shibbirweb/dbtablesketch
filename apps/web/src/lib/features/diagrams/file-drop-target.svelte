@@ -11,10 +11,13 @@
   let {
     onFile,
     dropMessage = messages.fileOpening.dropToOpen,
+    isIgnored = false,
   }: {
     onFile: (file: OpenedFile | null, options: { isShiftHeld: boolean }) => void;
     /** What the outline says while a file is dragged over the window. */
     dropMessage?: string;
+    /** Whether a drop does nothing for now; the browser does not open the file either. */
+    isIgnored?: boolean;
   } = $props();
 
   /** Nested elements fire enter and leave in pairs; the outline shows while the count is above 0. */
@@ -34,7 +37,7 @@
     if (isFileDrag(event)) {
       event.preventDefault();
       if (event.dataTransfer) {
-        event.dataTransfer.dropEffect = "copy";
+        event.dataTransfer.dropEffect = isIgnored ? "none" : "copy";
       }
     }
   }
@@ -51,6 +54,9 @@
     }
     event.preventDefault();
     dragDepth = 0;
+    if (isIgnored) {
+      return;
+    }
     const isShiftHeld = event.shiftKey;
     const reading = droppedFile(event.dataTransfer);
     if (reading) {
@@ -66,7 +72,7 @@
   ondrop={handleDrop}
 />
 
-{#if dragDepth > 0}
+{#if dragDepth > 0 && !isIgnored}
   <div
     class="pointer-events-none fixed inset-2 z-50 flex items-center justify-center rounded-xl border-2 border-dashed border-blueprint bg-background/80 backdrop-blur-sm"
     data-testid="file-drop-target"

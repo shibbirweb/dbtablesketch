@@ -41,7 +41,6 @@
   import CanvasView from "./canvas-view.svelte";
   import { groupRegionFor } from "./flow-elements.ts";
   import { useCanvasState } from "./canvas-state.svelte.ts";
-  import { tableColorStyle } from "./table-colors.ts";
 
   type Props = {
     session: CoreSession;
@@ -100,7 +99,7 @@
               y: region.y,
               width: region.w,
               height: region.h,
-              color: tableColorStyle(group.color),
+              color: canvas.colorOf("group", group.id, group.color),
             },
           ]
         : [];
@@ -113,7 +112,7 @@
       y: table.y,
       width: table.w,
       height: table.h,
-      color: tableColorStyle(table.color),
+      color: canvas.colorOf("table", table.id, table.color),
     })),
   );
   const minimapNotes = $derived(
@@ -126,9 +125,11 @@
         width: note.w,
         height: note.h,
         color: `var(--note-${
-          note.color && (noteColorNames as readonly string[]).includes(note.color)
-            ? note.color
-            : "yellow"
+          canvas.changeMarks
+            ? "gray"
+            : note.color && (noteColorNames as readonly string[]).includes(note.color)
+              ? note.color
+              : "yellow"
         })`,
       })),
   );
@@ -166,6 +167,9 @@
       commands.run("view.fitToView");
     }
   }
+  /** Of its own on each canvas: the editor's stays on the page behind compare mode's (VH-05). */
+  const canvasId = $props.id();
+  const helpId = `canvas-help-${canvasId}`;
   const toolbarButton =
     "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-blueprint-soft aria-pressed:text-blueprint";
 </script>
@@ -174,14 +178,14 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
   aria-label={messages.canvas.label}
-  aria-describedby="canvas-help"
+  aria-describedby={helpId}
   data-editor-region="canvas"
   class="relative min-h-0 min-w-0 flex-1 bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
   onkeydown={leaveRegionOnTab}
 >
   <!-- Read with the region (TH-04.5); Svelte Flow drops its own node description while its
        keyboard handling is off. -->
-  <p id="canvas-help" class="sr-only">{messages.canvas.help}</p>
+  <p id={helpId} class="sr-only">{messages.canvas.help}</p>
   <svelte:boundary>
     <SvelteFlowProvider>
       <CanvasView {session} {index} {renderCache} {documentVersion} {isOptimizedViewOn} />
