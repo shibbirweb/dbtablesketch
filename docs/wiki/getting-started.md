@@ -3,12 +3,13 @@ title: Getting started
 description: Make your first diagram by hand or from SQL, save it, and run DBTableSketch on your own server.
 ---
 
-The first four sections use [the app on this site](/app/), with nothing to
-install. The last ones put DBTableSketch on a server of your own.
+The first four sections use
+[the app on this site](https://shibbir.me/dbtablesketch/app/), with nothing
+to install. The last ones put DBTableSketch on a server of your own.
 
 ## Create a diagram
 
-1. Open [the app](/app/).
+1. Open [the app](https://shibbir.me/dbtablesketch/app/).
 2. The first time, it asks **Where should new diagrams be saved?** Pick
    **Browser** and click **Save choice**. You can change this later in
    **Preferences**.

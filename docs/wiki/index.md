@@ -13,8 +13,8 @@ It works with MySQL, MariaDB, PostgreSQL, SQL Server and SQLite.
 
 ## Two ways to use it
 
-- **On this site.** [The app](/app/) runs in your browser. There is nothing
-  to install and no account.
+- **On this site.** [The app](https://shibbir.me/dbtablesketch/app/) runs in
+  your browser. There is nothing to install and no account.
 - **On your own server.** You run DBTableSketch with Docker or as a single
   file. People sign in, and their diagrams are saved on the server.
 
