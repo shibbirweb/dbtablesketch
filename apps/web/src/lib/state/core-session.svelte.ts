@@ -18,6 +18,7 @@ import type {
   RequestPayload,
   RequestResult,
   Scope,
+  SqlFormatOptions,
   TypeCatalog,
 } from "@dbtablesketch/core-protocol";
 import { getContext, setContext } from "svelte";
@@ -199,6 +200,11 @@ export class CoreSession {
       ...(format === undefined ? {} : { format }),
       ...(dialect === undefined ? {} : { dialect }),
     });
+  }
+
+  /** Lays SQL out anew (TL-01); needs no open diagram. Throws as `parseImport` does. */
+  async formatSql(text: string, dialect: Dialect, options: SqlFormatOptions): Promise<string> {
+    return (await this.#client.request("sql.format", { text, dialect, options })).text;
   }
 
   /** Forgets a reading that will not be applied. */

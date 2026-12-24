@@ -1,10 +1,8 @@
-// What a tools page shows of its text while it is entered (IM-12.2): after a short pause the text
-// is read by a core session the page keeps, and the counts and log or the problem are shown. Only
-// the newest text's answer counts, and texts entered while one is being read are not queued: the
-// newest is read next. Each reading is discarded at once, since Create diagram makes its own.
+// What a tools page shows of its text while it is entered (IM-12.2): the core reads the text
+// (newest-text-answer.ts), and the counts and log or the problem are shown. Each reading is
+// discarded at once, since Create diagram makes its own.
 import type { Dialect } from "@dbtablesketch/core-protocol";
 
-import { CoreRequestError } from "#lib/core";
 import {
   hasImportableObjects,
   problemMessage,
@@ -13,13 +11,8 @@ import type { ImportReading } from "#lib/features/canvas-ui/import-dialog/import
 import { readTextForNewDiagram } from "#lib/features/diagrams/new-diagram-from-text.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 
+import { NewestTextAnswer, typingPauseMilliseconds } from "./newest-text-answer.ts";
 import type { ToolText } from "./tool-pages.ts";
-
-/** How long typing rests before the text is read. */
-const pauseMilliseconds = 300;
-
-/** The core's answers about the text itself; after any other error the next text gets a new core. */
-const textProblemCodes: readonly string[] = ["parse_error", "too_large"];
 
 type TextToDiagramOptions = {
   format: "sql" | "dbml";
@@ -42,18 +35,16 @@ export class TextToDiagramState {
   readonly canCreate = $derived(this.hasContent && !this.isReading);
 
   readonly #format: "sql" | "dbml";
-  readonly #startSession: () => Promise<CoreSession>;
-  #session: CoreSession | null = null;
-  #pauseTimer: ReturnType<typeof setTimeout> | undefined;
-  /** Counts changes, so an answer to an older text is dropped. */
-  #changeNumber = 0;
-  #isReadDue = false;
-  #isReadRunning = false;
-  #isClosed = false;
+  readonly #newestReading: NewestTextAnswer<ImportReading>;
 
   constructor({ format, startSession, initialText }: TextToDiagramOptions) {
     this.#format = format;
-    this.#startSession = startSession;
+    this.#newestReading = new NewestTextAnswer({
+      startSession,
+      ask: (session) => this.#read(session),
+      onAnswer: (reading) => this.#show(reading, null),
+      onProblem: (error) => this.#show(null, problemMessage(error)),
+    });
     if (initialText) {
       this.text = initialText.text;
       this.dialect = initialText.dialect;
@@ -63,7 +54,7 @@ export class TextToDiagramState {
 
   changeText(text: string): void {
     this.text = text;
-    this.#readAfter(pauseMilliseconds);
+    this.#readAfter(typingPauseMilliseconds);
   }
 
   chooseDialect(dialect: Dialect | null): void {
@@ -73,83 +64,33 @@ export class TextToDiagramState {
 
   /** Stops reading and ends the core session: the page was left. */
   close(): void {
-    this.#isClosed = true;
-    this.#changeNumber += 1;
-    this.#isReadDue = false;
-    clearTimeout(this.#pauseTimer);
-    this.#endSession();
+    this.#newestReading.close();
   }
 
   #readAfter(milliseconds: number): void {
-    this.#changeNumber += 1;
-    this.#isReadDue = false;
-    clearTimeout(this.#pauseTimer);
     if (this.text.trim() === "") {
-      this.reading = null;
-      this.problem = null;
-      this.isReading = false;
+      this.#newestReading.drop();
+      this.#show(null, null);
       return;
     }
     this.isReading = true;
-    this.#pauseTimer = setTimeout(() => void this.#readNewest(), milliseconds);
+    this.#newestReading.askAfter(milliseconds);
   }
 
-  async #readNewest(): Promise<void> {
-    this.#isReadDue = true;
-    if (this.#isReadRunning) {
-      return;
-    }
-    this.#isReadRunning = true;
-    while (this.#isReadDue) {
-      this.#isReadDue = false;
-      await this.#readOnce();
-    }
-    this.#isReadRunning = false;
-  }
-
-  async #readOnce(): Promise<void> {
-    const changeNumber = this.#changeNumber;
+  async #read(session: CoreSession): Promise<ImportReading> {
     const bytes = new TextEncoder().encode(this.text).buffer as ArrayBuffer;
-    const { dialect } = this;
-    let reading: ImportReading | null = null;
-    let problem: string | null = null;
-    try {
-      const session = await this.#openSession();
-      const newDiagram = await readTextForNewDiagram(
-        session,
-        { diagramName: "", bytes, format: this.#format },
-        dialect,
-      );
-      await session.discardImport(newDiagram.reading.import_id);
-      reading = newDiagram.reading;
-    } catch (error) {
-      problem = problemMessage(error);
-      if (!(error instanceof CoreRequestError) || !textProblemCodes.includes(error.code)) {
-        this.#endSession();
-      }
-    }
-    if (changeNumber !== this.#changeNumber) {
-      return;
-    }
+    const { reading } = await readTextForNewDiagram(
+      session,
+      { diagramName: "", bytes, format: this.#format },
+      this.dialect,
+    );
+    await session.discardImport(reading.import_id);
+    return reading;
+  }
+
+  #show(reading: ImportReading | null, problem: string | null): void {
     this.reading = reading;
     this.problem = problem;
     this.isReading = false;
-  }
-
-  async #openSession(): Promise<CoreSession> {
-    if (this.#session === null) {
-      const session = await this.#startSession();
-      if (this.#isClosed) {
-        session.close();
-        throw new Error("The page was left before the core started.");
-      }
-      this.#session = session;
-    }
-    return this.#session;
-  }
-
-  #endSession(): void {
-    this.#session?.close();
-    this.#session = null;
   }
 }

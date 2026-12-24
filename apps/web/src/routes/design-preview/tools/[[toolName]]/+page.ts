@@ -3,12 +3,12 @@
 import { error } from "@sveltejs/kit";
 
 import { loadPreviewTools } from "#lib/features/tools/load-preview-tools.ts";
-import { textToDiagramPages } from "#lib/features/tools/tool-pages.ts";
+import { toolPageNames } from "#lib/features/tools/tool-pages.ts";
 
 import type { PageLoad } from "./$types";
 
 export const load: PageLoad = ({ params }) => {
-  const pageName = textToDiagramPages.find(({ name }) => name === params.toolName)?.name ?? null;
+  const pageName = toolPageNames.find((name) => name === params.toolName) ?? null;
   const isKnown = params.toolName === undefined || pageName !== null;
   if (loadPreviewTools === undefined || !isKnown) {
     error(404, "Not Found");

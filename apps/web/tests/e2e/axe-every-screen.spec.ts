@@ -16,6 +16,7 @@ import {
 import { expectStep, importDialog, pasteAndGoNext, showReview } from "./import-dialog-pages";
 import { answerGithub, enterGithubAddress } from "./import-github-pages";
 import { createDiagramButton, toolProblem, toolText } from "./tools-pages";
+import { formattedSql, showMoreOptions, sqlOutput, sqlToFormat } from "./tools-sql-formatter-pages";
 import {
   changeList,
   compareView,
@@ -133,6 +134,20 @@ test.describe("axe on every screen", () => {
       await toolText(page).fill(dbmlWithAnError);
       await expect(toolProblem(page)).toBeVisible();
       await inBothThemes(page, () => expectNoAxeViolations(page, "DBML to diagram, a problem"));
+    });
+
+    test(`TH-04.4 TL-01.1 the SQL formatter, ${width} px wide`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`${basePath}/tools/sql-formatter`);
+      await showMoreOptions(page);
+      await inBothThemes(page, () => expectNoAxeViolations(page, "the SQL formatter, empty"));
+      await toolText(page).fill(sqlToFormat);
+      await expect(sqlOutput(page)).toHaveValue(formattedSql);
+      await inBothThemes(page, () => expectNoAxeViolations(page, "the SQL formatter, an output"));
+      await toolText(page).fill("select 'one");
+      await expect(toolProblem(page)).toBeVisible();
+      await inBothThemes(page, () => expectNoAxeViolations(page, "the SQL formatter, a problem"));
     });
   }
 

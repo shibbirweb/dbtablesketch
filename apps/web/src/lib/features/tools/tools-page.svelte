@@ -4,12 +4,12 @@
   import { messages } from "#lib/i18n/en.ts";
   import { toolsMessages } from "#lib/i18n/tools-messages.ts";
 
-  import { textToDiagramPages, type TextToDiagramPageName } from "./tool-pages.ts";
+  import { toolPageNames, type ToolPageName } from "./tool-pages.ts";
   import ToolsPageFrame from "./tools-page-frame.svelte";
 
   type Props = {
     /** The resolved address of a page. */
-    hrefOf: (pageName: TextToDiagramPageName) => string;
+    hrefOf: (pageName: ToolPageName) => string;
     /** The resolved address of the diagram list. */
     diagramsHref: string;
   };
@@ -24,7 +24,7 @@
   back={{ href: diagramsHref, label: messages.yourDiagrams }}
 >
   <ul class="mt-8 grid gap-4 sm:grid-cols-2" aria-label={toolsMessages.title}>
-    {#each textToDiagramPages as { name } (name)}
+    {#each toolPageNames as name (name)}
       <li
         class="relative rounded-lg border bg-card p-4 shadow-xs hover:border-blueprint/60 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
       >

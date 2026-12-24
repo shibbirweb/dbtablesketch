@@ -19,10 +19,12 @@
     metaDescription: string;
     /** Where the arrow leads, already resolved. */
     back: { href: string; label: string };
+    /** Uses more of a wide screen, for two texts side by side. */
+    isWide?: boolean;
     children: Snippet;
   };
 
-  let { title, line, metaDescription, back, children }: Props = $props();
+  let { title, line, metaDescription, back, isWide = false, children }: Props = $props();
 </script>
 
 <svelte:head>
@@ -44,7 +46,11 @@
       aria-hidden="true"
       class="blueprint-grid pointer-events-none absolute inset-x-0 top-0 h-72 [mask-image:linear-gradient(to_bottom,black,transparent)]"
     ></div>
-    <div class="relative mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10">
+    <div
+      class="relative mx-auto flex w-full flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 {isWide
+        ? 'max-w-7xl'
+        : 'max-w-5xl'}"
+    >
       <Button variant="ghost" size="sm" href={back.href} class="-ml-2 self-start">
         <ArrowLeftIcon aria-hidden="true" />{back.label}
       </Button>

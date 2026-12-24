@@ -2,7 +2,7 @@
   // The app's SQL to diagram and DBML to diagram (IM-12.3). Static mode saves the new diagram in
   // browser storage, or where the person chose to keep new diagrams, asking for the folder of This
   // device in the click. Server mode opens a draft; a signed-out visitor signs in first, and the
-  // text waits in this tab (kept-tool-text.ts).
+  // text waits in this tab (kept-tool-text.ts). The SQL formatter hands its output over in memory.
   import { onMount, untrack } from "svelte";
 
   import { goto } from "$app/navigation";
@@ -26,6 +26,7 @@
   import { useAppStorage } from "#lib/storage/storage-context.ts";
 
   import { createDiagramFromText, placeForToolDiagram } from "./create-diagram-from-text.ts";
+  import { takeHandedOverText } from "./handed-over-text.ts";
   import { keepToolText, takeToolText } from "./kept-tool-text.ts";
   import TextToDiagramPage from "./text-to-diagram-page.svelte";
   import { formatOfPage, type TextToDiagramPageName, type ToolText } from "./tool-pages.ts";
@@ -41,6 +42,7 @@
   const authClient = new AuthClient(messages.accountPages);
   const diagramName = messages.newDiagramDialog.defaultName;
   const keptText = untrack(() => (isServerMode ? takeToolText(pageName) : null));
+  const handedOverText = untrack(() => takeHandedOverText(pageName));
 
   let isSignedOut = $state(false);
   /** The folder already has a file of that name: Replace or Cancel decides (D9). */
@@ -144,7 +146,7 @@
   toolsHref={resolve("/tools")}
   {startSession}
   onCreate={create}
-  initialText={keptText}
+  initialText={handedOverText ?? keptText}
   needsSigningIn={isSignedOut}
 />
 <ReplaceFileDialog

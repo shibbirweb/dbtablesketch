@@ -33,6 +33,7 @@ test("IM-12.4 the diagram list links to the tools, each with its own title and d
   const tools = page.getByRole("list", { name: "Tools" }).getByRole("listitem");
   await expect(tools.nth(0)).toContainText("Paste CREATE TABLE statements");
   await expect(tools.nth(1)).toContainText("Paste a schema written in DBML");
+  await expect(tools.nth(2)).toContainText("clean line breaks and indentation");
 
   await page.getByRole("link", { name: "SQL to diagram" }).click();
   await expect(page).toHaveTitle("SQL to diagram | DBTableSketch");
@@ -41,6 +42,10 @@ test("IM-12.4 the diagram list links to the tools, each with its own title and d
   await page.getByRole("link", { name: "DBML to diagram" }).click();
   await expect(page).toHaveTitle("DBML to diagram | DBTableSketch");
   await expectDescription(page, /^Paste a DBML schema/);
+  await page.getByRole("link", { name: "All tools" }).click();
+  await page.getByRole("link", { name: "SQL formatter" }).click();
+  await expect(page).toHaveTitle("SQL formatter | DBTableSketch");
+  await expectDescription(page, /^Format SQL/);
 });
 
 for (const [pageName, title] of [
