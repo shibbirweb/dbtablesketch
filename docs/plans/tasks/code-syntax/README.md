@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/code-syntax` | 2026-12-25 |
 | Branch | `feat/code-syntax` from `origin/develop` at `821081be`; each part pulls it first | 2026-12-25 |
 | Commits | `<type>:[#1064] summary` | 2026-12-25 |
-| Pull request | PULL_REQUEST (draft; part 4 marks it ready) | 2026-12-25 |
+| Pull request | #1070 (draft; part 4 marks it ready) | 2026-12-25 |
 | CI | every part | 2026-12-25 |
 | Issues | #1064 (CM-13), with #1065 (CM-14) and CM-01 (#289); part sub-issues #1066 to #1069 (label `part`) | 2026-12-25 |
 | Criteria | CM-13.1 to CM-13.5, CM-14.1 to CM-14.4, CM-01.5, CM-01.6 (tests name them; the adviser ticks them at the fold) | 2026-12-25 |
