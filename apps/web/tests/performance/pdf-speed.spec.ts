@@ -33,9 +33,16 @@ type PdfMeasurement = { milliseconds: number; longTasks: number[] };
 function installRecorder() {
   const recorder: PdfRecorder = { clickedAt: 0, writtenAt: 0, longTasks: [] };
   (window as unknown as RecorderWindow).pdfRecorder = recorder;
-  window.addEventListener("click", () => (recorder.clickedAt = performance.now()), {
-    capture: true,
-  });
+  window.addEventListener(
+    "click",
+    ({ isTrusted }) => {
+      // The app hands the file over by clicking a link itself, which is not the person's click.
+      if (isTrusted) {
+        recorder.clickedAt = performance.now();
+      }
+    },
+    { capture: true },
+  );
   const createObjectURL = URL.createObjectURL.bind(URL);
   URL.createObjectURL = (file: Blob | MediaSource) => {
     if ((file as Blob).type === "application/pdf") {

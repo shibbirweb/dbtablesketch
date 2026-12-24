@@ -116,7 +116,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Part 7 is under way: the code and its tests are pushed, and CI on that commit is awaited. Left: the `pdf` budget from CI's first measurement (2,000 ms is a placeholder), the pull request's description and `gh pr ready`.
+- Part 7 is under way: on `fb1d3f90` every check passed but `performance`, whose new test took the app's own click on the download link for the person's; that is fixed, and CI's first measurement is awaited. Left: the `pdf` budget from CI's first measurement (2,000 ms is a placeholder), the pull request's description and `gh pr ready`.
 
 - Done: parts 1 to 6. Part 6 is the PDF of the data dictionary, written in a worker (DC-05.1 to DC-05.3, EX-09.2). Nothing in the app calls it yet: that is part 7.
 - CI: when part 6 began, every check on `416c6308` (part 5) had passed but `acceptance`, which was still running when part 6 pushed; `docs-public.spec.ts` passed on both builds, so nothing was to be fixed. The save of 2,000 tables had no task over 50 ms (D26). CI on part 6's commit is still open: part 7 reads its check runs first.
