@@ -19,6 +19,12 @@ export const dialectNames: Record<PreviewDialect, string> = {
   mysql: "MySQL",
 };
 
+/** The schema a table without one is in (DB-09); MySQL has no schemas. */
+export const defaultSchemaNames: Record<PreviewDialect, string | null> = {
+  postgresql: "public",
+  mysql: null,
+};
+
 export function dialectTypes(dialect: PreviewDialect): ColumnTypeDefinition[] {
   return dialect === "mysql" ? mysqlTypes : postgresqlTypes;
 }

@@ -156,7 +156,7 @@
         .map((targetColumn) => ({
           tableId: targetTable.id,
           columnId: targetColumn.id,
-          label: `${targetTable.name}.${targetColumn.name}`,
+          label: `${diagram.shownNameOf(targetTable)}.${targetColumn.name}`,
         })),
     ),
   );

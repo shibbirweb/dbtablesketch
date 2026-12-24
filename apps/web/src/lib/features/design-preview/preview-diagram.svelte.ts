@@ -7,7 +7,9 @@ import { getContext, setContext } from "svelte";
 import type { TableColorName as PaletteColorName } from "#lib/features/canvas/table-colors.ts";
 import type { DiagramSettingsValues } from "#lib/features/canvas-ui/diagram-settings.ts";
 import { noteMinimumSize } from "#lib/features/canvas-ui/note-styles.ts";
+import { nameWithSchema } from "#lib/features/canvas-ui/name-with-schema.ts";
 import { checkMessages } from "#lib/i18n/check-messages.ts";
+import { schemaMessages } from "#lib/i18n/schema-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 import {
   isAddedAtTop,
@@ -26,6 +28,7 @@ import { previewSampleFor } from "./preview-samples.ts";
 import {
   convertedType,
   defaultInDialect,
+  defaultSchemaNames,
   dialectNames,
   isIntegerType,
   isNumberType,
@@ -39,6 +42,7 @@ import {
   type NoteColorName,
   type NoteFontSize,
   type SampleCheck,
+  type SampleSchema,
   type SampleColumn,
   type SampleEnum,
   type SampleGroup,
@@ -57,6 +61,7 @@ type DiagramSnapshot = {
   groups: SampleGroup[];
   notes: SampleNote[];
   enums: SampleEnum[];
+  schemas: SampleSchema[];
   dialect: PreviewDialect;
   settings: PreviewDiagramSettings;
 };
@@ -101,6 +106,8 @@ export class PreviewDiagram {
   notes = $state<SampleNote[]>([]);
   /** PostgreSQL named enum types (feature 4); MySQL keeps values on each column instead. */
   enums = $state<SampleEnum[]>([]);
+  /** Schemas outside the default one (DB-09); MySQL keeps them and shows none. */
+  schemas = $state<SampleSchema[]>([]);
   dialect = $state<PreviewDialect>("postgresql");
   /** Name, description, line notation and defaults, changed in Diagram settings (DM-05.1). */
   settings = $state<PreviewDiagramSettings>({
@@ -128,6 +135,7 @@ export class PreviewDiagram {
     this.groups = sample.groups;
     this.notes = sample.notes;
     this.enums = sample.enums;
+    this.schemas = sample.schemas ?? [];
     this.dialect = sample.dialect;
     // The same defaults as the sample's file (`preview-document.ts`).
     this.settings = {
@@ -257,6 +265,7 @@ export class PreviewDiagram {
       groups: $state.snapshot(this.groups),
       notes: $state.snapshot(this.notes),
       enums: $state.snapshot(this.enums),
+      schemas: $state.snapshot(this.schemas),
       dialect: this.dialect,
       settings: $state.snapshot(this.settings),
     };
@@ -268,6 +277,7 @@ export class PreviewDiagram {
     this.groups = snapshot.groups;
     this.notes = snapshot.notes;
     this.enums = snapshot.enums;
+    this.schemas = snapshot.schemas;
     this.dialect = snapshot.dialect;
     this.settings = snapshot.settings;
   }
@@ -471,6 +481,9 @@ export class PreviewDiagram {
         x: table.x + offset,
         y: table.y + offset,
         isLocked: undefined,
+        schemaId: this.schemas.some((schema) => schema.id === table.schemaId)
+          ? table.schemaId
+          : undefined,
         groupId: this.groups.some((group) => group.id === table.groupId)
           ? table.groupId
           : undefined,
@@ -690,6 +703,7 @@ export class PreviewDiagram {
         ),
         ...imported.enums,
       ];
+      this.schemas = [...this.schemas, ...imported.schemas];
       this.groups = [
         ...this.groups.filter((group) => !removedGroupIds.includes(group.id)),
         ...imported.groups,
@@ -1381,6 +1395,90 @@ export class PreviewDiagram {
     this.change(`Index deleted from ${table.name}`, () => {
       table.indexes = table.indexes.filter((tableIndex) => tableIndex.id !== indexId);
     });
+  }
+
+  // Schemas (DB-09), refused with the core's words. The names are PostgreSQL's, compared as written.
+
+  /** The schema a table without one is in, or null in a dialect without schemas. */
+  defaultSchemaName = $derived(defaultSchemaNames[this.dialect]);
+
+  /** The schema shown before the table's name; null in the default schema and on MySQL. */
+  schemaNameOf(table: SampleTable): string | null {
+    if (this.defaultSchemaName === null) {
+      return null;
+    }
+    return this.schemas.find((schema) => schema.id === table.schemaId)?.name ?? null;
+  }
+
+  /** The table's name with its schema when it shows one: `core.users`. */
+  shownNameOf(table: SampleTable): string {
+    return nameWithSchema(table.name, this.schemaNameOf(table));
+  }
+
+  /** Why no schema can have this name, or null when one can. */
+  private schemaNameProblem(name: string, ownId?: string): string | null {
+    if (name === this.defaultSchemaName) {
+      return `${name} is the default schema of ${dialectNames[this.dialect]}, so no other schema can have its name`;
+    }
+    return this.schemas.some((schema) => schema.id !== ownId && schema.name === name)
+      ? `The diagram already has a schema named ${name}`
+      : null;
+  }
+
+  setTablesSchema(tableIds: readonly string[], schemaId: string | null): null {
+    const tables = this.tables.filter((table) => tableIds.includes(table.id));
+    const schemaName =
+      this.schemas.find((schema) => schema.id === schemaId)?.name ?? this.defaultSchemaName ?? "";
+    const label = schemaMessages.labels.moved(
+      tables.map((table) => table.name),
+      schemaName,
+    );
+    this.change(label, () => {
+      for (const table of tables) {
+        table.schemaId = schemaId ?? undefined;
+      }
+    });
+    return null;
+  }
+
+  /** Adds a schema and puts the tables in it; answers why it was refused, or null. */
+  addSchema(tableIds: readonly string[], name: string): string | null {
+    const problem = this.schemaNameProblem(name);
+    if (problem === null) {
+      this.change(schemaMessages.labels.added(name), () => {
+        const schemaId = newId("schema");
+        this.schemas = [...this.schemas, { id: schemaId, name }];
+        for (const table of this.tables.filter(({ id }) => tableIds.includes(id))) {
+          table.schemaId = schemaId;
+        }
+      });
+    }
+    return problem;
+  }
+
+  renameSchema(schemaId: string, name: string): string | null {
+    const schema = this.schemas.find((candidate) => candidate.id === schemaId);
+    const problem = this.schemaNameProblem(name, schemaId);
+    if (schema && problem === null) {
+      this.change(schemaMessages.labels.renamed(schema.name, name), () => {
+        schema.name = name;
+      });
+    }
+    return problem;
+  }
+
+  /** Deletes a schema; its tables move to the default one. */
+  deleteSchema(schemaId: string): null {
+    const schema = this.schemas.find((candidate) => candidate.id === schemaId);
+    if (schema) {
+      this.change(schemaMessages.labels.deleted(schema.name), () => {
+        for (const table of this.tables.filter((candidate) => candidate.schemaId === schemaId)) {
+          table.schemaId = undefined;
+        }
+        this.schemas = this.schemas.filter((candidate) => candidate.id !== schemaId);
+      });
+    }
+    return null;
   }
 
   // Checks (CO-20): of a column, or of the table when no column is given

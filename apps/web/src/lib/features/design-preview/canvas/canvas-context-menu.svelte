@@ -96,7 +96,7 @@
   const menuState = $derived.by((): ContextMenuState => {
     if (table) {
       return {
-        title: table.name,
+        title: diagram.shownNameOf(table),
         isCollapsed: Boolean(table.isCollapsed),
         isLocked: Boolean(table.isLocked),
         isFocusModeOn: editor.isFocusModeOn,

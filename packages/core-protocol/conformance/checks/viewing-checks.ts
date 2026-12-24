@@ -1,6 +1,6 @@
 // Viewing: the light index, the viewport subscription with stubs, `changed.upserted`, one object's
 // detail and render data without culling (09-core-interface.md, Viewing).
-import type { RenderData, TableRender } from "../../src/index";
+import type { Operation, RenderData, TableRender } from "../../src/index";
 import { type ConformanceSession, expect } from "../conformance-session";
 import {
   blogDiagram,
@@ -451,6 +451,89 @@ export const viewingChecks: ConformanceCheck[] = [
           '[["post_status",1],["unused",1],["users_email",1]]',
         `enums after (got ${JSON.stringify(after.enums)})`,
       );
+    },
+  },
+  {
+    name: "a table's schema is in the index and the render data outside the default one only, follows a rename and a change of dialect, and schemas.get lists the schemas",
+    requires: [
+      ...opening,
+      "index.get",
+      "render.get",
+      "schemas.get",
+      "undo",
+      "apply",
+      "op:schema.add",
+      "op:schema.update",
+      "op:table.update",
+      "op:dialect.change",
+    ],
+    covers: {
+      requests: ["schemas.get", "index.get", "render.get"],
+      operations: ["schema.update", "dialect.change"],
+    },
+    async run(session) {
+      await open(session);
+      const apply = (ops: Operation[]) =>
+        session.call("apply", { label: "Schemas", merge_key: null, ops });
+      const expectShown = async (step: string, expected: string | null) => {
+        const change = session.events("changed").at(-1)!;
+        const changed = change.index.find((entry) => entry.id === "t-users");
+        const { entries } = await session.call("index.get", {});
+        const { render } = await session.call("render.get", { scope: "all", detail: "compact" });
+        const shown = [
+          changed?.schema_name,
+          entries.find((entry) => entry.id === "t-users")?.schema_name,
+          tableIn(render, "t-users")?.schema_name,
+        ];
+        expect(
+          shown.every((name) => name === expected),
+          `${step}: the schema of users in the change, the index and the render data is ${JSON.stringify(shown)}`,
+        );
+        expect(
+          tableIn(render, "t-posts")?.schema_name === null,
+          `${step}: posts is in the default schema`,
+        );
+      };
+      const expectSchemas = async (step: string, expected: unknown) => {
+        const found = await session.call("schemas.get", {});
+        const listed = found.schemas.map(({ id, name, table_count }) => [id, name, table_count]);
+        expect(
+          JSON.stringify([found.default_name, listed]) === JSON.stringify(expected),
+          `${step}: schemas.get answered ${JSON.stringify(found)}`,
+        );
+      };
+      await expectSchemas("no schema", ["public", []]);
+      await apply([
+        { op: "schema.add", schema: { id: "s-core", name: "core", comment: "" } },
+        { op: "schema.add", schema: { id: "s-empty", name: "empty", comment: "" } },
+        { op: "table.update", id: "t-users", set: { schema_id: "s-core" } },
+      ]);
+      await expectShown("in core", "core");
+      await expectSchemas("in core", [
+        "public",
+        [
+          ["s-core", "core", 1],
+          ["s-empty", "empty", 0],
+        ],
+      ]);
+      session.clearMessages();
+      await apply([{ op: "schema.update", id: "s-core", set: { name: "accounts" } }]);
+      await expectShown("renamed", "accounts");
+      session.clearMessages();
+      await session.call("undo", {});
+      await expectShown("rename undone", "core");
+      session.clearMessages();
+      await apply([{ op: "dialect.change", dialect: "mysql" }]);
+      await expectShown("on MySQL", null);
+      const onMysql = await session.call("schemas.get", {});
+      expect(onMysql.default_name === null, "MySQL has no default schema");
+      session.clearMessages();
+      await apply([{ op: "dialect.change", dialect: "postgresql" }]);
+      await expectShown("back on PostgreSQL", "core");
+      session.clearMessages();
+      await apply([{ op: "schema.delete", id: "s-core" }]);
+      await expectShown("deleted", null);
+      await expectSchemas("deleted", ["public", [["s-empty", "empty", 0]]]);
     },
   },
   {

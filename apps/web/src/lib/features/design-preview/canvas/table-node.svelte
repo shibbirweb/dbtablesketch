@@ -8,11 +8,14 @@
     KeyIcon,
     TableCardColumn,
   } from "#lib/features/canvas-ui/table-card/table-card-model.ts";
+  import { nameWithSchema } from "#lib/features/canvas-ui/name-with-schema.ts";
   import type { SampleColumn, SampleTable } from "#lib/features/design-preview/sample-schema.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   type Props = {
     table: SampleTable;
+    /** The schema shown before the name (DB-09.3); none in the default schema. */
+    schemaName: string | null;
     foreignKeyColumnIds: ReadonlySet<string>;
     relationshipCount: number;
     isSelected: boolean;
@@ -53,6 +56,7 @@
 
   let {
     table,
+    schemaName,
     foreignKeyColumnIds,
     relationshipCount,
     isSelected,
@@ -139,6 +143,7 @@
   table={{
     id: table.id,
     name: table.name,
+    schemaName,
     color: `var(--table-${table.color})`,
     comment: table.comment ?? "",
     hasComment: Boolean(table.comment),
@@ -175,7 +180,11 @@
       }
     },
   }}
-  accessibleLabel={messages.tableNodeLabel(table.name, table.columns.length, relationshipCount)}
+  accessibleLabel={messages.tableNodeLabel(
+    nameWithSchema(table.name, schemaName),
+    table.columns.length,
+    relationshipCount,
+  )}
   {connectionDot}
   onColumnDoubleClick={(columnId) => onColumnDoubleClick(table.id, columnId)}
   onResizeStart={(event, edge) => onResizeStart(event, table.id, edge)}

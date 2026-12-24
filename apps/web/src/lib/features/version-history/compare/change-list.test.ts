@@ -248,7 +248,7 @@ describe("the words of a change", () => {
       "to",
       { table_id: "t-users", column_ids: ["c-users-id"] },
       { table_id: "t-users", column_ids: ["c-users-email"] },
-      "references: users.id to users.email",
+      "references: auth.users.id to users.email",
     ],
     ["n-todo", "group_id", null, "g-content", "group: none to Content"],
     ["n-todo", "content", "One", "Two", 'text: "One" to "Two"'],
@@ -309,4 +309,11 @@ test("VH-08.1 of a long list only the rows near the view are drawn", () => {
     spaceAbove: 0,
     spaceBelow: 0,
   });
+});
+
+test("DB-09.3 a table outside the default schema is called with its schema", () => {
+  const comparison = comparePair("every-kind-changed");
+  const words = createChangeWords(comparison);
+  const users = { kind: "table", id: "t-users" } as const;
+  expect(words.sideText(users, "base")?.name).toBe("auth.users");
 });

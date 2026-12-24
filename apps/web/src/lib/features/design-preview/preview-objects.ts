@@ -33,6 +33,7 @@ import {
   type SampleIndex,
   type SampleNote,
   type SampleRelationship,
+  type SampleSchema,
   type SampleTable,
   type TableColorName,
 } from "./sample-schema.ts";
@@ -41,6 +42,7 @@ export type ImportedPreviewObjects = {
   tables: SampleTable[];
   relationships: SampleRelationship[];
   enums: SampleEnum[];
+  schemas: SampleSchema[];
   groups: SampleGroup[];
   notes: SampleNote[];
 };
@@ -199,6 +201,7 @@ function previewTable(table: Table, layout: Layout, document: Diagram): SampleTa
     id: table.id,
     name: table.name,
     color: tableColorName(table.color),
+    ...(table.schema_id ? { schemaId: table.schema_id } : {}),
     ...(table.group_id ? { groupId: table.group_id } : {}),
     ...(table.comment === "" ? {} : { comment: table.comment }),
     x: position.x,
@@ -290,6 +293,7 @@ export function previewObjectsFromDocument(
       name: namedEnum.name,
       values: namedEnum.values.map((value) => value.name),
     })),
+    schemas: schema.schemas.filter(isListed).map(({ id, name }) => ({ id, name })),
     groups: schema.groups.filter(isListed).map((group) => ({
       id: group.id,
       name: group.name,

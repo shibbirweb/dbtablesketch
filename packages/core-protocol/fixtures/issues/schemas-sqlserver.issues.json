@@ -2,7 +2,7 @@
   "errors": [
     {
       "code": "duplicate_table_name",
-      "message": "2 tables are named users",
+      "message": "2 tables are named core.users",
       "object_ids": ["t-core-users", "t-upper-users"]
     }
   ],

@@ -18,6 +18,7 @@ import {
   loadPreviewEditor,
   loadPreviewVersionPages,
 } from "#lib/features/diagrams/sample-diagrams.ts";
+import { loadSchemaFieldEditor } from "#lib/features/inspector/load-schema-field.ts";
 import { loadCheckEditor } from "#lib/features/tables-panel/load-check-editor.ts";
 import { loadCompareMode } from "#lib/features/version-history/compare/load-compare-mode.ts";
 import {
@@ -55,6 +56,8 @@ export async function prefetchAppCode(): Promise<void> {
     loadOpenedLinkLog(),
     // The check editors in the Tables list (CO-20).
     loadCheckEditor(),
+    // The Schema field in the Inspector (DB-09).
+    loadSchemaFieldEditor(),
     // Compare mode (VH-05).
     loadCompareMode(),
     isServerMode ? loadServerVersions() : loadBrowserVersions(),

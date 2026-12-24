@@ -151,6 +151,7 @@ export function tableRender(
     kind: "table",
     id: table.id,
     name: table.name,
+    schema_name: entry.schema_name,
     color: table.color,
     x: entry.x,
     y: entry.y,

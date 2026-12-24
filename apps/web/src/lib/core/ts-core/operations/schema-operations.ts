@@ -78,6 +78,12 @@ export const schemaOperations: OperationHandlers = {
     applyFieldChanges(namespace, operation.set, schemaFieldChecks, recorder, "schema.update");
     if (namespace.name !== nameBefore) {
       requireFreeSchemaName(document, namespace.name, namespace.id);
+      // The tables in it show its name before theirs.
+      for (const table of document.schema.tables) {
+        if (table.schema_id === namespace.id) {
+          change.touch(table.id);
+        }
+      }
     }
     // Defaults that cast to the schema's enums follow its name.
     for (const { namedEnum, before } of enumsBefore) {

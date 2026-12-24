@@ -70,7 +70,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 Checks in the core (2026-12-24)
 - [x] Part 2 Checks on both pages (2026-12-24)
 - [x] Part 3 Schemas in the core (2026-12-24)
-- [ ] Part 4 Schemas on both pages
+- [ ] Part 4 Schemas on both pages (written; its CI, the merge of develop and the pull request's description are left)
 
 ## Decisions
 

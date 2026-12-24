@@ -4,6 +4,8 @@
 
 export type WidthTable = {
   name: string;
+  /** The schema shown before the name (DB-09.3). */
+  schemaName?: string | null;
   comment: string;
   columns: readonly {
     name: string;
@@ -24,7 +26,10 @@ const characterWidth = 7.25;
 /** The narrowest a table can be made, whatever its name. */
 export const tableMinimumWidth = 120;
 
-/** The narrowest width that still shows the table's whole name in its header (TB-11.4). */
+/**
+ * The narrowest width that still shows the table's whole name in its header (TB-11.4). The schema
+ * before it does not count: it is cut before the name is.
+ */
 export function tableMinimumWidthFor(table: Pick<WidthTable, "name" | "comment">): number {
   const headerPadding = 24;
   const commentIconWidth = table.comment ? 20 : 0;
@@ -41,8 +46,13 @@ const defaultBadgeAndGap = 22;
 /** The CK badge and the row's 8px gap before it. */
 const checkBadgeAndGap = 30;
 
+/** The schema and its dot before the name. */
+function schemaPrefixWidth({ schemaName }: WidthTable): number {
+  return schemaName ? (schemaName.length + 1) * characterWidth : 0;
+}
+
 /**
- * The width that fits the name and every column's name, badges and type on one line (TB-11.4),
+ * The width that fits the name with its schema and every column's name, badges and type on one line (TB-11.4),
  * so a fitted table never cuts a column's name.
  */
 export function tableContentWidth(table: WidthTable): number {
@@ -64,7 +74,14 @@ export function tableContentWidth(table: WidthTable): number {
         (column.type.length + (column.isNullable ? 1 : 0)) * characterWidth,
     ),
   );
-  return Math.ceil(Math.max(tableMinimumWidthFor(table), widestRow) / 4) * 4;
+  const headerPadding = 24;
+  const commentIconWidth = table.comment ? 20 : 0;
+  const headerWidth =
+    headerPadding +
+    schemaPrefixWidth(table) +
+    table.name.length * characterWidth +
+    commentIconWidth;
+  return Math.ceil(Math.max(tableMinimumWidth, headerWidth, widestRow) / 4) * 4;
 }
 
 export type ResizeEdge = "left" | "right";

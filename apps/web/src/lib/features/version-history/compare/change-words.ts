@@ -29,7 +29,13 @@ import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 
 import type { ListedObject } from "./change-list-rows.ts";
-import { endName, noteName, type Comparison, type DifferentObject } from "./compare-marks.ts";
+import {
+  endName,
+  noteName,
+  shownNameIn,
+  type Comparison,
+  type DifferentObject,
+} from "./compare-marks.ts";
 
 type ObjectKind = DifferentObject["kind"];
 type FieldChange = RequestResult<"diff">["changed"][number]["changes"][number];
@@ -85,9 +91,12 @@ class SideNames {
   readonly #relationships: ReadonlyMap<string, Relationship>;
   readonly #enums: ReadonlyMap<string, Enum>;
   readonly #enumNames: ReadonlyMap<string, string>;
+  readonly #document: Diagram;
   readonly #schema: Diagram["schema"];
 
-  constructor({ schema }: Diagram) {
+  constructor(document: Diagram) {
+    const { schema } = document;
+    this.#document = document;
     this.#schema = schema;
     this.#tables = new Map(schema.tables.map((table) => [table.id, table]));
     this.#relationships = new Map(schema.relationships.map((line) => [line.id, line]));
@@ -142,11 +151,11 @@ class SideNames {
   }
 
   tableName(tableId: string): string {
-    return this.#tables.get(tableId)?.name ?? "";
+    return shownNameIn(this.#document, this.#tables.get(tableId));
   }
 
   end(end: RelationshipEnd): string {
-    return endName(end, this.#tables.get(end.table_id));
+    return endName(end, this.#tables.get(end.table_id), this.#document);
   }
 
   columnNames(tableId: string, columnIds: readonly string[]): string[] {
@@ -449,7 +458,12 @@ function wholeSideText(object: ListedObject, names: SideNames): SideText | null 
   switch (kind) {
     case "table": {
       const table = names.find({ ...object, kind });
-      return table && { name: table.name, detail: words.columnCount(table.columns.length) };
+      return (
+        table && {
+          name: names.tableName(table.id),
+          detail: words.columnCount(table.columns.length),
+        }
+      );
     }
     case "column": {
       const column = names.find({ ...object, kind });

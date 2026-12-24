@@ -47,6 +47,8 @@ import type { RedoResult } from "./generated/RedoResult";
 import type { PatchApplyPayload } from "./generated/PatchApplyPayload";
 import type { RenderGetPayload } from "./generated/RenderGetPayload";
 import type { RenderGetResult } from "./generated/RenderGetResult";
+import type { SchemaDetail } from "./generated/SchemaDetail";
+import type { SchemasGetResult } from "./generated/SchemasGetResult";
 import type { SearchPayload } from "./generated/SearchPayload";
 import type { SearchResult } from "./generated/SearchResult";
 import type { SerializePayload } from "./generated/SerializePayload";
@@ -74,6 +76,7 @@ export type {
   ExportFormat,
   InputFormat,
   ObjectDetail,
+  SchemaDetail,
   SqlFormatCase,
   SqlFormatIndent,
   SqlFormatLogicalOperators,
@@ -106,6 +109,7 @@ export type RequestMap = {
   "viewport.set": { payload: ViewportSetPayload; result: ViewportSetResult };
   "object.get": { payload: ObjectGetPayload; result: ObjectGetResult };
   "enums.get": { payload: Empty; result: EnumsGetResult };
+  "schemas.get": { payload: Empty; result: SchemasGetResult };
   "render.get": { payload: RenderGetPayload; result: RenderGetResult };
   "view.set": { payload: ViewSetPayload; result: Empty };
   search: { payload: SearchPayload; result: SearchResult };
@@ -153,6 +157,7 @@ export const requestTypes = [
   "viewport.set",
   "object.get",
   "enums.get",
+  "schemas.get",
   "render.get",
   "view.set",
   "search",

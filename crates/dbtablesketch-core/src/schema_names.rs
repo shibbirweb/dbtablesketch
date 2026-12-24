@@ -1,10 +1,11 @@
 //! How each dialect names its schemas (DB-09; `schema-names.ts` in the TypeScript core): the
 //! default schema, which a diagram writes as no schema, and which two names are the same schema.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 use crate::defaults::name_key;
-use crate::model::{Diagram, Dialect, Schema};
+use crate::model::{Diagram, Dialect, Schema, Table};
 
 /// The schema a table without one is in, or `None` in a dialect without schemas.
 pub fn default_schema_name(dialect: Dialect) -> Option<&'static str> {
@@ -49,6 +50,30 @@ pub fn schema_keys_by_id(dialect: Dialect, schemas: &[Schema]) -> HashMap<&str, 
             (namespace.id.as_str(), key)
         })
         .collect()
+}
+
+/// A table's name as messages write it, with its schema when people see one: `core.users`.
+pub fn shown_table_name<'document>(
+    document: &'document Diagram,
+    table: &'document Table,
+) -> Cow<'document, str> {
+    match shown_schema_name(document, table.schema_id.as_deref()) {
+        Some(schema_name) => Cow::Owned(format!("{schema_name}.{}", table.name)),
+        None => Cow::Borrowed(&table.name),
+    }
+}
+
+/// The schema people see before the name of a table in it: none in the default schema and in a
+/// dialect without schemas (DB-09.3, DB-09.7).
+pub fn shown_schema_name<'document>(
+    document: &'document Diagram,
+    schema_id: Option<&str>,
+) -> Option<&'document str> {
+    let dialect = document.dialect;
+    let schema_id = schema_id.filter(|_| has_schemas(dialect))?;
+    let mut schemas = document.schema.schemas.iter();
+    let namespace = schemas.find(|namespace| namespace.id == schema_id)?;
+    (!is_default_schema_name(dialect, &namespace.name)).then_some(namespace.name.as_str())
 }
 
 /// The names of the schemas outside the default one by id, none in a dialect without schemas:

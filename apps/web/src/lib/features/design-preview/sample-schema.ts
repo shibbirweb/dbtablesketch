@@ -81,6 +81,8 @@ export type SampleTable = {
   id: string;
   name: string;
   color: TableColorName;
+  /** The schema it is in (DB-09); the default one when left out. */
+  schemaId?: string;
   /** The group the table belongs to (GR-01); its region on the canvas wraps its tables. */
   groupId?: string;
   comment?: string;
@@ -96,6 +98,9 @@ export type SampleTable = {
   /** The table's own checks (CO-20.2); a column's are on the column. */
   checks?: SampleCheck[];
 };
+
+/** A schema outside the default one (DB-09). */
+export type SampleSchema = { id: string; name: string };
 
 export type SampleGroup = {
   id: string;
@@ -168,6 +173,8 @@ export type SampleDiagramData = {
   groups: SampleGroup[];
   notes: SampleNote[];
   enums: SampleEnum[];
+  /** Schemas outside the default one (DB-09); the samples have none. */
+  schemas?: SampleSchema[];
 };
 
 export function onlineShopSample(): SampleDiagramData {

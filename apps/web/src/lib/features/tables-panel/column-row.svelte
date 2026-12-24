@@ -41,6 +41,7 @@
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { linkToSuggestedTarget, suggestedLinkLabel } from "#lib/features/issues/issue-fixes.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
+  import { shownNameOf } from "#lib/features/canvas-ui/name-with-schema.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { useCoreSession } from "#lib/state/core-session.svelte.ts";
   import { useDiagramEnums } from "#lib/state/diagram-enums.svelte.ts";
@@ -133,7 +134,7 @@
   const linkSuggestionLabel = $derived(
     suggestedLink && actions.isEditable
       ? suggestedLinkLabel(suggestedLink, {
-          tableName: (tableId) => index.get(tableId)?.name,
+          tableName: (tableId) => shownNameOf(index.get(tableId)) || undefined,
           loadedTable: (tableId) => details.table(tableId),
         })
       : undefined,

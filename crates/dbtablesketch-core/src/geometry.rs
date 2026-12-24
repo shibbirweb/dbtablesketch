@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::defaults::DEFAULT_TABLE_WIDTH;
 use crate::model::{Diagram, Group, Id, Layout, Note, SchemaSection, Table};
+use crate::schema_names::{shown_schema_name, shown_schema_names};
 
 /// A table's header height.
 pub const TABLE_HEADER_HEIGHT: f64 = 34.0;
@@ -123,6 +124,9 @@ pub struct IndexEntry {
     pub kind: IndexEntryKind,
     /// Its name (a note's first line).
     pub name: String,
+    /// The schema shown before a table's name; `None` in the default schema, in a dialect
+    /// without schemas and for groups and notes (DB-09.3).
+    pub schema_name: Option<String>,
     /// Left edge.
     pub x: f64,
     /// Top edge.
@@ -154,6 +158,7 @@ pub fn index_entry_for(document: &Diagram, id: &str, view: ViewOptions) -> Optio
         return Some(table_index_entry(
             &document.layout,
             table,
+            shown_schema_name(document, table.schema_id.as_deref()),
             view,
             &foreign_key_columns,
         ));
@@ -180,15 +185,19 @@ pub struct IndexEntries<'document> {
     groups: HashMap<&'document str, &'document Group>,
     notes: HashMap<&'document str, &'document Note>,
     foreign_key_columns: HashMap<&'document str, HashSet<&'document str>>,
+    schema_names: HashMap<&'document str, &'document str>,
 }
 
 impl<'document> IndexEntries<'document> {
     /// Finds every object of `document` once, for entries in `view`.
     pub fn new(document: &'document Diagram, view: ViewOptions) -> Self {
-        Self::of(&document.schema, &document.layout, view)
+        Self {
+            schema_names: shown_schema_names(document),
+            ..Self::of(&document.schema, &document.layout, view)
+        }
     }
 
-    /// As `new`, for objects that are not a diagram yet (a parsed import's).
+    /// As `new`, for objects that are not a diagram yet (a parsed import's): no schema names.
     pub fn of(
         schema: &'document SchemaSection,
         layout: &'document Layout,
@@ -218,6 +227,7 @@ impl<'document> IndexEntries<'document> {
             groups: first_by_id(&schema.groups, |group| group.id.as_str()),
             notes: first_by_id(&schema.notes, |note| note.id.as_str()),
             foreign_key_columns,
+            schema_names: HashMap::new(),
         }
     }
 
@@ -229,6 +239,10 @@ impl<'document> IndexEntries<'document> {
             return Some(table_index_entry(
                 self.layout,
                 table,
+                table
+                    .schema_id
+                    .as_deref()
+                    .and_then(|schema_id| self.schema_names.get(schema_id).copied()),
                 self.view,
                 foreign_key_columns,
             ));
@@ -245,6 +259,7 @@ impl<'document> IndexEntries<'document> {
 fn table_index_entry(
     layout: &Layout,
     table: &Table,
+    schema_name: Option<&str>,
     view: ViewOptions,
     foreign_key_columns: &HashSet<&str>,
 ) -> IndexEntry {
@@ -255,6 +270,7 @@ fn table_index_entry(
         id: id.to_string(),
         kind: IndexEntryKind::Table,
         name: table.name.clone(),
+        schema_name: schema_name.map(str::to_string),
         x: layout.map_or(0.0, |layout| layout.x),
         y: layout.map_or(0.0, |layout| layout.y),
         w: layout.map_or(DEFAULT_TABLE_WIDTH, |layout| layout.width),
@@ -276,6 +292,7 @@ fn group_index_entry(layout: &Layout, group: &Group) -> IndexEntry {
         id: id.to_string(),
         kind: IndexEntryKind::Group,
         name: group.name.clone(),
+        schema_name: None,
         x: layout.map_or(0.0, |layout| layout.x),
         y: layout.map_or(0.0, |layout| layout.y),
         w: layout.map_or(DEFAULT_GROUP_SIZE.0, |layout| layout.width),
@@ -300,6 +317,7 @@ fn note_index_entry(layout: &Layout, note: &Note) -> IndexEntry {
         id: id.to_string(),
         kind: IndexEntryKind::Note,
         name: note_index_name(&note.content),
+        schema_name: None,
         x: layout.map_or(0.0, |layout| layout.x),
         y: layout.map_or(0.0, |layout| layout.y),
         w: layout.map_or(DEFAULT_NOTE_SIZE.0, |layout| layout.width),

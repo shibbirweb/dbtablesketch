@@ -150,7 +150,7 @@ function fixtureGroupId(tables: readonly SampleTable[], groupId: string): string
 function fixtureTable(table: SampleTable, tables: readonly SampleTable[]): Table {
   return {
     id: table.id,
-    schema_id: null,
+    schema_id: table.schemaId ?? null,
     name: table.name,
     alias: null,
     comment: table.comment ?? "",
@@ -256,7 +256,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
       relationship_style: "crows_foot",
     },
     schema: {
-      schemas: [],
+      schemas: (sample.schemas ?? []).map((schema) => ({ ...schema, comment: "" })),
       enums,
       tables: sample.tables.map((table) => fixtureTable(table, sample.tables)),
       relationships,

@@ -7,6 +7,7 @@ import { tableContentWidth } from "./canvas/table-geometry.ts";
 import { PreviewDiagram } from "./preview-diagram.svelte.ts";
 import { diagramIssues } from "./preview-issues.ts";
 import { previewSampleFor } from "./preview-samples.ts";
+import { searchedNameOf } from "./searched-name.ts";
 
 function blogDiagram(): PreviewDiagram {
   return new PreviewDiagram(previewSampleFor("blog"));
@@ -214,5 +215,80 @@ describe("preview checks", () => {
       "Check Titled of table posts names headline, which is no column of the table",
       "Table posts has 2 checks named titled",
     ]);
+  });
+});
+
+describe("preview schemas", () => {
+  const shop = () => new PreviewDiagram(previewSampleFor("online-shop"));
+  const schemaNameOf = (diagram: PreviewDiagram, tableId: string) =>
+    diagram.schemaNameOf(diagram.table(tableId)!);
+
+  test("DB-09.1 DB-09.2 tables are put in a new schema, which is renamed and deleted, each in one undo step", () => {
+    const diagram = shop();
+    expect(diagram.addSchema(["users", "orders"], "core")).toBeNull();
+    const [schema] = diagram.schemas;
+    expect(diagram.shownNameOf(diagram.table("users")!)).toBe("core.users");
+    diagram.setTablesSchema(["orders"], null);
+    expect(schemaNameOf(diagram, "orders")).toBeNull();
+    expect(diagram.renameSchema(schema!.id, "accounts")).toBeNull();
+    expect(schemaNameOf(diagram, "users")).toBe("accounts");
+    diagram.deleteSchema(schema!.id);
+    expect(diagram.schemas).toHaveLength(0);
+    expect(diagram.table("users")!.schemaId).toBeUndefined();
+    diagram.undo();
+    expect(schemaNameOf(diagram, "users")).toBe("accounts");
+    diagram.undo();
+    diagram.undo();
+    expect(schemaNameOf(diagram, "orders")).toBe("core");
+    diagram.undo();
+    expect(diagram.schemas).toHaveLength(0);
+  });
+
+  test("DB-09.2 a taken name and the default schema's are refused in the core's words", () => {
+    const diagram = shop();
+    diagram.addSchema([], "core");
+    expect(diagram.addSchema([], "core")).toBe("The diagram already has a schema named core");
+    expect(diagram.renameSchema(diagram.schemas[0]!.id, "public")).toBe(
+      "public is the default schema of PostgreSQL, so no other schema can have its name",
+    );
+    // PostgreSQL compares schema names as written.
+    expect(diagram.addSchema([], "Core")).toBeNull();
+    expect(diagram.schemas.map((schema) => schema.name)).toEqual(["core", "Core"]);
+  });
+
+  test("DB-09.3 the fitted table counts its schema, and a search reads it only with a dot", () => {
+    const diagram = shop();
+    diagram.renameTable("users", "a_table_name_that_sets_the_width_of_the_table");
+    const table = diagram.table("users")!;
+    const plainWidth = tableContentWidth(table);
+    diagram.addSchema(["users"], "accounts");
+    const schemaName = diagram.schemaNameOf(diagram.table("users")!);
+    expect(tableContentWidth(diagram.table("users")!, false, schemaName)).toBeGreaterThanOrEqual(
+      plainWidth + 60,
+    );
+    expect(searchedNameOf(diagram, table, "accounts")).toBe(table.name);
+    expect(searchedNameOf(diagram, table, "accounts.")).toBe(`accounts.${table.name}`);
+  });
+
+  test("DB-09.4 DB-09.7 a name taken in one schema is an error, and MySQL lists each table outside the default one", () => {
+    const diagram = shop();
+    const schemaIssues = () =>
+      diagramIssues(diagram)
+        .filter(({ id }) => /duplicate-table-name|schema-not-exported/.test(id))
+        .map(({ severity, message }) => `${severity}: ${message}`);
+    diagram.addSchema(["users"], "core");
+    diagram.renameTable("orders", "users");
+    expect(schemaIssues()).toEqual([]);
+    diagram.setTablesSchema(["orders"], diagram.schemas[0]!.id);
+    expect(schemaIssues()).toEqual(["error: 2 tables are named core.users"]);
+    diagram.setTablesSchema(["orders"], null);
+    diagram.setDialect("mysql");
+    expect(schemaNameOf(diagram, "users")).toBeNull();
+    expect(schemaIssues()).toEqual([
+      "error: 2 tables are named users",
+      "warning: users is in the schema core, which MySQL does not have; it is exported without it",
+    ]);
+    diagram.setDialect("postgresql");
+    expect(schemaNameOf(diagram, "users")).toBe("core");
   });
 });

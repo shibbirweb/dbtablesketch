@@ -2,7 +2,7 @@
 import type { Check, Column, Diagram, Id, Issue, Table } from "@dbtablesketch/core-protocol";
 
 import { collectObjectIds } from "../document-lookup";
-import { hasSchemas, schemaKeysById } from "../schema-names";
+import { hasSchemas, schemaKeysById, shownTableName } from "../schema-names";
 import { CascadeTree, refusesCascadePaths } from "./cascade-tree";
 import { checkLabel, checksOf, nameKey, type ValidationRule } from "./validation-rule";
 
@@ -24,10 +24,10 @@ function missingReferences(document: Diagram): Issue[] {
   }
   for (const table of document.schema.tables) {
     if (table.schema_id && ids.get(table.schema_id) !== "schema") {
-      report([table.id], table.schema_id, `Table ${table.name}'s schema`);
+      report([table.id], table.schema_id, `Table ${shownTableName(document, table)}'s schema`);
     }
     if (table.group_id && ids.get(table.group_id) !== "group") {
-      report([table.id], table.group_id, `Table ${table.name}'s group`);
+      report([table.id], table.group_id, `Table ${shownTableName(document, table)}'s group`);
     }
     const columnIds = new Set(table.columns.map((column) => column.id));
     for (const column of table.columns) {
@@ -35,20 +35,24 @@ function missingReferences(document: Diagram): Issue[] {
         report(
           [table.id, column.id],
           column.type.enum_id,
-          `Column ${table.name}.${column.name}'s enum`,
+          `Column ${shownTableName(document, table)}.${column.name}'s enum`,
         );
       }
     }
     for (const index of table.indexes) {
       for (const part of index.parts) {
         if ("column_id" in part && !columnIds.has(part.column_id)) {
-          report([table.id, index.id], part.column_id, `An index of table ${table.name}`);
+          report(
+            [table.id, index.id],
+            part.column_id,
+            `An index of table ${shownTableName(document, table)}`,
+          );
         }
       }
     }
     for (const columnId of table.records?.columns ?? []) {
       if (!columnIds.has(columnId)) {
-        report([table.id], columnId, `Table ${table.name}'s records`);
+        report([table.id], columnId, `Table ${shownTableName(document, table)}'s records`);
       }
     }
   }
@@ -95,7 +99,7 @@ function duplicateTableNames(document: Diagram): Issue[] {
     .filter((tables) => tables.length > 1)
     .map((tables) => ({
       code: "duplicate_table_name",
-      message: `${tables.length} tables are named ${tables[0]!.name}`,
+      message: `${tables.length} tables are named ${shownTableName(document, tables[0]!)}`,
       object_ids: tables.map((table) => table.id),
     }));
 }
@@ -112,7 +116,7 @@ function duplicateColumnNames(document: Diagram): Issue[] {
       if (columns.length > 1) {
         issues.push({
           code: "duplicate_column_name",
-          message: `Table ${table.name} has ${columns.length} columns named ${columns[0]!.name}`,
+          message: `Table ${shownTableName(document, table)} has ${columns.length} columns named ${columns[0]!.name}`,
           object_ids: [table.id, ...columns.map((column) => column.id)],
         });
       }
@@ -133,7 +137,7 @@ function multiplePrimaryKeys(document: Diagram): Issue[] {
     return [
       {
         code: "multiple_primary_keys",
-        message: `Table ${table.name} defines its primary key more than once`,
+        message: `Table ${shownTableName(document, table)} defines its primary key more than once`,
         object_ids: [table.id, ...flagged, ...primaryIndexes],
       },
     ];
@@ -182,8 +186,8 @@ function multipleCascadePaths(document: Diagram): Issue[] {
     if (!conflict) {
       continue;
     }
-    const start = tables[conflict.start]!.name;
-    const reached = tables[conflict.reached]!.name;
+    const start = shownTableName(document, tables[conflict.start]!);
+    const reached = shownTableName(document, tables[conflict.reached]!);
     issues.push({
       code: "multiple_cascade_paths",
       message: conflict.isCircle
@@ -204,7 +208,7 @@ function emptyChecks(document: Diagram): Issue[] {
       .filter(({ check }) => check.expression.trim() === "")
       .map(({ columnIds, check }) => ({
         code: "empty_check",
-        message: `${checkLabel(table, check)} has no expression`,
+        message: `${checkLabel(document, table, check)} has no expression`,
         object_ids: [table.id, ...columnIds, check.id],
       })),
   );
@@ -224,7 +228,7 @@ function duplicateCheckNames(document: Diagram): Issue[] {
       .filter((checks) => checks.length > 1)
       .map((checks) => ({
         code: "duplicate_check_name",
-        message: `Table ${table.name} has ${checks.length} checks named ${checks[0]!.name!.trim()}`,
+        message: `Table ${shownTableName(document, table)} has ${checks.length} checks named ${checks[0]!.name!.trim()}`,
         object_ids: [table.id, ...checks.map((check) => check.id)],
       }));
   });

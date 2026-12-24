@@ -78,6 +78,7 @@
   import { EdgeScroller, type ScreenPointer } from "#lib/features/canvas-ui/edge-scroll.ts";
   import SelectionOverlays from "#lib/features/canvas-ui/selection-overlays.svelte";
   import LineHoverTooltip from "#lib/features/canvas-ui/line-hover-tooltip.svelte";
+  import { shownNameOf } from "#lib/features/canvas-ui/name-with-schema.ts";
   import { lineHoverText } from "#lib/features/canvas-ui/line-hover.ts";
   import { groupColorChoices } from "#lib/features/canvas-ui/group-colors.ts";
   import {
@@ -1257,7 +1258,7 @@
       columnId,
       isPrimaryKey: column.primary_key,
       isNullable: column.nullable,
-      label: `${table.name}.${column.name}`,
+      label: `${shownNameOf(table)}.${column.name}`,
     };
   }
 
@@ -1372,9 +1373,9 @@
     }
     return lineHoverText({
       kind: relationship.relationship_kind,
-      fromTableName: fromTable?.name ?? index.get(relationship.from.table_id)?.name ?? "",
+      fromTableName: shownNameOf(fromTable ?? index.get(relationship.from.table_id)),
       fromColumnName: fromColumnName ?? "",
-      toTableName: toTable?.name ?? index.get(relationship.to.table_id)?.name ?? "",
+      toTableName: shownNameOf(toTable ?? index.get(relationship.to.table_id)),
       toColumnName: toColumnName ?? "",
     });
   });
@@ -2009,7 +2010,7 @@
     const target = contextMenu;
     if (target?.kind === "table" && target.targetId) {
       return {
-        title: index.get(target.targetId)?.name ?? "",
+        title: shownNameOf(index.get(target.targetId)),
         colors: menuColors,
         isCollapsed: isCollapsedTable(target.targetId),
         isLocked: isLockedTable(target.targetId),

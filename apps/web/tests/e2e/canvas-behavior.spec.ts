@@ -3426,7 +3426,7 @@ for (const side of sides) {
       await uncoverLowerRightTables(page);
       await clickHeader(page, "users");
       await clickHeader(page, "orders", ["Shift"]);
-      const groupField = selectedTables(page).getByRole("combobox");
+      const groupField = selectedTables(page).getByRole("combobox", { name: "Group" });
       await groupField.selectOption({ label: "Catalog" });
       await expect(groupHeader(page, "catalog")).toContainText("5");
       await expect(groupRegion(page, "accounts")).toHaveCount(0);
@@ -3435,7 +3435,9 @@ for (const side of sides) {
       await expect(groupRegion(page, "accounts")).toBeVisible();
       await clickHeader(page, "users");
       await clickHeader(page, "products", ["Shift"]);
-      await selectedTables(page).getByRole("combobox").selectOption({ label: "No group" });
+      await selectedTables(page)
+        .getByRole("combobox", { name: "Group" })
+        .selectOption({ label: "No group" });
       await expect(groupRegion(page, "accounts")).toHaveCount(0);
       await expect(groupHeader(page, "catalog")).toContainText("2");
     });

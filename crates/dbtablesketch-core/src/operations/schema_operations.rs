@@ -161,8 +161,16 @@ impl Operation for SchemaUpdate {
         )?;
         let schema_id = updated.id.clone();
         let schemas = &document.schema.schemas;
+        // The tables in a renamed schema show its name before theirs.
+        let mut renamed_tables: Vec<Id> = Vec::new();
         if updated.name != schemas[schema_position].name {
             require_free_schema_name(document, &updated.name, Some(&schema_id))?;
+            let tables = document.schema.tables.iter();
+            renamed_tables.extend(
+                tables
+                    .filter(|table| table.schema_id.as_ref() == Some(&schema_id))
+                    .map(|table| table.id.clone()),
+            );
         }
         let enums_before: Vec<(Id, EnumTypeName)> = document
             .schema
@@ -188,6 +196,9 @@ impl Operation for SchemaUpdate {
             rename_enum_in_defaults(context, &enum_id, &before, &after);
         }
         context.change.touch([schema_id.as_str()]);
+        context
+            .change
+            .touch(renamed_tables.iter().map(String::as_str));
         context.change.mark_schema_changed();
         Ok(())
     }

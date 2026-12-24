@@ -3,9 +3,12 @@
 import type { ColumnRender, TableRender } from "@dbtablesketch/core-protocol";
 import { describe, expect, test } from "vitest";
 
-import { tableContentWidth } from "#lib/features/canvas-ui/table-card/table-width.ts";
+import {
+  tableContentWidth,
+  tableMinimumWidthFor,
+} from "#lib/features/canvas-ui/table-card/table-width.ts";
 
-import { cardColumnOf, widthTableOf } from "./table-card-values.ts";
+import { cardColumnOf, cardTableOf, widthTableOf } from "./table-card-values.ts";
 
 function columnRender(overrides: Partial<ColumnRender>): ColumnRender {
   return {
@@ -32,6 +35,7 @@ function tableRender(columns: ColumnRender[]): TableRender {
     kind: "table",
     id: "table-1",
     name: "users",
+    schema_name: null,
     color: null,
     x: 0,
     y: 0,
@@ -115,5 +119,18 @@ describe("enum columns on the real canvas", () => {
       tableContentWidth(widthTableOf(tableRender([columnRender({ name, checks })])));
     expect(widthOf(["price > 0"])).toBeGreaterThanOrEqual(widthOf([]) + 28);
     expect(widthOf(["price > 0", "price < 100"])).toBe(widthOf(["price > 0"]));
+  });
+
+  test("DB-09.3 a table's schema is before its name, and a fitted table counts it where the narrowest one does not", () => {
+    const plain = { ...tableRender([]), name: "a_long_table_name_here" };
+    const inSchema = { ...plain, schema_name: "accounts" };
+    expect(cardTableOf(plain, 240).schemaName).toBeNull();
+    expect(cardTableOf(inSchema, 240).schemaName).toBe("accounts");
+    const widthOf = (table: typeof plain) => tableContentWidth(widthTableOf(table));
+    // `accounts.` is nine characters of the canvas's 12px monospace text.
+    expect(widthOf(inSchema)).toBeGreaterThanOrEqual(widthOf(plain) + 60);
+    expect(tableMinimumWidthFor(widthTableOf(inSchema))).toBe(
+      tableMinimumWidthFor(widthTableOf(plain)),
+    );
   });
 });

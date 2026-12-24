@@ -33,6 +33,7 @@ export function cardTableOf(
   return {
     id: table.id,
     name: table.name,
+    schemaName: table.schema_name,
     color,
     comment: table.comment,
     hasComment: table.has_comment,
@@ -88,6 +89,7 @@ export function cardColumnOf(column: ColumnRender): TableCardColumn {
 export function widthTableOf(table: TableRender): WidthTable {
   return {
     name: table.name,
+    schemaName: table.schema_name,
     comment: table.comment,
     columns: table.columns.map((column) => ({
       name: column.name,

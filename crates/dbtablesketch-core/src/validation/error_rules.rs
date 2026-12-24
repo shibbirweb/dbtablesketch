@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::document_lookup::{ObjectKind, collect_object_ids};
 use crate::model::{ColumnType, Diagram, Id, IndexKind, IndexPart, RelationshipKind, Table};
-use crate::schema_names::{has_schemas, schema_keys_by_id};
+use crate::schema_names::{has_schemas, schema_keys_by_id, shown_table_name};
 
 use super::cascade_tree::{CascadeConflict, CascadeTree, refuses_cascade_paths};
 use super::{Issue, Severity, ValidationRule, check_label, check_object_ids, checks_of, name_key};
@@ -75,7 +75,7 @@ impl ValidationRule for MissingReference {
                 report(
                     vec![table.id.clone()],
                     schema_id,
-                    format!("Table {}'s schema", table.name),
+                    format!("Table {}'s schema", shown_table_name(document, table)),
                 );
             }
             if let Some(group_id) = &table.group_id
@@ -84,7 +84,7 @@ impl ValidationRule for MissingReference {
                 report(
                     vec![table.id.clone()],
                     group_id,
-                    format!("Table {}'s group", table.name),
+                    format!("Table {}'s group", shown_table_name(document, table)),
                 );
             }
             let column_ids: HashSet<&str> = table
@@ -99,7 +99,11 @@ impl ValidationRule for MissingReference {
                     report(
                         vec![table.id.clone(), column.id.clone()],
                         enum_id,
-                        format!("Column {}.{}'s enum", table.name, column.name),
+                        format!(
+                            "Column {}.{}'s enum",
+                            shown_table_name(document, table),
+                            column.name
+                        ),
                     );
                 }
             }
@@ -111,7 +115,7 @@ impl ValidationRule for MissingReference {
                         report(
                             vec![table.id.clone(), index.id.clone()],
                             column_id,
-                            format!("An index of table {}", table.name),
+                            format!("An index of table {}", shown_table_name(document, table)),
                         );
                     }
                 }
@@ -122,7 +126,7 @@ impl ValidationRule for MissingReference {
                     report(
                         vec![table.id.clone()],
                         column_id,
-                        format!("Table {}'s records", table.name),
+                        format!("Table {}'s records", shown_table_name(document, table)),
                     );
                 }
             }
@@ -208,7 +212,11 @@ impl ValidationRule for DuplicateTableName {
             .map(|tables| {
                 Issue::new(
                     self.code(),
-                    format!("{} tables are named {}", tables.len(), tables[0].name),
+                    format!(
+                        "{} tables are named {}",
+                        tables.len(),
+                        shown_table_name(document, tables[0])
+                    ),
                     tables.iter().map(|table| table.id.clone()).collect(),
                 )
             })
@@ -240,7 +248,7 @@ impl ValidationRule for DuplicateColumnName {
                     self.code(),
                     format!(
                         "Table {} has {} columns named {}",
-                        table.name,
+                        shown_table_name(document, table),
                         columns.len(),
                         columns[0].name
                     ),
@@ -290,7 +298,7 @@ impl ValidationRule for MultiplePrimaryKeys {
                     self.code(),
                     format!(
                         "Table {} defines its primary key more than once",
-                        table.name
+                        shown_table_name(document, table)
                     ),
                     object_ids,
                 ))
@@ -395,8 +403,8 @@ impl ValidationRule for MultipleCascadePaths {
             else {
                 continue;
             };
-            let start_name = &tables[start].name;
-            let reached_name = &tables[reached].name;
+            let start_name = shown_table_name(document, &tables[start]);
+            let reached_name = shown_table_name(document, &tables[reached]);
             let problem = if !is_circle {
                 format!("{reached_name} is reached from {start_name} by two cascading foreign keys")
             } else if start == reached {
@@ -437,7 +445,7 @@ impl ValidationRule for EmptyCheck {
                 }
                 issues.push(Issue::new(
                     self.code(),
-                    format!("{} has no expression", check_label(table, check)),
+                    format!("{} has no expression", check_label(document, table, check)),
                     check_object_ids(table, column_id, check),
                 ));
             }
@@ -474,7 +482,7 @@ impl ValidationRule for DuplicateCheckName {
                     self.code(),
                     format!(
                         "Table {} has {} checks named {}",
-                        table.name,
+                        shown_table_name(document, table),
                         checks.len(),
                         checks[0].0
                     ),

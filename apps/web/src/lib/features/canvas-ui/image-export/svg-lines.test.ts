@@ -31,6 +31,7 @@ function tableAt(id: string, x: number, columnIds: string[]): TableRender {
     kind: "table",
     id,
     name: id,
+    schema_name: null,
     color: null,
     x,
     y: 0,

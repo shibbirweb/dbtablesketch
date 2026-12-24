@@ -30,6 +30,8 @@ export type TableCardColumn = {
 export type TableCardTable = {
   id: string;
   name: string;
+  /** The schema shown before the name (DB-09.3); none in the default schema. */
+  schemaName?: string | null;
   /** A CSS color for the header stripe and tint (`var(--table-blue)`, `#3b82f6`). */
   color: string;
   comment: string;

@@ -12,19 +12,31 @@
   import AlignStartVerticalIcon from "@lucide/svelte/icons/align-start-vertical";
   import AlignVerticalDistributeCenterIcon from "@lucide/svelte/icons/align-vertical-distribute-center";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
+  import type { Snippet } from "svelte";
 
   import { messages } from "#lib/i18n/en.ts";
+
+  import { nameWithSchema } from "./name-with-schema.ts";
+  import SchemaPrefixedName from "./schema-prefixed-name.svelte";
 
   import type { Alignment, DistributeAxis } from "./arrange-tables.ts";
 
   type Props = {
-    tables: readonly { id: string; name: string; color: string }[];
+    tables: readonly {
+      id: string;
+      name: string;
+      /** The schema shown before the name (DB-09.3). */
+      schemaName?: string | null;
+      color: string;
+    }[];
     /** The Group field (GR-02): the groups, and the one all tables share ("none", "" for several). */
     groupField?: {
       groups: readonly { id: string; name: string }[];
       value: string;
       onChange: (groupId: string | undefined) => void;
     };
+    /** The Schema field (DB-09.1), which sets the schema of them all. */
+    schemaField?: Snippet;
     isEditable?: boolean;
     onAlign: (alignment: Alignment) => void;
     onDistribute: (axis: DistributeAxis) => void;
@@ -35,6 +47,7 @@
   let {
     tables,
     groupField,
+    schemaField,
     isEditable = true,
     onAlign,
     onDistribute,
@@ -121,13 +134,15 @@
       </label>
     {/if}
 
+    {@render schemaField?.()}
+
     <ul class="space-y-0.5">
       {#each tables as table (table.id)}
         <li>
           <button
             type="button"
             class="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left font-mono text-sm hover:bg-accent"
-            aria-label={messages.locateTable(table.name)}
+            aria-label={messages.locateTable(nameWithSchema(table.name, table.schemaName))}
             onclick={() => onLocate(table.id)}
           >
             <span
@@ -135,7 +150,7 @@
               class="size-2.5 shrink-0 rounded-[2px]"
               style="background: {table.color};"
             ></span>
-            <span class="truncate">{table.name}</span>
+            <SchemaPrefixedName name={table.name} schemaName={table.schemaName} />
           </button>
         </li>
       {/each}

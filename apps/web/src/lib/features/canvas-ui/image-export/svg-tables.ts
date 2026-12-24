@@ -188,9 +188,24 @@ function headerSvg(table: TableRender, colors: ImageColors): string {
     right -= smallIconSize + itemGap;
   }
   const nameLeft = cardBorder + sidePadding;
-  const name = truncatedText(table.name, right - nameLeft, tableFontSize, "mono", 600);
+  // The schema before the name takes the room the name leaves, as the card cuts it first.
+  const nameRoom = right - nameLeft;
+  const schemaText = table.schema_name ? `${table.schema_name}.` : "";
+  const schemaWidth = Math.min(
+    schemaText === "" ? 0 : textWidth(schemaText, tableFontSize, "mono"),
+    Math.max(0, nameRoom - textWidth(table.name, tableFontSize, "mono", 600)),
+  );
+  if (schemaWidth > 0) {
+    parts.push(
+      textSvg(truncatedText(schemaText, schemaWidth, tableFontSize, "mono"), nameLeft, middle, {
+        fill: colors.mutedForeground,
+        size: tableFontSize,
+      }),
+    );
+  }
+  const name = truncatedText(table.name, nameRoom - schemaWidth, tableFontSize, "mono", 600);
   parts.push(
-    textSvg(name, nameLeft, middle, {
+    textSvg(name, nameLeft + schemaWidth, middle, {
       fill: colors.cardForeground,
       size: tableFontSize,
       weight: 600,

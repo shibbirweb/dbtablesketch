@@ -9,7 +9,7 @@ use crate::model::{
     RelationshipKind, Table,
 };
 use crate::operations::check_expressions::unknown_column_names;
-use crate::schema_names::has_schemas;
+use crate::schema_names::{has_schemas, shown_table_name};
 use crate::type_catalog::{
     TypeAttribute, find_catalog_type, is_known_type_name, sqlite_affinity, takes_any_type_name,
 };
@@ -105,7 +105,7 @@ impl ValidationRule for TableWithoutPrimaryKey {
             .map(|table| {
                 Issue::new(
                     self.code(),
-                    format!("{} has no primary key", table.name),
+                    format!("{} has no primary key", shown_table_name(document, table)),
                     vec![table.id.clone()],
                 )
             })
@@ -171,7 +171,10 @@ impl ValidationRule for ForeignKeyTypeMismatch {
                     self.code(),
                     format!(
                         "{}.{} and {}.{} have different types",
-                        from.table.name, column.name, to.table.name, target.name
+                        shown_table_name(document, from.table),
+                        column.name,
+                        shown_table_name(document, to.table),
+                        target.name
                     ),
                     vec![
                         relationship.id.clone(),
@@ -232,7 +235,7 @@ impl ValidationRule for RelationshipTargetNotUnique {
                     format!(
                         "Relationship {} points to columns of {} that are not a primary key or unique",
                         relationship_label(relationship),
-                        to.table.name
+                        shown_table_name(document, to.table)
                     ),
                     object_ids,
                 )
@@ -267,12 +270,12 @@ impl ValidationRule for OptionalMismatch {
                 let message = if relationship.from_optional {
                     format!(
                         "Relationship {label} is optional, but its foreign key in {} is not nullable",
-                        from.table.name
+                        shown_table_name(document, from.table)
                     )
                 } else {
                     format!(
                         "Relationship {label} is required, but its foreign key in {} is nullable",
-                        from.table.name
+                        shown_table_name(document, from.table)
                     )
                 };
                 // No table yet: the online shop's products would get a badge the design preview
@@ -316,7 +319,7 @@ impl ValidationRule for IndexNameTooLong {
                     self.code(),
                     format!(
                         "Index {name} in table {} is longer than {limit} characters",
-                        table.name
+                        shown_table_name(document, table)
                     ),
                     vec![table.id.clone(), index.id.clone()],
                 ));
@@ -354,7 +357,7 @@ impl ValidationRule for UnknownType {
                     self.code(),
                     format!(
                         "{}.{} uses {}, which is not a {} type; it is kept as a custom type",
-                        table.name,
+                        shown_table_name(document, table),
                         column.name,
                         column_type_text(&column.column_type, &no_enum_names),
                         document.dialect.display_name()
@@ -414,7 +417,8 @@ impl ValidationRule for EnumWithoutValues {
                     self.code(),
                     format!(
                         "{}.{} is an enum with no values yet",
-                        table.name, column.name
+                        shown_table_name(document, table),
+                        column.name
                     ),
                     object_ids,
                 ));
@@ -541,7 +545,8 @@ impl ValidationRule for IdColumnWithoutRelationship {
                         self.code(),
                         format!(
                             "{}.{} looks like a foreign key but has no relationship",
-                            table.name, column.name
+                            shown_table_name(document, table),
+                            column.name
                         ),
                         vec![table.id.clone(), column.id.clone()],
                     )
@@ -587,7 +592,8 @@ impl ValidationRule for ForeignKeyWithoutIndex {
                     self.code(),
                     format!(
                         "{}.{} is a foreign key without an index",
-                        table.name, column.name
+                        shown_table_name(document, table),
+                        column.name
                     ),
                     vec![table.id.clone(), column.id.clone()],
                 ));
@@ -628,7 +634,8 @@ impl ValidationRule for OneToOneNotUnique {
                         self.code(),
                         format!(
                             "{}.{} is one-to-one but not unique",
-                            from.table.name, column.name
+                            shown_table_name(document, from.table),
+                            column.name
                         ),
                         vec![
                             from.table.id.clone(),
@@ -665,7 +672,7 @@ impl ValidationRule for CheckUnknownColumn {
                         self.code(),
                         format!(
                             "{} names {name}, which is no column of the table",
-                            check_label(table, check)
+                            check_label(document, table, check)
                         ),
                         check_object_ids(table, column_id, check),
                     ));

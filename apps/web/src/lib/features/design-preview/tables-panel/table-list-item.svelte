@@ -27,6 +27,7 @@
   import type { SampleTable } from "#lib/features/design-preview/sample-schema.ts";
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import ColumnTemplatesMenu from "#lib/features/tables-panel/column-templates-menu.svelte";
+  import SchemaPrefixedName from "#lib/features/canvas-ui/schema-prefixed-name.svelte";
   import { messages } from "#lib/i18n/en.ts";
 
   import { duplicateSelection } from "../editor-actions.ts";
@@ -97,6 +98,9 @@
     }
   }
 
+  /** With its schema when it shows one (DB-09.3), for the labels of a table's buttons. */
+  const shownName = $derived(diagram.shownNameOf(table));
+
   function addIndex() {
     const startColumn =
       table.columns.find((column) => column.id === activeColumnId) ??
@@ -122,8 +126,11 @@
       onclick={() => editor.locateTable(table.id)}
       class="group flex w-full items-center gap-2.5 py-2 pr-3 pl-4 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
     >
-      <span class="min-w-0 flex-1 truncate font-mono text-[13px] text-foreground">{table.name}</span
-      >
+      <SchemaPrefixedName
+        name={table.name}
+        schemaName={diagram.schemaNameOf(table)}
+        class="min-w-0 flex-1 font-mono text-[13px] text-foreground"
+      />
       <span class="font-mono text-xs text-muted-foreground">
         {messages.columnCount(table.columns.length)}
       </span>
@@ -136,7 +143,7 @@
     {#if showsColumns && table.columns.length > 0}
       <ul
         class="pr-3 pb-2 pl-4 font-mono text-[11.5px]"
-        aria-label={messages.columnsOfTable(table.name)}
+        aria-label={messages.columnsOfTable(shownName)}
         data-read-only-columns={table.id}
       >
         {#each table.columns as column (column.id)}
@@ -157,7 +164,7 @@
       </ul>
     {/if}
   {:else}
-    <section class="bg-blueprint-soft/40 pb-3" aria-label={messages.editTable(table.name)}>
+    <section class="bg-blueprint-soft/40 pb-3" aria-label={messages.editTable(shownName)}>
       <div class="flex items-center gap-1 py-1.5 pr-2 pl-4">
         {#if isRenaming}
           <input
@@ -188,15 +195,17 @@
             onclick={() => editor.selectTable(null)}
           >
             <ChevronDownIcon aria-hidden="true" class="size-3.5 shrink-0 text-muted-foreground" />
-            <span class="truncate font-mono text-sm font-semibold text-foreground"
-              >{table.name}</span
-            >
+            <SchemaPrefixedName
+              name={table.name}
+              schemaName={diagram.schemaNameOf(table)}
+              class="font-mono text-sm font-semibold text-foreground"
+            />
           </button>
           <button
             type="button"
             class={iconButton}
-            aria-label={messages.renameTable(table.name)}
-            title="{messages.renameTable(table.name)} (F2)"
+            aria-label={messages.renameTable(shownName)}
+            title="{messages.renameTable(shownName)} (F2)"
             onclick={startRenaming}
           >
             <PencilIcon aria-hidden="true" class="size-3.5" />
@@ -228,7 +237,7 @@
         <button
           type="button"
           class={iconButton}
-          aria-label={messages.locateTable(table.name)}
+          aria-label={messages.locateTable(shownName)}
           onclick={() => editor.locateTable(table.id)}
         >
           <CrosshairIcon aria-hidden="true" class="size-3.5" />
@@ -236,7 +245,7 @@
         <DropdownMenu.Root>
           <DropdownMenu.Trigger
             class={iconButton}
-            aria-label={messages.tableMoreOf(table.name)}
+            aria-label={messages.tableMoreOf(shownName)}
             data-table-menu
           >
             <EllipsisVerticalIcon aria-hidden="true" class="size-4" />

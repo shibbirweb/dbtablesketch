@@ -15,6 +15,11 @@ id: string,
  */
 name: string, 
 /**
+ * The schema shown before the name; `None` in the default schema and in a dialect without
+ * schemas (DB-09.3).
+ */
+schema_name: string | null, 
+/**
  * Its color, if any.
  */
 color: string | null, 

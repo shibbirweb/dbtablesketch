@@ -11,6 +11,7 @@ mod warning_rules;
 use serde::{Deserialize, Serialize};
 
 use crate::model::{Check, Diagram, Id, Table};
+use crate::schema_names::shown_table_name;
 
 pub use validate_request::VALIDATION_REQUESTS;
 
@@ -144,10 +145,11 @@ fn check_object_ids(table: &Table, column_id: Option<&Id>, check: &Check) -> Vec
 }
 
 /// What messages call a check: by its name when it has one (`checkLabel`).
-fn check_label(table: &Table, check: &Check) -> String {
+fn check_label(document: &Diagram, table: &Table, check: &Check) -> String {
+    let table_name = shown_table_name(document, table);
     match check.name.as_deref().map(str::trim) {
-        Some(name) if !name.is_empty() => format!("Check {name} of table {}", table.name),
-        _ => format!("A check of table {}", table.name),
+        Some(name) if !name.is_empty() => format!("Check {name} of table {table_name}"),
+        _ => format!("A check of table {table_name}"),
     }
 }
 

@@ -1,6 +1,6 @@
 // How each dialect names its schemas (DB-09): the default schema, which a diagram writes as no
 // schema, and which two names are the same schema.
-import type { Diagram, Dialect, Id } from "@dbtablesketch/core-protocol";
+import type { Diagram, Dialect, Id, Table } from "@dbtablesketch/core-protocol";
 
 import { nameKey } from "./validation/validation-rule";
 
@@ -45,6 +45,24 @@ export function schemaKeysById(
       isDefaultSchemaName(dialect, name) ? "" : schemaNameKey(dialect, name),
     ]),
   );
+}
+
+/**
+ * The schema people see before the name of a table in it: null in the default schema and in a
+ * dialect without schemas (DB-09.3, DB-09.7).
+ */
+export function shownSchemaName({ dialect, schema }: Diagram, schemaId: Id | null): string | null {
+  if (schemaId === null || !hasSchemas(dialect)) {
+    return null;
+  }
+  const name = schema.schemas.find((namespace) => namespace.id === schemaId)?.name;
+  return name === undefined || isDefaultSchemaName(dialect, name) ? null : name;
+}
+
+/** A table's name as messages write it, with its schema when people see one: `core.users`. */
+export function shownTableName(document: Diagram, table: Table): string {
+  const schemaName = shownSchemaName(document, table.schema_id);
+  return schemaName === null ? table.name : `${schemaName}.${table.name}`;
 }
 
 /**

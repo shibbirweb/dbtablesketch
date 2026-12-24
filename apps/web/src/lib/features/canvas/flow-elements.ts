@@ -37,6 +37,7 @@ import type {
 import { Position, type Edge, type Node, type NodeHandle } from "@xyflow/svelte";
 
 import type { ChangeMark } from "#lib/features/canvas-ui/change-marks.ts";
+import { shownNameOf } from "#lib/features/canvas-ui/name-with-schema.ts";
 import { lineLabelText, type LineLabels } from "#lib/features/canvas-ui/line-label.ts";
 import { groupHeaderHeight, groupPadding } from "#lib/features/canvas-ui/table-geometry.ts";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
@@ -394,7 +395,7 @@ function reuse<Element>(
  */
 export function tableAccessibleLabel(table: TableRender, change?: ChangeMark): string {
   return editorMessages.withChange(
-    messages.tableNodeLabel(table.name, table.column_count, table.relationship_count),
+    messages.tableNodeLabel(shownNameOf(table), table.column_count, table.relationship_count),
     change,
   );
 }

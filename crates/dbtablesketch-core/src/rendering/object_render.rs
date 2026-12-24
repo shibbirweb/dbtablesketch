@@ -64,6 +64,7 @@ pub fn table_render(
     TableRender {
         id: table.id.clone(),
         name: table.name.clone(),
+        schema_name: entry.as_ref().and_then(|entry| entry.schema_name.clone()),
         color: table.color.clone(),
         x: entry.as_ref().map_or(0.0, |entry| entry.x),
         y: entry.as_ref().map_or(0.0, |entry| entry.y),
