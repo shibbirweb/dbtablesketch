@@ -46,7 +46,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Never close or edit the part issues; the adviser closes each once it has checked the part.
 - Another session may work in another worktree. The laptop has 8 GB of memory: one `cargo` command at a time.
 - What a link or a page is given never leaves the browser: no request, log line or storage key holds it, but for the diagram the person then saves.
-- Budgets are never raised: first load 210,000 (about 3,000 left, so link reading and the pages load on demand and their words go in message files of their own), all JavaScript 580,000, `core.wasm` 400,000, `import.wasm` 820,000. Write the sizes in Handoff after every part.
+- Budgets: a size budget is raised only when the feature needs it after it was made small, with the numbers in Handoff (owner, 2026-12-24); speed budgets are not. First load 210,000 (about 3,000 left, so link reading and the pages load on demand and their words go in message files of their own), all JavaScript 580,000, `core.wasm` 400,000, `import.wasm` 820,000. Write the sizes in Handoff after every part.
 - Never run Playwright locally. Human-readable names, no em-dash characters, temp files in `~/prefetch/dbtablesketch/links-and-tools/`.
 
 ## Shared result files
@@ -87,6 +87,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Handoff
 
 - Done: parts 1 and 2. Part 2: `/tools`, `/tools/sql-to-diagram` and `/tools/dbml-to-diagram` in both builds, and the same components at `/design-preview/tools` (and `/sql-to-diagram`, `/dbml-to-diagram` below it) for the owner's look; a build without the preview answers not found there. The Tools link is a button beside Open file on the start page, since the header has no room at 360 px.
+- Checked by the adviser on 2026-12-24: every check on `998e35d8` (part 1) and on `84713e90` (part 2) passed. IM-12.4 is complete with part 4's line on `/tools`.
+- `develop` is merged in again after part 2, with the exports in a module of their own (#968): `core.wasm` is at about 366,000 of 400,000 bytes and `import.wasm` at about 730,000 of 820,000, so the sizes below are out of date. A size budget may be raised when a feature needs it after it was made small (owner, 2026-12-24); all JavaScript is the next to fill up.
 - Left: parts 3 to 5.
 - For part 4: `tools-page-frame.svelte` is the frame of a tools page (title, line, description, way back); `tools-page.svelte` lists `textToDiagramPages` of `tool-pages.ts`, so the formatter needs its line there, in `i18n/tools-messages.ts`, in `app-prefetch.ts` and in the preview's route (`routes/design-preview/tools/[[toolName]]/+page.ts`). Turn this into a diagram (TL-01.6): call `keepToolText("sql-to-diagram", { text, dialect })` (`kept-tool-text.ts`) and go to the page; today `app-text-to-diagram.svelte` takes a kept text only in server mode, and session storage refuses over about 5 MB, so a hand-over in memory may suit it better. `TextToDiagramState` is the pattern for reading while typing: one core session, the newest text only.
 - The server lets `/tools` and everything below it through signed out (`is_tools_page` in `routes.rs`), so the formatter's page needs no Rust there.
