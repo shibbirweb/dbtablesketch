@@ -12,4 +12,3 @@ export {
   startCoreWorker,
 } from "./start-core-worker";
 export { newObjectId } from "./object-ids";
-export { shownTableName } from "./ts-core/schema-names";

@@ -84,22 +84,20 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D8 (2026-12-24, part 2): Add check is in the table's `...` menu on both pages, not beside the Add index button, and the samples have no check. Reason: a new button or a sample's check would change how the design preview looks (D3).
 - D9 (2026-12-24, part 3): PostgreSQL compares schema names as written, SQL Server without case; a diagram that comes from another dialect may still have a schema named `public` or `dbo` or one name in two cases, which then counts as the default schema or as one: the duplicate name rule, import, paste and `CREATE SCHEMA` treat it so, and the file keeps it. Reason: DB-09.7 loses nothing in a change of dialect.
 - D10 (2026-12-24, part 3): search reads the schema only in a query with a dot. Reason: DB-09.3 asks for `core.` and `core.users`; without a dot `core` would list every column of the schema in the command palette.
+- D11 (2026-12-24, part 4): the budget for all JavaScript is 600,000 instead of 590,000 (591,719 measured with the playground merged in; first load keeps 210,000). Reason: the Schema field loads when first shown and is about 2,500 bytes, the rest is the prefix, the design preview's side and what `develop` brought.
+- D12 (2026-12-24, part 4): the core sends the schema shown before a table's name as `schema_name` in the light index and the table's render data, and a new request `schemas.get` lists the schemas for the field. Reason: the first load then needs no rule about default schemas, and a dialect without schemas shows nothing by itself.
+- D13 (2026-12-24, part 4): the narrowest width a table can be dragged to does not count the schema, a fitted width does. Reason: the schema is cut before the name when there is no room.
 
 ## Handoff
 
-- Done: part 1 (CO-20.4 to CO-20.7), part 2 (CO-20.1 to CO-20.3) and part 3 (DB-09.4 to DB-09.7, the core's side of DB-09.2 and the search of DB-09.3, in both cores). All 62 check runs passed on `30bad24b`, the two-schema scripts on PostgreSQL 15 and 19 and SQL Server 2022 among them.
-  - `schema_names.rs` / `schema-names.ts`: the default schema of a dialect, `has_schemas`, `schema_name_key`, `is_default_schema_name`, `schema_keys_by_id`, and `shown_schema_names` (by id, the schemas to show before a table's name: none in the default schema or in a dialect without schemas). Part 4's prefix and Schema field ask these.
-  - `schema.add` and `schema.update` refuse with `conflict`: "The diagram already has a schema named core" and "public is the default schema of PostgreSQL, so no other schema can have its name". The field can show the core's message.
-  - New warning `schema_not_exported` ("users is in the schema core, which MySQL does not have; it is exported without it", object id: the table). `duplicate_table_name` counts all tables together in a dialect without schemas.
-  - Faults the fixtures showed, fixed: the import joined `core` and `"Core"` on PostgreSQL; a paste or an import's name clashes compared schemas without case on PostgreSQL and kept a schema named as the default one.
-  - `search` finds `core.`, `core.users` and `core.users.em` with every match rule.
-- Sizes in CI (gzip): `core.wasm` 385,156 of 400,000, `import.wasm` 755,696 of 820,000, `export.wasm` 243,922 of 250,360. First load and all JavaScript have no change from the core: 208,867 of 210,000 and 582,810 of 590,000 in part 2's CI. Part 4's screens have about 1,100 bytes of first load: load them later, as the check editors (`load-check-editor.ts`).
-- Checked by the adviser on 2026-12-24: every check on `730f2525` (part 1), `2f8b9d3c` (part 2) and `e51855c3` (part 3) passed; D7's budget is accepted.
-- Left: part 4.
-- For part 4: the design preview has no schemas in its tables yet, so `preview-issues.ts` has neither `schema_not_exported` nor the duplicate name across schemas; add them, worded as the core's, with the preview's Schema field. The CHANGELOG has a line for part 3; extend it with the screens.
-- A fresh worktree has no WebAssembly modules, and about 240 unit tests time out without them. Build them with `bun run build:wasm` in `apps/web`, with `~/prefetch/dbtablesketch/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin` in `PATH`, then `cargo clean`. They are built here with part 3's core.
-- A new conformance check also goes in `crates/dbtablesketch-core-harness/passing-checks.txt`, sorted. A row of text fields inside the attributes row needs `min-w-0`, or it is wider than the panel on a phone. A heading in the Tables list is a `<p>` (axe, heading order).
-- Not changed: DBML with `Core` and `core` in a SQL Server diagram still makes two schemas (`dbml/mapping/`), since the text names both.
-- Decisions: D1 to D10.
-- Files: the ones above, `packages/core-protocol/fixtures/schemas/` (its README says how to rewrite it), `export/schemas.test.ts`, `operations/schema-operations.test.ts`, `crates/dbtablesketch-core/tests/schema_fixtures.rs`, the `schemas*` cases in `fixtures/issues/` and `fixtures/search/`.
+- Done: all four parts; every criterion of CO-20 and DB-09 has tests, on both pages where it has a screen.
+  - Core: `schema_name` and `schemas.get` (D12), a rename of a schema and a change of dialect name the schema's tables in `changed`, and issue messages write `core.users`.
+  - Screens: `inspector/schema-field.svelte` (both pages, through `schema-field-editor.svelte` and the preview's `preview-schema-field.svelte`), `canvas-ui/schema-prefixed-name.svelte` in the lists, the prefix in `table-card.svelte` and `svg-tables.ts`, `canvas-ui/name-with-schema.ts` where a name is text (popup, palette, menus, tooltips, labels).
+  - The rules about schema names moved to `packages/file-format/src/schema-names.ts`: compare mode reads them too, and the app build may hold no module of the TypeScript core (CR-04.12).
+  - A table can be renamed to a name used in another schema only (`hasTableNamed`).
+- Sizes (gzip, built on the laptop): first load 209,055 of 210,000, all JavaScript 591,719 of 600,000, `core.wasm` 386,415 of 400,000, `import.wasm` 755,611 of 820,000, `export.wasm` 243,875 of 250,360.
+- Left: nothing for a part; the adviser merges and folds.
+- Not changed: undo labels name a table without its schema, as they name it everywhere else; DBML with `Core` and `core` in a SQL Server diagram still makes two schemas, since the text names both.
+- Decisions: D1 to D13.
+- Tests: `tables-schemas.spec.ts`, `design-parity-schemas.spec.ts`, `schema-field.test.ts`, `svg-tables.test.ts`, the schema cases in `preview-diagram.svelte.test.ts` and a conformance check in `viewing-checks.ts`.
 - Open questions: none.

@@ -10,8 +10,8 @@ import type {
 } from "@dbtablesketch/core-protocol";
 import { readDiagramFile } from "@dbtablesketch/file-format";
 import { documentOfBothSides, type BothSides } from "@dbtablesketch/file-format/both-sides";
+import { shownTableName } from "@dbtablesketch/file-format/schema-names";
 
-import { shownTableName } from "#lib/core";
 import type { ChangeMark, ChangeMarks } from "#lib/features/canvas-ui/change-marks.ts";
 import type { CanvasPlace } from "#lib/features/shell/read-only-canvas.svelte";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
