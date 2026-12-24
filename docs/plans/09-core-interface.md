@@ -868,6 +868,10 @@ Sharing (SH-01, D21, server mode only) has these requests:
 - Making the diagram private, New link and deleting the diagram delete the
   share image, so the editor uploads it again after New link
 - The request log writes `***` in place of a share id
+- The shared view reads `GET /api/shared/{share_id}` when it opens, then every
+  30 seconds while it is visible with `If-None-Match` (SH-03.6). It sends
+  `HEAD /api/diagrams/{diagram_id}` once to know whether to show Open in
+  editor: 200 for the owner, 401 or 404 for anybody else (SH-01.6)
 - `/s/` and `/embed/` pages open without a session and answer the same for
   every share id. `/embed/` pages send `Content-Security-Policy:
   frame-ancestors *`; every other path outside `/api/` sends

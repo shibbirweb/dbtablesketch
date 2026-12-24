@@ -13,7 +13,7 @@
   // the minimap and selection, and nothing that edits it. The caller starts the session, opens the
   // document in it and closes it. It writes nothing to this browser: neither the view nor the
   // layout is remembered. Only the canvas's view commands are registered, so no shortcut edits.
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, type Snippet } from "svelte";
 
   import {
     createCanvasViewCommands,
@@ -59,9 +59,11 @@
     isCovered?: boolean;
     /** Where to look at first; without it the whole diagram is fitted. */
     startView?: Viewport | null;
+    /** Shown beside the canvas, such as the selected table; it reads the canvas's state (context). */
+    beside?: Snippet;
   };
 
-  let { session, changeMarks, isCovered = false, startView = null }: Props = $props();
+  let { session, changeMarks, isCovered = false, startView = null, beside }: Props = $props();
 
   // svelte-ignore state_referenced_locally
   const openedSession = session;
@@ -162,6 +164,20 @@
     isClosed = true;
   });
 
+  /**
+   * Draws the document the session has opened in place of the one shown (SH-03.6), keeping pan, zoom
+   * and what is selected and still there.
+   */
+  export async function showReopenedDocument(): Promise<void> {
+    await loadIndex();
+    selection.forget(selection.selectedIds.filter((id) => index.get(id) === undefined));
+    const lineId = selection.selectedRelationshipId;
+    if (lineId !== null) {
+      await openedSession.objectDetail(lineId).catch(() => selection.forget([lineId]));
+    }
+    renderCache.requestRefresh();
+  }
+
   /** Where the canvas looks; null before it has a view. */
   export function currentView(): Viewport | null {
     return documentVersion === 0 ? null : { x: viewport.x, y: viewport.y, zoom: viewport.zoom };
@@ -210,3 +226,4 @@
   {documentVersion}
   isOptimizedViewOn={viewPreferences.isOptimizedViewOn}
 />
+{@render beside?.()}
