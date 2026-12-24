@@ -66,7 +66,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 The SQL export runs on SQL Server (2026-12-24)
 - [x] Part 2 Laravel migrations for SQL Server (2026-12-24)
-- [ ] Part 3 Laravel Blueprint for SQL Server (written, waiting for CI)
+- [x] Part 3 Laravel Blueprint for SQL Server (2026-12-24)
 - [ ] Part 4 Quoted PostgreSQL type names
 
 ## Decisions
@@ -90,6 +90,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - What the draft says in its comments on SQL Server, since Laravel does it otherwise: comments of columns, a counter's own start and step, the order of a primary key, unique keys with empty values (D10), actions on a second path (D9), spatial indexes, names over 128 letters, indexes of `nvarchar(max)` and the like. `RESTRICT` is written as `no_action`, and `GETDATE()` as `useCurrent`.
 - Shared code that changed: `cascade-tree.ts` and `cascade_tree.rs` now hold the actions' steps and `join`, which the Issues panel's rule uses too, with the same issues as before. In the tests, `sqlserver-schema.ts` reads a key's columns by `key_ordinal`, and `schema-outline.ts` takes `dbo` as no schema.
 - Checked by the adviser on 2026-12-24: every check on `701818c9` (part 1) and on `206afbd4` (part 2) passed, `sql (SQL Server 2022)` with them.
+- Checks: all 61 on `f7c4324c` (part 3) passed, `sql (SQL Server 2022)` with them.
 - Left: part 4.
 - For the adviser: make `sql (SQL Server 2022)` a required check at the merge, not before (`bun scripts/ci/sync-required-checks.ts 982 --apply`): other open pull requests do not have the job yet.
 - For part 4: CHANGELOG has lines of this task under Unreleased, two at the end of Added and two at the end of Fixed. SQL Server was in 0.1.0-beta.1, so they must stay under Unreleased when develop with the beta's dated section is merged in.
