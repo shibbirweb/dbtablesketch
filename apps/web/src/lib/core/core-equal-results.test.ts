@@ -5,13 +5,14 @@
 import { afterEach, describe, expect, test } from "vitest";
 
 import type { RequestPayload } from "@dbtablesketch/core-protocol";
+import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-7.dbts.json?raw";
 import blogFile from "../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
 import everyFieldFile from "../../../../../packages/file-format/fixtures/valid/every-field.dbts.json?raw";
 
 import laravelHardCasesFile from "../../../../../packages/core-protocol/fixtures/export-files/diagrams/laravel-hard-cases-postgresql.dbts.json?raw";
 import onlineShopFile from "../../../../../packages/core-protocol/fixtures/online-shop/mysql.dbts.json?raw";
 
-import { CoreClient } from "./core-client";
+import { CoreClient, CoreRequestError } from "./core-client";
 import { startWasmCoreWorkers } from "./start-core-worker";
 import { workerTransport } from "./worker-transport";
 
@@ -94,7 +95,7 @@ describe("the TypeScript core and the WebAssembly core", () => {
     { name: "two of its tables", file: onlineShopFile, scope: { ids: ["orders", "order_items"] } },
     { name: "the hard cases", file: laravelHardCasesFile, scope: "all" as const },
   ]) {
-    test(`EX-03.1 ${name} as Laravel migrations, written in import.wasm, is the same zip byte for byte`, async () => {
+    test(`EX-03.1 ${name} as Laravel migrations, written in export.wasm, is the same zip byte for byte`, async () => {
       const cores = await bothCoresWith(file);
       const laravelExport = (client: CoreClient) =>
         client.request("export", { format: "laravel", scope, options: {} });
@@ -151,6 +152,64 @@ describe("the TypeScript core and the WebAssembly core", () => {
     );
     expect(problems[1]).toMatchObject({ code: "not_found" });
     expect(problems[1]).toEqual(problems[0]);
+  });
+
+  test("EX-01.2 EX-02.1 an export is refused with the same error, by core.wasm or by export.wasm", async () => {
+    const cores = await bothCoresWith(onlineShopFile);
+    const requests: Record<string, unknown>[] = [
+      { scope: "all" },
+      { format: "png", scope: 1, options: [] },
+      { format: 7, scope: "all" },
+      ...["json", "dbml", "sql", "markdown_ai"].flatMap((format) => [
+        ...[[], "dialect", 3].map((options) => ({ format, scope: 1, options })),
+        ...[null, "everything", {}, { ids: "orders" }, ["orders"], { ids: [] }].map((scope) => ({
+          format,
+          scope,
+        })),
+        { format },
+        { format, scope: { ids: ["orders", "missing"] } },
+        { format, scope: { ids: [12] } },
+      ]),
+      ...[
+        "include_records",
+        "include_drop_statements",
+        "include_comments",
+        "wrap_in_transaction",
+      ].map((name) => ({ format: "sql", scope: "all", options: { [name]: "yes" } })),
+      { format: "sql", scope: "all", options: { wrap_in_transaction: true } },
+    ];
+    const problemOf = (client: CoreClient, payload: Record<string, unknown>) =>
+      client.request("export", payload as RequestPayload<"export">).then(
+        () => "written",
+        (error: unknown) => error,
+      );
+    for (const payload of requests) {
+      const typescriptProblem = await problemOf(cores.typescript, payload);
+      const wasmProblem = await problemOf(cores.wasm, payload);
+      const place = JSON.stringify(payload);
+      expect(typescriptProblem, place).toBeInstanceOf(CoreRequestError);
+      expect(wasmProblem, place).toEqual(typescriptProblem);
+      const { code, message, details } = wasmProblem as CoreRequestError;
+      const expected = typescriptProblem as CoreRequestError;
+      expect({ code, message, details }, place).toEqual({
+        code: expected.code,
+        message: expected.message,
+        details: expected.details,
+      });
+    }
+  });
+
+  test("EX-02.1 EX-10.1 a read-only diagram of a newer version exports as the same SQL and Markdown", async () => {
+    const cores = await bothCoresWith(newerBlogFile);
+    for (const format of ["sql", "markdown_ai"] as const) {
+      const [typescriptExport, wasmExport] = await Promise.all(
+        [cores.typescript, cores.wasm].map((client) =>
+          client.request("export", { format, scope: "all", options: {} }),
+        ),
+      );
+      expect(wasmExport!.filename).toBe(typescriptExport!.filename);
+      expect(decoder.decode(wasmExport!.bytes)).toBe(decoder.decode(typescriptExport!.bytes));
+    }
   });
 
   for (const fixture of fixtures) {

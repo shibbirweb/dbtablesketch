@@ -1,13 +1,19 @@
 //! The `export` request and its scope on a small shop diagram, checked against what the
 //! TypeScript core answers (`export-requests.ts`, `export-scope.ts`, `clipboard.ts`).
 
+#[cfg(feature = "file-exports")]
 use std::time::{Duration, Instant};
 
-use serde_json::{Map, Value, json};
+#[cfg(feature = "file-exports")]
+use serde_json::Map;
+use serde_json::{Value, json};
 
-use super::{ExportContent, ExportInput, export_file_name, exporter_for};
+use super::{CORE_EXPORTERS, EXPORT_FORMATS, export_file_name, exporter_for};
+#[cfg(feature = "file-exports")]
+use super::{ExportContent, ExportInput, FILE_EXPORTERS};
 use crate::Core;
 use crate::core::tests::FixedEnvironment;
+#[cfg(feature = "file-exports")]
 use crate::model::Diagram;
 use crate::protocol::Bytes;
 
@@ -347,17 +353,45 @@ fn hello_lists_the_export_request_and_every_format() {
     );
 }
 
-#[cfg(feature = "framework-exports")]
 #[test]
-fn every_framework_format_has_its_exporter() {
-    let exporters: Vec<&str> = super::FRAMEWORK_EXPORTERS
+fn every_build_writes_our_own_file_and_dbml_itself() {
+    let formats: Vec<&str> = CORE_EXPORTERS
         .iter()
         .map(|exporter| exporter.format())
         .collect();
-    assert_eq!(exporters, super::FRAMEWORK_EXPORT_FORMATS);
+    assert_eq!(formats, ["json", "dbml"]);
+}
+
+#[test]
+fn a_format_has_its_exporter_here_or_in_the_module_beside_the_core() {
+    let formats_without_exporter: Vec<&str> = EXPORT_FORMATS
+        .into_iter()
+        .filter(|format| exporter_for(format).is_none())
+        .collect();
+    let left_to_the_module: &[&str] = if cfg!(feature = "file-exports") {
+        &[]
+    } else {
+        &["sql", "markdown_ai", "laravel", "laravel_blueprint"]
+    };
+    assert_eq!(formats_without_exporter, left_to_the_module);
+}
+
+#[cfg(feature = "file-exports")]
+#[test]
+fn every_exporter_writes_a_format_the_request_takes() {
+    let exporters = || CORE_EXPORTERS.iter().chain(FILE_EXPORTERS);
+    assert_eq!(exporters().count(), EXPORT_FORMATS.len());
+    for exporter in exporters() {
+        assert!(
+            EXPORT_FORMATS.contains(&exporter.format()),
+            "{}",
+            exporter.format()
+        );
+    }
 }
 
 /// A diagram of `table_count` tables, each with two foreign keys and a group of its own.
+#[cfg(feature = "file-exports")]
 fn large_diagram(table_count: usize) -> Diagram {
     let mut diagram: Value = serde_json::from_str(include_str!(
         "../../../../packages/file-format/fixtures/valid/empty.dbts.json"
@@ -414,6 +448,7 @@ fn large_diagram(table_count: usize) -> Diagram {
     serde_json::from_value(diagram).expect("a diagram")
 }
 
+#[cfg(feature = "file-exports")]
 #[test]
 fn markdown_for_ai_of_2000_tables_does_not_grow_with_their_square() {
     let document = large_diagram(2_000);

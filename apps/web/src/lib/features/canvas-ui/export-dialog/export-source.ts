@@ -43,6 +43,8 @@ export const imageEdgeLimit = 16_384;
 export type ImageSize = { width: number; height: number; isTooLarge: boolean };
 
 export type ExportSource = {
+  /** Called when the dialog opens, so what writes the files is on its way before Download. */
+  prepare: () => void;
   /** Whether this page can write the format now. */
   canWrite: (format: ExportFormat) => boolean;
   /** The note under Download for a scope with tables. */

@@ -238,7 +238,7 @@ Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-i
 - [ ] EX-11.1 The dialog lists, with their descriptions: SQL (MySQL, MariaDB, PostgreSQL, SQL Server, SQLite), Image (WebP, PNG, JPG, SVG), Code (DBML, JSON, Laravel migrations, Laravel Blueprint, AdonisJS migrations) and Docs (Markdown for AI, Data dictionary (PDF)); a test reads the list on both pages.
 - [ ] EX-11.2 In the editor every listed format downloads its file with the name the dialog shows and its media type, and no format says "... export is not available yet"; the DBML file is CM-10's.
 - [ ] EX-11.3 A SQL format in a dialect other than the diagram's says "This diagram is <dialect>. Switch its dialect to export <format>." in place of Download; every other format exports a diagram of any dialect.
-- [ ] EX-11.4 Every listed format but the images, SVG and the PDF (which the browser renders) is written by an exporter in the core's registry (`EXPORTERS`), and the core's `hello` lists each as `export:<format>`; a test checks that every such entry in `export-formats.ts` has one.
+- [ ] EX-11.4 Every listed format but the images, SVG and the PDF (which the browser renders) is written by an exporter in one of the core's registries (`CORE_EXPORTERS`, or `FILE_EXPORTERS` for `export.wasm`), and the core's `hello` lists each as `export:<format>`; a test checks that every such entry in `export-formats.ts` has one.
 
 Later: Prisma, Django, Rails, TypeORM and Drizzle exports (Phase 5, more framework exports in [03-feature-scope.md](../03-feature-scope.md)).
 

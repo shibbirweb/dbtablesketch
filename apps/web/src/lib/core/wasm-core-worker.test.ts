@@ -201,7 +201,38 @@ describe("import recovery in the WebAssembly core's workers", () => {
   }, 60_000);
 });
 
-describe("framework exports in the WebAssembly core's workers", () => {
+describe("exports in the WebAssembly core's workers", () => {
+  test("EX-02.1 an edit made while a SQL export waits is not in the file, and is in the next one", async () => {
+    const client = new CoreClient(startWasmCoreWorkers());
+    await client.request("open", {
+      bytes: sqlBytes("CREATE TABLE books (id int);"),
+      format: "sql",
+      name: "Library",
+    });
+    const sqlOf = async () => {
+      const { bytes } = await client.request("export", {
+        format: "sql",
+        scope: "all",
+        options: {},
+      });
+      return new TextDecoder().decode(bytes);
+    };
+    const { matches } = await client.request("search", { query: "books", limit: 1 });
+    // Sent before the import worker has `export.wasm`, so the export waits while the table changes.
+    const [waited] = await Promise.all([
+      sqlOf(),
+      client.request("apply", {
+        label: "Rename",
+        merge_key: null,
+        ops: [{ op: "table.update", id: matches[0]!.table_id, set: { name: "volumes" } }],
+      }),
+    ]);
+    const next = await sqlOf();
+    client.close();
+    expect(waited).toContain("CREATE TABLE `books`");
+    expect(next).toContain("CREATE TABLE `volumes`");
+  }, 60_000);
+
   test("EX-03.1 a Laravel export asked for while an import is read is answered, and so is the import", async () => {
     const client = new CoreClient(startWasmCoreWorkers());
     await client.request("new", { name: "Library", dialect: "mysql" });

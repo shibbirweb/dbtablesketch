@@ -1,10 +1,13 @@
-// Builds the core's three WebAssembly modules (CR-04.1, decisions D10 and D11) from
+// Builds the core's four WebAssembly modules (CR-04.1, decisions D10 and D11) from
 // `crates/dbtablesketch-wasm` with `[profile.wasm-release]` and no `wasm-opt`:
 //
-// - `core`: without the `import` feature, the document and every request (`WasmCore`);
-// - `import`: with the `import` feature, only the import parsers (`WasmImportParser`)
-//   and the framework exports (`WasmExportWriter`);
-// - `dbml`: with the `dbml-import` feature, only the DBML import parser (`WasmImportParser`).
+// - `core`: without a feature, the document and every request (`WasmCore`);
+// - `import`: with the `import` feature, only the import parsers (`WasmImportParser`);
+// - `dbml`: with the `dbml-import` feature, only the DBML import parser (`WasmImportParser`);
+// - `export`: with the `export` feature, every export but our own file and DBML (`WasmExportWriter`).
+//
+// The panic messages of the crates name their files without the folder cargo keeps them in, so
+// the modules are smaller and the same on every machine.
 //
 // Each goes through the `wasm-bindgen` CLI (`--target web`) into `<out>/<module>/`: the module
 // `<module>_bg.wasm`, its JavaScript glue `<module>.js` and types `<module>.d.ts`. The CLI comes
@@ -14,7 +17,8 @@
 //
 //     bun scripts/build-wasm.ts                 # into target/wasm-modules
 //     bun scripts/build-wasm.ts --out <folder>
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { pinnedVersionIn, versionProblem } from "./ci/wasm-bindgen-version";
@@ -26,11 +30,12 @@ export const wasmModules: WasmModule[] = [
   { name: "core", features: [] },
   { name: "import", features: ["import"] },
   { name: "dbml", features: ["dbml-import"] },
+  { name: "export", features: ["export"] },
 ];
 
 export const defaultOutputFolder = join("target", "wasm-modules");
 
-/** What cargo writes for every module: the second build overwrites the first. */
+/** What cargo writes for every module: each build overwrites the one before. */
 export const cargoOutputFile = join(
   "target",
   "wasm32-unknown-unknown",
@@ -63,6 +68,25 @@ export function cargoBuildArguments(wasmModule: WasmModule): string[] {
     buildArguments.push("--features", wasmModule.features.join(","));
   }
   return buildArguments;
+}
+
+/**
+ * The `cargo` arguments that leave `sourceFolders`, where cargo keeps the crates it downloaded,
+ * out of the paths in panic messages. They hold for the WebAssembly target alone.
+ */
+export function shortPathArguments(sourceFolders: string[]): string[] {
+  const compilerFlags = sourceFolders.map(
+    (sourceFolder) => `--remap-path-prefix=${sourceFolder}/=`,
+  );
+  return ["--config", `target.wasm32-unknown-unknown.rustflags=${JSON.stringify(compilerFlags)}`];
+}
+
+/** The folders cargo unpacks downloaded crates into, one per registry. */
+function crateSourceFolders(): string[] {
+  const registryFolder = join(process.env.CARGO_HOME ?? join(homedir(), ".cargo"), "registry/src");
+  return readdirSync(registryFolder)
+    .sort()
+    .map((registryName) => join(registryFolder, registryName));
 }
 
 /** The `wasm-bindgen` arguments that write one module and its glue into the output folder. */
@@ -117,10 +141,13 @@ if (import.meta.main) {
     console.error(problem);
     process.exit(1);
   }
+  // Downloads the crates, so their folders are there to be named.
+  run(["cargo", "fetch", "--locked", "--target", "wasm32-unknown-unknown"]);
+  const pathArguments = shortPathArguments(crateSourceFolders());
   const sizes: string[] = [];
   let totalGzipBytes = 0;
   for (const wasmModule of wasmModules) {
-    run(["cargo", ...cargoBuildArguments(wasmModule)]);
+    run(["cargo", ...cargoBuildArguments(wasmModule), ...pathArguments]);
     run([wasmBindgen, ...wasmBindgenArguments(wasmModule, outputFolder)]);
     const fileBytes = await Bun.file(builtModuleFile(wasmModule, outputFolder)).bytes();
     const moduleGzipBytes = gzipBytes(fileBytes);

@@ -3,7 +3,12 @@
 import { preloadCode } from "$app/navigation";
 
 import { isServerMode } from "#lib/app-info.ts";
-import { keepWorkerScripts, prefetchCoreModule, prefetchImportModule } from "#lib/core";
+import {
+  keepWorkerScripts,
+  prefetchCoreModule,
+  prefetchExportModule,
+  prefetchImportModule,
+} from "#lib/core";
 import {
   loadDiagramLinkOpening,
   loadLinkProblemDialog,
@@ -34,8 +39,8 @@ export async function prefetchAppCode(): Promise<void> {
     // Both workers' scripts and `core.wasm`, so a diagram opens with the network gone.
     keepWorkerScripts(),
     prefetchCoreModule(),
-    // `import.wasm`, unless the browser asks to save data (CR-04.5).
-    prefetchImportModule(),
+    // `import.wasm`, then `export.wasm`, unless the browser asks to save data (CR-04.5).
+    prefetchImportModule().then(prefetchExportModule),
     loadPreviewEditor?.(),
     loadPreviewVersionPages?.(),
     // The right panel's History tab (NV-04), its dialogs and its versions (VH-01, VH-02).

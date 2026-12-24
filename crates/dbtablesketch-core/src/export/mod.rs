@@ -1,30 +1,36 @@
 //! Export (`09-core-interface.md`, Export; `export/` in the TypeScript core): the exporter
 //! registry, one exporter per output format, and the `export` request. A new format is a new
-//! exporter in [`EXPORTERS`], never a growing match; `hello` lists them as `export:<format>`.
-//! The exporters in [`EXPORTERS`] are always built. Those of framework files, in
-//! `FRAMEWORK_EXPORTERS`, stand behind the `framework-exports` feature: `core.wasm` leaves them to
-//! `import.wasm` (D11, `outside_export.rs`).
+//! exporter in `FILE_EXPORTERS`, never a growing match, and a name in [`EXPORT_FORMATS`]; `hello`
+//! lists them as `export:<format>`. Our own file and DBML, in [`CORE_EXPORTERS`], are always built.
+//! The others stand behind the `file-exports` feature: `core.wasm` leaves them to `export.wasm`
+//! (D11, `outside_export.rs`).
 
-#[cfg(feature = "framework-exports")]
+#[cfg(feature = "file-exports")]
 pub mod blueprint;
 mod dbml_exporter;
 mod export_file_name;
 mod export_requests;
 mod export_scope;
 mod json_exporter;
-#[cfg(feature = "framework-exports")]
+#[cfg(feature = "file-exports")]
 pub mod laravel;
+#[cfg(feature = "file-exports")]
 mod markdown_ai_exporter;
-#[cfg(not(feature = "framework-exports"))]
+#[cfg(not(feature = "file-exports"))]
 mod outside_export;
-#[cfg(all(test, not(feature = "framework-exports")))]
+#[cfg(all(test, not(feature = "file-exports")))]
 mod outside_export_tests;
+#[cfg(feature = "file-exports")]
 pub mod primary_key;
+#[cfg(feature = "file-exports")]
 mod refused_by_database;
+#[cfg(feature = "file-exports")]
 pub mod sql;
+#[cfg(feature = "file-exports")]
 pub mod table_order;
 #[cfg(test)]
 mod tests;
+#[cfg(feature = "file-exports")]
 pub mod zip_file;
 
 use serde_json::{Map, Value};
@@ -32,16 +38,18 @@ use serde_json::{Map, Value};
 use crate::model::Diagram;
 use crate::protocol::CoreFailure;
 
-#[cfg(feature = "framework-exports")]
+#[cfg(feature = "file-exports")]
 pub use blueprint::BlueprintExporter;
 pub use dbml_exporter::DbmlExporter;
 pub use export_file_name::export_file_name;
 pub use export_requests::{EXPORT_REQUESTS, WrittenExport, write_export};
 pub use export_scope::scoped_document;
 pub use json_exporter::JsonExporter;
-#[cfg(feature = "framework-exports")]
+#[cfg(feature = "file-exports")]
 pub use laravel::LaravelExporter;
+#[cfg(feature = "file-exports")]
 pub use markdown_ai_exporter::MarkdownAiExporter;
+#[cfg(feature = "file-exports")]
 pub use sql::SqlExporter;
 
 /// What every exporter takes: the diagram cut to the export scope (EX-01.2), the request's
@@ -59,6 +67,7 @@ pub struct ExportInput<'input> {
 }
 
 /// One file of an export that gives several.
+#[cfg(feature = "file-exports")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExportedFile {
     /// The path inside the zip, with `/` between folders.
@@ -73,6 +82,7 @@ pub enum ExportContent {
     /// One text; it travels as UTF-8 bytes.
     Text(String),
     /// Several files, which leave the core as one zip, in this order.
+    #[cfg(feature = "file-exports")]
     Files(Vec<ExportedFile>),
 }
 
@@ -97,34 +107,33 @@ pub trait Exporter: Sync {
     fn write(&self, input: &ExportInput<'_>) -> Result<ExportOutput, CoreFailure>;
 }
 
-/// The exporters every build has, in the TypeScript core's order.
-pub static EXPORTERS: &[&dyn Exporter] = &[
-    &SqlExporter,
-    &JsonExporter,
-    &DbmlExporter,
-    &MarkdownAiExporter,
+/// Every format the `export` request takes, in the TypeScript core's order, whatever the build.
+pub const EXPORT_FORMATS: [&str; 6] = [
+    "sql",
+    "json",
+    "dbml",
+    "markdown_ai",
+    "laravel",
+    "laravel_blueprint",
 ];
 
-/// The exporters of framework files, in the order of [`FRAMEWORK_EXPORT_FORMATS`].
-#[cfg(feature = "framework-exports")]
-pub static FRAMEWORK_EXPORTERS: &[&dyn Exporter] = &[&LaravelExporter, &BlueprintExporter];
+/// The exporters every build has: the formats the clipboard writes too.
+pub static CORE_EXPORTERS: &[&dyn Exporter] = &[&JsonExporter, &DbmlExporter];
 
-/// The formats of framework files, which every build takes and lists.
-pub const FRAMEWORK_EXPORT_FORMATS: [&str; 2] = ["laravel", "laravel_blueprint"];
-
-/// Every format the `export` request takes, in the TypeScript core's order.
-pub fn export_formats() -> impl Iterator<Item = &'static str> {
-    EXPORTERS
-        .iter()
-        .map(|exporter| exporter.format())
-        .chain(FRAMEWORK_EXPORT_FORMATS)
-}
+/// The exporters `core.wasm` leaves to `export.wasm`.
+#[cfg(feature = "file-exports")]
+pub static FILE_EXPORTERS: &[&dyn Exporter] = &[
+    &SqlExporter,
+    &MarkdownAiExporter,
+    &LaravelExporter,
+    &BlueprintExporter,
+];
 
 /// The exporter for a format name, if this build has one.
 pub fn exporter_for(format: &str) -> Option<&'static dyn Exporter> {
-    let exporters = EXPORTERS.iter();
-    #[cfg(feature = "framework-exports")]
-    let exporters = exporters.chain(FRAMEWORK_EXPORTERS);
+    let exporters = CORE_EXPORTERS.iter();
+    #[cfg(feature = "file-exports")]
+    let exporters = exporters.chain(FILE_EXPORTERS);
     exporters
         .copied()
         .find(|exporter| exporter.format() == format)

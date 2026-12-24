@@ -4,11 +4,14 @@
 // and posts it to every import worker, so a restarted worker (part 6) gets it without a fetch.
 // An import worker that has a parse before the module asks the page for it and waits.
 // `dbml.wasm`, the DBML parser, comes the same way but only when a DBML text is read: nothing
-// fetches it at idle.
+// fetches it at idle. `export.wasm`, every export but our own file and DBML, comes at idle too, after `import.wasm`.
 // `core.wasm` is loaded and kept by the same CompiledModuleLoader (core-module-loading.ts).
 
-/** The modules an import worker runs: `import.wasm`, and `dbml.wasm` for DBML texts. */
-export type ImportModuleName = "import" | "dbml";
+/**
+ * The modules an import worker runs: `import.wasm`, `dbml.wasm` for DBML texts and `export.wasm`
+ * for the exports `core.wasm` does not write.
+ */
+export type ImportModuleName = "import" | "dbml" | "export";
 
 /** What the page sends an import worker. */
 export type ImportModuleMessage =
@@ -16,7 +19,7 @@ export type ImportModuleMessage =
   | { kind: "module"; moduleName: ImportModuleName; module: WebAssembly.Module }
   | { kind: "module-failed"; moduleName: ImportModuleName; message: string };
 
-/** What an import worker sends the page: it has a parse and not yet the module that reads it. */
+/** What an import worker sends the page: it has a parse or an export and not yet the module that runs it. */
 export type ImportModuleWanted = { kind: "module-wanted"; moduleName: ImportModuleName };
 
 export function isImportModuleWanted(message: unknown): message is ImportModuleWanted {
@@ -85,10 +88,10 @@ export async function compileModule(
 }
 
 /**
- * Fetches the import module at low priority (where the browser supports `priority`) and
+ * Fetches a module that loads at idle at low priority (where the browser supports `priority`) and
  * compiles it while it streams in.
  */
-export function compileImportModule(
+export function compileIdleModule(
   moduleUrl: URL,
   fetchModule: typeof fetch = fetch,
 ): Promise<WebAssembly.Module> {
@@ -114,7 +117,7 @@ export type ImportWorkerOnPage = Pick<
 
 /**
  * Posts each module to `importWorker` as soon as it has loaded, and loads it when the worker asks
- * (an import before the idle load, or under Save-Data; always for `dbml.wasm`). Returns a function
+ * (an import or export before the idle load, or under Save-Data; always for `dbml.wasm`). Returns a function
  * that stops serving.
  */
 export function serveImportModule(

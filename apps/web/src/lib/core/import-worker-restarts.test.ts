@@ -103,7 +103,7 @@ function keptWorkers(options: { timeLimit?: number } = {}) {
           workers.push(worker);
           return worker;
         },
-        importModules: { import: loader, dbml: unusedModule },
+        importModules: { import: loader, dbml: unusedModule, export: unusedModule },
         connectCoreWorker: (connection) => connections.push(connection),
         timeLimitMilliseconds: () => options.timeLimit ?? IMPORT_TIME_LIMIT_MILLISECONDS,
         timers: clock.timers,

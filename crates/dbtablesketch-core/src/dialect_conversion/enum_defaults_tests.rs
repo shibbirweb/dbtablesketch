@@ -63,14 +63,16 @@ fn a_text_with_only_the_enums_cast_becomes_a_plain_text() {
                 "{dialect}"
             );
         }
-        let exported = session.send(
-            "export",
-            json!({ "format": "sql", "scope": "all", "options": {} }),
-        );
-        let bytes = Bytes::from_json(&exported["result"]["bytes"]).expect("the file's bytes");
-        let sql = String::from_utf8(bytes.0).expect("text");
-        assert!(sql.contains("'pending'"), "{dialect}: {sql}");
-        assert!(!sql.contains("::"), "{dialect}: {sql}");
+        if cfg!(feature = "file-exports") {
+            let exported = session.send(
+                "export",
+                json!({ "format": "sql", "scope": "all", "options": {} }),
+            );
+            let bytes = Bytes::from_json(&exported["result"]["bytes"]).expect("the file's bytes");
+            let sql = String::from_utf8(bytes.0).expect("text");
+            assert!(sql.contains("'pending'"), "{dialect}: {sql}");
+            assert!(!sql.contains("::"), "{dialect}: {sql}");
+        }
         session.send("undo", json!({}));
         assert_eq!(session.document()["schema"], before["schema"], "{dialect}");
     }

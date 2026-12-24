@@ -32,7 +32,12 @@ function requireWasmModules(): Plugin {
     name: "dbtablesketch-require-wasm-modules",
     apply: "build",
     buildStart() {
-      for (const moduleFile of ["core/core.js", "import/import.js", "dbml/dbml.js"]) {
+      for (const moduleFile of [
+        "core/core.js",
+        "import/import.js",
+        "dbml/dbml.js",
+        "export/export.js",
+      ]) {
         if (!existsSync(`${wasmModulesFolder}/${moduleFile}`)) {
           throw new Error(
             `${wasmModulesFolder}/${moduleFile} is missing: build the core's WebAssembly modules first with bun run build:wasm (crates/dbtablesketch-wasm/README.md)`,
@@ -48,6 +53,7 @@ const glueDefaultUrls = {
   "core/core.js": "module_or_path = new URL('core_bg.wasm', import.meta.url);",
   "import/import.js": "module_or_path = new URL('import_bg.wasm', import.meta.url);",
   "dbml/dbml.js": "module_or_path = new URL('dbml_bg.wasm', import.meta.url);",
+  "export/export.js": "module_or_path = new URL('export_bg.wasm', import.meta.url);",
 };
 
 /**

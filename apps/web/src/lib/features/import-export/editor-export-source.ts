@@ -10,6 +10,7 @@ import type {
   Scope,
 } from "@dbtablesketch/core-protocol";
 
+import { prepareExportModule } from "#lib/core";
 import type {
   ExportOptions,
   ExportScopeChoice,
@@ -206,6 +207,7 @@ export function createEditorExportSource(dependencies: EditorExportDependencies)
   }
 
   return {
+    prepare: () => void prepareExportModule(),
     canWrite,
     downloadNote: (format, formatLabel) => {
       if (canWrite(format)) {

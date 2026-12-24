@@ -1,6 +1,6 @@
 [package]
 name = "dbtablesketch-wasm"
-description = "The DBTableSketch core as WebAssembly for the browser: core.wasm, import.wasm with the import parsers and the framework exports, and dbml.wasm with the DBML parser"
+description = "The DBTableSketch core as WebAssembly for the browser: core.wasm, import.wasm with the import parsers, dbml.wasm with the DBML parser and export.wasm with the exports of SQL, Markdown and framework files"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,19 +16,18 @@ workspace = true
 
 [features]
 default = []
-# The import parsers and the framework exports (D11): `import.wasm` is built with them and exports
-# only `WasmImportParser` and `WasmExportWriter`; `core.wasm` is built without them and exports
-# `WasmCore`.
-import = [
-  "import-parsers",
-  "dbtablesketch-core/import",
-  "dbtablesketch-core/framework-exports",
-]
+# The import parsers (D11): `import.wasm` is built with them and exports only `WasmImportParser`;
+# `core.wasm` is built without any feature and exports `WasmCore`.
+import = ["import-parsers", "dbtablesketch-core/import"]
 # The DBML parser of the imports (D11): `dbml.wasm` is built with it and exports only
 # `WasmImportParser`.
 dbml-import = ["import-parsers", "dbtablesketch-core/dbml-import"]
-# `WasmImportParser` in place of `WasmCore`; the features of the two modules turn it on.
-import-parsers = []
+# The exports but our own file and DBML (D11): `export.wasm` is built with it and exports only `WasmExportWriter`.
+export = ["outside-module", "dbtablesketch-core/file-exports"]
+# `WasmImportParser` in place of `WasmCore`; the features of the two parsing modules turn it on.
+import-parsers = ["outside-module"]
+# A module beside `core.wasm`, so without `WasmCore`; the features of those modules turn it on.
+outside-module = []
 
 [dependencies]
 dbtablesketch-core = { path = "../dbtablesketch-core", default-features = false }

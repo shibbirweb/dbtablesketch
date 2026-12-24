@@ -21,6 +21,7 @@ export function createPreviewExportSource(diagram: PreviewDiagram): ExportSource
     notes: diagram.notes,
   });
   return {
+    prepare: () => {},
     canWrite: (format) => format.isDownloadableInPreview,
     downloadNote: (format, formatLabel) =>
       format.isDownloadableInPreview ? labels.jsonPreviewNote : labels.comesWithEditor(formatLabel),
