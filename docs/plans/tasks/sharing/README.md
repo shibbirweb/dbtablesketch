@@ -77,7 +77,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 3 The shared view (2026-12-24)
 - [x] Part 4 Share and Manage access (2026-12-24)
 - [x] Part 5 Embeds (2026-12-24)
-- [x] Part 6 Links and images (2026-12-24)
+- [ ] Part 6 Links and images (in work 2026-12-24: finding one task of 130 to 440 ms with 2,000 tables)
 - [ ] Part 7 Shared history and the whole
 
 ## Decisions
@@ -115,7 +115,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - Tests of part 5: `embed-snippet.test.ts`, the steps in `tests/e2e/embed-pages.ts`, run by `tests/e2e/sharing-embed.spec.ts` (the preview) and `tests/server/sharing-embed.spec.ts`, where `embedding-site.ts` serves another site's page from `localhost`. Blocked cookies are simulated: every storage of the frame throws.
   - Part 6, in `features/sharing/`: `copy-as-markdown-dialog.svelte` with `markdown-texts.ts`, opened by `share-menu.svelte`; `share-image.ts` (draws the image) with `share-image-sender.ts` (when it is sent) and `share-image-scale.ts`. `sendShareImage` in `diagram-editor.svelte` asks for one after a save, going public and New link; `loadShareImage` exists only in the server build. `ServerStorage` has `uploadShareImage` and `readPublicDocument` (reads without changing the revision this tab knows). In `canvas-ui/image-export/`: `diagramSvgLayers` (the drawing in short pieces, the same as `diagramSvg` together), `rasterizeSvgLayers`, `png-writer-worker.ts` and `lightThemeColors`.
   - Tests of part 6: `share-image-sender.test.ts`, `share-image-scale.test.ts`, `markdown-texts.test.ts`, `image-colors.test.ts` (the light colors are the ones of `theme.css`), `diagram-svg.test.ts`, `server-storage.test.ts`; the steps in `tests/e2e/markdown-pages.ts`, run by `tests/e2e/sharing-markdown.spec.ts` (the preview) and `tests/server/sharing-image.spec.ts`, which also compares the served image with the PNG export and times 2,000 tables.
-  - 2,000 tables (`sharing-image.spec.ts`, one CI run on `2129a9d9`): 2089 by 4096 pixels, 3,287,830 bytes, 5.6 seconds from the click on Public. The 50 ms goal is not met: three tasks were over it, 130, 76 and 69 ms. Writing the PNG on the page was one of 292 ms, now in a worker. The 76 ms one follows an answer's JSON, the other two start in an idle callback, so they are steps of the drawing; which steps is not measured. Reading, planning and writing each layer's SVG take under 25 ms each on the laptop, so painting a layer or handing the finished picture to the worker is the likely one. The test fails over 250 ms and prints the scripts of long frames.
+  - 2,000 tables (`sharing-image.spec.ts`): 2089 by 4096 pixels, 3,287,830 bytes, about 6 seconds. One task is far over 50 ms: 292 ms while the page wrote the PNG, then 130, 351 and 440 ms with the PNG written in a worker, so writing it was not the cause. The test times each canvas call to find it.
   - Known limit: a tab that was open before the diagram was made public in another tab does not know it is public, so its saves send no image until it is reloaded. The answer to a save says nothing about the visibility.
 - Checked by the adviser on 2026-12-24: every check on `002a9152` (part 1), `ebf7775f` (part 2), `d1164995` (part 3), `95beefe0` (part 4) and `d38f473d` (part 5) passed; the budgets of D12 and D14 are accepted.
 - Left: part 7. Docs in the shared view and in the Embed dialog wait for the docs view.
