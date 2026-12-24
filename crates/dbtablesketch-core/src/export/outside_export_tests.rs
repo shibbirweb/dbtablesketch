@@ -1,5 +1,5 @@
-//! A core without the `framework-exports` feature (`core.wasm`): an `export` of a framework format
-//! is checked in the core, hands the host one request with the open document, waits, and answers
+//! A core without the `file-exports` feature (`core.wasm`): an `export` of a format it leaves to
+//! `export.wasm` is checked in the core, hands the host one request with the open document, waits, and answers
 //! with what the host delivers.
 
 use serde_json::{Value, json};
@@ -85,7 +85,7 @@ fn written(filename: &str) -> WrittenExport {
 
 // AC: EX-03.1
 #[test]
-fn a_framework_export_hands_out_one_request_with_the_document_and_waits() {
+fn an_export_hands_out_one_request_with_the_document_and_waits() {
     let mut session = WaitingSession::new();
     let scope = json!({ "ids": ["t-users"] });
     let started = session.send("export", json!({ "format": "laravel", "scope": scope }));
@@ -194,6 +194,16 @@ fn a_wrong_scope_or_options_fail_at_once_without_a_job() {
             "Object t-missing does not exist",
         ),
         (
+            json!({ "format": "sql", "scope": { "ids": [] } }),
+            "invalid_request",
+            "export needs at least one id",
+        ),
+        (
+            json!({ "format": "png", "scope": "all" }),
+            "unsupported",
+            "This core cannot export png yet",
+        ),
+        (
             json!({ "format": "laravel" }),
             "invalid_request",
             "export needs a scope: \"all\" or { ids }",
@@ -226,9 +236,44 @@ fn a_read_only_diagram_of_a_newer_version_is_handed_over_too() {
 }
 
 #[test]
-fn the_other_formats_are_still_written_in_the_core() {
+fn our_own_file_and_dbml_are_written_in_the_core_and_the_other_formats_wait() {
     let mut session = WaitingSession::new();
-    let answered = session.send("export", json!({ "format": "sql", "scope": "all" }));
-    assert_eq!(response_in(&answered)["ok"], json!(true));
-    assert!(session.core.take_export_request().is_none());
+    for format in ["json", "dbml"] {
+        let answered = session.send("export", json!({ "format": format, "scope": "all" }));
+        assert_eq!(response_in(&answered)["ok"], json!(true), "{format}");
+        assert!(session.core.take_export_request().is_none(), "{format}");
+    }
+    for format in ["sql", "markdown_ai", "laravel", "laravel_blueprint"] {
+        let options = json!({ "include_records": "yes" });
+        let started = session.send(
+            "export",
+            json!({ "format": format, "scope": "all", "options": options }),
+        );
+        assert_eq!(started[0]["event"], json!("progress"), "{format}");
+        let export = session.core.take_export_request().expect("a request");
+        assert_eq!(export.request["format"], json!(format));
+        // The exporter reads its own options, so a wrong one is refused where it is.
+        assert_eq!(export.request["options"], options);
+    }
+}
+
+// AC: EX-02.1
+#[test]
+fn an_edit_made_while_an_export_waits_is_not_in_the_document_handed_over() {
+    let mut session = WaitingSession::new();
+    let before = {
+        let open = session.core.state_for_tests().open.as_ref();
+        open.expect("a document").diagram.clone()
+    };
+    session.send("export", json!({ "format": "sql", "scope": "all" }));
+    let edited = session.send(
+        "apply",
+        json!({ "label": "Edit", "merge_key": null, "ops": [
+            { "op": "table.update", "id": "t-users", "set": { "name": "people" } },
+        ] }),
+    );
+    assert_eq!(response_in(&edited)["ok"], json!(true), "{edited:?}");
+    let export = session.core.take_export_request().expect("a request");
+    let document = read_written_document(&export.document_bytes).expect("a diagram");
+    assert_eq!(document, before);
 }

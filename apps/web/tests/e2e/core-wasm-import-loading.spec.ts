@@ -6,35 +6,19 @@ import { expect, test, type Page } from "@playwright/test";
 import { tableCount } from "./canvas-behavior-pages";
 import {
   expectModuleLoaded,
+  holdIdleCallbacks,
   moduleUrlPattern,
   newTablesCounts,
   openOnlineShopOnWasmCore,
   readNewTablesSql,
   recordWasmResponses,
+  runHeldIdleCallbacks,
+  turnOnSaveData,
 } from "./core-wasm-pages";
 import { expectStep, importReading, showReview } from "./import-dialog-pages";
 
 /** Whether a URL is the import module's. */
 const isImportModuleUrl = (url: string) => moduleUrlPattern("import").test(new URL(url).pathname);
-
-/**
- * Keeps every `requestIdleCallback` until the test runs them (`runHeldIdleCallbacks`), so the
- * test decides when the app is idle.
- */
-async function holdIdleCallbacks(page: Page) {
-  await page.addInitScript(() => {
-    const heldCallbacks: IdleRequestCallback[] = [];
-    window.requestIdleCallback = (callback: IdleRequestCallback) => {
-      heldCallbacks.push(callback);
-      return heldCallbacks.length;
-    };
-    (window as unknown as { runHeldIdleCallbacks: () => void }).runHeldIdleCallbacks = () => {
-      for (const callback of heldCallbacks.splice(0)) {
-        callback({ didTimeout: false, timeRemaining: () => 50 });
-      }
-    };
-  });
-}
 
 /** The priority Chromium gives each request for the import module, from the page's CDP session. */
 async function recordImportModulePriorities(page: Page): Promise<string[]> {
@@ -71,9 +55,7 @@ test.describe("loading import.wasm", () => {
     expect(priorities).toEqual([]);
     expect(importResponses.count()).toBe(0);
 
-    await page.evaluate(() =>
-      (window as unknown as { runHeldIdleCallbacks: () => void }).runHeldIdleCallbacks(),
-    );
+    await runHeldIdleCallbacks(page);
     await expectModuleLoaded(importResponses.wasmResponses, "import");
     expect(priorities).toHaveLength(1);
     expect(["Low", "VeryLow"]).toContain(priorities[0]);
@@ -89,12 +71,7 @@ test.describe("loading import.wasm", () => {
   test("CR-04.5 with Save-Data on, import.wasm is fetched only when an import starts", async ({
     page,
   }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(Navigator.prototype, "connection", {
-        configurable: true,
-        get: () => ({ saveData: true }),
-      });
-    });
+    await turnOnSaveData(page);
     const importResponses = importModuleResponses(page);
 
     const tableTotal = await openOnlineShopOnWasmCore(page);

@@ -1,10 +1,11 @@
-// The import worker (D1, D16 of the rust-core-wasm plan): holds the `import.wasm` instance, and one
-// of `dbml.wasm` once a DBML text is read, and runs the parses and framework exports the core
+// The import worker (D1, D16 of the rust-core-wasm plan): holds the `import.wasm` instance, one of
+// `dbml.wasm` once a DBML text is read and one of `export.wasm` once an export it writes
+// is asked for, and runs the parses and exports the core
 // worker sends over a MessagePort, a parse one slice per event loop turn, so one that never
 // returns can be stopped by terminating this worker without touching the core worker (part 6). The
 // page starts it next to the WebAssembly core worker, hands it one end of the port and posts it the
 // compiled modules (import-module-loading.ts); it instantiates `import.wasm` as soon as it arrives,
-// so the first import does not wait. A parse that arrives before its module asks the page for it
+// so the first import does not wait. A parse or an export that arrives before its module asks the page for it
 // and waits (CR-04.6). It reports each slice to the page and a crash of a module (CR-04.7,
 // CR-04.8); the page then replaces it. Each step it sends the core worker carries the instances'
 // memory, for the memory panel (CR-04.11).
@@ -12,9 +13,10 @@ import {
   inWorkerImportModuleHost,
   messageChannelTurns,
   serveImportModuleWork,
-  type ImportModuleClasses,
+  type ExportModuleClasses,
   type ImportWorkerReport,
   type ParserModuleClasses,
+  type ParserModuleName,
 } from "./import-module-host";
 import {
   importModuleReceiver,
@@ -27,8 +29,11 @@ import {
   WasmImportParser as WasmDbmlParser,
 } from "./wasm-modules/dbml/dbml.js";
 import {
-  initSync as instantiateImportModule,
+  initSync as instantiateExportModule,
   WasmExportWriter,
+} from "./wasm-modules/export/export.js";
+import {
+  initSync as instantiateImportModule,
   WasmImportParser,
 } from "./wasm-modules/import/import.js";
 
@@ -37,7 +42,11 @@ const receiverOf = (moduleName: ImportModuleName) =>
     self.postMessage({ kind: "module-wanted", moduleName } satisfies ImportModuleWanted);
   });
 
-const receivers = { import: receiverOf("import"), dbml: receiverOf("dbml") };
+const receivers = {
+  import: receiverOf("import"),
+  dbml: receiverOf("dbml"),
+  export: receiverOf("export"),
+};
 
 /** The memory of each module instantiated so far (CR-04.11). */
 const memories: Partial<Record<ImportModuleName, WebAssembly.Memory>> = {};
@@ -50,17 +59,22 @@ function instantiateImport(module: WebAssembly.Module) {
   memories.import = instantiateImportModule({ module }).memory;
 }
 
-function loadModule(moduleName: "dbml"): Promise<ParserModuleClasses>;
-function loadModule(moduleName: "import"): Promise<ImportModuleClasses>;
-async function loadModule(moduleName: ImportModuleName): Promise<ParserModuleClasses> {
+function loadModule(moduleName: ParserModuleName): Promise<ParserModuleClasses>;
+function loadModule(moduleName: "export"): Promise<ExportModuleClasses>;
+async function loadModule(
+  moduleName: ImportModuleName,
+): Promise<ParserModuleClasses | ExportModuleClasses> {
   const module = await receivers[moduleName].wait();
   if (moduleName === "dbml") {
     memories.dbml = instantiateDbmlModule({ module }).memory;
     return { WasmImportParser: WasmDbmlParser };
   }
+  if (moduleName === "export") {
+    memories.export = instantiateExportModule({ module }).memory;
+    return { WasmExportWriter };
+  }
   instantiateImport(module);
-  const importModuleClasses: ImportModuleClasses = { WasmImportParser, WasmExportWriter };
-  return importModuleClasses;
+  return { WasmImportParser };
 }
 
 /** Tells the page about the parses and exports, for its time limit and restarts (import-worker-restarts.ts). */

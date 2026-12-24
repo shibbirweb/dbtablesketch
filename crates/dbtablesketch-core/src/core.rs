@@ -135,7 +135,7 @@ impl Core {
 
     /// Whether a running job has work for a slice, so the caller should call
     /// [`Core::run_pending_work`] whenever no message is waiting. A job that waits for a step
-    /// from outside (an import or a framework export in `import.wasm`) has none until the step arrives.
+    /// from outside (an import, or an export in `export.wasm`) has none until the step arrives.
     pub fn has_pending_work(&self) -> bool {
         self.state
             .jobs
@@ -220,7 +220,7 @@ impl Core {
     }
 
     /// The next export the host must have written outside the core, each given out once: in a core
-    /// without the `framework-exports` feature (`core.wasm`), every `export` of a framework format
+    /// without the `file-exports` feature (`core.wasm`), every `export` but one of our own file or DBML
     /// waits for one. Its request is `{ job_id, request_id, format, scope, options, exported_at }`.
     /// Always `None` with the feature.
     pub fn take_export_request(&mut self) -> Option<OutsideExportRequest> {

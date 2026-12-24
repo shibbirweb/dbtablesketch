@@ -65,7 +65,9 @@ class FakeWasmCore implements WasmCoreInstance {
   slicesRequestId = 0;
   private parseRequests: ImportParseRequest[] = [];
   private exportRequests: ImportModuleExportRequest[] = [];
-  /** The answers of exports written outside, for the next slices. */
+  /** The last export asked for, which a `cancel` stops. */
+  private waitingExportId: number | null = null;
+  /** The answers of exports written or cancelled, for the next slices. */
   private exportAnswers: unknown[] = [];
   private waitingParse: { jobId: string; requestId: number } | null = null;
   private deliveredSteps: unknown[] = [];
@@ -91,6 +93,16 @@ class FakeWasmCore implements WasmCoreInstance {
       this.slicesRequestId = message.id;
       return this.give([progress(0)]);
     }
+    if (message.type === "cancel" && this.waitingExportId !== null) {
+      this.exportAnswers.push({
+        v: 1,
+        id: this.waitingExportId,
+        ok: false,
+        error: { code: "cancelled", message: "Export was cancelled" },
+      });
+      this.waitingExportId = null;
+      return this.give([response(message.id, {})]);
+    }
     if (message.type === "cancel") {
       if (this.waitingParse) {
         this.deliveredSteps.push("cancelled");
@@ -111,6 +123,7 @@ class FakeWasmCore implements WasmCoreInstance {
       return this.give([progress(0)]);
     }
     if (message.type === "export") {
+      this.waitingExportId = message.id;
       this.exportRequests.push({
         job_id: `job-${message.id}`,
         request_id: message.id,
@@ -417,7 +430,7 @@ describe("WASM core adapter", () => {
   });
 });
 
-describe("exports written in import.wasm", () => {
+describe("exports written in export.wasm", () => {
   test("EX-03.1 an export runs through the host over the core's document, beside a parse, and its file reaches the core", () => {
     const { core, parses, exports, turns, posted, send } = startAdapter();
     send(request(4, "import.parse", { bytes: new ArrayBuffer(1), format: "sql" }));
@@ -441,6 +454,15 @@ describe("exports written in import.wasm", () => {
     });
     expect(exports[0]?.isStopped).toBe(false);
     expect(parses[0]?.isStopped).toBe(false);
+  });
+
+  test("a cancelled export stops in the host", () => {
+    const { exports, turns, posted, send } = startAdapter();
+    send(request(5, "export", { format: "sql", scope: "all" }));
+    send(request(6, "cancel", { request_id: 5 }));
+    turns.runAllTurns();
+    expect(posted.at(-1)).toMatchObject({ id: 5, ok: false, error: { code: "cancelled" } });
+    expect(exports[0]?.isStopped).toBe(true);
   });
 
   test("an export's failure reaches the core as JSON text", () => {

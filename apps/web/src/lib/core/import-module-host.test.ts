@@ -1,4 +1,4 @@
-// The hosts that run `import.wasm` (D1, D16 of the rust-core-wasm plan), on a fake parser module:
+// The hosts that run the import worker's modules (D1, D16 of the rust-core-wasm plan), on a fake parser module:
 // in the import worker one slice per turn, the steps it reports, stopping and failures; from the
 // core worker by messages over a real MessagePort, waiting for the module (CR-04.6); a crash on a
 // statement and the parse sent again without it, and the parse failed after the time limit
@@ -7,6 +7,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   exportFailureAfterWorkerStop,
+  exportLoadFailureMessage,
   exportTimedOutFailureJson,
   importParseStepFrom,
   importWorkerHost,
@@ -19,13 +20,14 @@ import {
   serveImportModuleWork,
   timedOutFailureJson,
   type ExportAnswer,
-  type ImportModuleClasses,
+  type ExportModuleClasses,
   type ImportModuleCrash,
   type ImportModuleExportRequest,
   type ImportParseRequest,
   type ImportParseStep,
   type ImportWorkerReport,
   type InWorkerParseStep,
+  type ParserModuleClasses,
   type StatementWatch,
   type WasmExportAnswer,
   type WasmImportParserConstructor,
@@ -98,7 +100,7 @@ function fakeParserModule(advanceTexts: (string | Error | CrashOnStatement)[]) {
   const exportsWritten: { request: ImportModuleExportRequest; documentText: string }[] = [];
   const exportAnswers: (Partial<WasmExportAnswer> | Error)[] = [];
   let freedAnswers = 0;
-  const classes: ImportModuleClasses = {
+  const classes: ParserModuleClasses & ExportModuleClasses = {
     WasmImportParser: Parser,
     WasmExportWriter: {
       write(requestJson, documentBytes) {
@@ -180,17 +182,23 @@ describe("import parse steps", () => {
 });
 
 describe("in-worker import module host", () => {
-  test("a DBML text is parsed by the DBML module, other formats and exports by the import module", async () => {
+  test("a DBML text is parsed by the DBML module, other formats by the import module and exports by the export module", async () => {
     const importParser = fakeParserModule(['{"finished":{"format":"sql"}}']);
     const dbmlParser = fakeParserModule([
       '{"finished":{"format":"dbml"}}',
       '{"finished":{"format":"dbml"}}',
     ]);
-    importParser.exportAnswers.push(writtenExport());
+    const exportWriter = fakeParserModule([]);
+    exportWriter.exportAnswers.push(writtenExport());
+    const classesOf = {
+      import: importParser.classes,
+      dbml: dbmlParser.classes,
+      export: exportWriter.classes,
+    };
     const loads: string[] = [];
-    const host = inWorkerImportModuleHost((moduleName) => {
+    const host = inWorkerImportModuleHost((moduleName: keyof typeof classesOf) => {
       loads.push(moduleName);
-      return Promise.resolve(moduleName === "dbml" ? dbmlParser.classes : importParser.classes);
+      return Promise.resolve(classesOf[moduleName]);
     }, messageChannelTurns());
     const parse = (format: string) =>
       new Promise((resolve) => {
@@ -200,10 +208,11 @@ describe("in-worker import module host", () => {
     await new Promise((resolve) => {
       host.writeExport(exportRequest, documentBytes, resolve);
     });
-    expect(loads).toEqual(["import"]);
+    expect(exportWriter.exportsWritten).toHaveLength(1);
+    expect(loads).toEqual(["import", "export"]);
     expect(await parse("dbml")).toMatchObject({ parsedJson: '{"format":"dbml"}' });
     expect(await parse("dbml")).toMatchObject({ parsedJson: '{"format":"dbml"}' });
-    expect(loads).toEqual(["import", "dbml"]);
+    expect(loads).toEqual(["import", "export", "dbml"]);
   });
 
   test("loads the module once, advances one slice per turn and ends with the finished step", async () => {
@@ -275,7 +284,9 @@ describe("in-worker import module host", () => {
     let loads = 0;
     const host = inWorkerImportModuleHost(() => {
       loads += 1;
-      return loads === 1 ? Promise.reject(new Error("offline")) : Promise.resolve(classes);
+      return loads === 1
+        ? Promise.reject<typeof classes>(new Error("offline"))
+        : Promise.resolve(classes);
     }, turns.scheduleTurn);
     const steps: InWorkerParseStep[] = [];
     host.parse(parseRequest, new Uint8Array(), (step) => steps.push(step));
@@ -300,7 +311,9 @@ describe("in-worker import module host", () => {
     let loads = 0;
     const host = inWorkerImportModuleHost(() => {
       loads += 1;
-      return loads === 1 ? Promise.reject(new Error("Failed to fetch")) : Promise.resolve(classes);
+      return loads === 1
+        ? Promise.reject<typeof classes>(new Error("Failed to fetch"))
+        : Promise.resolve(classes);
     }, turns.scheduleTurn);
     const steps: InWorkerParseStep[] = [];
     const parseDbml = () =>
@@ -808,6 +821,43 @@ describe("exports in the import worker", () => {
     expect(ended).toEqual(["parse working", "export written", "parse finished"]);
   });
 
+  test("a parse and an export do not wait for each other's module", async () => {
+    const waitingFor = { import: "export", export: "import" } as const;
+    for (const heldModule of ["import", "export"] as const) {
+      const { classes, exportAnswers } = fakeParserModule(['{"finished":{"format":"sql"}}']);
+      exportAnswers.push(writtenExport());
+      let releaseModule: () => void = () => {};
+      const moduleReleased = new Promise<void>((resolve) => {
+        releaseModule = resolve;
+      });
+      const host = inWorkerImportModuleHost(async (moduleName: string) => {
+        if (moduleName === heldModule) {
+          await moduleReleased;
+        }
+        return classes;
+      }, messageChannelTurns());
+      const ended: string[] = [];
+      const finished = Promise.all([
+        new Promise<void>((resolve) => {
+          host.parse(parseRequest, new Uint8Array(), () => {
+            ended.push("import");
+            resolve();
+          });
+        }),
+        new Promise<void>((resolve) => {
+          host.writeExport(exportRequest, documentBytes, () => {
+            ended.push("export");
+            resolve();
+          });
+        }),
+      ]);
+      await expect.poll(() => ended).toEqual([waitingFor[heldModule]]);
+      releaseModule();
+      await finished;
+      expect(ended).toEqual([waitingFor[heldModule], heldModule]);
+    }
+  });
+
   test("the module's failure is the export's, as JSON text", async () => {
     const { classes, exportAnswers, freedAnswers } = fakeParserModule([]);
     const unsupported = '{"code":"unsupported","message":"Not for this database"}';
@@ -829,14 +879,16 @@ describe("exports in the import worker", () => {
     let loads = 0;
     const host = inWorkerImportModuleHost(() => {
       loads += 1;
-      return loads === 1 ? Promise.reject(new Error("offline")) : Promise.resolve(classes);
+      return loads === 1
+        ? Promise.reject<typeof classes>(new Error("offline"))
+        : Promise.resolve(classes);
     }, turns.scheduleTurn);
     const answers: (ExportAnswer | ImportModuleCrash)[] = [];
     host.writeExport(exportRequest, documentBytes, (answer) => answers.push(answer));
     await settle();
     expect(JSON.parse((answers[0] as { failureJson: string }).failureJson)).toEqual({
       code: "internal",
-      message: "The export module could not load: offline",
+      message: exportLoadFailureMessage,
     });
     host.writeExport(exportRequest, documentBytes, (answer) => answers.push(answer));
     await settle();

@@ -4,8 +4,8 @@
 //! and is kept.
 
 use super::OperationContext;
-use crate::export::sql::{PostgreSqlDialect, SqlDialect};
 use crate::model::{ColumnDefault, ColumnType, Enum, Id, Schema};
+use crate::postgresql_names::quote_postgresql_name;
 
 /// The schema `PostgreSQL` gives objects without one.
 const DEFAULT_SCHEMA_NAME: &str = "public";
@@ -158,9 +158,9 @@ fn default_with_renamed_enum(
     let cast = cast_to_enum(expression, before)?;
     let prefix = new_schema_name(cast.schema_name.is_some(), before, after)
         .map_or(String::new(), |schema_name| {
-            format!("{}.", PostgreSqlDialect.quote_name(schema_name))
+            format!("{}.", quote_postgresql_name(schema_name))
         });
-    let name = PostgreSqlDialect.quote_name(&after.name);
+    let name = quote_postgresql_name(&after.name);
     Some(format!("{}{prefix}{name}{}", cast.start, cast.end))
 }
 

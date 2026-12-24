@@ -1,6 +1,6 @@
 // Keeps the page's import worker running (CR-04.7, CR-04.8, part 6 of the rust-core-wasm plan).
 // The page starts the import worker next to the WebAssembly core worker, connects the two with a
-// MessagePort and serves it `import.wasm` and `dbml.wasm` (D16). It replaces the worker, with fresh
+// MessagePort and serves it `import.wasm`, `dbml.wasm` and `export.wasm` (D16). It replaces the worker, with fresh
 // instances from the kept compiled modules (no fetch), when:
 //
 // - `import.wasm` crashed on a parse (a stack overflow on one statement): the worker reports the
@@ -8,7 +8,7 @@
 // - a parse stopped answering: the worker reports each slice before it runs, and no slice for
 //   longer than the time limit while a parse runs means it is stuck. A WebAssembly call that
 //   never returns can only be stopped by terminating its worker, and the core worker fails the
-//   parse with a message. A framework export that never ends is stopped the same way.
+//   parse with a message. An export that never ends is stopped the same way.
 //
 // Either way the core worker gets the new port with the reason (`previousWorkerStop`).
 import {
