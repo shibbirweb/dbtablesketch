@@ -16,6 +16,7 @@ import {
   openManageAccess,
   publicBadge,
   shareButton,
+  sharingThemes,
 } from "./manage-access-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -61,10 +62,14 @@ test("SH-02.6 the preview's sharing works by keyboard", async ({ page }) => {
   await checkSharingByKeyboard(page);
 });
 
-test("SH-02.6 axe finds nothing on the preview's sharing", async ({ page }) => {
-  await openPreview(page);
-  await checkSharingWithAxe(page);
-});
+for (const theme of sharingThemes) {
+  test(`SH-02.6 axe finds nothing on the preview's sharing, ${theme.colorScheme}`, async ({
+    page,
+  }) => {
+    await openPreview(page);
+    await checkSharingWithAxe(page, theme);
+  });
+}
 
 test("SH-02.2 on a phone Share is in the top bar and Manage access fits", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 700 });

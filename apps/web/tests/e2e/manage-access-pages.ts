@@ -207,31 +207,35 @@ async function expectNoAxeViolations(page: Page, where: string, isMenuOpen = fal
   expect(violations, `${where}: ${JSON.stringify(violations, null, 2)}`).toEqual([]);
 }
 
-/** SH-02.6: axe on the menu, the dialog, its question and the badge, in light and dark. */
-export async function checkSharingWithAxe(page: Page): Promise<void> {
-  for (const [colorScheme, choice] of [
-    ["light", "Public"],
-    ["dark", "Private"],
-  ] as const) {
-    await page.emulateMedia({ colorScheme });
-    await shareButton(page).click();
-    await expect(page.getByRole("menu")).toBeVisible();
-    await expectNoAxeViolations(page, `the Share menu (${colorScheme})`, true);
-    await page.getByRole("menuitem", { name: "Manage access" }).click();
-    await expect(accessDialog(page)).toBeVisible();
-    await expect(page.getByRole("menu")).toHaveCount(0);
-    await accessChoice(page, "Public").check();
-    await shownLink(page);
-    await expectNoAxeViolations(page, `Manage access, public (${colorScheme})`);
-    await accessDialog(page).getByRole("button", { name: "New link" }).click();
-    await expect(newLinkDialog(page)).toBeVisible();
-    await expectNoAxeViolations(page, `the new link question (${colorScheme})`);
-    await newLinkDialog(page).getByRole("button", { name: "Cancel" }).click();
-    await expect(newLinkDialog(page)).toHaveCount(0);
-    await accessChoice(page, choice).check();
-    await page.keyboard.press("Escape");
-    await expect(accessDialog(page)).toHaveCount(0);
-    await expect(publicBadge(page)).toHaveCount(choice === "Public" ? 1 : 0);
-    await expectNoAxeViolations(page, `the editor, ${choice} (${colorScheme})`);
-  }
+/** The themes axe checks, each with the choice the editor is left with. */
+export const sharingThemes = [
+  { colorScheme: "light", choice: "Public" },
+  { colorScheme: "dark", choice: "Private" },
+] as const;
+
+/** SH-02.6: axe on the menu, the dialog, its question and the badge, in one theme. */
+export async function checkSharingWithAxe(
+  page: Page,
+  { colorScheme, choice }: (typeof sharingThemes)[number],
+): Promise<void> {
+  await page.emulateMedia({ colorScheme });
+  await shareButton(page).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expectNoAxeViolations(page, `the Share menu (${colorScheme})`, true);
+  await page.getByRole("menuitem", { name: "Manage access" }).click();
+  await expect(accessDialog(page)).toBeVisible();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await accessChoice(page, "Public").check();
+  await shownLink(page);
+  await expectNoAxeViolations(page, `Manage access, public (${colorScheme})`);
+  await accessDialog(page).getByRole("button", { name: "New link" }).click();
+  await expect(newLinkDialog(page)).toBeVisible();
+  await expectNoAxeViolations(page, `the new link question (${colorScheme})`);
+  await newLinkDialog(page).getByRole("button", { name: "Cancel" }).click();
+  await expect(newLinkDialog(page)).toHaveCount(0);
+  await accessChoice(page, choice).check();
+  await page.keyboard.press("Escape");
+  await expect(accessDialog(page)).toHaveCount(0);
+  await expect(publicBadge(page)).toHaveCount(choice === "Public" ? 1 : 0);
+  await expectNoAxeViolations(page, `the editor, ${choice} (${colorScheme})`);
 }

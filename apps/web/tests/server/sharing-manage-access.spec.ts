@@ -19,6 +19,7 @@ import {
   openManageAccess,
   publicBadge,
   shareButton,
+  sharingThemes,
   shownLink,
   toastText,
 } from "../e2e/manage-access-pages";
@@ -203,10 +204,14 @@ test("SH-02.6 Share and Manage access work by keyboard", async ({ page }) => {
   await checkSharingByKeyboard(page);
 });
 
-test("SH-02.6 axe finds nothing on Share and Manage access", async ({ page }) => {
-  await openOnlineShopFromServer(page);
-  await checkSharingWithAxe(page);
-});
+for (const theme of sharingThemes) {
+  test(`SH-02.6 axe finds nothing on Share and Manage access, ${theme.colorScheme}`, async ({
+    page,
+  }) => {
+    await openOnlineShopFromServer(page);
+    await checkSharingWithAxe(page, theme);
+  });
+}
 
 test("DM-09.1 a public diagram has its badge when it is opened, and the playground no Share", async ({
   page,
