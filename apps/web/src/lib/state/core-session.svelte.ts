@@ -496,6 +496,11 @@ export class CoreSession {
     }
   }
 
+  /** Where a table stands in the DBML text, or what stands at a place of it (`dbml.locate`). */
+  async locateCode(target: RequestPayload<"dbml.locate">): Promise<RequestResult<"dbml.locate">> {
+    return this.#client.request("dbml.locate", target);
+  }
+
   /** Hears what the core says of the DBML text, also after the core was restarted. */
   listenToCode(listeners: CodeEventListeners): void {
     this.#codeListeners.add(listeners);

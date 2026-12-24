@@ -2,19 +2,28 @@
 // is collected and sent as one edit once typing stops, or at once when something else needs it; one
 // edit is on its way at a time. The core's edits go into the editor without moving the cursor. It
 // goes on without an editor while the text has errors, since the canvas waits for them (CM-04.7).
-import type { DbmlDiagnostic, EventPayload, RequestResult } from "@dbtablesketch/core-protocol";
+import type {
+  DbmlBlock,
+  DbmlDiagnostic,
+  EventPayload,
+  RequestResult,
+} from "@dbtablesketch/core-protocol";
 import type { ChangeSet } from "@codemirror/state";
 
 import { CoreRequestError } from "#lib/core";
 import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
 
 import type { CodeSource } from "./code-source.ts";
+import type { OfferedType } from "./dbml-completions.ts";
 import type { TypedChanges } from "./typed-changes.ts";
 
 /** Typing that stops for this long changes the diagram (CM-03.5). */
 export const typingPauseMilliseconds = 300;
 /** Nothing that needs the text (a save) waits longer for the answer to an edit that was sent. */
 const longestWaitMilliseconds = 3000;
+
+/** How often a place is asked for while the canvas keeps changing the text. */
+const mostLocateAttempts = 3;
 
 /** The editor on the page. */
 export type AttachedEditor = {
@@ -23,6 +32,8 @@ export type AttachedEditor = {
   showDiagnostics: (diagnostics: readonly DbmlDiagnostic[]) => void;
   /** Puts the cursor at a position, scrolls to it and focuses the editor. */
   goTo: (position: number) => void;
+  /** The same for a jump from the canvas (CM-07.1), which starts none back. */
+  jumpTo: (position: number, options: { isFocused: boolean }) => void;
 };
 
 /** The core refused an edit with these before it kept the text. */
@@ -37,6 +48,8 @@ export class CodeSync {
   isAhead = $state(false);
   /** Why the text could not be read; the text itself is kept (D4). */
   readProblem = $state<string | null>(null);
+  /** Whether an editor shows the text now. */
+  hasEditor = $state(false);
   readonly errorCount = $derived(
     this.diagnostics.filter((diagnostic) => diagnostic.severity === "error").length,
   );
@@ -129,7 +142,7 @@ export class CodeSync {
   /** The editor left the page: what was typed is sent, and then nothing is followed any more. */
   stop(): void {
     this.#isShown = false;
-    this.#editor = null;
+    this.#setEditor(null);
     const documentCount = this.#documentCount;
     const closing = this.whenSent().then(async () => {
       if (documentCount === this.#documentCount) {
@@ -149,7 +162,7 @@ export class CodeSync {
     clearTimeout(this.#timer);
     this.#documentCount += 1;
     this.#typed = null;
-    this.#editor = null;
+    this.#setEditor(null);
     this.#earlyEvents = null;
     this.#sending = null;
     this.#closing = null;
@@ -162,12 +175,17 @@ export class CodeSync {
 
   /** An editor for the text, which it gets as it is now. Returns what lets go of it. */
   attach(editor: AttachedEditor): () => void {
-    this.#editor = editor;
+    this.#setEditor(editor);
     return () => {
       if (this.#editor === editor) {
-        this.#editor = null;
+        this.#setEditor(null);
       }
     };
+  }
+
+  #setEditor(editor: AttachedEditor | null): void {
+    this.#editor = editor;
+    this.hasEditor = editor !== null;
   }
 
   /** The text as it is now, with what was typed. */
@@ -190,6 +208,53 @@ export class CodeSync {
 
   goTo(position: number): void {
     this.#editor?.goTo(position);
+  }
+
+  jumpTo(position: number, options: { isFocused: boolean }): void {
+    this.#editor?.jumpTo(position, options);
+  }
+
+  /** The types of the diagram's dialect, for autocomplete. */
+  types(): Promise<readonly OfferedType[]> {
+    return this.#source.types();
+  }
+
+  /**
+   * The block of a table, or the one at a position, which is asked for again when the text changed
+   * meanwhile. Its places are those of the text as the editor shows it. Null when there is none, or
+   * the text cannot be searched now.
+   */
+  async locate(target: { table: string } | { position: () => number }): Promise<DbmlBlock | null> {
+    for (let attempt = 0; attempt < mostLocateAttempts; attempt++) {
+      await this.whenSent();
+      const typed = this.#typed;
+      if (!typed || typed.isAhead) {
+        return null;
+      }
+      try {
+        const { block, text_revision: revision } = await this.#source.locate(
+          "table" in target
+            ? target
+            : { position: { at: target.position(), editor_revision: typed.revision } },
+        );
+        if (this.#typed !== typed || block === null) {
+          return null;
+        }
+        if (typed.knowsRevision(revision)) {
+          return {
+            ...block,
+            from: typed.positionInEditor(block.from, 1),
+            to: typed.positionInEditor(block.to, -1),
+            name_from: typed.positionInEditor(block.name_from, 1),
+          };
+        }
+      } catch (error) {
+        if (!(error instanceof CoreRequestError && error.code === "conflict")) {
+          return null;
+        }
+      }
+    }
+    return null;
   }
 
   /** Something was typed in the editor. */

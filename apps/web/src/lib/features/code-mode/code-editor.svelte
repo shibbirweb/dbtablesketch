@@ -10,7 +10,13 @@
   import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
 
   import { markDiagnostics } from "./code-editor-diagnostics.ts";
-  import { applyCoreEdit, codeEditorExtensions, setReadOnly } from "./code-editor-extensions.ts";
+  import {
+    applyCoreEdit,
+    codeEditorExtensions,
+    jumpFromCanvas,
+    setReadOnly,
+  } from "./code-editor-extensions.ts";
+  import type { CodeJump } from "./code-jump.svelte.ts";
   import type { EditorPlace } from "./code-pane-state.svelte.ts";
   import type { CodeSync } from "./code-sync.svelte.ts";
   import { changeBetween } from "./code-text-change.ts";
@@ -18,13 +24,15 @@
 
   type Props = {
     sync: CodeSync;
+    /** The jumps between the code and the canvas (CM-07); none where no canvas follows. */
+    jump: CodeJump | null;
     isReadOnly: boolean;
     /** What the last editor of this document had, or null for the start of the text. */
     place: EditorPlace | null;
     onLeave: (place: EditorPlace) => void;
   };
 
-  let { sync, isReadOnly, place, onLeave }: Props = $props();
+  let { sync, jump, isReadOnly, place, onLeave }: Props = $props();
 
   const editorId = $props.id();
   const helpId = `code-editor-help-${editorId}`;
@@ -44,6 +52,9 @@
             isReadOnly,
             helpId,
             onType: (changes) => sync.type(changes),
+            onChange: (changes) => jump?.textChanged(changes),
+            onCursor: () => jump?.cursorMoved(() => view?.state.selection.main.head ?? 0),
+            loadTypes: () => sync.types(),
           }),
         ],
       });
@@ -64,6 +75,7 @@
         });
         editorView.focus();
       },
+      jumpTo: (position, options) => jumpFromCanvas(editorView, position, options),
     });
     markDiagnostics(editorView, sync.diagnostics);
     // Read while the editor is on the page: when it leaves, its elements are gone first.

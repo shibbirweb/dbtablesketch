@@ -94,6 +94,34 @@ describe("typed code and the core session", () => {
     expect(sync.errorCount).toBe(0);
   }, 60_000);
 
+  test("CM-07.1 CM-07.2 a table is found by its id and by a place, behind an emoji and typed text", async () => {
+    const { session, sync, type } = await shopWithCode();
+    type(0, "// 🛒 typed just now\n");
+    const matches = await session.search("shops", 1);
+    const tableId = matches[0]!.id;
+    const byId = await sync.locate({ table: tableId });
+    expect(sync.text().slice(byId!.name_from, byId!.to)).toBe("shops {\n  id int [pk]\n}");
+    const byPlace = await sync.locate({ position: () => sync.text().indexOf("int") });
+    expect(byPlace).toEqual(byId);
+    expect(byPlace!.object).toEqual({ kind: "table", id: tableId });
+    expect(await sync.locate({ position: () => 3 })).toBeNull();
+    expect(await sync.locate({ table: "nobody" })).toBeNull();
+    // A name changed on the canvas is in the text before it is looked for.
+    const renaming = session.apply("Rename table", [
+      { op: "table.update", id: tableId, set: { name: "stores" } },
+    ]);
+    const renamed = await sync.locate({ table: tableId });
+    await renaming;
+    expect(sync.text().slice(renamed!.name_from)).toMatch(/^stores /);
+  }, 60_000);
+
+  test("CM-06.2 the types are those of the diagram's dialect", async () => {
+    const { sync } = await shopWithCode();
+    const names = (await sync.types()).map(({ name }) => name);
+    expect(names).toContain("jsonb");
+    expect(names).not.toContain("tinyint");
+  }, 60_000);
+
   test("CM-03.8 a Project block names the diagram, and another database type is only a notice", async () => {
     const { session, sync, type } = await shopWithCode();
     type(0, "Project corner_shop {\n  database_type: 'MySQL'\n  Note: 'Small'\n}\n");

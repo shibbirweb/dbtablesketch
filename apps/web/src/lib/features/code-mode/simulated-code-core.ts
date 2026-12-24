@@ -76,6 +76,15 @@ export class SimulatedCodeCore implements CodeSource {
     });
   }
 
+  /** Finds nothing: what stands where is the reader's to tell. */
+  async locate() {
+    return { block: null, text_revision: this.revision };
+  }
+
+  async types() {
+    return [];
+  }
+
   answerNext(): void {
     this.#waiting.shift()?.answer();
   }

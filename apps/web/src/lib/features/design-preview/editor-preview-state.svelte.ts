@@ -83,6 +83,8 @@ export class EditorPreviewState extends LayoutState {
   leftCanvasView: { x: number; y: number; zoom: number } | null = null;
   /** The diagram point in the middle of the view, where toolbar and shortcut adds go. */
   viewCenter = $state({ x: 400, y: 300 });
+  /** The part of the diagram in view. */
+  viewRectangle = $state.raw({ x: 0, y: 0, width: 800, height: 600 });
 
   /** The table open for editing in the Tables list (CO-02). */
   openTableId = $state<string | null>(null);
@@ -176,6 +178,11 @@ export class EditorPreviewState extends LayoutState {
   /** Select a table and scroll the canvas to it (NV-02, CV-08). */
   locateTable(tableId: string) {
     this.selectTable(tableId);
+    this.panToTable(tableId);
+  }
+
+  /** Scroll the canvas to a table and leave the selection. */
+  panToTable(tableId: string) {
     this.locateRequest = { tableId, sequence: (this.locateRequest?.sequence ?? 0) + 1 };
   }
 

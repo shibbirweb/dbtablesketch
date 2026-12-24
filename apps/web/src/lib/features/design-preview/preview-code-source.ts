@@ -6,6 +6,7 @@ import type { Diagram } from "@dbtablesketch/core-protocol";
 import { readDiagramFile, writeDiagramFile } from "@dbtablesketch/file-format";
 
 import type { CodeEvents, CodeSource } from "#lib/features/code-mode/code-source.ts";
+import { offeredTypes } from "#lib/features/code-mode/offered-types.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
 
@@ -81,6 +82,17 @@ export class PreviewCodeSource implements CodeSource {
         await this.#takeOverCode(opened);
       }
       return edited;
+    });
+  }
+
+  locate(target: Parameters<CodeSource["locate"]>[0]): ReturnType<CodeSource["locate"]> {
+    return this.#enqueue(async () => (await this.#sendDiagram()).session.locateCode(target));
+  }
+
+  types(): ReturnType<CodeSource["types"]> {
+    return this.#enqueue(async () => {
+      const { session } = await this.#sendDiagram();
+      return offeredTypes(await session.typeCatalog(this.#diagram.dialect));
     });
   }
 

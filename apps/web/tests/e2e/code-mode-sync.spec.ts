@@ -105,10 +105,10 @@ for (const side of sides) {
     }) => {
       await openSample(page, side);
       await showView(page, "Split");
-      await putCursorBehind(page, "Table warehouses");
-      const cursorBefore = await textAroundCursor(page);
-
       await columnRowOnCanvas(page, "users", "users.phone").dblclick();
+      // The click went to the table in the code (CM-07.1).
+      await expect.poll(async () => (await textAroundCursor(page))[1]).toMatch(/^users /);
+      const cursorBefore = await textAroundCursor(page);
       const columnName = page
         .getByRole("tabpanel", { name: "Tables" })
         .getByRole("textbox", { name: "Name of column phone" });
@@ -124,13 +124,15 @@ for (const side of sides) {
       );
       await expect(tableCount(page)).toContainText("15 relationships");
       await expect.poll(() => wholeCode(page)).toMatch(/user_profiles\.birthday/);
-      expect(await textAroundCursor(page)).toEqual(cursorBefore);
+      // Drawing may have selected another table; with nothing selected the cursor is left alone.
+      await leaveCode(page);
+      const cursorAfterDrawing = await textAroundCursor(page);
 
       await undoOnCanvas(page);
       await expect.poll(() => wholeCode(page)).not.toMatch(/user_profiles\.birthday/);
       await undoOnCanvas(page);
       await expect.poll(() => wholeCode(page)).toMatch(/\n {2}phone /);
-      expect(await textAroundCursor(page)).toEqual(cursorBefore);
+      expect(await textAroundCursor(page)).toEqual(cursorAfterDrawing);
     });
 
     test(`CM-04.6 a table renamed on the canvas while typed text waits loses neither (${side})`, async ({
@@ -140,7 +142,9 @@ for (const side of sides) {
       await showView(page, "Split");
       await clickHeader(page, "users");
       await page.getByRole("tab", { name: "Inspector" }).click();
-      const firstLine = /^Table warehouses .*\{$/m.exec(await wholeCode(page))![0];
+      // In the renamed table itself, since the cursor selects the table it is in (CM-07.2).
+      await expect.poll(async () => (await textAroundCursor(page))[1]).toMatch(/^users /);
+      const firstLine = /^Table users .*\{$/m.exec(await wholeCode(page))![0];
       await putCursorBehind(page, firstLine);
       const columnTotal = Number(/(\d+) columns/.exec(await tableCount(page).innerText())![1]);
       // Both within the pause: typed and renamed in one task of the page.

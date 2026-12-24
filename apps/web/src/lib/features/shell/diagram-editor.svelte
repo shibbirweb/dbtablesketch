@@ -50,6 +50,8 @@
   import DiagramCanvas from "#lib/features/canvas/diagram-canvas.svelte";
   import CodePane from "#lib/features/code-mode/code-pane.svelte";
   import { CodePaneState } from "#lib/features/code-mode/code-pane-state.svelte.ts";
+  import { CodeJump } from "#lib/features/code-mode/code-jump.svelte.ts";
+  import { sessionJumpCanvas } from "#lib/features/code-mode/session-jump-canvas.ts";
   import { sessionCodeSource } from "#lib/features/code-mode/session-code-source.ts";
   import CodeSplit from "#lib/features/code-mode/code-split.svelte";
   import {
@@ -297,6 +299,11 @@
   const selection = provideSelectionState(new SelectionState());
   // svelte-ignore state_referenced_locally
   const viewport = provideViewportState(new ViewportState(place.rememberedName(diagramId)));
+  const codeJump = new CodeJump(
+    codePaneState.sync,
+    sessionJumpCanvas({ session, index, selection, viewport, layout }),
+  );
+  codeJump.followCanvas();
   const details = provideTableDetails(new TableDetails(session));
   const namedEnums = provideDiagramEnums(new DiagramEnums(session));
   const expandedTables = provideExpandedTables(new ExpandedTables());
@@ -369,6 +376,7 @@
         layout.showLeftPanelTab("tables");
         expandedTables.reveal(tableId);
       },
+      showTableInCode: (tableId) => codeJump.showInCode(tableId),
       // The canvas view sets the resize handlers, which keep the gesture's box until the core
       // answers.
       showTableBox: () => {},
@@ -1915,6 +1923,7 @@
             <CodePane
               {divider}
               code={codePaneState}
+              jump={codeJump}
               {documentVersion}
               isReadOnly={!isEditable()}
               onCollapse={() => layout.setView("canvas")}

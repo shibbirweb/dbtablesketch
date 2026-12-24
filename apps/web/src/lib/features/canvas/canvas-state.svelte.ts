@@ -28,6 +28,8 @@ export type CanvasCallbacks = {
    * does (NV-02.3, owner 2026-12-02).
    */
   revealTableInList: (tableId: Id) => void;
+  /** The table menu's Show in code (CM-07.1); left out where the page has no such jump. */
+  showTableInCode?: (tableId: Id) => void;
   /**
    * Double-clicking a column opens its table in the Tables list with the column's name field
    * focused and its text selected, as the design preview does.

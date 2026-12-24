@@ -9,6 +9,8 @@ export const codeModeMessages = {
   loading: "Loading the code editor",
   notLoaded: "The code editor could not be loaded.",
   tryAgain: "Try again",
+  // The canvas table menu (CM-07.1).
+  showInCode: "Show in code",
   // Errors and notices (CM-05), and the canvas while there are errors (CM-04.7).
   errorCount: (count: number) => (count === 1 ? "1 error" : `${count} errors`),
   errorCountSaid: (count: number) =>

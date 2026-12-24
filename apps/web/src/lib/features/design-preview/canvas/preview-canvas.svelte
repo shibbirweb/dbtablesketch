@@ -181,9 +181,11 @@
   type Props = {
     /** Optimized view (CV-25.3): tables lose rows when zoomed out, as the real canvas's levels. */
     isOptimizedViewOn?: boolean;
+    /** The table menu's Show in code (CM-07.1). */
+    onShowInCode: (tableId: string) => void;
   };
 
-  let { isOptimizedViewOn = false }: Props = $props();
+  let { isOptimizedViewOn = false, onShowInCode }: Props = $props();
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
@@ -943,6 +945,7 @@
       width: viewport.clientWidth / renderZoom,
       height: viewport.clientHeight / renderZoom,
     };
+    editor.viewRectangle = viewRectangle;
     editor.viewCenter = {
       x: viewRectangle.x + viewRectangle.width / 2,
       y: viewRectangle.y + viewRectangle.height / 2,
@@ -2356,6 +2359,7 @@
 
   <CanvasContextMenu
     target={contextMenuTarget}
+    {onShowInCode}
     onClose={() => (contextMenuTarget = null)}
     onTidyLine={(relationshipId) => {
       editor.select({ kind: "relationship", id: relationshipId });

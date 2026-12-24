@@ -20,6 +20,8 @@
     toggleLocked?: () => void;
     toggleFocus?: () => void;
     showInList?: () => void;
+    /** Goes to the table's block in the code (CM-07.1), which takes the focus. */
+    showInCode?: () => void;
     zoomTo?: () => void;
     copy?: () => void;
     duplicate?: () => void;
@@ -84,6 +86,7 @@
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
 
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
+  import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   import { alignments, distributeAxes } from "./arrange-tables.ts";
@@ -112,6 +115,8 @@
     schemaPauseReason === null ? givenActions : withoutSchemaActions(givenActions),
   );
   const labels = messages.contextMenu;
+  /** Whether the chosen item puts the focus elsewhere, so closing leaves it alone. */
+  let isFocusTaken = false;
   const selectedCount = $derived(state.selectedTableCount ?? 0);
 </script>
 
@@ -190,6 +195,12 @@
     align="start"
     side="bottom"
     data-canvas-context-menu
+    onCloseAutoFocus={(event) => {
+      if (isFocusTaken) {
+        event.preventDefault();
+        isFocusTaken = false;
+      }
+    }}
     portalProps={{ disabled: true }}
   >
     {#if schemaPauseReason !== null}
@@ -247,6 +258,17 @@
       {#if actions.showInList}
         <DropdownMenu.Item onSelect={actions.showInList}>
           {labels.showInList}
+        </DropdownMenu.Item>
+      {/if}
+      {#if actions.showInCode}
+        {@const showInCode = actions.showInCode}
+        <DropdownMenu.Item
+          onSelect={() => {
+            isFocusTaken = true;
+            showInCode();
+          }}
+        >
+          {codeModeMessages.showInCode}
         </DropdownMenu.Item>
       {/if}
       {@render zoomItem()}

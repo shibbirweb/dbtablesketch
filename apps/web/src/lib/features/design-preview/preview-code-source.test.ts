@@ -97,6 +97,17 @@ describe("the design preview's code", () => {
     }, 20_000);
   }, 60_000);
 
+  test("CM-07.1 CM-07.2 the blocks have the preview's own ids", async () => {
+    const { diagram, sync } = await shownCode();
+    const orders = tableNamed(diagram, "orders")!;
+    const block = await sync.locate({ table: orders.id });
+    expect(sync.text().slice(block!.name_from)).toMatch(/^orders /);
+    const line = await sync.locate({ position: () => sync.text().indexOf("\nRef") + 1 });
+    expect(line!.object!.kind).toBe("relationship");
+    expect(diagram.relationships.map(({ id }) => id)).toContain(line!.object!.id);
+    expect((await sync.types()).map(({ name }) => name)).toContain("jsonb");
+  }, 60_000);
+
   test("CM-03.8 a Project block names the preview's diagram", async () => {
     const { diagram, type } = await shownCode();
     await type(0, "Project corner_shop {\n  Note: 'Small'\n}\n\n");

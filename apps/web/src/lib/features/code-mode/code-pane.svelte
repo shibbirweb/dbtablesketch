@@ -12,10 +12,13 @@
 
   import CodeErrorList from "./code-error-list.svelte";
   import type { CodePaneState } from "./code-pane-state.svelte.ts";
+  import type { CodeJump } from "./code-jump.svelte.ts";
   import { loadCodeEditor } from "./load-code-editor.ts";
 
   type Props = {
     code: CodePaneState;
+    /** The jumps between the code and the canvas (CM-07), where the page has them. */
+    jump?: CodeJump | null;
     /** Counts the opened documents; the text is read for each, and not before the first. */
     documentVersion: number;
     /** Whether the diagram cannot be changed here, which the header says. */
@@ -25,7 +28,7 @@
     divider: Snippet;
   };
 
-  let { code, documentVersion, isReadOnly, onCollapse, divider }: Props = $props();
+  let { code, jump = null, documentVersion, isReadOnly, onCollapse, divider }: Props = $props();
 
   /** The failure is shown once the text is there too, so until then nobody hears of it. */
   function startLoading() {
@@ -123,7 +126,13 @@
     {#await editorLoading}
       {@render loading()}
     {:then { default: CodeEditor }}
-      <CodeEditor sync={code.sync} {isReadOnly} place={code.place} onLeave={code.placeKeeper()} />
+      <CodeEditor
+        sync={code.sync}
+        {jump}
+        {isReadOnly}
+        place={code.place}
+        onLeave={code.placeKeeper()}
+      />
       <CodeErrorList sync={code.sync} />
     {:catch error}
       {@render failure((error as Error).message)}

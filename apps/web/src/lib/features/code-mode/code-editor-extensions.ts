@@ -1,5 +1,6 @@
 // What the code editor can do (CM-06.3): line numbers, folding, matching brackets, find and
 // replace, comments and indentation. Part of the code editor's own chunk (CM-01.4).
+import { autocompletion } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import {
   bracketMatching,
@@ -30,6 +31,7 @@ import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
 
 import { codeEditorDiagnostics } from "./code-editor-diagnostics.ts";
 import { codeEditorTheme } from "./code-editor-theme.ts";
+import { dbmlCompletionSource, type OfferedType } from "./dbml-completions.ts";
 import { dbml } from "./dbml-language.ts";
 
 /** Whether the text can be typed in, changed while the editor stays on the page. */
@@ -56,6 +58,34 @@ export function applyCoreEdit(view: EditorView, changes: ChangeSet): void {
   });
 }
 
+/** Marks the cursor's move of a jump from the canvas, which starts none back (CM-07.2). */
+const isCanvasJump = Annotation.define<boolean>();
+
+/** A line this far from the top is where a jump puts a block that was out of sight. */
+const jumpMargin = 48;
+
+/** Puts the cursor at a position for a jump from the canvas; scrolls when it is not in sight. */
+export function jumpFromCanvas(
+  view: EditorView,
+  position: number,
+  { isFocused }: { isFocused: boolean },
+): void {
+  const anchor = Math.min(position, view.state.doc.length);
+  const place = view.coordsAtPos(anchor);
+  const shown = view.scrollDOM.getBoundingClientRect();
+  const isInSight = place !== null && place.top >= shown.top && place.bottom <= shown.bottom;
+  view.dispatch({
+    selection: { anchor },
+    annotations: isCanvasJump.of(true),
+    effects: isInSight
+      ? []
+      : EditorView.scrollIntoView(anchor, { y: "start", yMargin: jumpMargin }),
+  });
+  if (isFocused) {
+    view.focus();
+  }
+}
+
 /** Escape: the focus goes to the region around the editor, from where Tab leaves it. */
 function leaveEditor(view: EditorView): boolean {
   const region = view.dom.closest<HTMLElement>("[data-editor-region]");
@@ -72,6 +102,12 @@ export function codeEditorExtensions(options: {
   helpId: string;
   /** What was typed, pasted, undone or replaced here. */
   onType: (changes: ChangeSet) => void;
+  /** The text changed, whoever did it. */
+  onChange: (changes: ChangeSet) => void;
+  /** The person moved the cursor, by itself or by typing. */
+  onCursor: () => void;
+  /** The types autocomplete offers. */
+  loadTypes: () => Promise<readonly OfferedType[]>;
 }): Extension[] {
   return [
     lineNumbers(),
@@ -86,6 +122,11 @@ export function codeEditorExtensions(options: {
     search({ top: true }),
     highlightSelectionMatches(),
     dbml(),
+    autocompletion({
+      override: [dbmlCompletionSource(options.loadTypes)],
+      icons: false,
+      maxRenderedOptions: 50,
+    }),
     codeEditorTheme,
     readOnly.of(readOnlyExtension(options.isReadOnly)),
     EditorView.contentAttributes.of({
@@ -98,15 +139,24 @@ export function codeEditorExtensions(options: {
       const isFromCore = update.transactions.some(
         (transaction) => transaction.annotation(isCoreEdit) === true,
       );
+      if (update.docChanged) {
+        options.onChange(update.changes);
+      }
       if (update.docChanged && !isFromCore) {
         options.onType(update.changes);
+      }
+      const isJump = update.transactions.some(
+        (transaction) => transaction.annotation(isCanvasJump) === true,
+      );
+      if ((update.selectionSet || update.docChanged) && !isFromCore && !isJump) {
+        options.onCursor();
       }
     }),
     // A dropped file is imported by the page (IM-01.2); without this its text would go in here too.
     EditorView.domEventHandlers({
       drop: (event) => event.dataTransfer?.types.includes("Files") ?? false,
     }),
-    // Escape closes the search panel first, which is in its keys.
+    // Escape closes the list of autocomplete and the search panel first, which have keys of their own.
     keymap.of([
       ...searchKeymap,
       { key: "Escape", run: leaveEditor },

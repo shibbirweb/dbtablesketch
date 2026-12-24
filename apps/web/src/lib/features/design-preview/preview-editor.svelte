@@ -21,6 +21,7 @@
   import { withSchemaPause } from "#lib/commands/schema-pause.ts";
   import { isInMenuOrDialog, isTyping, isUsedByCodeEditor } from "#lib/commands/shortcuts.ts";
   import CodePane from "#lib/features/code-mode/code-pane.svelte";
+  import { CodeJump } from "#lib/features/code-mode/code-jump.svelte.ts";
   import { CodePaneState } from "#lib/features/code-mode/code-pane-state.svelte.ts";
   import CodeSplit from "#lib/features/code-mode/code-split.svelte";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
@@ -106,6 +107,7 @@
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
   import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
   import { PreviewCodeSource } from "./preview-code-source.ts";
+  import { previewJumpCanvas } from "./preview-jump-canvas.ts";
   import { createPreviewExportSource } from "./preview-export-source.ts";
   import { createPreviewImportSource } from "./preview-import-source.ts";
   import DiagramSettingsDialog from "./diagram-settings-dialog.svelte";
@@ -171,6 +173,8 @@
     onRewritten: (message) => toast.warning(message),
   });
   onDestroy(() => codeSource.stop());
+  const codeJump = new CodeJump(codePaneState.sync, previewJumpCanvas(editor, diagram));
+  codeJump.followCanvas();
   // A change on the preview is sent once it is made; an edit of the code is one too, and the core
   // has that already.
   $effect(() => {
@@ -1121,13 +1125,17 @@
           <CodePane
             {divider}
             code={codePaneState}
+            jump={codeJump}
             documentVersion={1}
             isReadOnly={false}
             onCollapse={() => editor.setView("canvas")}
           />
         {/snippet}
         {#snippet canvas()}
-          <PreviewCanvas isOptimizedViewOn={viewPreferences.isOptimizedViewOn} />
+          <PreviewCanvas
+            isOptimizedViewOn={viewPreferences.isOptimizedViewOn}
+            onShowInCode={(tableId) => codeJump.showInCode(tableId)}
+          />
         {/snippet}
       </CodeSplit>
     </main>

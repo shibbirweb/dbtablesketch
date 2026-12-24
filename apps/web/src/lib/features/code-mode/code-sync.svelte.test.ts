@@ -89,7 +89,7 @@ describe("the code editor in step with the core", () => {
     const core = new SimulatedCodeCore(shop);
     const { sync } = await startedSync(core);
     const applyEdit = vi.fn();
-    sync.attach({ applyEdit, showDiagnostics: () => {}, goTo: () => {} });
+    sync.attach({ applyEdit, showDiagnostics: () => {}, goTo: () => {}, jumpTo: () => {} });
     core.changeOutside([{ from: 6, to: 11, insert: "stores" }]);
     expect(applyEdit).toHaveBeenCalledOnce();
     core.changeOutside([{ from: 0, to: 0, insert: "// one\n" }], { isTold: false });

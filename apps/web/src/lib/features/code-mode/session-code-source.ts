@@ -1,14 +1,24 @@
 // The DBML text of the document a core session has open.
+import type { Dialect } from "@dbtablesketch/core-protocol";
+
 import { showTableCapMessage } from "#lib/commands/table-cap-message.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { TableCapError } from "#lib/state/table-cap.ts";
 
 import type { CodeSource } from "./code-source.ts";
+import { offeredTypes } from "./offered-types.ts";
 
 export function sessionCodeSource(
   session: Pick<
     CoreSession,
-    "openCode" | "closeCode" | "editCode" | "listenToCode" | "requireTableCap"
+    | "openCode"
+    | "closeCode"
+    | "editCode"
+    | "locateCode"
+    | "listenToCode"
+    | "requireTableCap"
+    | "typeCatalog"
+    | "dialect"
   >,
   /** The canvas grid new objects are placed on, null for none. */
   gridStep: () => number | null = () => null,
@@ -39,6 +49,8 @@ export function sessionCodeSource(
       void tellTableCap();
       return edited;
     },
+    locate: (target) => session.locateCode(target),
+    types: async () => offeredTypes(await session.typeCatalog(session.dialect as Dialect)),
     listen: (events) => session.listenToCode(events),
   };
 }

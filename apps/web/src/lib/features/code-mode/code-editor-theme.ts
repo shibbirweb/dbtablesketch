@@ -86,6 +86,29 @@ const look = EditorView.theme({
   ".cm-button:active": { backgroundImage: "none", backgroundColor: "var(--accent)" },
   ".cm-textfield:focus-visible, .cm-button:focus-visible": focusRing,
   ".cm-panel.cm-search [name=close]:focus-visible": focusRing,
+  // The list of autocomplete (CM-06.2), as the app's menus look.
+  ".cm-tooltip.cm-tooltip-autocomplete": {
+    backgroundColor: "var(--popover)",
+    border: "1px solid var(--border)",
+    borderRadius: "calc(var(--radius) - 2px)",
+    color: "var(--popover-foreground)",
+    padding: "4px",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul": { fontFamily: "var(--font-mono)", fontSize: "12px" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li": {
+    borderRadius: "calc(var(--radius) - 4px)",
+    padding: "3px 8px",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
+    backgroundColor: "var(--accent)",
+    color: "var(--accent-foreground)",
+  },
+  ".cm-completionDetail": {
+    color: "var(--muted-foreground)",
+    fontFamily: "var(--font-sans)",
+    fontStyle: "normal",
+    marginLeft: "12px",
+  },
   ".code-keyword": { color: "var(--code-keyword)", fontWeight: "600" },
   ".code-name": { color: "var(--code-name)" },
   ".code-number": { color: "var(--code-number)" },
