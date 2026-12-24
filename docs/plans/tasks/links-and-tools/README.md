@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 Links with text (2026-12-24)
-- [x] Part 2 The tools pages (2026-12-24)
+- [ ] Part 2 The tools pages (built and pushed 2026-12-24; blocked: the branch conflicts with `develop`, so CI has not run)
 - [ ] Part 3 The SQL formatter in the core
 - [ ] Part 4 The formatter's page
 - [ ] Part 5 Links with changes
@@ -86,7 +86,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 and 2. Part 2: `/tools`, `/tools/sql-to-diagram` and `/tools/dbml-to-diagram` in both builds, and the same components at `/design-preview/tools` (and `/sql-to-diagram`, `/dbml-to-diagram` below it) for the owner's look; a build without the preview answers not found there. The Tools link is a button beside Open file on the start page, since the header has no room at 360 px.
+- Blocked (2026-12-24): since `23f99f6b` (comparing versions) `develop` conflicts with this branch in `CHANGELOG.md`, `apps/web/src/lib/app-prefetch.ts`, `apps/web/src/lib/features/shell/diagram-editor.svelte` (part 1's lines) and `apps/web/tests/e2e/axe-every-screen.spec.ts`. CI does not run until `develop` is merged in. Then: measure the sizes again (both sides add to the first load), run the local checks, push, wait for CI, fix what part 2 broke and tick it. None of part 2's browser tests has run yet.
+- Done: part 1. Part 2 is built, and its local checks pass (format, lint, types, Vitest, the server's Rust tests and clippy, the sizes): `/tools`, `/tools/sql-to-diagram` and `/tools/dbml-to-diagram` in both builds, and the same components at `/design-preview/tools` (and `/sql-to-diagram`, `/dbml-to-diagram` below it) for the owner's look; a build without the preview answers not found there. The Tools link is a button beside Open file on the start page, since the header has no room at 360 px.
 - Left: parts 3 to 5.
 - For part 4: `tools-page-frame.svelte` is the frame of a tools page (title, line, description, way back); `tools-page.svelte` lists `textToDiagramPages` of `tool-pages.ts`, so the formatter needs its line there, in `i18n/tools-messages.ts`, in `app-prefetch.ts` and in the preview's route (`routes/design-preview/tools/[[toolName]]/+page.ts`). Turn this into a diagram (TL-01.6): call `keepToolText("sql-to-diagram", { text, dialect })` (`kept-tool-text.ts`) and go to the page; today `app-text-to-diagram.svelte` takes a kept text only in server mode, and session storage refuses over about 5 MB, so a hand-over in memory may suit it better. `TextToDiagramState` is the pattern for reading while typing: one core session, the newest text only.
 - The server lets `/tools` and everything below it through signed out (`is_tools_page` in `routes.rs`), so the formatter's page needs no Rust there.
