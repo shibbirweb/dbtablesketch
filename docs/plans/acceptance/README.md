@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 187 / 241 features, 655 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 187 / 241 features, 673 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get theirs before they start.
 
@@ -242,7 +242,7 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [PG-01](02-diagrams-and-storage.md#pg-01-server-playground-without-an-account) | Server playground without an account | Phase 2 | 5 | Not started |
 | [PG-02](02-diagrams-and-storage.md#pg-02-optional-table-cap-in-the-playground) | Optional table cap in the playground | Phase 2 | 4 | Not started |
 | [PG-03](02-diagrams-and-storage.md#pg-03-save-a-playground-diagram-to-an-account) | Save a playground diagram to an account | Phase 2 | 4 | Not started |
-| [PG-04](02-diagrams-and-storage.md#pg-04-open-a-diagram-from-a-link) | Open a diagram from a link | Phase 2 | 6 | Not started |
+| [PG-04](02-diagrams-and-storage.md#pg-04-open-a-diagram-from-a-link) | Open a diagram from a link | Phase 2 | 6 | In progress |
 | [PG-05](02-diagrams-and-storage.md#pg-05-optional-expiry-for-snapshot-links) | Optional expiry for snapshot links | Phase 2 | 4 | Not started |
 | [PG-06](02-diagrams-and-storage.md#pg-06-imports-without-an-account) | Imports without an account | Phase 2 | 2 | Not started |
 | [PG-07](02-diagrams-and-storage.md#pg-07-snapshot-links-without-an-account) | Snapshot links without an account | Phase 2 | 6 | Not started |
@@ -271,7 +271,7 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [IM-09](03-import-export.md#im-09-dbml-import) | DBML import | Phase 2 | 7 | Accepted 2026-12-24 |
 | [IM-10](03-import-export.md#im-10-rails-schemarb-import) | Rails schema.rb import | Phase 2 | 7 | Accepted 2026-12-24 |
 | [IM-11](03-import-export.md#im-11-our-json-format-import) | Our JSON format import | Phase 2 | 5 | Accepted 2026-12-24 |
-| [IM-12](03-import-export.md#im-12-quick-tools-pages) | Quick tools pages | Phase 2 | 4 | Not started |
+| [IM-12](03-import-export.md#im-12-quick-tools-pages) | Quick tools pages | Phase 2 | 4 | In progress |
 | [IM-13](03-import-export.md#im-13-imported-foreign-keys-link-to-existing-tables) | Imported foreign keys link to existing tables | Phase 2 | 4 | Accepted 2026-12-24 |
 | [IM-14](03-import-export.md#im-14-multi-step-import-dialog) | Multi-step import dialog | Phase 2 | 6 | Accepted 2026-12-24 |
 | [IM-16](03-import-export.md#im-16-import-from-github) | Import from GitHub | Phase 2 | 5 | Accepted 2026-12-24 |
@@ -294,7 +294,7 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [DC-05](03-import-export.md#dc-05-data-dictionary-pdf) | Data dictionary PDF | Phase 2 | 5 | Not started |
 | [DC-06](03-import-export.md#dc-06-public-and-private-docs) | Public and private docs | Phase 2 | 4 | Not started |
 | [DC-07](03-import-export.md#dc-07-open-the-docs-from-the-editor) | Open the docs from the editor | Phase 2 | 3 | Not started |
-| [TL-01](03-import-export.md#tl-01-sql-formatter) | SQL formatter | Phase 2 | 6 | Not started |
+| [TL-01](03-import-export.md#tl-01-sql-formatter) | SQL formatter | Phase 2 | 6 | In progress |
 | [CM-01](04-code-mode.md#cm-01-split-view) | Split view | Phase 2 | 4 | Not started |
 | [CM-02](04-code-mode.md#cm-02-view-switch) | View switch | Phase 2 | 4 | Not started |
 | [CM-03](04-code-mode.md#cm-03-live-sync-from-code) | Live sync from code | Phase 2 | 8 | In progress |
