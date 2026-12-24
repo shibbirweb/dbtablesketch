@@ -41,8 +41,8 @@ export function runInContainer(command: readonly string[], input = ""): ProgramR
   return runProgram("docker", ["exec", "--interactive", databaseContainer, ...command], { input });
 }
 
-/** The container's own client. */
-export function clientCommand(dialect: string): string[] {
+/** The container's own client; `sqlcmdOptions` are more options for SQL Server's. */
+export function clientCommand(dialect: string, sqlcmdOptions = ""): string[] {
   if (dialect === "postgresql") {
     return ["psql", "--username=postgres", "--set=ON_ERROR_STOP=1", "--quiet"];
   }
@@ -50,8 +50,7 @@ export function clientCommand(dialect: string): string[] {
     // `sqlcmd` ends at the first error (-b), keeps `$(...)` in a text as it is (-x) and trusts the
     // certificate the server made for itself (-C). It reads the script from its input; the password
     // is the container's own. Each run has a file of its own, since test files run at the same time.
-    const program =
-      '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -x -C';
+    const program = `/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -x -C ${sqlcmdOptions}`;
     return ["sh", "-c", `script=$(mktemp) && cat > "$script" && ${program} -i "$script"`];
   }
   // MariaDB's image has its own client and no `mysql`.

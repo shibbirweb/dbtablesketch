@@ -185,9 +185,9 @@ describe("the files", () => {
     ).toEqual(["create_a_b_table.php", "create_a_b_table_2.php", "create___table.php"]);
   });
 
-  test("EX-03.1 a dialect without Laravel columns is refused, and no tables give no files", () => {
+  test("EX-03.1 no tables give no files", () => {
     expect(migrationsOf(diagramWith("mysql", {}))).toEqual([]);
-    expect(() => migrationsOf(diagramWith("sqlserver", {}))).toThrow(/not sqlserver/);
+    expect(migrationsOf(diagramWith("sqlserver", {}))).toEqual([]);
   });
 });
 
@@ -197,6 +197,7 @@ describe("what a database or PDO does not take", () => {
       ["mysql", "MySQL"],
       ["mariadb", "MariaDB"],
       ["sqlite", "SQLite"],
+      ["sqlserver", "SQL Server"],
     ] as const) {
       const [file] = migrationsOf(diagramWith(dialect, { tables: [tableOf("empty", {})] }));
       expect(file!.text).toContain(
@@ -449,6 +450,81 @@ describe("keys", () => {
     );
     // The counting column's key would come too late.
     expect(fileText(files, "create_tickets_table")).toContain("AUTO_INCREMENT UNIQUE");
+  });
+});
+
+describe("SQL Server", () => {
+  const files = migrationsOf(laravelHardCases("sqlserver"));
+
+  test("EX-03.3 schemas are made only where they are missing, with their comments", () => {
+    expect(files[0]!.path).toMatch(/_create_schemas_and_types\.php$/);
+    expect(files[0]!.text).toContain(
+      "DB::statement('IF SCHEMA_ID(N\\'library\\') IS NULL EXEC(N\\'CREATE SCHEMA [library]\\')');",
+    );
+    expect(files[0]!.text).toContain("@value = N\\'It\\'\\'s for books\\'");
+    expect(files[0]!.text).not.toContain("GO");
+  });
+
+  test("EX-03.3 keys keep their names and order, and a counter its steps", () => {
+    const stops = fileText(files, "create_stops_table");
+    expect(stops).toContain("$table->id()->primary('stops_key');");
+    expect(stops).toContain("CREATE SPATIAL INDEX [stops_place]");
+    expect(fileText(files, "create_shelves_table")).toContain(
+      "$table->primary(['room', 'number'], 'shelves_key');",
+    );
+    const receipts = fileText(files, "create_receipts_table");
+    expect(receipts).toContain("$table->rawColumn('number', 'bigint IDENTITY(1000,10)');");
+    const keyAt = receipts.indexOf("ADD CONSTRAINT [receipts_newest] PRIMARY KEY ([number] DESC)");
+    expect(keyAt).toBeGreaterThan(0);
+    expect(receipts.indexOf("$table->foreign('corrects_number')")).toBeGreaterThan(keyAt);
+    expect(fileText(files, "create_tickets_table")).toContain(
+      "$table->integer('number')->autoIncrement()->unique();",
+    );
+    expect(fileText(files, "create_visits_table")).toContain("'int IDENTITY(1,1)'");
+  });
+
+  test("EX-03.3 a unique key over a column that may be null leaves the nulls out", () => {
+    const books = fileText(files, "create_books_table");
+    expect(books).toContain(
+      "CREATE UNIQUE INDEX [books_translator_id_unique] ON [books] ([translator_id]) WHERE [translator_id] IS NOT NULL",
+    );
+    expect(books).toContain("$table->string('title', 120)->unique('books_title_unique_2');");
+    expect(fileText(files, "create_copies_table")).toContain(
+      "WHERE [room] IS NOT NULL AND [shelf_number] IS NOT NULL",
+    );
+  });
+
+  test("EX-03.3 comments are statements, and RESTRICT is NO ACTION", () => {
+    const books = fileText(files, "create_books_table");
+    expect(books).not.toContain("->comment(");
+    expect(books).toContain("@level2type = N\\'INDEX\\', @level2name = N\\'books_newest\\'");
+    expect(books).toContain("->onDelete('cascade')->onUpdate('no action');");
+    expect(files.some(({ text }) => text.includes("restrict"))).toBe(false);
+  });
+
+  test("EX-03.1 a table with a quote in its name is dropped by SQL, since Laravel does not escape it", () => {
+    expect(fileText(files, "create_reader_s___list_table")).toContain(
+      "DB::statement('DROP TABLE IF EXISTS [Reader\\'s $ list]');",
+    );
+  });
+
+  test("EX-03.3 a second counting column does not count, and a comment says so", () => {
+    const [file] = migrationsOf(
+      diagramWith("sqlserver", {
+        tables: [
+          tableOf("a", {
+            columns: [
+              columnOf("a.id", typeOf("int"), { primary_key: true, auto_increment: true }),
+              columnOf("a.other", typeOf("int"), { auto_increment: true }),
+            ],
+          }),
+        ],
+      }),
+    );
+    expect(file!.text).toContain(
+      "// The column other does not count, since SQL Server counts in only one column of a table\n",
+    );
+    expect(file!.text).toContain("$table->integer('other');");
   });
 });
 

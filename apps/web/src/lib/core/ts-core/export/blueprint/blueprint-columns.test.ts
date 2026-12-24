@@ -30,13 +30,16 @@ const laravelCases = (
       "utf8",
     ),
   ) as { statements: StatementCase[] }
-).statements.map(({ name, dialect, columns, enum_values, enum_type_name }) => ({
-  name,
-  dialect,
-  columns,
-  ...(enum_values ? { enum_values } : {}),
-  ...(enum_type_name ? { enum_type_name } : {}),
-}));
+).statements
+  // A draft for SQL Server comes with EX-04.4.
+  .filter(({ dialect }) => dialect !== "sqlserver")
+  .map(({ name, dialect, columns, enum_values, enum_type_name }) => ({
+    name,
+    dialect,
+    columns,
+    ...(enum_values ? { enum_values } : {}),
+    ...(enum_type_name ? { enum_type_name } : {}),
+  }));
 
 const text = (value: string) => ({ kind: "string", value }) as const;
 const number = (value: number) => ({ kind: "number", value }) as const;
@@ -206,13 +209,15 @@ const tableCase = (
 ): TableCase => ({ name, dialect, has_meta, columns });
 
 const tableCases: TableCase[] = [
-  ...caseDialects.map((dialect) =>
-    tableCase(`${dialect}: an id and timestamps`, dialect, [
-      id,
-      ...timestampPair({ name: dialect === "sqlite" ? "datetime" : "timestamp" }),
-      plain("after"),
-    ]),
-  ),
+  ...caseDialects
+    .filter((dialect) => dialect !== "sqlserver")
+    .map((dialect) =>
+      tableCase(`${dialect}: an id and timestamps`, dialect, [
+        id,
+        ...timestampPair({ name: dialect === "sqlite" ? "datetime" : "timestamp" }),
+        plain("after"),
+      ]),
+    ),
   tableCase("postgresql: timestamps without digits of a second", "postgresql", [
     id,
     ...timestampPair({ name: "timestamp", params: [0] }),

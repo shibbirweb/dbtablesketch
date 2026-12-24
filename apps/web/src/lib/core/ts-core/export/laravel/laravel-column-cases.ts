@@ -1,7 +1,7 @@
 // How the shared fixtures of the Laravel columns write a case (EX-03.2, EX-04.2), for their tests.
 import type { Column, Table } from "@dbtablesketch/core-protocol";
 
-export const caseDialects = ["mysql", "mariadb", "postgresql", "sqlite"] as const;
+export const caseDialects = ["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"] as const;
 export type LaravelDialectName = (typeof caseDialects)[number];
 
 /** A column as the fixture writes it: only what differs from a plain `integer` one. */

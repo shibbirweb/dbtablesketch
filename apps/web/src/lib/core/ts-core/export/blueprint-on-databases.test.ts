@@ -42,20 +42,23 @@ type DraftFixture = {
 };
 
 const draftFixtures: DraftFixture[] = [
-  ...testedDialects.flatMap((dialect): DraftFixture[] => [
-    {
-      name: `online-shop-${dialect}`,
-      dialect,
-      diagramPath: `online-shop/${dialect}.dbts.json`,
-      scope: "all",
-    },
-    {
-      name: `laravel-hard-cases-${dialect}`,
-      dialect,
-      diagramPath: `export-files/diagrams/laravel-hard-cases-${dialect}.dbts.json`,
-      scope: "all",
-    },
-  ]),
+  // A draft for SQL Server comes with EX-04.4.
+  ...testedDialects
+    .filter((dialect) => dialect !== "sqlserver")
+    .flatMap((dialect): DraftFixture[] => [
+      {
+        name: `online-shop-${dialect}`,
+        dialect,
+        diagramPath: `online-shop/${dialect}.dbts.json`,
+        scope: "all",
+      },
+      {
+        name: `laravel-hard-cases-${dialect}`,
+        dialect,
+        diagramPath: `export-files/diagrams/laravel-hard-cases-${dialect}.dbts.json`,
+        scope: "all",
+      },
+    ]),
   {
     name: "hard-cases-postgresql",
     dialect: "postgresql",

@@ -3,7 +3,6 @@
 //! every type of each dialect's catalog.
 #![cfg(feature = "file-exports")]
 
-use dbtablesketch_core::export::laravel::column_types::laravel_dialect_for;
 use dbtablesketch_core::export::laravel::columns::{
     LaravelColumnContext, column_statement, is_foreign_id_column, timestamps_statement,
 };
@@ -60,16 +59,13 @@ fn every_catalog_type_of_each_dialect_has_a_case() {
         (Dialect::Mariadb, "mariadb"),
         (Dialect::Postgresql, "postgresql"),
         (Dialect::Sqlite, "sqlite"),
+        (Dialect::Sqlserver, "sqlserver"),
     ] {
         for catalog_type in catalog_types(dialect) {
             let name = json!(format!("{dialect_name} {}", catalog_type.name));
             assert!(names.contains(&name), "{name} has no case");
         }
     }
-    assert!(
-        laravel_dialect_for(Dialect::Sqlserver).is_none(),
-        "SQL Server has no type catalog yet"
-    );
 }
 
 // AC: EX-03.2

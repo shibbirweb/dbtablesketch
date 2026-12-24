@@ -697,22 +697,21 @@ jobs:
           SQL_DATABASE_CONTAINER: ${{ job.services.database.id }}
           SQL_DATABASE_DIALECT: ${{ matrix.database.dialect }}
           SQL_DATABASE_NAME: ${{ matrix.database.name }}
-      # The Laravel exports have no files for SQL Server yet (EX-03.4, EX-04.4), so its run ends here.
-      - if: needs.changes.outputs.js == 'true' && matrix.database.dialect != 'sqlserver'
+      - if: needs.changes.outputs.js == 'true'
         name: PHP's version and database drivers
         run: |
           php --version
           php --modules | grep pdo_
-      - if: needs.changes.outputs.js == 'true' && matrix.database.dialect != 'sqlserver'
+      - if: needs.changes.outputs.js == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/composer
           key: composer-${{ hashFiles('apps/web/tests/laravel/composer.lock') }}
-      - if: needs.changes.outputs.js == 'true' && matrix.database.dialect != 'sqlserver'
+      - if: needs.changes.outputs.js == 'true'
         name: Install the Laravel app
         working-directory: apps/web/tests/laravel
         run: composer install --no-interaction --no-progress
-      - if: needs.changes.outputs.js == 'true' && matrix.database.dialect != 'sqlserver'
+      - if: needs.changes.outputs.js == 'true'
         name: Exported Laravel migrations run on ${{ matrix.database.name }}
         working-directory: apps/web
         run: bunx --bun vitest run --silent=false src/lib/core/ts-core/export/laravel-on-databases.test.ts
@@ -721,6 +720,7 @@ jobs:
           SQL_DATABASE_DIALECT: ${{ matrix.database.dialect }}
           SQL_DATABASE_NAME: ${{ matrix.database.name }}
           SQL_DATABASE_PORT: ${{ job.services.database.ports[matrix.database.port] }}
+      # The drafts have no files for SQL Server yet (EX-04.4).
       - if: needs.changes.outputs.js == 'true' && matrix.database.dialect != 'sqlserver'
         name: Exported Laravel Blueprint drafts build and migrate on ${{ matrix.database.name }}
         working-directory: apps/web

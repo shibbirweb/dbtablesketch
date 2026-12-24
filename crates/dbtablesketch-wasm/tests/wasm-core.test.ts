@@ -606,7 +606,7 @@ function startOutsideExport(
 const goldenExportedAt = 1_798_070_398_000;
 
 const goldenExports = [
-  ...["mysql", "mariadb", "postgresql", "sqlite"].flatMap((dialect) => [
+  ...["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"].flatMap((dialect) => [
     {
       diagram: `online-shop/${dialect}.dbts.json`,
       golden: `laravel-online-shop-${dialect}.json`,

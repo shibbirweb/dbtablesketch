@@ -12,7 +12,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::sql_dialect::{DescribedPlace, SqlColumnContext, SqlDialect, has_expression_part};
-use crate::export::primary_key::primary_key_column_ids;
+use crate::export::primary_key::{ordered_primary_index, primary_key_column_ids, primary_key_name};
 use crate::export::refused_by_database::{
     document_without_refused, is_refused_table, refused_texts, refuses_nothing,
 };
@@ -45,6 +45,14 @@ pub fn referential_action_words(action: ReferentialAction) -> &'static str {
         ReferentialAction::SetDefault => "SET DEFAULT",
         ReferentialAction::NoAction => "NO ACTION",
     }
+}
+
+/// The words of an action as the dialect takes them.
+pub fn written_action_words(action: ReferentialAction, sql: &dyn SqlDialect) -> &'static str {
+    if action == ReferentialAction::Restrict && !sql.has_restrict() {
+        return referential_action_words(ReferentialAction::NoAction);
+    }
+    referential_action_words(action)
 }
 
 /// The values of an `enum` column that keeps its values on the column (MySQL style, CO-09.1).
@@ -267,7 +275,7 @@ impl<'writer> SqlWriter<'writer> {
 
     /// The `CREATE SCHEMA` statements, none where the dialect has no schemas; they make only the
     /// schemas that are missing when `is_repeatable`.
-    pub fn schema_statements(&self, is_repeatable: bool) -> Vec<String> {
+    fn schema_statements(&self, is_repeatable: bool) -> Vec<String> {
         if !self.sql.has_schemas() {
             return Vec::new();
         }
@@ -377,6 +385,50 @@ impl<'writer> SqlWriter<'writer> {
         statements.join("\n")
     }
 
+    /// `[CONSTRAINT n ]PRIMARY KEY (...)` of a table that has a key.
+    pub fn primary_key_clause(&self, table: &Table) -> String {
+        let name = primary_key_name(table).filter(|_| self.sql.names_primary_keys());
+        let parts = match ordered_primary_index(table, self.sql) {
+            Some(index) => self.index_parts(table, index),
+            None => self.column_names(table, &primary_key_column_ids(table)),
+        };
+        format!("{}PRIMARY KEY ({parts})", self.constraint_name(name))
+    }
+
+    /// The statements that keep the comments of a table, its columns and these keys, each a kind, a
+    /// name and a comment (SQL Server).
+    pub fn describe_statements(
+        &self,
+        table: &Table,
+        described_keys: &[(&'static str, String, &str)],
+    ) -> Vec<String> {
+        if !self.sql.has_descriptions() {
+            return Vec::new();
+        }
+        let columns = table.columns.iter().map(|column| {
+            (
+                Some(("COLUMN", column.name.as_str())),
+                column.comment.as_str(),
+            )
+        });
+        let keys = described_keys
+            .iter()
+            .map(|(kind, name, comment)| (Some((*kind, name.as_str())), *comment));
+        std::iter::once((None, table.comment.as_str()))
+            .chain(columns)
+            .chain(keys)
+            .filter(|(_, comment)| !comment.is_empty())
+            .map(|(part, comment)| {
+                let place = DescribedPlace {
+                    schema_name: self.schema_name(table.schema_id.as_ref()),
+                    table_name: &table.name,
+                    part,
+                };
+                self.sql.describe(&place, comment)
+            })
+            .collect()
+    }
+
     /// The `CREATE TABLE` with what goes around it: comments and the indexes outside of it.
     pub fn table_statement_list(&self, table: &Table) -> Vec<TableStatement> {
         let table_name = self.table_name(table);
@@ -403,30 +455,9 @@ impl<'writer> SqlWriter<'writer> {
             })
             .collect();
         if !primary_key.is_empty() && key_in_column.is_none() {
-            let key_index = table
-                .indexes
-                .iter()
-                .find(|index| index.kind == IndexKind::Primary);
-            let key_name = key_index
-                .and_then(|index| index.name.as_deref())
-                .filter(|name| !name.is_empty());
-            let constraint = match key_name {
-                Some(key_name) if self.sql.names_primary_keys() => {
-                    format!("CONSTRAINT {} ", self.sql.quote_name(key_name))
-                }
-                _ => String::new(),
-            };
-            let key_parts = match key_index {
-                Some(index)
-                    if self.sql.orders_primary_keys() && index.parts.len() == primary_key.len() =>
-                {
-                    self.index_parts(table, index)
-                }
-                _ => self.column_names(table, &primary_key),
-            };
-            lines.push(DefinitionLine::without_comment(format!(
-                "{constraint}PRIMARY KEY ({key_parts})"
-            )));
+            lines.push(DefinitionLine::without_comment(
+                self.primary_key_clause(table),
+            ));
         }
         let checks_outside_columns = table
             .columns
@@ -441,9 +472,8 @@ impl<'writer> SqlWriter<'writer> {
             .iter()
             .filter(|column| self.is_unique_with_nulls(table, column))
             .map(|column| {
-                let index = unique_index_of(column);
-                let name = self.index_name(table, &index);
-                TableStatement::sql(self.unique_index_without_nulls(table, &index, &name))
+                let name = self.index_name(table, &unique_index_of(column));
+                TableStatement::sql(self.unique_column_index_statement(table, column, &name))
             })
             .collect();
         let mut left_out_indexes: Vec<TableStatement> = Vec::new();
@@ -529,27 +559,8 @@ impl<'writer> SqlWriter<'writer> {
         statements.extend(separate_indexes);
         statements.extend(left_out_indexes);
         if self.sql.has_descriptions() {
-            let columns = table.columns.iter().map(|column| {
-                (
-                    Some(("COLUMN", column.name.as_str())),
-                    column.comment.as_str(),
-                )
-            });
-            let keys = described_keys
-                .iter()
-                .map(|(kind, name, comment)| (Some((*kind, name.as_str())), *comment));
-            let described = std::iter::once((None, table.comment.as_str()))
-                .chain(columns)
-                .chain(keys)
-                .filter(|(_, comment)| !comment.is_empty());
-            for (part, comment) in described {
-                let place = DescribedPlace {
-                    schema_name: self.schema_name(table.schema_id.as_ref()),
-                    table_name: &table.name,
-                    part,
-                };
-                statements.push(TableStatement::sql(self.sql.describe(&place, comment)));
-            }
+            let described = self.describe_statements(table, &described_keys);
+            statements.extend(described.into_iter().map(TableStatement::sql));
         } else if !self.sql.comments_inline() && !self.sql.comment_lines() {
             if !table.comment.is_empty() {
                 statements.push(TableStatement::sql(format!(
@@ -631,13 +642,28 @@ impl<'writer> SqlWriter<'writer> {
             .collect()
     }
 
+    /// Whether a unique index is written as one of the rows without nulls.
+    pub fn is_unique_key_with_nulls(&self, table: &Table, index: &Index) -> bool {
+        self.is_unique_key_in_table(index) && !self.nullable_key_columns(table, index).is_empty()
+    }
+
     /// Whether a unique column is written as an index of the rows without nulls.
-    fn is_unique_with_nulls(&self, table: &Table, column: &Column) -> bool {
+    pub fn is_unique_with_nulls(&self, table: &Table, column: &Column) -> bool {
         column.unique
             && !column.primary_key
             && !self
                 .nullable_key_columns(table, &unique_index_of(column))
                 .is_empty()
+    }
+
+    /// The index of a unique column's rows without nulls.
+    pub fn unique_column_index_statement(
+        &self,
+        table: &Table,
+        column: &Column,
+        name: &str,
+    ) -> String {
+        self.unique_index_without_nulls(table, &unique_index_of(column), name)
     }
 
     fn unique_index_without_nulls(&self, table: &Table, index: &Index, name: &str) -> String {
@@ -669,6 +695,9 @@ impl<'writer> SqlWriter<'writer> {
 
     /// A statement that adds an index with this name to a table that exists.
     pub fn add_index_statement(&self, table: &Table, index: &Index, name: &str) -> String {
+        if self.is_unique_key_with_nulls(table, index) {
+            return self.unique_index_without_nulls(table, index, name);
+        }
         let named = Index {
             name: Some(name.to_owned()),
             ..index.clone()
@@ -961,10 +990,7 @@ impl<'writer> SqlWriter<'writer> {
         let name = self.constraint_name(relationship.name.as_deref());
         let action_words = |event: &str, action: Option<ReferentialAction>| match action {
             None => String::new(),
-            Some(ReferentialAction::Restrict) if !self.sql.has_restrict() => {
-                format!(" ON {event} NO ACTION")
-            }
-            Some(action) => format!(" ON {event} {}", referential_action_words(action)),
+            Some(action) => format!(" ON {event} {}", written_action_words(action, self.sql)),
         };
         let on_delete = action_words("DELETE", relationship.on_delete);
         let on_update = action_words("UPDATE", relationship.on_update);

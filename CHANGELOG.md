@@ -71,6 +71,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - File > Open offers This device (Ctrl/Cmd+O, a file) and Browser, a list of the diagrams saved in this browser with their dialect, tables, saved time and linked file. With unsaved changes, opening another diagram asks whether to open it in a new window, or in this window after Save or Don't save; Cancel stays. A file dropped with Shift held opens in a new tab, from the diagram list or an open diagram, and a file from this device keeps its link there.
 - File > Make a copy asks where the copy goes: a new diagram, opened as before, or another diagram saved in this browser, which gets the tables, groups and notes while you stay on the open diagram. When a table name is already used there, keep both (the copied table gets a new name) or override the existing table.
 - If the editor stops unexpectedly, it restarts by itself and opens the diagram again from its recovery draft, or as it was last opened or saved, and says the work is restored but the undo history was lost. If it keeps stopping, it asks you to reload the page.
+- File > Export writes Laravel migrations for SQL Server diagrams too, with the names and the order of the primary keys, `IDENTITY` with its own start and step, comments as SQL Server keeps them, and unique keys that leave out the rows without a value.
 
 ### Changed
 

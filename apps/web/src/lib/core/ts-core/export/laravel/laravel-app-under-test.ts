@@ -20,10 +20,11 @@ import {
   runProgram,
   type ProgramRun,
 } from "../database-under-test";
+import { sqlserverDiagram } from "./sqlserver-schema";
 import { schemaOutline, type SchemaOutline } from "./schema-outline";
 
 /** The dialects Laravel migrations are written for (`laravelDialects`). */
-export const testedDialects = ["mysql", "mariadb", "postgresql", "sqlite"] as const;
+export const testedDialects = ["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"] as const;
 export type TestedDialect = (typeof testedDialects)[number];
 
 const fixturesFolder = new URL(
@@ -51,18 +52,57 @@ export function expectSuccess(run: ProgramRun): string {
   return run.output;
 }
 
+/** Laravel's names of the drivers, where they are not the dialect's. */
+const driverNames: Partial<Record<TestedDialect, string>> = {
+  postgresql: "pgsql",
+  sqlserver: "sqlsrv",
+};
+
+/**
+ * What Microsoft's driver sets on each connection and FreeTDS, which the tests use, does not: an
+ * index with a condition is refused without them (CREATE INDEX, Required SET options).
+ */
+const sqlserverConnectionSettings = [
+  "ANSI_NULLS",
+  "ANSI_PADDING",
+  "ANSI_WARNINGS",
+  "ARITHABORT",
+  "CONCAT_NULL_YIELDS_NULL",
+  "QUOTED_IDENTIFIER",
+];
+
+function sqlserverEnvironment(name: string): Record<string, string> {
+  const settings = sqlserverConnectionSettings.map((setting) => `${setting} ON`).join(", ");
+  expectSuccess(
+    runInContainer(
+      clientCommand("sqlserver"),
+      `CREATE DATABASE ${name};\nGO\nALTER DATABASE ${name} SET ${settings};\nGO\n`,
+    ),
+  );
+  return {
+    DB_HOST: "127.0.0.1",
+    DB_PORT: databasePort,
+    DB_DATABASE: name,
+    DB_USERNAME: "sa",
+    // The container's own, so it stands only where the container is started.
+    DB_PASSWORD: expectSuccess(runInContainer(["printenv", "MSSQL_SA_PASSWORD"])).trim(),
+  };
+}
+
 /** Makes the database; `folder` is where SQLite's file goes. */
 export function freshDatabase(name: string, dialect: TestedDialect, folder: string): FreshDatabase {
   const environment = {
     APP_ENV: "testing",
     APP_KEY: `base64:${"A".repeat(43)}=`,
-    // Laravel's names of the drivers.
-    DB_CONNECTION: dialect === "postgresql" ? "pgsql" : dialect,
+    DB_CONNECTION: driverNames[dialect] ?? dialect,
   };
   if (isSqlite) {
     const file = join(folder, "database.sqlite");
     writeFileSync(file, "");
     return { name: file, dialect, environment: { ...environment, DB_DATABASE: file } };
+  }
+  if (dialect === "sqlserver") {
+    return { name, dialect, environment: { ...environment, ...sqlserverEnvironment(name) } };
   }
   expectSuccess(runInContainer(clientCommand(dialect), `CREATE DATABASE ${name};\n`));
   const isPostgresql = dialect === "postgresql";
@@ -111,7 +151,7 @@ export function runMigrations(
 }
 
 /** The schema as the database's own tool writes it. */
-export function dumpedSchema({ name, dialect }: FreshDatabase): string {
+function dumpedSchema(name: string, dialect: Exclude<TestedDialect, "sqlserver">): string {
   switch (dialect) {
     case "sqlite":
       return expectSuccess(runProgram("sqlite3", [name, ".schema"]));
@@ -129,13 +169,16 @@ export function dumpedSchema({ name, dialect }: FreshDatabase): string {
   }
 }
 
-/** The database's schema as the core imports its dump. */
+/** The database's schema as the core imports its dump, or as SQL Server's catalog has it. */
 export async function importedDiagram(database: FreshDatabase): Promise<Diagram> {
-  const { dialect } = database;
+  const { name, dialect } = database;
+  if (dialect === "sqlserver") {
+    return sqlserverDiagram(name);
+  }
   const client = new CoreClient(inProcessTransport(createTypescriptCore()));
   await client.request("new", { name: "Migrated", dialect });
   const parsed = await client.request("import.parse", {
-    bytes: new TextEncoder().encode(dumpedSchema(database)).buffer as ArrayBuffer,
+    bytes: new TextEncoder().encode(dumpedSchema(name, dialect)).buffer as ArrayBuffer,
     dialect,
   });
   await client.request("import.apply", { import_id: parsed.import_id, on_conflict: "keep_both" });

@@ -3631,6 +3631,661 @@
       "is_primary_key": false
     },
     {
+      "name": "sqlserver tinyint",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->tinyInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver smallint",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->smallInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver int",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          }
+        }
+      ],
+      "lines": [
+        "$table->integer('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver bigint",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          }
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver decimal",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal"
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value', 18, 0);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver decimal(10, 2)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value', 10, 2);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver bit",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bit"
+          }
+        }
+      ],
+      "lines": [
+        "$table->boolean('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver money",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "money"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'money'); // No Blueprint method makes money"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver smallmoney",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "smallmoney"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'smallmoney'); // No Blueprint method makes smallmoney"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver float",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "float"
+          }
+        }
+      ],
+      "lines": [
+        "$table->float('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver real",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "real"
+          }
+        }
+      ],
+      "lines": [
+        "$table->float('value', 24);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver nvarchar",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "nvarchar"
+          }
+        }
+      ],
+      "lines": [
+        "$table->string('value', 1);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver nvarchar(255)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "nvarchar",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->string('value', 255);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver varchar",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'varchar'); // No Blueprint method makes varchar"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver varchar(255)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'varchar(255)'); // No Blueprint method makes varchar(255)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver nchar",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "nchar"
+          }
+        }
+      ],
+      "lines": [
+        "$table->char('value', 1);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver nchar(1)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "nchar",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->char('value', 1);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver char",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "char"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'char'); // No Blueprint method makes char"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver char(1)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "char",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'char(1)'); // No Blueprint method makes char(1)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver date",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "date"
+          }
+        }
+      ],
+      "lines": [
+        "$table->date('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver time",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "time"
+          }
+        }
+      ],
+      "lines": [
+        "$table->time('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver datetime2",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime2"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTime('value', 7);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver datetimeoffset",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetimeoffset"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTimeTz('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver datetime",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTime('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver smalldatetime",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "smalldatetime"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'smalldatetime'); // No Blueprint method makes smalldatetime"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver uniqueidentifier",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "uniqueidentifier"
+          }
+        }
+      ],
+      "lines": [
+        "$table->uuid('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver varbinary",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary"
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value', 1);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver varbinary(255)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value', 255);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver binary",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "binary"
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value', 1, true);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver binary(1)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "binary",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value', 1, true);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver xml",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "xml"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'xml'); // No Blueprint method makes xml"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver text",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'text'); // No Blueprint method makes text"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver ntext",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "ntext"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'ntext'); // No Blueprint method makes ntext"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver image",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "image"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'image'); // No Blueprint method makes image"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver rowversion",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "rowversion"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'rowversion'); // No Blueprint method makes rowversion"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver sql_variant",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "sql_variant"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'sql_variant'); // No Blueprint method makes sql_variant"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver hierarchyid",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "hierarchyid"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'hierarchyid'); // No Blueprint method makes hierarchyid"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver geometry",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "geometry"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geometry('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver geography",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "geography"
+          }
+        }
+      ],
+      "lines": [
+        "$table->geography('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver json",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "json"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'json'); // No Blueprint method makes json"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver vector",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "vector"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'vector'); // No Blueprint method makes vector"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver vector(1998)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "vector",
+            "params": [
+              1998
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'vector(1998)'); // No Blueprint method makes vector(1998)"
+      ],
+      "is_primary_key": false
+    },
+    {
       "name": "mysql: id() is the unsigned counting bigint key id",
       "dialect": "mysql",
       "columns": [
@@ -5083,6 +5738,797 @@
       "is_primary_key": false
     },
     {
+      "name": "sqlserver: a counting tinyint key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "tinyint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->tinyIncrements('id');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "sqlserver: a counting tinyint of a key of two",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->tinyInteger('value')->autoIncrement();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a counting tinyint without a key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint"
+          },
+          "auto_increment": true,
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'tinyint IDENTITY(1,1)'); // Laravel makes a counting tinyint the primary key at once, which does not fit here"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a counting smallint key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "smallint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->smallIncrements('id');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "sqlserver: a counting smallint of a key of two",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->smallInteger('value')->autoIncrement();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a counting smallint without a key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          },
+          "auto_increment": true,
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'smallint IDENTITY(1,1)'); // Laravel makes a counting smallint the primary key at once, which does not fit here"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a counting int key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->increments('id');"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "sqlserver: a counting int of a key of two",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->integer('value')->autoIncrement();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a counting int without a key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'int IDENTITY(1,1)'); // Laravel makes a counting int the primary key at once, which does not fit here"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a counting bigint key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->id();"
+      ],
+      "is_primary_key": true
+    },
+    {
+      "name": "sqlserver: a counting bigint of a key of two",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value')->autoIncrement();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a counting bigint without a key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bigint IDENTITY(1,1)'); // Laravel makes a counting bigint the primary key at once, which does not fit here"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a counter's own steps",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true,
+          "identity": {
+            "seed": 1000,
+            "increment": 10
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'bigint IDENTITY(1000,10)'); // No Blueprint method makes bigint IDENTITY(1000,10)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a counting decimal",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "numeric",
+            "params": [
+              12,
+              0
+            ]
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'numeric(12, 0) IDENTITY(1,1)'); // No Blueprint method makes numeric(12, 0) IDENTITY(1,1)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a text does not count",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "auto_increment": true
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'text'); // No Blueprint method makes text"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: nvarchar(max)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "nvarchar",
+            "params": [
+              "MAX"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: varbinary(max)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary",
+            "params": [
+              "MAX"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: varchar(max)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              "MAX"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'varchar(MAX)'); // No Blueprint method makes varchar(MAX)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: national character varying(max)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "national character varying",
+            "params": [
+              "MAX"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a time(0) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'time(0)')->default(DB::raw('(CURRENT_TIMESTAMP)')); // No Blueprint method makes time(0)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a time(3) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->time('value', 3)->default(DB::raw('(CURRENT_TIMESTAMP)'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a time(7) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              7
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->time('value', 7)->default(DB::raw('(CURRENT_TIMESTAMP)'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a datetime2(0) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime2",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'datetime2(0)')->default(DB::raw('(CURRENT_TIMESTAMP)')); // No Blueprint method makes datetime2(0)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a datetime2(3) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime2",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTime('value', 3)->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a datetime2(7) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime2",
+            "params": [
+              7
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTime('value', 7)->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a datetimeoffset(0) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetimeoffset",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'datetimeoffset(0)')->default(DB::raw('(CURRENT_TIMESTAMP)')); // No Blueprint method makes datetimeoffset(0)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a datetimeoffset(3) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetimeoffset",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTimeTz('value', 3)->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a datetimeoffset(7) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetimeoffset",
+            "params": [
+              7
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTimeTz('value', 7)->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a datetime of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "lines": [
+        "$table->dateTime('value')->useCurrent();"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a float with digits",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "float",
+            "params": [
+              30
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->float('value', 30);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a type of several words",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "double precision"
+          }
+        }
+      ],
+      "lines": [
+        "$table->float('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: an array",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "int",
+            "array_dims": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a set",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "set",
+            "values": [
+              "a",
+              "b"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->text('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: an enum with values",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "a",
+              "b"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "$table->string('value', 255);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a named enum",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "enum_id": "enum",
+            "array_dims": 0
+          },
+          "default": {
+            "kind": "string",
+            "value": "new"
+          }
+        }
+      ],
+      "enum_values": [
+        "new"
+      ],
+      "lines": [
+        "$table->string('value', 255)->default('new');"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a text default beyond ASCII",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "nvarchar",
+            "params": [
+              20
+            ]
+          },
+          "default": {
+            "kind": "string",
+            "value": "it's café"
+          }
+        }
+      ],
+      "lines": [
+        "$table->string('value', 20)->default(DB::raw('N\\'it\\'\\'s café\\''));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a number of a type that takes no text",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary",
+            "params": [
+              8
+            ]
+          },
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "lines": [
+        "$table->binary('value', 8)->default(DB::raw('1'));"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a number of a decimal",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              8,
+              2
+            ]
+          },
+          "default": {
+            "kind": "number",
+            "value": 9.5
+          }
+        }
+      ],
+      "lines": [
+        "$table->decimal('value', 8, 2)->default(9.5);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a true bit",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bit"
+          },
+          "default": {
+            "kind": "boolean",
+            "value": true
+          }
+        }
+      ],
+      "lines": [
+        "$table->boolean('value')->default(true);"
+      ],
+      "is_primary_key": false
+    },
+    {
       "name": "mysql: a datetime of now",
       "dialect": "mysql",
       "columns": [
@@ -6304,6 +7750,180 @@
       "is_primary_key": false
     },
     {
+      "name": "sqlserver: nullable with a text default and a comment",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              40
+            ]
+          },
+          "nullable": true,
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          },
+          "comment": "It's a \\ name\nof two lines"
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'varchar(40)')->nullable()->default('it\\'s'); // No Blueprint method makes varchar(40)"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a null default is not written",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "nullable": true,
+          "default": {
+            "kind": "null"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'text')->nullable(); // No Blueprint method makes text"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: an empty text",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": ""
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'text')->default(''); // No Blueprint method makes text"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a backslash in a default",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "a\\b"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'text')->default('a\\\\b'); // No Blueprint method makes text"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a large number",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1e+21
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', '[double]')->default(DB::raw('1e+21')); // No Blueprint method makes [double]"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a negative number",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "default": {
+            "kind": "number",
+            "value": -5
+          }
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value')->default(-5);"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a false default",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          },
+          "default": {
+            "kind": "boolean",
+            "value": false
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'boolean')->default(DB::raw('0')); // No Blueprint method makes boolean"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: an expression",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "lower('A')"
+          }
+        }
+      ],
+      "lines": [
+        "$table->rawColumn('value', 'text')->default(DB::raw('(lower(\\'A\\'))')); // No Blueprint method makes text"
+      ],
+      "is_primary_key": false
+    },
+    {
+      "name": "sqlserver: a column of the key is never nullable",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "nullable": true
+        }
+      ],
+      "lines": [
+        "$table->bigInteger('value');"
+      ],
+      "is_primary_key": false
+    },
+    {
       "name": "mysql: a bit's number is not quoted",
       "dialect": "mysql",
       "columns": [
@@ -6469,6 +8089,77 @@
       ],
       "statement": "$table->timestamps();",
       "first_position": 1
+    },
+    {
+      "name": "sqlserver: the two columns timestamps() makes",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "integer"
+          }
+        },
+        {
+          "name": "created_at",
+          "type": {
+            "name": "datetime2"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "datetime2"
+          },
+          "nullable": true
+        }
+      ],
+      "statement": "$table->timestamps(7);",
+      "first_position": 1
+    },
+    {
+      "name": "sqlserver: the older datetime",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "name": "created_at",
+          "type": {
+            "name": "datetime"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "datetime"
+          },
+          "nullable": true
+        }
+      ],
+      "statement": "$table->timestamps();",
+      "first_position": 0
+    },
+    {
+      "name": "sqlserver: not with two types",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "name": "created_at",
+          "type": {
+            "name": "datetime"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "datetime2"
+          },
+          "nullable": true
+        }
+      ],
+      "statement": null,
+      "first_position": null
     },
     {
       "name": "mysql: not with another type",
@@ -6739,6 +8430,28 @@
     {
       "name": "sqlite: a bigint",
       "dialect": "sqlite",
+      "column": {
+        "type": {
+          "name": "bigint"
+        },
+        "unsigned": false
+      },
+      "is_foreign_id": true
+    },
+    {
+      "name": "sqlserver: an unsigned bigint",
+      "dialect": "sqlserver",
+      "column": {
+        "type": {
+          "name": "bigint"
+        },
+        "unsigned": true
+      },
+      "is_foreign_id": true
+    },
+    {
+      "name": "sqlserver: a bigint",
+      "dialect": "sqlserver",
       "column": {
         "type": {
           "name": "bigint"

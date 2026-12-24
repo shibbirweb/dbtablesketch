@@ -94,3 +94,4 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Decisions: D1 to D5.
 - Files: `.github/workflows/ci.yml`; in `ts-core/export/` `sqlserver-on-database.test.ts` (new), `database-under-test.ts`, `sql/write-sql.ts`, `sql/sql-dialect.ts` and `sql/sqlserver-dialect.ts`; `ts-core/validation/cascade-tree.ts` and `error-rules.ts`; their twins in `crates/dbtablesketch-core/src/export/sql/` and `src/validation/`.
 - Open questions: none.
+- Part 2, in work: both cores write Laravel migrations for SQL Server, byte for byte the same; the run on SQL Server in CI is next.

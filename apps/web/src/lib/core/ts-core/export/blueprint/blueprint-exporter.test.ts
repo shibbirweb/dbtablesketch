@@ -35,14 +35,16 @@ const written = (document: Diagram, scope: Scope = "all"): ReturnType<Exporter["
 const twoTables: Scope = { ids: ["orders", "order_items"] };
 
 const goldenCases: { name: string; document: Diagram; scope: Scope }[] = [
-  ...laravelHardCaseDialects.flatMap((dialect) => [
-    { name: `online-shop-${dialect}`, document: onlineShop(dialect), scope: "all" as const },
-    {
-      name: `laravel-hard-cases-${dialect}`,
-      document: laravelHardCases(dialect),
-      scope: "all" as const,
-    },
-  ]),
+  ...laravelHardCaseDialects
+    .filter((dialect) => dialect !== "sqlserver")
+    .flatMap((dialect) => [
+      { name: `online-shop-${dialect}`, document: onlineShop(dialect), scope: "all" as const },
+      {
+        name: `laravel-hard-cases-${dialect}`,
+        document: laravelHardCases(dialect),
+        scope: "all" as const,
+      },
+    ]),
   { name: "hard-cases-postgresql", document: blueprintHardCases(), scope: "all" },
   { name: "two-tables-postgresql", document: onlineShop("postgresql"), scope: twoTables },
 ];

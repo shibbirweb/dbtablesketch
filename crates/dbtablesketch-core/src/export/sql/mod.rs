@@ -34,10 +34,10 @@ pub use sql_dialect::{
     Batches, DescribedPlace, ForeignKeySwitch, SqlColumnContext, SqlDialect, Transaction,
 };
 pub use sqlite_dialect::SqliteDialect;
-pub use sqlserver_dialect::SqlServerDialect;
+pub use sqlserver_dialect::{SqlServerDialect, missing_schema_statements};
 pub use write_sql::{
     SqlWriteOptions, SqlWriter, TableStatement, many_to_many_text, on_one_line,
-    referential_action_words, write_sql,
+    referential_action_words, write_sql, written_action_words,
 };
 
 /// The dialects SQL export writes; a new dialect is a new type here.
