@@ -84,8 +84,8 @@ for (const side of sides) {
         return element.scrollTop;
       });
       await expect.poll(() => scrollTopOf(page)).toBe(end);
-      // The page holds only the lines near the view.
-      await expect(line).toHaveCount(0);
+      // The editor keeps the cursor's line on the page, out of sight.
+      await expect(line).not.toBeInViewport();
       await clickHeader(page, "users");
       await expect(line).toBeInViewport();
     });

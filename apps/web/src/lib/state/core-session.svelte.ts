@@ -109,6 +109,8 @@ export class CoreSession {
   readonly #changeListeners = new Set<(change: EventPayload<"changed">) => void>();
   /** Edits sent and not answered yet: undo and redo wait for them, so they undo the latest. */
   readonly #pendingEdits = new Set<Promise<unknown>>();
+  /** Whether there are any, for what shows it: Undo is offered while an edit is on its way. */
+  #isEditPending = $state(false);
   /** Says every change, undo and redo to screen readers (TH-04.3). */
   readonly announcer: Announcer;
   /** The merge key of the run said last: a run of merged changes (a nudge) is said once. */
@@ -141,6 +143,7 @@ export class CoreSession {
     this.#client = client;
     this.#stopListening = this.#listenTo(client);
     this.#pendingEdits.clear();
+    this.#isEditPending = false;
     this.#importedTables.clear();
     this.documentId = null;
     this.#isCoreDirty = false;
@@ -207,12 +210,12 @@ export class CoreSession {
       () => countAddedTables(operations),
       () => this.#client.request("apply", { label, merge_key: mergeKey, ops: operations }),
     );
-    this.#pendingEdits.add(applying);
+    this.#editStarted(applying);
     let applied: RequestResult<"apply">;
     try {
       applied = await applying;
     } finally {
-      this.#pendingEdits.delete(applying);
+      this.#editEnded(applying);
     }
     await this.#refreshSummary();
     this.#announceChange(label, mergeKey);
@@ -297,12 +300,12 @@ export class CoreSession {
           snap_step: snapStep,
         }),
     );
-    this.#pendingEdits.add(applying);
+    this.#editStarted(applying);
     let applied: RequestResult<"import.apply">;
     try {
       applied = await applying;
     } finally {
-      this.#pendingEdits.delete(applying);
+      this.#editEnded(applying);
     }
     await this.#refreshSummary();
     this.#importedTables.delete(importId);
@@ -325,11 +328,11 @@ export class CoreSession {
       label,
       snap_step: snapStep,
     });
-    this.#pendingEdits.add(layingOut);
+    this.#editStarted(layingOut);
     try {
       await layingOut;
     } finally {
-      this.#pendingEdits.delete(layingOut);
+      this.#editEnded(layingOut);
     }
     await this.#refreshSummary();
     this.#announceChange(label, null);
@@ -349,8 +352,18 @@ export class CoreSession {
       : send();
   }
 
+  #editStarted(edit: Promise<unknown>): void {
+    this.#pendingEdits.add(edit);
+    this.#isEditPending = true;
+  }
+
+  #editEnded(edit: Promise<unknown>): void {
+    this.#pendingEdits.delete(edit);
+    this.#isEditPending = this.#pendingEdits.size > 0;
+  }
+
   hasPendingEdits(): boolean {
-    return this.#pendingEdits.size > 0 || (this.codeWriter?.isAhead ?? false);
+    return this.#isEditPending || (this.codeWriter?.isAhead ?? false);
   }
 
   /** Resolves once every edit so far, typed code too, has been answered (accepted or refused). */
@@ -486,11 +499,11 @@ export class CoreSession {
    */
   async editCode(edit: RequestPayload<"dbml.edit">): Promise<RequestResult<"dbml.edit">> {
     const editing = this.#client.request("dbml.edit", edit);
-    this.#pendingEdits.add(editing);
+    this.#editStarted(editing);
     try {
       return await editing;
     } finally {
-      this.#pendingEdits.delete(editing);
+      this.#editEnded(editing);
       // A `Project` block names the diagram (CM-03.8).
       void this.#refreshSummary();
     }
