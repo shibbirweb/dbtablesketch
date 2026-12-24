@@ -4,11 +4,11 @@ import { describe, expect, test } from "vitest";
 import { dbml } from "./dbml-language.ts";
 import { indentClosingBracket } from "./indent-closing-bracket.ts";
 
-/** The text once a `}` is typed at the `|`. */
-function typeBrace(marked: string): string {
-  const position = marked.indexOf("|");
+/** The text once a `}` is typed between the two. */
+function typeBrace(before: string, after = ""): string {
+  const position = before.length;
   const state = EditorState.create({
-    doc: marked.replace("|", ""),
+    doc: before + after,
     selection: { anchor: position },
     extensions: [dbml(), indentClosingBracket],
   });
@@ -23,14 +23,15 @@ function typeBrace(marked: string): string {
 
 describe("a closing bracket typed at the start of a line", () => {
   test("CM-06.3 goes under its block", () => {
-    expect(typeBrace("Table a {\n  id int\n  |")).toBe("Table a {\n  id int\n}");
-    expect(typeBrace("Table a {\n  indexes {\n    id\n    |\n}")).toBe(
+    expect(typeBrace("Table a {\n  id int\n  ")).toBe("Table a {\n  id int\n}");
+    expect(typeBrace("Table a {\n  indexes {\n    id\n    ", "\n}")).toBe(
       "Table a {\n  indexes {\n    id\n  }\n}",
     );
   });
 
   test("CM-06.3 keeps the tabs of a line that is as far in already", () => {
-    const text = "Table a {\n\tid int\n\n\tindexes {\n\t\tid\n\t|\n}\n";
-    expect(typeBrace(text)).toBe(text.replace("|", "}"));
+    const before = "Table a {\n\tid int\n\n\tindexes {\n\t\tid\n\t";
+    const after = "\n}\n";
+    expect(typeBrace(before, after)).toBe(`${before}}${after}`);
   });
 });

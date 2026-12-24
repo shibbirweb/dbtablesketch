@@ -164,6 +164,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - CI on `2684a9cf`: everything passed but the new whole test, on all three builds, for D67; part 9's end-to-end tests passed there. Its first try on the static build also clicked a table while the view still glided; the test now waits.
 - Left: nothing of the plan; the merge and the fold are the adviser's.
 - Files: `apps/web/src/lib/features/code-mode/indent-closing-bracket.ts`, the relationships of the design preview (`sample-schema.ts`, `preview-objects.ts`, `preview-document.ts`, `canvas/preview-canvas.svelte`), and in `apps/web/tests/` `e2e/code-mode-relationships.spec.ts`, `e2e/relationship-forms.ts`, `e2e/line-steps.ts`, `e2e/code-mode-whole-steps.ts`, `e2e/code-mode-whole.spec.ts` and `server/code-mode-whole.spec.ts`.
+- CodeQL refused `ad3edb1c` for a `replace` of one marker in a new unit test, which is written without it now.
 - For the fold: every criterion of CM-01 to CM-12 has a test naming it. Tick them all but CM-11.2, whose message offers Save to file and gets the snapshot link with PG-07 (`CodeActions.copyLink`).
 - What the owner may change: how the screens look (D5), the first showing of the editor needing the network (D41), the limits raised (D13, D36, D39, D57, D63), the words of the messages in `code-mode-messages.ts`, and the popup of a many to many line, which marks N:1 or 1:N since it offers no N:M (RL-11).
 - Not done: Enter in the editor always indents by two spaces a level, also in a text indented with tabs or four spaces.
