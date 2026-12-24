@@ -214,7 +214,7 @@ export const taskIssues: TaskIssue[] = [
     title: "Spike: yrs real-time sync with the Svelte UI",
     phase: "Phase 3",
     labels: ["spike", "area: collaboration"],
-    body: "Prove the data model as a Yjs document synced through yrs on the Axum server, with layout and schema edits from two browsers. See `06-data-model.md`.",
+    body: "Not needed any more: D26 in `04-decisions.md` (2026-12-25) chose operations in the server's order instead of a Yjs document. What was open is measured in the first part of the building tasks (RT-01.9, RT-06.8).",
   },
   {
     key: "UPKEEP-01",

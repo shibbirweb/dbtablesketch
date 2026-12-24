@@ -53,7 +53,7 @@ Candidates confirmed row by row (Status below); versions are pinned exactly when
 | HTTP framework | Axum on Tokio | Most used async web stack, good websocket support |
 | Database access | SQLx | Compile-time checked SQL, supports SQLite and Postgres |
 | Migrations | SQLx migrations | Same tool, runs at startup |
-| Real-time sync | yrs (Rust port of Yjs) | CRDT compatible with the Yjs client libraries |
+| Real-time sync | Operations in the server's order over a WebSocket (axum's `ws`), run by the core on both sides; not `yrs` | The core keeps the model's rules, which a merge does not know (D26) |
 | SQL DDL parsing | sqlparser-rs, pinned exactly, behind our own statement splitter and a reader over its tokens, with token pre-passes for `AS IDENTITY (SEQUENCE NAME ...)` and two PostgreSQL forms 0.64.0 does not parse | Dialects for MySQL, PostgreSQL, SQL Server, SQLite. Spike #306: reads every diagram statement in 13 real MySQL and PostgreSQL dumps except that identity form (fixed by the pre-pass); a 1 MiB dump in 75 ms native |
 | SQL formatting (TL-01) | Our own formatter in the core, over sqlparser's tokenizer (already a dependency, keeps comments as tokens), built into `import.wasm` beside the importers (`sql_format/`, built 2026-12-24; the importer's own scan finds statements and comments, sqlparser reads the code between them); decided 2026-12-19 (phase-2-criteria part 2) | sqlparser's `Display` drops comments and rewrites the text; the `sqlformat` crate (0.5.1, MIT or Apache-2.0, checked 2026-12-19) has indent, keyword case and widths, but not data type, function and identifier case, AND and OR placement or semicolon placement, which TL-01 lists. Its layout rules may be reused with its license notice |
 | Auth | argon2 password hashing, session cookies, openidconnect crate for SSO | Standard, no external service |
@@ -72,8 +72,8 @@ auth for Phase 1b (argon2id through the `argon2` crate at its defaults,
 the OWASP minimum `m=19456, t=2, p=1`; session cookies), sessions, the
 sign-in rate limit, command line, settings and logs, serving the frontend
 (rust-embed) and image and PDF export (browser only). Decided by their
-phase: real-time sync in Phase 3 (SPIKE-05, RT-01), SSO with
-`openidconnect` in Phase 3 (TM-08), API docs with utoipa in Phase 4
+phase: real-time sync in Phase 3 (RT-01, D26, in place of SPIKE-05), SSO with
+`openidconnect` and mail with `lettre` in Phase 3 (TM-08, SV-11, D25), API docs with utoipa in Phase 4
 (AP-11). Every crate here is MIT or Apache-2.0, compatible with
 AGPL-3.0.
 
@@ -194,7 +194,8 @@ keeping two from the first migration.
 - Email (decided with D6, 2026-12-12): no Phase 1b feature needs to send
   mail, so SMTP settings move to Phase 3 with invites and notifications,
   and password reset by email with them. In Phase 1b the operator resets a
-  forgotten password with `dbtablesketch reset-password` (SV-04.15).
+  forgotten password with `dbtablesketch reset-password` (SV-04.15). How
+  email works in Phase 3 is D25.
 - Limits (2026-12-12): no per-user or per-instance limit settings in Phase
   1b. One safety bound on the request body, `DBTABLESKETCH_MAX_DIAGRAM_BYTES`
   (default 64 MiB, well above the largest supported diagram), answers 413
@@ -204,15 +205,15 @@ keeping two from the first migration.
 
 Recommendation: one JSON document per diagram with a versioned schema.
 Version history stores
-document snapshots. Once real-time lands, the live document is a Yjs doc that
-is snapshotted to JSON on save.
+document snapshots. A live document is this JSON plus the batches since it was
+written (D26).
 
 Status: decided 2026-11-29: one JSON document per diagram with a versioned
 format (`format_version`, upgrade steps on open), exactly as specified in
 `06-data-model.md` (UUIDv7 ids, `.dbts.json` files, viewport kept out of
 the file); version history stores document snapshots. The real-time part
-(a Yjs document, yrs on the server, snapshotted to JSON on save) stays the
-recommendation and is confirmed when Phase 3 is planned.
+was decided 2026-12-25 (D26): the JSON document stays what is stored, with no
+Yjs document beside it.
 
 ## D8. AI provider
 
@@ -873,3 +874,521 @@ VH-08 in `acceptance/02-diagrams-and-storage.md`, NV-04 and NV-08 in
   NV-08 in Phase 2 is switching between diagrams (File > Switch diagram
   and the command palette); its help docs search waits for the user docs
   of 1.0.0 (Phase 4b)
+
+## D24. Teams and access
+
+Decided 2026-12-25 (phase-3-criteria part 1), server mode only. Criteria:
+TM-01 to TM-07 and SH-05 in `acceptance/05-sharing-teams.md`, DM-02 and
+DM-06 in `acceptance/02-diagrams-and-storage.md`, SV-10 in
+`acceptance/07-platform.md`. The tables are in `06-data-model.md`.
+
+**Where a diagram lives.** A diagram is in exactly one place: one person's
+own diagrams (Personal) or one team. A personal diagram belongs to that
+person; a team's diagram belongs to the team, and its creator is only a
+name on it, so it stays when they leave.
+
+**Levels.** A person has one level on a diagram: none, view, comment, edit
+or admin, each including the ones before it. It is the highest one that any
+of these gives:
+
+| Source | Level |
+| --- | --- |
+| Being the owner of a personal diagram | admin |
+| Being an owner or admin of the diagram's team | admin |
+| A grant to a user group the person is in (TM-05) | view, comment, edit or admin |
+| A direct grant to a team member (TM-04), also the one its creator gets | view, comment, edit or admin |
+| A guest's grant (TM-06) | view or comment |
+| The instance admin role, a public link, or a team membership by itself | none |
+
+- The highest wins, and nothing takes a level away, so there is no "deny".
+  Reason: one rule a person can work out by reading the list, where the
+  order of the entries never matters
+- A public link gives no level: it opens the shared view under the share id
+  (D21) and nothing under the diagram id
+- The instance admin manages accounts (SV-10) and gets no access to
+  anybody's diagrams or teams by it. Reason: whoever runs the server can
+  read its database, but the app should not make reading other people's
+  work a click
+
+**The rights matrix, diagrams.** "404" is `not_found`, the same body as an
+id that does not exist; "403" is `forbidden`. A person who may not know the
+diagram exists gets 404, one who can open it but not do this gets 403.
+Without a session every row answers 401 (SV-04.14). Phase 3 adds these to
+what SV-04.14 lets through signed out: the pages `/invite`,
+`/forgot-password`, `/reset-password`, `/confirm-email`, `/unsubscribe`,
+`/embed/d/<diagram id>` and `/connect-embed` with the requests they make to
+show their link or use it, the sign-in at the provider (`/api/auth/oidc/`),
+and `/api/embedded-diagrams/` with its own token (SH-05.5).
+
+| Row | Action | none | view | comment | edit | admin |
+| --- | --- | --- | --- | --- | --- | --- |
+| A1 | Open the diagram, its docs, thumbnail and versions; star it; export it; copy it into a place of one's own; read its discussions and mark them as read; connect to it live (RT-04.1); get a token for its private embed (SH-05.4); as a guest, leave it (TM-06.4; anybody else 403) | 404 | yes | yes | yes | yes |
+| A2 | Start a thread, reply, resolve and reopen, attach a thread elsewhere, change and delete one's own messages, see who can be mentioned (DS-06, D27) | 404 | 403 | yes | yes | yes |
+| A3 | Save, by `PUT` or as a live batch (RT-04.2), rename, restore a version, tag one and delete one's own, upload the thumbnail and the share image, put it in a folder, delete anybody's thread or message (DS-06) | 404 | 403 | 403 | yes | yes |
+| A4 | Read and change who has access, invite guests, public or private, new link, delete another person's version, move a personal diagram to a team, delete the diagram | 404 | 403 | 403 | 403 | yes |
+| A5 | Move a team's diagram out of the team | 404 | 403 | 403 | 403 | only an owner or admin of the team, else 403 |
+
+**The rights matrix, teams.** There are three roles. The inventory's two
+kinds of admin differ only in billing, which this app does not have. A
+guest is not in the team and counts as "not a member" in every row.
+
+| Row | Action | not a member | member | admin | owner |
+| --- | --- | --- | --- | --- | --- |
+| B1 | See the team, its members, groups and folders | 404 | yes | yes | yes |
+| B2 | Create diagrams in the team; create, rename and delete folders | 404 | yes | yes | yes |
+| B3 | Leave the team | 404 | yes | yes | yes, except the last owner (409 `last_owner`) |
+| B4 | Have the level admin on every diagram of the team | no | no | yes | yes |
+| B5 | Rename the team; invite, and revoke invitations; remove members; change a role between member and admin; manage user groups; choose the provider's values that belong to the team (TM-10.1); read and export the team's audit log (SV-12.5) | 404 | 403 | yes | yes |
+| B6 | Make or unmake an owner, remove an owner, delete the team | 404 | 403 | 403 | yes |
+
+**The rights matrix, instance.**
+
+| Row | Action | signed-in user | instance admin |
+| --- | --- | --- | --- |
+| C1 | Create a team | yes | yes |
+| C2 | List, invite, suspend and delete accounts, give and take the admin role (SV-10), change instance settings (SV-05), email (SV-11) and the provider (TM-08) included, read and export the instance's audit log (SV-12.5) | 403 | yes |
+
+- Every team starts with a user group **Everyone** that always holds all
+  its members and gives edit on each new diagram. Reason: a new team can
+  work together at once, and a team that wants less lowers one setting
+- Default levels are copied to a diagram as grants when it is created or
+  moved into the team. Changing a default later changes no existing diagram.
+  Reason: a setting never opens old diagrams to people by surprise
+- **Invitations are links.** An invitation to a team or a diagram names an
+  email and gives a link the inviter can copy, so a server without email is
+  fully usable (D3 of the phase-3-criteria plan); part 2's email sends the
+  same link. The link holds 32 random bytes after a `#`, so no server or
+  proxy log sees them; the server stores only the hash. It works once, for
+  7 days, only for an account with that email, and only while the person who
+  made it could still make it, so a removed admin keeps no way back in
+- The app never offers an invitation because an account's email matches it:
+  sign-up does not prove that an email is one's own, so only the link
+  counts. For the same reason inviting answers the same whether or not the
+  email has an account
+- **Sign-up through an invitation** works while public sign-up is closed
+  (SV-05.6), since an invited person is no stranger. The instance setting
+  `invitations_create_accounts` (on by default) turns it off; then only the
+  instance admin's invitations (SV-10) make accounts
+- **Guests** are people with a grant on one diagram who are not in its team.
+  They get view or comment, never more. Everybody invited to a personal
+  diagram is a guest, so editing together takes a team; teams are free and
+  unlimited. Reason: one rule for who may change a team's work
+- **Leaving or being removed** ends every right the membership gave, direct
+  grants included, and the invitations that person made stop working. The
+  diagrams they created stay in the team
+- **Moving a diagram** to another place drops its grants, guests, pending
+  invitations and folder, and it then gets what a new diagram there gets.
+  Its id, versions and public link stay. Taking one out of a team needs a
+  team owner or admin (A5). Reason: what is made in a team is the team's
+- **Deleting a team** deletes its diagrams, in one transaction, after its
+  name is typed. **Deleting an account** deletes the teams where that person
+  is alone; a team with other members and no other owner refuses it with 409
+  `last_owner` until somebody else is an owner. This replaces the
+  inventory's "deletes owned teams", which would delete other people's work
+- Folders are one level deep, belong to a place and give no rights; deleting
+  one leaves its diagrams in the place without a folder
+- Existing diagrams stay personal after the upgrade, so nobody gains access
+  by it
+- **Private embeds** (SH-05, moved here from Phase 5, since they need only
+  these levels) are a page of their own, `/embed/d/<diagram id>`. The
+  session cookie is `SameSite=Lax` (SV-04.4), which a browser does not send
+  for a page inside another site's frame, and it stays that way: a
+  `SameSite=None` cookie would weaken every other page, and browsers
+  increasingly block or partition such cookies anyway. Instead the frame
+  opens a small window on the instance (`/connect-embed`, which no site may
+  frame), where the cookie works; that window hands the frame a token that
+  only reads this one diagram, for 8 hours, and ends with the session it
+  came from
+
+Sources (read 2026-12-25)
+- `Set-Cookie`, `SameSite`: cross-site, `Lax` is sent only with top-level
+  navigations, "navigations inside `<iframe>` elements" excluded
+  (developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)
+- Storage Access API: gives a frame its unpartitioned third-party cookies
+  after a prompt, with rules that differ by browser
+  (developer.mozilla.org/en-US/docs/Web/API/Storage_Access_API)
+- `window.opener` is lost when the opened page sends a
+  `Cross-Origin-Opener-Policy` that puts it in another group
+  (developer.mozilla.org/en-US/docs/Web/API/Window/open); the server sends
+  none today. That a window opened from a cross-site frame keeps its opener
+  in Firefox and Safari too: (verify), SH-05.3's test proves it for the
+  browsers CI runs
+
+## D25. Email, single sign-on and the audit log
+
+Decided 2026-12-25 (phase-3-criteria part 2), server mode only. Criteria:
+SV-11 and SV-12 in `acceptance/07-platform.md`, TM-08 to TM-10 in
+`acceptance/05-sharing-teams.md`, AC-05 and AC-06 in
+`acceptance/02-diagrams-and-storage.md`. Email and single sign-on are off on
+a new instance, and a server with neither works as before.
+
+**Secrets of the instance**
+- The SMTP password and the provider's client secret come from the
+  environment or from the admin's page. One set by the environment wins and
+  is read-only on the page. No answer or log line ever holds one
+- Set on the page, a secret is stored encrypted (an AEAD cipher; the crate is
+  chosen in SV-11) with the instance key: `DBTABLESKETCH_SECRET_KEY`, else
+  the file `secret.key` that the server makes in the data folder, readable
+  only by its user. Reason: a database backup alone then gives no secret
+  away. Whoever has the data folder has both. The AI provider's key (D8,
+  Phase 4) can be kept the same way
+
+**Email**
+- `lettre` sends over SMTP, with rustls as the update check already uses it
+  (its `ring` backend is marked deprecated; which one to build with: (verify)
+  in SV-11).
+  There is no other way to send, so every mail service with an SMTP address
+  works
+- Links in mails start with `DBTABLESKETCH_PUBLIC_URL`, never with the
+  request's `Host`, so email cannot be turned on without it
+- Mails wait in a bounded queue in memory, not in a table. Reason: an
+  invitation or reset mail holds a token of which the database keeps only
+  the hash (D24), and a table of waiting mails would hold it in the open. A
+  restart can lose a waiting mail; the person asks again
+- **Confirmed addresses.** Sign-up proves nothing about an email (D24), so an
+  account has `email_confirmed_at`, set by a link the person opens while
+  signed in to that same account, by a password reset, or by a provider that
+  says `email_verified`. An invitation confirms nothing, since its link can
+  also be copied. Notifications, which name diagrams and people, go only to
+  confirmed addresses
+- **Password reset** goes to the account's address, confirmed or not. Reason:
+  every account made before email was set up is unconfirmed, and the people
+  who forgot their password cannot sign in to confirm. The risk, a mistyped
+  address whose real owner asks for a reset, is accepted and noted here.
+  `dbtablesketch reset-password` (SV-04.15) stays for servers without email
+- **Notifications** start with two kinds, access given to a diagram and an
+  invitation accepted. Discussions add a mention and an answer (DS-09, D27). Each person turns each
+  kind off, in the settings or from the mail itself. Notices about the
+  account's own security are not a choice
+
+**Single sign-on**
+- OpenID Connect through the `openidconnect` crate: the authorization code
+  flow with PKCE (`S256`), `state` and `nonce`. One provider per instance,
+  which also rules out mix-up attacks between providers. The redirect back
+  is a top-level `GET`, so `SameSite=Lax` stays
+- **An identity is the issuer plus the subject**, never the email. The
+  standard forbids using the email as an identifier, and some providers let
+  a person set it freely. An account gets an identity in two ways only: the
+  account is made by that sign-in, or its owner connects it while signed in
+  and with the password. An identity whose email belongs to an existing
+  account gets nothing, and the page does not say why
+- **Who may join**: by default nobody new, as with sign-up (SV-05.5); only
+  connected accounts and people with an invitation. The admin can let
+  sign-ins make accounts, and can require a claim with a value from everyone,
+  at every sign-in. Reason: with a public provider "everyone it knows" is the
+  whole world
+- **When the provider takes a person away** the server is not told. So a
+  session that came from the provider ends after 24 hours however much it is
+  used (the admin can set 1 to 720), and the next sign-in asks the provider
+  again. Suspending (SV-10.3) stays the way to end access at once
+- The admin can turn password sign-in off. Instance admins always keep it, so
+  a broken provider locks nobody out for good. After a change of provider,
+  `dbtablesketch reset-password` gives an account without a password one
+- Sign out ends the session here and then offers to sign out at the provider,
+  rather than doing it unasked: that session belongs to other apps too
+- **Teams from a claim** are chosen by the team, not by the instance admin.
+  Reason: an admin who could map a claim to any team could map themself into
+  it, and D24 gives the instance admin no access to teams. The admin only
+  names the claim. The provider adds and removes only the memberships it
+  made; it never makes an owner, so a team keeps its owner (TM-02.4)
+
+**SAML is not in this milestone.** Reasons:
+- `samael`, the most used Rust library for it, came out as 0.1.0 on
+  2026-12-21, a new pure-Rust version with crates of its own for signatures,
+  four days old when this was decided. `saml-rs` is MPL-2.0 and younger
+- What goes wrong in SAML is the XML signature, and there it means signing in
+  as anybody. An established OpenID Connect provider written in Go marks its
+  own SAML connector as unmaintained and "likely vulnerable to
+  authentication bypass vulnerabilities"
+- SAML answers with a `POST` from another site, which the `Lax` cookie does
+  not go along with, so it needs a second way to tie the answer to the
+  browser
+- In its place: an organization that has only SAML puts an identity broker in
+  front that speaks SAML to its provider and OpenID Connect to this server.
+  Keycloak does so and can be self-hosted (Apache-2.0)
+- Looked at again after 1.0.0, when the library has a record
+
+**The audit log**
+- Records who did what for the rows A4, A5, B5, B6 and C2 of D24, and for
+  accounts (sign-in, password, email, identities). It never records what is
+  in a diagram
+- Two readers: the instance admin reads the instance's events, a team's
+  owners and admins read the team's. The instance admin sees no team's
+  events, as they would name its diagrams and people. Changes to a personal
+  diagram are not recorded, since only its owner can make them
+- Written in the transaction of the change itself, so there is no change
+  without its event; no request changes or deletes one
+- Kept 365 days by default (30 to 3650). People are stored by id and named
+  when read, so deleting an account takes its name out of the log too
+
+Sources (read 2026-12-25)
+- OpenID Connect Core 1.0, section 5.7: issuer and subject together are the
+  only stable identifier; `email` "MUST NOT be used as unique identifiers"
+  (openid.net/specs/openid-connect-core-1_0.html)
+- Microsoft: never use `email` for authorization, tenant administrators and
+  sometimes users control it
+  (learn.microsoft.com/en-us/entra/identity-platform/claims-validation); past
+  200 groups a JWT has no `groups` claim but names it in `_claim_names`
+  (.../access-token-claims-reference)
+- RFC 9700: PKCE with `S256`, and mix-up attacks (section 4.4)
+- OpenID Connect RP-Initiated Logout 1.0: `end_session_endpoint`,
+  `client_id`, `post_logout_redirect_uri`. Without `id_token_hint` a provider
+  may ask the person first
+- OWASP Forgot Password Cheat Sheet: the same answer in the same time,
+  single-use tokens stored securely, no `Host` header in links, no automatic
+  sign-in, a mail after the change
+- RFC 8058: one-click unsubscribe needs an HTTPS link, a `POST` without
+  cookies, and a DKIM signature, which the mail service adds, not this server
+- crates.io: `openidconnect` 4.1.0 (MIT), `lettre` 0.11.26 (MIT), `samael`
+  0.1.0 (MIT), `saml-rs` 0.11.0 (MPL-2.0)
+- The SAML connector warning: dexidp.io/docs/connectors/saml/
+- Keycloak's Server Administration Guide, SAML v2.0 Identity Providers.
+  Its container in CI, start time and memory: (verify) in TM-08
+
+## D26. Real-time editing
+
+Decided 2026-12-25 (phase-3-criteria part 3), server mode only. Criteria:
+RT-01, RT-02 and RT-04 to RT-07 in `acceptance/05-sharing-teams.md`.
+Messages: `09-core-interface.md`, Live editing. This replaces the Yjs
+recommendation of D3 and D7.
+
+**How changes meet: operations in the server's order.** Every change is sent
+to the server as the batch of operations the core already has. The server
+gives each diagram one order, runs each batch with the same core and sends it
+to everybody, who run it too. The other way was a Yjs document (`yrs`) from
+which the core is built.
+
+| | Operations in one order (chosen) | A Yjs document |
+| --- | --- | --- |
+| Rules of the model (one primary key, no relationship to a missing column, an enum in use) | the server's core refuses the batch that breaks one, as `apply` does today | a merge knows no rules: two good changes can meet in a broken document, which every client then has to repair in the same way |
+| Existing code | all operations stay as they are | every operation is written again on Yjs types, or the two are kept equal |
+| Code mode | one reader on the server keeps text and schema saying the same | text and schema merge apart from each other and can disagree |
+| Undo of one's own steps | has to be built (below) | `UndoManager` does it by origin |
+| Offline | the waiting batches run again on return; some can be refused | merges after any time |
+| Rights | the server sees each operation and refuses it | an update is a binary change of the document, to be opened before it can be judged |
+| Size | nothing new in `core.wasm` | `ywasm` is 344 KB gzip with its JavaScript bindings; `core.wasm` is at 362 KB of its 400 KB budget, in static mode too |
+
+Editing without any server for days is what Yjs is best at, and this app does
+not need it: static mode has one person, and server mode has a server.
+
+**The order**
+- A batch raises the diagram's `revision` by one and is stored before anybody
+  is told, so a change that shows as saved survives a crash
+- The person who makes a change sees it at once. When somebody else's batch
+  comes in first, their core takes its waiting batches back, runs the other
+  one and runs its own again. The undo steps of today do that, since the
+  waiting batches are always the newest
+- What a run makes by itself travels with the batch: the ids the core made
+  and `updated_at`. So every copy is equal byte for byte
+- In a live batch a list position past the end means the end, since somebody
+  may have deleted a row meanwhile
+
+**Conflicts.** "At the same moment" means that the second person had not
+received the first one's batch when they made theirs, whether for
+milliseconds or for an hour offline.
+
+| Two people | Outcome | Who is told |
+| --- | --- | --- |
+| change different objects, or different fields of one | both stay | nobody needs to be |
+| change the same field at the same moment | the one that reaches the server last stays | both, with the two values |
+| move or shape the same thing at the same moment | the last stays | nobody: it is on the screen, and Undo works |
+| one deletes, the other changes it after | the change is refused | the one who changed it, with who deleted it |
+| one changes, the other deletes it at the same moment | it is deleted with the change; undoing the delete brings back both | both |
+| add rows or objects at the same place | both stay, in the server's order | nobody needs to be |
+| make changes that break a rule together | the second is refused with the core's message | the second |
+| give two tables one name | both stay, and Issues names them | everybody, in Issues |
+| one restores a version, the other goes on | the restored document, with a version tagged just before it; later changes run on it or are refused | everybody |
+| type code that no longer fits | the code stays with the person who typed it, with its errors | that person |
+
+**Undo is one's own.** Each tab undoes only its own steps, as a new batch in
+the order:
+- A field goes back only while it still has the value the step gave it. What
+  somebody else set since stays
+- It never takes away what somebody else made: undoing "Add table" is refused
+  once another person has changed that table or added to it
+- A step that changes the whole diagram (Restore, an import, a dialect
+  change) goes back whole or not at all
+- Today's undo steps are functions that hold list positions and work only
+  newest first. The recorder therefore keeps each change as data: the id, the
+  field, the value before and after. One recorder serves static mode too,
+  where nothing changes for the person
+
+**Code mode**
+- The server keeps the DBML text and reads it natively with the reader that
+  `dbml.wasm` has. A canvas change becomes edits of the text there, and typed
+  code becomes a change of the schema, each in one batch
+- **The shared text always reads without errors and says what the diagram
+  has.** Code with errors stays in the editor of the person typing until it
+  reads, so half a table in one person's code never stops another from
+  drawing (CM-04.7 holds for the person with the errors only). The price:
+  others see code when it is right, not letter by letter
+- That unshared code is kept in the browser as a recovery draft (PG-08.3),
+  since the server does not have it
+- A diagram saved with broken code before live editing keeps it: everybody
+  sees its errors until somebody sends code without them
+
+**One way to save.** Every diagram on a server is live for everybody who can
+open it, also for one person alone, so there is no switch in the middle of
+the work when a second one comes:
+- Changes are saved as they are made. The autosave setting (DM-03.4) has no
+  effect there and says so; it stays for static mode. Trying something out
+  without saving is Make a copy, or a tagged version to go back to
+- Save stays, and the save status says what is not at the server yet
+- Without a WebSocket (some proxies block it) the editor saves as it did
+  before (SV-06), with its revision check, and says that live editing is not
+  available. A save by `PUT` takes its place in the same order, so nothing is
+  overwritten
+- The shared view and the embeds, private ones too, have no live connection
+  and keep their check every 30 seconds (SH-03.6). As changes are saved as
+  they are made, that check now shows them. Reason: a public page can have
+  any number of readers
+
+**Connection**
+- One WebSocket per open tab, `GET /api/diagrams/{diagram_id}/live`, through
+  axum's `ws` feature. The browser sends the session cookie from any site, so
+  the handshake checks `Origin`, which SV-04.13 does only for writes
+- Joining reads the document with `GET`, which is compressed, then asks the
+  socket for what came after that revision. Reason: the socket's library has
+  no compression
+- The level is asked for each batch. Whoever only receives is told at once
+  when a grant, a suspension or a session ends in this process, and every
+  connection is checked again every 30 seconds for what happened elsewhere
+- **Batches are kept for 24 hours.** Whoever comes back within that time gets
+  what they missed and sends what they made. After it, the editor offers
+  Reload or Save as a copy (SV-06.10) instead of putting day-old changes over
+  newer ones
+- **An instance is one server process.** Two on one PostgreSQL database, as
+  in a rolling update, stay correct, since the table takes each revision
+  once, but their people see each other's changes late. Spreading over
+  several servers is not in this milestone
+
+**What goes over the wire** (measured 2026-12-25 on made-up messages and the
+generated test diagrams, which compress better than real ones):
+
+| What | Size |
+| --- | --- |
+| Moving a table, renaming a column | about 215 bytes |
+| Adding a column | about 340 bytes |
+| A cursor with a selection | about 105 bytes, at most 10 a second |
+| Joining 50, 500, 2,000 tables | 84 KB, 840 KB, 3.4 MB; with gzip 3, 24, 87 KB |
+
+By the estimate in `06-data-model.md` (about 10 times smaller) a real diagram
+of 2,000 tables is about 340 KB to join.
+
+**Presence.** Cursors, selections and who is here are sent on and never
+stored. Everybody with a level is seen, viewers too: nobody watches unseen.
+Names only, never emails, as a guest sees them as well (TM-06.3).
+
+Sources (read 2026-12-25)
+- crates.io: `yrs` 0.28.2 (MIT). npm: `ywasm` 0.28.2 (MIT), its module
+  measured with gzip at level 9. docs.yjs.dev, Y.UndoManager:
+  `trackedOrigins`
+- A design tool's published account of its live editing (not named
+  here, by our writing rules): the server is the authority, the last value per
+  object and property stays, undo never overwrites others, no CRDT
+- CodeMirror's collaborative editing example: an authority that orders text
+  changes and moves late ones behind the others
+  (codemirror.net/examples/collab/)
+- RFC 6455: `Origin` (10.2), close codes 1001, 1009 and 4000 to 4999 (7.4)
+- OWASP WebSocket Security Cheat Sheet: check `Origin` on every handshake,
+  close connections when the session ends, limit sizes and rates
+- docs.rs, axum 0.8.9 `WebSocketUpgrade`: 64 MB a message, 16 MB a frame by
+  default. `tungstenite`'s README: no support for permessage-deflate
+- nginx.org, WebSocket proxying: needs the `Upgrade` headers and closes after
+  60 seconds without data by default
+- To measure when building: (verify) the time and memory of a live diagram of
+  2,000 tables on the server (RT-01.9, RT-06.8)
+
+## D27. Discussions
+
+Decided 2026-12-25 (phase-3-criteria part 4), server mode only. Criteria:
+DS-01 to DS-10 and RT-03 in `acceptance/05-sharing-teams.md`. The tables are
+in `06-data-model.md`, the messages in `09-core-interface.md`.
+
+**Beside the document, never in it.** Threads are rows of the server's
+database. Writing one is no change of the diagram: no revision, no new
+`updated_at`, no undo step, no batch. So an export, a file, a copy, a version,
+a thumbnail and the shared view hold none by their nature, not because
+something filters them out.
+
+**Where a thread hangs**
+- On a table, a group, a sticky note or the whole diagram, by the object's
+  id. Columns and relationships come later (Phase 5)
+- "Deleted" is worked out from the document each time and not stored. So an
+  undo, a redo, a restored version and a save by `PUT` all bring the thread's
+  object back without any code of their own. Only the object's last name is
+  stored, in the transaction that removes it, for the "Deleted table users"
+  chip
+
+**Who may do what** is rows A1 to A3 of D24, now with the smaller actions:
+- view reads, and marks as read
+- comment starts, replies, resolves, reopens and attaches a thread elsewhere,
+  and changes or deletes its own messages. Reason: whoever may resolve a
+  discussion may also say what it is about
+- edit deletes anybody's message or thread, but nobody changes what somebody
+  else wrote
+- A thread goes with its last message. Its starter can delete the whole
+  thread only while nobody else has written in it
+- Deleting is final and takes the text out of the database. What an account
+  wrote stays when it is deleted, as "Deleted account", since the answers
+  around it would make no sense without it
+- When a diagram moves to another place its threads go with it, as its
+  versions do, and the dialog says so, because other people can then read
+  them
+
+**What a public visitor can learn: nothing.** The answers under the share id,
+the embeds' (private ones too) and their headers are the same bytes before and
+after somebody starts a thread. This holds also for a signed-in person who
+could read the threads in the editor. Reason: one page that is the same for
+everybody can be tested whole
+
+**Unread** is per person: a message by somebody else, newer than what the
+person has seen of that thread. The first time a person opens a diagram
+everything already there counts as read, except messages that mention them.
+Reason: a new member is not greeted by a year of unread threads
+
+**Mentions** name an account by its id, so the name shown follows a rename.
+The people offered are those who can open the diagram. A guest is offered
+only people who have written in its discussions, since a guest never gets a
+list of the team (TM-06.3). A refused id answers the same whether the account
+exists or not.
+
+**Mails** (D25, AC-06) get two kinds, both on by default: a mention, and an
+answer in a thread the person takes part in (started, wrote in or was
+mentioned in). The owner of a personal diagram takes part in every thread of
+it, as a guest's question would otherwise reach nobody.
+- **A mail holds no text of the message**, only who, which diagram and a
+  link. Reason: a mail stays readable after the access ended or the message
+  was deleted, and a message often says more about the schema than a name
+- It waits two minutes and is not sent when the person has read the message
+  by then, or when it was deleted. After an answer's mail no other goes out
+  for that thread until the person has read it. A mention always mails.
+  Reason: people who are live in the diagram need no mail, and a busy thread
+  must not fill an inbox
+
+**Text** is what was typed, with a small part of Markdown: bold, italic,
+code, code blocks, quotes, lists and links.
+- It is stored as typed and checked where it is shown: the parser gives a
+  tree, and the app makes its own elements from the node types it knows.
+  Everything else, HTML and images included, is shown as the characters
+  typed. Nothing goes through `{@html}`, so there is no sanitizer to keep up
+  to date
+- An image would load from another server and tell it who reads the thread
+- Links are only `http`, `https` and `mailto`
+- The parser is `mdast-util-from-markdown`, already here for the tests. It is
+  23.7 KB gzip, measured 2026-12-25, loaded with the Discussions panel only
+
+**Live** (RT-03): messages are written over REST and told over the socket of
+D26 after they are stored. They are not in the kept batches, so each diagram
+counts its discussion events, and a browser that sees a gap in the count reads
+again.
+
+Sources (read 2026-12-25)
+- `mdast-util-from-markdown` 2.1.0 and `micromark` 4.0.3 (both MIT, npm); the
+  readme's Security section: unsafe when turned into HTML without a
+  sanitizer, which is why no HTML is made from it
+- svelte.dev/docs/svelte/@html: never render unsanitized content
+- OWASP Cross Site Scripting Prevention Cheat Sheet: URL values need a check
+  of their own, a framework's escaping does not cover `javascript:`
+- Bare addresses as links need `micromark-extension-gfm-autolink-literal` or
+  a small rule of our own: license and size (verify) in DS-10
