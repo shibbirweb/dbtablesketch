@@ -8,14 +8,14 @@ use std::path::Path;
 use dbtablesketch_core::export::{
     ExportContent, ExportInput, ExportedFile, Exporter, LaravelExporter, scoped_document,
 };
-use dbtablesketch_core::model::{Diagram, Dialect};
+use dbtablesketch_core::model::Diagram;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
 /// 2026-12-23 23:59:58 UTC, as in the TypeScript test.
 const EXPORTED_AT: u64 = 1_798_070_398_000;
 
-const DIALECTS: [&str; 4] = ["mysql", "mariadb", "postgresql", "sqlite"];
+const DIALECTS: [&str; 5] = ["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"];
 
 fn read_fixture<Fixture: DeserializeOwned>(relative_path: &str) -> Fixture {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -94,21 +94,4 @@ fn two_tables_name_the_foreign_keys_that_leave_the_export() {
     let document: Diagram = read_fixture("online-shop/mysql.dbts.json");
     let scope = json!({ "ids": ["orders", "order_items"] });
     check_golden_files(&document, &scope, "laravel-two-tables-mysql.json");
-}
-
-// AC: EX-03.1
-#[test]
-fn a_dialect_without_laravel_columns_is_refused() {
-    let mut document: Diagram = read_fixture("online-shop/mysql.dbts.json");
-    document.dialect = Dialect::Sqlserver;
-    let failure = LaravelExporter
-        .write(&ExportInput {
-            document: &document,
-            whole_document: &document,
-            options: &Map::new(),
-            exported_at: EXPORTED_AT,
-        })
-        .expect_err("SQL Server has no type catalog yet");
-    let failure = format!("{failure:?}");
-    assert!(failure.contains("not sqlserver"), "{failure}");
 }

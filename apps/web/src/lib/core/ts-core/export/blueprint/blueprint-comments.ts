@@ -13,11 +13,16 @@ export type DraftOmission = {
   what: string;
 };
 
+/** The schema every database has, which needs no name. */
+export const defaultSchemaName = ({ dialect }: LaravelDialect): string =>
+  dialect === "sqlserver" ? "dbo" : "public";
+
 /** The schemas and enum types, which a draft makes none of. */
-export function namespaceOmissions({ schema }: Diagram, { sql }: LaravelDialect): DraftOmission[] {
+export function namespaceOmissions({ schema }: Diagram, laravel: LaravelDialect): DraftOmission[] {
+  const { sql } = laravel;
   return [
     ...(sql.hasSchemas ? schema.schemas : [])
-      .filter(({ name }) => name !== "public")
+      .filter(({ name }) => name !== defaultSchemaName(laravel))
       .map(({ name }) => ({
         subject: name,
         what: "The schema has to be there before the migrations run, since a draft makes none",

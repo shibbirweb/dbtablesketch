@@ -116,7 +116,7 @@ export const blueprintExporter: Exporter = {
     if (!laravel) {
       throw new CoreFailure(
         "unsupported",
-        `Laravel Blueprint drafts are written for MySQL, MariaDB, PostgreSQL and SQLite for now, not ${dialect}`,
+        `Laravel Blueprint drafts are not written for ${dialect}`,
         { dialect },
       );
     }

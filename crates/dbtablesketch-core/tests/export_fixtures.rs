@@ -243,7 +243,7 @@ fn sqlite_gets_a_line_in_place_of_a_table_without_columns_and_postgresql_the_tab
 #[test]
 fn sql_export_gives_the_typescript_bytes_on_every_import_fixture_diagram() {
     let fixture_paths = sql_import_fixture_paths();
-    assert_eq!(fixture_paths.len(), 25, "every SQL import fixture");
+    assert_eq!(fixture_paths.len(), 26, "every SQL import fixture");
     let mut checked = 0;
     for fixture_path in fixture_paths {
         let mut core = core_with_file(&format!(
@@ -252,7 +252,7 @@ fn sql_export_gives_the_typescript_bytes_on_every_import_fixture_diagram() {
         let case_name = format!("sql-import/{}", fixture_path.replace('/', "-"));
         checked += check_case(&mut core, &case_name, &["sql"]);
     }
-    assert_eq!(checked, 50, "two SQL exports per import fixture");
+    assert_eq!(checked, 52, "two SQL exports per import fixture");
 }
 
 /// The SQL of the script once it is open, with every option on and without the line of its name.

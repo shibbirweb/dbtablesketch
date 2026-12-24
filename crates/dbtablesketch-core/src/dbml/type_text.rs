@@ -110,7 +110,7 @@ pub fn written_type(syntax: &ColumnTypeSyntax) -> Option<WrittenType> {
     let mut quoted_text = None;
     if name.is_quoted()
         && let Some(text) = name_parts.first().cloned()
-        && let Some(suffix_start) = text.find(['(', '['])
+        && let Some(suffix_start) = suffix_start(&text)
     {
         let (name_start, suffix_text) = text.split_at(suffix_start);
         let suffixes = read_suffixes(suffix_text, StringEscapes::Sql);
@@ -201,8 +201,49 @@ fn known_word(written: String, words: &[&str]) -> String {
         .map_or(written, |word| (*word).to_owned())
 }
 
+/// The length of the name in quotes of its own at `position`, as `PostgreSQL`'s `"size (old)"`. It
+/// starts the text or follows a dot, and has an end; any other quote is a character of the name.
+fn quoted_name_length(text: &str, position: usize) -> Option<usize> {
+    let (before, rest) = text.split_at_checked(position)?;
+    if !(before.is_empty() || before.ends_with('.')) {
+        return None;
+    }
+    let mut characters = rest.strip_prefix('"')?.char_indices().peekable();
+    while let Some((offset, character)) = characters.next() {
+        if character == '"' && characters.next_if(|(_, next)| *next == '"').is_none() {
+            return Some(offset + 2);
+        }
+    }
+    None
+}
+
+/// Where the parentheses or brackets after a type's name start; those in a quoted name are its own.
+fn suffix_start(text: &str) -> Option<usize> {
+    let mut position = 0;
+    while let Some(character) = text.get(position..)?.chars().next() {
+        if matches!(character, '(' | '[') {
+            return Some(position);
+        }
+        position += quoted_name_length(text, position).unwrap_or(character.len_utf8());
+    }
+    None
+}
+
+/// The words with one space between them; a quoted name keeps its own spaces.
 fn joined_words(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    let text = text.trim();
+    let mut joined = String::with_capacity(text.len());
+    let mut position = 0;
+    while let Some(character) = text.get(position..).and_then(|rest| rest.chars().next()) {
+        let length = quoted_name_length(text, position).unwrap_or(character.len_utf8());
+        if !character.is_whitespace() {
+            joined.push_str(text.get(position..position + length).unwrap_or_default());
+        } else if !joined.ends_with(' ') {
+            joined.push(' ');
+        }
+        position += length;
+    }
+    joined
 }
 
 /// `bigint` for `BIGINT UNSIGNED`, when the dialect has unsigned types and this is one.

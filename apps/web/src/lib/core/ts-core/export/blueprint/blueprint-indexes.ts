@@ -5,14 +5,20 @@ import type { Column, Index } from "@dbtablesketch/core-protocol";
 
 import { dialectDisplayNames } from "../dialect-display-names";
 import type { LaravelDialect } from "../laravel/laravel-column-types";
-import { impliedName } from "../laravel/laravel-keys";
-import { primaryKeyColumnIds } from "../primary-key";
+import { impliedName, orderedKeyColumnIds } from "../laravel/laravel-keys";
 import type { SqlWriter } from "../sql/write-sql";
 import { shown } from "./blueprint-columns";
 import { definitionOf, entryOf, type DraftTable } from "./draft-table";
 
 /** The words of types MySQL makes no index of without a length. */
 const wordsWithoutIndex = /^(text|mediumText|longText|json|binary|geometry)( |$)/;
+
+/** The words of types SQL Server makes no index of. */
+const wordsNeverIndexed = /^(text|binary|geometry|geography)( |$)/;
+
+/** What a unique key of columns that may be empty does in SQL Server, where Laravel makes it. */
+const emptyValuesText =
+  "takes empty values as equal, since Laravel leaves none out of a unique key";
 
 /** The methods whose indexes a btree can stand for. */
 const replacedMethods: readonly (string | null)[] = [null, "btree", "hash", "brin"];
@@ -40,11 +46,13 @@ export function addIndexes(
   takenNames: Set<string>,
 ): void {
   const { table, model, omissions } = draft;
-  const { sql, hasUnsigned: isMysqlFamily } = laravel;
+  const { sql, hasUnsigned: isMysqlFamily, namesPrimaryKeys: isSqlserver } = laravel;
   const databaseName = dialectDisplayNames[laravel.dialect];
   const nameOf = (columnNames: readonly string[], word: string) =>
     impliedName(model.tableName, columnNames, word.toLowerCase());
-  const isTooLong = (name: string) => isMysqlFamily && name.length > sql.maximumNameLength;
+  // PostgreSQL cuts a long name, and SQLite takes any.
+  const isTooLong = (name: string) =>
+    (isMysqlFamily || isSqlserver) && name.length > sql.maximumNameLength;
   const tooLong = `the name Laravel gives it is too long for ${databaseName}`;
 
   const addUnique = (column: Column) => {
@@ -56,27 +64,49 @@ export function addIndexes(
       omissions.push(`${shown(column.name)} is not unique, since ${tooLong}`);
     } else {
       takenNames.add(name);
+      if (writer.isUniqueWithNulls(table, column)) {
+        omissions.push(`${shown(column.name)} ${emptyValuesText}`);
+      }
     }
   };
-  const primaryKey = primaryKeyColumnIds(table);
+  const primaryKey = orderedKeyColumnIds(table, sql);
   table.columns
     .filter(({ id, unique }) => unique && !(primaryKey.length === 1 && primaryKey[0] === id))
     .forEach(addUnique);
 
+  const keyNames = primaryKey.map((columnId) => draft.columnNames.get(columnId) ?? columnId);
+  // Only SQL Server gets the name Laravel gives the key.
+  const isKeyTooLong = isSqlserver && isTooLong(nameOf(keyNames, "primary"));
   if (primaryKey.length > 1) {
-    const columnNames = primaryKey.map((columnId) => draft.columnNames.get(columnId) ?? columnId);
-    if (areNamesKept(columnNames)) {
-      draft.indexes.push({ word: "primary", columnNames });
-    } else {
+    if (!areNamesKept(keyNames)) {
       omissions.push("The primary key is left out, since a draft cannot name its columns");
+    } else if (isKeyTooLong) {
+      omissions.push(`The primary key is left out, since ${tooLong}`);
+    } else {
+      draft.indexes.push({ word: "primary", columnNames: keyNames });
+    }
+  } else if (isKeyTooLong) {
+    const entry = entryOf(draft, keyNames[0]!);
+    if (entry?.definition && entry.definition.endsWith(" primary")) {
+      entry.definition = entry.definition.slice(0, -" primary".length);
+      omissions.push(`The primary key is left out, since ${tooLong}`);
     }
   }
+  const sayLost = (text: string, words: readonly string[]) => {
+    const lost = words.filter((word) => word !== "");
+    if (lost.length > 0) {
+      omissions.push(`${text} loses its ${lost.join(", ")}, since a draft cannot say that`);
+    }
+  };
   for (const index of table.indexes) {
     const text = indexText(table, index);
     if (index.kind === "primary") {
-      if (index.name && sql.namesPrimaryKeys) {
-        omissions.push(`${text} loses its name, since a draft cannot say that`);
-      }
+      const isDescending = index.parts.some(({ order }) => order === "desc");
+      sayLost(text, [
+        index.name && sql.namesPrimaryKeys ? "name" : "",
+        isDescending && sql.ordersPrimaryKeys ? "order" : "",
+        index.comment && sql.describe ? "comment" : "",
+      ]);
       continue;
     }
     if (writer.isLeftOut(table, index)) {
@@ -91,6 +121,9 @@ export function addIndexes(
     const name = nameOf(columnNames, word);
     const withoutIndex = columnNames.find((columnName) => {
       const definition = definitionOf(draft, columnName);
+      if (isSqlserver) {
+        return wordsNeverIndexed.test(definition);
+      }
       return isMysqlFamily ? wordsWithoutIndex.test(definition) : /^json( |$)/.test(definition);
     });
     let reason: string | null = null;
@@ -100,6 +133,10 @@ export function addIndexes(
       reason = "a draft cannot name its columns";
     } else if (!replacedMethods.includes(algorithm)) {
       reason = `a draft makes no ${algorithm} indexes`;
+    } else if (method === "sql") {
+      reason = "a draft makes no spatial indexes";
+    } else if (method === "index" && isSqlserver && withoutIndex !== undefined) {
+      reason = `${databaseName} makes no index of ${withoutIndex}`;
     } else if (method === "index" && withoutIndex !== undefined && !sql.foreignKeysInTable) {
       reason = isMysqlFamily
         ? `${databaseName} needs a length for ${withoutIndex}`
@@ -115,7 +152,10 @@ export function addIndexes(
     }
     takenNames.add(name);
     draft.indexes.push({ word, columnNames });
-    const lost = [
+    if (writer.isUniqueKeyWithNulls(table, index)) {
+      omissions.push(`${text} ${emptyValuesText}`);
+    }
+    sayLost(text, [
       index.name ? "name" : "",
       index.parts.some(({ order }) => order === "desc") ? "order" : "",
       sql.writesIndexPrefixLength &&
@@ -124,9 +164,6 @@ export function addIndexes(
         : "",
       algorithm === "hash" || algorithm === "brin" ? "method" : "",
       index.comment ? "comment" : "",
-    ].filter((what) => what !== "");
-    if (lost.length > 0) {
-      omissions.push(`${text} loses its ${lost.join(", ")}, since a draft cannot say that`);
-    }
+    ]);
   }
 }

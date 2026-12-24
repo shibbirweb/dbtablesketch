@@ -3,6 +3,7 @@
 // inline keys, `AUTO_INCREMENT`, identity and serial columns, comments, checks and references.
 import type { Column, Default, ReferentialAction } from "@dbtablesketch/core-protocol";
 
+import { quotePostgresqlTypeName } from "../../postgresql-names";
 import type {
   ImportedTable,
   SqlSchemaBuilder,
@@ -163,6 +164,17 @@ function readSqliteColumnType(reader: TokenReader): ReadColumnType | null {
   };
 }
 
+/**
+ * A part of a type's name as the diagram keeps it, right after the name is read: one in quotes that
+ * PostgreSQL would read as another without them keeps them (#461). `distance` is how many tokens
+ * back the part is.
+ */
+function keptTypeNamePart(reader: TokenReader, part: string, distance: number): string {
+  return reader.flavor === "postgresql" && reader.isQuotedBefore(distance)
+    ? quotePostgresqlTypeName(part)
+    : part;
+}
+
 /** Reads the type of a column; null when the definition has none. */
 export function readColumnType(reader: TokenReader): ReadColumnType | null {
   if (reader.flavor === "sqlite") {
@@ -174,7 +186,10 @@ export function readColumnType(reader: TokenReader): ReadColumnType | null {
   }
   const writtenName = nameParts[nameParts.length - 1]!;
   const schema = nameParts.length > 1 ? nameParts[nameParts.length - 2]! : null;
-  const words = [writtenName.toLowerCase()];
+  const keptName = keptTypeNamePart(reader, writtenName, 1);
+  const keptSchema = schema === null ? null : keptTypeNamePart(reader, schema, 3);
+  // A name that keeps its quotes is no alias, no `serial` and no first word of a longer name.
+  const words = [keptName === writtenName ? writtenName.toLowerCase() : keptName];
   const continuations = typeNameContinuations[words[0]!] ?? [];
   while (
     reader.isAnyWord(continuations) ||
@@ -232,7 +247,7 @@ export function readColumnType(reader: TokenReader): ReadColumnType | null {
   }
   const isEnumOrSet = values !== undefined && (name === "enum" || name === "set");
   const shownName =
-    schema !== null && !isDefaultSchema(reader.flavor, schema) ? `${schema}.${writtenName}` : name;
+    schema !== null && !isDefaultSchema(reader.flavor, schema) ? `${keptSchema}.${keptName}` : name;
   return {
     type: {
       name: shownName,

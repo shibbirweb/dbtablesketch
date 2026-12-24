@@ -154,6 +154,20 @@ describe("type text", () => {
     expect(parseTypeText("  ", postgresql)).toBeNull();
   });
 
+  test("CO-03.3 a type name in quotes is kept whole, whatever it holds", () => {
+    const cases = [
+      { typedText: '"Name"', name: '"Name"', params: [], arrayDims: 0 },
+      { typedText: 'sales."Name"[]', name: 'sales."Name"', params: [], arrayDims: 1 },
+      { typedText: '"size (old)  [1]"', name: '"size (old)  [1]"', params: [], arrayDims: 0 },
+      { typedText: '"a ""b"" (c)" (3) []', name: '"a ""b"" (c)"', params: [3], arrayDims: 1 },
+    ];
+    for (const { typedText, name, params, arrayDims } of cases) {
+      const type = parseTypeText(typedText, postgresql);
+      expect(type, typedText).toEqual({ name, params, array_dims: arrayDims });
+      expect(parseTypeText(typeText(type!), postgresql), typedText).toEqual(type);
+    }
+  });
+
   test("CO-09.1 enum and set params are their values", () => {
     expect(parseTypeText("enum('a', 'b,c')", mysql)).toEqual({
       name: "enum",

@@ -4,11 +4,14 @@
 //! since they have names and may be of several columns.
 
 use super::column_types::{KeptType, LaravelDialect, TypeMethod};
+use super::keys::is_split_name;
 use super::php_text::{php_comment_lines, php_text};
-use crate::export::primary_key::primary_key_column_ids;
+use crate::export::primary_key::{ordered_primary_index, primary_key_column_ids, primary_key_name};
 use crate::export::sql::{SqlColumnContext, on_one_line};
 use crate::file_format::javascript_number_text;
-use crate::model::{Column, ColumnDefault, ColumnType, Enum, Table, TypeParameter};
+use crate::model::{
+    Column, ColumnDefault, ColumnType, Enum, IndexPart, SortOrder, Table, TypeParameter,
+};
 use crate::type_catalog::{TypeAttribute, find_catalog_type};
 
 /// What a column's statement needs beyond the column and its table.
@@ -132,15 +135,20 @@ impl<'column> ResolvedType<'column> {
         column: &Column,
         context: &LaravelColumnContext<'_>,
         comment: Option<String>,
+        counter: Option<&str>,
     ) -> ColumnStart {
         let written_column = Column {
             unsigned: self.is_unsigned,
             ..column.clone()
         };
-        let sql_type = context
+        let mut sql_type = context
             .laravel
             .sql
             .column_type(&written_column, &sql_context(context));
+        if let Some(counter) = counter {
+            sql_type.push(' ');
+            sql_type.push_str(counter);
+        }
         let comment = comment.unwrap_or_else(|| {
             // A list of values may be long, so an enum is named without it.
             let has_values = self.kept.as_ref().is_some_and(|kept| kept.values.is_some());
@@ -151,7 +159,9 @@ impl<'column> ResolvedType<'column> {
             };
             format!("No Blueprint method makes {shown_type}")
         });
-        ColumnStart::raw(column, &sql_type, context.checks, comment)
+        let mut start = ColumnStart::raw(column, &sql_type, context.checks, comment);
+        start.form.is_counting = counter.is_some();
+        start
     }
 
     /// MySQL's `tinyint(1)`, which is how it keeps a boolean.
@@ -173,6 +183,47 @@ impl<'column> ResolvedType<'column> {
         format!("unsigned{}{rest}", first.to_ascii_uppercase())
     }
 
+    /// The start of a column that counts by SQL Server's `identity`, or `None` when it does not
+    /// count.
+    fn identity_start(
+        &self,
+        table: &Table,
+        column: &Column,
+        context: &LaravelColumnContext<'_>,
+    ) -> Option<ColumnStart> {
+        let laravel = context.laravel;
+        if !column.auto_increment {
+            return None;
+        }
+        let counter = laravel.sql.auto_increment(column)?;
+        // Laravel's `identity` starts at 1 and goes on by 1.
+        let counting_method = self
+            .method
+            .and_then(|method| Some((method.method, method.increments?)))
+            .filter(|_| counter == "IDENTITY(1,1)");
+        let Some((method, increments)) = counting_method else {
+            return Some(self.raw_start(column, context, None, Some(&counter)));
+        };
+        let primary_key = primary_key_column_ids(table);
+        if primary_key.is_empty() || is_primary_key_in_sql(table, laravel) {
+            let comment = format!(
+                "Laravel makes a counting {} the primary key at once, which does not fit here",
+                self.type_name
+            );
+            return Some(self.raw_start(column, context, Some(comment), Some(&counter)));
+        }
+        let is_whole_key = primary_key == [column.id.clone()];
+        let text = if is_whole_key {
+            increments_call(column, increments, laravel)
+        } else {
+            format!("{}->autoIncrement()", method_call(method, column, &[]))
+        };
+        Some(ColumnStart {
+            is_primary_key: is_whole_key && primary_key_name(table).is_none(),
+            ..ColumnStart::counting(text)
+        })
+    }
+
     /// The start of a column that counts by itself, or `None` when it is written as any other.
     fn counting_start(
         &self,
@@ -181,6 +232,9 @@ impl<'column> ResolvedType<'column> {
         context: &LaravelColumnContext<'_>,
     ) -> Option<ColumnStart> {
         let laravel = context.laravel;
+        if laravel.names_primary_keys {
+            return self.identity_start(table, column, context);
+        }
         let primary_key = primary_key_column_ids(table);
         let is_whole_key = matches!(primary_key.as_slice(), [only] if *only == column.id);
         if laravel.counts_only_as_key {
@@ -241,7 +295,7 @@ impl<'column> ResolvedType<'column> {
                         is_counting: true,
                         is_raw: true,
                     },
-                    ..self.raw_start(column, context, Some(comment))
+                    ..self.raw_start(column, context, Some(comment), None)
                 });
             }
         }
@@ -269,10 +323,10 @@ impl<'column> ResolvedType<'column> {
                     .map(|arguments| (method, arguments))
             });
         let Some((method, arguments)) = written else {
-            return self.raw_start(column, context, None);
+            return self.raw_start(column, context, None, None);
         };
         if !context.checks.is_empty() {
-            return self.raw_start(column, context, Some(CHECKS_COMMENT.to_owned()));
+            return self.raw_start(column, context, Some(CHECKS_COMMENT.to_owned()), None);
         }
         if method.increments.is_some() {
             let method_name = if self.is_boolean() {
@@ -354,6 +408,20 @@ impl<'column> ResolvedType<'column> {
     }
 }
 
+/// Whether only SQL writes the primary key as it is: Laravel's `primary()` knows no order, and
+/// splits a name.
+pub fn is_primary_key_in_sql(table: &Table, laravel: &LaravelDialect) -> bool {
+    let is_descending = |part: &IndexPart| match part {
+        IndexPart::Column { order, .. } | IndexPart::Expression { order, .. } => {
+            *order == SortOrder::Desc
+        }
+    };
+    laravel.names_primary_keys
+        && (primary_key_name(table).is_some_and(is_split_name)
+            || ordered_primary_index(table, laravel.sql)
+                .is_some_and(|index| index.parts.iter().any(is_descending)))
+}
+
 /// What the dialect's SQL needs of the context.
 pub(in crate::export) fn sql_context<'context>(
     context: &LaravelColumnContext<'context>,
@@ -397,7 +465,8 @@ pub fn column_modifiers(
         let resolved = ResolvedType::of(column, context);
         modifiers.push_str(&resolved.default_modifier(value, laravel, form.is_raw));
     }
-    if !column.comment.is_empty() && !laravel.sql.comment_lines() {
+    if !column.comment.is_empty() && !laravel.sql.comment_lines() && !laravel.sql.has_descriptions()
+    {
         modifiers.push_str(&format!("->comment({})", php_text(&column.comment)));
     }
     modifiers
@@ -454,13 +523,13 @@ pub fn timestamps_statement(
     laravel: &LaravelDialect,
 ) -> Option<TimestampsStatement> {
     let primary_key = primary_key_column_ids(table);
-    let is_timestamp = |column: &Column, name: &str| {
+    let is_timestamp = |column: &Column, name: &str, wanted_type_name: &str| {
         column.name == name
             && matches!(
                 &column.column_type,
                 ColumnType::Named { name: type_name, params, array_dims: 0, values: None }
                     if params.is_empty()
-                        && laravel.catalog_type_name(type_name) == laravel.timestamps_type_name
+                        && laravel.catalog_type_name(type_name) == wanted_type_name
             )
             && column.nullable
             && !column.unique
@@ -469,13 +538,19 @@ pub fn timestamps_statement(
             && column.comment.is_empty()
             && column.checks.is_empty()
     };
-    let first_position = table.columns.windows(2).position(|pair| {
-        is_timestamp(&pair[0], "created_at") && is_timestamp(&pair[1], "updated_at")
-    })?;
-    Some(TimestampsStatement {
-        statement: format!("$table->timestamps({});", laravel.timestamps_arguments),
-        first_position,
-    })
+    laravel
+        .timestamps
+        .iter()
+        .find_map(|(type_name, arguments)| {
+            let first_position = table.columns.windows(2).position(|pair| {
+                is_timestamp(&pair[0], "created_at", type_name)
+                    && is_timestamp(&pair[1], "updated_at", type_name)
+            })?;
+            Some(TimestampsStatement {
+                statement: format!("$table->timestamps({arguments});"),
+                first_position,
+            })
+        })
 }
 
 /// Whether `foreignId()` makes the column's type: a `bigint`, unsigned where there is such a thing.

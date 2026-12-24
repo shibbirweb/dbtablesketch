@@ -16,6 +16,7 @@ use super::token_reader::{
     value_of,
 };
 use crate::model::{Check, Column, ColumnDefault, ColumnType, ReferentialAction, TypeParameter};
+use crate::postgresql_names::quote_postgresql_type_name;
 
 /// Words that may follow a type's first word and belong to its name.
 fn type_name_continuations(first_word: &str) -> &'static [&'static str] {
@@ -183,6 +184,17 @@ fn read_sqlite_column_type(reader: &mut TokenReader<'_, '_>) -> Option<ReadColum
     Some(plain_type(words.join(" "), params))
 }
 
+/// A part of a type's name as the diagram keeps it, right after the name is read: one in quotes
+/// that `PostgreSQL` would read as another without them keeps them (#461). `distance` is how many
+/// tokens back the part is.
+fn kept_type_name_part(reader: &TokenReader<'_, '_>, part: &str, distance: usize) -> String {
+    if reader.flavor == SqlFlavor::PostgreSql && reader.is_quoted_before(distance) {
+        quote_postgresql_type_name(part)
+    } else {
+        part.to_string()
+    }
+}
+
 /// Reads the type of a column; `None` when the definition has none.
 pub fn read_column_type(reader: &mut TokenReader<'_, '_>) -> Option<ReadColumnType> {
     if reader.flavor == SqlFlavor::Sqlite {
@@ -191,7 +203,16 @@ pub fn read_column_type(reader: &mut TokenReader<'_, '_>) -> Option<ReadColumnTy
     let mut name_parts = reader.read_name_parts();
     let written_name = name_parts.pop()?;
     let schema = name_parts.pop();
-    let mut words = vec![written_name.to_lowercase()];
+    let kept_name = kept_type_name_part(reader, &written_name, 1);
+    let kept_schema = schema
+        .as_deref()
+        .map(|schema| kept_type_name_part(reader, schema, 3));
+    // A name that keeps its quotes is no alias, no `serial` and no first word of a longer name.
+    let mut words = vec![if kept_name == written_name {
+        written_name.to_lowercase()
+    } else {
+        kept_name.clone()
+    }];
     let continuations = type_name_continuations(&words[0]);
     while reader.is_any_word(continuations)
         || (words[0] == "national" && reader.is_any_word(&["VARYING"]))
@@ -255,9 +276,9 @@ pub fn read_column_type(reader: &mut TokenReader<'_, '_>) -> Option<ReadColumnTy
         unsigned = unsigned || is_mysql;
     }
     let is_enum_or_set = values.is_some() && (name == "enum" || name == "set");
-    let shown_name = match &schema {
-        Some(schema) if !reader.flavor.is_default_schema(schema) => {
-            format!("{schema}.{written_name}")
+    let shown_name = match (&schema, kept_schema) {
+        (Some(schema), Some(kept_schema)) if !reader.flavor.is_default_schema(schema) => {
+            format!("{kept_schema}.{kept_name}")
         }
         _ => name,
     };

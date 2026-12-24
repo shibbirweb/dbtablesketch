@@ -1,6 +1,6 @@
 //! The migrations of a diagram (EX-03; `laravel-exporter.ts`): one per table in the order of their
-//! foreign keys, before them the schemas and enum types of PostgreSQL, and after them the foreign
-//! keys of cycles. The names Laravel would read as several, and what Blueprint cannot write, are
+//! foreign keys, before them the schemas and the enum types of PostgreSQL, and after them the
+//! foreign keys of cycles. The names Laravel would read as several, and what Blueprint cannot write, are
 //! SQL as the SQL export writes it.
 
 use std::collections::{HashMap, HashSet};
@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use super::column_types::LaravelDialect;
 use super::columns::{
     ColumnForm, LaravelColumnContext, column_comment_lines, column_modifiers, column_statement,
-    is_foreign_id_column, timestamps_statement,
+    is_foreign_id_column, is_primary_key_in_sql, timestamps_statement,
 };
 use super::keys::{
     KeyNames, KeyStatements, MigrationContext, column_names_of, constrained_calls,
@@ -19,9 +19,12 @@ use super::migration_file::{
     Migration, PhpBlock, database_statement, has_placeholder, schema_call,
 };
 use super::php_text::{php_comment_lines, php_text};
-use crate::export::primary_key::primary_key_column_ids;
+use crate::export::primary_key::{
+    ordered_key_column_ids, primary_key_column_ids, primary_key_name,
+};
 use crate::export::refused_by_database::{
-    foreign_key_text, is_refused_enum, refused_action_texts, refused_enum_text,
+    foreign_key_text, is_refused_enum, refused_action_texts, refused_counter_texts,
+    refused_enum_text,
 };
 use crate::export::sql::{SqlWriter, many_to_many_text, on_one_line};
 use crate::export::table_order::tables_by_dependency;
@@ -121,7 +124,9 @@ impl<'document> MigrationWriter<'document> {
                 .map(|statement| database_statement(statement))
                 .collect()
         };
-        let schemas = in_php(writer.schema_statements(false));
+        let schemas = &self.document.schema.schemas;
+        let schema_statements = self.context.laravel.schema_statements;
+        let schemas = in_php(schemas.iter().flat_map(schema_statements).collect());
         let types = in_php(writer.enum_type_statements());
         if schemas.is_empty() && types.is_empty() {
             return None;
@@ -255,17 +260,20 @@ impl<'document> MigrationWriter<'document> {
                 Some(ForeignKey { relationship, to })
             })
             .collect();
-        let drop = if is_split_table(table, writer) {
+        let reference = table_reference(table, writer);
+        let is_drop_in_sql = is_split_table(table, writer)
+            || (self.context.laravel.drops_by_name_in_text && reference.contains('\''));
+        let drop = if is_drop_in_sql {
             database_statement(&format!(
                 "DROP TABLE IF EXISTS {}",
                 writer.table_name(table)
             ))
         } else {
-            let name = php_text(&table_reference(table, writer));
-            format!("Schema::dropIfExists({name});")
+            format!("Schema::dropIfExists({});", php_text(&reference))
         };
         let mut comments = self.header_comments();
         comments.extend(self.enum_comments(table));
+        comments.extend(self.counter_comments(table));
         comments.extend(self.relationship_comments(table));
         Migration {
             name: format!("create_{}_table", table.name),
@@ -304,6 +312,18 @@ impl<'document> MigrationWriter<'document> {
             .filter(|column| is_refused_enum(column, enums, self.context.laravel.sql))
             .map(|column| on_one_line(&refused_enum_text(column, self.document.dialect)))
             .collect()
+    }
+
+    /// The columns the database does not let count as well.
+    fn counter_comments(&self, table: &Table) -> Vec<String> {
+        let whole_table = self.whole_tables.get(table.id.as_str());
+        whole_table.map_or_else(Vec::new, |whole_table| {
+            let sql = self.context.laravel.sql;
+            refused_counter_texts(whole_table, self.document.dialect, sql)
+                .iter()
+                .map(|text| on_one_line(text))
+                .collect()
+        })
     }
 
     /// What the table's file says of its relationships otherwise than the diagram, and why.
@@ -448,9 +468,15 @@ impl<'document> MigrationWriter<'document> {
             primary_key.as_slice(),
             [only] if table.columns.iter().any(|column| column.id == *only)
         );
-        if !primary_key.is_empty() && !is_key_on_column {
-            let names = php_names(&column_names_of(table, &primary_key));
-            lines.push(format!("$table->primary({names});"));
+        let is_key_in_sql = is_primary_key_in_sql(table, laravel);
+        if !primary_key.is_empty() && !is_key_on_column && !is_key_in_sql {
+            let column_ids = ordered_key_column_ids(table, sql);
+            let names = php_names(&column_names_of(table, &column_ids));
+            let name = match self.primary_key_name_argument(table) {
+                Some(name) => format!(", {name}"),
+                None => String::new(),
+            };
+            lines.push(format!("$table->primary({names}{name});"));
         }
         let mut indexes = KeyStatements::default();
         for index in &table.indexes {
@@ -475,6 +501,8 @@ impl<'document> MigrationWriter<'document> {
         if !table.comment.is_empty() {
             if sql.comment_lines() {
                 create.extend(php_comment_lines(&table.comment));
+            } else if sql.has_descriptions() {
+                // A statement of its own, with those of the columns.
             } else if (laravel.is_default_text_raw)(&table.comment) {
                 let options = sql.table_options(table);
                 statements.push(database_statement(&format!(
@@ -490,6 +518,13 @@ impl<'document> MigrationWriter<'document> {
             &lines,
         ));
         statements.extend(self.primary_key_rename(table, &primary_key));
+        if is_key_in_sql {
+            statements.push(database_statement(&format!(
+                "ALTER TABLE {table_name} ADD {}",
+                writer.primary_key_clause(table)
+            )));
+        }
+        statements.extend(self.unique_statements(table));
         if !sql.foreign_keys_in_table() {
             let column_checks = table
                 .columns
@@ -501,6 +536,7 @@ impl<'document> MigrationWriter<'document> {
             }));
         }
         statements.extend(indexes.after);
+        statements.extend(self.comment_statements(table));
         let after_table = if placed.after_table.is_empty() {
             Vec::new()
         } else {
@@ -512,6 +548,42 @@ impl<'document> MigrationWriter<'document> {
             after_table,
             self.foreign_keys_in_sql(table, &placed.in_sql),
         ]
+    }
+
+    /// The indexes of the unique columns whose nulls a unique key would refuse (SQL Server).
+    fn unique_statements(&self, table: &Table) -> PhpBlock {
+        let MigrationContext { writer, names, .. } = &self.context;
+        table
+            .columns
+            .iter()
+            .filter(|column| writer.is_unique_with_nulls(table, column))
+            .filter_map(|column| {
+                let key_name = names
+                    .unique_columns
+                    .get(&(table.id.as_str(), column.id.as_str()))?;
+                let statement = writer.unique_column_index_statement(table, column, &key_name.name);
+                Some(database_statement(&statement))
+            })
+            .collect()
+    }
+
+    /// The comments, where Laravel writes none (SQL Server); it makes an index of each unique key.
+    fn comment_statements(&self, table: &Table) -> PhpBlock {
+        let MigrationContext { writer, names, .. } = &self.context;
+        let described_keys: Vec<(&'static str, String, &str)> = table
+            .indexes
+            .iter()
+            .filter(|index| index.kind != IndexKind::Primary && !writer.is_left_out(table, index))
+            .map(|index| {
+                let name = names.index(table, index).unwrap_or_default().to_owned();
+                ("INDEX", name, index.comment.as_str())
+            })
+            .collect();
+        writer
+            .describe_statements(table, &described_keys)
+            .iter()
+            .map(|statement| database_statement(statement))
+            .collect()
     }
 
     /// The check clauses of a column: its own, and the one that keeps it to its values.
@@ -649,7 +721,7 @@ impl<'document> MigrationWriter<'document> {
             let column_checks = &checks[position];
             let is_whole_key = matches!(primary_key.as_slice(), [only] if *only == column.id);
             let key_modifiers = if is_whole_key && !self.is_made_key(table, column, column_checks) {
-                "->primary()".to_owned()
+                self.primary_modifier(table)
             } else {
                 self.unique_modifier(table, column)
             };
@@ -675,7 +747,28 @@ impl<'document> MigrationWriter<'document> {
         lines
     }
 
+    fn primary_modifier(&self, table: &Table) -> String {
+        if is_primary_key_in_sql(table, self.context.laravel) {
+            return String::new();
+        }
+        let name = self.primary_key_name_argument(table).unwrap_or_default();
+        format!("->primary({name})")
+    }
+
+    /// The key's name for `primary()`, `None` when Laravel makes the same one or writes none.
+    fn primary_key_name_argument(&self, table: &Table) -> Option<String> {
+        self.context
+            .names
+            .primary_keys
+            .get(table.id.as_str())
+            .filter(|key_name| self.context.laravel.names_primary_keys && !key_name.is_implied)
+            .map(|key_name| php_text(&key_name.name))
+    }
+
     fn unique_modifier(&self, table: &Table, column: &Column) -> String {
+        if self.context.writer.is_unique_with_nulls(table, column) {
+            return String::new();
+        }
         let unique_columns = &self.context.names.unique_columns;
         match unique_columns.get(&(table.id.as_str(), column.id.as_str())) {
             None => String::new(),
@@ -689,15 +782,10 @@ impl<'document> MigrationWriter<'document> {
     fn primary_key_rename(&self, table: &Table, primary_key: &[Id]) -> Option<String> {
         let writer = &self.context.writer;
         let sql = writer.sql;
-        let name = table
-            .indexes
-            .iter()
-            .find(|index| index.kind == IndexKind::Primary)?
-            .name
-            .as_deref()
-            .filter(|name| !name.is_empty())?;
+        let name = primary_key_name(table)?;
         let database_name = postgresql_key_name(&table.name);
         let is_renamed = sql.names_primary_keys()
+            && !self.context.laravel.names_primary_keys
             && !sql.foreign_keys_in_table()
             && !primary_key.is_empty()
             && name != database_name;

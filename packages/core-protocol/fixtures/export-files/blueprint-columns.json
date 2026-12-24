@@ -3395,6 +3395,609 @@
       "omissions": []
     },
     {
+      "name": "sqlserver tinyint",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint"
+          }
+        }
+      ],
+      "definition": "tinyInteger",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver smallint",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          }
+        }
+      ],
+      "definition": "smallInteger",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver int",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          }
+        }
+      ],
+      "definition": "integer",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver bigint",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          }
+        }
+      ],
+      "definition": "bigInteger",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver decimal",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal"
+          }
+        }
+      ],
+      "definition": "decimal:18,0",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver decimal(10, 2)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              10,
+              2
+            ]
+          }
+        }
+      ],
+      "definition": "decimal:10,2",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver bit",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bit"
+          }
+        }
+      ],
+      "definition": "boolean",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver money",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "money"
+          }
+        }
+      ],
+      "definition": "decimal:19,4",
+      "omissions": [
+        "value is written as decimal:19,4, since a draft cannot say money"
+      ]
+    },
+    {
+      "name": "sqlserver smallmoney",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "smallmoney"
+          }
+        }
+      ],
+      "definition": "decimal:10,4",
+      "omissions": [
+        "value is written as decimal:10,4, since a draft cannot say smallmoney"
+      ]
+    },
+    {
+      "name": "sqlserver float",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "float"
+          }
+        }
+      ],
+      "definition": "float",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver real",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "real"
+          }
+        }
+      ],
+      "definition": "float:24",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver nvarchar",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "nvarchar"
+          }
+        }
+      ],
+      "definition": "string:1",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver nvarchar(255)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "nvarchar",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver varchar",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar"
+          }
+        }
+      ],
+      "definition": "string:1",
+      "omissions": [
+        "value is written as string:1, since a draft cannot say varchar"
+      ]
+    },
+    {
+      "name": "sqlserver varchar(255)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "definition": "string:255",
+      "omissions": [
+        "value is written as string:255, since a draft cannot say varchar(255)"
+      ]
+    },
+    {
+      "name": "sqlserver nchar",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "nchar"
+          }
+        }
+      ],
+      "definition": "char:1",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver nchar(1)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "nchar",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "definition": "char:1",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver char",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "char"
+          }
+        }
+      ],
+      "definition": "string:1",
+      "omissions": [
+        "value is written as string:1, since a draft cannot say char"
+      ]
+    },
+    {
+      "name": "sqlserver char(1)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "char",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "definition": "string:1",
+      "omissions": [
+        "value is written as string:1, since a draft cannot say char(1)"
+      ]
+    },
+    {
+      "name": "sqlserver date",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "date"
+          }
+        }
+      ],
+      "definition": "date",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver time",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "time"
+          }
+        }
+      ],
+      "definition": "time",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver datetime2",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime2"
+          }
+        }
+      ],
+      "definition": "dateTime:7",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver datetimeoffset",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetimeoffset"
+          }
+        }
+      ],
+      "definition": "dateTimeTz",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver datetime",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          }
+        }
+      ],
+      "definition": "dateTime",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver smalldatetime",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "smalldatetime"
+          }
+        }
+      ],
+      "definition": "dateTime",
+      "omissions": [
+        "value is written as dateTime, since a draft cannot say smalldatetime"
+      ]
+    },
+    {
+      "name": "sqlserver uniqueidentifier",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "uniqueidentifier"
+          }
+        }
+      ],
+      "definition": "uuid",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver varbinary",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary"
+          }
+        }
+      ],
+      "definition": "binary:1",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver varbinary(255)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary",
+            "params": [
+              255
+            ]
+          }
+        }
+      ],
+      "definition": "binary:255",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver binary",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "binary"
+          }
+        }
+      ],
+      "definition": "binary:1,true",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver binary(1)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "binary",
+            "params": [
+              1
+            ]
+          }
+        }
+      ],
+      "definition": "binary:1,true",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver xml",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "xml"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say xml"
+      ]
+    },
+    {
+      "name": "sqlserver text",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver ntext",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "ntext"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say ntext"
+      ]
+    },
+    {
+      "name": "sqlserver image",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "image"
+          }
+        }
+      ],
+      "definition": "binary",
+      "omissions": [
+        "value is written as binary, since a draft cannot say image"
+      ]
+    },
+    {
+      "name": "sqlserver rowversion",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "rowversion"
+          }
+        }
+      ],
+      "definition": "binary:8",
+      "omissions": [
+        "value is written as binary:8, since a draft cannot say rowversion"
+      ]
+    },
+    {
+      "name": "sqlserver sql_variant",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "sql_variant"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say sql_variant"
+      ]
+    },
+    {
+      "name": "sqlserver hierarchyid",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "hierarchyid"
+          }
+        }
+      ],
+      "definition": "binary:892",
+      "omissions": [
+        "value is written as binary:892, since a draft cannot say hierarchyid"
+      ]
+    },
+    {
+      "name": "sqlserver geometry",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "geometry"
+          }
+        }
+      ],
+      "definition": "geometry",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver geography",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "geography"
+          }
+        }
+      ],
+      "definition": "geography",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver json",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "json"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say json"
+      ]
+    },
+    {
+      "name": "sqlserver vector",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "vector"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say vector"
+      ]
+    },
+    {
+      "name": "sqlserver vector(1998)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "vector",
+            "params": [
+              1998
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say vector(1998)"
+      ]
+    },
+    {
       "name": "mysql: id() is the unsigned counting bigint key id",
       "dialect": "mysql",
       "columns": [
@@ -4565,6 +5168,37 @@
       ]
     },
     {
+      "name": "postgresql: a type name in quotes",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "\"Name\""
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say \"Name\""
+      ]
+    },
+    {
+      "name": "postgresql: an array of a type of another schema, in quotes",
+      "dialect": "postgresql",
+      "columns": [
+        {
+          "type": {
+            "name": "sales.\"Owner's name\"",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "json",
+      "omissions": [
+        "value is written as json, since a draft cannot say sales.\"Owner's name\"[]"
+      ]
+    },
+    {
       "name": "postgresql: a vector",
       "dialect": "postgresql",
       "columns": [
@@ -4719,6 +5353,752 @@
         }
       ],
       "definition": "boolean",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a counting tinyint key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "tinyint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "tinyIncrements",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a counting tinyint of a key of two",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "tinyInteger autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a counting tinyint without a key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "tinyint"
+          },
+          "auto_increment": true,
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "definition": "tinyInteger default:1",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "sqlserver: a counting smallint key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "smallint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "smallIncrements",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a counting smallint of a key of two",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "smallInteger autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a counting smallint without a key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "smallint"
+          },
+          "auto_increment": true,
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "definition": "smallInteger default:1",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "sqlserver: a counting int key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "increments",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a counting int of a key of two",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "integer autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a counting int without a key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true,
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "definition": "integer default:1",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "sqlserver: a counting bigint key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "id",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a counting bigint of a key of two",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "name": "integer"
+          },
+          "primary_key": true
+        }
+      ],
+      "definition": "bigInteger autoIncrement",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a counting bigint without a key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "definition": "bigInteger default:1",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
+    },
+    {
+      "name": "sqlserver: a counter's own steps",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "auto_increment": true,
+          "primary_key": true,
+          "identity": {
+            "seed": 1000,
+            "increment": 10
+          }
+        }
+      ],
+      "definition": "bigInteger autoIncrement",
+      "omissions": [
+        "value counts from 1 by 1, since a draft cannot say IDENTITY(1000,10)"
+      ]
+    },
+    {
+      "name": "sqlserver: a counting decimal",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "numeric",
+            "params": [
+              12,
+              0
+            ]
+          },
+          "auto_increment": true,
+          "primary_key": true
+        }
+      ],
+      "definition": "decimal:12,0 primary",
+      "omissions": [
+        "value does not count, since a draft cannot say IDENTITY(1,1)"
+      ]
+    },
+    {
+      "name": "sqlserver: a text does not count",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "auto_increment": true
+        }
+      ],
+      "definition": "text",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: nvarchar(max)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "nvarchar",
+            "params": [
+              "MAX"
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: varbinary(max)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary",
+            "params": [
+              "MAX"
+            ]
+          }
+        }
+      ],
+      "definition": "binary",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: varchar(max)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              "MAX"
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say varchar(MAX)"
+      ]
+    },
+    {
+      "name": "sqlserver: national character varying(max)",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "national character varying",
+            "params": [
+              "MAX"
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a time(0) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "time",
+      "omissions": [
+        "value is written as time, since a draft cannot say time(0)",
+        "value has no default, since a draft cannot say (CURRENT_TIMESTAMP)"
+      ]
+    },
+    {
+      "name": "sqlserver: a time(3) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "time:3",
+      "omissions": [
+        "value has no default, since a draft cannot say (CURRENT_TIMESTAMP)"
+      ]
+    },
+    {
+      "name": "sqlserver: a time(7) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "time",
+            "params": [
+              7
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "time:7",
+      "omissions": [
+        "value has no default, since a draft cannot say (CURRENT_TIMESTAMP)"
+      ]
+    },
+    {
+      "name": "sqlserver: a datetime2(0) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime2",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "dateTime:1",
+      "omissions": [
+        "value is written as dateTime:1, since a draft cannot say datetime2(0)",
+        "value has no default, since a draft cannot say (CURRENT_TIMESTAMP)"
+      ]
+    },
+    {
+      "name": "sqlserver: a datetime2(3) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime2",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "dateTime:3 useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a datetime2(7) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime2",
+            "params": [
+              7
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "dateTime:7 useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a datetimeoffset(0) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetimeoffset",
+            "params": [
+              0
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "dateTimeTz",
+      "omissions": [
+        "value is written as dateTimeTz, since a draft cannot say datetimeoffset(0)",
+        "value has no default, since a draft cannot say (CURRENT_TIMESTAMP)"
+      ]
+    },
+    {
+      "name": "sqlserver: a datetimeoffset(3) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetimeoffset",
+            "params": [
+              3
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "dateTimeTz:3 useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a datetimeoffset(7) of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetimeoffset",
+            "params": [
+              7
+            ]
+          },
+          "default": {
+            "kind": "expression",
+            "value": "CURRENT_TIMESTAMP"
+          }
+        }
+      ],
+      "definition": "dateTimeTz:7 useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a datetime of now",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "current_timestamp"
+          }
+        }
+      ],
+      "definition": "dateTime useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a float with digits",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "float",
+            "params": [
+              30
+            ]
+          }
+        }
+      ],
+      "definition": "float:30",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a type of several words",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "double precision"
+          }
+        }
+      ],
+      "definition": "float",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: an array",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "int",
+            "array_dims": 1
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a set",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "set",
+            "values": [
+              "a",
+              "b"
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value takes any text, since a draft cannot say its values"
+      ]
+    },
+    {
+      "name": "sqlserver: an enum with values",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "a",
+              "b"
+            ]
+          }
+        }
+      ],
+      "definition": "enum:a,b",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a named enum",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "enum_id": "enum",
+            "array_dims": 0
+          },
+          "default": {
+            "kind": "string",
+            "value": "new"
+          }
+        }
+      ],
+      "enum_values": [
+        "new"
+      ],
+      "definition": "enum:new default:new",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a text default beyond ASCII",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "nvarchar",
+            "params": [
+              20
+            ]
+          },
+          "default": {
+            "kind": "string",
+            "value": "it's café"
+          }
+        }
+      ],
+      "definition": "string:20",
+      "omissions": [
+        "value has no default, since a draft cannot say N'it''s café'"
+      ]
+    },
+    {
+      "name": "sqlserver: a number of a type that takes no text",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varbinary",
+            "params": [
+              8
+            ]
+          },
+          "default": {
+            "kind": "number",
+            "value": 1
+          }
+        }
+      ],
+      "definition": "binary:8",
+      "omissions": [
+        "value has no default, since a draft cannot say 1"
+      ]
+    },
+    {
+      "name": "sqlserver: a number of a decimal",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              8,
+              2
+            ]
+          },
+          "default": {
+            "kind": "number",
+            "value": 9.5
+          }
+        }
+      ],
+      "definition": "decimal:8,2 default:9.5",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a true bit",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bit"
+          },
+          "default": {
+            "kind": "boolean",
+            "value": true
+          }
+        }
+      ],
+      "definition": "boolean default:true",
       "omissions": []
     },
     {
@@ -5869,6 +7249,173 @@
       "omissions": []
     },
     {
+      "name": "sqlserver: nullable with a text default and a comment",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              40
+            ]
+          },
+          "nullable": true,
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          },
+          "comment": "It's a \\ name\nof two lines"
+        }
+      ],
+      "definition": "string:40 nullable default:\"it's\"",
+      "omissions": [
+        "value is written as string:40, since a draft cannot say varchar(40)",
+        "value has no comment, since Laravel writes none for SQL Server: It's a \\ name of two lines"
+      ]
+    },
+    {
+      "name": "sqlserver: a null default is not written",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "nullable": true,
+          "default": {
+            "kind": "null"
+          }
+        }
+      ],
+      "definition": "text nullable",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: an empty text",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": ""
+          }
+        }
+      ],
+      "definition": "text default:\"\"",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a backslash in a default",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "string",
+            "value": "a\\b"
+          }
+        }
+      ],
+      "definition": "text default:\"a\\b\"",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a large number",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "double"
+          },
+          "default": {
+            "kind": "number",
+            "value": 1e+21
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say [double]",
+        "value has no default, since a draft cannot say 1e+21"
+      ]
+    },
+    {
+      "name": "sqlserver: a negative number",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "default": {
+            "kind": "number",
+            "value": -5
+          }
+        }
+      ],
+      "definition": "bigInteger default:-5",
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: a false default",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "boolean"
+          },
+          "default": {
+            "kind": "boolean",
+            "value": false
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say boolean",
+        "value has no default, since a draft cannot say 0"
+      ]
+    },
+    {
+      "name": "sqlserver: an expression",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "text"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "lower('A')"
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value has no default, since a draft cannot say (lower('A'))"
+      ]
+    },
+    {
+      "name": "sqlserver: a column of the key is never nullable",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "bigint"
+          },
+          "primary_key": true,
+          "nullable": true
+        }
+      ],
+      "definition": "bigInteger primary",
+      "omissions": []
+    },
+    {
       "name": "mysql: a bit's number is not quoted",
       "dialect": "mysql",
       "columns": [
@@ -6731,6 +8278,192 @@
       "omissions": [
         "value does not count, since Laravel would make it the primary key"
       ]
+    },
+    {
+      "name": "draft, sqlserver: a text of one letter",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "char"
+          }
+        }
+      ],
+      "definition": "string:1",
+      "omissions": [
+        "value is written as string:1, since a draft cannot say char"
+      ]
+    },
+    {
+      "name": "draft, sqlserver: a text longer than nvarchar takes",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "varchar",
+            "params": [
+              8000
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value is written as text, since a draft cannot say varchar(8000)"
+      ]
+    },
+    {
+      "name": "draft, sqlserver: set values, which no check keeps",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "set",
+            "values": [
+              "a",
+              "b"
+            ]
+          }
+        }
+      ],
+      "definition": "text",
+      "omissions": [
+        "value takes any text, since a draft cannot say its values"
+      ]
+    },
+    {
+      "name": "draft, sqlserver: enum values with a quote",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "enum",
+            "values": [
+              "it's"
+            ]
+          },
+          "default": {
+            "kind": "string",
+            "value": "it's"
+          }
+        }
+      ],
+      "definition": "string:255 default:\"it's\"",
+      "omissions": [
+        "value takes any text, since a draft cannot say its values"
+      ]
+    },
+    {
+      "name": "draft, sqlserver: getdate() is the current time",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "datetime2"
+          },
+          "default": {
+            "kind": "expression",
+            "value": "GETDATE()"
+          }
+        }
+      ],
+      "definition": "dateTime:7 useCurrent",
+      "omissions": []
+    },
+    {
+      "name": "draft, sqlserver: a default of other letters",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "nvarchar",
+            "params": [
+              20
+            ]
+          },
+          "default": {
+            "kind": "string",
+            "value": "café"
+          }
+        }
+      ],
+      "definition": "string:20",
+      "omissions": [
+        "value has no default, since a draft cannot say N'café'"
+      ]
+    },
+    {
+      "name": "draft, sqlserver: a comment, which Laravel does not write",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "comment": "In cents"
+        }
+      ],
+      "definition": "integer",
+      "omissions": [
+        "value has no comment, since Laravel writes none for SQL Server: In cents"
+      ]
+    },
+    {
+      "name": "draft, sqlserver: a counter with its own steps",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "primary_key": true,
+          "auto_increment": true,
+          "identity": {
+            "seed": 100,
+            "increment": 5
+          }
+        }
+      ],
+      "definition": "increments",
+      "omissions": [
+        "value counts from 1 by 1, since a draft cannot say IDENTITY(100,5)"
+      ]
+    },
+    {
+      "name": "draft, sqlserver: a counting decimal",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "decimal",
+            "params": [
+              9,
+              0
+            ]
+          },
+          "auto_increment": true
+        }
+      ],
+      "definition": "decimal:9,0",
+      "omissions": [
+        "value does not count, since a draft cannot say IDENTITY(1,1)"
+      ]
+    },
+    {
+      "name": "draft, sqlserver: a counter outside the key",
+      "dialect": "sqlserver",
+      "columns": [
+        {
+          "type": {
+            "name": "int"
+          },
+          "auto_increment": true
+        }
+      ],
+      "definition": "integer",
+      "omissions": [
+        "value does not count, since Laravel would make it the primary key"
+      ]
     }
   ],
   "tables": [
@@ -6863,6 +8596,47 @@
     {
       "name": "sqlite: an id and timestamps",
       "dialect": "sqlite",
+      "has_meta": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": {
+            "name": "bigint"
+          },
+          "unsigned": true,
+          "auto_increment": true,
+          "primary_key": true
+        },
+        {
+          "name": "created_at",
+          "type": {
+            "name": "datetime"
+          },
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "type": {
+            "name": "datetime"
+          },
+          "nullable": true
+        },
+        {
+          "name": "after",
+          "type": {
+            "name": "integer"
+          }
+        }
+      ],
+      "lines": [
+        "    id: id",
+        "    after: integer"
+      ],
+      "omissions": []
+    },
+    {
+      "name": "sqlserver: an id and timestamps",
+      "dialect": "sqlserver",
       "has_meta": false,
       "columns": [
         {

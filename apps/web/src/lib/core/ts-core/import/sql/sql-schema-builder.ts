@@ -114,6 +114,11 @@ export class SqlSchemaBuilder {
     return `${schemaId ?? ""}.${nameKey(name.name)}`;
   }
 
+  /** An enum's key has its name as it is: `"Mood"` and `mood` are two types in PostgreSQL. */
+  private enumKey(name: QualifiedName): string {
+    return `${this.schemaIdFor(name.schema) ?? ""}.${name.name}`;
+  }
+
   addSchema(schemaName: string): void {
     this.schemaIdFor(schemaName);
   }
@@ -137,7 +142,7 @@ export class SqlSchemaBuilder {
 
   addEnum(name: QualifiedName, values: string[]): void {
     const schemaId = this.schemaIdFor(name.schema);
-    this.enums.set(this.key(name), {
+    this.enums.set(this.enumKey(name), {
       id: this.makeId(),
       schema_id: schemaId,
       name: name.name,
@@ -348,13 +353,11 @@ export class SqlSchemaBuilder {
   }
 
   findEnum(name: QualifiedName): Enum | undefined {
-    const exact = this.enums.get(this.key(name));
+    const exact = this.enums.get(this.enumKey(name));
     if (exact || name.schema !== null) {
       return exact;
     }
-    return [...this.enums.values()].find(
-      (namedEnum) => nameKey(namedEnum.name) === nameKey(name.name),
-    );
+    return [...this.enums.values()].find((namedEnum) => namedEnum.name === name.name);
   }
 
   private resolveForeignKeys(tables: ImportedTable[]): Relationship[] {

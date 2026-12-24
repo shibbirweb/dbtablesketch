@@ -91,12 +91,19 @@ function pasteObjects(
   /** The name each copied enum had and the one it has here, by its copied id. */
   const enumNames = new Map<Id, { before: EnumTypeName; after: EnumTypeName }>();
   const namespacesOfPayload = [...payload.schema.schemas, ...schema.schemas];
+  const enumNamesOfPayload = new Set(payload.schema.enums.map((namedEnum) => namedEnum.name));
   for (const namedEnum of payload.schema.enums) {
     const schemaId = namedEnum.schema_id ? mapped(namedEnum.schema_id) : null;
     const inSchema = schema.enums.filter((candidate) => candidate.schema_id === schemaId);
-    const existing = inSchema.find(
-      (candidate) => nameKey(candidate.name) === nameKey(namedEnum.name),
-    );
+    // Case does not tell two enums apart, unless the payload has both: PostgreSQL's `"Mood"` and
+    // `mood` (#461).
+    const existing =
+      inSchema.find((candidate) => candidate.name === namedEnum.name) ??
+      inSchema.find(
+        (candidate) =>
+          nameKey(candidate.name) === nameKey(namedEnum.name) &&
+          !enumNamesOfPayload.has(candidate.name),
+      );
     if (existing && !renamesClashes) {
       idMap.set(namedEnum.id, existing.id);
       enumNames.set(namedEnum.id, {
@@ -108,10 +115,12 @@ function pasteObjects(
         ...structuredClone(namedEnum),
         id: newId(),
         schema_id: schemaId,
-        name: freeCopyName(
-          new Set(inSchema.map((candidate) => nameKey(candidate.name))),
-          namedEnum.name,
-        ),
+        name: existing
+          ? freeCopyName(
+              new Set(inSchema.map((candidate) => nameKey(candidate.name))),
+              namedEnum.name,
+            )
+          : namedEnum.name,
       };
       idMap.set(namedEnum.id, added.id);
       enumNames.set(namedEnum.id, {

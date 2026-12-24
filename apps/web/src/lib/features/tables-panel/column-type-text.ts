@@ -42,11 +42,14 @@ export function typeGroupOf(option: TypeMatch): TypeGroup {
 /** What the type text says: the name, the params inside the parentheses and the brackets. */
 type TypeTextParts = { name: string; params: string[] | null; arrayDims: number };
 
-const typeTextPattern = /^\s*(.*?)\s*(?:\((.*)\))?\s*((?:\[\s*\])*)\s*$/s;
+/** A name in quotes (`"size (old)"`, PostgreSQL) is one piece, whatever it holds. */
+const typeTextPattern = /^\s*((?:"(?:[^"]|"")*"|.)*?)\s*(?:\((.*)\))?\s*((?:\[\s*\])*)\s*$/s;
 
 function typeTextParts(typeText: string): TypeTextParts {
   const match = typeTextPattern.exec(typeText) ?? [];
-  const name = (match[1] ?? "").trim().replace(/\s+/g, " ");
+  const name = (match[1] ?? "")
+    .trim()
+    .replace(/"(?:[^"]|"")*"|\s+/g, (piece) => (piece.startsWith('"') ? piece : " "));
   const paramText = match[2];
   const brackets = match[3] ?? "";
   return {

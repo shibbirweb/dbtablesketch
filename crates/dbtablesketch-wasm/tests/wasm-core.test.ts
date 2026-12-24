@@ -606,7 +606,7 @@ function startOutsideExport(
 const goldenExportedAt = 1_798_070_398_000;
 
 const goldenExports = [
-  ...["mysql", "mariadb", "postgresql", "sqlite"].flatMap((dialect) => [
+  ...["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"].flatMap((dialect) => [
     {
       diagram: `online-shop/${dialect}.dbts.json`,
       golden: `laravel-online-shop-${dialect}.json`,
@@ -656,7 +656,7 @@ for (const { diagram, golden, scope } of goldenExports) {
 }
 
 const goldenDrafts = [
-  ...["mysql", "mariadb", "postgresql", "sqlite"].flatMap((dialect) => [
+  ...["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"].flatMap((dialect) => [
     {
       diagram: `online-shop/${dialect}.dbts.json`,
       golden: `blueprint-online-shop-${dialect}.json`,
@@ -812,7 +812,7 @@ const exportCases = [
 
 test("the export fixtures are all in the cases below", () => {
   const sqlImportFixtures = jsonFilesIn(join(fixturesFolder, "export", "sql-import"));
-  expect(sqlImportFixtures.length).toBe(25);
+  expect(sqlImportFixtures.length).toBe(26);
   const checked = exportCases.map(({ fixture }) => fixture);
   expect(checked).toEqual(
     expect.arrayContaining(sqlImportFixtures.map((fileName) => `sql-import/${fileName}`)),

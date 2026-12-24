@@ -155,6 +155,43 @@ const draftCases: StatementCase[] = [
     unique: true,
   }),
   draftCase("a serial outside the key", "postgresql", { type: { name: "serial" } }),
+  draftCase("a text of one letter", "sqlserver", { type: { name: "char" } }),
+  draftCase("a text longer than nvarchar takes", "sqlserver", {
+    type: { name: "varchar", params: [8000] },
+  }),
+  draftCase("set values, which no check keeps", "sqlserver", {
+    type: { name: "set", values: ["a", "b"] },
+  }),
+  draftCase("enum values with a quote", "sqlserver", {
+    type: { name: "enum", values: ["it's"] },
+    default: text("it's"),
+  }),
+  draftCase("getdate() is the current time", "sqlserver", {
+    type: { name: "datetime2" },
+    default: expression("GETDATE()"),
+  }),
+  draftCase("a default of other letters", "sqlserver", {
+    type: { name: "nvarchar", params: [20] },
+    default: text("café"),
+  }),
+  draftCase("a comment, which Laravel does not write", "sqlserver", {
+    type: { name: "int" },
+    comment: "In cents",
+  }),
+  draftCase("a counter with its own steps", "sqlserver", {
+    type: { name: "int" },
+    primary_key: true,
+    auto_increment: true,
+    identity: { seed: 100, increment: 5 },
+  }),
+  draftCase("a counting decimal", "sqlserver", {
+    type: { name: "decimal", params: [9, 0] },
+    auto_increment: true,
+  }),
+  draftCase("a counter outside the key", "sqlserver", {
+    type: { name: "int" },
+    auto_increment: true,
+  }),
 ];
 
 function writtenCase(statementCase: StatementCase) {
@@ -209,7 +246,9 @@ const tableCases: TableCase[] = [
   ...caseDialects.map((dialect) =>
     tableCase(`${dialect}: an id and timestamps`, dialect, [
       id,
-      ...timestampPair({ name: dialect === "sqlite" ? "datetime" : "timestamp" }),
+      ...timestampPair({
+        name: ["sqlite", "sqlserver"].includes(dialect) ? "datetime" : "timestamp",
+      }),
       plain("after"),
     ]),
   ),

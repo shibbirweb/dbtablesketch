@@ -57,6 +57,12 @@ const draftFixtures: DraftFixture[] = [
     },
   ]),
   {
+    name: "hard-cases-sqlserver",
+    dialect: "sqlserver",
+    diagramPath: "export-files/diagrams/blueprint-hard-cases-sqlserver.dbts.json",
+    scope: "all",
+  },
+  {
     name: "hard-cases-postgresql",
     dialect: "postgresql",
     diagramPath: "export-files/diagrams/blueprint-hard-cases-postgresql.dbts.json",
@@ -112,10 +118,15 @@ describe("Laravel Blueprint drafts on real databases", () => {
 
         for (const schemaName of schemasToMake(content)) {
           expectSuccess(
-            runInContainer(
-              [...clientCommand(dialect), `--dbname=${database.name}`],
-              `CREATE SCHEMA "${schemaName}";\n`,
-            ),
+            dialect === "sqlserver"
+              ? runInContainer(
+                  clientCommand(dialect),
+                  `USE ${database.name};\nGO\nCREATE SCHEMA [${schemaName}];\nGO\n`,
+                )
+              : runInContainer(
+                  [...clientCommand(dialect), `--dbname=${database.name}`],
+                  `CREATE SCHEMA "${schemaName}";\n`,
+                ),
           );
         }
         expect(runMigrations("migrate", database, folder)).toHaveLength(

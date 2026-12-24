@@ -1,16 +1,8 @@
 // Errors: the document is inconsistent (06-data-model.md, Validation).
-import type {
-  Column,
-  Diagram,
-  Dialect,
-  Id,
-  Issue,
-  ReferentialAction,
-  Table,
-} from "@dbtablesketch/core-protocol";
+import type { Column, Diagram, Id, Issue, Table } from "@dbtablesketch/core-protocol";
 
 import { collectObjectIds } from "../document-lookup";
-import { CascadeTree } from "./cascade-tree";
+import { CascadeTree, refusesCascadePaths } from "./cascade-tree";
 import { nameKey, type ValidationRule } from "./validation-rule";
 
 function missingReferences(document: Diagram): Issue[] {
@@ -155,26 +147,18 @@ function relationshipColumnCounts(document: Diagram): Issue[] {
     }));
 }
 
-/** Whether the action goes on to the referencing table: only these three do (Microsoft's 1785). */
-const startsCascade = (action: ReferentialAction | null) =>
-  action === "cascade" || action === "set_null" || action === "set_default";
-
-/** Dialects that refuse a second cascading path to a table (SQL Server's error 1785, DB-15.8). */
-const dialectsRefusingCascadePaths: readonly Dialect[] = ["sqlserver"];
-
 /**
  * Foreign keys the database refuses because their action would reach a table twice. They are taken
  * in document order, as a script creates them, so each problem is listed once, on the key that
- * closes it. Deletes and updates each have a tree of their own.
+ * closes it.
  */
 function multipleCascadePaths(document: Diagram): Issue[] {
-  if (!dialectsRefusingCascadePaths.includes(document.dialect)) {
+  if (!refusesCascadePaths(document.dialect)) {
     return [];
   }
   const { tables, relationships } = document.schema;
   const tablePositions = new Map(tables.map((table, position) => [table.id, position]));
-  const deletes = new CascadeTree(tables.length);
-  const updates = new CascadeTree(tables.length);
+  const cascades = new CascadeTree(tables.length);
   const issues: Issue[] = [];
   for (const relationship of relationships) {
     const referencing = tablePositions.get(relationship.from.table_id);
@@ -186,17 +170,8 @@ function multipleCascadePaths(document: Diagram): Issue[] {
     ) {
       continue;
     }
-    const trees = [
-      ...(startsCascade(relationship.on_delete) ? [deletes] : []),
-      ...(startsCascade(relationship.on_update) ? [updates] : []),
-    ];
-    const conflict = trees
-      .map((tree) => tree.conflictOf(referenced, referencing))
-      .find((found) => found !== undefined);
+    const conflict = cascades.join(referenced, referencing, relationship);
     if (!conflict) {
-      for (const tree of trees) {
-        tree.add(referenced, referencing);
-      }
       continue;
     }
     const start = tables[conflict.start]!.name;

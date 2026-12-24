@@ -80,6 +80,24 @@ fn refused_counters(table: &Table, sql: &dyn SqlDialect) -> Vec<usize> {
         .collect()
 }
 
+/// What comments say of the counting columns that are refused, one text each.
+pub(super) fn refused_counter_texts(
+    table: &Table,
+    dialect: Dialect,
+    sql: &dyn SqlDialect,
+) -> Vec<String> {
+    refused_counters(table, sql)
+        .into_iter()
+        .map(|position| {
+            format!(
+                "The column {} does not count, since {} counts in only one column of a table",
+                table.columns[position].name,
+                dialect.display_name()
+            )
+        })
+        .collect()
+}
+
 /// Whether the database refuses the whole table, since it has no columns.
 pub(super) fn is_refused_table(table: &Table, sql: &dyn SqlDialect) -> bool {
     table.columns.is_empty() && !sql.creates_tables_without_columns()
@@ -183,13 +201,7 @@ pub(super) fn refused_texts(
         .filter(|column| is_refused_enum(column, &schema.enums, sql))
         .map(|column| refused_enum_text(column, dialect))
         .collect();
-    texts.extend(refused_counters(table, sql).into_iter().map(|position| {
-        format!(
-            "The column {} does not count, since {} counts in only one column of a table",
-            table.columns[position].name,
-            dialect.display_name()
-        )
-    }));
+    texts.extend(refused_counter_texts(table, dialect, sql));
     for relationship in &schema.relationships {
         if relationship.from.table_id != table.id
             || relationship.kind == RelationshipKind::ManyToMany

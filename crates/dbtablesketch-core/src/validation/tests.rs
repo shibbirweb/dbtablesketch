@@ -368,6 +368,38 @@ fn no_action_ends_a_path_and_deletes_and_updates_are_followed_on_their_own() {
 
 // AC: DB-15.8
 #[test]
+fn set_null_and_set_default_go_on_only_by_update_keys() {
+    for action in [Some("set_null"), Some("set_default")] {
+        let taken = [
+            ("teams", "companies", action, None),
+            ("desks", "teams", CASCADE, None),
+            ("desks", "companies", CASCADE, None),
+            ("books", "authors", action, None),
+            ("authors", "books", action, None),
+        ];
+        assert_eq!(cascade_issues("sqlserver", &taken), [], "{action:?}");
+        let refused = [
+            ("teams", "companies", action, None),
+            ("desks", "teams", None, CASCADE),
+            ("desks", "companies", CASCADE, None),
+        ];
+        assert_eq!(cascade_issues("sqlserver", &refused).len(), 1, "{action:?}");
+    }
+    let through_another_table = [
+        ("authors", "pages", CASCADE, None),
+        ("pages", "books", None, CASCADE),
+        ("books", "authors", Some("set_null"), None),
+    ];
+    let expected =
+        "pages is reached from itself by a cascading foreign key, which SQL Server refuses";
+    assert_eq!(
+        cascade_issues("sqlserver", &through_another_table),
+        [(expected.to_string(), "r-2".to_string())]
+    );
+}
+
+// AC: DB-15.8
+#[test]
 fn a_chain_of_2000_tables_is_checked_quickly() {
     let mut session = ValidationSession::new();
     session.send("new", json!({ "name": "Chain", "dialect": "sqlserver" }));

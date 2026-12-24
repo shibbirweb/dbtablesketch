@@ -356,6 +356,10 @@
     "dialect": "mysql",
     "lines": [1, 9, 16, 27, 38, 49, 57, 72, 79, 91, 99]
   },
+  "quoted-types/postgresql.sql": {
+    "dialect": "postgresql",
+    "lines": [2, 4, 5, 6, 7, 9, 10, 12, 33]
+  },
   "dump-commands/laravel-mysql.sql": {
     "dialect": "mysql",
     "lines": [

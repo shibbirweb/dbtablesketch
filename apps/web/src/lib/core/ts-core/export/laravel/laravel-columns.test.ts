@@ -164,6 +164,70 @@ const countingCases: StatementCase[] = [
   ),
 ];
 
+const sqlserverCases: StatementCase[] = [
+  ...["tinyint", "smallint", "int", "bigint"].flatMap((name) => [
+    special(`a counting ${name} key`, "sqlserver", { name: "id", type: { name }, ...countingKey }),
+    special(`a counting ${name} of a key of two`, "sqlserver", [
+      { type: { name }, ...countingKey },
+      otherKey,
+    ]),
+    special(`a counting ${name} without a key`, "sqlserver", {
+      type: { name },
+      auto_increment: true,
+      default: number(1),
+    }),
+  ]),
+  special("a counter's own steps", "sqlserver", {
+    type: { name: "bigint" },
+    ...countingKey,
+    identity: { seed: 1000, increment: 10 },
+  }),
+  special("a counting decimal", "sqlserver", {
+    type: { name: "numeric", params: [12, 0] },
+    ...countingKey,
+  }),
+  special("a text does not count", "sqlserver", { type: { name: "text" }, auto_increment: true }),
+  ...["nvarchar", "varbinary", "varchar", "national character varying"].map((name) =>
+    special(`${name}(max)`, "sqlserver", { type: { name, params: ["MAX"] } }),
+  ),
+  ...["time", "datetime2", "datetimeoffset"].flatMap((name) =>
+    [0, 3, 7].map((digits) =>
+      special(`a ${name}(${digits}) of now`, "sqlserver", {
+        type: { name, params: [digits] },
+        default: expression("CURRENT_TIMESTAMP"),
+      }),
+    ),
+  ),
+  special("a datetime of now", "sqlserver", {
+    type: { name: "datetime" },
+    default: expression("current_timestamp"),
+  }),
+  special("a float with digits", "sqlserver", { type: { name: "float", params: [30] } }),
+  special("a type of several words", "sqlserver", { type: { name: "double precision" } }),
+  special("an array", "sqlserver", { type: { name: "int", array_dims: 1 } }),
+  special("a set", "sqlserver", { type: { name: "set", values: ["a", "b"] } }),
+  special("an enum with values", "sqlserver", { type: { name: "enum", values: ["a", "b"] } }),
+  special(
+    "a named enum",
+    "sqlserver",
+    { type: { enum_id: "enum", array_dims: 0 }, default: text("new") },
+    { enum_values: ["new"] },
+  ),
+  special("a text default beyond ASCII", "sqlserver", {
+    type: { name: "nvarchar", params: [20] },
+    default: text("it's café"),
+  }),
+  special("a number of a type that takes no text", "sqlserver", {
+    type: { name: "varbinary", params: [8] },
+    default: number(1),
+  }),
+  special("a number of a decimal", "sqlserver", {
+    type: { name: "decimal", params: [8, 2] },
+    default: number(9.5),
+  }),
+  special("a true bit", "sqlserver", { type: { name: "bit" }, default: boolean(true) }),
+];
+
 const typeCases: StatementCase[] = [
   special("tinyint(1) is a boolean", "mysql", {
     type: { name: "tinyint", params: [1] },
@@ -232,6 +296,10 @@ const typeCases: StatementCase[] = [
     type: { name: "numeric", params: [5] },
   }),
   special("bpchar has no limit", "postgresql", { type: { name: "bpchar" } }),
+  special("a type name in quotes", "postgresql", { type: { name: '"Name"' } }),
+  special("an array of a type of another schema, in quotes", "postgresql", {
+    type: { name: 'sales."Owner\'s name"', array_dims: 1 },
+  }),
   special("a vector", "postgresql", { type: { name: "vector", params: [1536] } }),
   special("a shape with its coordinate system", "postgresql", {
     type: { name: "geometry", params: ["Point", 4326] },
@@ -351,6 +419,7 @@ const statementCases = [
   ...dialects.flatMap(catalogCases),
   ...countingCases,
   ...typeCases,
+  ...sqlserverCases,
   ...momentCases,
   ...modifierCases,
   ...quotedNumberCases,
@@ -362,17 +431,28 @@ const timestampPair = (type: CaseType, updatedAt: Partial<ColumnCase> = {}): Col
   { name: "created_at", type, nullable: true },
   { name: "updated_at", type, nullable: true, ...updatedAt },
 ];
+const timestampTypes: Partial<Record<LaravelDialectName, string>> = {
+  sqlite: "datetime",
+  sqlserver: "datetime2",
+};
 const plainInteger: ColumnCase = { type: { name: "integer" } };
 
 const timestampsCases: TimestampsCase[] = [
   ...dialects.map((dialect) => ({
     name: `${dialect}: the two columns timestamps() makes`,
     dialect,
-    columns: [
-      plainInteger,
-      ...timestampPair({ name: dialect === "sqlite" ? "datetime" : "timestamp" }),
-    ],
+    columns: [plainInteger, ...timestampPair({ name: timestampTypes[dialect] ?? "timestamp" })],
   })),
+  {
+    name: "sqlserver: the older datetime",
+    dialect: "sqlserver",
+    columns: timestampPair({ name: "datetime" }),
+  },
+  {
+    name: "sqlserver: not with two types",
+    dialect: "sqlserver",
+    columns: timestampPair({ name: "datetime" }, { type: { name: "datetime2" } }),
+  },
   ...(
     [
       ["another type", timestampPair({ name: "datetime" })],
@@ -451,9 +531,8 @@ test("EX-03.2 case names are not repeated", () => {
   expect(names.filter((name, position) => names.indexOf(name) !== position)).toEqual([]);
 });
 
-test("EX-03.2 every dialect a Laravel migration is written for has columns, and SQL Server has none yet", () => {
+test("EX-03.2 every dialect a Laravel migration is written for has columns", () => {
   expect(dialects.map((dialect) => laravelDialectFor(dialect)?.dialect)).toEqual(dialects);
-  expect(laravelDialectFor("sqlserver")).toBeUndefined();
 });
 
 test("EX-03.2 PHP texts escape quotes and backslashes only", () => {

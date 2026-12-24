@@ -12,7 +12,7 @@ use dbtablesketch_core::model::Diagram;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
-const DIALECTS: [&str; 4] = ["mysql", "mariadb", "postgresql", "sqlite"];
+const DIALECTS: [&str; 5] = ["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"];
 
 fn read_fixture<Fixture: DeserializeOwned>(relative_path: &str) -> Fixture {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -75,6 +75,11 @@ fn the_hard_cases_give_the_golden_drafts() {
         "export-files/diagrams/blueprint-hard-cases-postgresql.dbts.json",
         &json!("all"),
         "hard-cases-postgresql",
+    );
+    check_golden_file(
+        "export-files/diagrams/blueprint-hard-cases-sqlserver.dbts.json",
+        &json!("all"),
+        "hard-cases-sqlserver",
     );
 }
 

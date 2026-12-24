@@ -212,6 +212,11 @@ export class TokenReader {
     return this.tokens.slice(start, this.position);
   }
 
+  /** Whether the token `distance` places before the next one is a quoted name. */
+  isQuotedBefore(distance: number): boolean {
+    return this.tokens[this.position - distance]?.kind === "quoted";
+  }
+
   /** Whether the token before the next one is this symbol. */
   followsSymbol(symbol: string): boolean {
     const previous = this.tokens[this.position - 1];

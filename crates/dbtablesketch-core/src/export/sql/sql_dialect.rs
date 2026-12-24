@@ -244,6 +244,11 @@ pub trait SqlDialect: Sync {
     fn counts_one_column(&self) -> bool {
         false
     }
+
+    /// Takes one check in a column's definition, the check of its values too (SQL Server).
+    fn takes_one_column_check(&self) -> bool {
+        false
+    }
 }
 
 /// Whether a part of the index is an expression.

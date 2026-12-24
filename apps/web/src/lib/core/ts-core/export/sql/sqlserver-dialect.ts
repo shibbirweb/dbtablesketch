@@ -1,7 +1,7 @@
 // SQL Server's SQL (DB-15.7), from Microsoft's Transact-SQL reference (read 2026-12-23): names in
 // brackets, texts as `N'...'`, `IDENTITY`, comments as the extended property `MS_Description`, and
 // batches that end with `GO` lines, as `sqlcmd` and SQL Server Management Studio read them.
-import type { Column, Default } from "@dbtablesketch/core-protocol";
+import type { Column, Default, Schema } from "@dbtablesketch/core-protocol";
 
 import { sqlserverReservedWords } from "../../sqlserver-reserved-words";
 import { hasExpressionPart, usualSqlRules, type SqlDialect } from "./sql-dialect";
@@ -92,6 +92,8 @@ export const sqlserverDialect: SqlDialect = {
   },
   writesIndexPrefixLength: false,
   takesOneUnnamedColumnCheck: false,
+  // Error 8148
+  takesOneColumnCheck: true,
   refusedIndexReason(index, table) {
     if (hasExpressionPart(index)) {
       return "is on an expression, which SQL Server does not index";
@@ -182,6 +184,22 @@ export const sqlserverDialect: SqlDialect = {
   createsTablesWithoutColumns: false,
   countsOneColumn: true,
 };
+
+/**
+ * The statements that make a schema and its comment where they are not there yet, each to be sent
+ * alone: a framework's migrations have no batches, and CREATE SCHEMA takes no condition.
+ */
+export function missingSchemaStatements({ name, comment }: Schema): string[] {
+  const schemaId = `SCHEMA_ID(${quoteText(name)})`;
+  return [
+    `IF ${schemaId} IS NULL EXEC(${quoteText(`CREATE SCHEMA ${quoteName(name)}`)});`,
+    ...(comment
+      ? [
+          `IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 3 AND major_id = ${schemaId} AND name = N'MS_Description') ${describe([["SCHEMA", name]], comment)}`,
+        ]
+      : []),
+  ];
+}
 
 /** The comment of the object that the levels lead to, each a type and a name. */
 function describe(levels: readonly (readonly [string, string])[], comment: string): string {

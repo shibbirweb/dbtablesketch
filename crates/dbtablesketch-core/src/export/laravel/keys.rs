@@ -3,10 +3,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::column_types::{INDEX_METHOD, LaravelDialect};
+use super::column_types::{INDEX_METHOD, LaravelDialect, SQL_METHOD};
 use super::migration_file::{database_statement, free_name, has_placeholder};
 use super::php_text::{php_comment_lines, php_text, php_text_list};
-use crate::export::sql::{SqlWriter, referential_action_words};
+use crate::export::primary_key::{ordered_key_column_ids, primary_key_name};
+use crate::export::sql::{SqlDialect, SqlWriter, written_action_words};
 use crate::index_names::shortened_name;
 use crate::model::{
     Diagram, Id, Index, IndexKind, IndexPart, ReferentialAction, Relationship, RelationshipKind,
@@ -26,6 +27,8 @@ pub(super) struct KeyNames<'document> {
     indexes: HashMap<(&'document str, &'document str), String>,
     /// The names of the columns' own unique keys, by table and column id.
     pub unique_columns: HashMap<(&'document str, &'document str), KeyName>,
+    /// The names of the primary keys by table id, for the databases where Laravel writes them.
+    pub primary_keys: HashMap<&'document str, KeyName>,
     /// By relationship id; left out where the database keeps no names of foreign keys and it has
     /// none (SQLite).
     foreign_keys: HashMap<&'document str, KeyName>,
@@ -168,8 +171,20 @@ impl<'document> KeyNames<'document> {
         Self {
             indexes,
             unique_columns,
+            primary_keys: primary_key_names(tables, writer),
             foreign_keys: foreign_key_names(document, writer),
         }
+    }
+
+    /// The name of an index that is not the primary one.
+    pub(super) fn index<'names>(
+        &'names self,
+        table: &'names Table,
+        index: &'names Index,
+    ) -> Option<&'names str> {
+        self.indexes
+            .get(&(table.id.as_str(), index.id.as_str()))
+            .map(String::as_str)
     }
 
     /// The name of a foreign key, empty when the database keeps none.
@@ -191,6 +206,33 @@ impl<'document> KeyNames<'document> {
 /// The name a relationship has of its own.
 pub(super) fn own_name(relationship: &Relationship) -> Option<&str> {
     relationship.name.as_deref().filter(|name| !name.is_empty())
+}
+
+fn primary_key_names<'document>(
+    tables: &'document [Table],
+    writer: &SqlWriter<'document>,
+) -> HashMap<&'document str, KeyName> {
+    let mut taken_names: HashSet<String> = tables
+        .iter()
+        .filter_map(primary_key_name)
+        .map(str::to_lowercase)
+        .collect();
+    tables
+        .iter()
+        .map(|table| {
+            let key_name = if let Some(name) = primary_key_name(table) {
+                KeyName {
+                    name: name.to_owned(),
+                    is_implied: false,
+                }
+            } else {
+                let column_ids = ordered_key_column_ids(table, writer.sql);
+                let column_names = column_names_of(table, &column_ids);
+                implied_key_name(table, &column_names, "primary", writer, &mut taken_names)
+            };
+            (table.id.as_str(), key_name)
+        })
+        .collect()
 }
 
 fn foreign_key_names<'document>(
@@ -274,10 +316,8 @@ pub(super) fn index_statements(
         };
     }
     let name = names
-        .indexes
-        .get(&(table.id.as_str(), index.id.as_str()))
-        .cloned()
-        .unwrap_or_else(|| writer.index_name(table, index));
+        .index(table, index)
+        .map_or_else(|| writer.index_name(table, index), str::to_owned);
     let mut lines = if laravel.sql.comment_lines() && !index.comment.is_empty() {
         php_comment_lines(&index.comment)
     } else {
@@ -290,7 +330,8 @@ pub(super) fn index_statements(
     // Blueprint has no comment for an index, which MySQL keeps for all but the special ones.
     let loses_comment =
         !index.comment.is_empty() && laravel.sql.comments_inline() && is_plain_method;
-    if !loses_comment && !is_split_name(&name) {
+    let is_in_sql = made_by.method == SQL_METHOD || writer.is_unique_key_with_nulls(table, index);
+    if !loses_comment && !is_in_sql && !is_split_name(&name) {
         let call = if let Some(column_names) = plain_column_names(table, index, writer) {
             let algorithm = made_by.algorithm.map_or_else(String::new, |algorithm| {
                 format!(", {}", php_text(algorithm))
@@ -331,10 +372,10 @@ pub(super) fn index_statements(
 }
 
 /// `->onDelete('cascade')->onUpdate('set null')`, each when the foreign key has it.
-fn action_calls(relationship: &Relationship) -> String {
+fn action_calls(relationship: &Relationship, sql: &dyn SqlDialect) -> String {
     let call = |method: &str, action: Option<ReferentialAction>| {
         action.map_or_else(String::new, |action| {
-            let words = referential_action_words(action).to_ascii_lowercase();
+            let words = written_action_words(action, sql).to_ascii_lowercase();
             format!("->{method}({})", php_text(&words))
         })
     };
@@ -374,7 +415,7 @@ pub(super) fn foreign_key_call(
         php_names(&column_names_of(from, &relationship.from.column_ids)),
         php_names(&column_names_of(to, &relationship.to.column_ids)),
         php_text(&table_reference(to, &context.writer)),
-        action_calls(relationship)
+        action_calls(relationship, context.laravel.sql)
     )
 }
 
@@ -391,7 +432,7 @@ pub(super) fn constrained_calls(
     format!(
         "->constrained({}{name}){}",
         php_text(&table_reference(to, &context.writer)),
-        action_calls(relationship)
+        action_calls(relationship, context.laravel.sql)
     )
 }
 
