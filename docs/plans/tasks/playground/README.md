@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 Where a diagram lives (2026-12-24)
 - [x] Part 2 The playground's pages (2026-12-24)
 - [x] Part 3 The full editor without an account (2026-12-24)
-- [ ] Part 4 Save to account
+- [x] Part 4 Save to account (2026-12-24)
 - [ ] Part 5 The table cap
 
 ## Decisions
@@ -79,21 +79,26 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D4 (2026-12-24, part 2): a playground page may also ask `GET /api/instance/public`, which PG-01.4 does not name. Reason: every page of a server shows the running server's source link (SV-09.3), and the request says nothing of a diagram. The adviser adds it to PG-01.4's list at the fold.
 - D5 (2026-12-24, part 2): the playground has an IndexedDB database of its own, `dbtablesketch-playground`. Reason: the server build already keeps the drafts and file links of the server's diagrams in `dbtablesketch`, by diagram id; a second database separates all of them at once, versions too.
 - D6 (2026-12-24, adviser): `?move=1` moves a diagram only when Save to account was pressed for it in the same tab (a mark in `sessionStorage`, removed once used); without the mark the editor just opens. Reason: the address can come from someone else's link, and moving takes the diagram out of the browser.
+- D7 (2026-12-24, part 4, the owner may change it): tagged versions cannot be moved with their dates, so Save to account says before the move that they stay, and the copy last saved in the browser stays with them; its draft and file link go. Reason: the plan's known fact, and no version is lost.
 
 ## Handoff
 
-- Done: parts 1 to 3. On `/draw` the editor passes the static build's steps, links and tools pages open there signed out, and imports work without an account. The changed folders' unit tests and `bun run check` pass locally; no Rust changed. CI on part 3's first commit `c8277191`: every check passed but `server e2e` and `e2e (app 1/6)` (four tests this part added: one found a link's text in a referrer, fixed in `/login`; the others were mistakes in the tests). CI on the fix is read after the push.
+- Done: parts 1 to 4. Save to account moves a playground diagram to the server from the top bar and the File menu, also through signing in and signing up. The changed folders' unit tests and `bun run check` pass locally; no Rust changed. CI on part 4 is read after the push.
 - Checked by the adviser on 2026-12-24: every check on `9ffda9c5` (part 1), `0185ec4d` (part 2) and `9a36f9ba` (part 3) passed.
-- Left: parts 4 and 5. PG-01.5 still lacks `POST /api/snapshots` (PG-07).
+- Left: part 5. PG-01.5 still lacks `POST /api/snapshots` (PG-07).
+- The move (part 4): `features/diagrams/save-to-account.ts` has the order of the steps, `save-to-account.svelte` runs it with its question and messages, loaded through `load-save-to-account.ts` (server build only). `diagram-editor.svelte` starts it with `saveToAccount()`, which part 5's message calls too; while it runs `isEditable()` is false. The tab's mark and `?move=1` (D6) are in `save-to-account-request.ts`: any playground editor that opens takes the mark away.
+- PG-03.2's bytes (part 4): the open document's `serialize` is sent as it is; under a new id only the top-level `id` changes in its place (`giveDocumentNewId`), without a second writer. The server test compares both with the text in the browser's storage.
+- An offer of unsaved changes from an earlier visit must be answered before Save to account, since its draft goes with the browser's copy.
+- `/login` and `/sign-up` pass `next` to each other and share `features/accounts/find-page-after-sign-in.ts`, which asks whether the playground is open.
 - The server (part 2): `playground_open` in `features/instance/settings.rs`; `features/playground/` answers `GET /api/playground` with `open` and `table_cap`, `null` until part 5; `page_redirect` in `routes.rs` opens `/draw` while the setting is on; closed, it leads to `/login?next=` signed out and to `/` signed in. Tests: `tests/playground.rs`; a new Rust test file also goes in `databaseTestFiles` in `scripts/ci/server-tests-on-both-databases.ts`.
 - The app (part 2): `routes/draw/+layout.svelte` provides `createBrowserAppStorage(playgroundDatabaseName)` and `createPlaygroundPlace()`; `/d` and `/draw/d` share `diagram-editor-page.svelte` and `diagram-version-page.svelte`; `/login` asks `PlaygroundClient`.
 - Links (part 3): the server still redirects `/` to `/login?next=`, and the browser keeps the hash. `/login` then sends a signed-out visitor with a hash for the start page to `/draw` with the query and the hash, while the playground is open (`playgroundPageForLink` in `lib/server-api/page-after-sign-in.ts`).
-- After signing in with a `next` at or below `/draw`, `/login` asks the playground's state again and opens the start page when it is closed; before this, the app's router opened a closed playground. It navigates inside the app: a full page load reported the link's text in the referrer. Part 4's `next=/draw/d/<id>?move=1` takes this way on `/login`; `/sign-up` still ignores `next` and always opens `/`.
+- After signing in, `/login` navigates inside the app: a full page load reported a link's text in the referrer.
 - Tools (part 3): `features/tools/tool-visitor.ts` tells `signed_in`, `playground` or `needs_sign_in`. In the playground, Create diagram saves as the static build does (Preferences decide the place), and the way back from `/tools` leads to `/draw`.
 - Tests (part 3): `tests/e2e/browser-diagrams.ts` names the two places (`staticBuildDiagrams`, `playgroundDiagrams`), which the helpers in `browser-storage.ts`, `diagram-files.ts` and `saving-editor-pages.ts` take, the static build's when not given; `version-pages.ts` and `diagram-settings-steps.ts` still know the static build only. The shared steps are in `tests/e2e/full-editor-steps.ts`, run by `browser-diagrams-full-editor.spec.ts` and `tests/server/playground-full-editor.spec.ts`. `tests/server/playground-pages.ts` has `setPlaygroundOpen` and the check of what a page asks the server.
-- For part 4: `createBrowserAppStorage(playgroundDatabaseName)` reads the playground from any page. For part 5: `PlaygroundStatus` holds only `isOpen`; no `/draw` page asks for it yet.
-- The design preview has no sign-in or settings page, so D3's link on `/login` is in the app only, in the look of the link to sign-up.
-- Sizes (gzip) after part 2: static first load 207,300 of 210,000 and all JavaScript 573,262 of 580,000. No budget was raised in part 3.
-- Decisions: D1 to D5.
-- Files: the ones above, `routes/login/+page.svelte`, `routes/tools/+page.svelte`, `features/tools/app-text-to-diagram.svelte`, `tests/server/diagram-links.spec.ts`, `tests/server/tools-text-to-diagram.spec.ts`, `CHANGELOG.md`.
+- For part 5: `PlaygroundStatus` holds only `isOpen`; no `/draw` page asks for it yet.
+- The design preview shows Save to account and a pretend sign-in step at `/d/online-shop?show=playground` (and on `/draw/d/online-shop`); D3's link on `/login` is in the app only, in the look of the link to sign-up.
+- Sizes (gzip) after part 4: static first load 207,359 of 210,000 and all JavaScript 576,290 of 580,000. No budget was raised.
+- Decisions: D1 to D7.
+- Files: the ones above, `canvas-ui/save-to-account-button.svelte`, `design-preview/preview-sign-in-step.svelte`, `i18n/save-to-account-messages.ts`, `tests/server/playground-save-to-account.spec.ts`, `tests/e2e/saving-save-to-account-preview.spec.ts`, `CHANGELOG.md`.
 - Open questions: none.

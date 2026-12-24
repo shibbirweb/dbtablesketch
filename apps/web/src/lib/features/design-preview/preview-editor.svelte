@@ -10,7 +10,7 @@
   import { goto, replaceState } from "$app/navigation";
   import { page } from "$app/state";
 
-  import { docsUrl } from "#lib/app-info.ts";
+  import { docsUrl, isServerMode } from "#lib/app-info.ts";
   import {
     CommandRegistry,
     provideCommandRegistry,
@@ -63,6 +63,7 @@
   import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { saveToAccountMessages } from "#lib/i18n/save-to-account-messages.ts";
   import type { VersionInput, VersionSummary } from "#lib/storage/version-storage.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { useAppStorage, useDiagramPlace } from "#lib/storage/storage-context.ts";
@@ -87,6 +88,7 @@
   } from "./editor-actions.ts";
   import { showUndoMessage } from "#lib/features/canvas-ui/undo-message.ts";
   import ImportDialog from "#lib/features/canvas-ui/import-dialog/import-dialog.svelte";
+  import SaveToAccountButton from "#lib/features/canvas-ui/save-to-account-button.svelte";
   import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
 
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
@@ -156,9 +158,23 @@
    * States the preview cannot reach on its own, for the owner's review (D3 of the saving plan):
    * `?show=first-visit` asks the first-visit question again, `?show=file-changed` pretends a
    * linked file changed on disk, `?show=opened-file` starts linked to a file opened from the
-   * computer, which has no folder (D10). Read once, when the preview opens.
+   * computer, which has no folder (D10), `?show=playground` is a server's playground, with Save to
+   * account (PG-03.1). Read once, when the preview opens.
    */
   const shownOnOpen = page.url.searchParams.get("show");
+
+  /** Save to account (PG-03.1): on /draw, and where `?show=playground` asks for it. */
+  const canSaveToAccount =
+    shownOnOpen === "playground" || (isServerMode && place.kind === "browser");
+  /** The sign-in page a signed-out visitor passes; signing in there only pretends. */
+  let isSignInStepShown = $state(false);
+
+  function finishSignInStep(isSignedIn: boolean) {
+    isSignInStepShown = false;
+    if (isSignedIn) {
+      toast.success(saveToAccountMessages.saved);
+    }
+  }
 
   /** Save, Save as and the save status pretend to save (D3 of the saving plan): nothing is written. */
   const saving = new PreviewSaving({
@@ -461,6 +477,15 @@
       shortcut: "Mod+Shift+S",
       run: () => saving.openSaveAs(),
     },
+    ...(canSaveToAccount
+      ? [
+          {
+            id: "file.saveToAccount",
+            label: editorMessages.saveToAccount.save,
+            run: () => (isSignInStepShown = true),
+          } satisfies EditorCommand,
+        ]
+      : []),
     {
       id: "file.autosave",
       label: labels.autosave,
@@ -714,7 +739,7 @@
 
   function handleShortcut(event: KeyboardEvent) {
     // Compare mode has its own keys, and nothing behind it changes (VH-05.4).
-    if (comparedVersion !== null) {
+    if (comparedVersion !== null || isSignInStepShown) {
       return;
     }
     if (editor.isPresenting) {
@@ -984,9 +1009,20 @@
   {/await}
 {/if}
 
+{#if isSignInStepShown}
+  {#await import("./preview-sign-in-step.svelte") then { default: PreviewSignInStep }}
+    <PreviewSignInStep
+      onSignIn={() => finishSignInStep(true)}
+      onBack={() => finishSignInStep(false)}
+    />
+  {/await}
+{/if}
+
 <div
-  class="flex h-dvh flex-col overflow-hidden {comparedVersion ? 'invisible' : ''}"
-  inert={comparedVersion !== null}
+  class="flex h-dvh flex-col overflow-hidden {comparedVersion || isSignInStepShown
+    ? 'invisible'
+    : ''}"
+  inert={comparedVersion !== null || isSignInStepShown}
 >
   {#if !editor.isPresenting}
     <EditorTopBar
@@ -996,6 +1032,9 @@
       onSaveStatusClick={() => void saveFromPreview()}
     >
       {#snippet afterViewSwitch()}
+        {#if canSaveToAccount}
+          <SaveToAccountButton onclick={() => (isSignInStepShown = true)} />
+        {/if}
         <button
           type="button"
           class="mr-1 hidden items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none md:flex"

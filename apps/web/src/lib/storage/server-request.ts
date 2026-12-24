@@ -100,7 +100,7 @@ export class ServerRequests {
     if (code === "diagram_exists") {
       return new StorageError("exists", message);
     }
-    return new StorageError("failed", message);
+    return new StorageError("failed", message, { serverCode: code });
   }
 
   /** The error for an answer that is not what the API promises. */

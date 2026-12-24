@@ -55,6 +55,8 @@ type Dependencies = CanvasViewDependencies & {
   tagVersion: () => void;
   /** File > Autosave (PG-17.2): whether it is on, and switching it, remembered in this browser. */
   autosave: { isOn: () => boolean; toggle: () => void };
+  /** File > Save to account (PG-03.1), only in the playground: moves the diagram to an account. */
+  saveToAccount?: () => void;
   isEditable: () => boolean;
   /**
    * The diagrams are kept on the server (D2 of the server-saving plan): it is the only save place, so the
@@ -107,6 +109,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     openFromBrowser,
     tagVersion,
     autosave,
+    saveToAccount,
     closeDiagram,
     startNewDiagram,
     canvas,
@@ -201,6 +204,16 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       isAvailable: () => diagramCommands.canSave(),
       run: () => diagramCommands.openSaveAs(),
     },
+    ...(saveToAccount
+      ? [
+          {
+            id: "file.saveToAccount",
+            label: editorMessages.saveToAccount.save,
+            isAvailable: () => diagramCommands.canSave(),
+            run: saveToAccount,
+          } satisfies EditorCommand,
+        ]
+      : []),
     {
       id: "file.autosave",
       label: labels.autosave,

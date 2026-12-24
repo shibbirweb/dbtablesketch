@@ -55,6 +55,7 @@
   import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
   import type { ImportReading } from "#lib/features/canvas-ui/import-dialog/import-source.ts";
   import AboutDialog from "#lib/features/canvas-ui/about-dialog.svelte";
+  import SaveToAccountButton from "#lib/features/canvas-ui/save-to-account-button.svelte";
   import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
   import { loadOpenedLinkLog } from "#lib/features/diagram-links/load-diagram-links.ts";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
@@ -72,10 +73,15 @@
   } from "#lib/features/diagrams/file-transfer.ts";
   import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
   import { rememberLastDiagram } from "#lib/features/diagrams/last-diagram.ts";
+  import { loadSaveToAccount } from "#lib/features/diagrams/load-save-to-account.ts";
   import { newDiagramAddress } from "#lib/features/diagrams/new-diagram-link.ts";
   import PreferencesDialog from "#lib/features/diagrams/preferences-dialog.svelte";
   import ReplaceFileDialog from "#lib/features/diagrams/replace-file-dialog.svelte";
   import SaveAsDialog from "#lib/features/diagrams/save-as-dialog.svelte";
+  import {
+    moveSearchParameter,
+    takeMoveRequest,
+  } from "#lib/features/diagrams/save-to-account-request.ts";
   import SavedDiagramsDialog, {
     type SavedDiagramChoice,
   } from "#lib/features/diagrams/saved-diagrams-dialog.svelte";
@@ -201,7 +207,9 @@
   // svelte-ignore state_referenced_locally
   const tabLock = new DiagramTabLock(place.rememberedName(diagramId));
   // Presenting makes the diagram read-only for every action, the canvas and paste (CV-20.2).
-  const isEditable = () => !session.isReadOnly && tabLock.isEditingHere && !layout.isPresenting;
+  // While it is moved to an account nothing changes it either, so no edit is left behind (PG-03.4).
+  const isEditable = () =>
+    !session.isReadOnly && tabLock.isEditingHere && !layout.isPresenting && accountMove === null;
   // A file from a newer format_version opens read-only, with the core's reason (PG-09.4).
   const readOnlyFileWarning = $derived(newerFileWarning(session.isReadOnly, session.warnings));
 
@@ -349,6 +357,38 @@
     }
   }
 
+  // Save to account (PG-03), for the diagrams a server's playground keeps in this browser.
+  const canSaveToAccount = loadSaveToAccount !== undefined && !isOnServer;
+  let accountMove = $state.raw<{ isBackFromSigningIn: boolean } | null>(null);
+  let SaveToAccount = $state.raw<Awaited<ReturnType<NonNullable<typeof loadSaveToAccount>>> | null>(
+    null,
+  );
+
+  async function saveToAccount({ isBackFromSigningIn = false } = {}) {
+    if (loadSaveToAccount === undefined || accountMove !== null) {
+      return;
+    }
+    const labels = editorMessages.saveToAccount;
+    if (!diagramCommands.canSave()) {
+      toast.error(labels.notSaved, {
+        description: tabLock.isEditingHere ? messages.saving.readOnly : messages.tabLock.message,
+      });
+      return;
+    }
+    // The offer's draft goes with the browser's copy, so it is answered before.
+    if (controller.recoveryDraft !== null) {
+      toast.error(labels.notSaved, { description: labels.recoverFirst });
+      return;
+    }
+    accountMove = { isBackFromSigningIn };
+    try {
+      SaveToAccount = await loadSaveToAccount();
+    } catch {
+      accountMove = null;
+      toast.error(labels.notSaved, { description: messages.accountPages.unreachable });
+    }
+  }
+
   let isSettingsOpen = $state(false);
   /**
    * The place Save as used last (PG-11.2), where new diagrams are saved and whether the first visit
@@ -468,6 +508,9 @@
   function versionsReadOnlyReason(): string | null {
     if (controller.status !== "ready") {
       return messages.editorStates.loading;
+    }
+    if (accountMove !== null) {
+      return editorMessages.saveToAccount.saving;
     }
     return readOnlyFileWarning ?? (tabLock.isEditingHere ? null : messages.tabLock.message);
   }
@@ -635,14 +678,16 @@
   }
 
   /**
-   * Takes `?restore=` and `?compare=` off the address, so a reload asks for nothing, and returns
-   * the versions' ids.
+   * Takes `?restore=`, `?compare=` and `?move=` off the address, so a reload asks for nothing, and
+   * returns the versions' ids.
    */
   function takeRequestedVersionIds(): { toRestore: string | null; toCompare: string | null } {
     const address = new URL(page.url.href);
     const toRestore = address.searchParams.get(restoreSearchParameter);
     const toCompare = address.searchParams.get(compareSearchParameter);
-    if (toRestore !== null || toCompare !== null) {
+    const isMoveNamed = address.searchParams.has(moveSearchParameter);
+    if (toRestore !== null || toCompare !== null || isMoveNamed) {
+      address.searchParams.delete(moveSearchParameter);
       address.searchParams.delete(restoreSearchParameter);
       address.searchParams.delete(compareSearchParameter);
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address, already resolved
@@ -814,6 +859,7 @@
     layout,
     selection,
     viewport,
+    saveToAccount: canSaveToAccount ? () => void saveToAccount() : undefined,
     isEditable,
     isOnServer,
   });
@@ -1138,6 +1184,8 @@
     const opening = openedFile();
     // Server mode's Import SQL start (DM-07.3): taken now, so it opens once, never after a reload.
     const pendingImport = pendingImports.take(diagramId);
+    // Back from signing in for Save to account (PG-03.1); the tab's mark counts once.
+    const isMoveRequested = canSaveToAccount && takeMoveRequest(diagramId, new URL(page.url.href));
     void session
       .start(appVersion)
       .then(() => opening)
@@ -1146,6 +1194,10 @@
           await controller.openFile(file, { isLinkDraft: file.openedLink !== undefined });
         } else {
           await controller.openSaved(diagramId);
+        }
+        if (isMoveRequested) {
+          // The changes the editor kept before it left for signing in.
+          await controller.restoreRecoveryDraft();
         }
         return file?.openedLink ?? null;
       })
@@ -1159,6 +1211,9 @@
           }
           if (openedLink?.reading) {
             reportLinkReading(openedLink.reading);
+          }
+          if (isMoveRequested) {
+            void saveToAccount({ isBackFromSigningIn: true });
           }
         }
         // Not before the tab lock has said whether another tab edits the diagram.
@@ -1685,6 +1740,13 @@
         onSaveStatusClick={() => void diagramCommands.save()}
       >
         {#snippet afterViewSwitch()}
+          {#if canSaveToAccount}
+            <SaveToAccountButton
+              isBusy={accountMove !== null}
+              isDisabled={!diagramCommands.canSave()}
+              onclick={() => void saveToAccount()}
+            />
+          {/if}
           <button
             type="button"
             class="mr-1 hidden items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none md:flex"
@@ -1962,6 +2024,20 @@
 
     <p class="sr-only" aria-live="polite">{announcer.message}</p>
   </div>
+{/if}
+
+{#if accountMove && SaveToAccount}
+  <SaveToAccount
+    {diagramId}
+    {controller}
+    isBackFromSigningIn={accountMove.isBackFromSigningIn}
+    leaveTo={(address) => {
+      isLeaveConfirmed = true;
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved by save-to-account.svelte
+      return goto(address);
+    }}
+    onStay={() => (accountMove = null)}
+  />
 {/if}
 
 {#if isOpenedLinkLogNeeded}

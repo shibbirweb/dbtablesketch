@@ -536,6 +536,40 @@ export class DiagramStorageController {
       : this.#session.serialize({ markSaved: false });
   }
 
+  /**
+   * Before the open diagram is moved to an account, or its page is left for signing in (PG-03): the
+   * recovery draft holds what is not saved, also of a diagram never saved here. Fails when the
+   * browser does not store it.
+   */
+  async keepUnsavedChanges(): Promise<void> {
+    await this.stopWriting();
+    const diagramId = this.#session.documentId;
+    if (!diagramId || (!this.hasUnsavedChanges && this.savedAt !== null)) {
+      return;
+    }
+    const bytes = await this.readOpenDocument();
+    await this.#recoveryDrafts.write({ diagramId, bytes, writtenAt: this.#now() });
+  }
+
+  /**
+   * Drops the autosave and the draft that wait, and resolves once nothing is being written, so
+   * nothing of the diagram is stored after it is removed (PG-03.2).
+   */
+  async stopWriting(): Promise<void> {
+    await this.#session.whenEditsSettle();
+    this.#autosaveTimer.cancel();
+    this.#draftWriter.cancel();
+    await this.#draftWriter.flush();
+    await this.waitForSaves();
+  }
+
+  /** After `stopWriting`, when the diagram stays: its unsaved changes are kept as before. */
+  resumeWriting(): void {
+    if (this.hasUnsavedChanges) {
+      this.noteChange();
+    }
+  }
+
   /** Opens the recovered changes; they stay unsaved until Save. */
   async restoreRecoveryDraft(): Promise<void> {
     const draft = this.recoveryDraft;

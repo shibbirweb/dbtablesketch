@@ -19,6 +19,7 @@ import {
   loadPreviewEditor,
   loadPreviewVersionPages,
 } from "#lib/features/diagrams/sample-diagrams.ts";
+import { loadSaveToAccount } from "#lib/features/diagrams/load-save-to-account.ts";
 import { loadCompareMode } from "#lib/features/version-history/compare/load-compare-mode.ts";
 import {
   loadHistoryPanel,
@@ -65,6 +66,8 @@ export async function prefetchAppCode(): Promise<void> {
           preloadCode("/draw/d/[id]/versions/[versionId]"),
         ]
       : []),
+    // Moving a playground diagram to an account (PG-03).
+    loadSaveToAccount?.(),
     // The server's start page, which the static build does not have.
     loadDashboardStartPage?.(),
   ]);

@@ -2011,3 +2011,48 @@ describe("DiagramStorageController", () => {
     expect(page.controller.loadProblem).toBe(messages.coreCrash.stoppedTooOften);
   });
 });
+
+describe("before the diagram moves to an account", () => {
+  test("PG-03.4 unsaved changes are kept in the draft, and come back when it opens again", async () => {
+    const visit = browser();
+    const firstPage = await visit.openPage();
+    await firstPage.controller.openFile(openedBlogFile());
+    await firstPage.controller.rename("Company blog");
+    await firstPage.controller.keepUnsavedChanges();
+    firstPage.session.close();
+
+    const nextPage = await visit.openPage();
+    await nextPage.controller.openSaved(blogId);
+    await nextPage.controller.restoreRecoveryDraft();
+    expect(nextPage.controller.status).toBe("ready");
+    expect(nextPage.controller.diagramName).toBe("Company blog");
+    expect(nextPage.controller.hasUnsavedChanges).toBe(true);
+  });
+
+  test("PG-03.4 a diagram never saved is kept without a change", async () => {
+    const visit = browser();
+    const { controller } = await visit.openPage();
+    await controller.openFile(openedBlogFile());
+    await controller.keepUnsavedChanges();
+    const draft = await visit.recoveryDrafts.read(blogId);
+    expect(draft && textOf(draft.bytes)).toBe(blogFileText);
+  });
+
+  test("PG-03.2 nothing is written after stopWriting", async () => {
+    const visit = browser({ isAutosaveOn: () => true });
+    const { controller, storage } = await visit.openPage();
+    await controller.openFile(openedBlogFile());
+    await controller.saveAs({ place: "browser", fileName: "" });
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await controller.stopWriting();
+    await storage.remove(blogId);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(await storage.list()).toEqual([]);
+    expect(await visit.recoveryDrafts.read(blogId)).toBeNull();
+  });
+});
+
+function openedBlogFile(): OpenedFile {
+  return { name: "blog.dbts.json", bytes: bytesOf(blogFileText), handle: null, stamp: null };
+}

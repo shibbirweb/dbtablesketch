@@ -6,6 +6,19 @@ import { StorageError } from "./storage-adapter.ts";
 
 /** The document with a new top-level `name`, everything else unchanged. */
 export function renameDiagramDocument(bytes: ArrayBuffer, diagramName: string): ArrayBuffer {
+  return changeDocumentFields(bytes, { name: diagramName });
+}
+
+/** The document under another `id`, everything else unchanged (PG-03.2). */
+export function giveDocumentNewId(bytes: ArrayBuffer, diagramId: string): ArrayBuffer {
+  return changeDocumentFields(bytes, { id: diagramId });
+}
+
+/** Puts new values in the place of the document's own top-level fields. */
+function changeDocumentFields(
+  bytes: ArrayBuffer,
+  changedFields: Record<string, unknown>,
+): ArrayBuffer {
   let document: unknown;
   try {
     document = JSON.parse(new TextDecoder().decode(bytes));
@@ -15,8 +28,7 @@ export function renameDiagramDocument(bytes: ArrayBuffer, diagramName: string): 
   if (document === null || typeof document !== "object" || Array.isArray(document)) {
     throw new StorageError("failed", "The saved diagram is not a diagram document.");
   }
-  const renamed = { ...(document as Record<string, unknown>), name: diagramName };
-  return documentBytes(renamed);
+  return documentBytes({ ...(document as Record<string, unknown>), ...changedFields });
 }
 
 /** A parsed document in the file format's own layout: 2-space indentation and a final newline. */

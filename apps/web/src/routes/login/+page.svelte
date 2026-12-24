@@ -18,15 +18,12 @@
   import AccountFormField from "#lib/features/accounts/account-form-field.svelte";
   import AccountPageFrame from "#lib/features/accounts/account-page-frame.svelte";
   import AccountPageLink from "#lib/features/accounts/account-page-link.svelte";
+  import { findPageAfterSignIn } from "#lib/features/accounts/find-page-after-sign-in.ts";
   import FormProblem from "#lib/features/accounts/form-problem.svelte";
   import { sendSignedInVisitorHome } from "#lib/features/accounts/signed-in-visitor.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { AuthClient, AuthRequestError, type FieldError } from "#lib/server-api/auth-client.ts";
-  import {
-    isPlaygroundPage,
-    pageAfterSignIn,
-    playgroundPageForLink,
-  } from "#lib/server-api/page-after-sign-in.ts";
+  import { playgroundPageForLink } from "#lib/server-api/page-after-sign-in.ts";
   import { PlaygroundClient } from "#lib/server-api/playground-client.ts";
 
   const labels = messages.accountPages;
@@ -98,17 +95,8 @@
     formProblem = null;
     try {
       await authClient.signIn({ email, password });
-      const { origin, hash, searchParams } = page.url;
-      let nextPage = pageAfterSignIn(searchParams.get("next"), origin, hash);
-      if (isPlaygroundPage(nextPage)) {
-        await readPlaygroundState();
-        if (!isPlaygroundOpen) {
-          // As the server leads a signed-in visitor there while it is closed (PG-01.5).
-          nextPage = pageAfterSignIn(null, origin, hash);
-        }
-      }
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- a path on this server, checked by pageAfterSignIn
-      await goto(nextPage, { replaceState: true });
+      await goto(await findPageAfterSignIn(new URL(page.url.href)), { replaceState: true });
     } catch (error) {
       isSubmitting = false;
       await showProblem(error);
@@ -176,6 +164,7 @@
         prompt={labels.noAccountYet}
         page="/sign-up"
         label={labels.createAnAccount}
+        next={page.url.searchParams.get("next")}
       />
     {/if}
     {#if isPlaygroundOpen}
