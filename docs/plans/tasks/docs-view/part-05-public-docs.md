@@ -14,6 +14,9 @@ A diagram's docs follow who may see the diagram, and its saves.
 
 - `/s/` and `/embed/` open signed out for every address below them, with their headers (`crates/dbtablesketch-server/src/routes.rs`); `/d/` leads to `/login` with `next`.
 - `SharedDiagramSession` reads a shared diagram, follows its saves and ends when it is not shared; the embed's local storage is in memory.
+- The shared view, the embed and their session are as sharing left them (`docs/plans/archive/sharing/README.md`, Handoff); an embed keeps its storage in memory and asks for no session.
+- The docs of an embed are framed by any site: nothing else of the app may be reached from them in the frame, so Back to diagram there leads to the canvas embed or is left out.
+- Begin with the check runs of `82fcd826`, the commit this part starts from.
 
 ## Code
 
