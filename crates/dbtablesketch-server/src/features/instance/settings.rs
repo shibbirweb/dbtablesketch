@@ -11,6 +11,9 @@ use crate::error::FieldError;
 /// Whether visitors may create an account on the sign-up page (SV-05.5, SV-05.6).
 pub const SIGN_UP_OPEN_KEY: &str = "sign_up_open";
 
+/// Whether everyone who can reach the server may draw at `/draw` without an account (PG-01.5).
+pub const PLAYGROUND_OPEN_KEY: &str = "playground_open";
+
 /// How the server checks for a newer release (SV-08.1): `off`, `manual` or `daily`.
 pub const UPDATE_CHECK_KEY: &str = "update_check";
 
@@ -34,6 +37,11 @@ pub const INSTANCE_SETTINGS: &[SettingDefinition] = &[
         key: SIGN_UP_OPEN_KEY,
         default_value: sign_up_open_default,
         check: check_sign_up_open,
+    },
+    SettingDefinition {
+        key: PLAYGROUND_OPEN_KEY,
+        default_value: playground_open_default,
+        check: check_playground_open,
     },
     SettingDefinition {
         key: UPDATE_CHECK_KEY,
@@ -93,6 +101,8 @@ impl UpdateCheckMode {
 pub struct InstanceSettings {
     /// Whether visitors may create an account (SV-05.6).
     pub sign_up_open: bool,
+    /// Whether `/draw` is open to everyone (PG-01.5).
+    pub playground_open: bool,
     /// How the server checks for a newer release (SV-08).
     pub update_check: UpdateCheckMode,
 }
@@ -105,6 +115,10 @@ impl InstanceSettings {
                 .get(SIGN_UP_OPEN_KEY)
                 .and_then(Value::as_bool)
                 .unwrap_or(false),
+            playground_open: values
+                .get(PLAYGROUND_OPEN_KEY)
+                .and_then(Value::as_bool)
+                .unwrap_or(true),
             update_check: values
                 .get(UPDATE_CHECK_KEY)
                 .and_then(Value::as_str)
@@ -137,11 +151,23 @@ fn sign_up_open_default() -> Value {
 }
 
 fn check_sign_up_open(value: &Value) -> Result<(), FieldError> {
+    check_boolean(SIGN_UP_OPEN_KEY, value)
+}
+
+fn playground_open_default() -> Value {
+    Value::Bool(true)
+}
+
+fn check_playground_open(value: &Value) -> Result<(), FieldError> {
+    check_boolean(PLAYGROUND_OPEN_KEY, value)
+}
+
+fn check_boolean(key: &'static str, value: &Value) -> Result<(), FieldError> {
     if value.is_boolean() {
         return Ok(());
     }
     Err(FieldError {
-        field: Cow::Borrowed(SIGN_UP_OPEN_KEY),
+        field: Cow::Borrowed(key),
         code: "setting_boolean_required",
         message: "Give true or false.",
     })
@@ -177,12 +203,13 @@ mod tests {
         let values = setting_values(&[]);
         assert_eq!(
             Value::Object(values.clone()),
-            json!({ "sign_up_open": false, "update_check": "off" })
+            json!({ "sign_up_open": false, "playground_open": true, "update_check": "off" })
         );
         assert_eq!(
             InstanceSettings::from_values(&values),
             InstanceSettings {
                 sign_up_open: false,
+                playground_open: true,
                 update_check: UpdateCheckMode::Off,
             }
         );
@@ -198,7 +225,7 @@ mod tests {
         let values = setting_values(&stored_rows);
         assert_eq!(
             Value::Object(values),
-            json!({ "sign_up_open": true, "update_check": "off" })
+            json!({ "sign_up_open": true, "playground_open": true, "update_check": "off" })
         );
     }
 

@@ -1,13 +1,13 @@
 <script lang="ts">
-  // A line under an account form that links to another account page, such as "No account yet?
-  // Create an account" on /login.
+  // A line under an account form that links to another page a signed-out visitor may open, such as
+  // "No account yet? Create an account" on /login.
   import { resolve } from "$app/paths";
 
   type Props = {
     /** The words before the link, if any. */
     prompt?: string;
-    /** The account page to open. */
-    page: "/login" | "/sign-up";
+    /** The page to open. */
+    page: "/login" | "/sign-up" | "/draw";
     label: string;
   };
 

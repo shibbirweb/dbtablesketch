@@ -7,7 +7,7 @@ vi.mock("$app/paths", () => ({
     `/base${route.replace(/\[(\w+)\]/g, (_, name: string) => parameters[name] ?? "")}`,
 }));
 
-import { createDiagramPlace } from "./diagram-place.ts";
+import { createDiagramPlace, createPlaygroundPlace } from "./diagram-place.ts";
 
 describe("diagram place", () => {
   test.each(["browser", "server"] as const)(
@@ -19,6 +19,17 @@ describe("diagram place", () => {
       expect(place.listPath).toBe("/base/");
       expect(place.diagramPath("shop")).toBe("/base/d/shop");
       expect(place.versionPath("shop", "version-1")).toBe("/base/d/shop/versions/version-1");
+      expect(place.rememberedName("shop")).toBe("shop");
     },
   );
+
+  test("PG-01.1 the playground keeps diagrams in the browser and has pages of its own", () => {
+    const place = createPlaygroundPlace();
+
+    expect(place.kind).toBe("browser");
+    expect(place.listPath).toBe("/base/draw");
+    expect(place.diagramPath("shop")).toBe("/base/draw/d/shop");
+    expect(place.versionPath("shop", "version-1")).toBe("/base/draw/d/shop/versions/version-1");
+    expect(place.rememberedName("shop")).not.toBe("shop");
+  });
 });

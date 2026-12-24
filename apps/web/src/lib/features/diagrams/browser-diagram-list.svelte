@@ -216,8 +216,8 @@
   async function deleteDiagram(diagram: DiagramSummary) {
     try {
       await diagramList.remove(diagram.id);
-      if (lastDiagramId() === diagram.id) {
-        forgetLastDiagram();
+      if (lastDiagramId(place) === diagram.id) {
+        forgetLastDiagram(place);
       }
       diagramToDelete = null;
       toast.success(messages.diagramDeleted(diagram.name));

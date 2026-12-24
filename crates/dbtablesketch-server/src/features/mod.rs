@@ -5,5 +5,6 @@ pub mod auth;
 pub mod diagrams;
 pub mod health;
 pub mod instance;
+pub mod playground;
 pub mod update_check;
 pub mod versions;

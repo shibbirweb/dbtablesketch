@@ -17,6 +17,12 @@ export type DiagramPlace = {
   diagramPath(diagramId: string): ResolvedAddress;
   /** A tagged version's own page (VH-03). */
   versionPath(diagramId: string, versionId: string): ResolvedAddress;
+  /**
+   * The name this browser remembers something of this place under (the diagram open last, a
+   * diagram's view, its tab lock): the playground's are its own, so a server's diagram and a
+   * playground diagram with the same id never mix.
+   */
+  rememberedName(name: string): string;
 };
 
 /** The place whose pages are the app's main ones, `/` and `/d/<id>`. */
@@ -29,5 +35,20 @@ export function createDiagramPlace(kind: DiagramPlace["kind"]): DiagramPlace {
     diagramPath: (diagramId) => resolve("/d/[id]", { id: diagramId }),
     versionPath: (diagramId, versionId) =>
       resolve("/d/[id]/versions/[versionId]", { id: diagramId, versionId }),
+    rememberedName: (name) => name,
+  };
+}
+
+/** The playground on a server (PG-01): this browser's diagrams, under `/draw`. */
+export function createPlaygroundPlace(): DiagramPlace {
+  return {
+    kind: "browser",
+    get listPath() {
+      return resolve("/draw");
+    },
+    diagramPath: (diagramId) => resolve("/draw/d/[id]", { id: diagramId }),
+    versionPath: (diagramId, versionId) =>
+      resolve("/draw/d/[id]/versions/[versionId]", { id: diagramId, versionId }),
+    rememberedName: (name) => `playground.${name}`,
   };
 }

@@ -1,7 +1,7 @@
 //! The router's paths: the API under `/api/`, then everything else (the app's pages and files).
 
 use axum::Router;
-use axum::extract::{FromRequestParts, OriginalUri, Request, State};
+use axum::extract::{FromRef, FromRequestParts, OriginalUri, Request, State};
 use axum::http::StatusCode;
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use axum::http::request::Parts;
@@ -20,6 +20,8 @@ use crate::features::auth::guards::{
 use crate::features::diagrams::routes::diagram_routes;
 use crate::features::health::health_routes;
 use crate::features::instance::routes::instance_routes;
+use crate::features::instance::service::InstanceSettingsService;
+use crate::features::playground::routes::playground_routes;
 use crate::features::update_check::routes::update_check_routes;
 use crate::features::versions::routes::version_routes;
 use crate::state::AppState;
@@ -37,6 +39,10 @@ pub const SIGN_UP_PAGE_PATH: &str = "/sign-up";
 /// The tools list (IM-12.4). It and the tools pages below it need no signing in: what they are given
 /// is read in the browser.
 pub const TOOLS_PAGE_PATH: &str = "/tools";
+
+/// The playground's diagram list (PG-01). It and the pages below it open for everyone while the
+/// instance setting `playground_open` is on; their diagrams stay in the visitor's browser.
+pub const PLAYGROUND_PAGE_PATH: &str = "/draw";
 
 /// The start page a signed-in visitor to `/setup` is sent to (SV-03.4).
 pub const START_PAGE_PATH: &str = "/";
@@ -67,6 +73,7 @@ pub fn api_routes(state: &AppState) -> Router<AppState> {
         .merge(diagram_routes(state.max_diagram_bytes))
         .merge(version_routes())
         .merge(instance_routes())
+        .merge(playground_routes())
         .merge(update_check_routes());
     #[cfg(debug_assertions)]
     let routes = routes.route(SLOW_TEST_PATH, get(slow_test_answer));
@@ -120,8 +127,9 @@ async fn serve_app_path(State(state): State<AppState>, request: Request) -> Resp
 /// Where a page path sends the visitor instead of the app's page, if anywhere. The one place that
 /// decides it, in order: while no user exists every page but `/setup` goes to `/setup`
 /// (SV-03.1); after that `/setup` goes to `/` when signed in and to `/login` when not (SV-03.4);
-/// `/login`, `/sign-up` and the tools pages (IM-12.1) are open; any other page sends a signed-out visitor to
-/// `/login?next=<path>` (SV-04.14). A failing database is the `internal` error.
+/// `/login`, `/sign-up` and the tools pages (IM-12.1) are open, and so is the playground unless its
+/// setting closes it (PG-01.1), when it sends a signed-in visitor to `/` (PG-01.5); any other page
+/// sends a signed-out visitor to `/login?next=<path>` (SV-04.14). A failing database is the `internal` error.
 async fn page_redirect(
     state: &AppState,
     request_parts: &mut Parts,
@@ -132,7 +140,14 @@ async fn page_redirect(
         let location = (path != SETUP_PAGE_PATH).then(|| SETUP_PAGE_PATH.to_owned());
         return Ok(location);
     }
-    if path == SIGN_IN_PAGE_PATH || path == SIGN_UP_PAGE_PATH || is_tools_page(&path) {
+    if path == SIGN_IN_PAGE_PATH
+        || path == SIGN_UP_PAGE_PATH
+        || is_page_at_or_below(TOOLS_PAGE_PATH, &path)
+    {
+        return Ok(None);
+    }
+    let is_playground_page = is_page_at_or_below(PLAYGROUND_PAGE_PATH, &path);
+    if is_playground_page && is_playground_open(state).await? {
         return Ok(None);
     }
     let is_signed_in = is_signed_in(state, request_parts).await?;
@@ -145,7 +160,7 @@ async fn page_redirect(
         return Ok(Some(location.to_owned()));
     }
     if is_signed_in {
-        return Ok(None);
+        return Ok(is_playground_page.then(|| START_PAGE_PATH.to_owned()));
     }
     let path_and_query = request_parts
         .uri
@@ -154,10 +169,16 @@ async fn page_redirect(
     Ok(Some(sign_in_page_location(path_and_query)))
 }
 
-/// Whether the path is the tools list or a page below it, not one that only starts alike.
-fn is_tools_page(path: &str) -> bool {
-    path.strip_prefix(TOOLS_PAGE_PATH)
+/// Whether the path is the given page or one below it, not one that only starts alike.
+fn is_page_at_or_below(page_path: &str, path: &str) -> bool {
+    path.strip_prefix(page_path)
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// Whether the instance setting `playground_open` is on (PG-01.5).
+async fn is_playground_open(state: &AppState) -> Result<bool, AppError> {
+    let settings = InstanceSettingsService::from_ref(state).read().await?;
+    Ok(settings.playground_open)
 }
 
 /// Whether the request has a working session, read the way [`CurrentUser`] reads it, so a

@@ -1089,6 +1089,7 @@ export const messages = {
     signingUp: "Creating account...",
     noAccountYet: "No account yet?",
     createAnAccount: "Create an account",
+    tryWithoutAccount: "Try without an account",
     alreadyHaveAccount: "Already have an account?",
     signUpClosed: "Sign-up is closed on this instance. Ask its admin for an account.",
     backToSignIn: "Back to sign in",
@@ -1117,6 +1118,9 @@ export const messages = {
     signUpOpenLabel: "Public sign-up",
     signUpOpenHint:
       "Anyone who can reach this server can create an account. While it is off, the sign-in page has no link to sign-up.",
+    playgroundOpenLabel: "Playground without an account",
+    playgroundOpenHint:
+      "Anyone who can reach this server can draw at /draw without signing in. Their diagrams stay in their own browser and are not sent to this server.",
     save: "Save",
     saving: "Saving...",
     saved: "Settings saved.",

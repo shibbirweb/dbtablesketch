@@ -199,7 +199,7 @@
     onRestored: () => toast(messages.coreCrash.restored),
   });
   // svelte-ignore state_referenced_locally
-  const tabLock = new DiagramTabLock(diagramId);
+  const tabLock = new DiagramTabLock(place.rememberedName(diagramId));
   // Presenting makes the diagram read-only for every action, the canvas and paste (CV-20.2).
   const isEditable = () => !session.isReadOnly && tabLock.isEditingHere && !layout.isPresenting;
   // A file from a newer format_version opens read-only, with the core's reason (PG-09.4).
@@ -239,7 +239,7 @@
   });
   const selection = provideSelectionState(new SelectionState());
   // svelte-ignore state_referenced_locally
-  const viewport = provideViewportState(new ViewportState(diagramId));
+  const viewport = provideViewportState(new ViewportState(place.rememberedName(diagramId)));
   const details = provideTableDetails(new TableDetails(session));
   const namedEnums = provideDiagramEnums(new DiagramEnums(session));
   const expandedTables = provideExpandedTables(new ExpandedTables());
@@ -1152,7 +1152,7 @@
       .then(async (openedLink) => {
         const requested = takeRequestedVersionIds();
         if (controller.status === "ready") {
-          rememberLastDiagram(diagramId);
+          rememberLastDiagram(diagramId, place);
           await tabLock.start();
           if (pendingImport) {
             openPendingImport(pendingImport);

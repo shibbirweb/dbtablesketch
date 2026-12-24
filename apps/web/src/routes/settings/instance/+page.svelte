@@ -1,6 +1,6 @@
 <script lang="ts">
   // The instance section (/settings/instance, SV-05.1): the admin's settings for everyone on this
-  // server, Public sign-up (SV-05.5) and the update check mode (SV-08.1), then the Updates section
+  // server, Public sign-up (SV-05.5), the playground (PG-01.5) and the update check mode (SV-08.1), then the Updates section
   // (SV-08.2, SV-08.6, SV-08.7): the running version, Check for updates and the last result.
   // Save sends only the changed settings and shows the values the server saved, or its error
   // under the refused setting (decision D6). Anyone but the admin is sent to /settings/account
@@ -14,6 +14,7 @@
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
 
   import FormProblem from "#lib/features/accounts/form-problem.svelte";
+  import SettingSwitch from "#lib/features/settings/setting-switch.svelte";
   import { useSettingsSession } from "#lib/features/settings/settings-session.svelte.ts";
   import UpdatesSection from "#lib/features/settings/updates-section.svelte";
   import { messages } from "#lib/i18n/en.ts";
@@ -47,6 +48,7 @@
   let savedSettings = $state<InstanceSettings | null>(null);
 
   let isSignUpOpen = $state(false);
+  let isPlaygroundOpen = $state(true);
   let updateCheck = $state<UpdateCheckMode>("off");
   let isSaving = $state(false);
   let isSavedNoticeShown = $state(false);
@@ -69,13 +71,15 @@
     if (isSignUpOpen !== savedSettings.isSignUpOpen) {
       changedSettings.isSignUpOpen = isSignUpOpen;
     }
+    if (isPlaygroundOpen !== savedSettings.isPlaygroundOpen) {
+      changedSettings.isPlaygroundOpen = isPlaygroundOpen;
+    }
     if (updateCheck !== savedSettings.updateCheck) {
       changedSettings.updateCheck = updateCheck;
     }
     return changedSettings;
   });
   const hasChanges = $derived(Object.keys(changes).length > 0);
-  const signUpErrorMessage = $derived(fieldErrors[instanceSettingWireKeys.isSignUpOpen]?.message);
   const updateCheckErrorMessage = $derived(
     fieldErrors[instanceSettingWireKeys.updateCheck]?.message,
   );
@@ -105,6 +109,7 @@
   function showSettings(settings: InstanceSettings) {
     savedSettings = settings;
     isSignUpOpen = settings.isSignUpOpen;
+    isPlaygroundOpen = settings.isPlaygroundOpen;
     updateCheck = settings.updateCheck;
   }
 
@@ -216,38 +221,26 @@
             <FormProblem lines={[formProblem]} />
           {/if}
 
-          <div class="grid gap-1.5">
-            <label
-              class="flex cursor-pointer items-center justify-between gap-4 text-sm font-medium"
-            >
-              {labels.signUpOpenLabel}
-              <input
-                type="checkbox"
-                role="switch"
-                aria-checked={isSignUpOpen}
-                class="size-4 shrink-0 accent-blueprint"
-                bind:checked={isSignUpOpen}
-                onchange={changed}
-                disabled={isSaving}
-                aria-describedby={signUpErrorMessage
-                  ? "sign-up-open-hint sign-up-open-error"
-                  : "sign-up-open-hint"}
-                aria-invalid={signUpErrorMessage ? "true" : undefined}
-              />
-            </label>
-            <p id="sign-up-open-hint" class="text-xs text-muted-foreground">
-              {labels.signUpOpenHint}
-            </p>
-            {#if signUpErrorMessage}
-              <p
-                id="sign-up-open-error"
-                class="text-sm text-destructive"
-                data-field-error={instanceSettingWireKeys.isSignUpOpen}
-              >
-                {signUpErrorMessage}
-              </p>
-            {/if}
-          </div>
+          <SettingSwitch
+            id="sign-up-open"
+            settingKey={instanceSettingWireKeys.isSignUpOpen}
+            label={labels.signUpOpenLabel}
+            hint={labels.signUpOpenHint}
+            error={fieldErrors[instanceSettingWireKeys.isSignUpOpen]?.message}
+            bind:isOn={isSignUpOpen}
+            onChange={changed}
+            isDisabled={isSaving}
+          />
+          <SettingSwitch
+            id="playground-open"
+            settingKey={instanceSettingWireKeys.isPlaygroundOpen}
+            label={labels.playgroundOpenLabel}
+            hint={labels.playgroundOpenHint}
+            error={fieldErrors[instanceSettingWireKeys.isPlaygroundOpen]?.message}
+            bind:isOn={isPlaygroundOpen}
+            onChange={changed}
+            isDisabled={isSaving}
+          />
 
           <fieldset
             class="grid gap-2"

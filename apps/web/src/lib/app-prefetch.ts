@@ -55,7 +55,16 @@ export async function prefetchAppCode(): Promise<void> {
     loadOpenedLinkLog(),
     // Compare mode (VH-05).
     loadCompareMode(),
-    isServerMode ? loadServerVersions() : loadBrowserVersions(),
+    // The playground on a server keeps its versions in the browser too (PG-01).
+    loadBrowserVersions(),
+    ...(isServerMode
+      ? [
+          loadServerVersions(),
+          preloadCode("/draw"),
+          preloadCode("/draw/d/[id]"),
+          preloadCode("/draw/d/[id]/versions/[versionId]"),
+        ]
+      : []),
     // The server's start page, which the static build does not have.
     loadDashboardStartPage?.(),
   ]);

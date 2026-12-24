@@ -151,7 +151,7 @@ export function followStartPageArrival(options: StartPageArrivalOptions): StartP
   }
 
   async function reopenLastDiagram(): Promise<void> {
-    const diagramId = diagramToReopen(await options.listedDiagramIds());
+    const diagramId = diagramToReopen(await options.listedDiagramIds(), place);
     if (diagramId) {
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
       await goto(place.diagramPath(diagramId), { replaceState: true });

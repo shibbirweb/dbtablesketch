@@ -66,7 +66,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 Where a diagram lives (2026-12-24)
-- [ ] Part 2 The playground's pages
+- [x] Part 2 The playground's pages (2026-12-24)
 - [ ] Part 3 The full editor without an account
 - [ ] Part 4 Save to account
 - [ ] Part 5 The table cap
@@ -76,28 +76,23 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D1 (2026-12-24, adviser): standing approvals apply (owner, 2026-12-03, 2026-12-05): parts commit and push to `feat/playground`, CI on every part, a draft pull request and part issues; the adviser merges on green. Reason: delivery mode.
 - D2 (2026-12-24, adviser): the server build serves the playground from the same app, with routes of its own under `/draw`; no second build is embedded. Reason: a second copy would nearly double the image, and the editor already works on browser storage.
 - D3 (2026-12-24, adviser, the owner may change what they look like): Save to account and the link on `/login` go into the design preview and the app in one task. Reason: the owner's answer of 2026-12-24.
+- D4 (2026-12-24, part 2): a playground page may also ask `GET /api/instance/public`, which PG-01.4 does not name. Reason: every page of a server shows the running server's source link (SV-09.3), and the request says nothing of a diagram. The adviser adds it to PG-01.4's list at the fold.
+- D5 (2026-12-24, part 2): the playground has an IndexedDB database of its own, `dbtablesketch-playground`. Reason: the server build already keeps the drafts and file links of the server's diagrams in `dbtablesketch`, by diagram id; a second database separates all of them at once, versions too.
 
 ## Handoff
 
-- Done: part 1. `DiagramPlace` (`apps/web/src/lib/storage/diagram-place.ts`, `createDiagramPlace(kind)`) says who keeps the diagrams and gives the addresses of the list, the editor and a version's page. `provideDiagramPlace` and `useDiagramPlace` are in `storage-context.ts`; `routes/+layout.svelte` provides it beside the storage. Nothing changes for users. Unit tests, lint and types pass locally; CI is read after the push.
-- Checked by the adviser on 2026-12-24: every check on `9ffda9c5` (part 1) passed. The server build's 3,896 bytes more are accepted: it has no budget, and only a server's visitors load it. `develop` is merged in after part 1, with SQL Server on a server (#982).
-- Left: parts 2 to 5.
-- For part 2:
-  - `/draw` needs a layout that provides the browser's storage (`createBrowserAppStorage()`) and a place with `kind: "browser"` and the `/draw` addresses. `createDiagramPlace` knows only the main pages, `/` and `/d/<id>`: give it the `/draw` ones there. Everything below follows, the editor, its dialogs, the cards and the version page included.
-  - The list is `features/diagrams/browser-diagram-list.svelte`, the server's page `features/dashboard/dashboard-start-page.svelte`. Both fill `features/diagrams/start-page-frame.svelte` and follow the address through `start-page-arrival.svelte.ts` (hash links, `?driver=`, `?new`, reopening the last diagram). The arrival must be created with the page's component, or it misses the navigation that opened it; so the dashboard is loaded in `routes/+page.ts`, not with `{#await}`.
-  - `last-diagram.ts` keeps one last diagram for the whole browser: `/draw` and `/` share it on a server.
-  - `app-prefetch.ts` loads only the server's versions in the server build; `/draw` also needs the browser's.
-  - The bundler removes an `import()` only when the build's constant is written in the same file (`__APP_MODE__ === "server" ? ...`, as in `load-dashboard-start-page.ts`), not through `isServerMode`.
-- `isServerMode` is left only where the build itself is meant:
-  - `app-info.ts`: its definition.
-  - `app-prefetch.ts`: which version storage's code this build loads ahead.
-  - `server-only-page.ts`: pages only a server has.
-  - `about-dialog.svelte`, `source-link.svelte.ts` (and its test's mock), `tools-page-frame.svelte`, `start-page-frame.svelte`: the running server's source link (SV-09).
-  - `routes/+layout.svelte`: which storage and place the app starts with, and asking the server for its source link.
-  - `routes/+page.svelte`: which start page the build has at `/`.
-  - `diagram-editor.svelte`: once, before `instanceof ServerStorage`, so that the static build drops it; the check itself is on the storage.
-- Moved to the place: `diagram-editor.svelte` (saving, autosave, first visit, versions, dialogs, messages, addresses), `version-page.svelte`, `app-text-to-diagram.svelte`, the cards, the top bar, `editor-state-page.svelte`, `file-transfer.ts`, `open-file-command.ts` and the preview's addresses. `createDiagramCommands` and `createEditorCommands` take `isOnServer` where they took `isServerMode`; `editor-commands.test.ts` passes the new name, its only change.
-- Sizes (gzip, before and after): static first load 208,142 and 206,793; static total 576,003 and 571,537, since the static build no longer carries the dashboard's and the launchpad's markup. The server build, which CI has no budget for: first load as the script counts it 214,673 and 205,733, without the dashboard's own chunk (about 11,000 and the frame's 4,200), which now loads one step later; total 583,112 and 587,008, 3,896 more, from the split into chunks. That is over the part's 1,000 bytes for the server build only; part 2 uses the browser list there.
-- Decisions: D1 to D3.
-- Files: the new ones above, `start-short-session.ts` and `start-page-address.ts` in `features/diagrams/`, `diagram-place.test.ts`.
+- Done: parts 1 and 2. `/draw`, `/draw/d/<id>` and `/draw/d/<id>/versions/<id>` are the browser's list, editor and version page on a server, for everyone after setup. Clippy, every server test, the changed folders' unit tests and `bun run check` pass locally on SQLite; PostgreSQL and the end-to-end tests run only in CI, which is read after the push.
+- Left: parts 3 to 5. PG-01.5 still lacks `POST /api/snapshots` (PG-07).
+- The server: `playground_open` (on by default) in `features/instance/settings.rs`, no migration (one row per key); `features/playground/` answers `GET /api/playground` with `open` and `table_cap`, `null` until part 5; before setup it answers `setup_required` as other paths. `page_redirect` in `routes.rs` opens `/draw` while the setting is on; closed, it leads to `/login?next=` signed out and to `/` signed in. Tests: `tests/playground.rs`.
+- The app:
+  - `routes/draw/+layout.svelte` provides `createBrowserAppStorage(playgroundDatabaseName)` and `createPlaygroundPlace()`; everything below follows. `+layout.ts` makes it not found in the static build.
+  - `DiagramPlace.rememberedName(name)` gives the playground names of its own for the diagram open last, a diagram's view and its tab lock.
+  - `/d` and `/draw/d` share `features/shell/diagram-editor-page.svelte` and `features/version-history/diagram-version-page.svelte`, sample diagrams included.
+  - `/login` asks `PlaygroundClient` (`lib/server-api/playground-client.ts`) and shows "Try without an account"; `/settings/instance` has "Playground without an account", with `features/settings/setting-switch.svelte` for both switches.
+- For part 3: the helpers in `tests/e2e/` that read or write IndexedDB (`browser-storage.ts`, `diagram-settings-steps.ts`, `version-pages.ts`) name `browserDatabaseName`, and most open `${basePath}/`; on `/draw` they need `playgroundDatabaseName` and the `/draw` addresses. `/tools` still opens its diagram at the root layout's place, the server's.
+- For part 4: `createBrowserAppStorage(playgroundDatabaseName)` reads the playground from any page. For part 5: `PlaygroundStatus` holds only `isOpen`; no `/draw` page asks for it yet.
+- The design preview has no sign-in or settings page, so D3's link on `/login` is in the app only, in the look of the link to sign-up.
+- Sizes (gzip): static first load 207,300 of 210,000 and all JavaScript 573,262 of 580,000. The server build, without a budget: 210,575 and 592,412.
+- Decisions: D1 to D5.
+- Files: the ones above, `tests/server/playground.spec.ts` (PG-01.1, PG-01.4, PG-01.5, axe), `CHANGELOG.md` (one line; part 5 adds the cap to it).
 - Open questions: none.

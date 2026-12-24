@@ -3,8 +3,8 @@
   // is a path on this server, else the start page (page-after-sign-in.ts). The server sends
   // signed-out visitors here with `next` (decision D15 of the server-accounts plan) and shows its
   // own messages for a wrong password (D10) and too many failed sign-ins (D16). It links to
-  // /sign-up only while sign-up is open (SV-05.6) and sends a signed-in visitor to the start page
-  // (AC-01.4). A hash in the address goes along: it may be a link that holds a schema (PG-04).
+  // /sign-up only while sign-up is open (SV-05.6) and to the playground only while that is
+  // (PG-01.5), and sends a signed-in visitor to the start page (AC-01.4). A hash in the address goes along: it may be a link that holds a schema (PG-04).
   import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
   import { onMount, tick } from "svelte";
 
@@ -21,6 +21,7 @@
   import { messages } from "#lib/i18n/en.ts";
   import { AuthClient, AuthRequestError, type FieldError } from "#lib/server-api/auth-client.ts";
   import { pageAfterSignIn } from "#lib/server-api/page-after-sign-in.ts";
+  import { PlaygroundClient } from "#lib/server-api/playground-client.ts";
 
   const labels = messages.accountPages;
   const authClient = new AuthClient(labels);
@@ -32,6 +33,8 @@
   let formProblem = $state<string[] | null>(null);
   /** Whether to link to /sign-up: false until the server says sign-up is open. */
   let isSignUpOpen = $state(false);
+  /** Whether to link to /draw: false until the server says the playground is open. */
+  let isPlaygroundOpen = $state(false);
 
   let emailInput = $state<HTMLInputElement | null>(null);
   let passwordInput = $state<HTMLInputElement | null>(null);
@@ -40,11 +43,20 @@
     emailInput?.focus();
     void sendSignedInVisitorHome(authClient, page.url.hash);
     void readSignUpState();
+    void readPlaygroundState();
   });
 
   async function readSignUpState() {
     try {
       isSignUpOpen = (await authClient.publicInstance()).isSignUpOpen;
+    } catch {
+      // Without an answer the link stays hidden.
+    }
+  }
+
+  async function readPlaygroundState() {
+    try {
+      isPlaygroundOpen = (await new PlaygroundClient(labels).readStatus()).isOpen;
     } catch {
       // Without an answer the link stays hidden.
     }
@@ -135,6 +147,9 @@
         page="/sign-up"
         label={labels.createAnAccount}
       />
+    {/if}
+    {#if isPlaygroundOpen}
+      <AccountPageLink page="/draw" label={labels.tryWithoutAccount} />
     {/if}
   </form>
 </AccountPageFrame>
