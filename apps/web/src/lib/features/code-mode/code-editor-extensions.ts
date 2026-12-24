@@ -74,8 +74,8 @@ export function codeEditorExtensions(options: {
   onType: (changes: ChangeSet) => void;
 }): Extension[] {
   return [
-    codeEditorDiagnostics,
     lineNumbers(),
+    codeEditorDiagnostics,
     foldGutter(),
     highlightActiveLine(),
     highlightActiveLineGutter(),

@@ -102,7 +102,7 @@ for (const side of sides) {
       await expect(schemaPauseNotice(page)).toHaveText(pauseSentence);
       const addTable = page
         .locator("[data-editor-region=canvas]")
-        .getByRole("button", { name: "Add table", exact: true });
+        .getByRole("button", { name: "Table", exact: true });
       await expect(addTable).toBeDisabled();
 
       await clickHeader(page, "users");

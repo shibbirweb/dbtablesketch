@@ -8,13 +8,14 @@ import {
   centerOf,
   clickHeader,
   columnRowOnCanvas,
+  emptyCanvasPoint,
   openSample,
   sides,
   tableCount,
   tableNames,
 } from "./canvas-behavior-pages";
 import {
-  canvasRegion,
+  codeText,
   countCodeEdits,
   putCursorBehind,
   showView,
@@ -29,9 +30,16 @@ test.use({ viewport: { width: 2300, height: 1000 } });
 const inspectorName = (page: Page) =>
   page.getByRole("tabpanel", { name: "Inspector" }).getByRole("textbox", { name: "Name" });
 
+/** Takes the focus out of the editor with a click on empty canvas. */
+async function leaveCode(page: Page): Promise<void> {
+  const { x, y } = await emptyCanvasPoint(page);
+  await page.mouse.click(x, y);
+  await expect(codeText(page)).not.toBeFocused();
+}
+
 /** Undoes on the canvas, outside the editor. */
 async function undoOnCanvas(page: Page): Promise<void> {
-  await canvasRegion(page).focus();
+  await leaveCode(page);
   await page.keyboard.press("ControlOrMeta+z");
 }
 
@@ -69,7 +77,7 @@ for (const side of sides) {
       await expect(tableCount(page)).toContainText("18 tables");
       await expect(tableCount(page)).toContainText("15 relationships");
       expect(await codeEditCount()).toBe(1);
-      await canvasRegion(page).focus();
+      await leaveCode(page);
       await page.keyboard.press("Shift+Digit1");
       await expect(tableNames(page).filter({ hasText: "gift_cards" })).toHaveCount(1);
 
@@ -87,7 +95,6 @@ for (const side of sides) {
       await putCursorBehind(page, "Table warehouses");
       const cursorBefore = await textAroundCursor(page);
 
-      await canvasRegion(page).focus();
       await columnRowOnCanvas(page, "users", "users.phone").dblclick();
       const columnName = page
         .getByRole("tabpanel", { name: "Tables" })
@@ -120,7 +127,8 @@ for (const side of sides) {
       await showView(page, "Split");
       await clickHeader(page, "users");
       await page.getByRole("tab", { name: "Inspector" }).click();
-      await putCursorBehind(page, "Table warehouses {");
+      const firstLine = /^Table warehouses .*\{$/m.exec(await wholeCode(page))![0];
+      await putCursorBehind(page, firstLine);
       const columnTotal = Number(/(\d+) columns/.exec(await tableCount(page).innerText())![1]);
       // Both within the pause: typed and renamed in one task of the page.
       await page.keyboard.insertText("\n  capacity int");
