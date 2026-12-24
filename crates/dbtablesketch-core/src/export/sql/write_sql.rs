@@ -22,6 +22,7 @@ use crate::model::{
     Check, Column, ColumnDefault, ColumnType, Diagram, Enum, Id, Index, IndexKind, IndexPart,
     RecordValue, ReferentialAction, Relationship, RelationshipKind, SortOrder, Table,
 };
+use crate::schema_names::{is_default_schema_name, schema_name_key};
 
 /// The export dialog's SQL options (`09-core-interface.md`, Export).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -274,14 +275,20 @@ impl<'writer> SqlWriter<'writer> {
     }
 
     /// The `CREATE SCHEMA` statements, none where the dialect has no schemas; they make only the
-    /// schemas that are missing when `is_repeatable`.
+    /// schemas that are missing when `is_repeatable`. A diagram from another dialect can name the
+    /// default schema, which is always there, or one schema twice in two cases.
     fn schema_statements(&self, is_repeatable: bool) -> Vec<String> {
         if !self.sql.has_schemas() {
             return Vec::new();
         }
-        let schemas = &self.document.schema.schemas;
+        let dialect = self.document.dialect;
+        let mut made_keys = HashSet::new();
+        let schemas = self.document.schema.schemas.iter();
         schemas
-            .iter()
+            .filter(|namespace| {
+                !is_default_schema_name(dialect, &namespace.name)
+                    && made_keys.insert(schema_name_key(dialect, &namespace.name))
+            })
             .map(|namespace| self.sql.create_schema(namespace, is_repeatable))
             .collect()
     }

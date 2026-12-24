@@ -3,9 +3,18 @@
 // dot, such as `users.em`, matches columns by table and column name. The `contains` match keeps
 // only names that hold the query as written, ignoring case (the Tables list search, NV-07). The
 // `qualified` match lists tables whose name contains the query and columns whose `table.column`
-// contains it, in diagram order (the command palette, NV-03).
-import type { Diagram, Id, RequestPayload, RequestResult } from "@dbtablesketch/core-protocol";
+// contains it, in diagram order (the command palette, NV-03). Where a table is outside the default
+// schema, a query with a dot also reads its name with the schema before it, such as `core.users`
+// (DB-09.3).
+import type {
+  Diagram,
+  Id,
+  RequestPayload,
+  RequestResult,
+  Table,
+} from "@dbtablesketch/core-protocol";
 import { columnTypeText } from "./column-type-text";
+import { shownSchemaNames } from "./schema-names";
 
 type SearchMatch = RequestResult<"search">["matches"][number];
 type SearchMatchRule = NonNullable<RequestPayload<"search">["match"]>;
@@ -45,6 +54,26 @@ export function matchScore(query: string, text: string): number {
   return Math.max(0.05, 0.4 - gaps / 100 - lengthPenalty);
 }
 
+/**
+ * What a query with a dot also finds before a table's name: its schema in lower case and a dot,
+ * empty for a query without one and for a table without a schema to show.
+ */
+function schemaPrefixReader(document: Diagram, normalized: string): (table: Table) => string {
+  const shownSchemas: ReadonlyMap<Id, string> = normalized.includes(".")
+    ? shownSchemaNames(document)
+    : new Map();
+  return ({ schema_id: schemaId }) => {
+    const schemaName = schemaId ? shownSchemas.get(schemaId) : undefined;
+    return schemaName === undefined ? "" : `${schemaName.toLowerCase()}.`;
+  };
+}
+
+/** The parts of a text before and after its first dot. */
+function splitAtDot(text: string): [string, string] | undefined {
+  const position = text.indexOf(".");
+  return position < 0 ? undefined : [text.slice(0, position), text.slice(position + 1)];
+}
+
 export function searchDocument(
   document: Diagram,
   query: string,
@@ -58,19 +87,13 @@ export function searchDocument(
   const enumNames = new Map(
     document.schema.enums.map((namedEnum) => [namedEnum.id, namedEnum.name] as const),
   );
+  const schemaPrefix = schemaPrefixReader(document, normalized);
   if (matchRule === "qualified") {
-    return qualifiedMatches(document, normalized, enumNames).slice(0, limit);
+    return qualifiedMatches(document, normalized, enumNames, schemaPrefix).slice(0, limit);
   }
   const isContainsOnly = matchRule === "contains";
   const nameScore = (text: string): number =>
     isContainsOnly && !text.includes(normalized) ? 0 : matchScore(normalized, text);
-  const [tablePart, columnPart] =
-    !isContainsOnly && normalized.includes(".")
-      ? [
-          normalized.slice(0, normalized.indexOf(".")),
-          normalized.slice(normalized.indexOf(".") + 1),
-        ]
-      : [null, null];
   const matches: SearchMatch[] = [];
   const add = (
     kind: "table" | "column",
@@ -97,7 +120,18 @@ export function searchDocument(
   };
   for (const table of document.schema.tables) {
     const tableName = table.name.toLowerCase();
-    if (tablePart !== null && columnPart !== null) {
+    const prefix = schemaPrefix(table);
+    const qualifiedName = `${prefix}${tableName}`;
+    // `core.users.em` is a column of `core.users`; `core.users` can be one of a table `core`.
+    const inSchema = normalized.startsWith(prefix) ? normalized.slice(prefix.length) : "";
+    const dottedParts = isContainsOnly
+      ? undefined
+      : (splitAtDot(inSchema) ?? splitAtDot(normalized));
+    if (dottedParts) {
+      const [tablePart, columnPart] = dottedParts;
+      if (prefix !== "" && qualifiedName.includes(normalized)) {
+        add("table", table.id, table.id, table.name, matchScore(normalized, qualifiedName));
+      }
       const tableScore = matchScore(tablePart, tableName);
       if (tableScore === 0) {
         continue;
@@ -116,7 +150,7 @@ export function searchDocument(
       }
       continue;
     }
-    add("table", table.id, table.id, table.name, nameScore(tableName));
+    add("table", table.id, table.id, table.name, nameScore(qualifiedName));
     for (const column of table.columns) {
       // A column ranks just below a table with the same score, so tables lead.
       add(
@@ -146,10 +180,11 @@ function qualifiedMatches(
   document: Diagram,
   normalized: string,
   enumNames: ReadonlyMap<Id, string>,
+  schemaPrefix: (table: Table) => string,
 ): SearchMatch[] {
   const matches: SearchMatch[] = [];
   for (const table of document.schema.tables) {
-    const tableName = table.name.toLowerCase();
+    const tableName = `${schemaPrefix(table)}${table.name.toLowerCase()}`;
     if (tableName.includes(normalized)) {
       matches.push({ kind: "table", id: table.id, table_id: table.id, name: table.name, score: 1 });
     }

@@ -9,6 +9,7 @@ use crate::model::{
     RelationshipKind, Table,
 };
 use crate::operations::check_expressions::unknown_column_names;
+use crate::schema_names::has_schemas;
 use crate::type_catalog::{
     TypeAttribute, find_catalog_type, is_known_type_name, sqlite_affinity, takes_any_type_name,
 };
@@ -672,5 +673,43 @@ impl ValidationRule for CheckUnknownColumn {
             }
         }
         issues
+    }
+}
+
+/// A table in a schema of a dialect that has none: the file keeps the schema, the export writes the
+/// table's name alone (DB-09.7).
+pub struct SchemaNotExported;
+
+impl ValidationRule for SchemaNotExported {
+    fn code(&self) -> &'static str {
+        "schema_not_exported"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Warning
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        if has_schemas(document.dialect) {
+            return Vec::new();
+        }
+        let schemas = &document.schema.schemas;
+        let tables = document.schema.tables.iter();
+        tables
+            .filter_map(|table| {
+                let schema_id = table.schema_id.as_ref()?;
+                let namespace = schemas.iter().find(|found| found.id == *schema_id)?;
+                Some(Issue::new(
+                    self.code(),
+                    format!(
+                        "{} is in the schema {}, which {} does not have; it is exported without it",
+                        table.name,
+                        namespace.name,
+                        document.dialect.display_name()
+                    ),
+                    vec![table.id.clone()],
+                ))
+            })
+            .collect()
     }
 }

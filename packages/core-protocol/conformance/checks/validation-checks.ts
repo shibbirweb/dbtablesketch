@@ -1,6 +1,6 @@
 // Validation (06-data-model.md, Validation): `validate` and the `issues` event report errors and
 // warnings with object ids after every change; issues never block editing.
-import type { Issue } from "../../src/index";
+import type { Issue, Operation } from "../../src/index";
 import { expect } from "../conformance-session";
 import { blogDiagram, encodeDocument } from "../documents";
 import type { ConformanceCheck } from "./conformance-check";
@@ -9,6 +9,45 @@ const has = (issues: Issue[], code: string, objectId: string) =>
   issues.some((issue) => issue.code === code && issue.object_ids.includes(objectId));
 
 export const validationChecks: ConformanceCheck[] = [
+  {
+    name: "schema.add and schema.update refuse the default schema's name and one that is taken with conflict, and a dialect without schemas lists the tables outside the default one",
+    requires: ["open", "open:dbtablesketch", "validate", "apply", "op:schema.add", "op:table.add"],
+    covers: { requests: ["validate", "apply"] },
+    async run(session) {
+      await session.call("open", { bytes: encodeDocument(blogDiagram()) });
+      const change = (...ops: Operation[]) => ({ label: "Schemas", merge_key: null, ops });
+      const added = (id: string, name: string): Operation => ({
+        op: "schema.add",
+        schema: { id, name, comment: "" },
+      });
+      await session.call(
+        "apply",
+        change(added("s-core", "core"), added("s-core-upper", "Core"), {
+          op: "table.add",
+          table: { id: "t-core-users", name: "users", schema_id: "s-core" },
+        }),
+      );
+      await session.refuse("apply", change(added("s-again", "core")), "conflict");
+      await session.refuse("apply", change(added("s-public", "public")), "conflict");
+      await session.refuse(
+        "apply",
+        change({ op: "schema.update", id: "s-core-upper", set: { name: "core" } }),
+        "conflict",
+      );
+      const withSchemas = await session.call("validate", {});
+      expect(
+        !has(withSchemas.errors, "duplicate_table_name", "t-core-users"),
+        "one name in two schemas is a duplicate on PostgreSQL",
+      );
+      await session.call("apply", change({ op: "dialect.change", dialect: "mysql" }));
+      const withoutSchemas = await session.call("validate", {});
+      expect(
+        has(withoutSchemas.errors, "duplicate_table_name", "t-core-users") &&
+          has(withoutSchemas.warnings, "schema_not_exported", "t-core-users"),
+        `no duplicate_table_name and schema_not_exported on MySQL: ${JSON.stringify(withoutSchemas)}`,
+      );
+    },
+  },
   {
     name: "validate reports errors and warnings with object ids, and every change that alters them pushes issues",
     requires: [

@@ -43,6 +43,7 @@ use super::Importer;
 #[cfg(feature = "import")]
 use super::{ImportInput, ImportParse};
 use crate::model::Dialect;
+use crate::schema_names::{is_default_schema_name, schema_name_key};
 
 pub use dialect_detection::{detect_sql_dialect, looks_like_sql};
 #[cfg(feature = "import")]
@@ -78,19 +79,28 @@ pub enum SqlFlavor {
 }
 
 impl SqlFlavor {
-    /// The name of the schema that is the diagram's own (none), if the flavor has one.
-    fn default_schema_name(self) -> Option<&'static str> {
+    /// The dialect whose rules the flavor's names follow.
+    fn dialect_of_names(self) -> Dialect {
         match self {
-            Self::MySql => None,
-            Self::PostgreSql => Some("public"),
-            Self::Sqlite => Some("main"),
-            Self::SqlServer => Some("dbo"),
+            Self::MySql => Dialect::Mysql,
+            Self::PostgreSql => Dialect::Postgresql,
+            Self::Sqlite => Dialect::Sqlite,
+            Self::SqlServer => Dialect::Sqlserver,
         }
     }
 
-    /// Whether a written schema name is the default schema, which the diagram leaves out.
+    /// Two written schema names with the same key are one schema.
+    pub fn schema_name_key(self, schema_name: &str) -> String {
+        schema_name_key(self.dialect_of_names(), schema_name)
+    }
+
+    /// Whether a written schema name is the default schema, which the diagram leaves out; SQLite
+    /// calls the database file itself `main`.
     pub fn is_default_schema(self, schema_name: &str) -> bool {
-        self.default_schema_name() == Some(schema_name.to_lowercase().as_str())
+        match self {
+            Self::Sqlite => schema_name.to_lowercase() == "main",
+            _ => is_default_schema_name(self.dialect_of_names(), schema_name),
+        }
     }
 }
 

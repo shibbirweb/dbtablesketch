@@ -19,6 +19,7 @@ import type {
 import { clipboardFormat, clipboardFormatVersion, type ClipboardPayload } from "../../clipboard";
 import { defaultTableWidth } from "../../defaults";
 import { tableHeight } from "../../geometry";
+import { schemaNameKey } from "../../schema-names";
 import { nameKey } from "../../validation/validation-rule";
 import { findColumn, missingTableMessage, relationshipBetween } from "../foreign-key-columns";
 import type { ImportedForeignKey, ImportWarning, SkippedStatement } from "../importer";
@@ -100,7 +101,7 @@ export class SqlSchemaBuilder {
     if (schemaName === null || isDefaultSchema(this.flavor, schemaName)) {
       return null;
     }
-    const key = nameKey(schemaName);
+    const key = schemaNameKey(this.flavor, schemaName);
     let schema = this.schemas.get(key);
     if (!schema) {
       schema = { id: this.makeId(), name: schemaName, comment: "" };
@@ -199,7 +200,9 @@ export class SqlSchemaBuilder {
   /** The key of a view or a script's type; unlike a table's, it never adds its schema. */
   private lookupKey(name: QualifiedName): string {
     const schemaName =
-      name.schema === null || isDefaultSchema(this.flavor, name.schema) ? "" : nameKey(name.schema);
+      name.schema === null || isDefaultSchema(this.flavor, name.schema)
+        ? ""
+        : schemaNameKey(this.flavor, name.schema);
     return `${schemaName}.${nameKey(name.name)}`;
   }
 

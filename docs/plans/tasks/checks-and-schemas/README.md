@@ -69,7 +69,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 Checks in the core (2026-12-24)
 - [x] Part 2 Checks on both pages (2026-12-24)
-- [ ] Part 3 Schemas in the core
+- [ ] Part 3 Schemas in the core (committed 2026-12-24, CI running)
 - [ ] Part 4 Schemas on both pages
 
 ## Decisions
@@ -82,20 +82,24 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D6 (2026-12-24, adviser): `check_unknown_column` lists a column's own check too, with the column among its objects; part 2 does it. Reason: a database refuses such a table either way, so the answer to part 1's open question is yes.
 - D7 (2026-12-24, part 2): the budget for all JavaScript is 590,000 instead of 580,000 (582,758 measured; first load keeps 210,000). Reason: the check editors load when first shown and are about 3,000 bytes, the rest is the badge, the design preview's side and the split chunks.
 - D8 (2026-12-24, part 2): Add check is in the table's `...` menu on both pages, not beside the Add index button, and the samples have no check. Reason: a new button or a sample's check would change how the design preview looks (D3).
+- D9 (2026-12-24, part 3): PostgreSQL compares schema names as written, SQL Server without case; a diagram that comes from another dialect may still have a schema named `public` or `dbo` or one name in two cases, which then counts as the default schema or as one: the duplicate name rule, import, paste and `CREATE SCHEMA` treat it so, and the file keeps it. Reason: DB-09.7 loses nothing in a change of dialect.
+- D10 (2026-12-24, part 3): search reads the schema only in a query with a dot. Reason: DB-09.3 asks for `core.` and `core.users`; without a dot `core` would list every column of the schema in the command palette.
 
 ## Handoff
 
-- Done: part 1 (CO-20.4 to CO-20.7 in both cores) and part 2 (CO-20.1 to CO-20.3 on both pages, D6 in both cores). All 62 check runs passed on `8b69b8a1`.
-  - `tables-panel/check-list.svelte` draws a column's checks in its attributes row and a table's Checks section; `check-editor.svelte` applies them in the editor (loaded by `load-check-editor.ts`, also in the idle prefetch) and `preview-checks.svelte` in the preview. `check-section.ts` has the field rules, `i18n/check-messages.ts` the words.
-  - `ColumnRender` has `checks` (the expressions) in both cores, with a conformance check. The CK badge is in the shared card, the fitted width and the exported images.
-  - `check_unknown_column` lists a column's checks too; `checks_of` / `checksOf` and `check_object_ids` are shared by the three rules.
-  - The preview lists the three issues itself (`preview-issues.ts`). Its unknown-name reader is a simple one: only a name before a comparison. Renaming a column in the preview does not rewrite its checks; the editor's core does.
-- Sizes in CI (gzip): `core.wasm` 383,708 of 400,000, `import.wasm` 755,592 of 820,000, `export.wasm` 243,773 of 250,360, first load 208,867 of 210,000, all JavaScript 582,810 of 590,000 (D7). Part 4's screens have about 1,100 bytes of first load: load them later, as the check editors.
+- Done: part 1 (CO-20.4 to CO-20.7), part 2 (CO-20.1 to CO-20.3) and part 3 (DB-09.4 to DB-09.7, the core's side of DB-09.2 and the search of DB-09.3, in both cores). CI on part 3's head commit: see Status.
+  - `schema_names.rs` / `schema-names.ts`: the default schema of a dialect, `has_schemas`, `schema_name_key`, `is_default_schema_name`, `schema_keys_by_id`, and `shown_schema_names` (by id, the schemas to show before a table's name: none in the default schema or in a dialect without schemas). Part 4's prefix and Schema field ask these.
+  - `schema.add` and `schema.update` refuse with `conflict`: "The diagram already has a schema named core" and "public is the default schema of PostgreSQL, so no other schema can have its name". The field can show the core's message.
+  - New warning `schema_not_exported` ("users is in the schema core, which MySQL does not have; it is exported without it", object id: the table). `duplicate_table_name` counts all tables together in a dialect without schemas.
+  - Faults the fixtures showed, fixed: the import joined `core` and `"Core"` on PostgreSQL; a paste or an import's name clashes compared schemas without case on PostgreSQL and kept a schema named as the default one.
+  - `search` finds `core.`, `core.users` and `core.users.em` with every match rule.
+- Sizes measured here (gzip): `core.wasm` 385,092 of 400,000, `import.wasm` 755,610 of 820,000, `export.wasm` 243,878 of 250,360. First load and all JavaScript have no change from the core: 208,867 of 210,000 and 582,810 of 590,000 in part 2's CI. Part 4's screens have about 1,100 bytes of first load: load them later, as the check editors (`load-check-editor.ts`).
 - Checked by the adviser on 2026-12-24: every check on `730f2525` (part 1) and on `2f8b9d3c` (part 2) passed; D7's budget is accepted.
-- Left: parts 3 and 4.
-- For the next parts: a fresh worktree has no WebAssembly modules, and about 240 unit tests time out without them. Build them once with `bun run build:wasm` in `apps/web`, with `~/prefetch/dbtablesketch/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin` in `PATH`, then `cargo clean`.
+- Left: part 4.
+- For part 4: the design preview has no schemas in its tables yet, so `preview-issues.ts` has neither `schema_not_exported` nor the duplicate name across schemas; add them, worded as the core's, with the preview's Schema field. The CHANGELOG has a line for part 3; extend it with the screens.
+- A fresh worktree has no WebAssembly modules, and about 240 unit tests time out without them. Build them with `bun run build:wasm` in `apps/web`, with `~/prefetch/dbtablesketch/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin` in `PATH`, then `cargo clean`. They are built here with part 3's core.
 - A new conformance check also goes in `crates/dbtablesketch-core-harness/passing-checks.txt`, sorted. A row of text fields inside the attributes row needs `min-w-0`, or it is wider than the panel on a phone. A heading in the Tables list is a `<p>` (axe, heading order).
-- From part 1: MariaDB takes no name on a column's check, so the export writes a named one as the table's, and importing that gives a table check.
-- Decisions: D1 to D8.
-- Files: the ones above, `columns-checks.spec.ts`, `columns-checks-pages.ts`, `design-parity-checks.spec.ts`, `fixtures/issues/checks.*`, `performance-budgets.json`.
+- Not changed: DBML with `Core` and `core` in a SQL Server diagram still makes two schemas (`dbml/mapping/`), since the text names both.
+- Decisions: D1 to D10.
+- Files: the ones above, `packages/core-protocol/fixtures/schemas/` (its README says how to rewrite it), `export/schemas.test.ts`, `operations/schema-operations.test.ts`, `crates/dbtablesketch-core/tests/schema_fixtures.rs`, the `schemas*` cases in `fixtures/issues/` and `fixtures/search/`.
 - Open questions: none.

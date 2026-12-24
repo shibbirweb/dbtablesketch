@@ -4,7 +4,7 @@
 // Keep both (clashing imported tables get `_copy` names) or Override existing (the clashing
 // tables are deleted first in the same step); nothing outside the import is removed (IM-03.2).
 // The groups and enums of our own files clash too (IM-11.2, D7 of the import-into-diagram plan).
-import type { Diagram, Id, Operation, RequestResult } from "@dbtablesketch/core-protocol";
+import type { Diagram, Dialect, Id, Operation, RequestResult } from "@dbtablesketch/core-protocol";
 
 import { requireSnapStep } from "../auto-layout";
 import { CoreFailure } from "../core-failure";
@@ -15,6 +15,7 @@ import { linksToDiagram } from "../import/links-to-diagram";
 import { checkImportRequest, parseImport, sortedByLine } from "../import/parse-import";
 import { requirePosition } from "../operations/table-operations";
 import { runOperations } from "../run-operations";
+import { schemaKeysById } from "../schema-names";
 import { nameKey } from "../validation/validation-rule";
 import type { RequestHandlers } from "./request-handler";
 
@@ -22,11 +23,15 @@ type NamedObject = { id: Id; name: string; schema_id?: Id | null };
 type NamedSchemas = readonly { id: Id; name: string }[];
 
 /** `schema.name` keys of tables, enums or groups (which have no schema): how clashes are found. */
-function nameKeysOf(objects: readonly NamedObject[], schemas: NamedSchemas): string[] {
-  const schemaNames = new Map(schemas.map((namespace) => [namespace.id, namespace.name]));
+function nameKeysOf(
+  dialect: Dialect,
+  objects: readonly NamedObject[],
+  schemas: NamedSchemas,
+): string[] {
+  const schemaKeys = schemaKeysById(dialect, schemas);
   return objects.map(
     ({ name, schema_id: schemaId }) =>
-      `${nameKey(schemaId ? (schemaNames.get(schemaId) ?? "") : "")}.${nameKey(name)}`,
+      `${(schemaId && schemaKeys.get(schemaId)) || ""}.${nameKey(name)}`,
   );
 }
 
@@ -43,8 +48,10 @@ function conflictsOf(document: Diagram, parsed: ParsedImport, kind: ClashKind): 
     return [];
   }
   const imported = parsed.payload.schema;
-  const existing = new Set(nameKeysOf(document.schema[kind], document.schema.schemas));
-  const keys = nameKeysOf(imported[kind], imported.schemas);
+  const existing = new Set(
+    nameKeysOf(document.dialect, document.schema[kind], document.schema.schemas),
+  );
+  const keys = nameKeysOf(document.dialect, imported[kind], imported.schemas);
   const names = new Map(imported[kind].map(({ name }, position) => [keys[position]!, name]));
   return [...names].filter(([key]) => existing.has(key)).map(([, name]) => name);
 }
@@ -55,8 +62,8 @@ function overriddenIds(document: Diagram, parsed: ParsedImport, kind: ClashKind)
     return [];
   }
   const imported = parsed.payload.schema;
-  const importedKeys = new Set(nameKeysOf(imported[kind], imported.schemas));
-  const keys = nameKeysOf(document.schema[kind], document.schema.schemas);
+  const importedKeys = new Set(nameKeysOf(document.dialect, imported[kind], imported.schemas));
+  const keys = nameKeysOf(document.dialect, document.schema[kind], document.schema.schemas);
   return document.schema[kind]
     .filter((_object, position) => importedKeys.has(keys[position]!))
     .map(({ id }) => id);
@@ -71,8 +78,8 @@ function enumOverrides(document: Diagram, parsed: ParsedImport): Operation[] {
     return [];
   }
   const imported = parsed.payload.schema;
-  const importedKeys = nameKeysOf(imported.enums, imported.schemas);
-  const existingKeys = nameKeysOf(document.schema.enums, document.schema.schemas);
+  const importedKeys = nameKeysOf(document.dialect, imported.enums, imported.schemas);
+  const existingKeys = nameKeysOf(document.dialect, document.schema.enums, document.schema.schemas);
   return imported.enums.flatMap(({ values, comment }, position) => {
     const existing = document.schema.enums[existingKeys.indexOf(importedKeys[position]!)];
     return existing

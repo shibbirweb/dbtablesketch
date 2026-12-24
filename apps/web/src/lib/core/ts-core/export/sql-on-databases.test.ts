@@ -36,6 +36,7 @@ import {
   type TestedDialect,
 } from "./database-under-test";
 import { mariadbHardCases } from "./mariadb-hard-cases";
+import { schemaFixtureScript } from "./schema-fixtures";
 import { sqliteHardCases } from "./sqlite-hard-cases";
 import { sqlserverHardCases } from "./sqlserver-hard-cases";
 
@@ -44,6 +45,8 @@ type ExportFixture = {
   dialect: TestedDialect;
   /** What the core opens: a dump's SQL, or an encoded diagram. */
   source: string | ArrayBuffer;
+  /** The criterion it proves, where it is not its dialect's. */
+  criterion?: string;
   /** Writes the sample rows too. */
   hasRecords?: boolean;
   /** SQL that runs once before the export: the types its columns have and a diagram does not. */
@@ -101,6 +104,18 @@ const exportFixtures: ExportFixture[] = [
     dialect: "postgresql",
     source: adventureworksPostgresqlDump,
     typesMadeFirst: domainsOf(adventureworksPostgresqlDump),
+  },
+  {
+    slug: "schemas_postgresql",
+    dialect: "postgresql",
+    source: schemaFixtureScript("postgresql"),
+    criterion: "DB-09.6",
+  },
+  {
+    slug: "schemas_sqlserver",
+    dialect: "sqlserver",
+    source: schemaFixtureScript("sqlserver"),
+    criterion: "DB-09.6",
   },
   { slug: "library_mariadb", dialect: "mariadb", source: libraryMariadbDump },
   {
@@ -176,7 +191,7 @@ describe("SQL export on real databases", () => {
     (fixture) => !hasDatabase || fixture.dialect === databaseDialect,
   );
   for (const fixture of fixtures) {
-    const criterion = criterionOfDialect[fixture.dialect] ?? "EX-02.2";
+    const criterion = fixture.criterion ?? criterionOfDialect[fixture.dialect] ?? "EX-02.2";
     test.skipIf(!hasDatabase)(
       `${criterion} the exported SQL of ${fixture.slug} runs on ${databaseName}`,
       async () => {

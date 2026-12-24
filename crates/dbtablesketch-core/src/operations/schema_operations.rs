@@ -14,8 +14,9 @@ use crate::field_checks::{
     ENUM_FIELD_CHECKS, SCHEMA_FIELD_CHECKS, check_fields, is_non_empty_text, with_field_changes,
     with_fields,
 };
-use crate::model::{ColumnType, Enum, Id, Schema};
+use crate::model::{ColumnType, Diagram, Enum, Id, Schema};
 use crate::protocol::{CoreFailure, ErrorCode};
+use crate::schema_names::{is_default_schema_name, schema_name_key};
 
 /// A new object's id and its other fields (`requireNew`): it must be an object with a non-empty
 /// `id`.
@@ -64,6 +65,37 @@ fn require_name(
         })
 }
 
+/// Refuses with `conflict` a name that is the dialect's default schema or another schema of the
+/// diagram, as the dialect compares them (DB-09.2; `requireFreeSchemaName`).
+fn require_free_schema_name(
+    document: &Diagram,
+    name: &str,
+    own_id: Option<&str>,
+) -> Result<(), CoreFailure> {
+    let dialect = document.dialect;
+    if is_default_schema_name(dialect, name) {
+        return Err(CoreFailure::new(
+            ErrorCode::Conflict,
+            format!(
+                "{} is the default schema of {}, so no other schema can have its name",
+                name.trim(),
+                dialect.display_name()
+            ),
+        ));
+    }
+    let key = schema_name_key(dialect, name);
+    let taken = document.schema.schemas.iter().find(|namespace| {
+        own_id != Some(namespace.id.as_str()) && schema_name_key(dialect, &namespace.name) == key
+    });
+    match taken {
+        Some(namespace) => Err(CoreFailure::new(
+            ErrorCode::Conflict,
+            format!("The diagram already has a schema named {}", namespace.name),
+        )),
+        None => Ok(()),
+    }
+}
+
 /// `schema.add { schema }`.
 pub struct SchemaAdd;
 
@@ -82,6 +114,7 @@ impl Operation for SchemaAdd {
         let fields = check_fields(&fields, &SCHEMA_FIELD_CHECKS, "schema.add")?;
         let name = require_name(fields, "schema.add", "schema")?;
         require_unused_ids(context.document, [id.as_str()])?;
+        require_free_schema_name(context.document, &name, None)?;
         let comment = fields
             .get("comment")
             .and_then(Value::as_str)
@@ -128,6 +161,9 @@ impl Operation for SchemaUpdate {
         )?;
         let schema_id = updated.id.clone();
         let schemas = &document.schema.schemas;
+        if updated.name != schemas[schema_position].name {
+            require_free_schema_name(document, &updated.name, Some(&schema_id))?;
+        }
         let enums_before: Vec<(Id, EnumTypeName)> = document
             .schema
             .enums

@@ -104,6 +104,7 @@ pub static VALIDATION_RULES: &[&dyn ValidationRule] = &[
     &warning_rules::ForeignKeyWithoutIndex,
     &warning_rules::OneToOneNotUnique,
     &warning_rules::CheckUnknownColumn,
+    &warning_rules::SchemaNotExported,
 ];
 
 /// Runs every rule on the document (`validateDocument`).

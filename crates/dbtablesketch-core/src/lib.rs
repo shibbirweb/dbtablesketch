@@ -26,6 +26,7 @@ pub mod operations;
 pub mod postgresql_names;
 pub mod protocol;
 pub mod rendering;
+pub mod schema_names;
 pub mod search;
 pub mod session;
 pub mod sql_format;

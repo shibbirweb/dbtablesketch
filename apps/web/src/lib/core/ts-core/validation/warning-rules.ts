@@ -10,7 +10,9 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { columnTypeText } from "../column-type-text";
+import { dialectDisplayNames } from "../export/dialect-display-names";
 import { unknownColumnNames } from "../operations/check-expressions";
+import { hasSchemas } from "../schema-names";
 import { findCatalogType, isKnownType, takesAnyTypeName } from "../type-catalog";
 import { sqliteAffinity } from "../type-catalog/sqlite-affinity";
 import { checkLabel, checksOf, nameKey, type ValidationRule } from "./validation-rule";
@@ -158,14 +160,6 @@ function indexNameTooLong(document: Diagram): Issue[] {
   );
 }
 
-const dialectNames: Record<Dialect, string> = {
-  mysql: "MySQL",
-  mariadb: "MariaDB",
-  postgresql: "PostgreSQL",
-  sqlserver: "SQL Server",
-  sqlite: "SQLite",
-};
-
 /** Named enum columns are always known, so the unknown type rule never looks up an enum's name. */
 const noEnumNames: ReadonlyMap<string, string> = new Map();
 
@@ -179,7 +173,7 @@ function unknownType(document: Diagram): Issue[] {
       .filter((column) => !isKnownType(document.dialect, column.type))
       .map((column) => ({
         code: "unknown_type",
-        message: `${table.name}.${column.name} uses ${columnTypeText(column.type, noEnumNames)}, which is not a ${dialectNames[document.dialect]} type; it is kept as a custom type`,
+        message: `${table.name}.${column.name} uses ${columnTypeText(column.type, noEnumNames)}, which is not a ${dialectDisplayNames[document.dialect]} type; it is kept as a custom type`,
         object_ids: [table.id, column.id],
       })),
   );
@@ -366,6 +360,24 @@ function checkUnknownColumn(document: Diagram): Issue[] {
   );
 }
 
+/**
+ * A table in a schema of a dialect that has none: the file keeps the schema, the export writes the
+ * table's name alone (DB-09.7).
+ */
+function schemaNotExported(document: Diagram): Issue[] {
+  if (hasSchemas(document.dialect)) {
+    return [];
+  }
+  const schemaNames = new Map(document.schema.schemas.map(({ id, name }) => [id, name]));
+  return document.schema.tables
+    .filter(({ schema_id: schemaId }) => schemaId !== null && schemaNames.has(schemaId))
+    .map((table) => ({
+      code: "schema_not_exported",
+      message: `${table.name} is in the schema ${schemaNames.get(table.schema_id!)}, which ${dialectDisplayNames[document.dialect]} does not have; it is exported without it`,
+      object_ids: [table.id],
+    }));
+}
+
 export const warningRules: ValidationRule[] = [
   { code: "table_without_primary_key", severity: "warning", check: tableWithoutPrimaryKey },
   { code: "foreign_key_type_mismatch", severity: "warning", check: foreignKeyTypeMismatch },
@@ -382,4 +394,5 @@ export const warningRules: ValidationRule[] = [
   { code: "foreign_key_without_index", severity: "warning", check: foreignKeyWithoutIndex },
   { code: "one_to_one_not_unique", severity: "warning", check: oneToOneNotUnique },
   { code: "check_unknown_column", severity: "warning", check: checkUnknownColumn },
+  { code: "schema_not_exported", severity: "warning", check: schemaNotExported },
 ];

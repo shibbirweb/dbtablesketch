@@ -106,7 +106,12 @@ written again on open. Compare and the schema checks ignore it.
 | `comment` | string | |
 
 Tables and enums with `schema_id: null` belong to the dialect's default
-schema (`public`, `dbo`), so most diagrams never create one.
+schema (`public`, `dbo`), so most diagrams never create one. Two schemas of a
+diagram never share a name, and none has the default schema's: a new or
+renamed one that would is refused with `conflict` (added 2026-12-24,
+DB-09.2). PostgreSQL compares the names as written (`Core` and `core` are
+two), the others without case. MySQL, MariaDB and SQLite have no schemas: the
+file keeps them and the export leaves them out (DB-09.7).
 
 ### Enum (named type)
 
@@ -427,7 +432,8 @@ object id. They never block editing.
 
 Errors (the document is inconsistent)
 - A reference points to a missing id
-- Duplicate table names in one schema; duplicate column names in one table
+- Duplicate table names in one schema (in the whole diagram where the dialect
+  has no schemas, DB-09.7); duplicate column names in one table
 - More than one primary key definition in a table (flags plus a primary
   index)
 - Relationship column counts differ between `from` and `to`

@@ -413,7 +413,10 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
   ranks just above a column with the same score. `users.em` searches
   columns by table and column name. Scores run from 0 to 1. With
   `match: "contains"` only names holding the query count, ranked the same
-  way, and a dot is matched as written
+  way, and a dot is matched as written. Where the dialect has schemas, a
+  query with a dot also reads a table outside the default schema with its
+  schema before it: `core.` and `core.users` find the table and
+  `core.users.em` its column, with every `match` (added 2026-12-24, DB-09.3)
 
 ## Events (core to UI)
 
@@ -709,7 +712,8 @@ storage and sends their bytes: the core knows no version ids.
 
 Issue codes (settled 2026-11-30, `06-data-model.md`, Validation): errors
 `missing_reference`, `duplicate_table_name` (same schema, names compared
-without case), `duplicate_column_name`, `multiple_primary_keys` (column
+without case; in a dialect without schemas every table counts, updated
+2026-12-24, DB-09.7), `duplicate_column_name`, `multiple_primary_keys` (column
 flags plus primary indexes above one), `relationship_column_count`,
 `multiple_cascade_paths` (SQL Server diagrams only: a cascading foreign key
 that reaches a table twice or closes a circle, where a delete that sets null
@@ -735,7 +739,9 @@ sets), `foreign_key_without_index` (the table and the column) and
 `one_to_one_not_unique` (the `from` table, its column and the
 relationship), and `check_unknown_column` (a check names a column its
 table does not have; object ids as for `empty_check`; added 2026-12-24,
-CO-20.6). Every issue's object ids start with or include the table it
+CO-20.6) and `schema_not_exported` (a table outside the default schema in a
+dialect without schemas, which exports without it; object ids: the table;
+added 2026-12-24, DB-09.7). Every issue's object ids start with or include the table it
 belongs to (a relationship issue names its `from` table, the `to` table for
 `relationship_target_not_unique`; `optional_mismatch` names no table yet,
 since the design preview draws no badge for it), so the Issues panel locates it and the

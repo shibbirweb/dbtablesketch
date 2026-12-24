@@ -1,0 +1,10 @@
+{
+  "errors": [
+    {
+      "code": "duplicate_table_name",
+      "message": "2 tables are named users",
+      "object_ids": ["t-core-users", "t-upper-users"]
+    }
+  ],
+  "warnings": []
+}

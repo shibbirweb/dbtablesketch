@@ -2,6 +2,7 @@
 import type { Check, Column, Diagram, Id, Issue, Table } from "@dbtablesketch/core-protocol";
 
 import { collectObjectIds } from "../document-lookup";
+import { hasSchemas, schemaKeysById } from "../schema-names";
 import { CascadeTree, refusesCascadePaths } from "./cascade-tree";
 import { checkLabel, checksOf, nameKey, type ValidationRule } from "./validation-rule";
 
@@ -77,10 +78,17 @@ function missingReferences(document: Diagram): Issue[] {
   return issues;
 }
 
+/**
+ * Two tables of one schema with the same name, ignoring case. A dialect without schemas writes the
+ * names alone, so there every table counts (DB-09.4, DB-09.7).
+ */
 function duplicateTableNames(document: Diagram): Issue[] {
+  const schemaKeys = schemaKeysById(document.dialect, document.schema.schemas);
+  const schemaKeyOf = (schemaId: Id | null): string =>
+    schemaId && hasSchemas(document.dialect) ? (schemaKeys.get(schemaId) ?? schemaId) : "";
   const byName = new Map<string, Table[]>();
   for (const table of document.schema.tables) {
-    const key = `${table.schema_id ?? ""}\u0000${nameKey(table.name)}`;
+    const key = `${schemaKeyOf(table.schema_id)}\u0000${nameKey(table.name)}`;
     byName.set(key, [...(byName.get(key) ?? []), table]);
   }
   return [...byName.values()]

@@ -71,7 +71,7 @@ fn every_rule_is_registered_once_errors_first() {
             rule.code()
         );
     }
-    assert_eq!(VALIDATION_RULES.len(), 19);
+    assert_eq!(VALIDATION_RULES.len(), 20);
 }
 
 #[test]

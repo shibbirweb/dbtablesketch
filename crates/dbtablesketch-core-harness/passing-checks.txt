@@ -106,6 +106,7 @@ render.get renders a scope at the asked detail without culling or stubs
 requests that need a diagram fail with no_document before new or open
 responses carry the protocol version, the request id and a revision
 schema.add adds a schema; undo restores the diagram and redo applies it again
+schema.add and schema.update refuse the default schema's name and one that is taken with conflict, and a dialect without schemas lists the tables outside the default one
 schema.delete deletes a schema and moves its tables to the default schema; undo restores the diagram and redo applies it again
 schema.update renames a schema; undo restores the diagram and redo applies it again
 search finds tables and columns, best matches first, within the limit

@@ -1,9 +1,10 @@
 // Schema (namespace) and enum operations. Deleting a schema moves its tables and enums to the
 // dialect's default schema; deleting an enum still used by columns fails with `conflict`.
-import type { Enum, Schema } from "@dbtablesketch/core-protocol";
+import type { Diagram, Enum, Id, Schema } from "@dbtablesketch/core-protocol";
 
 import { CoreFailure } from "../core-failure";
 import { requireSchemaReference, requireUnusedIds } from "../document-lookup";
+import { dialectDisplayNames } from "../export/dialect-display-names";
 import {
   applyFieldChanges,
   checkFields,
@@ -12,6 +13,7 @@ import {
   isRecord,
   schemaFieldChecks,
 } from "../field-checks";
+import { isDefaultSchemaName, schemaNameKey } from "../schema-names";
 import { deleteEnum, deleteSchema } from "./delete-objects";
 import { enumTypeName, renameEnumInDefaults, usesEnum } from "./enum-casts";
 import type { OperationHandlers } from "./operation-context";
@@ -23,6 +25,26 @@ function requireNew<Kind extends object>(value: unknown, where: string): Kind & 
   return value as Kind & { id: string };
 }
 
+/**
+ * Refuses with `conflict` a name that is the dialect's default schema or another schema of the
+ * diagram, as the dialect compares them (DB-09.2).
+ */
+function requireFreeSchemaName({ dialect, schema }: Diagram, name: string, ownId?: Id): void {
+  if (isDefaultSchemaName(dialect, name)) {
+    throw new CoreFailure(
+      "conflict",
+      `${name.trim()} is the default schema of ${dialectDisplayNames[dialect]}, so no other schema can have its name`,
+    );
+  }
+  const key = schemaNameKey(dialect, name);
+  const taken = schema.schemas.find(
+    (namespace) => namespace.id !== ownId && schemaNameKey(dialect, namespace.name) === key,
+  );
+  if (taken) {
+    throw new CoreFailure("conflict", `The diagram already has a schema named ${taken.name}`);
+  }
+}
+
 export const schemaOperations: OperationHandlers = {
   "schema.add": (operation, { document, recorder, change }) => {
     const given = requireNew<Schema>(operation.schema, "schema.add");
@@ -32,6 +54,7 @@ export const schemaOperations: OperationHandlers = {
       throw new CoreFailure("invalid_op", "schema.add: a new schema needs a name");
     }
     requireUnusedIds(document, [id]);
+    requireFreeSchemaName(document, fields.name);
     const namespace: Schema = { id, name: fields.name, comment: fields.comment ?? "" };
     recorder.insertAt(document.schema.schemas, document.schema.schemas.length, namespace);
     change.touch(id);
@@ -51,7 +74,11 @@ export const schemaOperations: OperationHandlers = {
         namedEnum,
         before: enumTypeName(namedEnum, document.schema.schemas),
       }));
+    const nameBefore = namespace.name;
     applyFieldChanges(namespace, operation.set, schemaFieldChecks, recorder, "schema.update");
+    if (namespace.name !== nameBefore) {
+      requireFreeSchemaName(document, namespace.name, namespace.id);
+    }
     // Defaults that cast to the schema's enums follow its name.
     for (const { namedEnum, before } of enumsBefore) {
       const after = enumTypeName(namedEnum, document.schema.schemas);

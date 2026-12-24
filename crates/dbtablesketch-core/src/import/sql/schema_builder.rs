@@ -198,7 +198,7 @@ impl SqlSchemaBuilder {
         if self.is_default_schema(schema_name) {
             return None;
         }
-        let key = name_key(schema_name);
+        let key = self.flavor.schema_name_key(schema_name);
         if let Some(&position) = self.schema_positions.get(&key) {
             return Some(self.schemas[position].id.clone());
         }
@@ -360,7 +360,7 @@ impl SqlSchemaBuilder {
     /// The key of a view or a script's type; unlike a table's, it never adds its schema.
     fn lookup_key(&self, name: &QualifiedName) -> String {
         let schema_name = match name.schema.as_deref() {
-            Some(schema) if !self.is_default_schema(schema) => name_key(schema),
+            Some(schema) if !self.is_default_schema(schema) => self.flavor.schema_name_key(schema),
             _ => String::new(),
         };
         format!("{schema_name}.{}", name_key(&name.name))

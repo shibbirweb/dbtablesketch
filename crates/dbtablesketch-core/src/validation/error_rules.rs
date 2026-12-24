@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::document_lookup::{ObjectKind, collect_object_ids};
 use crate::model::{ColumnType, Diagram, Id, IndexKind, IndexPart, RelationshipKind, Table};
+use crate::schema_names::{has_schemas, schema_keys_by_id};
 
 use super::cascade_tree::{CascadeConflict, CascadeTree, refuses_cascade_paths};
 use super::{Issue, Severity, ValidationRule, check_label, check_object_ids, checks_of, name_key};
@@ -175,7 +176,8 @@ impl ValidationRule for MissingReference {
     }
 }
 
-/// Two tables of one schema with the same name, ignoring case.
+/// Two tables of one schema with the same name, ignoring case. A dialect without schemas writes the
+/// names alone, so there every table counts (DB-09.4, DB-09.7).
 pub struct DuplicateTableName;
 
 impl ValidationRule for DuplicateTableName {
@@ -188,12 +190,17 @@ impl ValidationRule for DuplicateTableName {
     }
 
     fn check(&self, document: &Diagram) -> Vec<Issue> {
+        let schema_keys = schema_keys_by_id(document.dialect, &document.schema.schemas);
         let by_name = group_in_first_seen_order(&document.schema.tables, |table: &Table| {
-            format!(
-                "{}\u{0}{}",
-                table.schema_id.as_deref().unwrap_or(""),
-                name_key(&table.name)
-            )
+            let schema_id = table.schema_id.as_deref();
+            let schema_key =
+                schema_id
+                    .filter(|_| has_schemas(document.dialect))
+                    .map_or("", |schema_id| {
+                        let known_key = schema_keys.get(schema_id);
+                        known_key.map_or(schema_id, String::as_str)
+                    });
+            format!("{schema_key}\u{0}{}", name_key(&table.name))
         });
         by_name
             .into_iter()

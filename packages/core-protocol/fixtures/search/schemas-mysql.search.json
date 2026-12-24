@@ -1,0 +1,46 @@
+[
+  {
+    "query": "core.",
+    "limit": 20,
+    "expected": []
+  },
+  {
+    "query": "core.users",
+    "limit": 20,
+    "expected": []
+  },
+  {
+    "query": "core.users.em",
+    "limit": 20,
+    "expected": []
+  },
+  {
+    "query": "core.id",
+    "limit": 20,
+    "expected": []
+  },
+  {
+    "query": "core.",
+    "limit": 20,
+    "match": "contains",
+    "expected": []
+  },
+  {
+    "query": "core.users",
+    "limit": 20,
+    "match": "contains",
+    "expected": []
+  },
+  {
+    "query": "core.",
+    "limit": 20,
+    "match": "qualified",
+    "expected": []
+  },
+  {
+    "query": "core.users.em",
+    "limit": 20,
+    "match": "qualified",
+    "expected": []
+  }
+]
