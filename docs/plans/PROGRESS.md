@@ -618,3 +618,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-24: The server test of a revision conflict over compare mode
   (VH-05.4) no longer depends on autosave being slower than the page: it
   failed twice on a slow runner.
+- 2026-12-24: The acceptance check knows tests whose title is a template
+  (`(${side})`, `$command`), and its job runs the website's unit tests too.
+  Nothing had been Accepted before, so 71 passing criteria would have been
+  refused.
