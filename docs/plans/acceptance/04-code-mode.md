@@ -24,6 +24,8 @@ Phase 2, static and server mode. Plan: [05-code-mode.md](../05-code-mode.md#user
 - [x] CM-01.2 The divider between the editor and the canvas drags, each side keeps at least 280 px, and the editor's width is remembered per user in browser storage (LayoutState, NV-01) and restored after a reload. (#1005)
 - [x] CM-01.3 The editor's collapse button hides it and switches the view to Canvas, keeping the canvas zoom and the selection; choosing Split again shows the editor with the cursor and scroll position it had. (#1005)
 - [x] CM-01.4 The code editor (CodeMirror 6 and the Lezer grammar) loads only when Code or Split is first chosen: a first load in Canvas view requests no code editor chunk (Playwright lists the requests), and the chunk stays within the `codeEditor` gzip budget in `performance-budgets.json`, checked by `scripts/bundle-size.ts` in the `js` job. (#1005)
+- [ ] CM-01.5 Preferences > View has "Code editor in Split" with Left (the default) and Right (owner, 2026-12-25). Right puts the editor between the canvas and the right panel; the change shows at once without moving the canvas's zoom, the selection or the editor's cursor, is remembered in this browser in both modes and restored after a reload (Playwright on both pages).
+- [ ] CM-01.6 With the editor on the right the divider works as on the left: dragging it and the arrow keys move it the way they point, each side keeps at least 280 px, the editor keeps the width it had, and Tab and F6 go through the page from left to right (Playwright on both pages).
 
 ## CM-02 View switch
 

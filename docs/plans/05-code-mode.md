@@ -10,7 +10,8 @@ diagram.
 
 ## User experience
 
-- CM-01 Split view: code editor on the left, diagram on the right; a
+- CM-01 Split view: code editor on the left, diagram on the right, or the
+  other way round by a choice in Preferences (owner, 2026-12-25); a
   collapse button hides the editor
 - CM-02 View switch: Canvas only, Code only, Split
 - CM-03 Live sync from code: typing updates the diagram after a short pause
