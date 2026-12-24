@@ -1,9 +1,9 @@
 // Errors: the document is inconsistent (06-data-model.md, Validation).
-import type { Column, Diagram, Id, Issue, Table } from "@dbtablesketch/core-protocol";
+import type { Check, Column, Diagram, Id, Issue, Table } from "@dbtablesketch/core-protocol";
 
 import { collectObjectIds } from "../document-lookup";
 import { CascadeTree, refusesCascadePaths } from "./cascade-tree";
-import { nameKey, type ValidationRule } from "./validation-rule";
+import { checkLabel, nameKey, type ValidationRule } from "./validation-rule";
 
 function missingReferences(document: Diagram): Issue[] {
   const ids = collectObjectIds(document);
@@ -189,6 +189,49 @@ function multipleCascadePaths(document: Diagram): Issue[] {
   return issues;
 }
 
+/** The checks of a table's columns, each with its column's id, then the table's own. */
+function checksOf(table: Table): { columnIds: Id[]; check: Check }[] {
+  return [
+    ...table.columns.flatMap((column) =>
+      column.checks.map((check) => ({ columnIds: [column.id], check })),
+    ),
+    ...table.checks.map((check) => ({ columnIds: [], check })),
+  ];
+}
+
+/** Checks without an expression (CO-20.7). */
+function emptyChecks(document: Diagram): Issue[] {
+  return document.schema.tables.flatMap((table) =>
+    checksOf(table)
+      .filter(({ check }) => check.expression.trim() === "")
+      .map(({ columnIds, check }) => ({
+        code: "empty_check",
+        message: `${checkLabel(table, check)} has no expression`,
+        object_ids: [table.id, ...columnIds, check.id],
+      })),
+  );
+}
+
+/** Checks of one table with the same name, ignoring case, its columns' among them (CO-20.7). */
+function duplicateCheckNames(document: Diagram): Issue[] {
+  return document.schema.tables.flatMap((table) => {
+    const byName = new Map<string, Check[]>();
+    for (const { check } of checksOf(table)) {
+      const key = nameKey(check.name ?? "");
+      if (key !== "") {
+        byName.set(key, [...(byName.get(key) ?? []), check]);
+      }
+    }
+    return [...byName.values()]
+      .filter((checks) => checks.length > 1)
+      .map((checks) => ({
+        code: "duplicate_check_name",
+        message: `Table ${table.name} has ${checks.length} checks named ${checks[0]!.name!.trim()}`,
+        object_ids: [table.id, ...checks.map((check) => check.id)],
+      }));
+  });
+}
+
 export const errorRules: ValidationRule[] = [
   { code: "missing_reference", severity: "error", check: missingReferences },
   { code: "duplicate_table_name", severity: "error", check: duplicateTableNames },
@@ -196,4 +239,6 @@ export const errorRules: ValidationRule[] = [
   { code: "multiple_primary_keys", severity: "error", check: multiplePrimaryKeys },
   { code: "relationship_column_count", severity: "error", check: relationshipColumnCounts },
   { code: "multiple_cascade_paths", severity: "error", check: multipleCascadePaths },
+  { code: "empty_check", severity: "error", check: emptyChecks },
+  { code: "duplicate_check_name", severity: "error", check: duplicateCheckNames },
 ];

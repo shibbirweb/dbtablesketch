@@ -37,6 +37,11 @@ export function quotePostgresqlName(name: string): string {
     : `"${name.replaceAll('"', '""')}"`;
 }
 
+/** Whether PostgreSQL reserves the word, given in lower case. */
+export function isPostgresqlReservedWord(word: string): boolean {
+  return reservedWords.has(word);
+}
+
 /** A type's name that was written in quotes: it keeps them where it is another type without. */
 export function quotePostgresqlTypeName(name: string): string {
   return wordsOfTypes.has(name) ? `"${name}"` : quotePostgresqlName(name);

@@ -169,6 +169,11 @@ pub fn quote_postgresql_name(name: &str) -> String {
     }
 }
 
+/// Whether `PostgreSQL` reserves the word, in any letter case.
+pub(crate) fn is_postgresql_reserved_word(word: &str) -> bool {
+    RESERVED_WORDS.contains(&word.to_ascii_lowercase().as_str())
+}
+
 /// A type's name that was written in quotes: it keeps them where it is another type without.
 #[cfg(feature = "import")]
 pub fn quote_postgresql_type_name(name: &str) -> String {

@@ -4,10 +4,10 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::document_lookup::{ObjectKind, collect_object_ids};
-use crate::model::{ColumnType, Diagram, Id, IndexKind, IndexPart, RelationshipKind, Table};
+use crate::model::{Check, ColumnType, Diagram, Id, IndexKind, IndexPart, RelationshipKind, Table};
 
 use super::cascade_tree::{CascadeConflict, CascadeTree, refuses_cascade_paths};
-use super::{Issue, Severity, ValidationRule, name_key};
+use super::{Issue, Severity, ValidationRule, check_label, name_key};
 
 /// Groups items by a key, keeping the order in which each key first appears (a JavaScript `Map`).
 fn group_in_first_seen_order<'item, Item>(
@@ -404,6 +404,88 @@ impl ValidationRule for MultipleCascadePaths {
                 format!("{problem}, which SQL Server refuses"),
                 vec![relationship.id.clone(), relationship.from.table_id.clone()],
             ));
+        }
+        issues
+    }
+}
+
+/// The checks of a table's columns, each with its column's id, then the table's own.
+fn checks_of(table: &Table) -> impl Iterator<Item = (Option<&Id>, &Check)> {
+    let on_columns = table
+        .columns
+        .iter()
+        .flat_map(|column| column.checks.iter().map(|check| (Some(&column.id), check)));
+    on_columns.chain(table.checks.iter().map(|check| (None, check)))
+}
+
+/// A check without an expression (CO-20.7).
+pub struct EmptyCheck;
+
+impl ValidationRule for EmptyCheck {
+    fn code(&self) -> &'static str {
+        "empty_check"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        let mut issues = Vec::new();
+        for table in &document.schema.tables {
+            for (column_id, check) in checks_of(table) {
+                if !check.expression.trim().is_empty() {
+                    continue;
+                }
+                let mut object_ids = vec![table.id.clone()];
+                object_ids.extend(column_id.cloned());
+                object_ids.push(check.id.clone());
+                issues.push(Issue::new(
+                    self.code(),
+                    format!("{} has no expression", check_label(table, check)),
+                    object_ids,
+                ));
+            }
+        }
+        issues
+    }
+}
+
+/// Two checks of one table with the same name, ignoring case, its columns' checks among them
+/// (CO-20.7).
+pub struct DuplicateCheckName;
+
+impl ValidationRule for DuplicateCheckName {
+    fn code(&self) -> &'static str {
+        "duplicate_check_name"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        let mut issues = Vec::new();
+        for table in &document.schema.tables {
+            let named_checks: Vec<(&str, &Id)> = checks_of(table)
+                .filter_map(|(_, check)| Some((check.name.as_deref()?.trim(), &check.id)))
+                .filter(|(name, _)| !name.is_empty())
+                .collect();
+            let by_name = group_in_first_seen_order(&named_checks, |(name, _)| name_key(name));
+            for checks in by_name.into_iter().filter(|checks| checks.len() > 1) {
+                let mut object_ids = vec![table.id.clone()];
+                object_ids.extend(checks.iter().map(|(_, check_id)| (*check_id).clone()));
+                issues.push(Issue::new(
+                    self.code(),
+                    format!(
+                        "Table {} has {} checks named {}",
+                        table.name,
+                        checks.len(),
+                        checks[0].0
+                    ),
+                    object_ids,
+                ));
+            }
         }
         issues
     }

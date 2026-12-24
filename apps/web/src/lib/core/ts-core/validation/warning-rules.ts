@@ -10,9 +10,10 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { columnTypeText } from "../column-type-text";
+import { unknownColumnNames } from "../operations/check-expressions";
 import { findCatalogType, isKnownType, takesAnyTypeName } from "../type-catalog";
 import { sqliteAffinity } from "../type-catalog/sqlite-affinity";
-import { nameKey, type ValidationRule } from "./validation-rule";
+import { checkLabel, nameKey, type ValidationRule } from "./validation-rule";
 
 /** The longest identifier each dialect accepts; SQLite has no limit. */
 const identifierLimits: Record<Dialect, number | null> = {
@@ -349,6 +350,22 @@ function oneToOneNotUnique(document: Diagram): Issue[] {
   });
 }
 
+/**
+ * Table checks that name a column the table does not have, each name once (CO-20.6). Only a name
+ * where nothing but a column can stand is listed.
+ */
+function checkUnknownColumn(document: Diagram): Issue[] {
+  return document.schema.tables.flatMap((table) =>
+    table.checks.flatMap((check) =>
+      unknownColumnNames(document.dialect, table, check.expression).map((name) => ({
+        code: "check_unknown_column",
+        message: `${checkLabel(table, check)} names ${name}, which is no column of the table`,
+        object_ids: [table.id, check.id],
+      })),
+    ),
+  );
+}
+
 export const warningRules: ValidationRule[] = [
   { code: "table_without_primary_key", severity: "warning", check: tableWithoutPrimaryKey },
   { code: "foreign_key_type_mismatch", severity: "warning", check: foreignKeyTypeMismatch },
@@ -364,4 +381,5 @@ export const warningRules: ValidationRule[] = [
   },
   { code: "foreign_key_without_index", severity: "warning", check: foreignKeyWithoutIndex },
   { code: "one_to_one_not_unique", severity: "warning", check: oneToOneNotUnique },
+  { code: "check_unknown_column", severity: "warning", check: checkUnknownColumn },
 ];

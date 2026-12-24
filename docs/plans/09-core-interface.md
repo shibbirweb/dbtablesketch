@@ -246,7 +246,10 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   only members
 - `note.add` defaults: no name, empty text, the `yellow` note color, `m`
   text, 220 by 140 at `position` or 0, 0
-- `check.add` takes a table or column id as `parent_id`
+- `check.add` takes a table or column id as `parent_id`; a check's expression
+  is never empty (`invalid_op`)
+- `column.update` with a new `name` writes it in the table's checks too
+  (added 2026-12-24, CO-20.6)
 - `records.set` and `records.update_cells` keep one value per records
   column in every row and only name the table's own columns
 - `objects.delete` takes any deletable ids (tables, columns, indexes,
@@ -711,7 +714,10 @@ flags plus primary indexes above one), `relationship_column_count`,
 `multiple_cascade_paths` (SQL Server diagrams only: a cascading foreign key
 that reaches a table twice or closes a circle, where a delete that sets null
 or the default goes on only by `ON UPDATE` keys; object ids: the relationship
-and its `from` table; updated 2026-12-24, DB-15.8);
+and its `from` table; updated 2026-12-24, DB-15.8), `empty_check` (object
+ids: the table, the column when the check is on one, and the check) and
+`duplicate_check_name` (names compared without case; the table and its checks
+of that name; both added 2026-12-24, CO-20.7);
 warnings `table_without_primary_key`, `foreign_key_type_mismatch` (the
 catalog types differ, an alias counting as its type's name, or the array
 dimensions differ; updated 2026-12-11), `relationship_target_not_unique`, `optional_mismatch`,
@@ -727,7 +733,8 @@ the table and the column; `suggested_link: { table_id, column_id }` names
 the primary key column the "Link to" fix links it to, a field no other code
 sets), `foreign_key_without_index` (the table and the column) and
 `one_to_one_not_unique` (the `from` table, its column and the
-relationship). Every issue's object ids start with or include the table it
+relationship), and `check_unknown_column` (a table check names a column the
+table does not have; the table and the check; added 2026-12-24, CO-20.6). Every issue's object ids start with or include the table it
 belongs to (a relationship issue names its `from` table, the `to` table for
 `relationship_target_not_unique`; `optional_mismatch` names no table yet,
 since the design preview draws no badge for it), so the Issues panel locates it and the

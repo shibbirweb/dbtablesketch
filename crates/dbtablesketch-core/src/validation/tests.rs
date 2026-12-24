@@ -56,7 +56,7 @@ fn every_rule_is_registered_once_errors_first() {
         .iter()
         .position(|rule| rule.severity() == Severity::Warning)
         .expect("a warning rule");
-    assert_eq!(first_warning, 6);
+    assert_eq!(first_warning, 8);
     assert!(
         VALIDATION_RULES[first_warning..]
             .iter()
@@ -71,7 +71,7 @@ fn every_rule_is_registered_once_errors_first() {
             rule.code()
         );
     }
-    assert_eq!(VALIDATION_RULES.len(), 16);
+    assert_eq!(VALIDATION_RULES.len(), 19);
 }
 
 #[test]
@@ -428,4 +428,46 @@ fn a_chain_of_2000_tables_is_checked_quickly() {
         assert!(started_at.elapsed() < std::time::Duration::from_millis(200));
         document.schema.relationships.reverse();
     }
+}
+
+// AC: CO-20.7
+#[test]
+fn an_empty_check_and_a_shared_check_name_are_errors_until_they_are_fixed() {
+    let mut session = ValidationSession::new();
+    session.send("new", json!({ "name": "Shop", "dialect": "postgresql" }));
+    let check = |id: &str, name: Value, expression: &str| json!({ "id": id, "name": name, "expression": expression });
+    session.apply(json!([
+        { "op": "table.add", "table": { "id": "t-products", "name": "products",
+            "columns": [{ "id": "c-price", "name": "price", "primary_key": true }] } },
+        { "op": "check.add", "parent_id": "c-price",
+            "check": check("k-price", json!("Good_Price"), " ") },
+        { "op": "check.add", "parent_id": "t-products",
+            "check": check("k-products", json!("good_price"), "price > 0") },
+        { "op": "check.add", "parent_id": "t-products",
+            "check": check("k-unnamed-1", Value::Null, "price > 1") },
+        { "op": "check.add", "parent_id": "t-products",
+            "check": check("k-unnamed-2", Value::Null, "price > 2") },
+    ]));
+    let errors = |session: &mut ValidationSession| {
+        response(&session.send("validate", json!({})))["result"]["errors"].clone()
+    };
+    assert_eq!(
+        errors(&mut session),
+        json!([
+            { "code": "empty_check", "message": "Check Good_Price of table products has no expression",
+                "object_ids": ["t-products", "c-price", "k-price"] },
+            { "code": "duplicate_check_name",
+                "message": "Table products has 2 checks named Good_Price",
+                "object_ids": ["t-products", "k-price", "k-products"] },
+        ])
+    );
+    // A file with an empty expression would not open again.
+    let refused = session.apply(json!([
+        { "op": "check.update", "id": "k-price", "set": { "expression": "" } },
+    ]));
+    assert_eq!(response(&refused)["error"]["code"], json!("invalid_op"));
+    session.apply(json!([
+        { "op": "check.update", "id": "k-price", "set": { "name": null, "expression": "price > 3" } },
+    ]));
+    assert_eq!(errors(&mut session), json!([]));
 }

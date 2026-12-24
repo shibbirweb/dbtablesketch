@@ -1,0 +1,41 @@
+{
+  "checks": [
+    {
+      "table": "products",
+      "column": "price",
+      "name": null,
+      "expression": "price > 0"
+    },
+    {
+      "table": "products",
+      "column": "discount",
+      "name": "positive_discount",
+      "expression": "discount >= (0)::numeric"
+    },
+    {
+      "table": "products",
+      "column": "status",
+      "name": null,
+      "expression": "(status)::text = ANY (ARRAY['it''s new'::text, 'sold (out)'::text])"
+    },
+    {
+      "table": "products",
+      "column": null,
+      "name": "discount_below_price",
+      "expression": "discount < price"
+    },
+    {
+      "table": "products",
+      "column": null,
+      "name": null,
+      "expression": "\"max_price\" >= price"
+    },
+    {
+      "table": "products",
+      "column": null,
+      "name": "max_price_limit",
+      "expression": "max_price <= (1000)::numeric"
+    }
+  ],
+  "exported_sql": "-- products.sql\n-- SQL for postgresql, exported from DBTableSketch\n\nCREATE TABLE products (\n  id integer NOT NULL,\n  price numeric(10, 2) NOT NULL CHECK (price > 0),\n  discount numeric(10, 2) CONSTRAINT positive_discount CHECK (discount >= (0)::numeric),\n  max_price numeric(10, 2) NOT NULL,\n  status varchar(20) NOT NULL CHECK ((status)::text = ANY (ARRAY['it''s new'::text, 'sold (out)'::text])),\n  PRIMARY KEY (id),\n  CONSTRAINT discount_below_price CHECK (discount < price),\n  CHECK (\"max_price\" >= price),\n  CONSTRAINT max_price_limit CHECK (max_price <= (1000)::numeric)\n);\n"
+}

@@ -1,0 +1,36 @@
+{
+  "errors": [
+    {
+      "code": "empty_check",
+      "message": "A check of table users has no expression",
+      "object_ids": ["t-users", "c-users-id", "k-users-5"]
+    },
+    {
+      "code": "empty_check",
+      "message": "A check of table users has no expression",
+      "object_ids": ["t-users", "k-users-2"]
+    },
+    {
+      "code": "duplicate_check_name",
+      "message": "Table users has 2 checks named users_check",
+      "object_ids": ["t-users", "k-users-4", "k-users-1"]
+    }
+  ],
+  "warnings": [
+    {
+      "code": "check_unknown_column",
+      "message": "Check Users_Check of table users names nickname, which is no column of the table",
+      "object_ids": ["t-users", "k-users-1"]
+    },
+    {
+      "code": "check_unknown_column",
+      "message": "A check of table users names legacy_id, which is no column of the table",
+      "object_ids": ["t-users", "k-users-3"]
+    },
+    {
+      "code": "check_unknown_column",
+      "message": "Check users_check of table posts names status, which is no column of the table",
+      "object_ids": ["t-posts", "k-posts-1"]
+    }
+  ]
+}

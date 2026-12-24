@@ -10,7 +10,7 @@ mod warning_rules;
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::{Diagram, Id};
+use crate::model::{Check, Diagram, Id, Table};
 
 pub use validate_request::VALIDATION_REQUESTS;
 
@@ -91,6 +91,8 @@ pub static VALIDATION_RULES: &[&dyn ValidationRule] = &[
     &error_rules::MultiplePrimaryKeys,
     &error_rules::RelationshipColumnCount,
     &error_rules::MultipleCascadePaths,
+    &error_rules::EmptyCheck,
+    &error_rules::DuplicateCheckName,
     &warning_rules::TableWithoutPrimaryKey,
     &warning_rules::ForeignKeyTypeMismatch,
     &warning_rules::RelationshipTargetNotUnique,
@@ -101,6 +103,7 @@ pub static VALIDATION_RULES: &[&dyn ValidationRule] = &[
     &warning_rules::IdColumnWithoutRelationship,
     &warning_rules::ForeignKeyWithoutIndex,
     &warning_rules::OneToOneNotUnique,
+    &warning_rules::CheckUnknownColumn,
 ];
 
 /// Runs every rule on the document (`validateDocument`).
@@ -119,6 +122,14 @@ pub fn validate_document(document: &Diagram) -> IssueList {
 /// A case-insensitive name key: databases treat most identifiers that way (`nameKey`).
 pub fn name_key(name: &str) -> String {
     name.trim().to_lowercase()
+}
+
+/// What messages call a check: by its name when it has one (`checkLabel`).
+fn check_label(table: &Table, check: &Check) -> String {
+    match check.name.as_deref().map(str::trim) {
+        Some(name) if !name.is_empty() => format!("Check {name} of table {}", table.name),
+        _ => format!("A check of table {}", table.name),
+    }
 }
 
 #[cfg(test)]

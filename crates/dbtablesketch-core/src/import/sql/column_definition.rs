@@ -598,11 +598,14 @@ fn read_column_options(
             }
         } else if reader.accept_words(&["CHECK"]) {
             reader.accept_words(&["NOT", "FOR", "REPLICATION"]);
-            if let Some(expression) = reader.read_parenthesized() {
+            let expression = reader
+                .read_parenthesized()
+                .map(|expression| reader.text_of(without_outer_parentheses(expression)));
+            if let Some(expression) = expression.filter(|expression| !expression.is_empty()) {
                 column.checks.push(Check {
                     id: builder.make_id(),
                     name: constraint_name.clone(),
-                    expression: reader.text_of(without_outer_parentheses(expression)),
+                    expression,
                 });
             }
             skip_check_options(reader);

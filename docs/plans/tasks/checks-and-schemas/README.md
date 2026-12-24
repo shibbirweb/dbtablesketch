@@ -77,12 +77,17 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D1 (2026-12-24, adviser): standing approvals apply (owner, 2026-12-03, 2026-12-05): parts commit and push to `feat/checks-and-schemas`, CI on every part, a draft pull request and part issues; the adviser merges on green. Reason: delivery mode.
 - D2 (2026-12-24, adviser): new screens go into the design preview and the app in one task, without waiting for a look (owner, 2026-12-24; the owner may change what they look like). Reason: the owner's answer.
 - D3 (2026-12-24, adviser): the canvas shows a check badge only on columns that have one and a schema prefix only outside the default schema, so diagrams without them look as before, pixel for pixel. Reason: the design preview is the reference.
+- D4 (2026-12-24, part 1): a check's expression is never empty: `check.add`, `check.update` and an import refuse or leave out `""`, and CO-20.7's `empty_check` lists one of blanks. Reason: the file format asks for at least one character, so a diagram saved with an empty check did not open again; allowing it needs a new format version, and version 7 is code mode's.
+- D5 (2026-12-24, part 1): a rename changes nothing while another column has the old name too, since the name then still means that one. Reason: a rename to a taken name and back would otherwise rewrite the other column's checks.
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 4.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D3.
-- Files: none yet.
-- Open questions: none.
+- Done: part 1 is written, its checks run in CI (not ticked yet).
+  - `operations/check_expressions.rs` and `check-expressions.ts` read a check's names in each dialect; `column.update` with a new name writes it in the checks of the table and its columns, in one undo step.
+  - Rules `empty_check` and `duplicate_check_name` (errors) and `check_unknown_column` (a warning, table checks only). Object ids: the table, the column when the check is on one, then the check.
+  - `fixtures/check-constraints/`: rename and unknown name cases, a script with its checks and exported SQL for each dialect, and rows each check refuses, which the `sql` job runs. Import and export needed no change but D4.
+- Left: parts 2 to 4.
+- For part 2: the Check field must not send `""` (`invalid_op`): leaving it empty removes a draft or keeps the old text. MariaDB takes no name on a column's check, so the export writes a named one as the table's, and importing that gives a table check.
+- Decisions: D1 to D5.
+- Files: the two readers above, `mysql_reserved_words.rs` and `mysql-reserved-words.ts` (new lists), `validation/`, `fixtures/check-constraints/`, `fixtures/issues/checks.*`.
+- Open questions: a column's own check that names a deleted column of the table is not listed, since CO-20.6 asks only for the table's checks; should it be?

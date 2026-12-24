@@ -115,7 +115,7 @@ export const readCheckConstraint: TableReader = ({ builder }, imported, call) =>
   table.checks.push({
     id: builder.makeId(),
     name: options.nameOf("name"),
-    expression: expression ?? written,
+    expression: expression || written,
   });
   options.warnAboutRest(["validate", "if_exists", "if_not_exists"]);
   return true;

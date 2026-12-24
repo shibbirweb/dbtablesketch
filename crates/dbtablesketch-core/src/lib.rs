@@ -21,6 +21,7 @@ pub mod import;
 pub mod index_names;
 pub mod jobs;
 pub mod model;
+pub mod mysql_reserved_words;
 pub mod operations;
 pub mod postgresql_names;
 pub mod protocol;

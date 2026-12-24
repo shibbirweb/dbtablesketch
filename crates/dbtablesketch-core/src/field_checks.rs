@@ -46,9 +46,10 @@ pub const INDEX_FIELD_CHECKS: [(&str, FieldCheck); 5] = [
     ("comment", Value::is_string),
 ];
 
-/// The fields `check.update` can set (`checkFieldChecks`).
+/// The fields `check.update` can set (`checkFieldChecks`). A file with an empty expression does not
+/// open, so there is none in a diagram; one of blanks is an issue (CO-20.7).
 pub const CHECK_FIELD_CHECKS: [(&str, FieldCheck); 2] =
-    [("name", is_text_or_null), ("expression", Value::is_string)];
+    [("name", is_text_or_null), ("expression", is_non_empty_text)];
 
 /// The fields `relationship.update` can set (`relationshipFieldChecks`).
 pub const RELATIONSHIP_FIELD_CHECKS: [(&str, FieldCheck); 8] = [
@@ -320,12 +321,13 @@ fn is_default_or_null(value: &Value) -> bool {
     value.is_null() || is_default(value)
 }
 
-/// A check constraint: `id`, `name` (text or null) and `expression` (`isCheck`).
+/// A check constraint: `id`, `name` (text or null) a non-empty
+/// `expression` (`isCheck`).
 pub fn is_check(value: &Value) -> bool {
     key_count(value) == Some(3)
         && is_non_empty_text(&value["id"])
         && value.get("name").is_some_and(is_text_or_null)
-        && value["expression"].is_string()
+        && is_non_empty_text(&value["expression"])
 }
 
 fn is_check_list(value: &Value) -> bool {

@@ -1,0 +1,11 @@
+{
+  "accepted_row": "1, 10, 1, 100, 'sold (out)'",
+  "refused_rows": [
+    { "check": "price > 0", "row": "2, 0, NULL, 100, 'sold (out)'" },
+    { "check": "positive_discount", "row": "2, 10, -1, 100, 'sold (out)'" },
+    { "check": "the values of status", "row": "2, 10, 1, 100, 'lost'" },
+    { "check": "discount_below_price", "row": "2, 10, 10, 100, 'sold (out)'" },
+    { "check": "max_price >= price", "row": "2, 10, 1, 9, 'sold (out)'" },
+    { "check": "max_price_limit", "row": "2, 10, 1, 1001, 'sold (out)'" }
+  ]
+}

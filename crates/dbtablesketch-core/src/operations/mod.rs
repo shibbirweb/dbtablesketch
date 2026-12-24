@@ -4,6 +4,9 @@
 //! file and one line in the list, never a branch in a growing `match` (AGENTS.md, Architecture).
 
 mod bulk_operations;
+pub(crate) mod check_expressions;
+#[cfg(test)]
+mod check_expressions_tests;
 mod column_operations;
 mod delete_objects;
 mod diagram_operations;
