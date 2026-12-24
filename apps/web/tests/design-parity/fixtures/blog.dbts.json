@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 7,
+  "format_version": 8,
   "id": "design-parity-blog",
   "name": "Blog",
   "description": "The design preview's sample, for the pixel comparison (CV-19.3).",
@@ -14,7 +14,8 @@
     },
     "comments_collapsed": false,
     "autosave_seconds": null,
-    "relationship_style": "crows_foot"
+    "relationship_style": "crows_foot",
+    "code_relationships": "separate"
   },
   "schema": {
     "schemas": [],

@@ -1276,7 +1276,7 @@
     "invalid/table-without-name.dbts.json": "The diagram file is damaged or was changed by hand: it does not follow the DBTableSketch file format. First problem: /schema/tables/1: must have required property 'name'",
     "invalid/unknown-column-field.dbts.json": "The diagram file is damaged or was changed by hand: it does not follow the DBTableSketch file format. First problem: /schema/tables/0/columns/0: must NOT have additional properties (collation)",
     "invalid/updated-at-not-a-date.dbts.json": "The diagram file is damaged or was changed by hand: it does not follow the DBTableSketch file format. First problem: /meta/updated_at: must match format \"date-time\"",
-    "newer/blog-version-8.dbts.json": "This file was saved by a newer version of DBTableSketch (file format version 8; this app reads up to version 7), so it cannot be imported. Update DBTableSketch to import it.",
-    "newer/tables-as-map-version-8.dbts.json": "This file was saved by a newer version of DBTableSketch (file format version 8; this app reads up to version 7), so it cannot be imported. Update DBTableSketch to import it."
+    "newer/blog-version-9.dbts.json": "This file was saved by a newer version of DBTableSketch (file format version 9; this app reads up to version 8), so it cannot be imported. Update DBTableSketch to import it.",
+    "newer/tables-as-map-version-9.dbts.json": "This file was saved by a newer version of DBTableSketch (file format version 9; this app reads up to version 8), so it cannot be imported. Update DBTableSketch to import it."
   }
 }

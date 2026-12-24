@@ -85,6 +85,18 @@ pub enum RelationshipStyle {
     CrowsFoot,
 }
 
+/// Where code mode writes a relationship (CM-13).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "snake_case")]
+pub enum CodeRelationships {
+    /// As a `Ref` of its own.
+    #[default]
+    Separate,
+    /// As a `ref` setting of its column, when that can say all of it.
+    InColumn,
+}
+
 /// Diagram-wide settings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
@@ -101,6 +113,8 @@ pub struct Settings {
     pub autosave_seconds: Option<f64>,
     /// How relationship lines show their cardinality.
     pub relationship_style: RelationshipStyle,
+    /// Where code mode writes a relationship.
+    pub code_relationships: CodeRelationships,
 }
 
 /// When the file was created and saved, and by which app version.

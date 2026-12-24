@@ -14,6 +14,7 @@ export type Color = string;
 export type NoteColor = string;
 
 export type { Check } from "./generated/Check";
+export type { CodeRelationships } from "./generated/CodeRelationships";
 export type { Column } from "./generated/Column";
 export type { ColumnDefault as Default } from "./generated/ColumnDefault";
 export type { ColumnType } from "./generated/ColumnType";

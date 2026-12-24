@@ -64,7 +64,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-25.
-- [ ] Part 1 The setting in the core
+- [x] Part 1 The setting in the core (2026-12-25; CI on its commit still open)
 - [ ] Part 2 The comment and the change
 - [ ] Part 3 The side of the editor
 - [ ] Part 4 On both pages
@@ -75,12 +75,20 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D2 (2026-12-25, adviser): the default is `separate`, as today. Reason: no diagram's code changes by an update.
 - D3 (2026-12-25, adviser): a relationship a column's `ref` cannot say in full stays a `Ref`. Reason: a setting must never lose an action, a name or a color.
 - D4 (2026-12-25, adviser): the comment is part of the shown text only while the diagram was never edited in code. Reason: the person's own text is theirs.
+- D5 (2026-12-25, part 1): copied DBML (the plain text of the clipboard) follows the setting too. Reason: it is the writer's text (CM-13.2).
+- D6 (2026-12-25, part 1): with Separate, a relationship in a column that is moved to another column on the canvas becomes a `Ref`, as before. Reason: its setting cannot stay on the old column, and a place that is written new follows the setting.
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 4.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D4.
-- Files: none yet.
+- Done: part 1. `settings.code_relationships` (`separate`, `in_column`) is format version 8, in Rust and TypeScript, with upgrade steps, fixtures and generated types. `write_dbml_as(schema, code_relationships)` writes the whole text; `write_dbml(schema)` is the same with Separate. Local checks pass: every core, server, harness and wasm test, the web and package unit tests, `bun run check`.
+- CI: the commit part 1 started from (`f3161d01`) had no failed check, but its e2e jobs were still running. CI on part 1's own commit is open: part 2 reads it first. The e2e specs were changed for version 8 and were not run locally.
+- Left: parts 2 to 4.
+- For part 2:
+  - `fits_in_column(relationship)` in `write_dbml.rs` is the one rule for what a column can say. `DbmlWriter::write_in_columns(relationships)` tells the writer which ones stand in columns; `ref_settings` and `is_in_column` read that.
+  - In the edits, `MovedRelationships.to_write` has the new and the moved relationships; `from_blocks` has those that were in a `Ref` and stay in one. Applying the other choice has to put relationships in `to_write` whose place is still good, take their old place out, and leave `from_blocks` out for them.
+  - The reader gets the setting in `CodeWriting.code_relationships`, read from the diagram when the reading starts.
+  - Not done, on purpose: a `settings.update` that changes the setting does not touch the text yet. `change_since_known` sees no change in it, so the writer's text of a diagram never edited in code (`written_text`) stays in the old form until the next change of the schema.
+- Sizes, gzip, of the budget: `core.wasm` 448,186 of 450,000 bytes (1,814 left, so part 2 has to reuse code or raise it), `dbml.wasm` 393,407 of 406,600, `export.wasm` 244,443 of 250,360.
+- Decisions: D1 to D6.
+- Files: `crates/dbtablesketch-core/src/dbml/write_dbml.rs`, `dbml/edits/` (new tests in `relationship_place_tests.rs`), `code_mode/`, `file_format/upgrade_steps/from_7_to_8.rs`, `packages/file-format/`.
 - Open questions: none.

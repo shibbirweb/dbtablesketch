@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 7,
+  "format_version": 8,
   "id": "0193b8a0-0000-7000-8000-000000000701",
   "name": "Library",
   "description": "Books, members and loans across the city's branches.",
@@ -14,7 +14,8 @@
     },
     "comments_collapsed": false,
     "autosave_seconds": null,
-    "relationship_style": "crows_foot"
+    "relationship_style": "crows_foot",
+    "code_relationships": "separate"
   },
   "schema": {
     "schemas": [],

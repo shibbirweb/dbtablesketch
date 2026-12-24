@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{SchemaChange, TextEdit};
 use crate::dbml::WrittenObject;
-use crate::model::Dialect;
+use crate::model::{CodeRelationships, Dialect};
 use crate::protocol::{DbmlDiagnostic, TextChange};
 
 /// A text to read, or to change as the diagram did.
@@ -108,6 +108,8 @@ pub struct CodeWriting {
     pub changes: Vec<DiagramChange>,
     /// Whether the text was never compared with its diagram (CM-03.7).
     pub is_first_look: bool,
+    /// Where a new relationship goes (CM-13.2).
+    pub code_relationships: CodeRelationships,
 }
 
 /// A reading for the host to have done outside the core.

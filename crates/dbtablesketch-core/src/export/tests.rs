@@ -19,7 +19,7 @@ use crate::protocol::Bytes;
 
 /// A diagram file from a newer `format_version`, which opens read-only.
 const NEWER_DIAGRAM_FILE: &str =
-    include_str!("../../../../packages/file-format/fixtures/newer/blog-version-8.dbts.json");
+    include_str!("../../../../packages/file-format/fixtures/newer/blog-version-9.dbts.json");
 
 struct ExportSession {
     core: Core,

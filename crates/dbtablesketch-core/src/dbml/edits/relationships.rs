@@ -1,6 +1,7 @@
 //! Relationships, which a text has in three forms: a `ref` setting of a column, a `Ref` line and a
 //! `Ref` block of several lines. Each is changed in the form it stands in. One that this form has
-//! no words for (a `ref` setting has no name, color or actions) moves to a new `Ref`.
+//! no words for (a `ref` setting has no name, color or actions) moves to a new `Ref`. A new one, or
+//! one that has to move, stands where the diagram's setting says (CM-13).
 
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
@@ -12,19 +13,23 @@ use super::super::syntax_view::{
     EndpointSyntax, NamedSyntax, RelationshipLineSyntax, RelationshipSyntax, SettingSyntax,
     SyntaxView, SyntaxWithSettings, TableSyntax,
 };
-use super::super::write_dbml::{present, referential_action_text, relationship_operator};
+use super::super::write_dbml::{
+    fits_in_column, present, referential_action_text, relationship_operator,
+};
 use super::Editing;
 use super::columns::{SettingEdits, written_note};
 use super::text_changes::bytes;
 use crate::model::{Id, Relationship, RelationshipEnd, RelationshipKind};
 
-/// The relationships that leave the place they are written at.
+/// The relationships that leave the place they are written at, or have none.
 #[derive(Default)]
 pub(super) struct MovedRelationships {
     /// The starts of the `ref` settings that go, by the table they are in.
     pub(super) settings_by_table: HashMap<Id, HashSet<usize>>,
-    /// The relationships to write as a new `Ref`.
+    /// The relationships to write as a new `Ref` or `ref` setting.
     pub(super) to_write: HashSet<Id>,
+    /// Those of them that were in a `Ref`, and stay in one whatever the setting.
+    pub(super) from_blocks: HashSet<Id>,
 }
 
 /// What becomes of a relationship's place.
@@ -129,13 +134,19 @@ impl<'run> Editing<'run> {
     }
 
     /// Takes out the relationships that are gone and edits the changed ones. Gives those that
-    /// have to move.
+    /// have to move and the new ones.
     pub(super) fn edit_relationships(
         &mut self,
         tables: &[TableSyntax],
         blocks: &[RelationshipSyntax],
     ) -> MovedRelationships {
-        let mut moved = MovedRelationships::default();
+        let known = self.before.schema.relationships.iter();
+        let known: HashSet<&Id> = known.map(|one| &one.id).collect();
+        let new_ones = self.after.schema.relationships.iter().map(|one| &one.id);
+        let mut moved = MovedRelationships {
+            to_write: new_ones.filter(|id| !known.contains(id)).cloned().collect(),
+            ..MovedRelationships::default()
+        };
         let fates = self.fates();
         // A table that is written whole loses the `ref` settings in it.
         if fates.is_empty() && self.to_write_anew.is_empty() {
@@ -225,13 +236,11 @@ impl<'run> Editing<'run> {
         let Some(new) = self.new_relationship(id) else {
             return false;
         };
-        let says_more = present(new.name.as_ref()).is_some()
-            || said_settings(new).iter().any(|(_, value)| value.is_some());
         // Only many to one can be said from both sides.
         let is_turned = new.from != *left;
         let is_on_column = !is_turned || (new.to == *left && is_many_to_one(new));
         let value = setting.value().and_then(|value| value.relationship());
-        let Some((operator, side)) = value.filter(|_| is_on_column && !says_more) else {
+        let Some((operator, side)) = value.filter(|_| is_on_column && fits_in_column(new)) else {
             return false;
         };
         let new_operator = relationship_operator(new, is_turned);
@@ -297,6 +306,7 @@ impl<'run> Editing<'run> {
                 self.changes.delete_lines(node);
                 if line.fate == Fate::Changes {
                     moved.to_write.insert(old.id.clone());
+                    moved.from_blocks.insert(old.id.clone());
                 }
                 if number == 0 {
                     self.edit_block_name(block, None);

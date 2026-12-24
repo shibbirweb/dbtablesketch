@@ -52,6 +52,7 @@ const storedSettings: Settings = {
   comments_collapsed: false,
   autosave_seconds: 20,
   relationship_style: "labels",
+  code_relationships: "separate",
 };
 
 const storedValues: DiagramSettingsValues = {
@@ -86,6 +87,7 @@ describe("settingsValuesOf", () => {
           default_column_type: { name: "decimal", params: [10, 2], array_dims: 0 },
           comments_collapsed: true,
           relationship_style: "crows_foot",
+          code_relationships: "separate",
         },
       },
       (columnType) => typeText(columnType),

@@ -10,7 +10,7 @@ import {
   runConformance,
   type Transport,
 } from "@dbtablesketch/core-protocol/conformance";
-import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-8.dbts.json?raw";
+import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-9.dbts.json?raw";
 
 import { CoreClient, CoreRequestError } from "./core-client";
 import type { CorePortMessage } from "./core-worker";

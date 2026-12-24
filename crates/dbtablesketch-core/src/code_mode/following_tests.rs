@@ -9,7 +9,7 @@ use super::tests::{
 };
 use crate::dbml::{Operations, ReadText, differing_ids, whole_text, write_dbml};
 use crate::file_format::{read_document, write_document};
-use crate::model::Diagram;
+use crate::model::{CodeRelationships, Diagram};
 use crate::protocol::{Bytes, CoreFailure, ErrorCode};
 
 /// Runs operations on the canvas as one step, without looking at the text.
@@ -339,6 +339,69 @@ fn a_version_whose_text_was_behind_is_brought_in_line() {
         .replace("Table customers", "Table clients")
         .replace("customers.id", "clients.id");
     assert_eq!(editor.text, expected);
+}
+
+/// Lets code mode write relationships in their columns.
+fn write_in_columns(editor: &mut Editor) {
+    let set = json!({ "code_relationships": "in_column" });
+    apply(editor, json!([{ "op": "settings.update", "set": set }]));
+}
+
+/// Adds a relationship from `orders.id` to `customers.id`.
+fn add_relationship(editor: &mut Editor) -> Vec<Value> {
+    let tables = editor.diagram().schema.tables;
+    let end = |name: &str| {
+        let table = tables.iter().find(|table| table.name == name);
+        let table = table.expect("the table");
+        json!({ "table_id": table.id, "column_ids": [table.columns[0].id] })
+    };
+    let relationship = json!({ "id": "01a2291d-7571-7000-8000-000000000001",
+        "kind": "one_to_one", "from": end("orders"), "to": end("customers") });
+    editor.change(json!([{ "op": "relationship.add", "relationship": relationship }]))
+}
+
+// AC: CM-13.2, CM-13.5
+#[test]
+fn a_drawn_relationship_goes_where_the_setting_says_and_undo_takes_it_out() {
+    for is_outside in [false, true] {
+        let mut editor = Editor::with_text(is_outside, SHOP);
+        write_in_columns(&mut editor);
+        assert_eq!(editor.text, SHOP, "what is there keeps its form");
+        add_relationship(&mut editor);
+        let expected = SHOP.replace(
+            "Table orders {\n  id int [pk]",
+            "Table orders {\n  id int [pk, ref: - customers.id]",
+        );
+        assert_eq!(editor.text, expected);
+        editor.step("undo");
+        assert_eq!(editor.text, SHOP);
+        // Typing the other form is taken as it is.
+        let link = "Ref: orders.customer_id > customers.id\n";
+        let typed = format!("{link}Ref: orders.id > customers.id\n");
+        assert_eq!(editor.replace(link, &typed)["errors"], json!([]));
+        assert_eq!(editor.text, SHOP.replace(link, &typed));
+        assert_eq!(editor.diagram().schema.relationships.len(), 2);
+        editor.assert_text_is_the_diagram("typed the other form");
+    }
+}
+
+// AC: CM-13.2
+#[test]
+fn the_writers_text_and_file_have_relationships_in_columns() {
+    for is_outside in [false, true] {
+        let mut diagram = saved_diagram(&file_without_text());
+        diagram.settings.code_relationships = CodeRelationships::InColumn;
+        let mut editor = Editor::open(is_outside, &write_document(&diagram));
+        editor.get();
+        let line = "customer_id int [null, ref: > customers.id]";
+        assert!(editor.text.contains(line), "{}", editor.text);
+        assert_eq!(dbml_file(&mut editor, json!("all")), editor.text);
+        // A comment changes nothing in the diagram, so it is no undo step.
+        let step = editor.undo_label();
+        editor.replace("Table orders {", "// Paid\nTable orders {");
+        assert_eq!(editor.undo_label(), step);
+        assert!(editor.text.contains(line), "{}", editor.text);
+    }
 }
 
 // AC: CM-04.4

@@ -16,6 +16,8 @@ mod object_tests;
 mod other_objects;
 mod records;
 mod references;
+#[cfg(test)]
+mod relationship_place_tests;
 mod relationships;
 mod table_parts;
 mod tables;
@@ -35,8 +37,8 @@ use super::syntax_view::{
     EnumSyntax, RelationshipSyntax, StickyNoteSyntax, TableGroupSyntax, TableSyntax,
     blocks_at_the_top,
 };
-use super::write_dbml::{DbmlWriter, settle_key_columns, write_dbml};
-use crate::model::{Dialect, Id, SchemaSection, Table};
+use super::write_dbml::{DbmlWriter, settle_key_columns, write_dbml_as};
+use crate::model::{CodeRelationships, Dialect, Id, SchemaSection, Table};
 use text_changes::TextChanges;
 
 pub(super) use names::Names;
@@ -144,13 +146,15 @@ pub struct FollowedText {
 }
 
 /// Makes `read` say what `schema` has, and its `Project` the name and note of `project`; what is
-/// `None` there stays as it is written. Gives `None` when the text cannot be edited: it has a mistake in
+/// `None` there stays as it is written. A new relationship goes where `code_relationships` says; one
+/// that is there keeps its form. Gives `None` when the text cannot be edited: it has a mistake in
 /// its syntax, or an object without a place.
 pub fn follow_schema(
     read: ReadText,
     schema: &SchemaSection,
     project: &ProjectDetails,
     dialect: Dialect,
+    code_relationships: CodeRelationships,
     new_id: &mut dyn FnMut() -> Id,
 ) -> Option<FollowedText> {
     if !read.has_every_place() {
@@ -169,7 +173,13 @@ pub fn follow_schema(
         if !followed.read.has_every_place() {
             break;
         }
-        let edits = edit_objects(&followed.read, schema, project, &to_write_anew);
+        let edits = edit_objects(
+            &followed.read,
+            schema,
+            project,
+            code_relationships,
+            &to_write_anew,
+        );
         followed.rewritten_objects = to_write_anew.len();
         followed.read = if edits.is_empty() {
             followed.read.matched_with(dialect, schema, new_id)
@@ -196,7 +206,8 @@ pub fn follow_schema(
             break;
         }
     }
-    let whole_text = ReadText::new(write_dbml(schema), dialect, schema, new_id);
+    let whole_text = write_dbml_as(schema, code_relationships);
+    let whole_text = ReadText::new(whole_text, dialect, schema, new_id);
     let is_said = !whole_text.has_errors() && differing_ids(&whole_text.schema, schema).is_empty();
     match follow_again {
         // The diagram has what no text says (two tables with one name), so writing it anew would
@@ -355,6 +366,7 @@ fn edit_objects(
     read: &ReadText,
     schema: &SchemaSection,
     project: &ProjectDetails,
+    code_relationships: CodeRelationships,
     to_write_anew: &HashSet<Id>,
 ) -> Vec<TextReplacement> {
     let mut editing = Editing {
@@ -373,6 +385,12 @@ fn edit_objects(
     }
     // A relationship can stand on a column, so both have to know which ones go.
     let moved = editing.edit_relationships(&tables, &relationships);
+    if code_relationships == CodeRelationships::InColumn {
+        let relationships = schema.relationships.iter();
+        let to_write = relationships
+            .filter(|one| moved.to_write.contains(&one.id) && !moved.from_blocks.contains(&one.id));
+        editing.writer.write_in_columns(to_write);
+    }
     editing.edit_tables(root, &tables, &moved);
     editing.edit_other_objects(root);
     editing.edit_project(root, project);

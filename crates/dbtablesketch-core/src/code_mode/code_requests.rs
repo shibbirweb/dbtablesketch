@@ -13,9 +13,9 @@ use super::{
     CodeReading, CodeReadingAnswer, DocumentChange, LayoutChange, SchemaChange, StepText, TextEdit,
 };
 use crate::core::{CoreEnvironment, RequestHandler};
-use crate::dbml::{settle_key_columns, write_dbml};
+use crate::dbml::{settle_key_columns, write_dbml_as};
 use crate::editing::HistoryEntry;
-use crate::model::{Diagram, SchemaSection};
+use crate::model::Diagram;
 use crate::protocol::request_types::{DbmlEditPayload, DbmlEditResult, DbmlGetResult};
 use crate::protocol::{
     CoreFailure, DbmlDiagnostic, DbmlDiagnosticsEvent, DbmlRewrittenEvent, DbmlSeverity, ErrorCode,
@@ -127,7 +127,10 @@ pub(super) fn write_text_if_needed(state: &mut CoreState) {
         }
     }
     if open.diagram.dbml_text.is_none() && state.code.written_text.is_none() {
-        state.code.written_text = Some(write_dbml(&open.diagram.schema));
+        state.code.written_text = Some(write_dbml_as(
+            &open.diagram.schema,
+            open.diagram.settings.code_relationships,
+        ));
     }
 }
 
@@ -280,7 +283,7 @@ fn take_in_reading(
         let has_other_schema = !change.is_empty()
             && state.open.as_ref().is_some_and(|open| {
                 // A diagram can hold what no text says; reading its own text is no change then.
-                !started.has_schema || !says_the_same(&open.diagram.schema, &change, !is_edited)
+                !started.has_schema || !says_the_same(&open.diagram, &change, !is_edited)
             });
         if is_edited {
             if has_other_schema || name.is_some() || description.is_some() {
@@ -313,19 +316,20 @@ fn take_in_reading(
     }
 }
 
-/// Whether `schema` still reads as the same DBML once `change` is made, compared by name. The
+/// Whether the diagram still reads as the same DBML once `change` is made, compared by name. The
 /// order of its objects counts only when `is_any_order` is false.
-fn says_the_same(schema: &SchemaSection, change: &SchemaChange, is_any_order: bool) -> bool {
+fn says_the_same(diagram: &Diagram, change: &SchemaChange, is_any_order: bool) -> bool {
     let mut change = change.clone();
     if is_any_order {
         change = change.without_order();
     }
-    let mut after = schema.clone();
+    let mut after = diagram.schema.clone();
     change.apply(&mut after);
-    let mut before = schema.clone();
+    let mut before = diagram.schema.clone();
     let tables = before.tables.iter_mut().chain(&mut after.tables);
     tables.for_each(settle_key_columns);
-    write_dbml(&before) == write_dbml(&after)
+    let text_of = |schema| write_dbml_as(schema, diagram.settings.code_relationships);
+    text_of(&before) == text_of(&after)
 }
 
 /// Makes `change` as one undo step, with the edits of the text that led to it.
@@ -376,7 +380,10 @@ pub(super) fn write_text_again(state: &mut CoreState, environment: &mut dyn Core
     let Some(open) = state.open.as_ref().filter(|open| !open.is_read_only) else {
         return;
     };
-    let text = write_dbml(&open.diagram.schema);
+    let text = write_dbml_as(
+        &open.diagram.schema,
+        open.diagram.settings.code_relationships,
+    );
     keep_text(state, text);
     state.code.forget_edits();
     state.code.text_changed();

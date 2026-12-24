@@ -125,7 +125,7 @@ test("VH-04.4 a version of a newer app opens read-only and Restore is disabled",
   const [stored] = await readStoredVersions(page);
   const newerText = readFileSync(
     new URL(
-      "../../../../packages/file-format/fixtures/newer/blog-version-8.dbts.json",
+      "../../../../packages/file-format/fixtures/newer/blog-version-9.dbts.json",
       import.meta.url,
     ),
     "utf8",

@@ -8,9 +8,9 @@ use std::collections::{HashMap, HashSet};
 use super::dbml_text::{dbml_expression, dbml_name, dbml_string, in_double_quotes, is_plain_name};
 use crate::file_format::javascript_number_text;
 use crate::model::{
-    Check, Column, ColumnDefault, ColumnType, Enum, EnumValue, Group, Id, Index, IndexKind,
-    IndexPart, Note, RecordValue, Records, ReferentialAction, Relationship, RelationshipEnd,
-    RelationshipKind, SchemaSection, SortOrder, Table,
+    Check, CodeRelationships, Column, ColumnDefault, ColumnType, Enum, EnumValue, Group, Id, Index,
+    IndexKind, IndexPart, Note, RecordValue, Records, ReferentialAction, Relationship,
+    RelationshipEnd, RelationshipKind, SchemaSection, SortOrder, Table,
 };
 use crate::rendering::format_column_type;
 
@@ -139,6 +139,18 @@ pub(super) fn present(text: Option<&String>) -> Option<&str> {
     text.map(String::as_str).filter(|text| !text.is_empty())
 }
 
+/// Whether a column's `ref` setting can say all of the relationship (CM-13.3). It has no words for a
+/// name, a color, a note, an action or more than one column.
+pub(super) fn fits_in_column(relationship: &Relationship) -> bool {
+    relationship.from.column_ids.len() == 1
+        && relationship.to.column_ids.len() == 1
+        && present(relationship.name.as_ref()).is_none()
+        && present(relationship.color.as_ref()).is_none()
+        && relationship.comment.is_empty()
+        && relationship.on_delete.is_none()
+        && relationship.on_update.is_none()
+}
+
 /// One column or more: the name alone, or `(a, b)`.
 fn column_list(names: &[String]) -> String {
     match names {
@@ -194,6 +206,8 @@ pub(super) struct DbmlWriter<'schema> {
     enums: HashMap<&'schema str, &'schema Enum>,
     /// The schema id and name of every enum in a schema.
     enum_names_by_schema: HashSet<(&'schema str, &'schema str)>,
+    /// The relationships that stand in the settings of a column, by its table.
+    in_columns: HashMap<&'schema str, Vec<&'schema Relationship>>,
 }
 
 impl<'schema> DbmlWriter<'schema> {
@@ -222,7 +236,50 @@ impl<'schema> DbmlWriter<'schema> {
                     Some((named_enum.schema_id.as_deref()?, named_enum.name.as_str()))
                 })
                 .collect(),
+            in_columns: HashMap::new(),
         }
+    }
+
+    /// Writes those of the relationships that fit there in the settings of their column on the
+    /// many side, which is always `from`.
+    pub(super) fn write_in_columns(
+        &mut self,
+        relationships: impl Iterator<Item = &'schema Relationship>,
+    ) {
+        for relationship in relationships.filter(|one| fits_in_column(one)) {
+            let table_id = relationship.from.table_id.as_str();
+            let column_id = &relationship.from.column_ids[0];
+            let table = self.tables.get(table_id);
+            let has_column =
+                table.is_some_and(|table| table.columns.iter().any(|one| one.id == *column_id));
+            if has_column && self.tables.contains_key(relationship.to.table_id.as_str()) {
+                let in_table = self.in_columns.entry(table_id).or_default();
+                in_table.push(relationship);
+            }
+        }
+    }
+
+    /// Whether the relationship stands in the settings of a column.
+    pub(super) fn is_in_column(&self, relationship: &Relationship) -> bool {
+        let in_table = self.in_columns.get(relationship.from.table_id.as_str());
+        in_table.is_some_and(|found| found.iter().any(|one| one.id == relationship.id))
+    }
+
+    /// Whether a relationship stands in the settings of a column of this table.
+    pub(super) fn has_ref_settings(&self, table_id: &str) -> bool {
+        self.in_columns.contains_key(table_id)
+    }
+
+    /// The `ref` settings of a column: `ref: > users.id`.
+    pub(super) fn ref_settings(&self, table_id: &str, column_id: &str) -> Vec<String> {
+        let in_table = self.in_columns.get(table_id).into_iter().flatten();
+        in_table
+            .filter(|one| one.from.column_ids[0] == column_id)
+            .filter_map(|one| {
+                let operator = relationship_operator(one, false);
+                Some(format!("ref: {operator} {}", self.endpoint(&one.to)?))
+            })
+            .collect()
     }
 
     /// `schema.name` when the object is in a known schema, otherwise the name alone.
@@ -294,6 +351,7 @@ impl<'schema> DbmlWriter<'schema> {
             parts.push(format!("check: {}", dbml_expression(&check.expression)));
         }
         parts.extend(note_setting(&column.comment));
+        parts.extend(self.ref_settings(&table.id, &column.id));
         format!(
             "{} {}{}",
             dbml_name(&column.name),
@@ -423,6 +481,7 @@ impl<'schema> DbmlWriter<'schema> {
         let relationship_lines: Vec<String> = schema
             .relationships
             .iter()
+            .filter(|relationship| !self.is_in_column(relationship))
             .filter_map(|relationship| self.relationship_line(relationship))
             .collect();
         let relationships = (!relationship_lines.is_empty()).then_some(relationship_lines);
@@ -569,11 +628,20 @@ pub(super) fn note_lines(position: usize, note: &Note) -> Vec<String> {
     ]
 }
 
-/// The schema as DBML text (`writeDbml`): it ends with one newline, or is empty for an empty
-/// schema.
+/// The schema as DBML text (`writeDbml`), each relationship as a `Ref`: it ends with one newline,
+/// or is empty for an empty schema.
 pub fn write_dbml(schema: &SchemaSection) -> String {
+    write_dbml_as(schema, CodeRelationships::Separate)
+}
+
+/// The schema as DBML text, with its relationships where the diagram's setting says (CM-13.2).
+pub fn write_dbml_as(schema: &SchemaSection, code_relationships: CodeRelationships) -> String {
+    let mut writer = DbmlWriter::new(schema);
+    if code_relationships == CodeRelationships::InColumn {
+        writer.write_in_columns(schema.relationships.iter());
+    }
     let mut text = String::new();
-    for block in DbmlWriter::new(schema).blocks() {
+    for block in writer.blocks() {
         if !text.is_empty() {
             text.push('\n');
         }

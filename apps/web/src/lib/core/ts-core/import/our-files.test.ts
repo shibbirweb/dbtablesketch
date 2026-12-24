@@ -319,7 +319,7 @@ describe("our own files into a diagram that has objects", () => {
     await expect(importedObjects(`upgrade/${syntheticFile}`)).rejects.toThrow(
       "no step from version 0",
     );
-    expect(olderFiles).toHaveLength(6);
+    expect(olderFiles).toHaveLength(7);
     for (const [index, file] of olderFiles.entries()) {
       const version = index + 1;
       const older = await importedObjects(`upgrade/${file}`);

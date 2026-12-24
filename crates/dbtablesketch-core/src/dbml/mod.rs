@@ -59,4 +59,4 @@ pub use places::{
     table_name_parts,
 };
 pub use reread::{KnownText, Reread};
-pub use write_dbml::{settle_key_columns, write_dbml};
+pub use write_dbml::{settle_key_columns, write_dbml, write_dbml_as};

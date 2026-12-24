@@ -11,7 +11,7 @@ use super::{
     CodeReadingRequest, CodeWriting, DiagramChange, OutsideCodeReading, TextEdit, WrittenCode,
 };
 use crate::core::CoreEnvironment;
-use crate::dbml::write_dbml;
+use crate::dbml::write_dbml_as;
 use crate::file_format::write_compact_json;
 use crate::model::Id;
 use crate::protocol::{DbmlDiagnostic, DbmlDiagnosticsEvent, DbmlEditsEvent, DbmlSeverity};
@@ -167,7 +167,10 @@ impl CoreState {
         let Some(open) = &self.open else {
             return;
         };
-        let text = write_dbml(&open.diagram.schema);
+        let text = write_dbml_as(
+            &open.diagram.schema,
+            open.diagram.settings.code_relationships,
+        );
         let text_before = self.code.written_text.replace(text).unwrap_or_default();
         let edit = TextEdit::between(&text_before, current_text(self));
         if !edit.is_empty() {
@@ -305,9 +308,11 @@ impl CoreState {
         }
         write_text_if_needed(self);
         let is_first_look = !self.code.is_checked;
+        let code_relationships = self.open.as_ref()?.diagram.settings.code_relationships;
         let writing = self.code.needs_writing().then(|| CodeWriting {
             changes: self.take_changes_to_write(),
             is_first_look: is_first_look && self.code.base_schema.is_some(),
+            code_relationships,
         });
         let mut text = current_text(self).to_string();
         if writing.is_some() {

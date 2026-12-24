@@ -216,7 +216,8 @@ impl Editing<'_> {
                 }
                 Some(after) => {
                     let has_moved_setting = moved.settings_by_table.contains_key(&before.id);
-                    if before != after || !are_names_same || has_moved_setting {
+                    let has_new_setting = self.writer.has_ref_settings(&before.id);
+                    if before != after || !are_names_same || has_moved_setting || has_new_setting {
                         self.edit_table(syntax, before, after, moved, &top_records);
                     }
                 }

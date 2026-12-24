@@ -270,8 +270,14 @@ impl CodeReader {
         for change in writing.changes {
             let project = previous.take_in(change);
             let mut text = read.text.clone();
-            let Some(followed) = follow_schema(read, &previous.schema, &project, dialect, new_id)
-            else {
+            let Some(followed) = follow_schema(
+                read,
+                &previous.schema,
+                &project,
+                dialect,
+                writing.code_relationships,
+                new_id,
+            ) else {
                 return CodeReadingAnswer::CannotWrite;
             };
             let FollowedText {
