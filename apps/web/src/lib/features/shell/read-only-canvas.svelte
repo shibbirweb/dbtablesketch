@@ -205,7 +205,7 @@
     const [firstId] = objectIds;
     if (relationshipId !== undefined) {
       selection.selectRelationship(relationshipId);
-    } else if (firstId !== undefined) {
+    } else if (firstId !== undefined && index.get(firstId) !== undefined) {
       selection.selectColumn(firstId, columnId ?? null);
     }
     const box = index.boundsOf(objectIds);

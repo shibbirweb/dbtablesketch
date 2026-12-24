@@ -29,6 +29,8 @@
     showsComments: boolean;
     /** Rows at the ends of the selected table's relationships (CV-09). */
     highlightedColumnIds: ReadonlySet<string>;
+    /** The column the docs' Show on canvas led to (CO-16.2). */
+    selectedColumnId: string | null;
     onNodePointerDown: (event: PointerEvent, tableId: string) => void;
     onConnectionStart: (event: PointerEvent, tableId: string, columnId: string) => void;
     onColumnDoubleClick: (tableId: string, columnId: string) => void;
@@ -63,6 +65,7 @@
     isConnecting,
     connectionTargetColumnId,
     highlightedColumnIds,
+    selectedColumnId,
     showsComments,
     zoom,
     onNodePointerDown,
@@ -157,6 +160,7 @@
   {showsComments}
   {zoom}
   {highlightedColumnIds}
+  {selectedColumnId}
   {connectionTargetColumnId}
   {isDimmed}
   {issueCount}

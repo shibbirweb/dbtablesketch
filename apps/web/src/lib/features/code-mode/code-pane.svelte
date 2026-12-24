@@ -27,6 +27,8 @@
     documentVersion: number;
     /** Whether the diagram cannot be changed here, which the header says. */
     isReadOnly: boolean;
+    /** The docs show in front of the page: no editor, and nothing is asked of the core. */
+    isResting?: boolean;
     onCollapse: () => void;
     /** The divider of Split (code-split.svelte), empty in Code. */
     divider: Snippet;
@@ -38,6 +40,7 @@
     actions = null,
     documentVersion,
     isReadOnly,
+    isResting = false,
     onCollapse,
     divider,
   }: Props = $props();
@@ -52,7 +55,10 @@
   let editorLoading = $state.raw(startLoading());
 
   $effect(() => {
-    if (documentVersion > 0) {
+    if (isResting) {
+      // What was typed is sent; the cursor, the folds and the place come back with the editor.
+      untrack(() => code.hide());
+    } else if (documentVersion > 0) {
       untrack(() => void code.show());
     }
   });

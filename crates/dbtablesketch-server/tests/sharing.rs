@@ -5,14 +5,14 @@
 mod common;
 
 use axum::body::Body;
-use axum::http::header::{CACHE_CONTROL, ETAG, IF_NONE_MATCH, LOCATION, SET_COOKIE};
+use axum::http::header::{CACHE_CONTROL, COOKIE, ETAG, IF_NONE_MATCH, LOCATION, SET_COOKIE};
 use axum::http::{Method, Request, StatusCode};
 use serde_json::{Value, json};
 use time::Duration;
 
 use common::fixed_now;
 use common::sharing_server::{
-    LIBRARY_DOCUMENT, LIBRARY_ID, OWNER_EMAIL, OWNER_NAME, SharingServer, UNKNOWN_SHARE_ID,
+    Answer, LIBRARY_DOCUMENT, LIBRARY_ID, OWNER_EMAIL, OWNER_NAME, SharingServer, UNKNOWN_SHARE_ID,
     diagram_path, respaced_library, share_id_of, share_link_path, visibility_path,
 };
 
@@ -420,4 +420,49 @@ async fn a_new_link_replaces_the_share_id_of_a_public_diagram_only() {
     assert_eq!(after["share_id"], new_share_id);
     assert_eq!(after["revision"], before["revision"]);
     assert_eq!(after["updated_at"], before["updated_at"]);
+}
+
+// AC: DC-01.4
+#[tokio::test]
+async fn the_owner_asks_whether_there_is_a_newer_save() {
+    let server = SharingServer::start("owner-entity-tag").await;
+    let read_holding = async |held_tag: Option<&str>| {
+        let mut request = Request::get(diagram_path()).header(
+            COOKIE,
+            format!("dbtablesketch_session={}", server.owner_token),
+        );
+        if let Some(held_tag) = held_tag {
+            request = request.header(IF_NONE_MATCH, held_tag);
+        }
+        let request = request.body(Body::empty()).expect("the request is valid");
+        server.send_request(request).await
+    };
+    let tag_of = |answer: &Answer| {
+        answer
+            .header(ETAG)
+            .expect("the answer has an ETag")
+            .to_owned()
+    };
+
+    let first_answer = read_holding(None).await;
+    assert_eq!(first_answer.status, StatusCode::OK);
+    assert_eq!(first_answer.header(CACHE_CONTROL), Some("no-cache"));
+    let first_tag = tag_of(&first_answer);
+    let held = read_holding(Some(&first_tag)).await;
+    assert_eq!(held.status, StatusCode::NOT_MODIFIED);
+    assert!(held.body.is_empty());
+
+    // Who can look at it is in the answer too, and changes without a save.
+    server.make_public().await;
+    let public_answer = read_holding(Some(&first_tag)).await;
+    assert_eq!(public_answer.status, StatusCode::OK);
+    assert_eq!(public_answer.json()["visibility"], "public");
+    assert_eq!(server.make_new_link().await.status, StatusCode::OK);
+    let new_link_answer = read_holding(Some(&tag_of(&public_answer))).await;
+    assert_eq!(new_link_answer.status, StatusCode::OK);
+
+    server.save(1, LIBRARY_DOCUMENT).await;
+    let saved_answer = read_holding(Some(&tag_of(&new_link_answer))).await;
+    assert_eq!(saved_answer.status, StatusCode::OK);
+    assert_eq!(saved_answer.json()["revision"], 2);
 }

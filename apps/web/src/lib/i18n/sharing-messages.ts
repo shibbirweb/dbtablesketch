@@ -4,6 +4,8 @@ export const sharingMessages = {
   bar: "Shared diagram",
   viewOnly: "View only",
   openInEditor: "Open in editor",
+  /** To the shared docs (DC-06.1). */
+  docs: "Docs",
   notShared: "This diagram is not shared.",
   notSharedPageTitle: "Not shared",
   notOpenedTitle: "The diagram could not be opened",

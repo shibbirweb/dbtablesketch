@@ -8,16 +8,18 @@ use axum::extract::rejection::{BytesRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
-use axum::response::IntoResponse;
+use axum::response::{IntoResponse, Response};
 use serde_json::value::RawValue;
 
 use super::dto::{
     CreatedDiagramBody, DiagramBody, DiagramListItemBody, SaveQuery, SavedDiagramBody,
     ThumbnailQuery, wire_time,
 };
+use super::repository::StoredDiagram;
 use super::service::{DiagramService, THUMBNAIL_CONTENT_TYPE};
 use crate::error::{AppError, FieldError};
 use crate::features::auth::current_user::CurrentUser;
+use crate::features::entity_tag::answer_unless_held;
 
 /// The field error a missing or non-integer `base_revision` answers with.
 const BASE_REVISION_REQUIRED: FieldError = FieldError {
@@ -60,21 +62,36 @@ pub async fn list_diagrams(
 }
 
 /// `GET /api/diagrams/{diagram_id}` (SV-06.2): 200 with `revision`, `updated_at`, `visibility`,
-/// `share_id` (SH-01.1) and the document as it was last saved; 404 `not_found`.
+/// `share_id` (SH-01.1) and the document as it was last saved, or 304 without a body when
+/// `If-None-Match` holds the `ETag`, as the docs left open ask (DC-01.4); 404 `not_found`.
 pub async fn read_diagram(
     State(diagram_service): State<DiagramService>,
     current_user: CurrentUser,
     Path(diagram_id): Path<String>,
-) -> Result<Json<DiagramBody>, AppError> {
+    headers: HeaderMap,
+) -> Result<Response, AppError> {
     let stored = diagram_service
         .find(&current_user.user, &diagram_id)
         .await?;
-    Ok(Json(DiagramBody {
-        revision: stored.revision,
-        updated_at: wire_time(stored.updated_at)?,
-        access: stored.access.into(),
-        document: RawValue::from_string(stored.document).map_err(AppError::internal)?,
-    }))
+    let entity_tag = stored_entity_tag(&stored);
+    answer_unless_held(&headers, &entity_tag, || {
+        Ok(Json(DiagramBody {
+            revision: stored.revision,
+            updated_at: wire_time(stored.updated_at)?,
+            access: stored.access.into(),
+            document: RawValue::from_string(stored.document).map_err(AppError::internal)?,
+        }))
+    })
+}
+
+/// The entity tag of an owner's diagram: its revision, and its share id while it is public, since
+/// the answer has that too and it changes without a save.
+fn stored_entity_tag(stored: &StoredDiagram) -> String {
+    let revision = stored.revision;
+    match &stored.access.share_id {
+        Some(share_id) => format!("W/\"{revision}-{}\"", share_id.as_str()),
+        None => format!("W/\"{revision}\""),
+    }
 }
 
 /// `PUT /api/diagrams/{diagram_id}?base_revision=<n>` (SV-06.3, SV-06.4): 200 with the next

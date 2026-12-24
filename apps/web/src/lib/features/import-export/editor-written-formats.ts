@@ -20,3 +20,6 @@ export const coreWrittenFormats: Record<string, CoreExportFormat> = {
   laravelMigrations: "laravel",
   laravelBlueprint: "laravel_blueprint",
 };
+
+/** The registry's formats that the page writes from the whole document, not from the core. */
+export const pageWrittenFormats: readonly string[] = ["dataDictionaryPdf"];

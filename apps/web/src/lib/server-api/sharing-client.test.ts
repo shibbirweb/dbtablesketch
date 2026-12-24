@@ -52,6 +52,15 @@ test("SH-03.7 the server's not_found says the diagram is not shared, another 404
   await expect(proxyPage.readSharedDiagram(shareId, null)).rejects.toThrow("Not understood.");
 });
 
+test("DC-01.4 DC-06.2 the owner's docs ask for the diagram itself, with the tag they hold", async () => {
+  const { client, sent } = clientAnswering(() => new Response(null, { status: 304 }));
+  expect(await client.readOwnDiagram("a shop", 'W/"3"')).toEqual({ kind: "unchanged" });
+  expect(sent).toEqual([{ path: "/api/diagrams/a%20shop", method: "GET", ifNoneMatch: 'W/"3"' }]);
+  expect(await clientAnswering(notFound).client.readOwnDiagram("shop", null)).toEqual({
+    kind: "not_shared",
+  });
+});
+
 test.each([
   ["no answer", () => Promise.reject(new TypeError("Failed to fetch")), "No answer."],
   ["a server error", () => Response.json({}, { status: 500 }), "Not understood."],

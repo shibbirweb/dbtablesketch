@@ -20,6 +20,7 @@ import type {
 import { tableColors } from "#lib/features/canvas/table-colors.ts";
 
 import { groupRegion } from "./canvas/table-geometry.ts";
+import { previewSampleFor } from "./preview-samples.ts";
 import type {
   LineColor,
   NoteFontSize,
@@ -276,4 +277,9 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
       app_version: "0.1.0",
     },
   };
+}
+
+/** What a sample diagram's docs show (DC-01): the sample as it ships, since the preview saves nothing. */
+export function previewDocument(diagram: DiagramIdentity): Diagram {
+  return documentFromSample(previewSampleFor(diagram.id), diagram);
 }

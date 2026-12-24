@@ -140,7 +140,7 @@ export const exportFormats = [
     category: "docs",
     optionsKind: "none",
     fileExtension: "-data-dictionary.pdf",
-    isDownloadableInPreview: false,
+    isDownloadableInPreview: true,
   },
 ] as const satisfies readonly ExportFormat[];
 

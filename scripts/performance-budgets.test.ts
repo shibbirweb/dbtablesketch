@@ -36,6 +36,8 @@ describe("performance budgets file", () => {
       "import",
       "dbmlSync",
       "export",
+      "docs",
+      "pdf",
       "bundle",
       "wasm",
       "docker",
@@ -56,6 +58,8 @@ describe("performance budgets file", () => {
       join(performanceTestsFolder, "auto-layout-speed.spec.ts"),
       join(performanceTestsFolder, "export-speed.spec.ts"),
       join(performanceTestsFolder, "dbml-sync-speed.spec.ts"),
+      join(performanceTestsFolder, "docs-speed.spec.ts"),
+      join(performanceTestsFolder, "pdf-speed.spec.ts"),
       join(repositoryRoot, "scripts", "bundle-size.ts"),
       join(repositoryRoot, "scripts", "ci", "docker-image-size.ts"),
     ];

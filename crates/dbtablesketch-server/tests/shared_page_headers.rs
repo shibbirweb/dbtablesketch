@@ -4,7 +4,7 @@
 
 mod common;
 
-use axum::http::header::{CONTENT_SECURITY_POLICY, SET_COOKIE, X_FRAME_OPTIONS};
+use axum::http::header::{CONTENT_SECURITY_POLICY, LOCATION, SET_COOKIE, X_FRAME_OPTIONS};
 use axum::http::{Method, StatusCode};
 
 use common::INDEX_MARKER;
@@ -34,6 +34,8 @@ async fn any_site_can_frame_the_embed_and_no_other_page() {
         format!("/d/{LIBRARY_ID}/docs"),
         format!("/s/{share_id}"),
         format!("/s/{share_id}/docs"),
+        format!("/s/{share_id}/docs/embed/orders"),
+        format!("/d/{LIBRARY_ID}/docs/embed/orders"),
         "/login".to_owned(),
         "/settings/account".to_owned(),
         "/setup".to_owned(),
@@ -56,6 +58,7 @@ async fn any_site_can_frame_the_embed_and_no_other_page() {
     for path in [
         format!("/embed/{share_id}"),
         format!("/embed/{share_id}/docs"),
+        format!("/embed/{share_id}/docs/sales/orders%2Fold"),
         format!("/embed/{UNKNOWN_SHARE_ID}"),
         "/embed/abc".to_owned(),
     ] {
@@ -91,7 +94,9 @@ async fn everything_read_through_a_share_id_asks_not_to_be_listed() {
             format!("/s/{id}/docs"),
             format!("/s/{id}/versions/{version_id}"),
             format!("/embed/{id}"),
+            format!("/s/{id}/docs/orders"),
             format!("/embed/{id}/docs"),
+            format!("/embed/{id}/docs/orders"),
             format!("/api/shared/{id}"),
             format!("/api/shared/{id}/image.png"),
             format!("/api/shared/{id}/versions"),
@@ -137,5 +142,44 @@ async fn the_shared_pages_open_signed_out_alike_for_every_share_id() {
                 .await;
             assert!(not_shared == shared, "{prefix}/{id} tells nothing apart");
         }
+    }
+}
+
+// AC: DC-06.1
+// AC: DC-06.3
+#[tokio::test]
+async fn the_docs_of_a_public_diagram_open_signed_out_on_every_page() {
+    let server = SharingServer::start("headers-docs").await;
+    let share_id = server.make_public().await;
+    for prefix in ["/s", "/embed"] {
+        for page in ["docs", "docs/orders", "docs/sales/orders%2Fold"] {
+            let path = format!("{prefix}/{share_id}/{page}");
+            let answer = server.send(Method::GET, &path, None, None).await;
+            assert_eq!(answer.status, StatusCode::OK, "{path}");
+            assert!(answer.header(SET_COOKIE).is_none(), "{path}");
+            assert!(
+                String::from_utf8_lossy(&answer.body).contains(INDEX_MARKER),
+                "{path}"
+            );
+        }
+    }
+}
+
+// AC: DC-06.2
+#[tokio::test]
+async fn the_owners_docs_lead_to_sign_in_and_back_whoever_can_see_the_diagram() {
+    let server = SharingServer::start("headers-owner-docs").await;
+    for visibility in ["private", "public"] {
+        let changed = server.set_visibility(visibility).await;
+        assert_eq!(changed.status, StatusCode::OK);
+        let path = format!("/d/{LIBRARY_ID}/docs/orders");
+        let signed_out = server.send(Method::GET, &path, None, None).await;
+        assert!(signed_out.status.is_redirection(), "{visibility}");
+        let login = format!("/login?next=%2Fd%2F{LIBRARY_ID}%2Fdocs%2Forders");
+        assert_eq!(signed_out.header(LOCATION), Some(login.as_str()));
+        let signed_in = server
+            .send(Method::GET, &path, None, Some(&server.owner_token))
+            .await;
+        assert_eq!(signed_in.status, StatusCode::OK, "{visibility}");
     }
 }

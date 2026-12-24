@@ -2054,6 +2054,10 @@
       return {};
     }
     const zoomTo = run("view.zoomToSelection");
+    const { viewTableDocs } = canvas.callbacks;
+    const docsTableId = target.kind === "table" ? target.targetId : undefined;
+    const docsActions: ContextMenuActions =
+      viewTableDocs && docsTableId ? { viewDocs: () => viewTableDocs(docsTableId) } : {};
     const { showTableInCode } = canvas.callbacks;
     const showInCode =
       target.kind === "table" && target.targetId && showTableInCode && !layout.isPresenting
@@ -2066,6 +2070,7 @@
           ? {}
           : {
               ...showInCode,
+              ...docsActions,
               zoomTo,
               ...(target.kind === "relationship" ? {} : { copy: run("edit.copy") }),
             };
@@ -2088,6 +2093,7 @@
         toggleFocus: run("view.focusMode"),
         showInList: () => canvas.callbacks.revealTableInList(tableId),
         ...showInCode,
+        ...docsActions,
         zoomTo,
         copy: run("edit.copy"),
         duplicate: run("edit.duplicate"),

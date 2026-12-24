@@ -2236,6 +2236,7 @@
                 ? (gesture.target?.columnId ?? null)
                 : null}
               {highlightedColumnIds}
+              selectedColumnId={editor.selectedColumnId}
               showsComments={editor.areCommentsShown}
               zoom={renderZoom}
               onNodePointerDown={handleTablePointerDown}

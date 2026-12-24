@@ -40,6 +40,8 @@ export const shareMessages = {
     menuItem: "Embed",
     title: "Embed the diagram",
     text: "Show the diagram in another web page. It can be looked at there, not changed, and it follows every save.",
+    content: "What to show",
+    contents: { canvas: "Canvas", docs: "Docs" },
     preview: "Preview of the embed",
     snippet: "HTML for the page",
     copied: "HTML copied",
