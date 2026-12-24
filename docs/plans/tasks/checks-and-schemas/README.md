@@ -79,6 +79,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D3 (2026-12-24, adviser): the canvas shows a check badge only on columns that have one and a schema prefix only outside the default schema, so diagrams without them look as before, pixel for pixel. Reason: the design preview is the reference.
 - D4 (2026-12-24, part 1): a check's expression is never empty: `check.add`, `check.update` and an import refuse or leave out `""`, and CO-20.7's `empty_check` lists one of blanks. Reason: the file format asks for at least one character, so a diagram saved with an empty check did not open again; allowing it needs a new format version, and version 7 is code mode's.
 - D5 (2026-12-24, part 1): a rename changes nothing while another column has the old name too, since the name then still means that one. Reason: a rename to a taken name and back would otherwise rewrite the other column's checks.
+- D6 (2026-12-24, adviser): `check_unknown_column` lists a column's own check too, with the column among its objects; part 2 does it. Reason: a database refuses such a table either way, so the answer to part 1's open question is yes.
 
 ## Handoff
 
@@ -87,8 +88,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - Rules `empty_check` and `duplicate_check_name` (errors) and `check_unknown_column` (a warning, table checks only). Object ids: the table, the column when the check is on one, then the check.
   - `fixtures/check-constraints/`: rename and unknown name cases, a script with its checks and exported SQL for each dialect, and rows each check refuses, which the `sql` job runs. Import and export needed no change but D4.
 - Sizes in CI on `d94ca892` (gzip): `core.wasm` 383,587 of 400,000 (the reader, its word lists and the rules, about 11,000 more), `export.wasm` 243,759 of 250,360, first load 208,138 of 210,000, all JavaScript 575,959 of 580,000. Part 2's screens have under 2,000 bytes of first load, so load them later or make room.
+- Checked by the adviser on 2026-12-24: every check on `730f2525` (part 1) passed. `develop` is merged in after it: the app's end-to-end tests run in six jobs.
 - Left: parts 2 to 4.
 - For part 2: the Check field must not send `""` (`invalid_op`): leaving it empty removes a draft or keeps the old text. MariaDB takes no name on a column's check, so the export writes a named one as the table's, and importing that gives a table check.
 - Decisions: D1 to D5.
 - Files: the two readers above, `mysql_reserved_words.rs` and `mysql-reserved-words.ts` (new lists), `validation/`, `fixtures/check-constraints/`, `fixtures/issues/checks.*`.
-- Open questions: a column's own check that names a deleted column of the table is not listed, since CO-20.6 asks only for the table's checks; should it be?
+- Open questions: none (D6 answers part 1's).
