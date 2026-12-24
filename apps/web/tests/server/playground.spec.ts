@@ -3,7 +3,7 @@
 // admin's setting. Each test starts its own fresh server (server-fixture.ts) and sets it up
 // through `request`, whose cookies are the admin's own, so the page starts signed out.
 import AxeBuilder from "@axe-core/playwright";
-import type { Page, Request } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import {
   blogFile,
@@ -22,26 +22,10 @@ import {
   signInPage,
 } from "./account-steps";
 import { storeOnlineShop } from "./diagram-steps";
+import { recordRequests, setPlaygroundOpen, unexpectedRequests } from "./playground-pages";
 import { expect, test } from "./server-fixture";
 
 const playgroundLinkName = "Try without an account";
-
-/**
- * What a playground page may ask the server's API: what its settings say (PG-01.5), and the
- * running server's source link that every page shows (SV-09.3).
- */
-const allowedApiPaths = ["/api/playground", "/api/instance/public"];
-
-/** Every request the page sends to a server from now on (not `blob:` and `data:` addresses). */
-function recordRequests(page: Page): Request[] {
-  const requests: Request[] = [];
-  page.context().on("request", (request) => {
-    if (request.url().startsWith("http")) {
-      requests.push(request);
-    }
-  });
-  return requests;
-}
 
 function savedDiagramNames(page: Page) {
   return page.getByRole("list", { name: "Your diagrams" }).getByRole("heading");
@@ -61,16 +45,6 @@ async function createPlaygroundDiagram(page: Page, diagramName: string): Promise
 async function backToTheList(page: Page): Promise<void> {
   await page.getByRole("link", { name: "Back to your diagrams" }).click();
   await expect(page).toHaveURL(/\/draw$/);
-}
-
-async function setPlaygroundOpen(
-  request: Parameters<typeof setUpThroughApi>[0],
-  isOpen: boolean,
-): Promise<void> {
-  const answer = await request.put("/api/instance/settings", {
-    data: { playground_open: isOpen },
-  });
-  expect(answer.status()).toBe(200);
 }
 
 async function expectNoAxeViolations(page: Page, where: string): Promise<void> {
@@ -153,15 +127,7 @@ test("PG-01.4 creating, editing, saving and reloading a playground diagram sends
   await expect(page.locator("html")).toHaveAttribute("data-app-code-prefetched", "true");
 
   expect(requests.length).toBeGreaterThan(0);
-  const unexpectedRequests = requests
-    .filter((sent) => {
-      const address = new URL(sent.url());
-      const isAllowedPath =
-        !address.pathname.startsWith("/api/") || allowedApiPaths.includes(address.pathname);
-      return address.origin !== server.origin || sent.method() !== "GET" || !isAllowedPath;
-    })
-    .map((sent) => `${sent.method()} ${sent.url()}`);
-  expect(unexpectedRequests).toEqual([]);
+  expect(unexpectedRequests(requests, [server.origin])).toEqual([]);
 });
 
 test("PG-01.4 the server's diagrams and the playground's are not in each other's list", async ({

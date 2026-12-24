@@ -4,7 +4,9 @@
   // signed-out visitors here with `next` (decision D15 of the server-accounts plan) and shows its
   // own messages for a wrong password (D10) and too many failed sign-ins (D16). It links to
   // /sign-up only while sign-up is open (SV-05.6) and to the playground only while that is
-  // (PG-01.5), and sends a signed-in visitor to the start page (AC-01.4). A hash in the address goes along: it may be a link that holds a schema (PG-04).
+  // (PG-01.5), and sends a signed-in visitor to the start page (AC-01.4). A hash in the address goes
+  // along: it may be a link that holds a schema (PG-04). The server never sees it, so this page
+  // sends a signed-out visitor with one on to the playground while that is open (PG-04.4).
   import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
   import { onMount, tick } from "svelte";
 
@@ -20,7 +22,11 @@
   import { sendSignedInVisitorHome } from "#lib/features/accounts/signed-in-visitor.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { AuthClient, AuthRequestError, type FieldError } from "#lib/server-api/auth-client.ts";
-  import { pageAfterSignIn } from "#lib/server-api/page-after-sign-in.ts";
+  import {
+    isPlaygroundPage,
+    pageAfterSignIn,
+    playgroundPageForLink,
+  } from "#lib/server-api/page-after-sign-in.ts";
   import { PlaygroundClient } from "#lib/server-api/playground-client.ts";
 
   const labels = messages.accountPages;
@@ -41,10 +47,29 @@
 
   onMount(() => {
     emailInput?.focus();
-    void sendSignedInVisitorHome(authClient, page.url.hash);
+    void sendVisitorOn();
     void readSignUpState();
-    void readPlaygroundState();
   });
+
+  /** Sends a signed-in visitor home, and a signed-out one with a link to the open playground. */
+  async function sendVisitorOn() {
+    const [isSentHome] = await Promise.all([
+      sendSignedInVisitorHome(authClient, page.url.hash),
+      readPlaygroundState(),
+    ]);
+    if (isSentHome || !isPlaygroundOpen || isSubmitting) {
+      return;
+    }
+    const playgroundPage = playgroundPageForLink(
+      page.url.searchParams.get("next"),
+      page.url.origin,
+      page.url.hash,
+    );
+    if (playgroundPage !== null) {
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the playground's path on this server
+      await goto(playgroundPage, { replaceState: true });
+    }
+  }
 
   async function readSignUpState() {
     try {
@@ -77,6 +102,11 @@
         page.url.origin,
         page.url.hash,
       );
+      if (isPlaygroundPage(nextPage)) {
+        // Loaded from the server, which leads to the start page while the playground is closed.
+        window.location.replace(nextPage);
+        return;
+      }
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- a path on this server, checked by pageAfterSignIn
       await goto(nextPage, { replaceState: true });
     } catch (error) {

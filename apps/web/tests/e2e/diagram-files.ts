@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, type Page } from "@playwright/test";
 
-import { basePath } from "../../playwright.config";
+import { staticBuildDiagrams } from "./browser-diagrams";
 
 export const blogFileText = readFileSync(
   new URL("../../../../packages/file-format/fixtures/valid/blog.dbts.json", import.meta.url),
@@ -42,12 +42,12 @@ export async function withoutFileSystemAccess(page: Page) {
   });
 }
 
-export async function openBlogFromTheList(page: Page) {
-  await page.goto(`${basePath}/`);
+export async function openBlogFromTheList(page: Page, diagrams = staticBuildDiagrams) {
+  await page.goto(diagrams.listAddress);
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Open file" }).click();
   await (await chooser).setFiles(blogFile);
-  await expect(page).toHaveURL(new RegExp(`${basePath}/d/${blogId}$`));
+  await expect(page).toHaveURL(diagrams.diagramAddress(blogId));
   await expect(page.getByTestId("editor-title")).toHaveText("Blog");
 }
 

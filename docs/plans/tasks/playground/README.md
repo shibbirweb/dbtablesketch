@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 Where a diagram lives (2026-12-24)
 - [x] Part 2 The playground's pages (2026-12-24)
-- [ ] Part 3 The full editor without an account
+- [x] Part 3 The full editor without an account (2026-12-24)
 - [ ] Part 4 Save to account
 - [ ] Part 5 The table cap
 
@@ -81,19 +81,16 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 and 2. `/draw`, `/draw/d/<id>` and `/draw/d/<id>/versions/<id>` are the browser's list, editor and version page on a server, for everyone after setup. Clippy, every server test, the changed folders' unit tests and `bun run check` pass locally on SQLite; In CI on `6fa76cc2` every other check passed, the server tests on PostgreSQL and the end-to-end tests too; only `acceptance` failed, since `tests/playground.rs` was missing from `databaseTestFiles` in `scripts/ci/server-tests-on-both-databases.ts` (a new Rust test file goes there). The next commit adds it; CI on it is read after the push.
-- Checked by the adviser on 2026-12-24: every check on `9ffda9c5` (part 1) and on `0185ec4d` (part 2) passed. `develop` is merged in after part 2: the app's end-to-end tests run in six jobs, and links and tools is in `archive/links-and-tools/`.
-- Left: parts 3 to 5. PG-01.5 still lacks `POST /api/snapshots` (PG-07).
-- The server: `playground_open` (on by default) in `features/instance/settings.rs`, no migration (one row per key); `features/playground/` answers `GET /api/playground` with `open` and `table_cap`, `null` until part 5; before setup it answers `setup_required` as other paths. `page_redirect` in `routes.rs` opens `/draw` while the setting is on; closed, it leads to `/login?next=` signed out and to `/` signed in. Tests: `tests/playground.rs`.
-- The app:
-  - `routes/draw/+layout.svelte` provides `createBrowserAppStorage(playgroundDatabaseName)` and `createPlaygroundPlace()`; everything below follows. `+layout.ts` makes it not found in the static build.
-  - `DiagramPlace.rememberedName(name)` gives the playground names of its own for the diagram open last, a diagram's view and its tab lock.
-  - `/d` and `/draw/d` share `features/shell/diagram-editor-page.svelte` and `features/version-history/diagram-version-page.svelte`, sample diagrams included.
-  - `/login` asks `PlaygroundClient` (`lib/server-api/playground-client.ts`) and shows "Try without an account"; `/settings/instance` has "Playground without an account", with `features/settings/setting-switch.svelte` for both switches.
-- For part 3: the helpers in `tests/e2e/` that read or write IndexedDB (`browser-storage.ts`, `diagram-settings-steps.ts`, `version-pages.ts`) name `browserDatabaseName`, and most open `${basePath}/`; on `/draw` they need `playgroundDatabaseName` and the `/draw` addresses. `/tools` still opens its diagram at the root layout's place, the server's.
+- Done: parts 1 to 3. On `/draw` the editor passes the static build's steps, links and tools pages open there signed out, and imports work without an account. The changed folders' unit tests and `bun run check` pass locally; no Rust changed. CI on part 3's commit is read after the push.
+- Left: parts 4 and 5. PG-01.5 still lacks `POST /api/snapshots` (PG-07).
+- The server (part 2): `playground_open` in `features/instance/settings.rs`; `features/playground/` answers `GET /api/playground` with `open` and `table_cap`, `null` until part 5; `page_redirect` in `routes.rs` opens `/draw` while the setting is on; closed, it leads to `/login?next=` signed out and to `/` signed in. Tests: `tests/playground.rs`; a new Rust test file also goes in `databaseTestFiles` in `scripts/ci/server-tests-on-both-databases.ts`.
+- The app (part 2): `routes/draw/+layout.svelte` provides `createBrowserAppStorage(playgroundDatabaseName)` and `createPlaygroundPlace()`; `/d` and `/draw/d` share `diagram-editor-page.svelte` and `diagram-version-page.svelte`; `/login` asks `PlaygroundClient`.
+- Links (part 3): the server still redirects `/` to `/login?next=`, and the browser keeps the hash. `/login` then sends a signed-out visitor with a hash for the start page to `/draw` with the query and the hash, while the playground is open (`playgroundPageForLink` in `lib/server-api/page-after-sign-in.ts`).
+- After signing in, a `next` at or below `/draw` is loaded from the server (`window.location.replace`), not by the app's router: before this, a closed playground opened after signing in. Part 4's `next=/draw/d/<id>?move=1` takes this way on `/login`; `/sign-up` still ignores `next` and always opens `/`.
+- Tools (part 3): `features/tools/tool-visitor.ts` tells `signed_in`, `playground` or `needs_sign_in`. In the playground, Create diagram saves as the static build does (Preferences decide the place), and the way back from `/tools` leads to `/draw`.
+- Tests (part 3): `tests/e2e/browser-diagrams.ts` names the two places (`staticBuildDiagrams`, `playgroundDiagrams`), which the helpers in `browser-storage.ts`, `diagram-files.ts` and `saving-editor-pages.ts` take, the static build's when not given; `version-pages.ts` and `diagram-settings-steps.ts` still know the static build only. The shared steps are in `tests/e2e/full-editor-steps.ts`, run by `browser-diagrams-full-editor.spec.ts` and `tests/server/playground-full-editor.spec.ts`. `tests/server/playground-pages.ts` has `setPlaygroundOpen` and the check of what a page asks the server.
 - For part 4: `createBrowserAppStorage(playgroundDatabaseName)` reads the playground from any page. For part 5: `PlaygroundStatus` holds only `isOpen`; no `/draw` page asks for it yet.
 - The design preview has no sign-in or settings page, so D3's link on `/login` is in the app only, in the look of the link to sign-up.
-- Sizes (gzip): static first load 207,300 of 210,000 and all JavaScript 573,262 of 580,000. The server build, without a budget: 210,575 and 592,412.
+- Sizes (gzip) after part 2: static first load 207,300 of 210,000 and all JavaScript 573,262 of 580,000. No budget was raised in part 3.
 - Decisions: D1 to D5.
-- Files: the ones above, `tests/server/playground.spec.ts` (PG-01.1, PG-01.4, PG-01.5, axe), `CHANGELOG.md` (one line; part 5 adds the cap to it).
 - Open questions: none.

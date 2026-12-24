@@ -1,8 +1,10 @@
 <script lang="ts">
   // The app's SQL to diagram and DBML to diagram (IM-12.3). Static mode saves the new diagram in
   // browser storage, or where the person chose to keep new diagrams, asking for the folder of This
-  // device in the click. Server mode opens a draft; a signed-out visitor signs in first, and the
-  // text waits in this tab (kept-tool-text.ts). The SQL formatter hands its output over in memory.
+  // device in the click. Server mode opens a draft; a signed-out visitor gets a playground diagram,
+  // saved as in static mode, while the playground is open (PG-06.2), and signs in first while it is
+  // closed, when the text waits in this tab (kept-tool-text.ts). The SQL formatter hands its output
+  // over in memory.
   import { onMount, untrack } from "svelte";
 
   import { goto } from "$app/navigation";
@@ -20,31 +22,43 @@
   import { messages } from "#lib/i18n/en.ts";
   import { toolsMessages } from "#lib/i18n/tools-messages.ts";
   import { AuthClient } from "#lib/server-api/auth-client.ts";
+  import { PlaygroundClient } from "#lib/server-api/playground-client.ts";
+  import { playgroundDatabaseName } from "#lib/storage/browser-database.ts";
+  import { createPlaygroundPlace, type DiagramPlace } from "#lib/storage/diagram-place.ts";
   import { hasFileNamed } from "#lib/storage/file-storage.ts";
-  import { useAppStorage, useDiagramPlace } from "#lib/storage/storage-context.ts";
+  import {
+    createBrowserAppStorage,
+    useAppStorage,
+    useDiagramPlace,
+    type AppStorage,
+  } from "#lib/storage/storage-context.ts";
 
   import { createDiagramFromText, placeForToolDiagram } from "./create-diagram-from-text.ts";
   import { takeHandedOverText } from "./handed-over-text.ts";
   import { keepToolText, takeToolText } from "./kept-tool-text.ts";
   import TextToDiagramPage from "./text-to-diagram-page.svelte";
   import { formatOfPage, type TextToDiagramPageName, type ToolText } from "./tool-pages.ts";
+  import { readToolVisitor, type ToolVisitor } from "./tool-visitor.ts";
 
   type Props = { pageName: TextToDiagramPageName };
 
   let { pageName }: Props = $props();
 
   type ChosenFolder = { handle: FileSystemDirectoryHandle; fileName: string };
+  /** Where a new diagram is kept, with the addresses of its pages. */
+  type DiagramHome = { storage: AppStorage; diagramPlace: DiagramPlace };
 
-  const storage = useAppStorage();
-  const diagramPlace = useDiagramPlace();
-  const isOnServer = diagramPlace.kind === "server";
+  const appHome: DiagramHome = { storage: useAppStorage(), diagramPlace: useDiagramPlace() };
+  const isOnServer = appHome.diagramPlace.kind === "server";
   const handOff = useOpenedFileHandOff();
   const authClient = new AuthClient(messages.accountPages);
+  const playgroundClient = new PlaygroundClient(messages.accountPages);
   const diagramName = messages.newDiagramDialog.defaultName;
   const keptText = untrack(() => (isOnServer ? takeToolText(pageName) : null));
   const handedOverText = untrack(() => takeHandedOverText(pageName));
 
-  let isSignedOut = $state(false);
+  /** Null until the server answers, and in static mode. */
+  let visitor = $state<ToolVisitor | null>(null);
   /** The folder already has a file of that name: Replace or Cancel decides (D9). */
   let replaceQuestion = $state.raw<{
     folder: ChosenFolder;
@@ -53,38 +67,39 @@
 
   onMount(async () => {
     if (isOnServer) {
-      isSignedOut = await isVisitorSignedOut();
+      visitor = await readToolVisitor(authClient, playgroundClient);
     }
   });
 
-  /** Asks the server; without an answer the visitor counts as signed in, and Save says the rest. */
-  async function isVisitorSignedOut(): Promise<boolean> {
-    try {
-      return (await authClient.currentUser()) === null;
-    } catch {
-      return false;
+  async function create(toolText: ToolText) {
+    if (!isOnServer) {
+      await createInBrowser(appHome, toolText);
+      return;
+    }
+    // Asked again, since the visitor may have signed in or out in another tab.
+    visitor = await readToolVisitor(authClient, playgroundClient);
+    if (visitor === "signed_in") {
+      await createIn(appHome, "server_draft", toolText);
+    } else if (visitor === "playground") {
+      const storage = createBrowserAppStorage(playgroundDatabaseName);
+      await createInBrowser({ storage, diagramPlace: createPlaygroundPlace() }, toolText);
+    } else {
+      await signInFirst(toolText);
     }
   }
 
-  async function create(toolText: ToolText) {
-    if (isOnServer) {
-      isSignedOut = await isVisitorSignedOut();
-      if (isSignedOut) {
-        await signInFirst(toolText);
-        return;
-      }
-      await createIn("server_draft", toolText);
-      return;
-    }
-    const place = placeForToolDiagram(new SavingPreferences(), storage.files.canChooseFolders);
+  /** Saves the diagram where the person keeps new ones (PG-11.4), as the browser's list does. */
+  async function createInBrowser(home: DiagramHome, toolText: ToolText) {
+    const { files } = home.storage;
+    const place = placeForToolDiagram(new SavingPreferences(), files.canChooseFolders);
     if (place !== "device") {
-      await createIn(place, toolText);
+      await createIn(home, place, toolText);
       return;
     }
     // The folder window opens first, while the browser still counts the click.
-    const folder = await chooseFolder();
+    const folder = await chooseFolder(files);
     if (folder !== null) {
-      await createIn(place, toolText, folder);
+      await createIn(home, place, toolText, folder);
     }
   }
 
@@ -98,8 +113,8 @@
   }
 
   /** The folder of This device; null when the window or the Replace question is cancelled. */
-  async function chooseFolder(): Promise<ChosenFolder | null> {
-    const handle = await storage.files.chooseFolder();
+  async function chooseFolder(files: AppStorage["files"]): Promise<ChosenFolder | null> {
+    const handle = await files.chooseFolder();
     if (handle === null) {
       return null;
     }
@@ -115,6 +130,7 @@
   }
 
   async function createIn(
+    { storage, diagramPlace }: DiagramHome,
     place: NewDiagramPlace | "server_draft",
     toolText: ToolText,
     folder?: ChosenFolder,
@@ -142,7 +158,7 @@
   startSession={startShortSession}
   onCreate={create}
   initialText={handedOverText ?? keptText}
-  needsSigningIn={isSignedOut}
+  needsSigningIn={visitor === "needs_sign_in"}
 />
 <ReplaceFileDialog
   isOpen={replaceQuestion !== null}
