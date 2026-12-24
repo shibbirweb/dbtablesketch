@@ -272,7 +272,7 @@ palette.
   sort by updated (default), created or name
 - DM-02 Folders: create folder, rename folder, "Move to folder" from a
   diagram's menu, "All team diagrams" view; option hidden when a team has no
-  folders
+  folders. Personal diagrams have folders too (D24)
 - DM-10 Favorite diagrams (add and remove)
 - DM-11 Diagram cards show Public or Private, created and edited dates; a
   read-only state when access lapses
@@ -284,8 +284,8 @@ palette.
 - DM-03 Save button (always available) plus autosave about a second after
   editing stops and at least every 20 seconds (as static mode, PG-17), on
   by default, switchable in File > Diagram settings with an interval of 20
-  seconds, 1 minute or 5 minutes. Autosave is off while real-time
-  collaboration is active
+  seconds, 1 minute or 5 minutes. On a server with live
+  editing changes are saved as they are made, without autosave (RT-07)
 - DM-04 Make a copy (from dashboard card menu or File > Make a copy): into a
   new diagram or appended into an existing one; across teams if allowed
 - DM-05 Diagram settings dialog: name (the URL is `/d/<id>` with no slug,
@@ -294,7 +294,8 @@ palette.
   (changed from the status bar badge, DB-14), editor config: default table
   color (a chosen color or auto assign), default column datatype with
   params, table comments collapsed, autosave on or off and its interval
-- DM-06 Multiple teams per user; choose team when saving
+- DM-06 Multiple teams per user; choose team when saving; move a diagram
+  between a person and a team (D24)
 
 ## 13. No-account playground (static mode)
 
@@ -419,8 +420,8 @@ instance settings.
 
 - TM-01 Teams; invite members by email with a role; remove members
 - TM-02 Team roles: Member (create diagrams and folders, per-diagram
-  access), Admin non-billing (all diagrams, manage members), Admin (plus
-  billing), Owner (plus delete team)
+  access), Admin (all diagrams, manage members), Owner (plus owners and
+  delete team); no billing, so one admin role (D24)
 - TM-03 Per-diagram access levels: view, comment, edit, admin
 - TM-04 Grant access to members or user groups; change or revoke
 - TM-05 User groups: users in many groups; default groups granted to every
@@ -428,18 +429,31 @@ instance settings.
 - TM-06 Guests: invite by email to one diagram, view or comment only, do not
   count as seats
 - TM-07 Owners, team admins and diagram admins manage access
-- TM-08 Enterprise: SSO (SAML), audit trail
+- TM-08 Single sign-on with OpenID Connect; SAML through an identity broker
+  (D25). The audit trail is SV-12
+- TM-09 Invitations by email, beside the link to copy
+- TM-10 Teams filled from a claim of the identity provider
 
-Self-host note: add an instance admin role (manage users, settings, SMTP,
-SSO) above teams.
+Self-host note: an instance admin role (manage users, settings, SMTP,
+SSO) beside teams, without access to their diagrams (SV-10, D24).
 
 ## 20. Real-time collaboration
 
-- RT-01 Multiplayer editing with instant updates
+Decision: D26 in `04-decisions.md`.
+
+- RT-01 Multiplayer editing with instant updates, and a named outcome for
+  every conflict
 - RT-02 Live cursors and selections; avatars of who is present
 - RT-03 Discussions sync live
+- RT-04 The live connection: who may join, a level that changes, going
+  offline and coming back, a server that restarts
+- RT-05 Undo and redo of one's own steps only
+- RT-06 Code mode with several people
+- RT-07 Saving and versions while live: changes are saved as they are made
 
 ## 21. Discussions
+
+Decision: D27 in `04-decisions.md`.
 
 - DS-01 Threads on a table, group, sticky note, or the whole diagram
 - DS-02 Start via right-click > Discuss, Ctrl/Cmd+Shift+;, or Discussions
@@ -449,9 +463,12 @@ SSO) above teams.
 - DS-05 Re-anchor: reselect node or detach; threads survive table deletion
   ("Deleted table" chip), undo restores
 - DS-06 "Can comment" permission: reply and resolve without edit rights;
-  editors and admins can delete any thread or message
+  editors and admins can delete any thread or message, and each person
+  changes and deletes their own messages
 - DS-07 Anonymous public viewers never see threads
 - DS-08 Hide or show discussion badges (Ctrl/Cmd+Alt/Option+;)
+- DS-09 Mentions, and mails for a mention and an answer
+- DS-10 Message text: a small part of Markdown, and nothing in it runs
 
 ## 22. Proposed changes (review flow)
 
@@ -561,9 +578,13 @@ Anthropic, local).
 ## 29. Accounts
 
 - AC-01 Sign up, log in, profile, manage account
-- AC-02 Delete account (deletes owned teams and data)
+- AC-02 Delete account (deletes the user's data and the teams they are
+  alone in; a team with other members needs another owner first, D24)
 - AC-03 Not used (no billing in a free app)
 - AC-04 Not used (no discounts needed)
+- AC-05 Password reset by email
+- AC-06 Email notifications: confirmed address, a choice for each kind,
+  unsubscribe link
 
 Self-host note: instance setup (first admin), SMTP config, user management
 and an optional public sign-up toggle.
@@ -662,11 +683,15 @@ Server mode
 - SV-03 First-run setup creates the instance admin
 - SV-04 Email and password accounts, sessions
 - SV-05 Instance settings: public sign-up toggle, optional limits (none
-  in Phase 1b), SMTP (Phase 3, D6)
+  in Phase 1b); SMTP is SV-11
 - SV-06 Server storage with autosave
 - SV-07 SQLite by default, PostgreSQL optional for the app database
 - SV-08 Update check (off, manual, daily)
 - SV-09 Source code link in the app footer (AGPL)
+- SV-10 User management by the instance admin: list, invite, suspend and
+  delete accounts, more than one admin
+- SV-11 Email over SMTP: settings, test email, sending
+- SV-12 Audit log of access, teams, accounts and settings, with export
 
 Distribution and releases (`08-releases.md`)
 - DR-01 Repository setup: `develop` and `main`, rulesets with every check
