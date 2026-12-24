@@ -117,6 +117,11 @@
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
   import { orderPanelIssues } from "#lib/features/issues/order-panel-issues.ts";
   import type { PanelIssue } from "#lib/features/issues/panel-issue.ts";
+  import { DiagramAccess } from "#lib/features/sharing/diagram-access.svelte.ts";
+  import {
+    loadManageAccessDialog,
+    loadShareControls,
+  } from "#lib/features/sharing/load-share-controls.ts";
   import {
     ExpandedTables,
     provideExpandedTables,
@@ -190,6 +195,14 @@
   // comes first, so the static build has none of ServerStorage.
   const serverStorage =
     isServerMode && storage.diagrams instanceof ServerStorage ? storage.diagrams : null;
+  /** Who can look at the diagram (SH-02), null for diagrams kept in this browser. */
+  const access =
+    serverStorage === null
+      ? null
+      : new DiagramAccess({
+          setVisibility: (visibility) => serverStorage.setVisibility(diagramId, visibility),
+          makeNewLink: () => serverStorage.makeNewLink(diagramId),
+        });
   const controller = provideDiagramStorageController(
     new DiagramStorageController({
       session,
@@ -474,6 +487,8 @@
     if (savedDiagramId !== diagramId || revision === null) {
       return;
     }
+    // A diagram opened from a file can be shared from its first save on.
+    access?.take(serverStorage?.accessOf(diagramId) ?? null);
     void loadThumbnailUploader()
       .then((uploader) => uploader.saved(revision))
       .catch(() => undefined);
@@ -1049,6 +1064,7 @@
     untrack(() => {
       details.clear();
       dialectActions.switchReport = null;
+      access?.take(serverStorage?.accessOf(diagramId) ?? null);
       void namedEnums.load();
       selection.clear();
       // A diagram with Table comments collapsed opens with comments hidden (DM-05.5).
@@ -1745,6 +1761,11 @@
           : undefined}
         onSaveStatusClick={() => void diagramCommands.save()}
       >
+        {#snippet afterName()}
+          {#if access && loadShareControls}
+            {#await loadShareControls() then { PublicBadge }}<PublicBadge {access} />{/await}
+          {/if}
+        {/snippet}
         {#snippet afterViewSwitch()}
           {#if canSaveToAccount}
             <SaveToAccountButton
@@ -1762,6 +1783,9 @@
             <PresentationIcon aria-hidden="true" class="size-3.5" />{editorMessages.presentation
               .present}
           </button>
+          {#if access && loadShareControls}
+            {#await loadShareControls() then { ShareMenu }}<ShareMenu {access} />{/await}
+          {/if}
         {/snippet}
       </EditorTopBar>
     {/if}
@@ -1883,9 +1907,15 @@
     <DiagramSettingsDialog
       {controller}
       {isOnServer}
+      {access}
       isOpen={isSettingsOpen}
       onClose={() => (isSettingsOpen = false)}
     />
+    {#if access?.hasOpenedDialog && loadManageAccessDialog}
+      {#await loadManageAccessDialog() then { default: ManageAccessDialog }}
+        <ManageAccessDialog {access} />
+      {/await}
+    {/if}
     <ShortcutsSheet
       isOpen={isShortcutsSheetOpen}
       onOpenChange={(isOpen) => (isShortcutsSheetOpen = isOpen)}

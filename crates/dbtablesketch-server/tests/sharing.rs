@@ -17,6 +17,7 @@ use common::sharing_server::{
 };
 
 // AC: SH-01.1
+// AC: DM-09.3
 #[tokio::test]
 async fn a_new_diagram_is_private_and_making_it_public_gives_one_share_id() {
     let server = SharingServer::start("visibility").await;

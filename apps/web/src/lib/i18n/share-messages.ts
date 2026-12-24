@@ -1,0 +1,38 @@
+// The words of sharing a diagram as its owner (SH-02, DM-09), apart from `en.ts` since the start
+// page does not need them. The page a visitor sees has its own (sharing-messages.ts).
+export const shareMessages = {
+  share: "Share",
+  manageAccess: "Manage access",
+  copyLink: "Copy link",
+  linkCopied: "Link copied",
+  linkNotCopied: "The link was not copied",
+  copyByHand: "This browser does not allow it here. Select the link and copy it by hand.",
+  /** Why the other entries of the menu are disabled. */
+  publicFirst: "Make the diagram public to share it.",
+  dialogText: "Choose who can look at this diagram. Nobody else can change it.",
+  generalAccess: "General access",
+  /** The same choice in Diagram settings (SH-02.5). */
+  viewAccess: "View access",
+  viewAccessHint:
+    "Not part of the diagram itself: it changes with Apply, and undo leaves it as it is.",
+  visibility: {
+    private: "Private",
+    public: "Public",
+  },
+  visibilityHints: {
+    private: "Only you can open it",
+    public: "Anyone with the link can view it",
+  },
+  link: "Link",
+  copy: "Copy",
+  linkHint: "Visitors see every change once it is saved.",
+  notChanged: "The access was not changed",
+  newLink: "New link",
+  newLinkTitle: "Make a new link?",
+  newLinkText: "The current link and its embeds stop working.",
+  newLinkMade: "New link made",
+  newLinkFailed: "The new link was not made",
+  cancel: "Cancel",
+  /** The badge beside the diagram's name (DM-09.1). */
+  publicBadge: "Public diagram, manage access",
+};

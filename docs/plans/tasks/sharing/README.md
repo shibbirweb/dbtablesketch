@@ -51,7 +51,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - A wrong, old and malformed share id cannot be told apart by code, body, headers or a redirect. Share ids do not go into the log.
 - The design preview gets each screen as the real app does, from shared components, and behavior tests run the same steps where both pages have the screen. A private diagram's editor looks as today but for the Share button.
 - Every Rust server test runs on SQLite and PostgreSQL (`databaseTestFiles` in `scripts/ci/server-tests-on-both-databases.ts`).
-- Sizes on `develop` (gzip): first load 209,042 of 210,000, so every new screen and its words load when first shown; all JavaScript 591,708 of 600,000. The Docker image has about 1,500,000 bytes of room. Write them in Handoff after every part.
+- Sizes on `develop` (gzip): first load 209,042 of 210,000, so every new screen and its words load when first shown; all JavaScript 591,708 of 600,000 (610,000 on this branch, D12). The Docker image has about 1,500,000 bytes of room. Write them in Handoff after every part.
 
 ## Shared result files
 
@@ -75,7 +75,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 Public and private on the server (2026-12-24)
 - [x] Part 2 Headers, image and versions on the server (2026-12-24)
 - [x] Part 3 The shared view (2026-12-24)
-- [ ] Part 4 Share and Manage access
+- [x] Part 4 Share and Manage access (2026-12-24)
 - [ ] Part 5 Embeds
 - [ ] Part 6 Links and images
 - [ ] Part 7 Shared history and the whole
@@ -92,28 +92,34 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D8 (2026-12-24, part 3): a newer save is opened in the page's session with `open`, not `document.replace`. Reason: a page left open for days would keep an undo step of every save, and `document.replace` refuses a newer format.
 - D9 (2026-12-24, part 3): a tab opened in the background still reads the diagram once; only the checks for a save wait until it is shown. Reason: the tab then has its name and diagram when it is looked at.
 - D10 (2026-12-24, part 3): Open in editor is asked for with `HEAD /api/diagrams/{diagram_id}` (200 for the owner, 401 or 404 for others). Reason: the document is already on the page.
+- D11 (2026-12-24, part 4): the design preview shows sharing at `/d/online-shop?show=sharing` in the static build, and without it in the server build; its links are pretend ones. Reason: as Save to account's `?show=playground`, so the static build shows no Share (D3).
+- D12 (2026-12-24, part 4): the budget of all JavaScript rises from 600,000 to 610,000 bytes; 606,394 measured, 7,168 more than part 3. Reason: the menu, the dialogs, the badge and their words, which the static build has for the preview alone.
+- D13 (2026-12-24, part 4): Diagram settings sends View access before the document's changes. Reason: when the server refuses it nothing has changed yet, and Apply can be pressed again.
 
 ## Handoff
 
-- Done: parts 1 and 2 (the whole server side) and part 3 (the shared view).
+- Done: parts 1 and 2 (the whole server side), part 3 (the shared view) and part 4 (Share and Manage access).
   - Part 1: `features/sharing/` with `PUT /api/diagrams/{id}/visibility`, `POST /api/diagrams/{id}/share-link` and `GET /api/shared/{share_id}`.
   - Part 2: the share image, the shared versions, the framing and robots headers; `/s/` and `/embed/` open signed out.
   - Part 3: `/s/[shareId]` (`apps/web/src/routes/s/`), the static build answers not found. `features/sharing/`: `shared-view.svelte` (the page), `shared-diagram.svelte.ts` (`SharedDiagram`: reads, checks every 30 seconds, `opening`, `shown`, `not_shared`, `not_opened`), `shared-table-panel.svelte` (the selected table as text), `shared-message-page.svelte`. `lib/server-api/sharing-client.ts` (`SharingClient`), `i18n/sharing-messages.ts`. The design preview has it at `/design-preview/shared-view` and `/design-preview/shared-view/not-shared`.
   - Tests of part 3: `sharing-client.test.ts`, `shared-diagram.svelte.test.ts`, `tests/server/sharing-shared-view.spec.ts` (SH-01.5, SH-01.6, SH-03.6, SH-03.7), `tests/e2e/sharing-shared-view.spec.ts` (the preview, the same steps from `tests/e2e/shared-view-pages.ts`).
+  - Part 4, in `features/sharing/`: `diagram-access.svelte.ts` (`DiagramAccess`: `visibility`, `shareId`, `choose`, `makeNewLink`, `openDialog`), `share-menu.svelte`, `public-badge.svelte`, `manage-access-dialog.svelte`, `new-link-dialog.svelte`, `visibility-choice.svelte` (also View access in Diagram settings), `share-link.ts` (`shareLinkOf`, `copyShareLink`), `load-share-controls.ts` (all of it loads on demand). Words: `i18n/share-messages.ts`. `ServerStorage` has `accessOf`, `setVisibility` and `makeNewLink`; the preview's pretend server is `design-preview/preview-access.ts`.
+  - Tests of part 4: `diagram-access.svelte.test.ts`, `server-storage.test.ts`, the steps in `tests/e2e/manage-access-pages.ts`, run by `tests/e2e/sharing-manage-access.spec.ts` (the preview) and `tests/server/sharing-manage-access.spec.ts`.
 - Checked by the adviser on 2026-12-24: every check on `002a9152` (part 1), `ebf7775f` (part 2) and `d1164995` (part 3) passed.
-- Left: parts 4 to 7. SH-02.4's dialog waits for part 4, SH-04.2's drawing and sending for part 6, SH-03.6 and SH-03.7 for the embed for part 5, Docs in the shared view for the docs view.
+- Left: parts 5 to 7. SH-02.1's Copy as Markdown and Embed wait for parts 6 and 5, SH-04.2's drawing and sending for part 6, SH-03.6 and SH-03.7 for the embed for part 5, Docs in the shared view for the docs view.
 - All answers and error codes: `docs/plans/09-core-interface.md`, Sharing.
-- For part 4: `tests/server/sharing-steps.ts` has `setVisibility`, `shareOnlineShop`, `openVisitorPage`, `recordApiRequests` and `setPageVisibility`. The words of Share and Manage access load when first shown; put them in a file of their own, since `sharing-messages.ts` is the shared page's.
+- For parts 5 and 6, new entries of the Share menu: add an item in `share-menu.svelte` with `disabled={access.shareId === null}` and `aria-describedby={disabledReasonId}`, above the line with the reason; `checkShareMenuOfAPrivateDiagram` lists the entries. Load each new dialog on demand, as `loadManageAccessDialog`. `tests/server/sharing-steps.ts` has `setVisibility`, `shareOnlineShop`, `openVisitorPage`, `recordApiRequests` and `setPageVisibility`.
 - For part 5 (the embed):
   - `SharedDiagram` and `ReadOnlyCanvas` do the reading, the checks and the drawing: `draw` opens the bytes in the session, then calls the canvas's `showReopenedDocument()`, which keeps pan, zoom and selection. Never call `isOwnDiagram` there.
   - `ReadOnlyCanvas` draws the minimap and the canvas controls itself; the embed's own bar needs a way to leave them out. Its `beside` snippet is the selected table's panel, which the embed does not show.
   - Any site can frame every path that starts with `/embed/`, so nothing but the embed may ever show there.
-- For parts 4 and 6: going private **and New link** delete the share image, so the editor sends it again after New link too, not only after a save and after going public. An upload for a private diagram answers 409 `diagram_private`; a `revision` the diagram has not had 422 `invalid_fields`.
+- For part 6: a changed `access.shareId` that is not null means just made public or New link. Going private **and New link** delete the share image, so the editor sends it again after New link too, not only after a save and after going public. An upload for a private diagram answers 409 `diagram_private`; a `revision` the diagram has not had 422 `invalid_fields`.
 - For part 7: a missing version, a wrong share id and a private diagram all answer the one 404. `ETag`s: the diagram `W/"<revision>"`, the image `"<SHA-256>"`, a version `W/"<version id>"`; the version list has none.
 - For every part with server code: `tests/common/sharing_server.rs` (`SharingServer`) is the server with an owner, a member and the library diagram; add each new test file to `databaseTestFiles`. The request log writes `***` for the id after the `SHARE_ID_PATH_PREFIXES` (`features/sharing/routes.rs`).
-- Decisions: D1 to D10.
-- Files: those above, `features/shell/read-only-canvas.svelte` (`beside`, `showReopenedDocument`), `features/design-preview/preview-shared-view.svelte`, `docs/plans/09-core-interface.md`. No Rust changed.
-- Sizes (gzip, the static build): first load 209,207 of 210,000 (the two routes' names), all JavaScript 599,226 of 600,000, so part 4 has to raise the total's budget, with its numbers here.
+- Decisions: D1 to D13.
+- Files: those above, `shell/diagram-editor.svelte`, `shell/editor-top-bar.svelte` (the `afterName` snippet), `canvas-ui/diagram-settings*`, `diagrams/diagram-settings-dialog.svelte`, `dashboard/diagram-card.svelte`, `performance-budgets.json`. Rust: only the DM-09.3 marker in `tests/sharing.rs`.
+- Sizes (gzip, the static build): first load 209,658 of 210,000, so 342 bytes are left; all JavaScript 606,394 of 610,000.
+- Run prettier from the repository's root: from `apps/web` it misses `.prettierignore` and rewrites the fixtures and the WebAssembly modules, which then no longer build.
 - Local checks: `bun run check` needs the WebAssembly modules, which now are in this worktree (not committed). To build them again: `bun scripts/ci/install-wasm-bindgen.ts <folder>`, then `WASM_BINDGEN=<the binary> bun run build:wasm` in `apps/web`, then `cargo clean`.
-- Changelog: no line yet, nobody can share before part 4; its line names the shared view too.
+- Changelog: one line for the shared view and Manage access; parts 5 to 7 add to it.
 - Open questions: none.

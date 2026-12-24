@@ -276,7 +276,7 @@ describe("ServerStorage", () => {
     expect(storage.revisionOf(blogId)).toBeNull();
   });
 
-  test("DM-01.1 listDashboard maps every list field for the dashboard's cards in one request", async () => {
+  test("DM-01.1 DM-09.3 listDashboard maps every list field for the dashboard's cards in one request", async () => {
     const { requests, storage } = fakeFetch([
       jsonResponse(200, [
         {
@@ -290,6 +290,8 @@ describe("ServerStorage", () => {
           updated_at: "2026-12-16T10:00:00Z",
           thumbnail_revision: 2,
           is_favorite: true,
+          visibility: "public",
+          share_id: "AAAAAAAAAAAAAAAAAAAAAA",
         },
       ]),
     ]);
@@ -305,6 +307,7 @@ describe("ServerStorage", () => {
         createdAt: "2026-12-15T09:00:00Z",
         thumbnailRevision: 2,
         isFavorite: true,
+        visibility: "public",
         revision: 3,
       },
     ]);
@@ -324,6 +327,7 @@ describe("ServerStorage", () => {
           updated_at: "2026-12-16T10:00:00Z",
           thumbnail_revision: "2",
           is_favorite: "yes",
+          visibility: true,
         },
       ]),
     ]);
@@ -339,6 +343,7 @@ describe("ServerStorage", () => {
         createdAt: "2026-12-16T10:00:00Z",
         thumbnailRevision: null,
         isFavorite: false,
+        visibility: "private",
         revision: 0,
       },
     ]);
@@ -373,6 +378,64 @@ describe("ServerStorage", () => {
     const error = await rejection(storage.setFavorite(blogId, true));
 
     expect(error.problem).toBe("not_found");
+  });
+
+  test("SH-02.2 SH-02.4 the access is what the server last said, and private for a new diagram", async () => {
+    const publicAccess = { visibility: "public", shareId: "first" };
+    const { requests, storage } = fakeFetch([
+      jsonResponse(200, {
+        revision: 1,
+        updated_at: "2026-12-16T10:00:00Z",
+        document: blogDocument,
+        visibility: "private",
+        share_id: null,
+      }),
+      jsonResponse(200, { visibility: "public", share_id: "first" }),
+      savedResponse(200, 2),
+      jsonResponse(200, { visibility: "public", share_id: "second" }),
+      errorResponse(409, "diagram_private", "The diagram is private."),
+      savedResponse(201, 1),
+    ]);
+
+    expect(storage.accessOf(blogId)).toBeNull();
+    const bytes = await storage.load(blogId);
+    expect(storage.accessOf(blogId)).toEqual({ visibility: "private", shareId: null });
+
+    expect(await storage.setVisibility(blogId, "public")).toEqual(publicAccess);
+    expect(requests[1]).toMatchObject({
+      method: "PUT",
+      path: `/api/diagrams/${blogId}/visibility`,
+    });
+    expect(requests[1]?.init.headers).toMatchObject({ "Content-Type": "application/json" });
+    expect(await (requests[1]?.init.body as Blob).text()).toBe('{"visibility":"public"}');
+    // A save says nothing about it, and neither request changes the revision.
+    expect(storage.revisionOf(blogId)).toBe(1);
+    await storage.save(blogId, bytes);
+    expect(storage.accessOf(blogId)).toEqual(publicAccess);
+
+    expect(await storage.makeNewLink(blogId)).toEqual({ visibility: "public", shareId: "second" });
+    expect(requests[3]).toMatchObject({
+      method: "POST",
+      path: `/api/diagrams/${blogId}/share-link`,
+    });
+    const refused = await rejection(storage.makeNewLink(blogId));
+    expect(refused).toMatchObject({ serverCode: "diagram_private" });
+
+    await storage.save("copy", bytes);
+    expect(storage.accessOf("copy")).toEqual({ visibility: "private", shareId: null });
+  });
+
+  test("SH-02.2 an answer without a visibility or a public one without a link is refused", async () => {
+    const { storage } = fakeFetch([
+      jsonResponse(200, {}),
+      jsonResponse(200, { visibility: "public", share_id: null }),
+    ]);
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const error = await rejection(storage.setVisibility(blogId, "public"));
+      expect(error.message).toBe(storageMessages.unexpectedAnswer);
+    }
+    expect(storage.accessOf(blogId)).toBeNull();
   });
 
   test("DM-01.6 uploadThumbnail sends the WebP with PUT to the revision's thumbnail address", async () => {

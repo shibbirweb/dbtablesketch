@@ -1,0 +1,66 @@
+<script lang="ts">
+  // Share in the editor's top bar (SH-02.1), shared by the design preview and the real editor:
+  // Manage access, and what a public diagram can be shared with. While the diagram is private those
+  // entries are disabled and a line below them says why. There is none for a diagram that is not on
+  // the server. On a narrow screen the button is only its icon.
+  import ShareIcon from "@lucide/svelte/icons/share-2";
+
+  import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
+
+  import { shareMessages } from "#lib/i18n/share-messages.ts";
+
+  import type { DiagramAccess } from "./diagram-access.svelte.ts";
+  import { copyShareLink, shareLinkOf } from "./share-link.ts";
+
+  let { access }: { access: DiagramAccess } = $props();
+
+  const menuId = $props.id();
+  const reasonId = `${menuId}-reason`;
+  let shareButton = $state<HTMLElement | null>(null);
+
+  const disabledReasonId = $derived(access.visibility === "private" ? reasonId : undefined);
+
+  async function copyLink() {
+    if (access.shareId === null) {
+      return;
+    }
+    if (!(await copyShareLink(shareLinkOf(access.shareId)))) {
+      // Its field has the link to copy by hand.
+      access.openDialog(shareButton);
+    }
+  }
+</script>
+
+{#if access.visibility !== null}
+  <DropdownMenu.Root>
+    <DropdownMenu.Trigger
+      bind:ref={shareButton}
+      class="mr-1 flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none data-[state=open]:bg-accent data-[state=open]:text-foreground xl:px-2.5"
+      aria-label={shareMessages.share}
+      title={shareMessages.share}
+      data-share-button
+    >
+      <ShareIcon aria-hidden="true" class="size-3.5" /><span class="hidden xl:inline"
+        >{shareMessages.share}</span
+      >
+    </DropdownMenu.Trigger>
+    <DropdownMenu.Content align="end" class="w-60" aria-describedby={disabledReasonId}>
+      <DropdownMenu.Item onSelect={() => access.openDialog(shareButton)}>
+        {shareMessages.manageAccess}
+      </DropdownMenu.Item>
+      <DropdownMenu.Separator />
+      <DropdownMenu.Item
+        disabled={access.shareId === null}
+        aria-describedby={disabledReasonId}
+        onSelect={() => void copyLink()}
+      >
+        {shareMessages.copyLink}
+      </DropdownMenu.Item>
+      {#if disabledReasonId !== undefined}
+        <div id={reasonId} class="px-1.5 py-1 text-xs text-muted-foreground">
+          {shareMessages.publicFirst}
+        </div>
+      {/if}
+    </DropdownMenu.Content>
+  </DropdownMenu.Root>
+{/if}
