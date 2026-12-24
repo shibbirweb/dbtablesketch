@@ -3,8 +3,10 @@
   // is a path on this server, else the start page (page-after-sign-in.ts). The server sends
   // signed-out visitors here with `next` (decision D15 of the server-accounts plan) and shows its
   // own messages for a wrong password (D10) and too many failed sign-ins (D16). It links to
-  // /sign-up only while sign-up is open (SV-05.6) and sends a signed-in visitor to the start page
-  // (AC-01.4). A hash in the address goes along: it may be a link that holds a schema (PG-04).
+  // /sign-up only while sign-up is open (SV-05.6) and to the playground only while that is
+  // (PG-01.5), and sends a signed-in visitor to the start page (AC-01.4). A hash in the address goes
+  // along: it may be a link that holds a schema (PG-04). The server never sees it, so this page
+  // sends a signed-out visitor with one on to the playground while that is open (PG-04.4).
   import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
   import { onMount, tick } from "svelte";
 
@@ -16,11 +18,13 @@
   import AccountFormField from "#lib/features/accounts/account-form-field.svelte";
   import AccountPageFrame from "#lib/features/accounts/account-page-frame.svelte";
   import AccountPageLink from "#lib/features/accounts/account-page-link.svelte";
+  import { findPageAfterSignIn } from "#lib/features/accounts/find-page-after-sign-in.ts";
   import FormProblem from "#lib/features/accounts/form-problem.svelte";
   import { sendSignedInVisitorHome } from "#lib/features/accounts/signed-in-visitor.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { AuthClient, AuthRequestError, type FieldError } from "#lib/server-api/auth-client.ts";
-  import { pageAfterSignIn } from "#lib/server-api/page-after-sign-in.ts";
+  import { playgroundPageForLink } from "#lib/server-api/page-after-sign-in.ts";
+  import { PlaygroundClient } from "#lib/server-api/playground-client.ts";
 
   const labels = messages.accountPages;
   const authClient = new AuthClient(labels);
@@ -32,21 +36,52 @@
   let formProblem = $state<string[] | null>(null);
   /** Whether to link to /sign-up: false until the server says sign-up is open. */
   let isSignUpOpen = $state(false);
+  /** Whether to link to /draw: false until the server says the playground is open. */
+  let isPlaygroundOpen = $state(false);
 
   let emailInput = $state<HTMLInputElement | null>(null);
   let passwordInput = $state<HTMLInputElement | null>(null);
 
   onMount(() => {
     emailInput?.focus();
-    void sendSignedInVisitorHome(authClient, page.url.hash);
+    void sendVisitorOn();
     void readSignUpState();
   });
+
+  /** Sends a signed-in visitor home, and a signed-out one with a link to the open playground. */
+  async function sendVisitorOn() {
+    const [isSentHome] = await Promise.all([
+      sendSignedInVisitorHome(authClient, page.url.hash),
+      readPlaygroundState(),
+    ]);
+    if (isSentHome || !isPlaygroundOpen || isSubmitting) {
+      return;
+    }
+    const playgroundPage = playgroundPageForLink(
+      page.url.searchParams.get("next"),
+      page.url.origin,
+      page.url.hash,
+    );
+    if (playgroundPage !== null) {
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the playground's path on this server
+      await goto(playgroundPage, { replaceState: true });
+    }
+  }
 
   async function readSignUpState() {
     try {
       isSignUpOpen = (await authClient.publicInstance()).isSignUpOpen;
     } catch {
       // Without an answer the link stays hidden.
+    }
+  }
+
+  async function readPlaygroundState() {
+    try {
+      isPlaygroundOpen = (await new PlaygroundClient(labels).readStatus()).isOpen;
+    } catch {
+      // Without an answer it counts as closed, and the link stays hidden.
+      isPlaygroundOpen = false;
     }
   }
 
@@ -60,13 +95,8 @@
     formProblem = null;
     try {
       await authClient.signIn({ email, password });
-      const nextPage = pageAfterSignIn(
-        page.url.searchParams.get("next"),
-        page.url.origin,
-        page.url.hash,
-      );
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- a path on this server, checked by pageAfterSignIn
-      await goto(nextPage, { replaceState: true });
+      await goto(await findPageAfterSignIn(new URL(page.url.href)), { replaceState: true });
     } catch (error) {
       isSubmitting = false;
       await showProblem(error);
@@ -134,7 +164,11 @@
         prompt={labels.noAccountYet}
         page="/sign-up"
         label={labels.createAnAccount}
+        next={page.url.searchParams.get("next")}
       />
+    {/if}
+    {#if isPlaygroundOpen}
+      <AccountPageLink page="/draw" label={labels.tryWithoutAccount} />
     {/if}
   </form>
 </AccountPageFrame>

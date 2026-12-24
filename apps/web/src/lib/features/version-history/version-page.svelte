@@ -5,9 +5,7 @@
   // is upgraded as it is opened, in memory only (VH-04.4).
   import { onMount } from "svelte";
 
-  import { resolve } from "$app/paths";
-
-  import { appVersion, isServerMode } from "#lib/app-info.ts";
+  import { appVersion } from "#lib/app-info.ts";
   import { startCoreWorker } from "#lib/core";
   import EditorStatePage from "#lib/features/shell/editor-state-page.svelte";
   import ReadOnlyCanvas from "#lib/features/shell/read-only-canvas.svelte";
@@ -16,6 +14,7 @@
   import { CoreSession } from "#lib/state/core-session.svelte.ts";
   import { storageProblemOf } from "#lib/storage/storage-adapter.ts";
   import type { LoadedVersion, VersionSummary } from "#lib/storage/version-storage.ts";
+  import { useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   import { compareVersionAddress, restoreVersionAddress } from "./version-addresses.ts";
   import VersionBar from "./version-bar.svelte";
@@ -29,6 +28,8 @@
 
   let { diagramId, versionId, loadVersion }: Props = $props();
   const labels = editorMessages.versionHistory;
+  const place = useDiagramPlace();
+  const isOnServer = place.kind === "server";
 
   const session = new CoreSession(startCoreWorker());
   let version = $state.raw<VersionSummary | null>(null);
@@ -53,10 +54,8 @@
       problem =
         storageProblemOf(error) === "not_found"
           ? {
-              title: isServerMode
-                ? labels.versionNotFoundOnServerTitle
-                : labels.versionNotFoundTitle,
-              text: isServerMode ? labels.versionNotFoundOnServerText : labels.versionNotFoundText,
+              title: isOnServer ? labels.versionNotFoundOnServerTitle : labels.versionNotFoundTitle,
+              text: isOnServer ? labels.versionNotFoundOnServerText : labels.versionNotFoundText,
             }
           : { title: labels.versionNotOpenedTitle, text: (error as Error).message };
     });
@@ -77,8 +76,8 @@
   <div class="flex h-dvh flex-col overflow-hidden">
     <VersionBar
       {version}
-      restoreAddress={restoreVersionAddress(resolve("/d/[id]", { id: diagramId }), version.id)}
-      compareAddress={compareVersionAddress(resolve("/d/[id]", { id: diagramId }), version.id)}
+      restoreAddress={restoreVersionAddress(place.diagramPath(diagramId), version.id)}
+      compareAddress={compareVersionAddress(place.diagramPath(diagramId), version.id)}
       isFromNewerApp={session.isReadOnly}
     />
     <main class="flex min-h-0 min-w-0 flex-1">

@@ -27,6 +27,7 @@ import type { CoreClient } from "#lib/core";
 import { messages } from "#lib/i18n/en.ts";
 
 import { Announcer } from "./announcer.svelte.ts";
+import { countAddedTables, type TableCap } from "./table-cap.ts";
 
 export type ObjectCounts = { tables: number; columns: number; relationships: number };
 
@@ -90,6 +91,10 @@ export class CoreSession {
   readonly announcer: Announcer;
   /** The merge key of the run said last: a run of merged changes (a nudge) is said once. */
   #lastAnnouncedMergeKey: string | null = null;
+  /** The playground's table cap (PG-02); null everywhere else, where nothing is counted. */
+  tableCap: TableCap | null = null;
+  /** What each reading would add, by its id, for the table cap. */
+  readonly #importedTables = new Map<string, { tables: number; replacedTables: number }>();
 
   constructor(client: CoreClient, announcer: Announcer = new Announcer()) {
     this.#client = client;
@@ -114,6 +119,7 @@ export class CoreSession {
     this.#client = client;
     this.#stopListening = this.#listenTo(client);
     this.#pendingEdits.clear();
+    this.#importedTables.clear();
     this.documentId = null;
     this.isDirty = false;
     this.history = emptyHistory;
@@ -161,18 +167,18 @@ export class CoreSession {
   /**
    * Applies a batch of operations as one undo step (09-core-interface.md, Editing: apply).
    * State follows from the core's events; throws a CoreRequestError when the core refuses. The
-   * result carries a `dialect.change` report (DB-14.2).
+   * result carries a `dialect.change` report (DB-14.2). Throws a TableCapError, and sends nothing,
+   * when it would add more tables than the playground allows (PG-02.2).
    */
   async apply(
     label: string,
     operations: Operation[],
     mergeKey: string | null = null,
   ): Promise<RequestResult<"apply">> {
-    const applying = this.#client.request("apply", {
-      label,
-      merge_key: mergeKey,
-      ops: operations,
-    });
+    const applying = this.#sendWithinTableCap(
+      () => countAddedTables(operations),
+      () => this.#client.request("apply", { label, merge_key: mergeKey, ops: operations }),
+    );
     this.#pendingEdits.add(applying);
     let applied: RequestResult<"apply">;
     try {
@@ -187,10 +193,19 @@ export class CoreSession {
 
   /**
    * Makes a link's changes on a new diagram as one undo step (`patch.apply`, PG-04.3), with new ids
-   * for the link's own. Throws a CoreRequestError whose `op_index` is the failing change.
+   * for the link's own. Throws a CoreRequestError whose `op_index` is the failing change, or a
+   * TableCapError when the new diagram has more tables than the playground allows (PG-02.3).
    */
   async applyPatch(label: string, operations: Operation[], snapStep: number): Promise<void> {
     await this.#client.request("patch.apply", { label, ops: operations, snap_step: snapStep });
+    await this.requireTableCap();
+  }
+
+  /** Throws a TableCapError when the open document has more tables than the playground allows. */
+  async requireTableCap(): Promise<void> {
+    if (this.tableCap !== null) {
+      await this.tableCap.check((await this.summary()).tables);
+    }
   }
 
   /**
@@ -203,11 +218,18 @@ export class CoreSession {
     format?: InputFormat,
     dialect?: Dialect,
   ): Promise<RequestResult<"import.parse">> {
-    return this.#client.request("import.parse", {
+    const reading = await this.#client.request("import.parse", {
       bytes: bytes.slice(0),
       ...(format === undefined ? {} : { format }),
       ...(dialect === undefined ? {} : { dialect }),
     });
+    if (this.tableCap !== null) {
+      this.#importedTables.set(reading.import_id, {
+        tables: reading.stats.tables,
+        replacedTables: reading.conflicts.length,
+      });
+    }
+    return reading;
   }
 
   /** Lays SQL out anew (TL-01); needs no open diagram. Throws as `parseImport` does. */
@@ -217,24 +239,35 @@ export class CoreSession {
 
   /** Forgets a reading that will not be applied. */
   async discardImport(importId: string): Promise<void> {
+    this.#importedTables.delete(importId);
     await this.#client.request("import.discard", { import_id: importId });
   }
 
   /**
    * Applies a reading as one undo step (IM-03), keeping both tables or overriding existing ones
    * on a name clash; its positions go on `snapStep` (whole units when null). Tracked like an
-   * `apply`.
+   * `apply`, and refused as one over the playground's table cap.
    */
   async applyImport(
     importId: string,
     onConflict: RequestPayload<"import.apply">["on_conflict"],
     snapStep: number | null,
   ): Promise<RequestResult<"import.apply">> {
-    const applying = this.#client.request("import.apply", {
-      import_id: importId,
-      on_conflict: onConflict,
-      snap_step: snapStep,
-    });
+    const applying = this.#sendWithinTableCap(
+      () => {
+        const { tables, replacedTables } = this.#importedTables.get(importId) ?? {
+          tables: 0,
+          replacedTables: 0,
+        };
+        return onConflict === "override" ? tables - replacedTables : tables;
+      },
+      () =>
+        this.#client.request("import.apply", {
+          import_id: importId,
+          on_conflict: onConflict,
+          snap_step: snapStep,
+        }),
+    );
     this.#pendingEdits.add(applying);
     let applied: RequestResult<"import.apply">;
     try {
@@ -243,6 +276,7 @@ export class CoreSession {
       this.#pendingEdits.delete(applying);
     }
     await this.#refreshSummary();
+    this.#importedTables.delete(importId);
     // The core names the step ("Import"); its history event has come in by now.
     const importLabel = this.history.undoLabel;
     if (importLabel !== null) {
@@ -269,6 +303,20 @@ export class CoreSession {
     }
     await this.#refreshSummary();
     this.#announceChange(label, null);
+  }
+
+  /** Sends a change at once, or through the table cap when there is one and it adds tables. */
+  #sendWithinTableCap<Result>(
+    countAdded: () => number,
+    send: () => Promise<Result>,
+  ): Promise<Result> {
+    if (this.tableCap === null) {
+      return send();
+    }
+    const addedTables = countAdded();
+    return addedTables > 0
+      ? this.tableCap.sendWithin(addedTables, () => this.counts.tables, send)
+      : send();
   }
 
   hasPendingEdits(): boolean {

@@ -96,7 +96,12 @@ test("SV-08.1 a new instance has the update check off and the admin picks daily"
   await expect(page.getByRole("radio", { name: "Daily" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Off" })).not.toBeChecked();
   const savedSettings = await request.get("/api/instance/settings");
-  expect(await savedSettings.json()).toEqual({ sign_up_open: false, update_check: "daily" });
+  expect(await savedSettings.json()).toEqual({
+    sign_up_open: false,
+    playground_open: true,
+    playground_table_cap: null,
+    update_check: "daily",
+  });
 });
 
 test("SV-08.2 in off mode the Updates section shows only the version and channel", async ({

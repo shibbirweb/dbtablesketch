@@ -68,7 +68,12 @@ test("SV-05.1 the admin sees Instance, saves public sign-up and sees it after a 
   await page.reload();
   await expect(page.getByRole("switch", { name: "Public sign-up" })).toBeChecked();
   const savedSettings = await request.get("/api/instance/settings");
-  expect(await savedSettings.json()).toEqual({ sign_up_open: true, update_check: "off" });
+  expect(await savedSettings.json()).toEqual({
+    sign_up_open: true,
+    playground_open: true,
+    playground_table_cap: null,
+    update_check: "off",
+  });
 });
 
 test("SV-05.1 a member sees no Instance link and is sent from /settings/instance to /settings/account", async ({

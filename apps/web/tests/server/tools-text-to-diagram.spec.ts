@@ -18,6 +18,7 @@ import {
   toolText,
 } from "../e2e/tools-pages";
 import { admin, setUpThroughApi } from "./account-steps";
+import { setPlaygroundOpen } from "./playground-pages";
 import { expect, test } from "./server-fixture";
 
 const editorAddress = /\/d\/[^/?#]+$/;
@@ -50,14 +51,43 @@ test("IM-12.3 IM-12.4 signed in, the dashboard leads to the tools and SQL become
   expect(await diagramsOnServer(page)).toHaveLength(1);
 });
 
-test("IM-12.1 IM-12.2 IM-12.3 signed out, the page reads the text and keeps it while signing in", async ({
+test("PG-06.2 IM-12.3 signed out, SQL becomes a diagram in the playground", async ({
   page,
-  playwright,
-  server,
+  request,
 }) => {
-  const adminRequest = await playwright.request.newContext({ baseURL: server.origin });
-  await setUpThroughApi(adminRequest);
-  await adminRequest.dispose();
+  await setUpThroughApi(request);
+  const requestTexts = watchRequestTexts(page);
+
+  // The way back from the tools leads to the playground's list.
+  await page.goto("/draw");
+  await page.getByRole("link", { name: "Tools", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Your diagrams" })).toHaveAttribute("href", "/draw");
+
+  const playgroundAnswer = page.waitForResponse("**/api/playground");
+  await page.getByRole("link", { name: "SQL to diagram" }).click();
+  await playgroundAnswer;
+  await toolText(page).fill(linkSql);
+  await expect(toolCounts(page)).toContainText("2 tables");
+  await expect(page.locator("[data-needs-signing-in]")).toHaveCount(0);
+  await createDiagramButton(page).click();
+  await expect(page).toHaveURL(/\/draw\/d\/[^/?#]+$/);
+  await expectTablesInStatusBar(page, 2);
+  await expect(page.getByTestId("saved-state")).toHaveText(/^saved .*in this browser$/);
+  // Saved at once, as on the static build, so a reload opens it again.
+  await page.reload();
+  await expectTablesInStatusBar(page, 2);
+
+  expect(requestTexts.filter((text) => text.includes(linkMarker))).toEqual([]);
+  const serverAnswer = await request.get("/api/diagrams");
+  expect(await serverAnswer.json()).toEqual([]);
+});
+
+test("IM-12.1 IM-12.2 IM-12.3 signed out with the playground closed, the page reads the text and keeps it while signing in", async ({
+  page,
+  request,
+}) => {
+  await setUpThroughApi(request);
+  await setPlaygroundOpen(request, false);
   const requestTexts = watchRequestTexts(page);
 
   await page.goto("/tools");

@@ -7,12 +7,11 @@
   import FileIcon from "@lucide/svelte/icons/file";
   import FolderIcon from "@lucide/svelte/icons/folder";
 
-  import { resolve } from "$app/paths";
-
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
 
   import { messages } from "#lib/i18n/en.ts";
   import type { DiagramSummary } from "#lib/storage/storage-adapter.ts";
+  import { useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   import { linkedFilePath, type LinkedFile } from "./save-places.ts";
   import { describeSavedTime } from "./saved-time.ts";
@@ -27,6 +26,8 @@
   };
 
   let { diagram, now, linkedFile = null, onRename, onDelete }: Props = $props();
+
+  const place = useDiagramPlace();
 </script>
 
 <article
@@ -41,12 +42,14 @@
   </span>
   <div class="min-w-0 flex-1">
     <h3 class="truncate font-medium group-hover:text-blueprint">
+      <!-- eslint-disable svelte/no-navigation-without-resolve -- the place's address, resolved -->
       <a
-        href={resolve("/d/[id]", { id: diagram.id })}
+        href={place.diagramPath(diagram.id)}
         class="rounded-sm after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
       >
         {diagram.name}
       </a>
+      <!-- eslint-enable svelte/no-navigation-without-resolve -->
     </h3>
     <p class="mt-1 font-mono text-xs text-muted-foreground">
       {messages.tableCount(diagram.tableCount)} ·

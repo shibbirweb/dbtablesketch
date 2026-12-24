@@ -8,17 +8,15 @@
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { goto, replaceState } from "$app/navigation";
-  import { resolve } from "$app/paths";
   import { page } from "$app/state";
 
-  import { appVersion, docsUrl } from "#lib/app-info.ts";
+  import { docsUrl, isServerMode } from "#lib/app-info.ts";
   import {
     CommandRegistry,
     provideCommandRegistry,
     type EditorCommand,
   } from "#lib/commands/command-registry.ts";
   import { isInMenuOrDialog, isTyping } from "#lib/commands/shortcuts.ts";
-  import { startCoreWorker } from "#lib/core";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import FileChangedDialog from "#lib/features/diagrams/file-changed-dialog.svelte";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
@@ -45,6 +43,7 @@
     type NewDiagramPlace,
   } from "#lib/features/diagrams/saving-preferences.svelte.ts";
   import { ViewPreferences } from "#lib/features/diagrams/view-preferences.svelte.ts";
+  import { startShortSession } from "#lib/features/diagrams/start-short-session.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
   import EditorStatusBar from "#lib/features/shell/editor-status-bar.svelte";
   import EditorTopBar from "#lib/features/shell/editor-top-bar.svelte";
@@ -64,10 +63,10 @@
   import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
-  import { CoreSession } from "#lib/state/core-session.svelte.ts";
+  import { saveToAccountMessages } from "#lib/i18n/save-to-account-messages.ts";
   import type { VersionInput, VersionSummary } from "#lib/storage/version-storage.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
-  import { useAppStorage } from "#lib/storage/storage-context.ts";
+  import { useAppStorage, useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   import PresentationIcon from "@lucide/svelte/icons/presentation";
 
@@ -89,6 +88,7 @@
   } from "./editor-actions.ts";
   import { showUndoMessage } from "#lib/features/canvas-ui/undo-message.ts";
   import ImportDialog from "#lib/features/canvas-ui/import-dialog/import-dialog.svelte";
+  import SaveToAccountButton from "#lib/features/canvas-ui/save-to-account-button.svelte";
   import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
 
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
@@ -114,17 +114,12 @@
   let { diagramId, diagramName }: { diagramId: string; diagramName: string } = $props();
 
   const storage = useAppStorage();
+  const place = useDiagramPlace();
   const handOff = useOpenedFileHandOff();
-  /** Starts a core session, for Make a copy and for reading an SQL file. */
-  const startSecondSession = async (): Promise<CoreSession> => {
-    const secondSession = new CoreSession(startCoreWorker());
-    await secondSession.start(appVersion);
-    return secondSession;
-  };
   const diagramCommands = createDiagramCommands({
     controller: null,
     session: null,
-    startSession: startSecondSession,
+    startSession: startShortSession,
     gridStep: () => editor.gridStep,
     diagrams: storage.diagrams,
     files: storage.files,
@@ -133,8 +128,10 @@
     diagramId,
     isReadOnly: () => false,
     openSettings: () => openDiagramSettings(),
-    openDiagram: (copyId) => goto(resolve("/d/[id]", { id: copyId })),
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+    openDiagram: (copyId) => goto(place.diagramPath(copyId)),
     now: currentTimeIso,
+    place,
   });
 
   const editor = provideEditorPreviewState();
@@ -154,16 +151,30 @@
       tableCount: diagram.tables.filter((table) => table.groupId === group.id).length,
     })),
   );
-  const importFlow = new ImportFlow(createPreviewImportSource(diagram, startSecondSession, editor));
+  const importFlow = new ImportFlow(createPreviewImportSource(diagram, startShortSession, editor));
   const issues = $derived(diagramIssues(diagram));
 
   /**
    * States the preview cannot reach on its own, for the owner's review (D3 of the saving plan):
    * `?show=first-visit` asks the first-visit question again, `?show=file-changed` pretends a
    * linked file changed on disk, `?show=opened-file` starts linked to a file opened from the
-   * computer, which has no folder (D10). Read once, when the preview opens.
+   * computer, which has no folder (D10), `?show=playground` is a server's playground, with Save to
+   * account (PG-03.1). Read once, when the preview opens.
    */
   const shownOnOpen = page.url.searchParams.get("show");
+
+  /** Save to account (PG-03.1): on /draw, and where `?show=playground` asks for it. */
+  const canSaveToAccount =
+    shownOnOpen === "playground" || (isServerMode && place.kind === "browser");
+  /** The sign-in page a signed-out visitor passes; signing in there only pretends. */
+  let isSignInStepShown = $state(false);
+
+  function finishSignInStep(isSignedIn: boolean) {
+    isSignInStepShown = false;
+    if (isSignedIn) {
+      toast.success(saveToAccountMessages.saved);
+    }
+  }
 
   /** Save, Save as and the save status pretend to save (D3 of the saving plan): nothing is written. */
   const saving = new PreviewSaving({
@@ -338,8 +349,9 @@
 
   function openSavedDiagram(savedDiagramId: string) {
     isSavedDiagramsDialogOpen = false;
-    const diagramPath = resolve("/d/[id]", { id: savedDiagramId });
+    const diagramPath = place.diagramPath(savedDiagramId);
     whenSaved(
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
       () => void goto(diagramPath),
       () => window.open(diagramPath, "_blank"),
     );
@@ -465,6 +477,15 @@
       shortcut: "Mod+Shift+S",
       run: () => saving.openSaveAs(),
     },
+    ...(canSaveToAccount
+      ? [
+          {
+            id: "file.saveToAccount",
+            label: editorMessages.saveToAccount.save,
+            run: () => (isSignInStepShown = true),
+          } satisfies EditorCommand,
+        ]
+      : []),
     {
       id: "file.autosave",
       label: labels.autosave,
@@ -718,7 +739,7 @@
 
   function handleShortcut(event: KeyboardEvent) {
     // Compare mode has its own keys, and nothing behind it changes (VH-05.4).
-    if (comparedVersion !== null) {
+    if (comparedVersion !== null || isSignInStepShown) {
       return;
     }
     if (editor.isPresenting) {
@@ -991,9 +1012,20 @@
   {/await}
 {/if}
 
+{#if isSignInStepShown}
+  {#await import("./preview-sign-in-step.svelte") then { default: PreviewSignInStep }}
+    <PreviewSignInStep
+      onSignIn={() => finishSignInStep(true)}
+      onBack={() => finishSignInStep(false)}
+    />
+  {/await}
+{/if}
+
 <div
-  class="flex h-dvh flex-col overflow-hidden {comparedVersion ? 'invisible' : ''}"
-  inert={comparedVersion !== null}
+  class="flex h-dvh flex-col overflow-hidden {comparedVersion || isSignInStepShown
+    ? 'invisible'
+    : ''}"
+  inert={comparedVersion !== null || isSignInStepShown}
 >
   {#if !editor.isPresenting}
     <EditorTopBar
@@ -1003,6 +1035,9 @@
       onSaveStatusClick={() => void saveFromPreview()}
     >
       {#snippet afterViewSwitch()}
+        {#if canSaveToAccount}
+          <SaveToAccountButton onclick={() => (isSignInStepShown = true)} />
+        {/if}
         <button
           type="button"
           class="mr-1 hidden items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none md:flex"
@@ -1042,10 +1077,7 @@
             <HistoryPanel
               versions={versions.versions}
               onTag={() => openVersionDialog({ kind: "tag" })}
-              onOpenPreview={(version) =>
-                openVersionPage(
-                  resolve("/d/[id]/versions/[versionId]", { id: diagramId, versionId: version.id }),
-                )}
+              onOpenPreview={(version) => openVersionPage(place.versionPath(diagramId, version.id))}
               onRestore={(version) => openVersionDialog({ kind: "restore", version })}
               onCompare={(version) => (comparedVersion = version)}
               onDelete={(version) => openVersionDialog({ kind: "delete", version })}

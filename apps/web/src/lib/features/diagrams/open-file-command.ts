@@ -1,14 +1,16 @@
 // Opens a chosen or dropped file in the editor (PG-09.1): checks it, hands it to the editor page
 // for its diagram id and goes there. An SQL, DBML or schema.rb file is read into a
 // new diagram first, and what the core skipped shows in a toast. A file that cannot be opened says why in a toast. A file for a
-// new window goes to a new tab instead (PG-09.10).
+// new window goes to a new tab instead (PG-09.10). In the playground a file over the table cap opens
+// nothing (PG-02.3).
 import { goto } from "$app/navigation";
-import { resolve } from "$app/paths";
 
 import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
+import { TableCap } from "#lib/state/table-cap.ts";
+import type { DiagramPlace } from "#lib/storage/diagram-place.ts";
 import type { OpenedFile } from "#lib/storage/file-storage.ts";
 
 import { openFileInNewWindow } from "./file-transfer.ts";
@@ -23,6 +25,8 @@ export type OpenFilePlace = "here" | "new_window";
 
 type OpenFileOptions = {
   handOff: OpenedFileHandOff;
+  /** Where the file's diagram opens. */
+  place: DiagramPlace;
   /** The diagram open in the editor, if any. */
   currentDiagramId?: string;
   /** Opens the file in the current editor when it holds the same diagram. */
@@ -57,6 +61,14 @@ export async function openFileInEditor(
     await openInEditorPage(read.diagramId, read.file, options);
     return;
   }
+  if (options.place.readTableCap !== undefined) {
+    try {
+      await new TableCap(options.place.readTableCap()).check(check.tableCount);
+    } catch (error) {
+      toast.error(messages.fileOpening.couldNotOpen, { description: (error as Error).message });
+      return;
+    }
+  }
   if (
     options.where !== "new_window" &&
     check.diagramId === options.currentDiagramId &&
@@ -75,11 +87,12 @@ async function openInEditorPage(
   options: OpenFileOptions,
 ): Promise<void> {
   if (options.where === "new_window") {
-    openFileInNewWindow(diagramId, file);
+    openFileInNewWindow(diagramId, file, undefined, options.place);
     return;
   }
   options.handOff.put(diagramId, file);
-  await goto(resolve("/d/[id]", { id: diagramId }));
+  // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+  await goto(options.place.diagramPath(diagramId));
 }
 
 function showOpenWarnings(diagramName: string, warnings: string[]): void {

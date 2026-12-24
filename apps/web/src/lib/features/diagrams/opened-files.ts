@@ -9,8 +9,14 @@ import { describeDiagramFile } from "#lib/storage/diagram-summary.ts";
 import { isOpenableFileName, type OpenedFile } from "#lib/storage/file-storage.ts";
 import { isImportedFileName } from "#lib/storage/imported-files.ts";
 
-/** `diagramId` is null for an imported file: it has no id until `readImportedFile` reads it. */
-export type FileCheck = { ok: true; diagramId: string | null } | { ok: false; message: string };
+/**
+ * `diagramId` and `tableCount` are null for an imported file: it has none until `readImportedFile`
+ * reads it.
+ */
+export type FileCheck =
+  | { ok: true; diagramId: string; tableCount: number }
+  | { ok: true; diagramId: null; tableCount: null }
+  | { ok: false; message: string };
 
 /**
  * Whether a file can be opened, and the id of the diagram in it. Our files are recognised by
@@ -19,10 +25,11 @@ export type FileCheck = { ok: true; diagramId: string | null } | { ok: false; me
 export function checkOpenedFile(file: OpenedFile): FileCheck {
   if (isImportedFileName(file.name)) {
     // An SQL, DBML or schema.rb file becomes a new diagram, read by the core first.
-    return { ok: true, diagramId: null };
+    return { ok: true, diagramId: null, tableCount: null };
   }
   try {
-    return { ok: true, diagramId: describeDiagramFile(file.bytes).id };
+    const { id, tableCount } = describeDiagramFile(file.bytes);
+    return { ok: true, diagramId: id, tableCount };
   } catch (error) {
     if (!isOpenableFileName(file.name)) {
       return { ok: false, message: messages.fileOpening.notOpenable(file.name) };

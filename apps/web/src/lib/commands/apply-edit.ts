@@ -9,6 +9,9 @@ import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
+import { TableCapError } from "#lib/state/table-cap.ts";
+
+import { showTableCapMessage } from "./table-cap-message.ts";
 
 export type EditDependencies = {
   session: CoreSession;
@@ -35,6 +38,10 @@ export async function applyEdit(
     }
     return true;
   } catch (error) {
+    if (error instanceof TableCapError) {
+      showTableCapMessage(error);
+      return false;
+    }
     toast.error(messages.tableEditing.notChanged, { description: (error as Error).message });
     return false;
   }

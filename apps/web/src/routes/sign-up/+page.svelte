@@ -1,6 +1,7 @@
 <script lang="ts">
   // Sign-up in the server build (AC-01.1): a name, an email and a password create a member, sign
-  // them in with the server's cookie and open the start page (decision D5). The form shows only
+  // them in with the server's cookie and open the page `next` names, else the start page (decision D5,
+  // PG-03.1). The form shows only
   // while sign-up is open (`GET /api/instance/public`, SV-05.6); while it is closed, or that
   // answer fails, the page says so and links back to /login. A signed-in visitor is sent to the
   // start page (AC-01.4). Field errors and messages are the server's (decision D7).
@@ -8,13 +9,14 @@
   import { onMount, tick } from "svelte";
 
   import { goto } from "$app/navigation";
-  import { resolve } from "$app/paths";
+  import { page } from "$app/state";
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
 
   import AccountFormField from "#lib/features/accounts/account-form-field.svelte";
   import AccountPageFrame from "#lib/features/accounts/account-page-frame.svelte";
   import AccountPageLink from "#lib/features/accounts/account-page-link.svelte";
+  import { findPageAfterSignIn } from "#lib/features/accounts/find-page-after-sign-in.ts";
   import FormProblem from "#lib/features/accounts/form-problem.svelte";
   import { sendSignedInVisitorHome } from "#lib/features/accounts/signed-in-visitor.ts";
   import { messages } from "#lib/i18n/en.ts";
@@ -66,7 +68,8 @@
     formProblem = null;
     try {
       await authClient.signUp({ name, email, password });
-      await goto(resolve("/"), { replaceState: true });
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- a path on this server, checked by pageAfterSignIn
+      await goto(await findPageAfterSignIn(new URL(page.url.href)), { replaceState: true });
     } catch (error) {
       isSubmitting = false;
       await showProblem(error);
@@ -150,12 +153,21 @@
           {labels.signUp}
         {/if}
       </Button>
-      <AccountPageLink prompt={labels.alreadyHaveAccount} page="/login" label={labels.signIn} />
+      <AccountPageLink
+        prompt={labels.alreadyHaveAccount}
+        page="/login"
+        label={labels.signIn}
+        next={page.url.searchParams.get("next")}
+      />
     </form>
   {:else if signUpState === "closed"}
     <div class="grid gap-4">
       <p class="text-sm" data-testid="sign-up-closed">{labels.signUpClosed}</p>
-      <AccountPageLink page="/login" label={labels.backToSignIn} />
+      <AccountPageLink
+        page="/login"
+        label={labels.backToSignIn}
+        next={page.url.searchParams.get("next")}
+      />
     </div>
   {/if}
 </AccountPageFrame>

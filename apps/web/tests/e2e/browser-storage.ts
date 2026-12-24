@@ -4,12 +4,10 @@ import { readFileSync } from "node:fs";
 
 import type { Page } from "@playwright/test";
 
-import {
-  browserDatabaseName,
-  browserDatabaseVersion,
-  storeNames,
-} from "../../src/lib/storage/browser-database.ts";
+import { browserDatabaseVersion, storeNames } from "../../src/lib/storage/browser-database.ts";
 import type { DiagramSummary } from "../../src/lib/storage/storage-adapter.ts";
+
+import { staticBuildDiagrams } from "./browser-diagrams";
 
 const blogFileText = readFileSync(
   new URL("../../../../packages/file-format/fixtures/valid/blog.dbts.json", import.meta.url),
@@ -28,7 +26,11 @@ export function minutesAgo(minutes: number): string {
 }
 
 /** Saves the diagrams in the page's browser storage; the page must be on the app. */
-export async function saveDiagramsInBrowser(page: Page, diagrams: DiagramSummary[]): Promise<void> {
+export async function saveDiagramsInBrowser(
+  page: Page,
+  diagrams: DiagramSummary[],
+  { databaseName } = staticBuildDiagrams,
+): Promise<void> {
   const records = diagrams.map((summary) => ({
     summary,
     documentText: savedDocumentText(summary.id, summary.name),
@@ -57,7 +59,7 @@ export async function saveDiagramsInBrowser(page: Page, diagrams: DiagramSummary
       database.close();
     },
     {
-      databaseName: browserDatabaseName,
+      databaseName,
       databaseVersion: browserDatabaseVersion,
       names: storeNames,
       records,
@@ -66,7 +68,11 @@ export async function saveDiagramsInBrowser(page: Page, diagrams: DiagramSummary
 }
 
 /** The text of a saved document, read straight from the page's browser storage. */
-export async function readSavedDocumentText(page: Page, diagramId: string): Promise<string | null> {
+export async function readSavedDocumentText(
+  page: Page,
+  diagramId: string,
+  { databaseName } = staticBuildDiagrams,
+): Promise<string | null> {
   return page.evaluate(
     async ({ databaseName, databaseVersion, storeName, diagramId }) => {
       const database = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -83,7 +89,7 @@ export async function readSavedDocumentText(page: Page, diagramId: string): Prom
       return bytes ? new TextDecoder().decode(bytes) : null;
     },
     {
-      databaseName: browserDatabaseName,
+      databaseName,
       databaseVersion: browserDatabaseVersion,
       storeName: storeNames.diagramDocuments,
       diagramId,
@@ -92,7 +98,11 @@ export async function readSavedDocumentText(page: Page, diagramId: string): Prom
 }
 
 /** Whether the page's browser storage holds a recovery draft of the diagram (PG-08.3). */
-export async function hasRecoveryDraft(page: Page, diagramId: string): Promise<boolean> {
+export async function hasRecoveryDraft(
+  page: Page,
+  diagramId: string,
+  { databaseName } = staticBuildDiagrams,
+): Promise<boolean> {
   return page.evaluate(
     async ({ databaseName, databaseVersion, storeName, diagramId }) => {
       const database = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -109,7 +119,7 @@ export async function hasRecoveryDraft(page: Page, diagramId: string): Promise<b
       return draft !== undefined;
     },
     {
-      databaseName: browserDatabaseName,
+      databaseName,
       databaseVersion: browserDatabaseVersion,
       storeName: storeNames.recoveryDrafts,
       diagramId,
