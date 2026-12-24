@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/playground` | 2026-12-24 |
 | Branch | `feat/playground` from `origin/develop` at `69cec9a1`; each part pulls it first | 2026-12-24 |
 | Commits | `<type>:[#114] summary` | 2026-12-24 |
-| Pull request | PULL_REQUEST (draft; part 5 marks it ready) | 2026-12-24 |
+| Pull request | #988 (draft; part 5 marks it ready) | 2026-12-24 |
 | CI | every part | 2026-12-24 |
 | Issues | #114 (PG-01), with #115 (PG-02), #116 (PG-03), #119 (PG-06) and #117 (PG-04.4); part sub-issues #983 to #987 (label `part`) | 2026-12-24 |
 | Criteria | PG-01.1 to PG-01.5, PG-02.1 to PG-02.4, PG-03.1 to PG-03.4, PG-04.4, PG-06 (tests name them; the adviser ticks them at the fold; what they say of snapshots waits for PG-07) | 2026-12-24 |
