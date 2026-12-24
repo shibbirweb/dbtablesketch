@@ -6,6 +6,7 @@ use serde_json::{Map, Value, json};
 
 use super::change_recorder::{ChangeRecorder, UndoStep, undo_all};
 use super::history::HistoryEntry;
+use super::link_patch::patch_apply_request;
 use crate::clipboard::ClipboardPayload;
 use crate::core::{CoreEnvironment, RequestHandler};
 use crate::dialect_conversion::DialectChangeReport;
@@ -17,8 +18,9 @@ use crate::protocol::{CoreFailure, ErrorCode};
 use crate::session::CoreState;
 
 /// The editing requests by name, for the core's request registry.
-pub const EDITING_REQUESTS: [(&str, RequestHandler); 3] = [
+pub const EDITING_REQUESTS: [(&str, RequestHandler); 4] = [
     ("apply", apply_request),
+    ("patch.apply", patch_apply_request),
     ("undo", undo_request),
     ("redo", redo_request),
 ];
@@ -130,7 +132,7 @@ fn run_operation(
 }
 
 /// The failure with `op_index` added to its details.
-fn with_operation_position(mut failure: CoreFailure, position: usize) -> CoreFailure {
+pub(super) fn with_operation_position(mut failure: CoreFailure, position: usize) -> CoreFailure {
     failure
         .details
         .get_or_insert_with(Map::new)
@@ -138,15 +140,18 @@ fn with_operation_position(mut failure: CoreFailure, position: usize) -> CoreFai
     failure
 }
 
-/// Checks `ops`: a list of at least one operation, each with a known name.
-fn require_operations(value: Option<&Value>) -> Result<&Vec<Value>, CoreFailure> {
+/// Checks the `ops` of `request_type`: a list of at least one operation, each with a known name.
+pub(super) fn require_operations<'payload>(
+    value: Option<&'payload Value>,
+    request_type: &str,
+) -> Result<&'payload Vec<Value>, CoreFailure> {
     let Some(operations) = value
         .and_then(Value::as_array)
         .filter(|ops| !ops.is_empty())
     else {
         return Err(CoreFailure::new(
             ErrorCode::InvalidRequest,
-            "apply needs a list of at least one operation in ops",
+            format!("{request_type} needs a list of at least one operation in ops"),
         ));
     };
     for (position, operation) in operations.iter().enumerate() {
@@ -274,8 +279,13 @@ fn apply_request(
             ));
         }
     };
-    let operations = require_operations(payload.get("ops"))?;
+    let operations = require_operations(payload.get("ops"), "apply")?;
     let applied = apply_as_one_step(state, environment, label, merge_key, operations)?;
+    Ok(apply_answer(state, applied))
+}
+
+/// The answer to `apply` and `patch.apply`.
+pub(super) fn apply_answer(state: &CoreState, applied: AppliedStep) -> Value {
     let mut result = json!({
         "revision": state.revision,
         "issues_changed": applied.issues_changed,
@@ -283,7 +293,7 @@ fn apply_request(
     if let Some(report) = applied.dialect_change {
         result["dialect_change"] = json!(report);
     }
-    Ok(result)
+    result
 }
 
 fn undo_request(

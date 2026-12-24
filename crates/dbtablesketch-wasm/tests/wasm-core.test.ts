@@ -285,7 +285,7 @@ function tableNames(core: WasmCore, id: number): string[] {
   return file.schema.tables.map((table) => table.name);
 }
 
-test("import.wasm exports only the parser, not a core or an export writer", async () => {
+test("import.wasm exports only the parser and the SQL formatter, not a core or an export writer", async () => {
   const importGlue = (await loadModule("import")) as ParserModuleGlue & Record<string, unknown>;
   expect(typeof importGlue.WasmImportParser).toBe("function");
   expect(importGlue.WasmExportWriter).toBeUndefined();

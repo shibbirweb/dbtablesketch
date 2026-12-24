@@ -55,6 +55,12 @@ pub use index_on_only_pre_pass::drop_index_on_only;
 pub use source_text::statement_summary_of;
 #[cfg(feature = "import")]
 pub use sql_parse::{ParsedStatement, parse_statement};
+#[cfg(all(test, feature = "import"))]
+pub(crate) use statement_splitter::scanned_token_texts;
+#[cfg(feature = "import")]
+pub(crate) use statement_splitter::{
+    BATCH_STATEMENT_WORDS, SqlLandmark, SqlLandmarkKind, sql_landmarks,
+};
 #[cfg(feature = "import")]
 pub use statement_splitter::{SqlStatement, split_statements};
 

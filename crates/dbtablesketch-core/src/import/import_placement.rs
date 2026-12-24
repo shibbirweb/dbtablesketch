@@ -92,7 +92,7 @@ fn edges_around(edges: impl Iterator<Item = Edges>) -> Option<Edges> {
 }
 
 /// What decides where an import goes.
-pub(super) struct ImportPlacement<'request> {
+pub(crate) struct ImportPlacement<'request> {
     pub document: &'request Diagram,
     /// The imported objects.
     pub schema: &'request SchemaSection,
@@ -109,7 +109,7 @@ pub(super) struct ImportPlacement<'request> {
 /// Where the top left corner of the import's block goes. It moves by whole grid steps, away from
 /// what it stands beside, so positions on the grid stay on it and the space is the gap or up to
 /// one step more.
-pub(super) fn import_position(placement: &ImportPlacement<'_>) -> (f64, f64) {
+pub(crate) fn import_position(placement: &ImportPlacement<'_>) -> (f64, f64) {
     let view = placement.view;
     let imported = edges_of(placement.schema, placement.layout, view, &HashSet::new());
     let Some(block) = edges_around(imported.into_iter().map(|(_, edges)| edges)) else {

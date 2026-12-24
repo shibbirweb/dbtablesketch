@@ -13,7 +13,8 @@
 //! Some work is done outside the core (D1 of the rust-core-wasm plan: `core.wasm` has no parsers,
 //! so an import's parse runs in `import.wasm` in another worker, and every export but our own file
 //! and DBML in `export.wasm` beside it, D11). Such a job hands the host a request once ([`JobWork::take_outside_request`] for a parse,
-//! [`JobWork::take_outside_export`] for an export), has nothing to do while it waits, and turns
+//! [`JobWork::take_outside_export`] for an export,
+//! [`JobWork::take_outside_sql_format`] for `sql.format`, which `import.wasm` formats), has nothing to do while it waits, and turns
 //! each [`OutsideStep`] the host hands back into the same `progress` events and answer as work
 //! done in the core.
 
@@ -113,6 +114,12 @@ pub trait JobWork: Debug {
         None
     }
 
+    /// The SQL the host must have formatted outside the core for this job (`sql.format`), given out
+    /// once.
+    fn take_outside_sql_format(&mut self) -> Option<Value> {
+        None
+    }
+
     /// Whether the work waits for a step from outside, so a slice would have nothing to do.
     fn is_waiting_outside(&self) -> bool {
         false
@@ -176,6 +183,11 @@ impl RunningJob {
     /// The export the host must have written outside the core for this job, given out once.
     pub fn take_outside_export(&mut self) -> Option<OutsideExportRequest> {
         self.work.take_outside_export()
+    }
+
+    /// The SQL the host must have formatted outside the core for this job, given out once.
+    pub fn take_outside_sql_format(&mut self) -> Option<Value> {
+        self.work.take_outside_sql_format()
     }
 
     /// Hands the job a step done outside the core; false when the job takes none.

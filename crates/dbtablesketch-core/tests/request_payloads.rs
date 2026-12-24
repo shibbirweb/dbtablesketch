@@ -23,9 +23,10 @@ use dbtablesketch_core::protocol::request_types::{
     DiffPayload, DiffResult, Empty, EnumsGetResult, ExportPayload, ExportResult, HelloPayload,
     HelloResult, ImportApplyPayload, ImportApplyResult, ImportDiscardPayload, ImportParsePayload,
     ImportParseResult, IndexGetResult, LayoutAutoPayload, LayoutAutoResult, NewPayload, NewResult,
-    ObjectGetPayload, ObjectGetResult, OpenPayload, OpenResult, RedoResult, RenderGetPayload,
-    RenderGetResult, SearchPayload, SearchResult, SerializePayload, SerializeResult, StatsResult,
-    UndoResult, ViewSetPayload, ViewportSetPayload, ViewportSetResult,
+    ObjectGetPayload, ObjectGetResult, OpenPayload, OpenResult, PatchApplyPayload, RedoResult,
+    RenderGetPayload, RenderGetResult, SearchPayload, SearchResult, SerializePayload,
+    SerializeResult, SqlFormatPayload, SqlFormatResult, StatsResult, UndoResult, ViewSetPayload,
+    ViewportSetPayload, ViewportSetResult,
 };
 use dbtablesketch_core::type_catalog::type_catalog;
 use dbtablesketch_core::validation::IssueList;
@@ -97,6 +98,7 @@ fn request_readers(request_type: &str) -> (Reader, Reader) {
         "diagram.summary" => (read_as::<Empty>, read_as::<DiagramSummaryResult>),
         "cancel" => (read_as::<CancelPayload>, read_as::<Empty>),
         "apply" => (read_as::<ApplyPayload>, read_as::<ApplyResult>),
+        "patch.apply" => (read_as::<PatchApplyPayload>, read_as::<ApplyResult>),
         "undo" => (read_as::<Empty>, read_as::<UndoResult>),
         "redo" => (read_as::<Empty>, read_as::<RedoResult>),
         "index.get" => (read_as::<Empty>, read_as::<IndexGetResult>),
@@ -118,6 +120,7 @@ fn request_readers(request_type: &str) -> (Reader, Reader) {
             read_as::<ClipboardCopyResult>,
         ),
         "diff" => (read_as::<DiffPayload>, read_as::<DiffResult>),
+        "sql.format" => (read_as::<SqlFormatPayload>, read_as::<SqlFormatResult>),
         "dbml.get" => (read_as::<Empty>, read_as::<DbmlGetResult>),
         "dbml.edit" => (read_as::<DbmlEditPayload>, read_as::<DbmlEditResult>),
         other => panic!("no types for request {other}"),
@@ -371,6 +374,19 @@ fn every_request_payload_and_answer_reads_as_its_type() {
         json!({ "scope": "all", "label": "Reset all positions" }),
     );
 
+    // A link with changes, on a diagram without objects; the session's own is opened again after.
+    let saved = session.call("serialize", json!({ "format": "dbtablesketch" }));
+    session.call("new", json!({ "name": "Link", "dialect": "mysql" }));
+    session.call(
+        "patch.apply",
+        json!({
+            "ops": [{ "op": "table.add", "table": { "id": "users", "name": "users" } }],
+            "label": "Open a link",
+            "snap_step": 12,
+        }),
+    );
+    session.call("open", json!({ "bytes": saved["bytes"] }));
+
     // Import: a parse cancelled while it runs, a parse discarded, a parse applied.
     let started = session.start(
         "import.parse",
@@ -451,6 +467,30 @@ fn every_request_payload_and_answer_reads_as_its_type() {
     session.call(
         "diff",
         json!({ "base": saved["bytes"], "other": saved["bytes"] }),
+    );
+    session.call(
+        "sql.format",
+        json!({ "text": "select 1", "dialect": "postgresql" }),
+    );
+    session.call(
+        "sql.format",
+        json!({
+            "text": "select a from t where b = 1 and c = 2",
+            "dialect": "mysql",
+            "options": {
+                "indent": "tab",
+                "style": "tabular",
+                "keyword_case": "upper",
+                "type_case": "lower",
+                "function_case": "as_written",
+                "identifier_case": "as_written",
+                "logical_operators": "before",
+                "width": 80,
+                "blank_lines": 2,
+                "spaces_around_operators": false,
+                "semicolon": "own_line",
+            },
+        }),
     );
     session.call("open", json!({ "bytes": saved["bytes"] }));
     session.call(

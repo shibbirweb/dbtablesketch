@@ -9,20 +9,22 @@ export const startPagePath = "/";
  * The path, query and hash to open after signing in on a page at `origin`. `next` counts only
  * when it starts with exactly one `/` (not `//` or `/\`, which browsers read as another host) and
  * still names `origin` once parsed, so `https://example.com`, `//example.com` and paths a browser
- * would rewrite into another host all open the start page.
+ * would rewrite into another host all open the start page. `hash` is the sign-in page's own: the
+ * browser keeps it over the server's redirect, which never sees it, so a link that holds a schema
+ * (PG-04) still has it here and opens after signing in.
  */
-export function pageAfterSignIn(next: string | null, origin: string): string {
+export function pageAfterSignIn(next: string | null, origin: string, hash = ""): string {
   if (next === null || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) {
-    return startPagePath;
+    return `${startPagePath}${hash}`;
   }
   let address: URL;
   try {
     address = new URL(next, origin);
   } catch {
-    return startPagePath;
+    return `${startPagePath}${hash}`;
   }
   if (address.origin !== new URL(origin).origin) {
-    return startPagePath;
+    return `${startPagePath}${hash}`;
   }
-  return `${address.pathname}${address.search}${address.hash}`;
+  return `${address.pathname}${address.search}${address.hash || hash}`;
 }

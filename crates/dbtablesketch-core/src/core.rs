@@ -16,6 +16,7 @@ use crate::protocol::{
     event_message, failure_message, javascript_text, success_message,
 };
 use crate::session::{CoreState, SESSION_REQUESTS};
+use crate::sql_format::SQL_FORMAT_REQUESTS;
 use crate::timestamps::iso_timestamp;
 use crate::tools::TOOL_REQUESTS;
 use crate::validation::VALIDATION_REQUESTS;
@@ -63,7 +64,10 @@ fn request_handlers() -> impl Iterator<Item = (&'static str, RequestHandler)> {
         .chain(VIEWING_REQUESTS)
         .chain(VALIDATION_REQUESTS)
         .chain(IMPORT_REQUESTS);
-    requests.chain(EXPORT_REQUESTS).chain(TOOL_REQUESTS)
+    requests
+        .chain(EXPORT_REQUESTS)
+        .chain(TOOL_REQUESTS)
+        .chain(SQL_FORMAT_REQUESTS)
 }
 
 /// The names of the requests this core supports, in registry order.
@@ -241,6 +245,30 @@ impl Core {
     /// Hands the export job `job_id` the failure it ended with; its next slice fails the request
     /// with it. Returns false, and drops it, when no running job with that id waits.
     pub fn deliver_export_failure(&mut self, job_id: &str, failure: CoreFailure) -> bool {
+        self.deliver_outside_step(job_id, OutsideStep::Failed(failure))
+    }
+
+    /// The next SQL the host must have formatted outside the core, each given out once: in a core
+    /// without the `import` feature (`core.wasm`), every `sql.format` waits for it. It is
+    /// `{ job_id, request_id, text, dialect, options }`. Always `None` with the feature.
+    pub fn take_sql_format_request(&mut self) -> Option<Value> {
+        self.state.jobs.iter_mut().find_map(|job| {
+            let mut request = job.take_outside_sql_format()?;
+            request["job_id"] = json!(job.id);
+            request["request_id"] = job.request_id.clone();
+            Some(request)
+        })
+    }
+
+    /// Hands the job `job_id` its formatted SQL; its next slice answers the request. Returns false,
+    /// and drops the text, when no running job with that id waits for it.
+    pub fn deliver_sql_format_result(&mut self, job_id: &str, formatted_text: String) -> bool {
+        self.deliver_outside_step(job_id, OutsideStep::FinishedText(formatted_text))
+    }
+
+    /// Hands the job `job_id` the failure its formatting ended with; its next slice fails the
+    /// request with it. Returns false, and drops it, when no running job with that id waits.
+    pub fn deliver_sql_format_failure(&mut self, job_id: &str, failure: CoreFailure) -> bool {
         self.deliver_outside_step(job_id, OutsideStep::Failed(failure))
     }
 

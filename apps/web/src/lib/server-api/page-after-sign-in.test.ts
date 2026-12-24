@@ -34,4 +34,12 @@ describe("the page after sign-in", () => {
   test("SV-04.1 no next opens the start page", () => {
     expect(pageAfterSignIn(null, origin)).toBe(startPagePath);
   });
+
+  test("PG-04.4 the sign-in page's hash goes along, unless next has its own", () => {
+    expect(pageAfterSignIn("/", origin, "#ddl=x")).toBe("/#ddl=x");
+    expect(pageAfterSignIn("/?driver=pgsql", origin, "#ddl=x")).toBe("/?driver=pgsql#ddl=x");
+    expect(pageAfterSignIn(null, origin, "#ddl=x")).toBe("/#ddl=x");
+    expect(pageAfterSignIn("//example.com", origin, "#ddl=x")).toBe("/#ddl=x");
+    expect(pageAfterSignIn("/#dbml=y", origin, "#ddl=x")).toBe("/#dbml=y");
+  });
 });

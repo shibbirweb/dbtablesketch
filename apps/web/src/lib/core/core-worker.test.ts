@@ -56,9 +56,10 @@ function startTypeScriptCoreClient(): CoreClient {
   return new CoreClient(workerTransport(startWorker()));
 }
 
-/** DBML is read by the Rust core only, so the checks that need its reader are skipped here. */
-const dbmlCheckNames = conformanceChecks
-  .filter((check) => check.requires.includes("import:dbml"))
+/** Only the Rust core reads DBML, formats SQL and applies a link's changes: their checks are skipped here. */
+const rustOnlyCapabilities = ["import:dbml", "sql.format", "patch.apply"];
+const rustOnlyCheckNames = conformanceChecks
+  .filter((check) => check.requires.some((needed) => rustOnlyCapabilities.includes(needed)))
   .map((check) => check.name);
 
 describe("core in a Web Worker", () => {
@@ -66,17 +67,17 @@ describe("core in a Web Worker", () => {
     const results = await runConformanceInWorker();
     expect(
       results.filter(
-        (result) => result.status !== "passed" && !dbmlCheckNames.includes(result.name),
+        (result) => result.status !== "passed" && !rustOnlyCheckNames.includes(result.name),
       ),
     ).toEqual([]);
     expect(results).toHaveLength(conformanceChecks.length);
   }, 30_000);
 
-  test("CR-05.2 the TypeScript core passes every conformance check in a Web Worker and skips only DBML's", async () => {
+  test("CR-05.2 the TypeScript core passes every conformance check in a Web Worker and skips only what the Rust core alone does", async () => {
     const results = await runConformanceInWorker();
     expect(
       results.filter((result) => result.status === "skipped").map((result) => result.name),
-    ).toEqual(dbmlCheckNames);
+    ).toEqual(rustOnlyCheckNames);
     expect(results.filter((result) => result.status === "failed")).toEqual([]);
     expect(results).toHaveLength(conformanceChecks.length);
   }, 30_000);

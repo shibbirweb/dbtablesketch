@@ -44,12 +44,21 @@ import type { ObjectGetResult } from "./generated/ObjectGetResult";
 import type { OpenPayload } from "./generated/OpenPayload";
 import type { OpenResult } from "./generated/OpenResult";
 import type { RedoResult } from "./generated/RedoResult";
+import type { PatchApplyPayload } from "./generated/PatchApplyPayload";
 import type { RenderGetPayload } from "./generated/RenderGetPayload";
 import type { RenderGetResult } from "./generated/RenderGetResult";
 import type { SearchPayload } from "./generated/SearchPayload";
 import type { SearchResult } from "./generated/SearchResult";
 import type { SerializePayload } from "./generated/SerializePayload";
 import type { SerializeResult } from "./generated/SerializeResult";
+import type { SqlFormatCase } from "./generated/SqlFormatCase";
+import type { SqlFormatIndent } from "./generated/SqlFormatIndent";
+import type { SqlFormatLogicalOperators } from "./generated/SqlFormatLogicalOperators";
+import type { SqlFormatOptions } from "./generated/SqlFormatOptions";
+import type { SqlFormatPayload } from "./generated/SqlFormatPayload";
+import type { SqlFormatResult } from "./generated/SqlFormatResult";
+import type { SqlFormatSemicolon } from "./generated/SqlFormatSemicolon";
+import type { SqlFormatStyle } from "./generated/SqlFormatStyle";
 import type { StatsResult } from "./generated/StatsResult";
 import type { TextChange } from "./generated/TextChange";
 import type { UndoResult } from "./generated/UndoResult";
@@ -65,6 +74,12 @@ export type {
   ExportFormat,
   InputFormat,
   ObjectDetail,
+  SqlFormatCase,
+  SqlFormatIndent,
+  SqlFormatLogicalOperators,
+  SqlFormatOptions,
+  SqlFormatSemicolon,
+  SqlFormatStyle,
   TextChange,
 };
 
@@ -82,6 +97,7 @@ export type RequestMap = {
 
   // Editing and history
   apply: { payload: ApplyPayload; result: ApplyResult };
+  "patch.apply": { payload: PatchApplyPayload; result: ApplyResult };
   undo: { payload: Empty; result: UndoResult };
   redo: { payload: Empty; result: RedoResult };
 
@@ -108,6 +124,7 @@ export type RequestMap = {
   validate: { payload: Empty; result: IssueList };
   "clipboard.copy": { payload: ClipboardCopyPayload; result: ClipboardCopyResult };
   diff: { payload: DiffPayload; result: DiffResult };
+  "sql.format": { payload: SqlFormatPayload; result: SqlFormatResult };
 
   // Code mode (Phase 2)
   "dbml.get": { payload: Empty; result: DbmlGetResult };
@@ -129,6 +146,7 @@ export const requestTypes = [
   "diagram.summary",
   "cancel",
   "apply",
+  "patch.apply",
   "undo",
   "redo",
   "index.get",
@@ -147,6 +165,7 @@ export const requestTypes = [
   "validate",
   "clipboard.copy",
   "diff",
+  "sql.format",
   "dbml.get",
   "dbml.edit",
 ] as const;

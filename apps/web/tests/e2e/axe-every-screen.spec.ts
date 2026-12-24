@@ -15,6 +15,8 @@ import {
 } from "./diagram-files";
 import { expectStep, importDialog, pasteAndGoNext, showReview } from "./import-dialog-pages";
 import { answerGithub, enterGithubAddress } from "./import-github-pages";
+import { createDiagramButton, toolProblem, toolText } from "./tools-pages";
+import { formattedSql, showMoreOptions, sqlOutput, sqlToFormat } from "./tools-sql-formatter-pages";
 import {
   changeList,
   compareView,
@@ -113,6 +115,41 @@ test.describe("axe on every screen", () => {
     ).toHaveCount(2);
     await inBothThemes(page, () => expectNoAxeViolations(page, "the diagram list"));
   });
+
+  for (const width of [1280, 360]) {
+    test(`TH-04.4 IM-12.1 the tools pages, ${width} px wide`, async ({ page }) => {
+      // Eight scans of about three seconds each on CI.
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`${basePath}/tools`);
+      await expect(page.getByRole("heading", { level: 1, name: "Tools" })).toBeVisible();
+      await inBothThemes(page, () => expectNoAxeViolations(page, "the tools list"));
+      await page.goto(`${basePath}/tools/sql-to-diagram`);
+      await expect(createDiagramButton(page)).toBeDisabled();
+      await inBothThemes(page, () => expectNoAxeViolations(page, "SQL to diagram, empty"));
+      await toolText(page).fill(sqlWithAClashAndALongLog);
+      await expect(createDiagramButton(page)).toBeEnabled();
+      await inBothThemes(page, () => expectNoAxeViolations(page, "SQL to diagram with a log"));
+      await page.goto(`${basePath}/tools/dbml-to-diagram`);
+      await toolText(page).fill(dbmlWithAnError);
+      await expect(toolProblem(page)).toBeVisible();
+      await inBothThemes(page, () => expectNoAxeViolations(page, "DBML to diagram, a problem"));
+    });
+
+    test(`TH-04.4 TL-01.1 the SQL formatter, ${width} px wide`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`${basePath}/tools/sql-formatter`);
+      await showMoreOptions(page);
+      await inBothThemes(page, () => expectNoAxeViolations(page, "the SQL formatter, empty"));
+      await toolText(page).fill(sqlToFormat);
+      await expect(sqlOutput(page)).toHaveValue(formattedSql);
+      await inBothThemes(page, () => expectNoAxeViolations(page, "the SQL formatter, an output"));
+      await toolText(page).fill("select 'one");
+      await expect(toolProblem(page)).toBeVisible();
+      await inBothThemes(page, () => expectNoAxeViolations(page, "the SQL formatter, a problem"));
+    });
+  }
 
   for (const side of sides) {
     test(`TH-04.4 the editor on both pages: plain, a selected table, comments shown, the Issues panel open, the relationship popup (${side})`, async ({
@@ -329,6 +366,8 @@ test.describe("axe on every screen", () => {
     await tagVersion(page, "First draft");
     await openHistoryTab(page);
     await compareWithCurrent(page, "First draft");
+    // The "Tagged" message has too little contrast while it fades out.
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 10_000 });
     await inBothThemes(page, () => expectNoAxeViolations(page, "compare mode, nothing changed"));
     await compareView(page, "List").click();
     await inBothThemes(page, () => expectNoAxeViolations(page, "an empty list of changes"));

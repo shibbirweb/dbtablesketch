@@ -46,4 +46,10 @@ describe("shared statement lines", () => {
     expect(statements.map((statement) => statement.tokens[0]!.text)).toEqual(["SET", "SELECT"]);
     expect(statements.map((statement) => statement.line)).toEqual([2, 3]);
   });
+
+  test("a PostgreSQL comment holds others, and a MySQL one ends at the first end", () => {
+    const text = "/* a /* b */ ; */\nSELECT 1;";
+    expect(splitStatements(text, "postgresql").map((statement) => statement.line)).toEqual([2]);
+    expect(splitStatements(text, "mysql").map((statement) => statement.line)).toEqual([1]);
+  });
 });

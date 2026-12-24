@@ -6,8 +6,11 @@ import { getContext, setContext } from "svelte";
 
 import type { OpenedFile } from "#lib/storage/file-storage.ts";
 
-/** An Import dialog the editor opens first; `file` is null to open it empty. */
-export type PendingImport = { file: OpenedFile | null };
+/**
+ * An Import dialog the editor opens first; `file` is null to open it empty, or on the GitHub
+ * repository of a link that has several schema files to pick from (PG-04.2).
+ */
+export type PendingImport = { file: OpenedFile | null; githubAddress?: string };
 
 /** Imports waiting for the editor page of their diagram, by diagram id. */
 export class PendingImportHandOff {

@@ -158,6 +158,12 @@ export default defineConfig({
               name: "start-page-controls",
               test: /packages\/ui\/src\/lib\/components\/ui\/(button|dialog|dropdown-menu|tooltip)\//,
             },
+            {
+              // The start page's own modules that the tools pages (IM-12) also use, for the same
+              // reason.
+              name: "start-page-modules",
+              test: /apps\/web\/src\/lib\/(components\/app-logo|app-info|features\/source-code\/|features\/diagrams\/(create-new-diagram|opened-files|replace-file-dialog|save-places|saved-time|saving-preferences)|storage\/(file-storage|storage-context))/,
+            },
           ],
         },
       },
