@@ -30,7 +30,7 @@ import {
   uncoverLowerRightTables,
 } from "./canvas-behavior-pages";
 import { chooseMenuItem } from "./canvas-diagrams";
-import { readFixture } from "./design-parity-pages";
+import { closeIssuesPanel, readFixture } from "./design-parity-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -1630,6 +1630,8 @@ for (const side of sides) {
         await card(page, "order_items").locator(".table-header").click({ button: "right" });
         await expect(menu).toBeVisible();
       };
+      // order_items is under the open Issues panel at 100%.
+      await closeIssuesPanel(page);
       await clickHeader(page, "orders");
       await clickHeader(page, "order_items", ["Shift"]);
       await openMenu();
@@ -3038,6 +3040,8 @@ test("SE-05.1 the right-click menus of a table, several tables, a group, a note 
     };
     await card(page, "users").locator("[data-column-row]").first().click({ button: "right" });
     await readItems("table");
+    // order_items is under the open Issues panel at 100%.
+    await closeIssuesPanel(page);
     await clickHeader(page, "orders");
     await clickHeader(page, "order_items", ["Shift"]);
     await card(page, "order_items").locator("[data-column-row]").first().click({ button: "right" });

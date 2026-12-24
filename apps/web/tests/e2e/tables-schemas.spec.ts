@@ -201,6 +201,7 @@ for (const side of sides) {
       await showInspector(page);
       await addSchema(page, "core");
       await clickHeader(page, "orders");
+      await showInspector(page);
       const nameField = page
         .getByRole("region", { name: "Table settings" })
         .getByRole("textbox", { name: "Name", exact: true });

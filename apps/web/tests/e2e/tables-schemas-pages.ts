@@ -3,6 +3,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { card } from "./canvas-behavior-pages";
+import { tablesList } from "./columns-checks-pages";
 
 export const schemaField = (page: Page) => page.locator("[data-schema-field]");
 export const schemaChoice = (page: Page) =>
@@ -16,7 +17,7 @@ export const canvasPrefix = (page: Page, tableId: string) =>
   card(page, tableId).locator("[data-schema-prefix]");
 
 export const tableListItem = (page: Page, tableId: string) =>
-  page.getByTestId("tables-list").locator(`[data-table-item="${tableId}"]`);
+  tablesList(page).locator(`[data-table-item="${tableId}"]`);
 
 /** The name of the schema the field shows as chosen. */
 export const chosenSchema = (page: Page) => schemaChoice(page).locator("option:checked");
