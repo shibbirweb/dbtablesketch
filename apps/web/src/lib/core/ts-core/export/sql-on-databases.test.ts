@@ -56,12 +56,13 @@ const transactionalDialects: readonly TestedDialect[] = ["postgresql", "sqlite",
 
 /**
  * The domains of a PostgreSQL script, which the importer skips on purpose (IM-05.5), with the
- * schemas they may be in.
+ * schemas they may be in and the extensions whose functions its defaults call.
  */
 function domainsOf(script: string): string {
-  const schemas = script.match(/^CREATE SCHEMA [^;]+;$/gm) ?? [];
-  const domains = script.match(/^CREATE DOMAIN [^;]+;$/gm) ?? [];
-  return [...schemas, ...domains].join("\n").replaceAll("SCHEMA ", "SCHEMA IF NOT EXISTS ");
+  const statements = script.match(/^CREATE (SCHEMA|EXTENSION|DOMAIN) [^;]+;$/gm) ?? [];
+  return statements
+    .map((statement) => statement.replace(/^CREATE SCHEMA /, "CREATE SCHEMA IF NOT EXISTS "))
+    .join("\n");
 }
 
 /**
