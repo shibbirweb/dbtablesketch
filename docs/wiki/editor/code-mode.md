@@ -114,9 +114,10 @@ At the top of the code editor:
 - **Download the code** saves it as a `.dbml` file, with errors too. **File >
   Export** has [the same as DBML](./export.md#dbml).
 - **More code actions > Copy DBML link** copies a link that opens this code as
-  a new diagram. Whoever has the link can read the code in it. A schema that
-  is too large for a link has to be sent as a file. See
-  [Links and tools](./links-and-tools.md).
+  a new diagram. Whoever has the link can read the code in it. If it is
+  too large for a link, the app offers **Save to file** and, for a diagram kept
+  in your browser, a [snapshot link](../sharing/snapshot-links.md), which holds
+  more. See [Links and tools](./links-and-tools.md).
 
 ## Read-only code
 

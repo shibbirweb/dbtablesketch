@@ -1,6 +1,6 @@
 ---
 title: Export
-description: Get SQL, DBML, Laravel files, documentation or an image out of a diagram, for all of it or a part, and what each format can and cannot hold.
+description: Get SQL, DBML, Laravel or AdonisJS files, documentation or an image out of a diagram, for all of it or a part, and what each format can and cannot hold.
 ---
 
 Choose **File > Export** (Ctrl+E, or Cmd+E on a Mac), then a format. The
@@ -23,6 +23,7 @@ A diagram with [issues](./issues.md) can be exported too.
 | To keep or send the whole diagram | [JSON](#json) |
 | The schema as text you can edit | [DBML](#dbml) |
 | Files for a Laravel application | [Laravel migrations](#laravel-migrations) or [Laravel Blueprint](#laravel-blueprint) |
+| Files for an AdonisJS application | [AdonisJS migrations](#adonisjs-migrations) |
 | To give the schema to an AI assistant | [Markdown for AI](#markdown-for-ai) |
 | A document to read or print | [Data dictionary (PDF)](#data-dictionary-pdf) |
 | A picture | [An image](#images) |
@@ -32,7 +33,8 @@ A diagram with [issues](./issues.md) can be exported too.
 With **Selected tables** or **A group**, only those tables are written.
 Relationships to other tables are left out. The columns stay.
 
-- **Laravel migrations** name each foreign key left out in a comment.
+- **Laravel migrations** and **AdonisJS migrations** name each foreign key left
+  out in a comment.
 - **Markdown for AI** still names the other table, marked "(not in this
   export)".
 
@@ -63,7 +65,7 @@ left out or changed, and a comment in the file says so.
 ## JSON
 
 Writes everything: tables, relationships, groups, notes, colors, positions
-and the diagram's settings. It is the same content as a `.dbts.json` file.
+and the diagram's settings. It is the same content as a [`.dbts.json` file](../reference/file-format.md).
 [Open it](./saving.md#open-a-diagram) to go on working, or
 [import it](./import.md#a-diagram-file) into another diagram.
 
@@ -102,6 +104,21 @@ of your application and run `php artisan blueprint:build`.
 A draft can say less than a diagram. For example, it has no checks and no
 names of indexes. Comments at the top of the file list everything that was
 left out or changed. When that matters to you, use Laravel migrations.
+
+## AdonisJS migrations
+
+Downloads a zip with one Lucid migration for each table. Choose **AdonisJS 7**
+or **AdonisJS 6** under **AdonisJS version**. Unpack it in the root of your
+application, look at the files, and run `node ace migration:run`.
+
+- The files are in the order the foreign keys need. Tables that point to each
+  other in a circle get their foreign keys in one more migration at the end.
+- Schemas and enum types of PostgreSQL are made in a migration before the
+  tables.
+- A type that has no method of its own is written with `specificType`.
+- What a migration cannot say otherwise is written as SQL.
+
+**Not in the file**: positions, colors, groups, sticky notes and sample rows.
 
 ## Markdown for AI
 

@@ -63,7 +63,8 @@ name and a place. The place becomes the one **Save** uses from then on.
 
 Files end in `.dbts.json`. They are plain text in a fixed order, so saving a
 diagram you have not changed writes the same file again. That makes them
-easy to compare and to keep in Git.
+easy to compare and to keep in Git. [Diagram file format](../reference/file-format.md)
+says what is in them.
 
 ### Linked files
 

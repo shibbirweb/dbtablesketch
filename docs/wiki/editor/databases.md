@@ -55,7 +55,8 @@ saved with the diagram and is the same for everyone who opens it:
 - **Default table color**: the color of new tables. **Auto** gives each new
   table the next color.
 - **Default column type**: the type of new columns, and of a new table's
-  `id`
+  `id`. Until you choose one, new columns are `bigint`, or `integer`
+  on SQLite, and on MySQL and MariaDB the `id` is `int unsigned`.
 - **Table comments collapsed**: the diagram opens with the comments on the
   canvas hidden
 

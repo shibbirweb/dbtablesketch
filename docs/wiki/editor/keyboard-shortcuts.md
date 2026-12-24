@@ -3,8 +3,8 @@ title: Keyboard shortcuts
 description: Every keyboard shortcut of the editor for Windows, Linux and Mac, and how to work without a mouse or with a screen reader.
 ---
 
-**Help > Keyboard shortcuts** shows this list in the editor. The shortcuts
-for the canvas work when you are not typing in a field.
+**Help > Keyboard shortcuts** shows this list in the editor, apart from
+[More shortcuts](#more-shortcuts). The shortcuts for the canvas work when you are not typing in a field.
 
 On a Mac, `⌘` is Command, `⌥` is Option, `⇧` is Shift, `⌃` is Control, `⌫`
 is Delete and `↩` is Return.

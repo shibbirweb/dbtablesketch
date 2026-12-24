@@ -39,8 +39,8 @@ table and drag from the dot beside a column to a column of another table.
 Click a line to change what kind of relationship it is and what happens on
 delete.
 
-Made a mistake? Ctrl+Z (Cmd+Z on a Mac) undoes any step. Ctrl+/ (Cmd+/)
-lists every keyboard shortcut.
+Made a mistake? Ctrl+Z (Cmd+Z on a Mac) undoes any step. [Keyboard
+shortcuts](./editor/keyboard-shortcuts.md) lists what else the keyboard does.
 
 ## Start from SQL instead
 
@@ -120,9 +120,9 @@ volume.
 Until the admin account exists, anyone who can open the address can create
 it. Do the setup right away, and before other people can reach the server.
 
-Without Docker, use the [single file](./self-hosting/binaries.md) for your system. **Self-host** on this
-site's home page opens the Download page, which has the files of the newest
-release, how to check them and how to start them.
+Without Docker, use the [single file](./self-hosting/binaries.md) for your
+system. **Self-host** on this site's home page opens the Download page, which
+has the files of the newest release, how to check them and how to start them.
 
 Then:
 

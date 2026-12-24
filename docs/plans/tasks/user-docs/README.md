@@ -79,7 +79,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 4 Import and export (2026-12-25; CI on its commit still open when it ended)
 - [x] Part 5 Code mode and a diagram's docs (2026-12-25; CI on its commit still open when it ended)
 - [x] Part 6 Self-hosting (2026-12-25; CI on its commit still open when it ended)
-- [ ] Part 7 The whole
+- [x] Part 7 The whole (2026-12-25; #1048 is marked ready once every check on its commit has passed)
 
 ## Decisions
 
@@ -94,27 +94,20 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 6. New: `docs/wiki/self-hosting/` with `docker`, `binaries`, `configuration`, `https-and-proxy`, `database`, `backup-and-upgrade` and `accounts-and-settings`, and `docs/wiki/sharing/` with `public-link`, `embeds` and `snapshot-links` (the last one is not in the part's file list; the Known facts ask for it). Both folders are in the root `meta.json`. `index.md`, `getting-started.md`, `docs-view.md`, `links-and-tools.md`, `large-diagrams.md` and `saving.md` link to them.
-- `develop` was merged in first, with snapshot links and the last `X-Forwarded-For` address (#1035).
-- The test: `website/lib/docs/configuration-page.test.ts` (`WS-03.4`) compares the table under Every setting with every `SettingDefinition` in `config.rs`: the names, and the default where it is a value. With one row taken out it failed. CI's `acceptance` job runs it on every change, also one of Rust only.
-- Run by hand with the 0.1.0-beta.1 image and Linux ARM file, one container at a time, all removed after: `docker run` with a setup token, the Compose file, the SQLite backup and restore commands copied from the page, `reset-password` (`--password-stdin`, and an unknown email), a settings file, the checksum (`shasum` on macOS) and `gh attestation verify`. nginx with the page's file and Caddy with the page's lines (plus `tls internal`), each in one container with the server: setup, the `Secure` cookie, a refused other origin, the sign-in limit with a made-up `X-Forwarded-For`, and a body over 1 MB. PostgreSQL 18 with the server in the same container: start, dump, restore, a percent-encoded password.
-- Not run: the Compose file with PostgreSQL (two containers; only `docker compose config`), its commands through `docker compose exec`, the upgrade commands, `reset-password` with its two prompts, the Windows commands and `sha256sum`. Read in the code and `i18n/` only: Instance settings, accounts, sharing, embeds and snapshots, since the beta image has no sharing. The site was not built, and the new pages were not compiled apart: CI's website build is the first to do it.
-- CI on the starting commit (`b23e771e`): no failure of a test when read, most jobs still open; this push may cancel them. On `d03d3276` only `docker passed` had failed, since its run was cancelled. Nothing had to be fixed.
+- Done: part 7, so all parts. New: `docs/wiki/reference/file-format.md`, in its folder's `meta.json`, with `website/lib/docs/file-format-page.test.ts` (`WS-03.4`): the example opens in the app's TypeScript reader, its version is the current one, and the table has every part of the schema.
+- Every page was read once beside the list below. Every bold name was compared with `i18n/` by a script; what it did not find is plain emphasis, a text with a name filled in, or a name of another program or of this site.
+- Changed: AdonisJS migrations in `export.md`; in `databases.md` the first type of new columns and of a MySQL or MariaDB `id`; in `code-mode.md` what is offered when a DBML link is too long; the two pages that said the app's list has every shortcut; links to the new page; `.github/SECURITY.md`; `07-site.md`; one line in CHANGELOG.
+- Merge order: #1039 (AdonisJS) goes first. `export.md` (AdonisJS migrations) and `databases.md` (`int unsigned`) describe it as read in `origin/feat/adonisjs`, and it was not on `develop` when this part ended, so nothing was merged in.
+- Not run: `node ace migration:run` (its own CI runs it). The site was not built here; CI's website build does it.
 - Local checks: `cd website && bun run test`, `bun test scripts/ci`, `bun scripts/ci/links.ts`, `bun scripts/ci/no-em-dash.ts` and `bun run check` pass.
-- CI: open on part 6's commit. Part 7 reads the check runs first.
-- Checked by the adviser on Part 6 checked by the adviser: Status, Handoff and its ten pages read in full (2026-12-25).
-- Left: part 7.
-- For part 7: when a stable release is out, add the tag `latest` to `docker.md`; when a release has macOS files, change `binaries.md` (it names 0.1.0-beta.1). When an admin can manage accounts or the server sends mail, change `accounts-and-settings.md`.
-- Findings of part 6, in the app: (1) the server's PostgreSQL driver is built without TLS (`sqlx` in `Cargo.toml`), so the connection is never encrypted and `sslmode=require` fails; many hosted databases cannot be used. `database.md` says so. (2) `file-transfer.ts` uses `crypto.randomUUID`, which browsers have only on HTTPS and localhost, so handing a file to the editor probably fails on a server opened over plain HTTP by its address (read, not tried). (3) In the image, the host, port and data folder of a settings file have no effect, since the image sets their variables; `configuration.md` says so. (4) `.github/SECURITY.md` still says that there is no release yet.
-- For part 7: the reference folder exists; add `file-format` to its `meta.json`. When relationships written in the column by a setting are on `develop`, change Relationships in `dbml.md` ("the app always writes a `Ref` line").
+- CI on the starting commit (`f67aeaa5`): no failure when read, many jobs still open. On this part's commit: if #1048 is still a draft, its checks have not all passed.
+- Findings of parts 3 and 4 are in issue #1050. When one is fixed, its page changes too.
+- Findings not in an issue yet: (1) the server's PostgreSQL driver is built without TLS (`sqlx` in `Cargo.toml`), so `sslmode=require` fails and many hosted databases cannot be used; `database.md` says so. (2) `file-transfer.ts` uses `crypto.randomUUID`, which browsers have only on HTTPS and localhost, so handing a file to the editor probably fails on a server opened over plain HTTP by its address (read, not tried). (3) In the image, the host, port and data folder of a settings file have no effect; `configuration.md` says so. (4) `CHANGELOG.md` has no 0.1.0-beta.1 section, so a reader cannot tell what the beta has. (5) The import help's Prisma command, `npx prisma@7 migrate diff --from-empty --to-schema prisma/schema.prisma --script`, ended with code 0 and wrote nothing here (Prisma 7.10.1, Node 24.22.1, a schema of one model, no `prisma.config.ts`, run twice; the cause was not found). So `import.md` does not name Prisma; the command needs a try in a real Prisma project.
+- For the next docs task: relationships in the column by a setting, the syntax comment and the editor on the right in Split (#1070: `code-mode.md`, and "the app always writes a `Ref` line" in `dbml.md`); the tag `latest` in `docker.md` and the line in `.github/SECURITY.md` at the first stable release; macOS files in `binaries.md`; managing accounts and mail in `accounts-and-settings.md`.
 - Keep "sun and moon" on the getting started page: `site.spec.ts` searches the docs for it.
-- For part 7: the beta image is older than `develop` (no public links, `/draw`, code mode, docs view, schemas or tools pages). `index.md` says that a server may get a feature only with the next release; check that it still holds.
-- Findings of part 4, in the app: (1) a MySQL table with `PARTITION BY`, also in the `/*!50100 ... */` comment a dump writes it in, is skipped as a whole ("This statement could not be read"), so a real dump with partitioned tables loses them; `import.md` says how to get around it. (2) An index's `INCLUDE (...)` columns on PostgreSQL are dropped without a line in the log. (3) Importing DBML with a group name that is taken makes a second group of that name and does not list the clash; a diagram file does.
-- Findings of part 3: with autosave, a linked file that changed on disk is left alone without a message; only `unsaved changes` in the top bar shows it until Save asks. A linked diagram opened from the list shows the browser's copy and does not say that the file is newer. Memory and performance warns only while it is shown.
-- Earlier findings: `CHANGELOG.md` on `develop` has no 0.1.0-beta.1 section, everything is still under Unreleased, so a reader cannot tell from it what the beta has. The app's list of shortcuts leaves out Ctrl/Cmd+K, F, Ctrl/Cmd+Alt+N, O, I, Shift+S, the comma and F11. The prefix length of an index can be imported and exported but not edited.
-- For part 7: when AdonisJS export is on `develop`, add it to `export.md` (a section and a row in Which format to choose). The export dialog lists AdonisJS migrations already and says that it is not available yet. Snapshot links are done.
+- Left: the adviser's check, merge and fold.
 - Decisions: none new.
-- Files: the pages named under Done, their `meta.json` files, `website/lib/docs/configuration-page.test.ts`.
+- Files: the pages named above, `website/lib/docs/file-format-page.test.ts`, `docs/plans/07-site.md`, `.github/SECURITY.md`, `CHANGELOG.md`.
 - Open questions: none.
 
 ### Every feature in the changelog and its page
@@ -137,7 +130,7 @@ Pages in `docs/wiki/`; "new" does not exist yet. Part 7 reads the docs beside th
 | `editor/versions.md` (new) | 3 | Tag a version, History tab, preview, Compare, Restore, delete |
 | `editor/large-diagrams.md` (new) | 3 | Optimized view, Memory and performance, working offline |
 | `editor/import.md` (new) | 4 | the three steps, SQL of five databases, hosted dumps, DBML, `schema.rb`, `.dbts.json`, GitHub, How to get your schema, name clashes, links to tables already there, the import log, `.sql`, `.dbml` and `schema.rb` files as new diagrams |
-| `editor/export.md` (new) | 4 | the scope, SQL with its options, DBML, JSON, Laravel migrations, Laravel Blueprint, Markdown for AI, the data dictionary PDF, WebP, PNG, JPG and SVG |
+| `editor/export.md` (new) | 4 | the scope, SQL with its options, DBML, JSON, Laravel migrations, Laravel Blueprint, AdonisJS migrations, Markdown for AI, the data dictionary PDF, WebP, PNG, JPG and SVG |
 | `editor/links-and-tools.md` (new) | 4 | `?driver=`, `#ddl=`, `#dbml=`, `#gh=`, `#patch=`, SQL to diagram, DBML to diagram, the SQL formatter |
 | `editor/code-mode.md` | 5 | Code and Split, errors, format, download, Copy DBML link |
 | `editor/docs-view.md` | 5 | a diagram's docs, search, Copy link to column, Show on canvas, Download PDF |
@@ -146,6 +139,6 @@ Pages in `docs/wiki/`; "new" does not exist yet. Part 7 reads the docs beside th
 | `self-hosting/configuration.md`, `database.md`, `https-and-proxy.md`, `backup-and-upgrade.md` (new) | 6 | every setting, the largest diagram, `DBTABLESKETCH_SOURCE_URL`, SQLite or PostgreSQL, migrations at startup |
 | `self-hosting/accounts-and-settings.md` (new) | 6 | sign-in and its limits, Public sign-up, account settings, Sign out everywhere, Delete account, `reset-password`, the playground, its table limit and Save to account, the update check, the dashboard (cards, favorites, sort, New diagram) |
 | `sharing/public-link.md`, `embeds.md`, `snapshot-links.md` (new) | 6 | Manage access, Copy link, New link, history on a public diagram, Embed, Copy as Markdown and its image, Snapshot link |
-| `reference/file-format.md` (new) | 7 | `.dbts.json`, format versions |
+| `reference/file-format.md` | 7 | `.dbts.json`, format versions |
 | `getting-started.md` | 1 | themes, Install with AI, the Download page |
 | No page | | the landing page, the changelog page, `/llms.txt`, Help > About and the Source code link (mention the last with `DBTABLESKETCH_SOURCE_URL`) |
