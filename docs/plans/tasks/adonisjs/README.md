@@ -107,4 +107,5 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Known limits: on PostgreSQL a `\?` outside a plain quoted text (an `E'...'` or dollar quoted one in a check or an expression) is not kept (part 1); the exported files' type check against Lucid's types was done by hand (part 1).
 - Left: the adviser's check, merge and fold.
 - Decisions: D16 to D21.
+- Files: in `apps/web/src/lib/`: `features/import-export/`, `features/canvas-ui/` (`export-dialog/`, `import-dialog/schema-commands.ts`, `undo-message.ts`), `features/tables-panel/column-templates.ts`, `features/issues/issue-fixes.ts`, `features/design-preview/preview-diagram.svelte.ts`, `features/diagrams/read-imported-file.ts`, `commands/table-actions.svelte.ts`; `diagram.summary` in both cores; `website/lib/landing/product-facts.ts`.
 - Open questions: none.
