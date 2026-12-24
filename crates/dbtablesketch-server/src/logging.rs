@@ -10,12 +10,10 @@ use tracing::{Level, Subscriber};
 use tracing_subscriber::fmt::MakeWriter;
 
 use crate::config::{LogFormat, LogLevel};
+use crate::features::sharing::routes::SHARE_ID_PATH_PREFIXES;
 
 /// The target of the line logged for each request.
 pub const REQUEST_LOG_TARGET: &str = "dbtablesketch::request";
-
-/// The paths a share id follows (decision D21): the API, the shared view and the embed.
-const SHARE_ID_PATH_PREFIXES: [&str; 3] = ["/api/shared/", "/s/", "/embed/"];
 
 /// What stands for a share id in the log.
 const HIDDEN_SHARE_ID: &str = "***";

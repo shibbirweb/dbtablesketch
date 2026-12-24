@@ -183,8 +183,10 @@ impl DiagramService {
         image: Result<Bytes, AppError>,
     ) -> Result<(), AppError> {
         let stored = self.find(owner, diagram_id).await?;
-        if !content_type.is_some_and(is_thumbnail_content_type) {
-            return Err(AppError::UnsupportedMediaType);
+        if !is_content_type(content_type, THUMBNAIL_CONTENT_TYPE) {
+            return Err(AppError::UnsupportedMediaType {
+                message: "Thumbnails must be WebP images.",
+            });
         }
         let image = image?;
         let revision = revision
@@ -258,12 +260,15 @@ pub(crate) fn diagram_not_found() -> AppError {
     }
 }
 
-/// Whether a request's content type is WebP, compared without its parameters and case.
-fn is_thumbnail_content_type(content_type: &str) -> bool {
-    let media_type = content_type.split(';').next().unwrap_or_default();
-    media_type
-        .trim()
-        .eq_ignore_ascii_case(THUMBNAIL_CONTENT_TYPE)
+/// Whether a request's content type, if it has one, is the expected one, compared without its
+/// parameters and case.
+pub(crate) fn is_content_type(content_type: Option<&str>, expected_content_type: &str) -> bool {
+    let media_type = content_type.and_then(|content_type| content_type.split(';').next());
+    media_type.is_some_and(|media_type| {
+        media_type
+            .trim()
+            .eq_ignore_ascii_case(expected_content_type)
+    })
 }
 
 /// Reads a document with the core (decision D4): its id, text and list fields, or why it cannot

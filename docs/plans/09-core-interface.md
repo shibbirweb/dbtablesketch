@@ -853,7 +853,11 @@ Sharing (SH-01, D21, server mode only) has these requests:
 | --- | --- | --- |
 | `PUT /api/diagrams/{diagram_id}/visibility` with `{"visibility":"public"}` or `"private"` | owner | 200 `{ visibility, share_id }`; 422 `invalid_visibility` |
 | `POST /api/diagrams/{diagram_id}/share-link`, no body | owner | 200 `{ visibility, share_id }` with a new share id; 409 `diagram_private` |
+| `PUT /api/diagrams/{diagram_id}/share-image?revision=<n>` with an `image/png` body of at most 5 MiB | owner | 204; 409 `diagram_private`; 415 `unsupported_media_type`; 413 `body_too_large`; 422 `invalid_fields`; 409 `share_image_outdated` with the stored image's `revision` |
 | `GET /api/shared/{share_id}` | anyone, no session | 200 `{ revision, updated_at, document }` with an `ETag`; 304 to a matching `If-None-Match`; 404 `not_found` |
+| `GET /api/shared/{share_id}/image.png` | anyone, no session | 200 the PNG with an `ETag`; 304; 404 `not_found`, also without an image |
+| `GET /api/shared/{share_id}/versions` | anyone, no session | 200 a list of `{ version_id, name, created_at }`, newest first; 404 `not_found` |
+| `GET /api/shared/{share_id}/versions/{version_id}` | anyone, no session | 200 `{ version_id, name, created_at, document }` with an `ETag`; 304; 404 `not_found`, also for a missing version |
 
 - `GET /api/diagrams/{diagram_id}` and each entry of `GET /api/diagrams` also
   have `visibility` and `share_id` (null while private)
@@ -861,7 +865,14 @@ Sharing (SH-01, D21, server mode only) has these requests:
   drops it. Neither request changes `revision` or `updated_at`
 - Every share id that opens nothing (unknown, malformed, old, of a deleted
   diagram) answers the same 404, byte for byte
+- Making the diagram private, New link and deleting the diagram delete the
+  share image, so the editor uploads it again after New link
 - The request log writes `***` in place of a share id
+- `/s/` and `/embed/` pages open without a session and answer the same for
+  every share id. `/embed/` pages send `Content-Security-Policy:
+  frame-ancestors *`; every other path outside `/api/` sends
+  `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`. `/s/`,
+  `/embed/` and `/api/shared/` send `X-Robots-Tag: noindex`
 
 | Implementation | Mode | Notes |
 | --- | --- | --- |

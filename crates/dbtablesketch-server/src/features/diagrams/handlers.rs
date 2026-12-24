@@ -163,7 +163,7 @@ pub async fn upload_thumbnail(
             &diagram_id,
             revision,
             content_type,
-            image.map_err(thumbnail_rejection_error),
+            image.map_err(image_rejection_error),
         )
         .await?;
     Ok(StatusCode::NO_CONTENT)
@@ -192,9 +192,9 @@ pub async fn read_thumbnail(
     ))
 }
 
-/// A thumbnail over the route's limit answers 413 `body_too_large`; one whose body could not be
+/// An uploaded image over the route's limit answers 413 `body_too_large`; one whose body could not be
 /// read at all is an unexpected failure.
-fn thumbnail_rejection_error(rejection: BytesRejection) -> AppError {
+pub(crate) fn image_rejection_error(rejection: BytesRejection) -> AppError {
     if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE {
         AppError::BodyTooLarge
     } else {
