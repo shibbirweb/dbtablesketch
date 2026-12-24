@@ -80,7 +80,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 3 Edits of tables and columns (2026-12-24)
 - [x] Part 4 Edits of everything else (2026-12-24)
 - [x] Part 5 Format and import (2026-12-24)
-- [ ] Part 6 The code editor
+- [x] Part 6 The code editor (2026-12-24)
 - [ ] Part 7 Both ways on screen
 - [ ] Part 8 Help while writing
 - [ ] Part 9 Format, files and links
@@ -161,7 +161,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Still true: no operation changes a relationship's optional sides or its ends; the text follows them when a restored version or an undo does. A member that moves to another group, and a relationship that moves to a `Ref` of its own, lose the comment on their old line. When a save had to go on without its text (D25) and the tab closes before the next one, the next open writes the text again with the warning of CM-03.7. A text with records at the top, or with a notice that names a line, is always read whole.
 - Checked by the adviser on 2026-12-24: parts 1 to 5, every check on their head commits passed.
 - Decisions: D1 to D44.
-- Sizes (gzip, with sharing merged): first load 164,769 of 190,000, the code editor 117,403 of 130,000, all JavaScript 742,488 of 750,000, `core.wasm` 438,212 of 450,000, `dbml.wasm` 387,192 of 406,600, `core.wasm` and `import.wasm` together 1,194,166 of 1,290,000.
+- Checked: all 62 check runs of `b51fa31b` passed, none on a retry. It has `develop` with sharing and its fold (#1014, #1015).
+- Speed on CI, 2,000 tables: the slowest edit of one table took 81 ms of 250, the slowest that takes the whole text 162 ms of 300.
+- Sizes (gzip, on CI): first load 164,732 of 190,000, the code editor 117,413 of 130,000, all JavaScript 742,342 of 750,000, `core.wasm` 438,324 of 450,000, `dbml.wasm` 387,193 of 406,600, `core.wasm` and `import.wasm` together 1,194,236 of 1,290,000. All JavaScript has 7,658 bytes left for parts 7 to 10.
 - A conformance check that is new or renamed goes into `crates/dbtablesketch-core-harness/passing-checks.txt` too; only the Ubuntu Rust job reads that list. A timing test that fails beside others belongs in `.config/nextest.toml`.
 - Before pushing Rust, run `cargo clippy -p dbtablesketch-core --all-targets --no-default-features --locked -- -D warnings` too: CI builds the core without the parser. The tests in `crates/dbtablesketch-wasm/tests` need the modules in `target/wasm-modules`.
 - Setup: a new worktree needs `bunx --bun svelte-kit sync` in `apps/web`, and `bun run build:wasm` there with `WASM_BINDGEN` set to the binary under `~/prefetch/dbtablesketch/wasm-bindgen/`; without them the web tests time out.
