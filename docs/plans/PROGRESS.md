@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | a beta at the end of milestone 0.3.0 (the adviser publishes it; owner, 2026-12-24) |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 187 / 241 features accepted, 673 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
+| **Feature acceptance** | 187 / 241 features accepted, 701 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -244,8 +244,10 @@ in [HISTORY.md](HISTORY.md).
 - Phase 2 building (owner, 2026-12-22 and 2026-12-23: "keep going until
   the milestone is done"), independent tasks in at most two worktrees
   (owner, 2026-12-23). In work:
-  the playground on a server (#988 for #114 to #117 and #119), planned on
-  its branch. Next: checks and schemas (CO-20, DB-09), then code mode.
+  code mode (#1005 for #289 to #300, ten parts), planned on its branch.
+  Next: the docs view (DC, EX-09), sharing (SH, DM-09, VH-06), snapshot
+  links (PG-05, PG-07), identity columns (CO-07), CO-16, NV-08 and AdonisJS
+  (EX-05).
 - The owner answered every open question up to 1.0.0 (2026-12-24), so
   nothing below waits for them: SQL Server's container is accepted, in CI
   only (DB-15.7, EX-03.4, EX-04.4 can be built); the adviser publishes the
@@ -262,6 +264,16 @@ in [HISTORY.md](HISTORY.md).
   -f tag=v0.1.0-beta.1` adds the macOS files once GitHub has Macs. **Before
   1.0.0 macOS must pass.** A test that names version 0.0.0 fails only on a
   release branch: read the version instead.
+- The playground merged and folded (#988 for #114 to #117 and #119, part
+  issues #983 to #987; plan in `archive/playground/`, choices in its D1 to
+  D9). PG-01.5 and PG-02.3 wait for snapshot links (PG-07). For the owner:
+  D7 (tagged versions stay in the browser when a diagram moves to an
+  account) and a look at `/d/online-shop?show=playground`.
+- Checks and schemas merged and folded (#994 for #234 and #235, part issues
+  #990 to #993; plan in `archive/checks-and-schemas/`, choices in its D1 to
+  D13). For the owner: D8 (Add check is in the table's menu, not a button).
+  The first load is at 209,042 of 210,000 bytes, so a new screen loads when
+  it is first shown; all JavaScript has a budget of 600,000 now.
 - Exports in a module of their own merged and folded (#968 for #964, part
   issues #965 to #967; plan in `archive/export-module/`, choices in its D1
   to D7): four WebAssembly modules, `core.wasm` 363,713 of 400,000 bytes,
@@ -269,7 +281,7 @@ in [HISTORY.md](HISTORY.md).
   first SQL export of 2,000 tables takes about 80 ms longer than before.
 - Links and tools pages merged and folded (#975 for #117, #132 and #229,
   part issues #970 to #974; plan in `archive/links-and-tools/`, choices in
-  its D1 to D17). PG-04.4 waits for the playground. For the owner: a look at
+  its D1 to D17). For the owner: a look at
   `/design-preview/tools`. The formatter knows SQL Server's statements
   without a `;` only by some words.
 - SQL Server on a server merged and folded (#982 for #856, #137, #138 and
@@ -531,16 +543,6 @@ in [HISTORY.md](HISTORY.md).
 
 Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 
-- 2026-12-19: Phase 2 (milestone 0.3.0) started while the owner's beta
-  waits: PLAN-06 (#842, #852) writes its criteria in nine parts, part 1
-  done (45 criteria, DB-15 SQL Server new). The dbml-rs spike (#308, two
-  parts on Opus) recommends our own lossless DBML parser on `logos` and
-  `rowan` in `core.wasm`; D15 and `05-code-mode.md` updated, the plan
-  archived.
-- 2026-12-19: The Phase 2 criteria merged (#852 for #842, nine parts):
-  299 criteria for 64 features, 542 / 843; the plan archived. Paused
-  here by the owner; next on resume: the owner's first beta, the
-  AdonisJS preview choice and the new preview screens, then building.
 - 2026-12-22: The owner resumed work with Phase 2. MariaDB as its own
   dialect planned in four parts (#864 for #51 and #237). Dependabot's
   #859 redone as our own update for #310: `taiki-e/install-action`
@@ -635,3 +637,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   (#982, four parts) merged: 18 criteria ticked, 673 / 843; both plans
   archived. `sql (SQL Server 2022)` is a required check, and the end-to-end
   tests of the app run in six jobs.
+- 2026-12-24: The playground (#988, five parts) and checks and schemas (#994,
+  four parts) merged: 28 criteria ticked, 701 / 843; both plans
+  archived. Code mode in work (#1005 for #291).
