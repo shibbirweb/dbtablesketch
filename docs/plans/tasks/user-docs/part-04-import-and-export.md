@@ -13,6 +13,10 @@ A schema gets in from where it is and out to where it is needed.
 ## Known facts
 
 - Import takes SQL of five databases, DBML, `schema.rb`, our JSON, and files on GitHub; export writes SQL, DBML, JSON, Laravel, Blueprint, Markdown for AI, a PDF data dictionary and images.
+- The dump commands are for the schema only, without data; say which tool version a flag needs when it matters. Prisma 8 has no `migrate diff`: do not name it.
+- AdonisJS export and snapshot links are about to land on `develop` but are not in this branch: leave them to part 7.
+- Say plainly what each format cannot hold (for example positions in SQL, triggers and views on import), from the import log's own words.
+- Begin with the check runs of the branch's newest commit (the handover after `bac073ac`; its push cancels the run of the one before).
 
 ## Code
 
