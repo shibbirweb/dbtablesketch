@@ -13,6 +13,11 @@ The criteria fit together, and the adviser can write one plan after the other fr
 ## Known facts
 
 - Phase 2 was built in tasks of 3 to 10 parts, two at a time, each on a branch of its own with files it does not share.
+- This is the last part, so it waits: every check on the head commit has passed before `gh pr ready`. Merge `develop` in first (code mode is there since #1005, the docs view soon): `performance-budgets.json`, `acceptance/README.md` and `PROGRESS.md` may differ.
+- New features without a roadmap issue (SV-10 to SV-12, AC-05, AC-06, TM-09, TM-10, RT-04 to RT-07 and what part 4 added) get theirs from the inventory by `scripts/roadmap/plan.ts`; the adviser runs the sync at the fold.
+- Order the building so that two tasks can run at once without sharing files, and name for each task its rough number of parts (3 to 10) and the criteria.
+- The spike-like unknowns (the time and memory of a live diagram of 2,000 tables on the server, RT-05's recorder in both cores) come early in their task, before screens.
+- Begin with the check runs of the branch's newest commit (the handover after `8a730161`; its push cancels the run of the one before).
 
 ## Code
 
