@@ -64,10 +64,12 @@ for (const side of sides) {
       await expect(shareButton(page)).toHaveCount(1);
       await openSnapshotDialog(page);
       await expect(page.getByRole("menu")).toHaveCount(0);
-      const link = await copyShownLink(page);
-      await expect(snapshotLinkField(page)).toHaveValue(link);
+      await expect(copyButton(page)).toBeVisible();
+      // Before the pointer is on Copy: the hovered color is lighter.
       const axeResults = await new AxeBuilder({ page }).include("[role=dialog]").analyze();
       expect(axeResults.violations).toEqual([]);
+      const link = await copyShownLink(page);
+      await expect(snapshotLinkField(page)).toHaveValue(link);
       await page.keyboard.press("Escape");
       await expect(snapshotDialog(page)).toHaveCount(0);
       await expect(shareButton(page)).toBeFocused();
@@ -199,14 +201,15 @@ test("PG-07.2 the large diagram has no link, and one just inside the limit opens
     snapshotDialog(page).getByText("This diagram is too large for a link."),
   ).toBeVisible();
 
-  await openGenerated(1000);
+  // The link holds the code's text too, so 1000 tables do not fit.
+  await openGenerated(700);
   await openSnapshotDialog(page);
   const link = await copyShownLink(page);
-  expect(link.length).toBeGreaterThan(50_000);
+  expect(link.length).toBeGreaterThan(45_000);
   expect(link.length).toBeLessThanOrEqual(64_000);
   const opened = await page.context().newPage();
   await opened.goto(link);
-  await expect(tableCount(opened)).toContainText("1000 tables");
+  await expect(tableCount(opened)).toContainText("700 tables");
   await expect(opened).toHaveURL(editorAddress);
 });
 
