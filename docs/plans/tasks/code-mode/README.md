@@ -153,8 +153,12 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D62 (2026-12-25, part 9): the writer puts no blank line at the top of a table without columns. Reason: Format took it away, and formatting the writer's output may change nothing (CM-08.1).
 - D63 (2026-12-25, part 9): `totalGzipBytes` 780,000 (771,235 measured), by the rule of the raises before it. Reason: Format, Download and the link (owner, 2026-12-24).
 - D64 (2026-12-25, part 9): the design preview's Export writes DBML too, by the core that has its code. Reason: CM-10.1 runs the same steps on both pages. Its other formats but JSON still come with the editor.
+- D65 (2026-12-25, part 10): the design preview holds many to many relationships, a relationship's name and any line color, and draws them as the real canvas does. Reason: CM-12 runs on both pages, and until now the preview drew no `<>` line, no name and only the 12 colors of the palette. Its sample has none of them, so it looks as before.
+- D66 (2026-12-25, part 10): the shortcuts dialog has a section Code editor. Reason: several of its keys do something else on the canvas (Mod+F, Mod+/).
 
 ## Handoff
+
+- Part 10 is under way: the tests of CM-12 (`code-mode-relationships.spec.ts`), the long test (`code-mode-whole.spec.ts` on the static build, on a server and on `/draw`), the shortcuts and the CHANGELOG are in; CI on them is open. What follows is part 9's handoff.
 
 - Done: part 9. Format (CM-08.2), Download (CM-10.2) and Copy DBML link (CM-11.1, and CM-11.2 but for snapshot links) are in the code editor's header, Format and the link in the command palette too, on both pages. Export > DBML of the whole diagram is the code as written (CM-10.1). An import in Split needed no change and has its tests (CM-09.3).
 - CI is still open on part 9's commits, and its end-to-end tests have not run anywhere yet. Part 10 begins with the check runs of the head commit. Local and passing: every Vitest and script test, `cargo test` of the core and its harness, the conformance suite against the native core, both clippy runs, the type check, lint of the changed files, the build within its budgets.

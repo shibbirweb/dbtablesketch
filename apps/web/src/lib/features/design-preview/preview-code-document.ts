@@ -1,5 +1,5 @@
 // The design preview's diagram beside a real core's while its code is shown. The preview keeps less
-// than a document (no many-to-many line, no name of a relationship), so what it did not change is
+// than a document (one column at each end of a line, no comment of a relationship), so what it did not change is
 // taken from the core's document, and only what the code changed is taken over from there.
 import type { Diagram } from "@dbtablesketch/core-protocol";
 
@@ -77,7 +77,7 @@ export function withCoreDetails(current: Diagram, last: Diagram, core: Diagram):
   const tables = merged("tables");
   const columnIds = new Set(tables.flatMap((table) => table.columns.map(({ id }) => id)));
   const lastRelationships = byId(last.schema.relationships);
-  // The preview draws no line for these; they stay while their columns do.
+  // The preview has no line for these; they stay while their columns do.
   const hiddenRelationships = core.schema.relationships.filter(
     (relationship) =>
       !lastRelationships.has(relationship.id) &&

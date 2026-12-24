@@ -4,12 +4,18 @@ import { ChangeSet } from "@codemirror/state";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { startCoreWorker } from "#lib/core";
+import { endLabel, relationshipEnds } from "#lib/features/canvas-ui/relationship-ends.ts";
 import { CodeSync } from "#lib/features/code-mode/code-sync.svelte.ts";
 import { sessionCodeSource } from "#lib/features/code-mode/session-code-source.ts";
 import { dbmlLinkOf } from "#lib/features/diagram-links/dbml-link.ts";
 import { readDiagramLink } from "#lib/features/diagram-links/diagram-link.ts";
 import { importTextIntoNewDiagram } from "#lib/features/diagrams/new-diagram-from-text.ts";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
+
+import {
+  relationshipForms,
+  relationshipFormsCode,
+} from "../../../../tests/e2e/relationship-forms.ts";
 
 import { PreviewCodeSource } from "./preview-code-source.ts";
 import { PreviewDiagram } from "./preview-diagram.svelte.ts";
@@ -119,17 +125,56 @@ describe("the design preview's code", () => {
     expect(diagram.settings).toMatchObject({ name: "corner_shop", description: "Small" });
   }, 60_000);
 
-  test("a relationship the preview draws no line for stays in the text", async () => {
+  test("CM-12.1 every Ref operator with its optional sides gives the ends it writes", async () => {
+    const { diagram, sync, type } = await shownCode();
+    await type(0, `${relationshipFormsCode}\n`, sync.text().length);
+    expect(diagram.tables).toHaveLength(2);
+    const [left] = diagram.tables;
+    const drawnEnds = Object.fromEntries(
+      diagram.relationships.map((relationship) => {
+        const ends = relationshipEnds(
+          relationship.kind,
+          relationship.fromOptional,
+          relationship.toOptional,
+        );
+        const labels = [endLabel(ends.from), endLabel(ends.to)];
+        return [
+          relationship.constraintName,
+          relationship.fromTableId === left!.id ? labels : labels.reverse(),
+        ];
+      }),
+    );
+    expect(drawnEnds).toEqual(
+      Object.fromEntries(relationshipForms.map(({ name, ends }) => [name, ends])),
+    );
+  }, 60_000);
+
+  test("CM-12.2 CM-12.3 a Ref's name and color are the preview's, and its color goes back", async () => {
     const { diagram, source, sync, type } = await shownCode();
+    const refLine = "Ref tagged: tags.id <> posts.id [color: #ff00aa]\n";
     await type(
       sync.text().length,
-      "\nTable tags {\n  id int [pk]\n}\nTable posts {\n  id int [pk]\n}\nRef tagged: tags.id <> posts.id\n",
+      `\nTable tags {\n  id int [pk]\n}\nTable posts {\n  id int [pk]\n}\n${refLine}`,
     );
-    expect(tableNamed(diagram, "tags")).toBeDefined();
+    const tagged = () =>
+      diagram.relationships.find(({ constraintName }) => constraintName === "tagged")!;
+    expect(tagged()).toMatchObject({ kind: "many_to_many", color: "#ff00aa" });
     diagram.renameTable(tableNamed(diagram, "posts")!.id, "articles");
     source.followDiagram();
     await vi.waitFor(
-      () => expect(sync.text()).toContain("Ref tagged: tags.id <> articles.id"),
+      () => expect(sync.text()).toContain("Ref tagged: tags.id <> articles.id [color: #ff00aa]"),
+      20_000,
+    );
+    diagram.setRelationshipColor(tagged().id, "teal");
+    source.followDiagram();
+    await vi.waitFor(
+      () => expect(sync.text()).toContain("Ref tagged: tags.id <> articles.id [color: #0d9488]"),
+      20_000,
+    );
+    diagram.setRelationshipColor(tagged().id, null);
+    source.followDiagram();
+    await vi.waitFor(
+      () => expect(sync.text()).toMatch(/^Ref tagged: tags\.id <> articles\.id *$/m),
       20_000,
     );
   }, 60_000);

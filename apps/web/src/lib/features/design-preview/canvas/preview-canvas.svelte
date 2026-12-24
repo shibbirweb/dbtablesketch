@@ -24,6 +24,7 @@
   import type {
     GroupColorName,
     ManualRoute,
+    RelationshipKind,
     SampleTable,
   } from "#lib/features/design-preview/sample-schema.ts";
   import {
@@ -322,7 +323,8 @@
 
   /** A line's label (feature 32): its kind, or its foreign key's constraint name (line-label.ts). */
   function lineLabelOf(relationship: {
-    kind: "many_to_one" | "one_to_one";
+    kind: RelationshipKind;
+    constraintName?: string;
     fromTableId: string;
     fromColumnId: string;
   }) {
@@ -331,7 +333,7 @@
         editor.lineLabels,
         {
           kind: relationship.kind,
-          constraintName: null,
+          constraintName: relationship.constraintName ?? null,
           fromTableName: diagram.table(relationship.fromTableId)?.name ?? "",
           fromColumnName:
             diagram.column(relationship.fromTableId, relationship.fromColumnId)?.name ?? "",
@@ -343,7 +345,8 @@
 
   /** A colored line's theme token (RL-13.2); a line with no color is muted. */
   function lineColorOf(relationship: { color?: string }) {
-    return relationship.color ? `var(--table-${relationship.color})` : undefined;
+    const { color } = relationship;
+    return color?.startsWith("#") ? color : color && `var(--table-${color})`;
   }
 
   const groupRegions = $derived(

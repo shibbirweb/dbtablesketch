@@ -21,6 +21,7 @@ import { tableColors } from "#lib/features/canvas/table-colors.ts";
 
 import { groupRegion } from "./canvas/table-geometry.ts";
 import type {
+  LineColor,
   NoteFontSize,
   SampleColumn,
   SampleDiagramData,
@@ -42,6 +43,10 @@ function paletteHex(colorName: string): string {
     throw new Error(`The table palette has no color named ${colorName}`);
   }
   return color.hex;
+}
+
+function lineColorHex(color: LineColor): string {
+  return color.startsWith("#") ? color : paletteHex(color);
 }
 
 /** `varchar(255)` to a name and its parameters; enum values and named enums kept apart. */
@@ -174,7 +179,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
   }));
   const relationships: Relationship[] = sample.relationships.map((relationship) => ({
     id: relationship.id,
-    name: null,
+    name: relationship.constraintName ?? null,
     kind: relationship.kind,
     from: { table_id: relationship.fromTableId, column_ids: [relationship.fromColumnId] },
     to: { table_id: relationship.toTableId, column_ids: [relationship.toColumnId] },
@@ -182,7 +187,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
     to_optional: relationship.toOptional,
     on_delete: relationship.onDelete,
     on_update: relationship.onUpdate,
-    color: relationship.color ? paletteHex(relationship.color) : null,
+    color: relationship.color ? lineColorHex(relationship.color) : null,
     comment: "",
   }));
   const groups: Group[] = sample.groups.map((group) => ({

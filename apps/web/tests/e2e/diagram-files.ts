@@ -51,6 +51,22 @@ export async function openBlogFromTheList(page: Page, diagrams = staticBuildDiag
   await expect(page.getByTestId("editor-title")).toHaveText("Blog");
 }
 
+/** New diagram on a diagram list: an empty PostgreSQL one, open in the editor; answers its id. */
+export async function createEmptyDiagram(
+  page: Page,
+  { listAddress, diagramName }: { listAddress: string; diagramName: string },
+): Promise<string> {
+  await page.goto(listAddress);
+  await page.getByRole("button", { name: "New diagram" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New diagram" });
+  await dialog.getByRole("textbox", { name: "Name" }).fill(diagramName);
+  await dialog.getByRole("radio", { name: "PostgreSQL" }).check();
+  await dialog.getByRole("button", { name: "Create" }).click();
+  await expect(page).toHaveURL(/\/d\/[^/?#]+$/);
+  await expect(page.getByTestId("editor-title")).toHaveText(diagramName);
+  return decodeURIComponent(new URL(page.url()).pathname.split("/").at(-1)!);
+}
+
 export async function chooseFileMenuItem(page: Page, itemName: string) {
   await page
     .getByRole("navigation", { name: "Menu" })

@@ -111,7 +111,11 @@ for (const side of sides) {
     await expect(menuItem(page, /^Documentation/)).toBeVisible();
     await expect(menuItem(page, /^About/)).toBeVisible();
     await menuItem(page, /^Keyboard shortcuts/).click();
-    await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+    const shortcutsSheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    await expect(shortcutsSheet).toBeVisible();
+    await expect(shortcutsSheet.getByRole("region", { name: "Code editor" })).toContainText(
+      "Format the code",
+    );
   });
 
   test(`NV-05.2 menu items show their shortcuts (${side})`, async ({ page }) => {
