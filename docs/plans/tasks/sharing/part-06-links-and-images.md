@@ -14,6 +14,8 @@ A README shows the diagram as it was last saved.
 
 - The PNG writer is `canvas-ui/image-export/`, loaded when an image is exported; the thumbnail is uploaded after a save already (`diagram-storage-controller.svelte.ts`).
 - The writer has scales and themes; the longest side of 4096 pixels is new here.
+- The first load has 98 bytes left of 210,000 (gzip), and part 7 and code mode's screens each add a little. Every script of the start page counts, with what it imports statically and each route's name (`scripts/bundle-size.ts`).
+- The image is written by the editor of the person who saves: a diagram with 2,000 tables and the export's own limit on an image's side meet the 4096 pixels of SH-04.2 here for the first time.
 
 ## Code
 
@@ -22,7 +24,8 @@ Files: `features/sharing/` (`share-image.ts`, `copy-as-markdown-dialog.svelte` n
 1. **After a save** of a public diagram, and when one is made public, the image is written at idle and sent with its revision; a newer save makes an older one unnecessary. A failure is silent and the next save tries again (SH-04.5).
 2. **Copy as Markdown**: two texts with their escapes and Copy.
 3. **Large diagrams**: the 2,000 table fixture is written without a task over 50 ms, or the part says in Handoff what it costs and why.
-4. **Tests**: `sharing-image.spec.ts` with the pixel comparison of SH-04.4, unit tests for the escapes and the order of uploads.
+4. **Room in the first load**: find what the start page loads and does not need before it is used (words of dialogs in `en.ts`, icons, a component behind a click) and load it later, until at least 2,000 bytes are free. Nothing may look or act different, and no request may be added to the first view. Write in Handoff what moved and what is left to find.
+5. **Tests**: `sharing-image.spec.ts` with the pixel comparison of SH-04.4, unit tests for the escapes and the order of uploads.
 
 ## Steps
 
@@ -40,4 +43,5 @@ Files: `features/sharing/` (`share-image.ts`, `copy-as-markdown-dialog.svelte` n
 
 - No em-dash characters.
 - A private diagram sends no image.
+- The first load is at most 208,000 bytes in CI, or Handoff says why not.
 - Tick this part in README Status and rewrite README Handoff.
