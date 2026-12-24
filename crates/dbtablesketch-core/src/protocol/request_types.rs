@@ -942,6 +942,72 @@ pub struct DbmlFormatResult {
     pub text_revision: u64,
 }
 
+/// `dbml.locate`: where an object stands in the DBML text, or what stands at a place of it (CM-07).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum DbmlLocatePayload {
+    /// The id of a table.
+    Table(Id),
+    /// A place in the text.
+    Position {
+        /// The place, in UTF-16 units.
+        at: u32,
+        /// The revision of the text it is in (`text_revision` of the last answer).
+        #[cfg_attr(feature = "typescript", ts(type = "number"))]
+        editor_revision: u64,
+    },
+}
+
+/// `dbml.locate`'s answer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct DbmlLocateResult {
+    /// The block; null when the text does not have the table, or nothing stands at the place.
+    pub block: Option<DbmlBlock>,
+    /// The revision of the text the places are in.
+    #[cfg_attr(feature = "typescript", ts(type = "number"))]
+    pub text_revision: u64,
+}
+
+/// A block of the DBML text, or one line of a `Ref` that has several.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct DbmlBlock {
+    /// Where it starts, in UTF-16 units.
+    pub from: u32,
+    /// Where it ends.
+    pub to: u32,
+    /// Where its name starts.
+    pub name_from: u32,
+    /// What it is on the canvas; null for another block, and for one the diagram does not have.
+    pub object: Option<DbmlBlockObject>,
+}
+
+/// The object a block of the DBML text describes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct DbmlBlockObject {
+    /// Its kind.
+    pub kind: DbmlBlockKind,
+    /// Its id.
+    pub id: Id,
+}
+
+/// The kinds of objects `dbml.locate` finds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "snake_case")]
+pub enum DbmlBlockKind {
+    /// A table.
+    Table,
+    /// A relationship.
+    Relationship,
+}
+
 /// `dbml.edit`'s answer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]

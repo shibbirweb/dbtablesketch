@@ -779,6 +779,7 @@ Types are pasted as they were copied.
 | `dbml.edit` | `{ changes: [{ from, to, insert }], editor_revision, snap_step? }`: text edits from CodeMirror on the text at `editor_revision` (a `text_revision`); returns `{ revision, text_revision, errors }` once the whole text was read again. New objects go on the `snap_step` grid |
 | `dbml.close` | returns `{}`: no editor shows the text any more, so `dbml.edits` stop until the next `dbml.get` |
 | `dbml.format` | `{ editor_revision }`: how the text at that `text_revision` is laid out as the writer does (CM-08); returns `{ changes, text_revision }`, changes of white space alone, and changes nothing itself |
+| `dbml.locate` | `{ table: id }` or `{ position: { at, editor_revision } }`: where a table stands in the text, or what stands at a place of it (CM-07); returns `{ block, text_revision }`, `block` being `{ from, to, name_from, object }` or null, and `object` the `{ kind, id }` of a table or a relationship, null for another block and for one the diagram does not have |
 | event `dbml.edits` | `{ changes, text_revision }`: edits of the text made outside the editor (a change on the canvas, an undo or a redo), one event for each step of `text_revision`; only while an editor shows the text |
 | event `dbml.diagnostics` | `{ diagnostics: [{ from, to, severity, message }], text_revision }`, `severity` being `error` or `notice` |
 | event `dbml.rewritten` | `{ message, text_revision }`: the whole text was written again: the kept one did not say what the diagram has (CM-03.7), or it could not follow a change by its lines |
@@ -828,6 +829,10 @@ Details (settled 2026-12-24, #291):
 - A diagram that keeps no text (`dbml_text` null) shows the writer's. After a
   change it is written again and `dbml.edits` has the lines that differ;
   `dbml_text` stays null until the first `dbml.edit`.
+- `dbml.locate` waits, as `serialize` does, until the text says what the
+  diagram has, since a block is known by its name. It searches a text with
+  errors too, for what can still be read of it. A `Ref` of several lines gives
+  the line at the place; a `ref` on a column is part of its table's block.
 - `serialize`, and `export` of `json`, wait until the text says what the
   diagram has, also for typed text that is still being read, so no file holds a
   text that is behind. When the reader fails they go on at once with the text

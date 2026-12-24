@@ -330,6 +330,7 @@ impl CoreState {
             known_changes: self.code.known_changes.clone(),
             writing,
             is_formatting: false,
+            finding: None,
             dialect: diagram.dialect,
             name: diagram.name.clone(),
             description: diagram.description.clone(),

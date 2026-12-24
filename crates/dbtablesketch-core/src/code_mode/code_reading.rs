@@ -7,6 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{SchemaChange, TextEdit};
+use crate::dbml::WrittenObject;
 use crate::model::Dialect;
 use crate::protocol::{DbmlDiagnostic, TextChange};
 
@@ -23,6 +24,8 @@ pub struct CodeReadingRequest {
     pub writing: Option<CodeWriting>,
     /// Whether to lay the text out in place of reading it (CM-08). The reader keeps what it read.
     pub is_formatting: bool,
+    /// What to find in the text in place of reading it (CM-07). The reader keeps what it read.
+    pub finding: Option<CodeFinding>,
     /// The diagram's dialect.
     pub dialect: Dialect,
     /// The diagram's name.
@@ -35,16 +38,56 @@ impl CodeReadingRequest {
     /// The request to lay a text out.
     pub fn to_format(reading_id: u64, dialect: Dialect) -> Self {
         Self {
+            is_formatting: true,
+            ..Self::about_the_text(reading_id, dialect)
+        }
+    }
+
+    /// The request to find something in a text.
+    pub fn to_find(reading_id: u64, dialect: Dialect, finding: CodeFinding) -> Self {
+        Self {
+            finding: Some(finding),
+            ..Self::about_the_text(reading_id, dialect)
+        }
+    }
+
+    /// A request that needs nothing of the diagram.
+    fn about_the_text(reading_id: u64, dialect: Dialect) -> Self {
+        Self {
             reading_id,
             previous_reading_id: None,
             known_changes: Vec::new(),
             writing: None,
-            is_formatting: true,
+            is_formatting: false,
+            finding: None,
             dialect,
             name: String::new(),
             description: String::new(),
         }
     }
+}
+
+/// What to find in a text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CodeFinding {
+    /// The block at a place, in UTF-16 units.
+    At(u32),
+    /// The block of the table with this name, by its parts.
+    Table(Vec<String>),
+}
+
+/// A block of a text, with its places in UTF-16 units.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FoundCode {
+    /// Where it starts.
+    pub from: u32,
+    /// Where it ends.
+    pub to: u32,
+    /// Where its name starts.
+    pub name_from: u32,
+    /// What it is, as the text names it; `None` for neither a table nor a relationship.
+    pub object: Option<WrittenObject>,
 }
 
 /// A change of what a text says of a diagram.
@@ -96,6 +139,8 @@ pub enum CodeReadingAnswer {
     Formatted(Vec<TextChange>),
     /// The text has a mistake, so it is not laid out.
     HasErrors,
+    /// The block that was looked for; `None` when the text has none.
+    Found(Option<FoundCode>),
 }
 
 /// What a text says, next to what the document had.

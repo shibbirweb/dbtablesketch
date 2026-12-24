@@ -1,5 +1,5 @@
 //! Edits of the DBML text. The protocol counts places in UTF-16 units, as editors do; the core
-//! counts bytes. [`TextEdit::from_changes`] and [`TextEdit::to_changes`] alone convert.
+//! counts bytes. [`TextEdit::from_changes`], [`TextEdit::to_changes`] and [`byte_offset`] convert.
 //!
 //! An undo step keeps its edits, not two whole texts. The text may have changed since without a
 //! step of its own (a comment), so [`TextEdit::after`] finds where the step's edit belongs now.
@@ -95,6 +95,12 @@ fn byte_offsets(text: &str, units: impl Iterator<Item = u32>) -> Option<Vec<usiz
     None
 }
 
+/// The byte of a place in UTF-16 units; `None` past the end and inside of a character.
+#[cfg(feature = "dbml-import")]
+pub(super) fn byte_offset(text: &str, unit: u32) -> Option<usize> {
+    byte_offsets(text, std::iter::once(unit))?.first().copied()
+}
+
 /// How many lines at the start of `old` and `new` differ before both go on with the same two lines,
 /// or end; all of them when that is far away.
 fn differing_lines(old: &[&str], new: &[&str]) -> (usize, usize) {
@@ -111,7 +117,7 @@ fn differing_lines(old: &[&str], new: &[&str]) -> (usize, usize) {
 }
 
 /// How many UTF-16 units `text` has.
-fn unit_count(text: &str) -> u32 {
+pub(super) fn unit_count(text: &str) -> u32 {
     text.chars()
         .map(|character| character.len_utf16() as u32)
         .sum()

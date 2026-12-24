@@ -12,6 +12,8 @@ import type { IssueList } from "./generated/IssueList";
 import type { LogEvent } from "./generated/LogEvent";
 import type { ProgressEvent } from "./generated/ProgressEvent";
 
+export type { DbmlBlock } from "./generated/DbmlBlock";
+export type { DbmlBlockObject } from "./generated/DbmlBlockObject";
 export type { DbmlDiagnostic } from "./generated/DbmlDiagnostic";
 export type { Issue } from "./generated/Issue";
 export type { SuggestedLink } from "./generated/SuggestedLink";

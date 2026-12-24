@@ -4,13 +4,15 @@ use std::fmt;
 
 use serde_json::json;
 
+use super::text_edit::{byte_offset, unit_count};
 use super::{
-    CodeReading, CodeReadingAnswer, CodeReadingRequest, CodeWriting, DiagramChange, SchemaChange,
-    TextEdit, WrittenCode,
+    CodeFinding, CodeReading, CodeReadingAnswer, CodeReadingRequest, CodeWriting, DiagramChange,
+    FoundCode, SchemaChange, TextEdit, WrittenCode,
 };
 use crate::dbml::{
     Diagnostic, FollowedText, KnownText, ParsedText, ProjectDetails, ReadText, Severity, diagnose,
-    differing_ids, follow_schema, format_dbml, keep_known_objects, map_to_schema, parse,
+    differing_ids, follow_schema, format_dbml, keep_known_objects, map_to_schema, parse, place_at,
+    place_of_table,
 };
 use crate::model::{Dialect, Id, SchemaSection};
 use crate::protocol::{CoreFailure, DbmlDiagnostic, DbmlSeverity, ErrorCode};
@@ -137,12 +139,16 @@ impl CodeReader {
             known_changes,
             writing,
             is_formatting,
+            finding,
             dialect,
             name,
             description,
         } = request;
         if is_formatting {
             return Ok(format_code(text, dialect));
+        }
+        if let Some(finding) = finding {
+            return Ok(find_code(text, &finding));
         }
         let mut previous = match schema_json {
             Some(schema_json) => LastReading {
@@ -308,6 +314,23 @@ pub(super) fn format_code(text: &str, dialect: Dialect) -> CodeReadingAnswer {
     }
     let edit = TextEdit::from_replacements(text, &format_dbml(text, &parsed));
     CodeReadingAnswer::Formatted(edit.to_changes(text))
+}
+
+/// The block a request looks for.
+pub(super) fn find_code(text: &str, finding: &CodeFinding) -> CodeReadingAnswer {
+    let parsed = parse(text);
+    let place = match finding {
+        CodeFinding::At(unit) => {
+            byte_offset(text, *unit).and_then(|offset| place_at(&parsed, offset))
+        }
+        CodeFinding::Table(name_parts) => place_of_table(&parsed, name_parts),
+    };
+    CodeReadingAnswer::Found(place.map(|place| FoundCode {
+        from: unit_count(&text[..place.range.start]),
+        to: unit_count(&text[..place.range.end]),
+        name_from: unit_count(&text[..place.name_start]),
+        object: place.object,
+    }))
 }
 
 fn diagnostic_for_editors(found: Diagnostic) -> DbmlDiagnostic {

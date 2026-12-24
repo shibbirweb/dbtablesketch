@@ -13,7 +13,7 @@ use super::text_changes::{TextChanges, bytes};
 use crate::model::{Enum, Id, Schema, SchemaSection, Table};
 
 /// The names of the tables, columns and enums of one schema.
-pub(super) struct Names<'schema> {
+pub(in crate::dbml) struct Names<'schema> {
     pub(super) schema: &'schema SchemaSection,
     schema_names: HashMap<&'schema str, &'schema str>,
     table_places: HashMap<&'schema str, usize>,
@@ -34,7 +34,7 @@ fn said_schema_names(schemas: &[Schema]) -> HashMap<&str, &str> {
 }
 
 impl<'schema> Names<'schema> {
-    pub(super) fn new(schema: &'schema SchemaSection) -> Self {
+    pub(in crate::dbml) fn new(schema: &'schema SchemaSection) -> Self {
         let schema_names = said_schema_names(&schema.schemas);
         let qualified = |schema_id: &Option<Id>, name: &str| QualifiedName {
             schema_name: schema_id
@@ -84,12 +84,12 @@ impl<'schema> Names<'schema> {
         self.table_of(parts.iter().map(|part| part.text.clone()).collect())
     }
 
-    fn table_of(&self, parts: Vec<String>) -> Option<&'schema Table> {
+    pub(in crate::dbml) fn table_of(&self, parts: Vec<String>) -> Option<&'schema Table> {
         self.schema.tables.get(self.table_lookup.find(parts)?)
     }
 
     /// The name of a schema as a text says it, `None` for the diagram's own.
-    pub(super) fn schema_name(&self, schema_id: Option<&Id>) -> Option<&'schema str> {
+    pub(in crate::dbml) fn schema_name(&self, schema_id: Option<&Id>) -> Option<&'schema str> {
         self.schema_names.get(schema_id?.as_str()).copied()
     }
 

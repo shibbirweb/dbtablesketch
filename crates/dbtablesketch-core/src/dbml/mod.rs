@@ -26,6 +26,7 @@ mod matching_tests;
 mod parser;
 #[cfg(test)]
 mod parser_tests;
+mod places;
 mod reread;
 #[cfg(test)]
 mod reread_tests;
@@ -53,5 +54,9 @@ pub use format_dbml::format_dbml;
 pub use mapping::{MappedText, OutsideRelationship, ProjectDetails, map_to_schema};
 pub use matching::keep_known_objects;
 pub use parser::{ParsedText, parse};
+pub use places::{
+    WrittenEnd, WrittenObject, WrittenPlace, id_of_written, place_at, place_of_table,
+    table_name_parts,
+};
 pub use reread::{KnownText, Reread};
 pub use write_dbml::{settle_key_columns, write_dbml};

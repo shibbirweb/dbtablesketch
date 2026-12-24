@@ -83,7 +83,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 5 Format and import (2026-12-24)
 - [x] Part 6 The code editor (2026-12-24)
 - [x] Part 7 Both ways on screen (2026-12-25; CI on its last commits still open, see Handoff)
-- [ ] Part 8 Help while writing
+- [x] Part 8 Help while writing (2026-12-25; CI on its commits still open, see Handoff)
 - [ ] Part 9 Format, files and links
 - [ ] Part 10 Lines and the whole
 
@@ -142,37 +142,34 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D51 (2026-12-25, part 7): the design preview sends its diagram to a core session of its own as `document.replace`, and takes back only what the code changed. Reason: the preview's own state stays the one its canvas uses. One difference stays: an undo there is a change of the diagram, so it does not bring back the comments of a deleted table, or take back blank lines typed around a new one.
 - D52 (2026-12-25, part 7): a test that holds a time is a `*.timing.test.ts`, which Vitest runs after the others and alone. Reason: VH-05.1 failed on a busy runner by the tests beside it; its limit stays.
 - D53 (2026-12-25, owner): a part does not wait for CI at its end. It pushes, says in Handoff that CI is open, and ends; the next part begins with those check runs and fixes what failed. Reason: the owner's rule.
+- D54 (2026-12-25, part 8): the new request `dbml.locate` gives the block of a table, or what stands at a place. The reader is told a name or tells the names it found, and `core.wasm` turns names into ids. Reason: the reader then needs nothing of the diagram and keeps its last reading; a text with errors can be searched too.
+- D55 (2026-12-25, part 8): autocomplete takes the names of tables, columns and enums from the text, by the editor's syntax tree, and only the types from the core's catalog. Reason: a table typed a moment ago, or beside a mistake, is not in the diagram yet. The block around the cursor is found by its braces, since an unfinished line takes the next block along in the tree.
+- D56 (2026-12-25, part 8): the list closes once a whole keyword, setting or type is typed, and none opens by itself while a column's name is typed. Reason: Enter then makes a new line. Ctrl+Space opens it anyway.
+- D57 (2026-12-25, part 8): `codeEditorGzipBytes` 150,000 (135,981 measured) and `totalGzipBytes` 770,000 (768,681 measured), by the rules before. Reason: `@codemirror/autocomplete` and the jumps (owner, 2026-12-24).
+- D58 (2026-12-25, part 8): a cursor that rests 120 ms selects its block, and only in Split; a table is out of view when the middle of its header is. A list click finds the block in Code view too. A `ref` on a column belongs to its table's block. Reason: arrow keys through a text would select every table on the way.
 
 ## Handoff
 
-- Done: part 7. Typing in the code changes the diagram after 300 ms as one undo step, a change on the canvas changes its lines of the code at once, and errors and notices are underlined, marked and listed, on both pages. While there are errors the schema waits (CM-04.7).
-- Files: in `apps/web/src/lib/`:
-  - `features/code-mode/`: `code-sync.svelte.ts` (`CodeSync`: the pause, one edit on its way, `sendNow`, `whenSent`, the diagnostics), `typed-changes.ts` (what is typed and not in the core yet, moved behind the core's edits; in the editor's chunk), `code-source.ts` (what the sync needs of a core), `session-code-source.ts`, `code-editor-diagnostics.ts` (underlines, gutter, tooltip), `code-error-list.svelte`; `CodePaneState` has the sync as `sync`.
-  - `CoreSession`: `codeWriter`, `editCode`, `listenToCode`; `isDirty` counts typed code (D46).
-  - `commands/schema-pause.ts` (`changesSchema`, `withSchemaPause`), `schemaPause` in the actions' dependencies, `isEditable` (the schema) and `canArrange` (places) on the actions, `CanvasState.isSchemaEditable` and `schemaPauseReason`, `canvas-ui/schema-pause-notice.svelte`.
-  - `features/design-preview/`: `preview-code-source.ts` (its core session) and `preview-code-document.ts` (what goes there and comes back); `PreviewDiagram.schemaPauseReason`, `applyCode`, and `arrange` beside `change` for steps that change no schema.
-- Tests: `typed-changes.test.ts` (300 random orders of typing, answers and canvas edits), `code-sync.svelte.test.ts` on `simulated-code-core.ts`, `session-code-source.svelte.test.ts` and `preview-code-source.test.ts` on the real modules, `schema-pause.test.ts`; end to end `code-mode-sync.spec.ts` and `code-mode-errors.spec.ts`, more in `code-mode-editor.spec.ts`, `design-parity-code-mode.spec.ts` and `axe-every-screen.spec.ts`; `tests/performance/code-typing-speed.spec.ts` (CM-03.6). `document-diff-speed.timing.test.ts` runs alone (D52).
-- CI is still open: nothing has been seen to pass on `593eff01` (the last code change) or on the commit that ticks this part. Part 8 begins with the check runs of the head commit and fixes what failed.
-  - On `a4a3ff92`, the commit before, 60 of 62 passed. `e2e (app 2/6)` failed by one test, CM-03.5 on the design preview in `code-mode-sync.spec.ts`, and `passed` with it.
-  - `593eff01` did not mend it: CodeMirror leaves out empty lines at the top of what it has drawn when text with line breaks is put in by `insertText`. The test now pastes (`pasteCode`).
-- Checked by the adviser on 2026-12-25: every check on the head commits of parts 1 to 6 passed; part 7 is reviewed while part 8 runs, and what is found comes to its session.
-- Left: parts 8 to 10.
-- For part 8:
-  - Escape goes to the region around the editor, F6 comes into its text; the grammar's node names (`TableBody`, `ColumnType`, `Settings`) say where the cursor is. `@codemirror/autocomplete` is not installed.
-  - `sync.goTo(position)` puts the cursor somewhere and focuses the editor; jumping without the focus needs a way of its own in `AttachedEditor`.
-  - An edit of the core has the annotation `isCoreEdit` in `code-editor-extensions.ts`: a cursor it moves is not one the person placed.
+- Done: part 8. The editor completes DBML (CM-06.2), a selected table is found in the code and Show in code opens Split at it (CM-07.1), and the cursor's block is selected on the canvas and brought into view (CM-07.2), on both pages. CM-06.4 has its test.
+- CI is still open: nothing has been seen to pass on part 8's commits, and its end-to-end tests have not run anywhere yet (never on the laptop). Part 9 begins with the check runs of the head commit and fixes what failed. Local and passing: every Vitest and script test, `cargo test` of the core, both clippy runs, the type check, the build within its budgets.
+  - On `790466f4`, part 7's head, `e2e (app 2/6)` failed by the one test known, CM-03.5 on the design preview; `e2e (app 1/6)` was still running when it was last read, every other check had passed.
+  - Its cause is not timing. Text with line breaks put in by `insertText` changes the page itself; CodeMirror 6.44.5 then reads all it has drawn again and leaves out empty lines at its top (`DOMReader` starts as if after a line break). The test now pastes (`pasteCode`), which is one transaction. The other `insertText` calls with line breaks passed so far; use `pasteCode` where one fails. Enter and paste are not affected; dictated text with line breaks could be, and nothing in the app guards against it.
+  - Look first at: `code-mode-jump.spec.ts` and `code-mode-keys.spec.ts` (new), CM-04.5 and CM-04.6 in `code-mode-sync.spec.ts` (changed, since a click on a table now moves the cursor and the cursor selects a table), and `code-typing-speed.spec.ts` (the cursor enters a table's block while it measures, so the selection and perhaps a pan fall into it).
+- Files: `crates/dbtablesketch-core/src/`: `dbml/places.rs` (blocks by place and by name, names to ids), `code_mode/code_finding.rs` (`dbml.locate`, a job as `dbml.format`), `code_mode/finding_tests.rs`. In `apps/web/src/lib/`: `features/code-mode/` `dbml-completions.ts`, `dbml-names.ts`, `offered-types.ts`, `code-jump.svelte.ts` (`CodeJump`), `session-jump-canvas.ts`; `features/design-preview/preview-jump-canvas.ts`. `CodeSource` has `locate` and `types`, `CodeSync` has `locate`, `jumpTo`, `types` and `hasEditor`, `CanvasCallbacks` has `showTableInCode`.
+- A version's page and a shared diagram have no jumps: `CodePane` gets no `jump` there.
+- Checked by the adviser on 2026-12-25: every check on the head commits of parts 1 to 6 passed.
+- Left: parts 9 and 10.
 - For part 9:
   - `await sync.whenSent()` sends what was typed; then `dbml.format` with the revision the sync knows (`TypedChanges.revision`, not given out yet). Make `changes` as one transaction without `isCoreEdit`: it is then typed text, one undo step of the editor, and sent by itself. With errors it fails with `parse_error` and the sentence of CM-08.2.
   - `export` of `dbml` still writes the text anew from the diagram; CM-10.1 wants the code as the editor shows it.
   - An import into an empty diagram that has an editor open sends its whole text as one `dbml.edits`. The `Project` of an imported text does not name the diagram.
-- CodeMirror 6.44.5 loses characters when text is inserted in the same frame as a jump to lines that are not drawn yet (it replaces everything drawn). Only a script is that fast; `putCursorBehind` waits for the frames, and a jump of part 8 must not insert text by itself.
 - In end-to-end tests: `recordCodeMessages` keeps the `dbml.*` messages of the page and its core; the canvas region takes no `.focus()`, so click empty canvas to leave the editor; `wholeCode`, `putCursorBehind` and `textAroundCursor` in `code-mode-pages.ts` read the editor's own state, since the page holds only the lines in view.
 - Good to know: the generator shares equal repeats between rules, also between ones that skip line ends and ones that do not; `dbml.grammar` says how it is avoided. In an end-to-end test type into the find field with `pressSequentially`: CodeMirror takes its text at a key, not at a `fill`. Never run Prettier from `apps/web`: it then reads no `.prettierignore` and rewrites the glue of the WebAssembly modules, which the build refuses.
 - Still true: no operation changes a relationship's optional sides or its ends; the text follows them when a restored version or an undo does. A member that moves to another group, and a relationship that moves to a `Ref` of its own, lose the comment on their old line. When a save had to go on without its text (D25) and the tab closes before the next one, the next open writes the text again with the warning of CM-03.7. A text with records at the top, or with a notice that names a line, is always read whole.
 - A diagram opened with a mistake in its code follows the canvas only once the code is shown: nobody reads the text before (D10), so until then the canvas can change what the mended text later says otherwise.
-- Decisions: D1 to D53.
-- Speed on CI, 2,000 tables: no task over 50 ms while typing beside the canvas; the slowest edit of one table 64 ms of 250, the slowest that takes the whole text 153 ms of 300.
-- Sizes (gzip, on CI): first load 164,957 of 190,000, the code editor 124,253 of 130,000, all JavaScript 754,909 of 760,000, `core.wasm` 438,324 of 450,000, `dbml.wasm` 387,193 of 406,600, `core.wasm` and `import.wasm` together 1,194,236 of 1,290,000.
+- Decisions: D1 to D58.
+- Speed on CI before part 8, 2,000 tables: no task over 50 ms while typing beside the canvas; the slowest edit of one table 64 ms of 250, the slowest that takes the whole text 153 ms of 300.
+- Sizes (gzip, on the laptop): the code editor 135,981 of 150,000, all JavaScript 768,681 of 770,000 (part 9 will need more), `core.wasm` 446,458 of 450,000 (nearly full), `dbml.wasm` 390,762 of 406,600, `core.wasm` and `import.wasm` together 1,202,390 of 1,290,000.
 - A conformance check that is new or renamed goes into `crates/dbtablesketch-core-harness/passing-checks.txt` too; only the Ubuntu Rust job reads that list. A timing test that fails beside others belongs in `.config/nextest.toml`.
 - Before pushing Rust, run `cargo clippy -p dbtablesketch-core --all-targets --no-default-features --locked -- -D warnings` too: CI builds the core without the parser. The tests in `crates/dbtablesketch-wasm/tests` need the modules in `target/wasm-modules`.
 - Setup: a new worktree needs `bunx --bun svelte-kit sync` in `apps/web`, and `bun run build:wasm` there with `WASM_BINDGEN` set to the binary under `~/prefetch/dbtablesketch/wasm-bindgen/`; without them the web tests time out.

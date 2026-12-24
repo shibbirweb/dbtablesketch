@@ -37,9 +37,9 @@ use super::syntax_view::{
 };
 use super::write_dbml::{DbmlWriter, settle_key_columns, write_dbml};
 use crate::model::{Dialect, Id, SchemaSection, Table};
-use names::Names;
 use text_changes::TextChanges;
 
+pub(super) use names::Names;
 pub use text_changes::TextReplacement;
 pub(super) use text_changes::{bytes, line_end_of, replaced};
 

@@ -3,6 +3,7 @@
 
 use serde_json::{Map, Value, json};
 
+use super::code_finding::dbml_locate_request;
 use super::code_formatting::dbml_format_request;
 use super::code_session::{CodeRequestKind, StartedReading};
 use super::document_change::touched_ids;
@@ -24,11 +25,12 @@ use crate::session::CoreState;
 use crate::tools::require_snap_step;
 
 /// The code mode requests by name, for the core's request registry.
-pub const CODE_REQUESTS: [(&str, RequestHandler); 4] = [
+pub const CODE_REQUESTS: [(&str, RequestHandler); 5] = [
     ("dbml.get", dbml_get_request),
     ("dbml.edit", dbml_edit_request),
     ("dbml.close", dbml_close_request),
     ("dbml.format", dbml_format_request),
+    ("dbml.locate", dbml_locate_request),
 ];
 
 /// The name of an undo step of code mode.
@@ -152,7 +154,7 @@ fn get_answer(state: &CoreState) -> Result<Value, CoreFailure> {
     })
 }
 
-fn answer_as_json(answer: &impl serde::Serialize) -> Result<Value, CoreFailure> {
+pub(super) fn answer_as_json(answer: &impl serde::Serialize) -> Result<Value, CoreFailure> {
     serde_json::to_value(answer).map_err(|error| {
         CoreFailure::new(
             ErrorCode::Internal,

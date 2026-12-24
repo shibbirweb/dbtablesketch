@@ -7,8 +7,9 @@
 //! the schema as one undo step (`code_requests`). A change of the diagram from anywhere else waits
 //! in a queue until the same reader has made it edits of the text (`text_sync`). `code_session`
 //! knows how far the text was read and moves it through undo and redo. `code_formatting` lays the
-//! text out for the editor and changes nothing itself.
+//! text out for the editor and `code_finding` finds a block of it; both change nothing.
 
+mod code_finding;
 mod code_formatting;
 #[cfg(feature = "dbml-import")]
 mod code_reader;
@@ -22,6 +23,8 @@ mod text_edit;
 mod text_sync;
 
 #[cfg(all(test, feature = "dbml-import"))]
+mod finding_tests;
+#[cfg(all(test, feature = "dbml-import"))]
 mod following_tests;
 #[cfg(all(test, feature = "dbml-import"))]
 mod import_tests;
@@ -31,8 +34,8 @@ mod tests;
 #[cfg(feature = "dbml-import")]
 pub use code_reader::CodeReader;
 pub use code_reading::{
-    CodeReading, CodeReadingAnswer, CodeReadingRequest, CodeWriting, DiagramChange,
-    OutsideCodeReading, WrittenCode,
+    CodeFinding, CodeReading, CodeReadingAnswer, CodeReadingRequest, CodeWriting, DiagramChange,
+    FoundCode, OutsideCodeReading, WrittenCode,
 };
 pub use code_requests::CODE_REQUESTS;
 pub(crate) use code_requests::finish_code_reading;

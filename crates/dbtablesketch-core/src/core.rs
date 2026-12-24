@@ -366,9 +366,8 @@ impl Core {
         }
     }
 
-    /// The DBML text the host must have read outside the core for `dbml.get` and `dbml.edit`, or laid
-    /// out for `dbml.format`, given
-    /// out once: in a core without the `dbml-import` feature (`core.wasm`) they wait for it. Always
+    /// The DBML text the host must have read outside the core for `dbml.get` and `dbml.edit`, laid out
+    /// for `dbml.format` or searched for `dbml.locate`, given out once: in a core without the `dbml-import` feature (`core.wasm`) they wait for it. Always
     /// `None` with the feature. Ask after every message and every slice of pending work.
     pub fn take_code_reading(&mut self) -> Option<OutsideCodeReading> {
         if cfg!(feature = "dbml-import") {

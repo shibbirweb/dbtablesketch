@@ -16,6 +16,8 @@ import type { DbmlEditPayload } from "./generated/DbmlEditPayload";
 import type { DbmlEditResult } from "./generated/DbmlEditResult";
 import type { DbmlFormatPayload } from "./generated/DbmlFormatPayload";
 import type { DbmlFormatResult } from "./generated/DbmlFormatResult";
+import type { DbmlLocatePayload } from "./generated/DbmlLocatePayload";
+import type { DbmlLocateResult } from "./generated/DbmlLocateResult";
 import type { DbmlGetResult } from "./generated/DbmlGetResult";
 import type { DiagramSummaryResult } from "./generated/DiagramSummaryResult";
 import type { DialectChangeReport } from "./generated/DialectChangeReport";
@@ -137,6 +139,7 @@ export type RequestMap = {
   "dbml.edit": { payload: DbmlEditPayload; result: DbmlEditResult };
   "dbml.close": { payload: Empty; result: Empty };
   "dbml.format": { payload: DbmlFormatPayload; result: DbmlFormatResult };
+  "dbml.locate": { payload: DbmlLocatePayload; result: DbmlLocateResult };
 };
 
 export type RequestType = keyof RequestMap;
@@ -179,6 +182,7 @@ export const requestTypes = [
   "dbml.edit",
   "dbml.close",
   "dbml.format",
+  "dbml.locate",
 ] as const;
 
 export const requestListIsExact: Exact<(typeof requestTypes)[number], RequestType> = true;

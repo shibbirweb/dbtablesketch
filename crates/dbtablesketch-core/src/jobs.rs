@@ -15,7 +15,7 @@
 //! and DBML in `export.wasm` beside it, D11). Such a job hands the host a request once ([`JobWork::take_outside_request`] for a parse,
 //! [`JobWork::take_outside_export`] for an export,
 //! [`JobWork::take_outside_sql_format`] for `sql.format`, which `import.wasm` formats, and
-//! [`JobWork::take_outside_code_reading`] for `dbml.format`, which `dbml.wasm` does), has nothing to do while it waits, and turns
+//! [`JobWork::take_outside_code_reading`] for `dbml.format` and `dbml.locate`, which `dbml.wasm` does), has nothing to do while it waits, and turns
 //! each [`OutsideStep`] the host hands back into the same `progress` events and answer as work
 //! done in the core.
 
@@ -122,7 +122,7 @@ pub trait JobWork: Debug {
         None
     }
 
-    /// The DBML text the host must have laid out outside the core for this job (`dbml.format`), given
+    /// The DBML text the host must have laid out (`dbml.format`) or searched (`dbml.locate`) outside the core for this job, given
     /// out once.
     fn take_outside_code_reading(&mut self) -> Option<OutsideCodeReading> {
         None

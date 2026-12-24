@@ -20,14 +20,14 @@ use dbtablesketch_core::protocol::REQUEST_TYPES;
 use dbtablesketch_core::protocol::request_types::{
     ApplyPayload, ApplyResult, CancelPayload, CatalogGetPayload, ClipboardCopyPayload,
     ClipboardCopyResult, DbmlEditPayload, DbmlEditResult, DbmlFormatPayload, DbmlFormatResult,
-    DbmlGetResult, DiagramSummaryResult, DiffPayload, DiffResult, Empty, EnumsGetResult,
-    ExportPayload, ExportResult, HelloPayload, HelloResult, ImportApplyPayload, ImportApplyResult,
-    ImportDiscardPayload, ImportParsePayload, ImportParseResult, IndexGetResult, LayoutAutoPayload,
-    LayoutAutoResult, NewPayload, NewResult, ObjectGetPayload, ObjectGetResult, OpenPayload,
-    OpenResult, PatchApplyPayload, RedoResult, RenderGetPayload, RenderGetResult, SchemasGetResult,
-    SearchPayload, SearchResult, SerializePayload, SerializeResult, SqlFormatPayload,
-    SqlFormatResult, StatsResult, UndoResult, ViewSetPayload, ViewportSetPayload,
-    ViewportSetResult,
+    DbmlGetResult, DbmlLocatePayload, DbmlLocateResult, DiagramSummaryResult, DiffPayload,
+    DiffResult, Empty, EnumsGetResult, ExportPayload, ExportResult, HelloPayload, HelloResult,
+    ImportApplyPayload, ImportApplyResult, ImportDiscardPayload, ImportParsePayload,
+    ImportParseResult, IndexGetResult, LayoutAutoPayload, LayoutAutoResult, NewPayload, NewResult,
+    ObjectGetPayload, ObjectGetResult, OpenPayload, OpenResult, PatchApplyPayload, RedoResult,
+    RenderGetPayload, RenderGetResult, SchemasGetResult, SearchPayload, SearchResult,
+    SerializePayload, SerializeResult, SqlFormatPayload, SqlFormatResult, StatsResult, UndoResult,
+    ViewSetPayload, ViewportSetPayload, ViewportSetResult,
 };
 use dbtablesketch_core::type_catalog::type_catalog;
 use dbtablesketch_core::validation::IssueList;
@@ -127,6 +127,7 @@ fn request_readers(request_type: &str) -> (Reader, Reader) {
         "dbml.edit" => (read_as::<DbmlEditPayload>, read_as::<DbmlEditResult>),
         "dbml.close" => (read_as::<Empty>, read_as::<Empty>),
         "dbml.format" => (read_as::<DbmlFormatPayload>, read_as::<DbmlFormatResult>),
+        "dbml.locate" => (read_as::<DbmlLocatePayload>, read_as::<DbmlLocateResult>),
         other => panic!("no types for request {other}"),
     }
 }
@@ -512,6 +513,14 @@ fn every_request_payload_and_answer_reads_as_its_type() {
     session.call(
         "dbml.format",
         json!({ "editor_revision": edited["text_revision"] }),
+    );
+    let located = session.call(
+        "dbml.locate",
+        json!({ "position": { "at": 8, "editor_revision": edited["text_revision"] } }),
+    );
+    session.call(
+        "dbml.locate",
+        json!({ "table": located["block"]["object"]["id"] }),
     );
     session.call(
         "dbml.edit",
