@@ -15,6 +15,10 @@ A change of a table, a column or an index on the canvas changes only its own lin
 - `rowan` keeps every byte with its range, and a comment belongs to the node below it only when no blank line stands between (D8 of the parser's plan).
 - `write_dbml.rs` writes a whole document; its functions for one table, column, setting list and index are what a new line needs.
 - A name can stand in many places: an alias, inline `ref`, `Ref` blocks, `TableGroup`, `Records`, an index, an enum's columns.
+- The edits are found where the parser is, in `dbml.wasm`: the core sends the objects that changed (`SchemaChange`, as the reader's answers do), the reader puts them on its last reading and compares. It keeps no syntax tree, so it parses the text again, about 40 to 60 ms for 2,000 tables: measure whether keeping the tree is worth its memory.
+- A canvas change must not wait for its text: the core answers as today, and `dbml.edits` comes after. Several changes made meanwhile become one list of edits, each still in the undo step it belongs to.
+- New text needs a part of the writer in `dbml.wasm`, which has about 13,900 bytes of its budget left; the budget may rise, with the numbers in Handoff.
+- Checks and schemas (#994) are in: a column's checks follow a rename (`operations/check_expressions.rs`), so one rename can change many lines, and a schema's rename changes every name before a dot.
 
 ## Code
 
