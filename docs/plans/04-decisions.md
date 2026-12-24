@@ -913,13 +913,18 @@ of these gives:
 **The rights matrix, diagrams.** "404" is `not_found`, the same body as an
 id that does not exist; "403" is `forbidden`. A person who may not know the
 diagram exists gets 404, one who can open it but not do this gets 403.
-Without a session every row answers 401 (SV-04.14).
+Without a session every row answers 401 (SV-04.14). Phase 3 adds these to
+what SV-04.14 lets through signed out: the pages `/invite`,
+`/forgot-password`, `/reset-password`, `/confirm-email`, `/unsubscribe`,
+`/embed/d/<diagram id>` and `/connect-embed` with the requests they make to
+show their link or use it, the sign-in at the provider (`/api/auth/oidc/`),
+and `/api/embedded-diagrams/` with its own token (SH-05.5).
 
 | Row | Action | none | view | comment | edit | admin |
 | --- | --- | --- | --- | --- | --- | --- |
-| A1 | Open the diagram, its docs, thumbnail and versions; star it; export it; copy it into a place of one's own; read its discussions and mark them as read | 404 | yes | yes | yes | yes |
+| A1 | Open the diagram, its docs, thumbnail and versions; star it; export it; copy it into a place of one's own; read its discussions and mark them as read; connect to it live (RT-04.1); get a token for its private embed (SH-05.4); as a guest, leave it (TM-06.4; anybody else 403) | 404 | yes | yes | yes | yes |
 | A2 | Start a thread, reply, resolve and reopen, attach a thread elsewhere, change and delete one's own messages, see who can be mentioned (DS-06, D27) | 404 | 403 | yes | yes | yes |
-| A3 | Save, rename, restore a version, tag one and delete one's own, upload the thumbnail and the share image, put it in a folder, delete anybody's thread or message (DS-06) | 404 | 403 | 403 | yes | yes |
+| A3 | Save, by `PUT` or as a live batch (RT-04.2), rename, restore a version, tag one and delete one's own, upload the thumbnail and the share image, put it in a folder, delete anybody's thread or message (DS-06) | 404 | 403 | 403 | yes | yes |
 | A4 | Read and change who has access, invite guests, public or private, new link, delete another person's version, move a personal diagram to a team, delete the diagram | 404 | 403 | 403 | 403 | yes |
 | A5 | Move a team's diagram out of the team | 404 | 403 | 403 | 403 | only an owner or admin of the team, else 403 |
 
@@ -933,7 +938,7 @@ guest is not in the team and counts as "not a member" in every row.
 | B2 | Create diagrams in the team; create, rename and delete folders | 404 | yes | yes | yes |
 | B3 | Leave the team | 404 | yes | yes | yes, except the last owner (409 `last_owner`) |
 | B4 | Have the level admin on every diagram of the team | no | no | yes | yes |
-| B5 | Rename the team; invite, and revoke invitations; remove members; change a role between member and admin; manage user groups | 404 | 403 | yes | yes |
+| B5 | Rename the team; invite, and revoke invitations; remove members; change a role between member and admin; manage user groups; choose the provider's values that belong to the team (TM-10.1); read and export the team's audit log (SV-12.5) | 404 | 403 | yes | yes |
 | B6 | Make or unmake an owner, remove an owner, delete the team | 404 | 403 | 403 | yes |
 
 **The rights matrix, instance.**
@@ -941,7 +946,7 @@ guest is not in the team and counts as "not a member" in every row.
 | Row | Action | signed-in user | instance admin |
 | --- | --- | --- | --- |
 | C1 | Create a team | yes | yes |
-| C2 | List, invite, suspend and delete accounts, give and take the admin role (SV-10), change instance settings (SV-05) | 403 | yes |
+| C2 | List, invite, suspend and delete accounts, give and take the admin role (SV-10), change instance settings (SV-05), email (SV-11) and the provider (TM-08) included, read and export the instance's audit log (SV-12.5) | 403 | yes |
 
 - Every team starts with a user group **Everyone** that always holds all
   its members and gives edit on each new diagram. Reason: a new team can

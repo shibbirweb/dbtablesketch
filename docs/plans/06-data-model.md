@@ -397,7 +397,7 @@ server's database; ids are UUIDv7:
 | `folders` | `id`, `name` and either `team_id` or `owner_user_id` | the team or the user |
 | `diagram_user_grants` | `diagram_id`, `user_id`, `level`; whether it is a guest's is worked out from `team_members`, not stored | the diagram, the user |
 | `diagram_group_grants` | `diagram_id`, `group_id`, `level` | the diagram, the group |
-| `invitations` | `id`, `token_hash`, `email`, `invited_by`, `expires_at` and either `team_id` with a role, `diagram_id` with a level, or neither (SV-10.2) | the team, the diagram, the inviter |
+| `invitations` | `id`, `token_hash`, `email`, `invited_by`, `expires_at` and either `team_id` with a role, `diagram_id` with a level, or neither (SV-10.2); from TM-09 on also `email_status` (`queued`, `sent`, `not_sent`) | the team, the diagram, the inviter |
 | `embed_tokens` | `token_hash`, `diagram_id`, `session_id`, `expires_at` (SH-05) | the diagram, the session |
 
 `diagrams` gains `team_id`, `folder_id` (null when the folder is deleted)

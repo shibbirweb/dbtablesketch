@@ -76,7 +76,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 2 Email and single sign-on (2026-12-25)
 - [x] Part 3 Real-time (2026-12-25)
 - [x] Part 4 Discussions (2026-12-25)
-- [ ] Part 5 Order and checks
+- [x] Part 5 Order and checks (2026-12-25)
 
 ## Decisions
 
@@ -95,16 +95,46 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D13 (2026-12-25, part 4): discussions are D27 in `04-decisions.md`: rows beside the document and never in it, so no revision and no undo step; "deleted" is worked out from the document; shared answers are the same bytes with and without threads; mails hold no message text; Markdown is drawn as elements, never as HTML. Reason: each rule can be tested whole, and nothing depends on a filter.
 - D14 (2026-12-25, part 4): new features DS-09 (mentions and mails) and DS-10 (message text); rows A1 and A2 of D24 name the smaller actions (mark as read; reopen, attach elsewhere, change and delete one's own messages, see who can be mentioned). Reason: one feature each, and the route test of TM-03.1 needs a row for every route.
 
+- D15 (2026-12-25, part 5): the building order is 18 tasks in two lanes, in `03-feature-scope.md` (Building order of Phase 3): people and accounts in lane A, undo, live editing and the discussions' screens in lane B. Reason: two tasks can run at once without two canvas tasks, and each leaves `develop` ready for a beta. Email's sending comes earlier than D2 says, since it needs no teams.
+- D16 (2026-12-25, part 5): live editing is built server first (`live-server`, `live-code`), and `live-editor` turns it on whole. Reason: an editor that is live but does not save, or not in Code mode, must not reach `develop`.
+- D17 (2026-12-25, part 5): what did not fit together is settled in the criteria: Private embed is offered although SH-02.1 disables Embed; a person who is no guest gets 403 on leaving a diagram; the audit log records no reads; the dialog of SV-10.5 is the one place where an instance admin sees a team's name and members; a mail still waiting at a stop shows Not sent. Reason: each was a contradiction or a gap between two parts.
+
 ## Handoff
 
-- Done: parts 1 to 4. Part 4 wrote D27 and 67 criteria: RT-03 discussions live (8), DS-01 threads (7), DS-02 starting and finding (7), DS-03 badges and unread (7), DS-04 resolving (4), DS-05 deleted objects (5), DS-06 who may write (7), DS-07 nothing in public (6), DS-08 hiding badges (3), DS-09 mentions and mails (7), DS-10 message text (6). Part 1's are D24, part 2's D25, part 3's D26. The status table counts 276 features and 1081 criteria.
-- Checks: `acceptance.ts`, `plan.ts --check`, `no-em-dash.ts`, `links.ts` and Prettier on `docs/plans` pass. `bun run check` and 4 tests of `bun test scripts` need the WASM modules, which are not built in this worktree.
-- CI: on part 4's starting commit `ddb150b3` nothing had failed when last read, but most checks were still queued (6 passed, 1 neutral, 25 not finished); the push of part 4 can cancel them. CI on part 4's commit is open: part 5 reads it first.
-- Checked by the adviser on 2026-12-25: parts 1 to 4 are reviewed; D24 to D26 and part 4's decision stand; CI is read by the part after each.
-- Left: part 5.
-- For part 5, what the owner may want to change: invitations make accounts while sign-up is closed (on by default); the group Everyone starts at edit; guests never edit, so a personal diagram has no second editor; the instance admin sees nobody's diagrams; moving a diagram drops its grants, and only a team owner or admin moves one out; the only owner cannot delete their account while the team has others; folders are one level deep. From part 2: no SAML; sign-ins make no accounts by default; provider sessions end after 24 hours; a reset goes to an unconfirmed address too; the instance admin cannot read a team's audit log. From part 3: autosave off has no effect on a server while connected (RT-07.2); others see typed code when it reads without errors, not letter by letter (RT-06.2); viewers are seen by everybody (RT-02.6); one server process per instance; after 24 hours offline the waiting changes are not sent (RT-04.6). From part 4: a public visitor and the shared view never show discussions, also to somebody who could read them in the editor (DS-07.2); mails hold no message text (DS-09.5); what somebody wrote stays as "Deleted account" when their account is deleted (DS-01.7); edit deletes anybody's message, nobody changes another's (DS-06.3); a guest can mention only people who have written in the diagram's discussions (DS-09.2); threads go along when a diagram moves (DS-06.7).
-- For part 5, the order: SV-11 before TM-09, AC-05 and AC-06; TM-08 after SV-10 (suspend) and before TM-10; SV-12 touches every write of rows A4 to C2, so it is cheapest right after teams, not last. Real-time: RT-05's recorder first (it needs no server and serves static mode), then RT-04 and RT-01 with RT-07, whose first part measures RT-01.9 and RT-06.8, then RT-06 (needs code mode, #1005, merged), then RT-02; RT-04 needs TM-03, and RT-03 needs RT-04. Discussions: DS-01 with DS-04, DS-06 and DS-10's server part first (they need only TM-03 and TM-06), then the panel (DS-02, DS-10), badges and unread (DS-03, DS-05, DS-08), DS-07 with the first routes and not at the end, then RT-03, then DS-09, whose mails need AC-06. DS-05.2 names Undo and Redo as they are after RT-05.
-- To verify when building: the provider's container in CI (TM-08), `lettre`'s crypto backend and the encryption crate (SV-11), the server's time and memory for a live 2,000-table diagram (RT-01.9, RT-06.8), a rule for bare addresses as links (DS-10). The German layout types `;` with Shift, so Ctrl/Cmd+; and Ctrl/Cmd+Shift+; can meet there: `shortcuts.test.ts` needs both cases (DS-02.2).
-- Decisions: D1 to D14.
-- Files: `04-decisions.md` (D24 to D27, and D3 and D7 without Yjs), `09-core-interface.md` (Live editing, Discussions on the connection), `10-architecture.md`, `acceptance/02-diagrams-and-storage.md`, `acceptance/05-sharing-teams.md`, `acceptance/07-platform.md`, `acceptance/README.md`, `02-feature-inventory.md`, `03-feature-scope.md`, `06-data-model.md` (the tables), `11-ui-architecture.md` (routes).
-- Open questions: none. For the adviser: SV-10, AC-05, AC-06, TM-09, TM-10, SV-11, SV-12, RT-04 to RT-07, DS-09 and DS-10 have no roadmap issue yet, TM-08 has a new name and SH-05 changed milestone, for the roadmap sync at the fold.
+- Done: all five parts. Part 5 read the 238 criteria of 35 features as one, settled what did not fit (D17), filled the rights matrix of D24 (live connection, embed token, leaving as a guest, the provider's values, the audit log, the pages open without a session) and wrote the building order into `03-feature-scope.md`: 18 tasks in two lanes, about 110 parts, each criterion named once (checked with a script), and the list of criteria that wait for a later task.
+- Checks: `acceptance.ts` (276 features, 1081 criteria), `plan.ts --check` (36 issues in 0.4.0), `no-em-dash.ts`, `links.ts` and Prettier pass. 4 tests of `bun test scripts` need the WASM modules, which are not built in this worktree; CI runs them.
+- CI: on part 4's handover `37ef00a1` nothing had failed when last read, with 23 checks not finished. `develop` (`cce34b0f`, code mode) is merged in. The pull request was marked ready only after every check on its head commit had passed.
+- Left for the adviser: check CI on the head commit, merge, fold. At the fold the roadmap sync makes the issues of SV-10 to SV-12, AC-05, AC-06, TM-09, TM-10, RT-04 to RT-07, DS-09 and DS-10, renames TM-08 and moves SH-05 to 0.4.0. SPIKE-05 is not needed any more (D26): its text in `scripts/roadmap/config.ts` says so, and its issue can be closed as not planned.
+- First tasks: `teams-and-levels` (A1) and `own-undo` (B1); they share no files.
+- What the owner may want to change, with the choice made for each. Nothing waits for an answer:
+  - Teams and access (D24)
+    - Invitations make accounts while sign-up is closed: yes, with a setting to turn it off.
+    - The group Everyone starts at edit.
+    - Guests view or comment and never edit, so a personal diagram has no second editor.
+    - The instance admin sees nobody's diagrams, and a team's name and members only when deleting its only owner.
+    - Moving a diagram drops its grants, and only a team owner or admin moves one out.
+    - The only owner cannot delete their account while the team has others.
+    - Folders are one level deep.
+  - Email, single sign-on and the audit log (D25)
+    - No SAML; an identity broker stands in its place.
+    - Sign-ins at the provider make no accounts by default, and their sessions end after 24 hours.
+    - A password reset goes to an unconfirmed address too.
+    - The instance admin cannot read a team's audit log.
+  - Live editing (D26)
+    - Autosave off has no effect on a server while connected (RT-07.2).
+    - Others see typed code when it reads without errors, not letter by letter (RT-06.2).
+    - Viewers are seen by everybody (RT-02.6).
+    - An instance is one server process.
+    - After 24 hours offline the waiting changes are not sent (RT-04.6).
+  - Discussions (D27)
+    - The shared view never shows them, also to somebody who could read them in the editor (DS-07.2).
+    - Mails hold no message text (DS-09.5).
+    - Messages stay as "Deleted account" when their author's account is deleted (DS-01.7).
+    - Edit deletes anybody's message, and nobody changes another's (DS-06.3).
+    - A guest can mention only people who have written in the diagram's discussions (DS-09.2).
+    - Threads go along when a diagram moves (DS-06.7).
+  - The order (D15): single sign-on is the last task of lane A.
+- To verify when building: the provider's container in CI (TM-08), `lettre`'s crypto backend and the encryption crate (SV-11), the server's time and memory for a live 2,000-table diagram (RT-01.9, RT-06.8), a rule for bare addresses as links (DS-10), the German layout's `;` with Shift, where Ctrl/Cmd+; and Ctrl/Cmd+Shift+; can meet (`shortcuts.test.ts` needs both, DS-02.2).
+- Decisions: D1 to D17.
+- Files: `03-feature-scope.md` (the order), `04-decisions.md` (D24 to D27, and D3 and D7 without Yjs), `02-feature-inventory.md`, `06-data-model.md` (the tables), `09-core-interface.md` (Live editing), `10-architecture.md`, `11-ui-architecture.md` (routes), `acceptance/02-diagrams-and-storage.md`, `acceptance/05-sharing-teams.md`, `acceptance/07-platform.md`, `acceptance/README.md`.
+- Open questions: none.

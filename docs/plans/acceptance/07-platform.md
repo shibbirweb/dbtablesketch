@@ -191,7 +191,7 @@ Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#routes) (`/sett
 - [x] SV-05.7 `GET /api/instance/public` needs no session and answers only what the signed-out pages need (`sign_up_open` and the source link of SV-09.3), never another setting. (#757)
 - [x] SV-05.8 A request body larger than `DBTABLESKETCH_MAX_DIAGRAM_BYTES` (default 64 MiB, a safety bound well above the largest supported diagram, not a feature limit) answers 413 with the code `diagram_too_large`; the editor shows that message and keeps the unsaved changes. (#757)
 
-Later: SMTP settings and email: invites, notifications and password reset by email (Phase 3, SV-11, TM-09, AC-05, AC-06). Later: user management by the admin (Phase 3, SV-10).
+Later: whether email is on and the name of the provider's button in SV-05.7's answer, which `/login` needs, and nothing more of either (Phase 3, AC-05.1 and TM-08.2). Later: SMTP settings and email: invites, notifications and password reset by email (Phase 3, SV-11, TM-09, AC-05, AC-06). Later: user management by the admin (Phase 3, SV-10).
 
 ## SV-06 Server storage with autosave
 
@@ -256,10 +256,10 @@ Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md
 - [ ] SV-10.2 Invite a person makes a link as TM-01.2 does, without a team; its Create account works whatever sign-up (SV-05.5) and `invitations_create_accounts` say, and gives the role `member`. `invitations_create_accounts` is on `/settings/instance`, on by default.
 - [ ] SV-10.3 Suspend ends the person's sessions at once, so their next request answers 401; signing in with the right password answers 403 `account_suspended` and with a wrong one SV-04.3's 401; their diagrams, grants and teams stay as they are, and Unsuspend lets them sign in again (a Rust test).
 - [ ] SV-10.4 An admin makes another user an instance admin and takes it back; the last admin who is not suspended cannot be demoted, suspended or deleted (409 `last_admin`), also when two admins demote each other at the same moment. With a second such admin, an admin can delete their own account as AC-02.2, and AC-02.5 holds for the last one.
-- [ ] SV-10.5 Delete account by the admin asks for the user's email typed out, says how many personal diagrams go, and follows AC-02.2 and TM-01.9; where the person is the only owner of a team with other members the dialog asks for a new owner among those members, and without one it answers 409 `last_owner` and deletes nothing. The admin can name themself only when they are already in that team.
+- [ ] SV-10.5 Delete account by the admin asks for the user's email typed out, says how many personal diagrams go, and follows AC-02.2 and TM-01.9; where the person is the only owner of a team with other members the dialog asks for a new owner among those members, and without one it answers 409 `last_owner` and deletes nothing. That dialog names only those teams and the names of their members, and is the one place where an instance admin sees a team they are not in (TM-03.7). The admin can name themself only when they are already in that team.
 - [ ] SV-10.6 `/settings/users` works by keyboard, keeps fewer than 60 rows in the DOM with 500 accounts, and axe finds no violations; Users shows in the settings navigation only to an instance admin, and another user opening the page is sent to `/settings/account` (Playwright, as SV-05.1).
 
-Later: accounts from an identity provider (TM-08).
+Later: accounts from an identity provider (Phase 3, TM-08).
 
 ## SV-11 Email over SMTP
 
@@ -278,7 +278,7 @@ Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md
 
 Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#30-our-additions), decision: [D25](../04-decisions.md#d25-email-single-sign-on-and-the-audit-log). Who did what with access, teams, accounts and settings. The design preview gets the page first for the owner's look.
 
-- [ ] SV-12.1 Each successful request of the rows A4 and A5 on a team's diagram, B5, B6 and C2 writes one event with the time, the person, the kind, what it was done to and the old and new value of a level, role or setting; a refused one writes none. A Rust test walks the route table of TM-03.1 and TM-02.1 and fails for a route of these rows without a kind.
+- [ ] SV-12.1 Each successful request that changes something in the rows A4 and A5 on a team's diagram, B5, B6 and C2 writes one event with the time, the person, the kind, what it was done to and the old and new value of a level, role or setting; a refused one and one that only reads (`GET`, but SV-12.8's export) write none. A Rust test walks the route table of TM-03.1 and TM-02.1 and fails for a `POST`, `PUT`, `PATCH` or `DELETE` route of these rows without a kind.
 - [ ] SV-12.2 Sign-in, a failed sign-in to an existing account, sign out everywhere, and a changed or reset password, email or identity write an instance event with the client address (SV-04.12) and the way of signing in; a failed sign-in with an unknown email stores no email. The operator's `reset-password` writes one too. Teams' members changed by the provider (TM-10) write team events.
 - [ ] SV-12.3 No event holds a password, a token, a secret (a changed one says only that it changed) or anything from inside a diagram (a Rust test reads every event the other tests wrote).
 - [ ] SV-12.4 The event is written in the transaction of its change: a test that makes writing it fail finds the change undone. No route changes or deletes an event.

@@ -151,6 +151,67 @@ Goal: the same editor, self-hosted, with accounts and server storage.
   password reset by email (AC-05; D6, D25; PostgreSQL as the app database moved to Phase 1b,
   SV-07)
 
+### Building order of Phase 3
+
+Written 2026-12-25 (phase-3-criteria part 5). Each row is one task with its
+own plan folder, branch and pull request, and leaves `develop` ready for a
+beta. The two lanes run side by side, one task of each at a time; within a
+lane the tasks follow each other. Every task that changes the canvas or the
+right panel is in lane B, so there are never two of those at once. The parts
+are an estimate.
+
+| Lane | Task | Criteria | Needs | Parts |
+| --- | --- | --- | --- | --- |
+| A1 | `teams-and-levels`: teams, roles, invitations, the one function for levels with its route table test, the place switcher | TM-01, TM-02, TM-03.1 to TM-03.3, TM-03.7, TM-03.8, TM-04.1, TM-05.1 to TM-05.5, DM-06.1 to DM-06.3 | | 10 |
+| A2 | `people-and-guests`: Manage access, the groups page, guests, the read-only editor | TM-03.4 to TM-03.6, TM-04.2 to TM-04.7, TM-05.6, TM-06, TM-07 | A1 | 8 |
+| A3 | `audit-log` | SV-12 | A2 | 4 |
+| A4 | `places-and-folders`: moving a diagram, folders | DM-02, DM-06.4 to DM-06.7 | A2 | 5 |
+| A5 | `user-management` | SV-10 | A1 | 4 |
+| A6 | `private-embeds` | SH-05 | A2, A5 | 3 |
+| A7 | `email-notifications`: invitations by email, confirmed addresses, notifications | TM-09, AC-06 | A2, A5, B2 | 5 |
+| A8 | `discussions-server`: threads, rights, read marks, nothing in public answers | DS-01.1 to DS-01.3, DS-01.7, DS-03.5, DS-03.6, DS-04.3, DS-05.4, DS-06.1, DS-06.3, DS-06.4, DS-07.1 to DS-07.3, DS-07.5 | A2, A6 | 5 |
+| A9 | `single-sign-on`: the provider, then teams from its claim | TM-08, TM-10 | A5, A7 | 8 |
+| B1 | `own-undo`: undo steps as data, in the core; serves static mode too | RT-05 | | 5 |
+| B2 | `email-sending`: SMTP and password reset | SV-11, AC-05 | | 5 |
+| B3 | `live-server`: the order of batches, the connection, storing; no editor connects yet | RT-01.1, RT-01.7, RT-04.1, RT-04.7, RT-04.9, RT-04.10, RT-07.3, RT-07.4 | A1, B1 | 7 |
+| B4 | `live-code`: the server's DBML text, still without an editor | RT-06.3, RT-06.4, RT-06.6 to RT-06.8 | B3 | 5 |
+| B5 | `live-editor`: every diagram on a server is live | RT-01.2 to RT-01.6, RT-01.8, RT-01.9, RT-04.2 to RT-04.6, RT-04.8, RT-06.1, RT-06.2, RT-06.5, RT-07.1, RT-07.2, RT-07.5, RT-07.7, RT-07.8 | A2, A5, B4 | 10 |
+| B6 | `presence` | RT-02, RT-07.6 | B5 | 5 |
+| B7 | `discussions-panel` | DS-01.4 to DS-01.6, DS-02, DS-04.1, DS-04.2, DS-04.4, DS-06.2, DS-06.5 to DS-06.7, DS-07.4, DS-07.6, DS-10 | A4, A8 | 9 |
+| B8 | `discussion-badges`: badges, deleted objects | DS-03.1 to DS-03.4, DS-03.7, DS-05.1 to DS-05.3, DS-05.5, DS-08 | B1, B7 | 5 |
+| B9 | `discussions-live-and-mails` | RT-03, DS-09 | A7, B5, B8 | 7 |
+
+- When a lane waits for the other, it takes the next task whose needs are met
+- `live-editor` is one task, not two, because an editor that is live but does
+  not save, or not in Code mode, must not reach `develop`. The two before it
+  change nothing a person can see
+- What is unknown is measured in the first part of its task, before anything
+  is built on it: the time and memory of a live diagram of 2,000 tables
+  (RT-01.9) in `live-server`, reading its text (RT-06.8) in `live-code`, the
+  time of undo with the new recorder (RT-05.7) in `own-undo`, a provider's
+  container in CI in `single-sign-on`
+- The lanes still share a few files: the server's `routes.rs` and `state.rs`,
+  and the migrations. The task that merges second takes the next migration
+  number. `teams-and-levels` makes all the tables of D24 in its migration
+- The route table test of TM-03.1 and TM-02.1 fails for a route without a
+  row, and from `audit-log` on SV-12.1's for a write without a kind, so every
+  later task adds its own
+
+A few criteria name something that comes later. They are built in their
+task, and ticked once the task named here has added the rest:
+
+| Criterion | Waits for | Ticked after |
+| --- | --- | --- |
+| TM-01.7 | invitations to a diagram | `people-and-guests` |
+| TM-01.8, TM-05.4 | folders; moving a diagram into the team | `places-and-folders` |
+| TM-01.6, SV-12.1 | a suspended account; the writes of row C2 | `user-management` |
+| AC-05.5 | the notice of AC-06.7 | `email-notifications` |
+| RT-05.1, RT-05.5 | another person's changes in the editor | `live-editor` |
+| DM-06.5 | discussions that move along (DS-06.7) | `discussions-panel` |
+| DS-07.4 | the badges | `discussion-badges` |
+| DS-03.6, DS-07.1 | mentions | `discussions-live-and-mails` |
+| AC-05.3, AC-06.7, RT-04.4, SV-12.2 | accounts and sessions of the provider | `single-sign-on` |
+
 ## Phase 4: API, agents and AI
 
 - REST API: AP-01 to AP-11 (OpenAPI spec)
