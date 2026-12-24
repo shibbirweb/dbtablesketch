@@ -14,6 +14,12 @@ The format is in the dialog of both pages, and the preview has its approved chan
 
 - `export-formats.ts` holds the list both pages show; Laravel's version option is the pattern.
 - The pixel comparisons of toasts and of a new MySQL table change on purpose: new pictures, and the criterion that names the old key type is reworded.
+- This is the last part: it waits for every check on the head commit, CodeQL too, before `gh pr ready`. Build the WebAssembly modules here first (`bun run build:wasm` in `apps/web`), so the type check and the tests in `scripts/` run.
+- Another branch (`feat/snapshot-links`, #1035) is about to merge: it changes the preview's editor, `i18n/en.ts` and `performance-budgets.json`. Merge `origin/develop` in once it is there, keeping both sides.
+- All JavaScript has about 2,000 bytes left on that branch (818,186 of 820,000): keep what this part adds small, and raise a budget only by what it needs, with the numbers in Handoff.
+- DC-01.4 ("a save of 2,000 tables redraws the open docs in short steps") failed on a slow runner with 53 and 57 ms of 50: re-run it once before looking for a cause here.
+- Changing the preview's id type and toasts is approved (D3); nothing else of the preview changes.
+- Begin with the check runs of the branch's newest commit (the handover after `4c2b3708`; its push cancels the run of the one before).
 
 ## Code
 

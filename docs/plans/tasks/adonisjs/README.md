@@ -98,6 +98,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Not in a test: the type check of the exported files against Lucid's types, done by hand in part 1 (Node takes the types out without checking them).
 - Known limit from part 1: on PostgreSQL a `\?` outside a plain quoted text (an `E'...'` or dollar quoted one in a check or an expression) is not kept.
 - For part 3: the format's name in the core is `adonis`; the dialog's option has to send `adonis_version`, `"v7"` (default) or `"v6"`. `CHANGELOG.md` has no line yet, since nobody can choose the format before part 3.
+- Checked by the adviser on Part 2 checked by the adviser from its files, commits, Handoff and the sql jobs it names (2026-12-25); its diff is reviewed while part 3 runs.
 - Left: part 3.
 - Decisions: D13 to D15 from part 2.
 - Files: `apps/web/tests/adonisjs/`, `apps/web/tsconfig.json`, `.github/workflows/ci.yml`, `.github/dependabot.yml`, and in `apps/web/src/lib/core/ts-core/export/`: `adonisjs-on-databases.test.ts`, `adonisjs/adonisjs-app-under-test.ts`, `laravel-on-databases.test.ts`, `laravel/` (`as-laravel-makes-it.ts`, `laravel-keys.ts`, `laravel-app-under-test.ts`, `sqlserver-schema.ts`).
