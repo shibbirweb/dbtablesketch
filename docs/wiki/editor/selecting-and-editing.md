@@ -51,7 +51,7 @@ next. Dragging several tables, an import and Reset all positions are one
 step each.
 
 The steps are kept while the diagram is open. To return to an earlier state
-later, tag a version with **File > Tag a version**.
+later, [tag a version](./versions.md) with **File > Tag a version**.
 
 ## Right-click menus
 

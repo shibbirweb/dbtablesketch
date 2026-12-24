@@ -75,7 +75,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-25.
 - [x] Part 1 The start and the frame (2026-12-25; CI on its commit still open when it ended)
 - [x] Part 2 Drawing (2026-12-25; CI on its commit still open when it ended)
-- [ ] Part 3 Saving and versions
+- [x] Part 3 Saving and versions (2026-12-25; CI on its commit still open when it ended)
 - [ ] Part 4 Import and export
 - [ ] Part 5 Code mode and a diagram's docs
 - [ ] Part 6 Self-hosting
@@ -93,22 +93,23 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 2. The six pages on drawing in `docs/wiki/editor/` are written again and `groups-and-notes.md`, `databases.md`, `issues.md` and `keyboard-shortcuts.md` are new, all in `editor/meta.json`. `keyboard-shortcuts-page.test.ts` compares the shortcuts page with the app's list, for Mac and other keys.
-- Checked: every bold name on the pages was looked up in `i18n/` by a script, and behavior in the components, commands and validation rules; nothing was clicked through in a browser. The types and checks used as examples went through the TypeScript core's SQL importer (PostgreSQL and MySQL, no warnings, nothing skipped), not the Rust one; the UUID table was read in the conversion tables. The shortcuts test failed when the row Add a note was taken out.
-- Fixed first: the CI job `docs` failed on the starting commit, on part 1's three `/app/` links (D6), in a commit of its own. The rest of that commit's jobs were still queued or running, so their results are not known.
-- Local checks: `cd website && bun run test`, `bun test scripts/ci`, `bun scripts/ci/links.ts` and `bun scripts/ci/no-em-dash.ts` pass. `bun run check` passes but for the four known type errors in `apps/web/src/lib/core/` (the WASM modules are not built here; CI builds them).
-- CI: open on part 2's commit. Part 3 reads the check runs first.
-- Checked by the adviser on Part 2 checked by the adviser: Status, Handoff, commits and five of its ten pages read in full (2026-12-25).
-- Left: parts 3 to 7.
-- For part 3: `saving.md` is still the old page, with things that are wrong today. `canvas.md` has one paragraph on Optimized view and names History; link `large-diagrams.md` and `versions.md` from there, and `versions.md` from Undo and redo in `selecting-and-editing.md`. Put the new pages after `saving` in `editor/meta.json`.
+- Done: part 3. `docs/wiki/editor/saving.md` is written again, and `versions.md` and `large-diagrams.md` are new, after `saving` in `editor/meta.json`. `canvas.md` links to both and `selecting-and-editing.md` to versions.
+- Checked: each promise about not losing work was read in the code (`diagram-storage-controller.svelte.ts`, `autosave-timer.ts`, `recovery-drafts.ts`, `tab-lock.ts`, `diagram-editor.svelte`, `version-history/`), and every bold name was looked up in `i18n/` by a script. Nothing was clicked through in a browser. The pages have no SQL, DBML or commands.
+- CI on the starting commit (`07444aa2`): no failure, but most of its jobs were still queued, and the runs of `fcfac2aa` were cancelled by the next push. So part 2's pages have no finished CI run yet, and nothing had to be fixed first.
+- Local checks: `cd website && bun run test`, `bun test scripts/ci`, `bun scripts/ci/links.ts` and `bun scripts/ci/no-em-dash.ts` pass. `bun run check` stops at the four known type errors in `apps/web/src/lib/core/` (the WASM modules are not built here; CI builds them); Prettier passes on `docs/wiki/editor`.
+- CI: open on part 3's commit. Part 4 reads the check runs first.
+- Left: parts 4 to 7.
+- For part 4: `saving.md` (Open a diagram) says that `.sql`, `.dbml` and `schema.rb` files become new diagrams, and Saving on a server names **File > Export**, **JSON** as the way to a file; link `import.md` and `export.md` from there. The JSON export is named `<diagram>.json`, not `.dbts.json`: Open takes it, but it is never linked to its file. The old page's list of what an SQL file brings in and leaves out, with the 10 MB limit, is gone from `saving.md` and belongs in `import.md` (`git show 07444aa2:docs/wiki/editor/saving.md`; check it against the app).
 - For parts 4 and 5: `databases.md` speaks of SQL export and import, `selecting-and-editing.md` of DBML, `columns.md` (Links) of the diagram's docs, without links since the pages do not exist yet.
+- For part 6: `saving.md` has the server's saving (autosave, conflicts, a failed save, the 64 MiB limit without its setting's name) and Save to account; `large-diagrams.md` names the playground's table limit. Link the configuration and accounts pages from there.
+- For part 6: when `docker.md` and `binaries.md` exist, link them from Run your own server. The 0.1.0-beta.1 release has files for Linux and Windows and none for macOS yet.
 - Sidebar order: Getting started, `editor`, then `sharing`, `self-hosting` and `reference`, then Changelog. Add each folder to the root `meta.json` between `editor` and Changelog with its first page (a folder that does not exist fails the test), titled Sharing, Self-hosting and Reference.
 - Keep "sun and moon" on the getting started page: `site.spec.ts` searches the docs for it.
-- For part 6: when `docker.md` and `binaries.md` exist, link them from Run your own server. The 0.1.0-beta.1 release has files for Linux and Windows and none for macOS yet.
 - For part 7: the beta image is older than `develop` (no public links, `/draw`, code mode, docs view, schemas or tools pages). `index.md` says that a server may get a feature only with the next release; check that it still holds.
-- Findings: `CHANGELOG.md` on `develop` has no 0.1.0-beta.1 section, everything is still under Unreleased, so a reader cannot tell from it what the beta has. The app's list of shortcuts leaves out Ctrl/Cmd+K, F, Ctrl/Cmd+Alt+N, O, I, Shift+S, the comma and F11. The prefix length of an index can be imported and exported but not edited.
-- Decisions: D1 to D7.
-- Files: `docs/wiki/editor/` (ten pages and `meta.json`), `docs/wiki/index.md`, `docs/wiki/getting-started.md`, `website/lib/docs/keyboard-shortcuts-page.test.ts`.
+- Findings: with autosave, a linked file that changed on disk is left alone without a message; only `unsaved changes` in the top bar shows it until Save asks. A linked diagram opened from the list shows the browser's copy and does not say that the file is newer. Memory and performance warns only while it is shown.
+- Earlier findings: `CHANGELOG.md` on `develop` has no 0.1.0-beta.1 section, everything is still under Unreleased, so a reader cannot tell from it what the beta has. The app's list of shortcuts leaves out Ctrl/Cmd+K, F, Ctrl/Cmd+Alt+N, O, I, Shift+S, the comma and F11. The prefix length of an index can be imported and exported but not edited.
+- Decisions: D1 to D7, none new.
+- Files: `docs/wiki/editor/saving.md`, `versions.md`, `large-diagrams.md`, `canvas.md`, `selecting-and-editing.md`, `meta.json`.
 - Open questions: none.
 
 ### Every feature in the changelog and its page

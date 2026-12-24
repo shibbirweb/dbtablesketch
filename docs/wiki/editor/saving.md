@@ -1,150 +1,234 @@
 ---
 title: Your diagrams and saving
-description: Where DBTableSketch keeps your diagrams in the browser, how to open diagram and SQL files, how to save, copy, close and recover diagrams, and how to rename and delete them.
+description: Where your diagrams are kept, how they save themselves, how to keep one in a file, and how to get work back after a crash, a conflict or a full browser.
 ---
 
-## Diagrams stay in your browser
+Where a diagram is kept depends on where you use DBTableSketch.
 
-The app on this site keeps your diagrams in your browser's own storage
-(IndexedDB). Nothing is uploaded: a diagram you save is there the next time
-you open the app in the same browser, and only there. Another browser, a
-private window or another computer has its own, separate list.
+- **On this site**, diagrams stay on your computer: in the browser's
+  storage, or in a file you choose. Nothing is uploaded.
+- **On a self-hosted server**, diagrams are saved on the server. See
+  [Saving on a server](#saving-on-a-server). A server's playground, at
+  `/draw`, needs no account and works as this site does.
 
-The editor is still being built: the canvas and the Tables and Inspector
-panels show and edit your diagram's tables (see [The canvas](./canvas.md)
-and [Tables](./tables.md)). Lines between tables are drawn, but
-relationships, groups, notes and column editing are not built yet. The
-sample diagram on the list shows a design preview of the full editor.
+Until you reach that section, this page is about this site and the
+playground.
 
-## Start a new diagram
+## Choose where new diagrams go
 
-On the list of your diagrams, click **New diagram**, give it a name and
-pick its database (MySQL or PostgreSQL; MySQL unless you choose another).
-The new, empty diagram is saved in this browser right away and opens in
-the editor. The database shows at the bottom left of the editor.
+On your first visit, the app asks **Where should new diagrams be saved?**
 
-## Open a diagram file
+| Answer | A new diagram is |
+| --- | --- |
+| **This device** (Chrome and Edge) | A file in a folder you pick when you create it, with a copy in this browser |
+| **Browser** | Saved in this browser right away |
+| **Decide later** | Not saved until you press **Save**, which then asks where |
 
-DBTableSketch saves diagrams as `.dbts.json` files (JSON you can also read
-in any text editor). To open one:
+**Preferences**, on the list of your diagrams and in the **File** menu,
+changes the answer and turns the question off.
 
-- On the list of your diagrams, click **Open file**, or
-- in the editor, choose **File > Open** (Ctrl+O, or Cmd+O on a Mac), or
-- drag the file from your computer and drop it anywhere on the page.
-
-A file that is not a DBTableSketch diagram or an SQL file is not opened,
-and a message says why.
-
-## Open an SQL file
-
-Open a `.sql` file the same way (Open file, **File > Open** or drop it on
-the page) to start a new diagram from it. MySQL, MariaDB and PostgreSQL
-are read, for example the output of `mysqldump --no-data` or
-`pg_dump --schema-only`; the database is worked out from the file. The new
-diagram is named after the file and brings in:
-
-- every `CREATE TABLE`, with column types, nullability, defaults, primary
-  keys, unique keys, indexes and checks
-- foreign keys (inside the table or added later with `ALTER TABLE`) as
-  relationships, with their on delete and on update actions
-- table and column comments, MySQL `ENUM` and `SET` values, PostgreSQL
-  enum types and arrays, and PostgreSQL schemas
-
-Views (materialized views too, with their indexes), triggers, functions,
-procedures and data (`INSERT`, `COPY`) are left out. The partitions of a
-partitioned PostgreSQL table come in as tables of their own. Files over
-10 MB are not opened. The SQL file itself is never
-changed: **Save to file** asks where to save the new `.dbts.json` diagram.
-
-An opened file is not in the list yet: press **Save** to keep it in this
-browser.
+A diagram in the browser is only in that browser. Another browser, a private
+window or another computer does not see it, and clearing the browser's data
+for this site deletes it. Keep a file of anything that matters.
 
 ## Save
 
-**File > Save** (Ctrl+S, or Cmd+S on a Mac) saves the diagram in this
-browser. The top bar shows when it was last saved, and "unsaved changes"
-while there are changes you have not saved.
+**File > Save** (Ctrl+S, or Cmd+S on a Mac) saves to the place the diagram
+already has. If it has none yet, for example because you opened an `.sql`
+file, **Save as** opens instead.
 
-## Save to file
+The top bar says how things stand: `not saved yet`, `unsaved changes`, or
+when and where the diagram was last saved. Click it to save.
 
-**File > Save to file** (Ctrl+Shift+S, or Cmd+Shift+S on a Mac) writes the
-diagram to a `.dbts.json` file on your computer:
+### Autosave
 
-- In Chrome and Edge, a diagram you opened from a `.dbts.json` file is
-  saved back to that same file. Otherwise the browser asks where to save
-  it, and later saves go to the file you picked.
-- In Firefox and Safari, the file is downloaded, named after the diagram
-  (for example `Blog.dbts.json`).
+Once a diagram has been saved, it saves itself about a second after you stop
+editing, and at least every 20 seconds while you keep going. Turn this off
+with **File > Autosave**; this browser remembers the choice.
 
-Saved files are formatted the same way every time, so saving a diagram you
-have not changed gives exactly the same file. That keeps them easy to
-compare and to keep in git.
+Autosave does not run while the diagram is read-only, and it does not
+download files.
 
-## Rename the open diagram
+## Keep a diagram in a file
 
-**File > Diagram settings** (Ctrl+, or Cmd+, on a Mac) changes the
-diagram's name. The new name is an unsaved change until you press
-**Save**, and **Edit > Undo** (Ctrl+Z, or Cmd+Z) puts the old name back.
+**File > Save as** (Ctrl+Shift+S, or Cmd+Shift+S on a Mac) asks for a file
+name and a place. The place becomes the one **Save** uses from then on.
 
-## Make a copy
+| Place | Browsers | What Save does |
+| --- | --- | --- |
+| **This device** | Chrome and Edge | Writes the file in the folder you picked, and a copy in this browser |
+| **Browser** | All | Keeps the diagram in this browser only |
+| **Download** | Those without **This device**, such as Firefox and Safari | Keeps the diagram in this browser and downloads the file again |
 
-**File > Make a copy** makes a new diagram with the same tables,
-relationships, groups and notes, named "Copy of" and the name, saves it in
-this browser and opens it. Changes you have not saved yet are copied too;
-the original stays as it was.
+Files end in `.dbts.json`. They are plain text in a fixed order, so saving a
+diagram you have not changed writes the same file again. That makes them
+easy to compare and to keep in Git.
 
-## Unsaved changes are kept for you
+### Linked files
 
-Shortly after every change, the app keeps a copy of your unsaved work in
-the browser. If the tab closes or the browser stops before you press
-**Save**, opening the diagram again shows a bar with **Restore changes**
-and **Discard**. Restored changes are still unsaved: press **Save** to
-keep them.
+With **This device**, the diagram is linked to its file. A `.dbts.json` file
+you open in Chrome or Edge is linked too. The file's name shows beside the
+diagram's name, on its card in the list and at the top of the **File** menu.
 
-Leaving a diagram with unsaved changes asks first. Going back to the list
-offers **Save** (save in this browser, then leave), **Don't save** (leave
-and drop the changes) and **Cancel** (stay in the editor with your changes
-kept); closing or reloading the tab gets the browser's own question.
+- **After you reload the page**, the browser wants your permission before it
+  writes the file again. Until you press **Save** or click the save status,
+  autosave writes only the copy in the browser.
+- **If the file was moved or deleted, or the browser may not write it**, the
+  diagram is still saved in the browser and stays marked as unsaved. Use
+  **Save as** to write it somewhere else.
+- **To stop writing to the file**, choose **File > Unlink file**. The file
+  stays on your computer.
 
-## Go back to the list of your diagrams
+### When the file changed on disk
 
-Choose **File > Close**, or click the DBTableSketch logo at the top left of
-the editor (it shows "Back to your diagrams" when you point at it). With
-every change saved, the list opens at once; with unsaved changes, the app
-first asks as described above.
+If something else changed the file, such as Git, a text editor or another
+computer, **Save** does not write over it. It asks:
 
-## The same diagram in two tabs
+- **Open the file's version** shows what is in the file. The changes you
+  made here since are dropped.
+- **Overwrite** replaces the file with the diagram you see.
+- **Cancel** writes nothing.
 
-A diagram can be edited in one tab at a time. Open it in a second tab and
-that tab is read-only, with a bar saying the diagram is open in another
-tab: Save, Save to file and Diagram settings are turned off there. Click
-**Edit here** to edit in this tab instead; the other tab then turns
-read-only.
+Autosave never asks. It leaves the changed file alone, saves in the browser
+only, and the top bar keeps saying `unsaved changes` until you press
+**Save**.
 
-## The list of your diagrams
+### Use a folder that syncs
 
-The start page of the app lists every diagram saved in this browser, the
-most recently saved first. Each card shows the diagram's name, its database
-(for example PostgreSQL), how many tables it has and when it was last
-saved. Click a card to open the diagram.
+Pick a folder that a cloud storage program keeps in sync, and the file
+reaches your other computers. DBTableSketch only writes the file; the
+program does the rest.
 
-- **Rename:** open the card's `...` menu, choose **Rename**, type the new
-  name and press Enter. The new name is saved at once.
-- **Delete:** open the card's `...` menu and choose **Delete**. The app asks
-  first, because a deleted diagram cannot be brought back. Files you saved
-  to your computer are not touched.
+On the other computer, open the file with **File > Open > This device**. A
+diagram opened from the list shows that browser's own copy, which can be
+older than the file. Let the program finish syncing before you switch
+computers, and do not edit the diagram on both at the same time.
 
-Below your diagrams is a sample diagram you can open to try the editor;
-changes to the sample are not saved.
+## Open a diagram
 
-## When the browser cannot store diagrams
+- **From the list**: click its card.
+- **From a file**: click **Open file** on the list, choose **File > Open >
+  This device** (Ctrl+O, or Cmd+O on a Mac), or drop the file on the page.
+- **From the editor**: **File > Open > Browser** lists the diagrams saved in
+  this browser.
 
-Some browsers do not let a page store anything, for example in a private
-window or with site data turned off in the privacy settings. The list then
-says that your saved diagrams cannot be shown, and Save says that it could
-not save. Allow site data for this page, or keep your work in files: the
-message after Save has a **Save to file** button.
+Opening an `.sql`, `.dbml` or Rails `schema.rb` file makes a new diagram
+from it. Saving never writes over that file.
 
-Browser storage can also fill up. Save says so, again with **Save to file**.
-Delete diagrams you no longer need, or clear data other sites keep, to make
-room.
+If the open diagram has unsaved changes, the app asks first: **Save and
+open**, **Don't save**, or **New window** to keep both open. Hold Shift while
+you drop a file to open it in a new tab.
+
+The app opens the diagram you had open last. To get back to the list,
+choose **File > Close** or click the logo at the top left.
+
+## Name, copy and delete
+
+- **Rename** a diagram from the `...` menu on its card, or in **File >
+  Diagram settings** (Ctrl+comma, or Cmd+comma on a Mac), which also has a
+  description.
+- **File > Make a copy** makes **A new diagram** named "Copy of" and the
+  name, or adds the tables, groups and notes to another diagram with **Add
+  to a saved diagram**. If a table name is already used there, **Keep both**
+  renames the copied table and **Override existing** replaces the one that
+  was there.
+- **Delete** a diagram from the `...` menu on its card. This also deletes its
+  unsaved changes and its [versions](./versions.md), and cannot be undone.
+  Files on your computer are not touched.
+
+## Get your work back
+
+### You closed the tab, or the browser stopped
+
+About a second after each change, the app keeps a recovery copy in the
+browser. If there were unsaved changes, opening the diagram again offers
+**Restore changes** or **Discard**. Restored changes are not saved yet, so
+press **Save**.
+
+### You are leaving with unsaved changes
+
+Inside the app you can choose **Save**, **Don't save** or **Cancel**. When
+you close or reload the tab, the browser asks its own question.
+
+### The diagram is open in another tab
+
+Only one tab can edit a diagram. The other one is read-only and says **This
+diagram is open in another tab, so it is read-only here.** Click **Edit
+here** to edit in this tab; the other then turns read-only.
+
+### The editor stopped and restarted
+
+The editor restarts by itself and opens the diagram from its recovery copy.
+A change from the last second may be missing, and the undo history is gone.
+If it keeps stopping, reload the page and choose **Restore changes**.
+
+### The browser is full, or does not store anything
+
+**Save** says so and offers **Save as**, so that you can keep the diagram in
+a file.
+
+- **Full**: delete diagrams or versions you no longer need, or clear the data
+  of other sites.
+- **Blocked**: private windows and some privacy settings do this. Allow site
+  data for this page.
+
+A browser may also clear stored data when the disk runs low. The first time
+you save, the app asks the browser not to. If the browser refuses, the list
+of your diagrams says so. Keep a file then.
+
+### The file is from a newer version
+
+A diagram saved by a newer DBTableSketch opens read-only, so that nothing in
+it gets lost. You can look at it, search it and export it. To edit it,
+update DBTableSketch; on this site, reload the page.
+
+## Saving on a server
+
+On a self-hosted server you sign in, and **Save** always saves to the server.
+There is no **Save as**, and files are not linked. To keep a file of your
+own, choose **File > Export** and then **JSON**. **Open file** reads it
+again.
+
+### Autosave on a server
+
+Autosave is a setting of each diagram, the same in every browser, in **File >
+Diagram settings**. It is on for a new diagram: it saves about a second after
+you stop editing, and also when you switch to another tab. **Save at least
+every** sets the longest wait while you keep editing: 20 seconds, 1 minute or
+5 minutes.
+
+With autosave on, going back to your diagrams saves first. With it off, the
+app asks.
+
+### The server did not save
+
+The top bar says `not saved`. Point at it to read the reason. Your changes
+stay in the tab, with a recovery copy in this browser, and autosave keeps
+trying.
+
+- **The server cannot be reached**: leave the tab open until the connection
+  is back.
+- **Sign in to continue**: your session ended. Sign in from another tab, then
+  press **Save** here.
+- **The diagram is larger than this server takes**: the limit is 64 MiB
+  unless the person who runs the server changed it. Ask them to raise it, or
+  export the diagram as **JSON** to keep your changes.
+
+### Saved somewhere else
+
+If the diagram was saved from another browser or computer since you opened
+it, saving does not write over that version. **Saved somewhere else** asks:
+
+- **Save as a copy** keeps what you have here as a new diagram. The other
+  version stays as it is.
+- **Reload** opens the version on the server and drops your changes here.
+
+You can close the question to look around first. Nothing is saved until you
+answer it; pressing **Save** shows it again.
+
+### From the playground to your account
+
+A diagram drawn at `/draw` is only in your browser. **Save to account**, in
+the top bar and the **File** menu, moves it to the server. Its
+[versions](./versions.md) are not moved: if it has any, the app asks first,
+and they stay in the browser with the copy last saved there.

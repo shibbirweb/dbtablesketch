@@ -75,8 +75,8 @@ The comment button beside the menu, or **View > Show comments**, writes each
 table's comment under its header and each column's comment under its row.
 
 For very large diagrams, **Optimized view** in **File > Preferences** hides
-rows as you zoom out, so that moving around stays smooth. It is off until
-you turn it on.
+rows as you zoom out, so that moving around stays smooth.
+[Large diagrams](./large-diagrams.md) has more.
 
 ## Grid and snapping
 
@@ -116,7 +116,8 @@ or click **Stop presenting** to return to the editor.
 
 - The panel on the left has **Tables** and **Inspector**. Drag its edge to
   resize it. Ctrl+Shift+`\` (Cmd+Shift+`\`) shows or hides it.
-- The panel on the right has [Issues](./issues.md) and **History**. **View >
-  Toggle the right panel** shows or hides it.
+- The panel on the right has [Issues](./issues.md) and
+  [History](./versions.md#the-history-tab). **View > Toggle the right panel**
+  shows or hides it.
 - **View > Fullscreen** fills the screen with the editor. It is missing in
   browsers that cannot do that.
