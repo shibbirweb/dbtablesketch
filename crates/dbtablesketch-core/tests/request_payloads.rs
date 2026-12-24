@@ -24,8 +24,9 @@ use dbtablesketch_core::protocol::request_types::{
     HelloResult, ImportApplyPayload, ImportApplyResult, ImportDiscardPayload, ImportParsePayload,
     ImportParseResult, IndexGetResult, LayoutAutoPayload, LayoutAutoResult, NewPayload, NewResult,
     ObjectGetPayload, ObjectGetResult, OpenPayload, OpenResult, RedoResult, RenderGetPayload,
-    RenderGetResult, SearchPayload, SearchResult, SerializePayload, SerializeResult, StatsResult,
-    UndoResult, ViewSetPayload, ViewportSetPayload, ViewportSetResult,
+    RenderGetResult, SearchPayload, SearchResult, SerializePayload, SerializeResult,
+    SqlFormatPayload, SqlFormatResult, StatsResult, UndoResult, ViewSetPayload, ViewportSetPayload,
+    ViewportSetResult,
 };
 use dbtablesketch_core::type_catalog::type_catalog;
 use dbtablesketch_core::validation::IssueList;
@@ -118,6 +119,7 @@ fn request_readers(request_type: &str) -> (Reader, Reader) {
             read_as::<ClipboardCopyResult>,
         ),
         "diff" => (read_as::<DiffPayload>, read_as::<DiffResult>),
+        "sql.format" => (read_as::<SqlFormatPayload>, read_as::<SqlFormatResult>),
         "dbml.get" => (read_as::<Empty>, read_as::<DbmlGetResult>),
         "dbml.edit" => (read_as::<DbmlEditPayload>, read_as::<DbmlEditResult>),
         other => panic!("no types for request {other}"),
@@ -451,6 +453,30 @@ fn every_request_payload_and_answer_reads_as_its_type() {
     session.call(
         "diff",
         json!({ "base": saved["bytes"], "other": saved["bytes"] }),
+    );
+    session.call(
+        "sql.format",
+        json!({ "text": "select 1", "dialect": "postgresql" }),
+    );
+    session.call(
+        "sql.format",
+        json!({
+            "text": "select a from t where b = 1 and c = 2",
+            "dialect": "mysql",
+            "options": {
+                "indent": "tab",
+                "style": "tabular",
+                "keyword_case": "upper",
+                "type_case": "lower",
+                "function_case": "as_written",
+                "identifier_case": "as_written",
+                "logical_operators": "before",
+                "width": 80,
+                "blank_lines": 2,
+                "spaces_around_operators": false,
+                "semicolon": "own_line",
+            },
+        }),
     );
     session.call("open", json!({ "bytes": saved["bytes"] }));
     session.call(

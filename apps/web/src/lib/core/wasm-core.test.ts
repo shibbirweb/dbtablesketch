@@ -8,8 +8,10 @@ import type {
   ExportAnswer,
   ImportModuleExportRequest,
   ImportModuleHost,
+  ImportModuleSqlFormatRequest,
   ImportParseRequest,
   ImportParseStep,
+  SqlFormatAnswer,
 } from "./import-module-host";
 import {
   createWasmCore,
@@ -65,9 +67,10 @@ class FakeWasmCore implements WasmCoreInstance {
   slicesRequestId = 0;
   private parseRequests: ImportParseRequest[] = [];
   private exportRequests: ImportModuleExportRequest[] = [];
+  private sqlFormatRequests: ImportModuleSqlFormatRequest[] = [];
   /** The last export asked for, which a `cancel` stops. */
   private waitingExportId: number | null = null;
-  /** The answers of exports written or cancelled, for the next slices. */
+  /** The answers of exports written or cancelled, and of formatted SQL, for the next slices. */
   private exportAnswers: unknown[] = [];
   private waitingParse: { jobId: string; requestId: number } | null = null;
   private deliveredSteps: unknown[] = [];
@@ -122,6 +125,16 @@ class FakeWasmCore implements WasmCoreInstance {
       });
       return this.give([progress(0)]);
     }
+    if (message.type === "sql.format") {
+      this.sqlFormatRequests.push({
+        job_id: `job-${message.id}`,
+        request_id: message.id,
+        text: "select 1",
+        dialect: "mysql",
+        options: {},
+      });
+      return this.give([progress(0)]);
+    }
     if (message.type === "export") {
       this.waitingExportId = message.id;
       this.exportRequests.push({
@@ -158,6 +171,22 @@ class FakeWasmCore implements WasmCoreInstance {
 
   deliverExportFailure(jobId: string, failureJson: string) {
     this.calls.push(`export failure ${jobId} ${failureJson}`);
+    return true;
+  }
+
+  takeSqlFormatRequest() {
+    const sqlFormatRequest = this.sqlFormatRequests.shift();
+    return sqlFormatRequest && JSON.stringify(sqlFormatRequest);
+  }
+
+  deliverSqlFormatResult(jobId: string, text: string) {
+    this.calls.push(`sql format ${jobId}`);
+    this.exportAnswers.push(response(Number(jobId.slice("job-".length)), { text }));
+    return true;
+  }
+
+  deliverSqlFormatFailure(jobId: string, failureJson: string) {
+    this.calls.push(`sql format failure ${jobId} ${failureJson}`);
     return true;
   }
 
@@ -237,7 +266,21 @@ function fakeHost() {
     sendAnswer: (answer: ExportAnswer) => void;
     isStopped: boolean;
   }[] = [];
+  const sqlFormats: {
+    sqlFormatRequest: ImportModuleSqlFormatRequest;
+    sendAnswer: (answer: SqlFormatAnswer) => void;
+    isStopped: boolean;
+  }[] = [];
   const host: ImportModuleHost = {
+    formatSql(sqlFormatRequest, onAnswer) {
+      const sentSqlFormat = { sqlFormatRequest, sendAnswer: onAnswer, isStopped: false };
+      sqlFormats.push(sentSqlFormat);
+      return {
+        stop() {
+          sentSqlFormat.isStopped = true;
+        },
+      };
+    },
     writeExport(exportRequest, documentBytes, onAnswer) {
       const sentExport = { exportRequest, documentBytes, sendAnswer: onAnswer, isStopped: false };
       exports.push(sentExport);
@@ -257,7 +300,7 @@ function fakeHost() {
       };
     },
   };
-  return { host, parses, exports };
+  return { host, parses, exports, sqlFormats };
 }
 
 function manualTurns() {
@@ -280,7 +323,7 @@ function request(id: number, type: string, payload: Record<string, unknown> = {}
 
 function startAdapter(memoryBytes?: () => number) {
   const core = new FakeWasmCore();
-  const { host, parses, exports } = fakeHost();
+  const { host, parses, exports, sqlFormats } = fakeHost();
   const turns = manualTurns();
   const posted: CoreMessage[] = [];
   const handler = createWasmCore({
@@ -290,7 +333,7 @@ function startAdapter(memoryBytes?: () => number) {
     memoryBytes,
   });
   const send = (message: RequestMessage) => handler(message, (sent) => posted.push(sent));
-  return { core, parses, exports, turns, posted, send };
+  return { core, parses, exports, sqlFormats, turns, posted, send };
 }
 
 describe("file bytes beside the JSON", () => {
@@ -453,6 +496,23 @@ describe("exports written in export.wasm", () => {
       result: { filename: "Shop.zip", mime: "application/zip", bytes: [80, 75] },
     });
     expect(exports[0]?.isStopped).toBe(false);
+    expect(parses[0]?.isStopped).toBe(false);
+  });
+
+  test("TL-01.2 SQL to format runs through the host beside a parse, and its text or failure reaches the core", () => {
+    const { core, parses, sqlFormats, turns, posted, send } = startAdapter();
+    send(request(4, "import.parse", { bytes: new ArrayBuffer(1), format: "sql" }));
+    send(request(5, "sql.format", { text: "select 1", dialect: "mysql" }));
+    send(request(6, "sql.format", { text: "select '", dialect: "mysql" }));
+    expect(sqlFormats.map((sent) => sent.sqlFormatRequest.job_id)).toEqual(["job-5", "job-6"]);
+    expect(turns.waitingTurns()).toBe(0);
+    sqlFormats[0]?.sendAnswer({ kind: "formatted", text: "select\n  1\n" });
+    turns.runAllTurns();
+    expect(posted.at(-1)).toMatchObject({ id: 5, result: { text: "select\n  1\n" } });
+    const failure = '{"code":"parse_error","message":"Bad"}';
+    sqlFormats[1]?.sendAnswer({ kind: "failed", failureJson: failure });
+    expect(core.calls.at(-1)).toBe(`sql format failure job-6 ${failure}`);
+    expect(sqlFormats[0]?.isStopped).toBe(false);
     expect(parses[0]?.isStopped).toBe(false);
   });
 

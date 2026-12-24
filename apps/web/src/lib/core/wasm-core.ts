@@ -5,7 +5,7 @@
 // the buffers go one after another in one byte array, and their lengths in another. A running
 // job (an import) advances one slice per event loop turn, so a `cancel` sent meanwhile reaches
 // the core between slices. Parses run in `import.wasm` and the
-// exports it does not write in `export.wasm`, both through an ImportModuleHost.
+// exports it does not write in `export.wasm`; `import.wasm` formats SQL too, all through an ImportModuleHost.
 import {
   PROTOCOL_VERSION,
   type CoreMessage,
@@ -20,8 +20,10 @@ import {
   type ImportParseRequest,
   type ImportParseStep,
   type ImportModuleHost,
+  type ImportModuleSqlFormatRequest,
   type RunningModuleWork,
   type ScheduleTurn,
+  type SqlFormatAnswer,
 } from "./import-module-host";
 
 /** The messages one call caused, as `core.wasm` returns them (`OutgoingMessages`). */
@@ -56,6 +58,9 @@ export type WasmCoreInstance = {
   takeExportRequest(): WasmOutsideExport | undefined;
   deliverExportResult(jobId: string, filename: string, mime: string, bytes: Uint8Array): boolean;
   deliverExportFailure(jobId: string, failureJson: string): boolean;
+  takeSqlFormatRequest(): string | undefined;
+  deliverSqlFormatResult(jobId: string, text: string): boolean;
+  deliverSqlFormatFailure(jobId: string, failureJson: string): boolean;
 };
 
 /** A message with its ArrayBuffers taken out, as `handleMessage` takes it. */
@@ -165,7 +170,7 @@ export function createWasmCore({
 }: WasmCoreOptions): CoreHandler {
   let post: (message: CoreMessage) => void = () => {};
   let isTurnScheduled = false;
-  /** The parses and exports running in the import worker, by the request id they answer. */
+  /** The parses, exports and formatting running in the import worker, by the request id they answer. */
   const runningWork = new Map<number, RunningModuleWork>();
 
   const postAll = (messages: CoreMessage[]) => {
@@ -258,6 +263,36 @@ export function createWasmCore({
     }
   };
 
+  const deliverSqlFormat = (
+    sqlFormatRequest: ImportModuleSqlFormatRequest,
+    answer: SqlFormatAnswer,
+  ) => {
+    runningWork.delete(sqlFormatRequest.request_id);
+    if (answer.kind === "formatted") {
+      core.deliverSqlFormatResult(sqlFormatRequest.job_id, answer.text);
+    } else {
+      core.deliverSqlFormatFailure(sqlFormatRequest.job_id, answer.failureJson);
+    }
+    scheduleWork();
+  };
+
+  /** Starts the formatting the last request asked for (one at most). */
+  const startSqlFormats = () => {
+    for (
+      let requestJson = core.takeSqlFormatRequest();
+      requestJson !== undefined;
+      requestJson = core.takeSqlFormatRequest()
+    ) {
+      const sqlFormatRequest = JSON.parse(requestJson) as ImportModuleSqlFormatRequest;
+      runningWork.set(
+        sqlFormatRequest.request_id,
+        importModuleHost.formatSql(sqlFormatRequest, (answer) =>
+          deliverSqlFormat(sqlFormatRequest, answer),
+        ),
+      );
+    }
+  };
+
   return (message: RequestMessage, postMessage) => {
     post = postMessage;
     const incoming = takeIncomingBytes(message);
@@ -278,6 +313,7 @@ export function createWasmCore({
     );
     startParses(typeof requestId === "number" ? requestId : -1, incoming.bytes);
     startExports();
+    startSqlFormats();
     scheduleWork();
   };
 }

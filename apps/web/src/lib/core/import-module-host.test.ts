@@ -21,13 +21,13 @@ import {
   timedOutFailureJson,
   type ExportAnswer,
   type ExportModuleClasses,
+  type ImportModuleClasses,
   type ImportModuleCrash,
   type ImportModuleExportRequest,
   type ImportParseRequest,
   type ImportParseStep,
   type ImportWorkerReport,
   type InWorkerParseStep,
-  type ParserModuleClasses,
   type StatementWatch,
   type WasmExportAnswer,
   type WasmImportParserConstructor,
@@ -100,8 +100,13 @@ function fakeParserModule(advanceTexts: (string | Error | CrashOnStatement)[]) {
   const exportsWritten: { request: ImportModuleExportRequest; documentText: string }[] = [];
   const exportAnswers: (Partial<WasmExportAnswer> | Error)[] = [];
   let freedAnswers = 0;
-  const classes: ParserModuleClasses & ExportModuleClasses = {
+  const classes: ImportModuleClasses & ExportModuleClasses = {
     WasmImportParser: Parser,
+    WasmSqlFormatter: {
+      format() {
+        throw new Error("import-module-host-sql-format.test.ts has the formatter's tests");
+      },
+    },
     WasmExportWriter: {
       write(requestJson, documentBytes) {
         exportsWritten.push({

@@ -50,6 +50,14 @@ import type { SearchPayload } from "./generated/SearchPayload";
 import type { SearchResult } from "./generated/SearchResult";
 import type { SerializePayload } from "./generated/SerializePayload";
 import type { SerializeResult } from "./generated/SerializeResult";
+import type { SqlFormatCase } from "./generated/SqlFormatCase";
+import type { SqlFormatIndent } from "./generated/SqlFormatIndent";
+import type { SqlFormatLogicalOperators } from "./generated/SqlFormatLogicalOperators";
+import type { SqlFormatOptions } from "./generated/SqlFormatOptions";
+import type { SqlFormatPayload } from "./generated/SqlFormatPayload";
+import type { SqlFormatResult } from "./generated/SqlFormatResult";
+import type { SqlFormatSemicolon } from "./generated/SqlFormatSemicolon";
+import type { SqlFormatStyle } from "./generated/SqlFormatStyle";
 import type { StatsResult } from "./generated/StatsResult";
 import type { TextChange } from "./generated/TextChange";
 import type { UndoResult } from "./generated/UndoResult";
@@ -65,6 +73,12 @@ export type {
   ExportFormat,
   InputFormat,
   ObjectDetail,
+  SqlFormatCase,
+  SqlFormatIndent,
+  SqlFormatLogicalOperators,
+  SqlFormatOptions,
+  SqlFormatSemicolon,
+  SqlFormatStyle,
   TextChange,
 };
 
@@ -108,6 +122,7 @@ export type RequestMap = {
   validate: { payload: Empty; result: IssueList };
   "clipboard.copy": { payload: ClipboardCopyPayload; result: ClipboardCopyResult };
   diff: { payload: DiffPayload; result: DiffResult };
+  "sql.format": { payload: SqlFormatPayload; result: SqlFormatResult };
 
   // Code mode (Phase 2)
   "dbml.get": { payload: Empty; result: DbmlGetResult };
@@ -147,6 +162,7 @@ export const requestTypes = [
   "validate",
   "clipboard.copy",
   "diff",
+  "sql.format",
   "dbml.get",
   "dbml.edit",
 ] as const;

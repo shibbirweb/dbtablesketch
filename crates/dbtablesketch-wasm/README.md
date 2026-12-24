@@ -9,7 +9,8 @@ decisions D10 and D11). One crate, built four times:
 - `import`: with the `import` feature, which carries the import parsers
   (`sqlparser` and the importers). It runs in its own import worker, so a parse that never
   returns can be stopped by ending that worker, and is fetched later, when
-  idle or on an import. Exports only `WasmImportParser`.
+  idle or on an import. It has the SQL formatter too, which needs `sqlparser`.
+  Exports only `WasmImportParser` and `WasmSqlFormatter`.
 - `dbml`: with the `dbml-import` feature, the DBML parser alone. It runs in
   the same import worker, beside `import`, and is fetched only when a DBML
   text is read. Exports only `WasmImportParser`.
@@ -70,6 +71,12 @@ and `export`:
    `deliverExportFailure(jobId, failureJson)` hands it over, and the next
    `runPendingWork()` answers the request. An export for a job that was
    cancelled is dropped (the call returns false).
+
+`sql.format` crosses `core` and `import` the same way: `core` checks it,
+`takeSqlFormatRequest()` gives it once as JSON text (`{ job_id, request_id,
+text, dialect, options }`), `WasmSqlFormatter.format(requestJson)` returns
+`text` or `failureJson`, and `deliverSqlFormatResult(jobId, text)` or
+`deliverSqlFormatFailure(jobId, failureJson)` hands it back.
 
 ## Build
 

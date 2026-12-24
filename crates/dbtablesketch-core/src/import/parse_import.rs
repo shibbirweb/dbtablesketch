@@ -79,7 +79,12 @@ pub fn check_import_request(
 /// Fails with `too_large` when the input is over the import limit (IM-06.2); `open` of an
 /// imported format checks only this, since it takes no dialect.
 pub fn check_import_size(bytes: &[u8]) -> Result<(), CoreFailure> {
-    if bytes.len() > LARGEST_IMPORT_BYTES {
+    check_input_length(bytes.len())
+}
+
+/// Fails with `too_large` when an input of so many bytes is over the import limit (IM-06.2).
+pub fn check_input_length(byte_count: usize) -> Result<(), CoreFailure> {
+    if byte_count > LARGEST_IMPORT_BYTES {
         return Err(CoreFailure::with_details(
             ErrorCode::TooLarge,
             format!(
@@ -87,7 +92,7 @@ pub fn check_import_size(bytes: &[u8]) -> Result<(), CoreFailure> {
                 LARGEST_IMPORT_BYTES / (1024 * 1024)
             ),
             Map::from_iter([
-                ("bytes".to_string(), json!(bytes.len())),
+                ("bytes".to_string(), json!(byte_count)),
                 ("limit".to_string(), json!(LARGEST_IMPORT_BYTES)),
             ]),
         ));

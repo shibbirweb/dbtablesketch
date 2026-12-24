@@ -1,0 +1,335 @@
+[
+  {
+    "name": "indent-2",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "indent": "2"
+    }
+  },
+  {
+    "name": "indent-4",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "indent": "4"
+    }
+  },
+  {
+    "name": "indent-8",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "indent": "8"
+    }
+  },
+  {
+    "name": "indent-tab",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "indent": "tab"
+    }
+  },
+  {
+    "name": "style-standard",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "style": "standard"
+    }
+  },
+  {
+    "name": "style-tabular",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "style": "tabular"
+    }
+  },
+  {
+    "name": "keyword-case-as-written",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "keyword_case": "as_written"
+    }
+  },
+  {
+    "name": "keyword-case-upper",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "keyword_case": "upper"
+    }
+  },
+  {
+    "name": "keyword-case-lower",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "keyword_case": "lower"
+    }
+  },
+  {
+    "name": "type-case-as-written",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "type_case": "as_written"
+    }
+  },
+  {
+    "name": "type-case-upper",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "type_case": "upper"
+    }
+  },
+  {
+    "name": "type-case-lower",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "type_case": "lower"
+    }
+  },
+  {
+    "name": "function-case-as-written",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "function_case": "as_written"
+    }
+  },
+  {
+    "name": "function-case-upper",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "function_case": "upper"
+    }
+  },
+  {
+    "name": "function-case-lower",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "function_case": "lower"
+    }
+  },
+  {
+    "name": "identifier-case-as-written",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "identifier_case": "as_written"
+    }
+  },
+  {
+    "name": "identifier-case-upper",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "identifier_case": "upper"
+    }
+  },
+  {
+    "name": "identifier-case-lower",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "identifier_case": "lower"
+    }
+  },
+  {
+    "name": "logical-operators-before",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "logical_operators": "before"
+    }
+  },
+  {
+    "name": "logical-operators-after",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "logical_operators": "after"
+    }
+  },
+  {
+    "name": "width-0",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "width": 0
+    }
+  },
+  {
+    "name": "width-20",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "width": 20
+    }
+  },
+  {
+    "name": "width-50",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "width": 50
+    }
+  },
+  {
+    "name": "width-200",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "width": 200
+    }
+  },
+  {
+    "name": "blank-lines-0",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "blank_lines": 0
+    }
+  },
+  {
+    "name": "blank-lines-1",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "blank_lines": 1
+    }
+  },
+  {
+    "name": "blank-lines-3",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "blank_lines": 3
+    }
+  },
+  {
+    "name": "spaces-around-operators-on",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "spaces_around_operators": true
+    }
+  },
+  {
+    "name": "spaces-around-operators-off",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "spaces_around_operators": false
+    }
+  },
+  {
+    "name": "semicolon-same-line",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "semicolon": "same_line"
+    }
+  },
+  {
+    "name": "semicolon-own-line",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "semicolon": "own_line"
+    }
+  },
+  {
+    "name": "tabular-with-everything-else",
+    "criterion": "TL-01.2",
+    "dialect": "mysql",
+    "input": "options.input.sql",
+    "options": {
+      "style": "tabular",
+      "indent": "4",
+      "keyword_case": "upper",
+      "type_case": "lower",
+      "function_case": "upper",
+      "identifier_case": "lower",
+      "logical_operators": "before",
+      "width": 30,
+      "blank_lines": 2,
+      "spaces_around_operators": false,
+      "semicolon": "own_line"
+    }
+  },
+  {
+    "name": "mysql",
+    "criterion": "TL-01.3",
+    "dialect": "mysql",
+    "input": "mysql.input.sql",
+    "options": {}
+  },
+  {
+    "name": "mariadb",
+    "criterion": "TL-01.3",
+    "dialect": "mariadb",
+    "input": "mariadb.input.sql",
+    "options": {}
+  },
+  {
+    "name": "postgresql",
+    "criterion": "TL-01.3",
+    "dialect": "postgresql",
+    "input": "postgresql.input.sql",
+    "options": {}
+  },
+  {
+    "name": "sqlserver",
+    "criterion": "TL-01.3",
+    "dialect": "sqlserver",
+    "input": "sqlserver.input.sql",
+    "options": {}
+  },
+  {
+    "name": "sqlite",
+    "criterion": "TL-01.3",
+    "dialect": "sqlite",
+    "input": "sqlite.input.sql",
+    "options": {}
+  }
+]

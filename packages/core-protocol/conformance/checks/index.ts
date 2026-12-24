@@ -13,6 +13,7 @@ import { layoutChecks } from "./layout-checks";
 import { operationChecks } from "./operation-checks";
 import { readOnlyChecks } from "./read-only-checks";
 import { sessionChecks } from "./session-checks";
+import { sqlFormatChecks } from "./sql-format-checks";
 import { validationChecks } from "./validation-checks";
 import { viewingChecks } from "./viewing-checks";
 
@@ -29,6 +30,7 @@ export const conformanceChecks: ConformanceCheck[] = [
   ...catalogChecks,
   ...clipboardChecks,
   ...diffChecks,
+  ...sqlFormatChecks,
   ...importExportChecks,
   ...readOnlyChecks,
 ];

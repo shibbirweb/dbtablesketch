@@ -619,6 +619,30 @@ from the canvas, which only holds what is on screen
 | `validate` | | current issues (also pushed as `issues`) |
 | `clipboard.copy` | `{ ids }` | `{ json, dbml }`: the UI writes both to the system clipboard (our JSON as a web custom format for exact pasting where the browser supports it, DBML as plain text for text editors and chats; fallback in `11-ui-architecture.md`, Clipboard) |
 | `diff` | `{ base: bytes, other: bytes }` | `{ added, changed, removed }`: what differs from the older file `base` to the newer file `other` (version compare, VH-05; settled below) |
+| `sql.format` | `{ text, dialect, options? }` | `{ text }`: the SQL laid out anew (SQL formatter, TL-01; settled below). Needs no document |
+
+`sql.format` (settled 2026-12-24, TL-01) changes white space and, where asked,
+the case of words, and nothing else:
+- `options`, each with a default: `indent` (`"2"`, `"4"`, `"8"`, `"tab"`; two
+  spaces), `style` (`standard`, `tabular`), `keyword_case`, `type_case`,
+  `function_case` and `identifier_case` (`as_written`, `upper`, `lower`),
+  `logical_operators` (`AND` and `OR` `before` or `after` the line break; after),
+  `width` (0 to 1000, the longest bracketed expression kept on one line; 50),
+  `blank_lines` (0 to 5 between statements; 1), `spaces_around_operators` (true)
+  and `semicolon` (`same_line`, `own_line`). An unknown option or value fails
+  with `invalid_request`
+- A text over the import limit fails with `too_large` before it is read; an
+  unclosed string, quoted name or comment with `parse_error`, whose `details`
+  are the `line` and `column` it starts at, both from 1
+- It is a job in the core that has no parser: `core.wasm` checks the request,
+  announces `progress` and gives the host `{ job_id, request_id, text, dialect,
+  options }`, `import.wasm` formats it in one call, and the job answers. So it
+  runs beside an import, `cancel` stops it, and opening another diagram does too
+- Lines for the client program (`GO`, `DELIMITER`, `\connect`) and the rows of
+  `COPY ... FROM stdin` are kept, and a routine or trigger keeps its own line
+  breaks and indentation. A word is only told to be a keyword, type or function
+  where that is sure; any other is a name
+- The TypeScript core has no formatter: `unsupported`
 
 The answer of `diff` (settled 2026-12-24, VH-05.1). Both files are read as
 `open` reads them, an older format upgraded; a newer app's file is compared by

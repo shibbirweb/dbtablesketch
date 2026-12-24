@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 Links with text (2026-12-24)
 - [x] Part 2 The tools pages (2026-12-24)
-- [ ] Part 3 The SQL formatter in the core
+- [x] Part 3 The SQL formatter in the core (2026-12-24)
 - [ ] Part 4 The formatter's page
 - [ ] Part 5 Links with changes
 
@@ -83,13 +83,21 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D6 (2026-12-24, part 1): a hash must be one `key=text` part: a bare `&` in it, also in the text, is a wrong link. Reason: cutting the text at the `&` would lose the rest without a word.
 - D7 (2026-12-24, part 2): in static mode Create diagram saves in browser storage also before the person was asked where new diagrams go; a place they chose stays (This device asks for the folder in the click), and Decide later without asking again leaves it unsaved. Reason: IM-12.3 and PG-11.4.
 - D8 (2026-12-24, part 2): the design preview's Create diagram only says that it creates none, and a draft from a tools page does not repeat its log in the editor. Reason: the page has shown it.
+- D9 (2026-12-24, part 3): a routine or trigger keeps its own line breaks and indentation; only the case of its words, the delimiter and the blank lines around it follow the options. Reason: its body holds statements the layout has no rules for.
+- D10 (2026-12-24, part 3): comments come from the importer's scan and not from sqlparser, which gets only the code between them. Reason: sqlparser reads PostgreSQL's `~-- note` as an operator and a name, and a formatter that joined the lines would put code into the comment. The scan now lets PostgreSQL comments hold others, as the server does, in both cores.
+- D11 (2026-12-24, part 3): defaults are `indent` 2, `style` standard, every case as written, `logical_operators` after (at the start of the next line), `width` 50, `blank_lines` 1, spaces around operators, the semicolon on the same line. `width` takes 0 to 1000 and `blank_lines` 0 to 5.
 
 ## Handoff
 
-- Done: parts 1 and 2. Part 2: `/tools`, `/tools/sql-to-diagram` and `/tools/dbml-to-diagram` in both builds, and the same components at `/design-preview/tools` (and `/sql-to-diagram`, `/dbml-to-diagram` below it) for the owner's look; a build without the preview answers not found there. The Tools link is a button beside Open file on the start page, since the header has no room at 360 px.
+- Done: parts 1 to 3. Part 3: `sql.format` (`{ text, dialect, options? }`, answered with `{ text }`; `09-core-interface.md`, Tools) in `crates/dbtablesketch-core/src/sql_format/`, run by `import.wasm` (`WasmSqlFormatter`) in the import worker through `formatSql` of the hosts in `import-module-host.ts`. It needs no diagram, runs beside an import, and can be cancelled.
+- For part 4, the request: `client.request("sql.format", { text, dialect, options })`; the types are `SqlFormatOptions` and its parts from `@dbtablesketch/core-protocol`. An option left out has its default (D11). `parse_error` has the message with its place ("Line 2, column 8: This string is not closed") and `details` `{ line, column }`; `too_large` comes before anything is read. A job ends as `cancelled` when another diagram is opened in the same session, so the page needs a core session of its own, as `TextToDiagramState` has.
+- Known limits of the formatter: SQL Server statements with no `;` between them are told apart only at the words the importer's scan knows, so a `SELECT` right after an `UPDATE` follows it without a blank line; it is still the same SQL. A word is left as a name when its place does not show that it is a keyword.
+- Tests of part 3: `sql_format/tests.rs` (every SQL file of the importer, hard cases and texts put together at random, against the scan's own tokens), `tests/sql_format_fixtures.rs`, `crates/dbtablesketch-wasm/tests/sql-format.test.ts`, `sql-format-fixtures.test.ts` and `import-module-host-sql-format.test.ts` in the app, and a conformance check the TypeScript core skips. TL-01.2's "remembered in the app settings" is part 4's.
+- No CHANGELOG line yet: nobody can reach the formatter before part 4, which writes it.
+- Part 2: `/tools`, `/tools/sql-to-diagram` and `/tools/dbml-to-diagram` in both builds, and the same components at `/design-preview/tools` (and `/sql-to-diagram`, `/dbml-to-diagram` below it) for the owner's look; a build without the preview answers not found there. The Tools link is a button beside Open file on the start page, since the header has no room at 360 px.
 - Checked by the adviser on 2026-12-24: every check on `998e35d8` (part 1) and on `84713e90` (part 2) passed. IM-12.4 is complete with part 4's line on `/tools`.
-- `develop` is merged in again after part 2, with the exports in a module of their own (#968): `core.wasm` is at about 366,000 of 400,000 bytes and `import.wasm` at about 730,000 of 820,000, so the sizes below are out of date. A size budget may be raised when a feature needs it after it was made small (owner, 2026-12-24); all JavaScript is the next to fill up.
-- Left: parts 3 to 5.
+- `develop` is merged in again after part 2, with the exports in a module of their own (#968). A size budget may be raised when a feature needs it after it was made small (owner, 2026-12-24); all JavaScript is the next to fill up.
+- Left: parts 4 and 5.
 - For part 4: `tools-page-frame.svelte` is the frame of a tools page (title, line, description, way back); `tools-page.svelte` lists `textToDiagramPages` of `tool-pages.ts`, so the formatter needs its line there, in `i18n/tools-messages.ts`, in `app-prefetch.ts` and in the preview's route (`routes/design-preview/tools/[[toolName]]/+page.ts`). Turn this into a diagram (TL-01.6): call `keepToolText("sql-to-diagram", { text, dialect })` (`kept-tool-text.ts`) and go to the page; today `app-text-to-diagram.svelte` takes a kept text only in server mode, and session storage refuses over about 5 MB, so a hand-over in memory may suit it better. `TextToDiagramState` is the pattern for reading while typing: one core session, the newest text only.
 - The server lets `/tools` and everything below it through signed out (`is_tools_page` in `routes.rs`), so the formatter's page needs no Rust there.
 - For part 5: `readDiagramLink` answers "wrong_link" for `patch` until it is added to `diagramLinkKinds`.
@@ -100,6 +108,6 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Not covered: a visitor who goes from `/login` to `/sign-up` loses a link (D3); a tools page's text stays in the tab until that page is opened again.
 - `develop` was merged in on 2026-12-24 with comparing versions (`23f99f6b`), by hand in `diagram-editor.svelte`: a diagram from a link ignores `?compare=`, since it is new and has no versions, and the link's log waits while compare mode is open or asked for. No browser test covers the two together, since the app never makes such an address.
 - After a merge that changes the core, build the local modules again before Vitest (`bun run build:wasm` in `apps/web`, with `WASM_BINDGEN` set to the pinned CLI, `~/prefetch/dbtablesketch/wasm-bindgen/`), or the compare tests fail on the old ones.
-- Sizes (local build after the merge, gzip): first load 207,953 of 210,000; all JavaScript 567,886 of 580,000; `core.wasm` 399,243 of 400,000 (757 left, for part 5's `#patch=`); `import.wasm` 818,305 of 820,000 (1,695 left, for part 3's formatter). No budget was raised.
-- Decisions: D1 to D8.
+- Sizes after part 3 (local build, gzip): first load 208,028 of 210,000; all JavaScript 568,947 of 580,000; `core.wasm` 370,297 of 400,000; `import.wasm` 754,424 of 820,000 (the formatter about 24,000). No budget was raised. Speed: 1 MB of a PostgreSQL dump is formatted in about 0.2 s by the built modules on the laptop.
+- Decisions: D1 to D11.
 - Open questions: none.

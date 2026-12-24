@@ -64,7 +64,7 @@ pub use json_importer::JsonImporter;
 pub use open_imported::{IMPORTED_OPEN_FORMATS, detect_open_format, start_open_imported};
 pub use parse_import::{
     FIRST_IMPORT_POSITION, ImportCompletion, check_import_request, check_import_size,
-    start_import_parse, text_of, unsupported_format,
+    check_input_length, start_import_parse, text_of, unsupported_format,
 };
 pub use rails::RailsImporter;
 pub use sql::SqlImporter;
