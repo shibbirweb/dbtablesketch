@@ -113,18 +113,18 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D29 (2026-12-25, part 7): Download PDF is in the shared docs too, but not in an embed. Reason: it is the same bar and costs nothing, while the page around an embed may forbid a frame's downloads; Open in DBTableSketch leads to docs that have it.
 - D30 (2026-12-25, part 7): the design preview writes the data dictionary as the editor does. Reason: its docs already have the document to write from.
 - D31 (2026-12-25, part 7): the fonts' license and copyright lines ship as `licenses/pdf-fonts.txt` in both builds, from `apps/web/static/`, and a unit test compares the file with the packages. Reason: the OFL asks for them beside the font files, and no other notice shipped with the app before.
-- D32 (2026-12-25, part 7): the `pdf` budget is 500 ms for 500 tables and no task over 50 ms. Reason: 346 ms on CI, the first time the spread of CI's runners (as the docs' budget, D10), plus about 10%.
+- D32 (2026-12-25, part 7): the `pdf` budget is 700 ms for 500 tables and no task over 50 ms. Reason: two CI runs of the same code took 346 ms and 535 ms, and the docs of 2,000 tables opened in 556 ms and 762 ms in them; the slowest such opening on CI was 874 ms (D10), so a runner like that one takes about 614 ms, plus about 10%. A first budget of 500 ms, from the faster run alone, failed on the slower runner.
 
 ## Handoff
 
 - Done: parts 1 to 7. Part 7 is the PDF's two ways to a download: Download PDF in the docs' bar (the diagram's own and the shared docs, not an embed) and Data dictionary (PDF) in File > Export with its scope, in the editor and the design preview. Every criterion in Base has a test that names it.
-- CI: on `fb1d3f90` (all of part 7's code) every check passed but `performance`, where the new test timed the wrong click; on `1c437ca3` (its fix) `performance` passed. The last commit changes only the `pdf` budget and this file. `gh pr ready` runs once every check on it has passed, so a pull request that is no longer a draft had them all.
+- CI: on `fb1d3f90` (all of part 7's code) every check passed but `performance`, where the new test timed the wrong click; on `1c437ca3` (its fix) `performance` passed. On `0e5ede73` `performance` failed on a slower runner against a `pdf` budget of 500 ms, so it is 700 now (D32). The last commits change only that budget and this file. `gh pr ready` runs once every check on it has passed, so a pull request that is no longer a draft had them all.
 - For the adviser: DC-06.4 needs new words (D21): for a private diagram the whole Embed entry is disabled with "Make the diagram public to share it.". EX-11.1 to EX-11.4 are not this task's; AdonisJS migrations are the one format the editor does not write yet.
 - For the adviser: the website's landing page lists the PDF among the export formats, since its facts test (WS-02.3) follows the editor's formats.
 - With code mode (#1005), not on `develop` when this ended: the PDF and the docs both read `readOpenDiagram` in `diagram-editor.svelte`, so text that is applied reaches them. Expect conflicts there, in `performance-budgets.json` (both raise `totalGzipBytes`) and in `CHANGELOG.md`; keep both sides.
 - Left: nothing in this task. Offline, a first PDF fails with a message (D28); installing the app for offline use (PG-18) could load its writer.
 - Sizes (gzip, CI): first load 165,739 of 190,000, all JavaScript 656,886 of 660,000, the server image 16,853,491 of 17,670,000.
-- Speed (CI): the PDF of 500 tables 346 ms with no long task; the docs of 2,000 tables open in 556 ms.
+- Speed (CI): the PDF of 500 tables 346 and 535 ms with no long task; the docs of 2,000 tables open in 556 and 762 ms.
 - Decisions: D5 to D32.
 - Files: of part 7, `apps/web/src/lib/features/docs/` (`download-data-dictionary.ts`, `download-pdf-button.svelte`, `pdf/document-data-dictionary.ts`, `pdf/font-licenses.test.ts`), `i18n/download-pdf-messages.ts`, `import-export/editor-export-source.ts` and `editor-written-formats.ts`, `design-preview/preview-export-source.ts`, `apps/web/static/licenses/pdf-fonts.txt`, `apps/web/tests/e2e/docs-pdf.spec.ts` and `docs-pdf-pages.ts`, `apps/web/tests/server/docs-whole.spec.ts`, `apps/web/tests/performance/pdf-speed.spec.ts`, `website/lib/landing/product-facts.ts`.
 - Open questions: none.
