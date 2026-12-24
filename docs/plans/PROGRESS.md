@@ -615,3 +615,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   mode, the formatter and more have room; the plan archived.
 - 2026-12-24: `0.1.0-beta.1` published. DR-04.2 ticked, 655 / 843; the features
   it shipped are Accepted (187 of 241) and their issues closed.
+- 2026-12-24: The server test of a revision conflict over compare mode
+  (VH-05.4) no longer depends on autosave being slower than the page: it
+  failed twice on a slow runner.
