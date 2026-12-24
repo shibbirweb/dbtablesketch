@@ -52,6 +52,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Text positions in the protocol are UTF-16 code units, as CodeMirror counts them; the parser counts bytes. One place converts, with a test that has emoji and letters outside ASCII before the change.
 - The design preview gets each screen as the real editor does, from shared components, and behavior tests run the same steps on both pages. In Canvas view nothing on either page looks different from today but the enabled switch.
 - Sizes on `develop` (gzip): `core.wasm` about 383,700 of 400,000 once #994 is in, `dbml.wasm` budget 177,955, first load 208,142 of 210,000, all JavaScript 578,017 of 580,000 (#994 raises it to 590,000). Write them in Handoff after every part.
+- Do not wait for CI at the end of a part (owner, 2026-12-25). This goes before what the rules above and the part files say about waiting: run the local checks, push, tick the part, write in Handoff that CI on the commit is still open, and end. A part begins with the check runs of the commit it starts from: it fixes what failed there first, in a commit of its own, and says so in Handoff. The last part waits until every check on the head commit has passed before `gh pr ready`.
 
 ## Shared result files
 
@@ -151,10 +152,10 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - `commands/schema-pause.ts` (`changesSchema`, `withSchemaPause`), `schemaPause` in the actions' dependencies, `isEditable` (the schema) and `canArrange` (places) on the actions, `CanvasState.isSchemaEditable` and `schemaPauseReason`, `canvas-ui/schema-pause-notice.svelte`.
   - `features/design-preview/`: `preview-code-source.ts` (its core session) and `preview-code-document.ts` (what goes there and comes back); `PreviewDiagram.schemaPauseReason`, `applyCode`, and `arrange` beside `change` for steps that change no schema.
 - Tests: `typed-changes.test.ts` (300 random orders of typing, answers and canvas edits), `code-sync.svelte.test.ts` on `simulated-code-core.ts`, `session-code-source.svelte.test.ts` and `preview-code-source.test.ts` on the real modules, `schema-pause.test.ts`; end to end `code-mode-sync.spec.ts` and `code-mode-errors.spec.ts`, more in `code-mode-editor.spec.ts`, `design-parity-code-mode.spec.ts` and `axe-every-screen.spec.ts`; `tests/performance/code-typing-speed.spec.ts` (CM-03.6). `document-diff-speed.timing.test.ts` runs alone (D52).
-- Checked by the adviser on 2026-12-25: every check on `17db464a` (part 1), `88c93b32` (part 2), `8318697a` (part 3), `f550e2cb` (part 4), `e77d7bc3` (part 5) and `c5a4ef95` (part 6) passed; the budgets of D13, D23, D36 and D39 are accepted.
 - CI is still open: nothing has been seen to pass on `593eff01` (the last code change) or on the commit that ticks this part. Part 8 begins with the check runs of the head commit and fixes what failed.
   - On `a4a3ff92`, the commit before, 60 of 62 passed. `e2e (app 2/6)` failed by one test, CM-03.5 on the design preview in `code-mode-sync.spec.ts`, and `passed` with it.
   - `593eff01` changes only the test helper `putCursorBehind`, which now waits for three frames. That this mends the test is not confirmed. If it fails again, the log of the job has the `dbml.*` messages: the first `dbml.edit` has to insert at the end of the text and not replace a part of it.
+- Checked by the adviser on 2026-12-25: every check on the head commits of parts 1 to 6 passed; part 7 is reviewed while part 8 runs, and what is found comes to its session.
 - Left: parts 8 to 10.
 - For part 8:
   - Escape goes to the region around the editor, F6 comes into its text; the grammar's node names (`TableBody`, `ColumnType`, `Settings`) say where the cursor is. `@codemirror/autocomplete` is not installed.

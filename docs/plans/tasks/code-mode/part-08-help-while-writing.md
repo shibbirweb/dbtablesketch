@@ -15,6 +15,8 @@ The editor offers what fits at the cursor, and code and canvas point at each oth
 - The type catalog is in the core and reaches the page for the column type picker; the names of tables, columns and enums are in the session's light index.
 - Shortcuts are in one registry that already leaves keys to text fields (NV-09).
 - Where an object stands in the text is known to the reader only: ask for its range by id and for the object at a position, not by searching the text.
+- Begin with the check runs of `c509e174` (part 7's head commit): on `a4a3ff92` only the preview's undo test of CM-03.5 failed, and part 7's last code commit is its fix.
+- The docs view (#1023) adds View docs to the table's menu and touches `diagram-editor.svelte` at the same time: Show in code goes beside it in few lines.
 
 ## Code
 
