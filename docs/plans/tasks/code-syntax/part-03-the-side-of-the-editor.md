@@ -15,6 +15,10 @@ A person who wants the code on the right has it there.
 - `features/code-mode/code-split.svelte` places the editor, and its divider belongs to the editor's region (F6).
 - `setOptimizedView` in `features/diagrams/view-preferences.svelte.ts` writes the whole stored object with its one field: a second preference would be lost, so it has to write all of them.
 - `preferences-dialog.svelte` is shared by both pages and shows View in the server build too.
+- The user docs (#1048) say that Split has the code on the left; a later docs task changes that, not this one.
+- Presenting, the docs view, a version's page and the shared view are looked at too: where they show Split, the side holds there as well; where they do not, nothing changes.
+- On a narrow window without Split nothing is offered twice: Preferences keeps the choice and says nothing about it.
+- Begin with the check runs of the branch's newest commit (the handover after `d61c598c`; its push cancels the run of the one before).
 
 ## Code
 
