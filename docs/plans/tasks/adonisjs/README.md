@@ -49,6 +49,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - What cannot be written is said in a comment in the file, never left out without a word.
 - SQL Server runs in CI only, and Microsoft's own driver is never installed (owner, 2026-12-24). Read the license of the driver Knex uses for it before it is added; when it does not fit, SQL Server's run is left out and the reason stands in Handoff.
 - Look the framework's facts up in its own documentation and source, name them in Decisions, and mark what stays unverified.
+- Do not wait for CI at the end of a part (owner, 2026-12-25). This goes before what the rules above and the part files say about waiting: run the local checks, push, tick the part, write in Handoff that CI on the commit is still open, and end. A part begins with the check runs of the commit it starts from: it fixes what failed there first, in a commit of its own, and says so in Handoff. The last part waits until every check on the head commit has passed before `gh pr ready`.
 
 ## Shared result files
 
