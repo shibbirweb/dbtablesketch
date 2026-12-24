@@ -69,7 +69,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 Checks in the core (2026-12-24)
 - [x] Part 2 Checks on both pages (2026-12-24)
-- [ ] Part 3 Schemas in the core (committed 2026-12-24, CI running)
+- [x] Part 3 Schemas in the core (2026-12-24)
 - [ ] Part 4 Schemas on both pages
 
 ## Decisions
@@ -87,13 +87,13 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 1 (CO-20.4 to CO-20.7), part 2 (CO-20.1 to CO-20.3) and part 3 (DB-09.4 to DB-09.7, the core's side of DB-09.2 and the search of DB-09.3, in both cores). CI on part 3's head commit: see Status.
+- Done: part 1 (CO-20.4 to CO-20.7), part 2 (CO-20.1 to CO-20.3) and part 3 (DB-09.4 to DB-09.7, the core's side of DB-09.2 and the search of DB-09.3, in both cores). All 62 check runs passed on `30bad24b`, the two-schema scripts on PostgreSQL 15 and 19 and SQL Server 2022 among them.
   - `schema_names.rs` / `schema-names.ts`: the default schema of a dialect, `has_schemas`, `schema_name_key`, `is_default_schema_name`, `schema_keys_by_id`, and `shown_schema_names` (by id, the schemas to show before a table's name: none in the default schema or in a dialect without schemas). Part 4's prefix and Schema field ask these.
   - `schema.add` and `schema.update` refuse with `conflict`: "The diagram already has a schema named core" and "public is the default schema of PostgreSQL, so no other schema can have its name". The field can show the core's message.
   - New warning `schema_not_exported` ("users is in the schema core, which MySQL does not have; it is exported without it", object id: the table). `duplicate_table_name` counts all tables together in a dialect without schemas.
   - Faults the fixtures showed, fixed: the import joined `core` and `"Core"` on PostgreSQL; a paste or an import's name clashes compared schemas without case on PostgreSQL and kept a schema named as the default one.
   - `search` finds `core.`, `core.users` and `core.users.em` with every match rule.
-- Sizes measured here (gzip): `core.wasm` 385,092 of 400,000, `import.wasm` 755,610 of 820,000, `export.wasm` 243,878 of 250,360. First load and all JavaScript have no change from the core: 208,867 of 210,000 and 582,810 of 590,000 in part 2's CI. Part 4's screens have about 1,100 bytes of first load: load them later, as the check editors (`load-check-editor.ts`).
+- Sizes in CI (gzip): `core.wasm` 385,156 of 400,000, `import.wasm` 755,696 of 820,000, `export.wasm` 243,922 of 250,360. First load and all JavaScript have no change from the core: 208,867 of 210,000 and 582,810 of 590,000 in part 2's CI. Part 4's screens have about 1,100 bytes of first load: load them later, as the check editors (`load-check-editor.ts`).
 - Checked by the adviser on 2026-12-24: every check on `730f2525` (part 1) and on `2f8b9d3c` (part 2) passed; D7's budget is accepted.
 - Left: part 4.
 - For part 4: the design preview has no schemas in its tables yet, so `preview-issues.ts` has neither `schema_not_exported` nor the duplicate name across schemas; add them, worded as the core's, with the preview's Schema field. The CHANGELOG has a line for part 3; extend it with the screens.
