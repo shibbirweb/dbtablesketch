@@ -82,6 +82,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Handoff
 
 - Done: parts 1 and 2. `/draw`, `/draw/d/<id>` and `/draw/d/<id>/versions/<id>` are the browser's list, editor and version page on a server, for everyone after setup. Clippy, every server test, the changed folders' unit tests and `bun run check` pass locally on SQLite; In CI on `6fa76cc2` every other check passed, the server tests on PostgreSQL and the end-to-end tests too; only `acceptance` failed, since `tests/playground.rs` was missing from `databaseTestFiles` in `scripts/ci/server-tests-on-both-databases.ts` (a new Rust test file goes there). The next commit adds it; CI on it is read after the push.
+- Checked by the adviser on 2026-12-24: every check on `9ffda9c5` (part 1) and on `0185ec4d` (part 2) passed. `develop` is merged in after part 2: the app's end-to-end tests run in six jobs, and links and tools is in `archive/links-and-tools/`.
 - Left: parts 3 to 5. PG-01.5 still lacks `POST /api/snapshots` (PG-07).
 - The server: `playground_open` (on by default) in `features/instance/settings.rs`, no migration (one row per key); `features/playground/` answers `GET /api/playground` with `open` and `table_cap`, `null` until part 5; before setup it answers `setup_required` as other paths. `page_redirect` in `routes.rs` opens `/draw` while the setting is on; closed, it leads to `/login?next=` signed out and to `/` signed in. Tests: `tests/playground.rs`.
 - The app:

@@ -13,7 +13,10 @@ On `/draw` the editor does everything the static build does, and links and tools
 ## Known facts
 
 - The static build's steps are in `apps/web/tests/e2e/` and its helpers take a page and a base path; the server's fixture starts the real binary.
-- A link opened signed out on a server's `/` goes to `/login` with its hash today, and Create diagram on a tools page keeps the text in `sessionStorage` and signs in first (D3 of `archive/links-and-tools/` or `tasks/links-and-tools/`).
+- The playground keeps its diagrams in a database of its own (`playgroundDatabaseName`, D5) and its addresses come from `createPlaygroundPlace()`. The helpers in `tests/e2e/` that read IndexedDB name `browserDatabaseName` and most open `${basePath}/`: give them the place as a parameter with today's values as the default, so that the static build's specs do not change.
+- `/tools` opens its diagram in the root layout's place, the server's (`app-text-to-diagram.svelte`, `kept-tool-text.ts`, `handed-over-text.ts`); a page outside `/draw` reaches the playground's storage with `createBrowserAppStorage(playgroundDatabaseName)`.
+- `PlaygroundClient` tells whether the playground is open; a failed request counts as closed.
+- A link opened signed out on a server's `/` goes to `/login` with its hash today, and Create diagram on a tools page keeps the text in `sessionStorage` and signs in first (D3 of `archive/links-and-tools/`).
 
 ## Code
 
