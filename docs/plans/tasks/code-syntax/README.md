@@ -82,6 +82,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - Done: part 1. `settings.code_relationships` (`separate`, `in_column`) is format version 8, in Rust and TypeScript, with upgrade steps, fixtures and generated types. `write_dbml_as(schema, code_relationships)` writes the whole text; `write_dbml(schema)` is the same with Separate. Local checks pass: every core, server, harness and wasm test, the web and package unit tests, `bun run check`.
 - CI: the commit part 1 started from (`f3161d01`) had no failed check, but its e2e jobs were still running. CI on part 1's own commit is open: part 2 reads it first. The e2e specs were changed for version 8 and were not run locally.
+- Checked by the adviser on Part 1 checked by the adviser: Status, Handoff and the whole core diff read; nothing to correct (2026-12-25).
 - Left: parts 2 to 4.
 - For part 2:
   - `fits_in_column(relationship)` in `write_dbml.rs` is the one rule for what a column can say. `DbmlWriter::write_in_columns(relationships)` tells the writer which ones stand in columns; `ref_settings` and `is_in_column` read that.
