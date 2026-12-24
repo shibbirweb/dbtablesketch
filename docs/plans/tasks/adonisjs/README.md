@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/adonisjs` | 2026-12-25 |
 | Branch | `feat/adonisjs` from `origin/develop` at `2d106147`; each part pulls it first | 2026-12-25 |
 | Commits | `<type>:[#139] summary` | 2026-12-25 |
-| Pull request | PULL_REQUEST (draft; part 3 marks it ready) | 2026-12-25 |
+| Pull request | #1039 (draft; part 3 marks it ready) | 2026-12-25 |
 | CI | every part | 2026-12-25 |
 | Issues | #139 (EX-05), with #145 (EX-11); part sub-issues #1036 to #1038 (label `part`) | 2026-12-25 |
 | Criteria | EX-05.1 to EX-05.6, EX-11.1, EX-11.3, EX-11.4 (tests name them; the adviser ticks them at the fold) | 2026-12-25 |
