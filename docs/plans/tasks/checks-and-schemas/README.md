@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 Checks in the core (2026-12-24)
-- [ ] Part 2 Checks on both pages
+- [x] Part 2 Checks on both pages (2026-12-24)
 - [ ] Part 3 Schemas in the core
 - [ ] Part 4 Schemas on both pages
 
@@ -85,12 +85,12 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 1 (CO-20.4 to CO-20.7 in both cores) and part 2 (CO-20.1 to CO-20.3 on both pages, D6 in both cores).
+- Done: part 1 (CO-20.4 to CO-20.7 in both cores) and part 2 (CO-20.1 to CO-20.3 on both pages, D6 in both cores). All 62 check runs passed on `8b69b8a1`.
   - `tables-panel/check-list.svelte` draws a column's checks in its attributes row and a table's Checks section; `check-editor.svelte` applies them in the editor (loaded by `load-check-editor.ts`, also in the idle prefetch) and `preview-checks.svelte` in the preview. `check-section.ts` has the field rules, `i18n/check-messages.ts` the words.
   - `ColumnRender` has `checks` (the expressions) in both cores, with a conformance check. The CK badge is in the shared card, the fitted width and the exported images.
   - `check_unknown_column` lists a column's checks too; `checks_of` / `checksOf` and `check_object_ids` are shared by the three rules.
   - The preview lists the three issues itself (`preview-issues.ts`). Its unknown-name reader is a simple one: only a name before a comparison. Renaming a column in the preview does not rewrite its checks; the editor's core does.
-- Sizes, local build (gzip): `core.wasm` 383,581 of 400,000, `import.wasm` 755,588 of 820,000, `export.wasm` 243,684 of 250,360, first load 208,856 of 210,000, all JavaScript 582,758 of 590,000 (D7). Part 4's screens have about 1,100 bytes of first load: load them later, as the check editors.
+- Sizes in CI (gzip): `core.wasm` 383,708 of 400,000, `import.wasm` 755,592 of 820,000, `export.wasm` 243,773 of 250,360, first load 208,867 of 210,000, all JavaScript 582,810 of 590,000 (D7). Part 4's screens have about 1,100 bytes of first load: load them later, as the check editors.
 - Left: parts 3 and 4.
 - For the next parts: a fresh worktree has no WebAssembly modules, and about 240 unit tests time out without them. Build them once with `bun run build:wasm` in `apps/web`, with `~/prefetch/dbtablesketch/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin` in `PATH`, then `cargo clean`.
 - A new conformance check also goes in `crates/dbtablesketch-core-harness/passing-checks.txt`, sorted. A row of text fields inside the attributes row needs `min-w-0`, or it is wider than the panel on a phone. A heading in the Tables list is a `<p>` (axe, heading order).
