@@ -14,6 +14,9 @@ Any table or column is found by typing, and 2,000 tables stay quick.
 
 - The core's `search` and the command palette order and mark matches; `virtua` draws long lists.
 - The router keeps the page's scroll, not that of a box inside it.
+- The search has the description on the page (`tables`, with their columns), so it needs no core: compare a plain search of it with the core's rules (case ignored, exact names first, then those that start with the text, then the rest by name) on 2,000 tables with 22,000 columns.
+- DC-02.5 is finished here: the search open on the page of a table that is not there, with its test.
+- A page that draws its lists in steps must still find a column by its link, and the browser's own find in page should find what is on screen; say in Handoff what it does not.
 
 ## Code
 
