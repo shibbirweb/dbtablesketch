@@ -1,4 +1,4 @@
-CM-03.7 a diagram keeps its code mode text through edits, undo, redo and saving, a new one has none, and a part exported as JSON goes without it
+CM-03.7 a diagram keeps its code mode text through moving a table, undo, redo and saving, a new one has none, and a part exported as JSON goes without it
 CM-03.7 diff does not compare the code mode texts
 DB-14.2 dialect.change converts types, defaults and enums both ways, reports columns without an exact match and is one undo step
 EX-12.4 validate warns about a one-to-one key that is not unique, a foreign key without an index and an unlinked <name>_id column with its suggested link
