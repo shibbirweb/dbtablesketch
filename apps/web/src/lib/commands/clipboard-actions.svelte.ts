@@ -16,6 +16,7 @@ import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 
 import { applyEdit } from "./apply-edit.ts";
+import type { SchemaPause } from "./schema-pause.ts";
 import type { NoteAndGroupActions } from "./note-and-group-actions.ts";
 import { pasteOffset, type TableActions } from "./table-actions.svelte.ts";
 
@@ -32,6 +33,8 @@ type Dependencies = {
   tables: TableActions;
   notesAndGroups: NoteAndGroupActions;
   isEditable: () => boolean;
+  /** Why the schema cannot change now though the diagram can (CM-04.7). */
+  schemaPause?: SchemaPause;
 };
 
 /** A copy: our JSON, its DBML and where its top left corner was. */

@@ -858,7 +858,7 @@ test("a read-only diagram of a newer version exports as SQL and Markdown, and js
   const core = new coreGlue.WasmCore("9.9.9");
   const opened = call(core, 1, "open", { bytes: { $bytes: 0 } }, [
     readFileSync(
-      join(repositoryRoot, "packages/file-format/fixtures/newer/blog-version-7.dbts.json"),
+      join(repositoryRoot, "packages/file-format/fixtures/newer/blog-version-8.dbts.json"),
     ),
   ]);
   expect(opened.result?.read_only).toBe(true);
@@ -999,13 +999,16 @@ test("IM-09.1 IM-09.6 dbml.wasm reads every DBML fixture as the native core does
   }[];
   expect(cases.length).toBeGreaterThan(10);
   for (const { name, dialect } of cases) {
+    const text = readFixture(`${name}.dbml`);
     const parser = new dbmlGlue.WasmImportParser(
       JSON.stringify({ format: "dbml", dialect, diagram_dialect: null }),
-      readFixture(`${name}.dbml`),
+      text,
     );
     const step = advanceToEnd(parser);
     parser.free();
-    expect(step, name).toEqual({ finished: JSON.parse(readFixture(`${name}.json`).toString()) });
+    // The import has its text too, which the fixture does not hold a second time.
+    const expected = JSON.parse(readFixture(`${name}.json`).toString()) as object;
+    expect(step, name).toEqual({ finished: { ...expected, dbml_text: text.toString() } });
   }
 });
 

@@ -94,7 +94,7 @@ export async function boxOf(locator: Locator) {
 }
 
 /**
- * A spot on empty canvas, on screen: no table, group header, note, line or control under it
+ * A spot on empty canvas, on screen: no table, group header, note, line, popup or control under it
  * (a group's tinted area counts as empty canvas, as on both pages it lets the pointer through).
  */
 export async function emptyCanvasPoint(page: Page): Promise<{ x: number; y: number }> {
@@ -114,7 +114,7 @@ export async function emptyCanvasPoint(page: Page): Promise<{ x: number; y: numb
           element &&
           !isOnHeader &&
           !element.closest(
-            "[data-table-node], [data-group-region], [data-note-node], .svelte-flow__node, svg, [role=toolbar], button, aside",
+            "[data-table-node], [data-group-region], [data-note-node], .svelte-flow__node, svg, [role=toolbar], [role=dialog], button, aside",
           )
         ) {
           return { x, y };

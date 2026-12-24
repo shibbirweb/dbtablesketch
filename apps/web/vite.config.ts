@@ -3,6 +3,7 @@
 // build: `/dbtablesketch/app` on GitHub Pages (PUBLIC_BASE_PATH), empty in server mode. The mode
 // comes from PUBLIC_APP_MODE: `static` when unset, `server` for the build the binary serves
 // (`bun run build:server`, served from `/`).
+/// <reference types="vitest/config" />
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -131,6 +132,7 @@ function buildSourceValues(): { commit: string; releaseTag: string } {
 }
 
 const sourceValues = buildSourceValues();
+const timingTests = "src/**/*.timing.test.ts";
 
 export default defineConfig({
   plugins: [
@@ -186,4 +188,23 @@ export default defineConfig({
     ],
   },
   server: { fs: { allow: [uiFolder] } },
+  test: {
+    // Tests that hold a time run after the others and one at a time, so nothing beside them on a
+    // busy runner counts as theirs.
+    projects: [
+      {
+        extends: true,
+        test: { name: "app", include: ["{src,tests}/**/*.test.ts"], exclude: [timingTests] },
+      },
+      {
+        extends: true,
+        test: {
+          name: "timing",
+          include: [timingTests],
+          fileParallelism: false,
+          sequence: { groupOrder: 1 },
+        },
+      },
+    ],
+  },
 });

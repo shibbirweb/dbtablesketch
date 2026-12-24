@@ -249,7 +249,7 @@ test("VH-04.4 a version of a newer app changes nothing, and its Restore is then 
   await replaceVersionDocument(
     page,
     stored?.id ?? "",
-    readFixture("newer/blog-version-7.dbts.json"),
+    readFixture("newer/blog-version-8.dbts.json"),
   );
   await askToRestoreVersion(page, "First draft");
   await confirmRestore(page, "First draft").click();

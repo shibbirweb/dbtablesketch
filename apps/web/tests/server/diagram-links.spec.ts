@@ -4,12 +4,14 @@ import type { Page } from "@playwright/test";
 
 import {
   linkChanges,
+  linkDbml,
   linkHash,
   linkMarker,
   linkSql,
   readBrowserStorageText,
   watchRequestTexts,
 } from "../e2e/diagram-links-pages";
+import { codeRegion, showView, wholeCode } from "../e2e/code-mode-pages";
 import { saveInBrowser } from "../e2e/diagram-files";
 import { expectTablesInStatusBar } from "../e2e/import-dialog-pages";
 import { admin, setUpThroughApi } from "./account-steps";
@@ -133,3 +135,30 @@ for (const path of ["/", "/draw"]) {
     expect(requestTexts.filter((text) => text.includes(linkMarker))).toEqual([]);
   });
 }
+
+test("CM-11.1 CM-11.3 a DBML link opens as the same code on the server, copies again, and no request holds its text", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await setUpThroughApi(page.request);
+  const requestTexts = watchRequestTexts(page);
+  const code = `// Kept, 100% & more\n${linkDbml}`;
+  await page.goto(`/?driver=pgsql${linkHash("dbml", code)}`);
+  await expectLinkOpened(page);
+  await showView(page, "Code");
+  expect(await wholeCode(page)).toBe(code);
+
+  await codeRegion(page).getByRole("button", { name: "More code actions" }).click();
+  await page.getByRole("menuitem", { name: "Copy DBML link" }).click();
+  await expect(page.getByText("DBML link copied")).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toBe(`${new URL(page.url()).origin}/?driver=pgsql${linkHash("dbml", code)}`);
+  const opened = await context.newPage();
+  await opened.goto(link);
+  await expectLinkOpened(opened);
+  await showView(opened, "Code");
+  expect(await wholeCode(opened)).toBe(code);
+  expect(requestTexts.filter((text) => text.includes(linkMarker))).toEqual([]);
+  expect(await diagramsOnServer(page)).toEqual([]);
+});

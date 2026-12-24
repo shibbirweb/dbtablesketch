@@ -32,7 +32,7 @@
     RelationshipActions,
     provideRelationshipActions,
   } from "#lib/commands/relationship-actions.svelte.ts";
-  import { matchesShortcut } from "#lib/commands/shortcuts.ts";
+  import { isUsedByCodeEditor, matchesShortcut } from "#lib/commands/shortcuts.ts";
   import { TableActions, provideTableActions } from "#lib/commands/table-actions.svelte.ts";
   import type { ChangeMarks } from "#lib/features/canvas-ui/change-marks.ts";
   import { CanvasState, provideCanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
@@ -215,6 +215,9 @@
   }
 
   function handleShortcut(event: KeyboardEvent) {
+    if (isUsedByCodeEditor(event)) {
+      return;
+    }
     if (matchesShortcut(event, "Mod+S")) {
       // The browser would offer to save the web page, which looks like saving the diagram.
       event.preventDefault();

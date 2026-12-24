@@ -74,11 +74,12 @@
             class="{fieldClass} font-mono"
             value={table.name}
             spellcheck="false"
+            disabled={!diagram.isSchemaEditable}
             onchange={(event) => diagram.renameTable(table.id, event.currentTarget.value)}
           />
         </label>
 
-        <fieldset class="space-y-1">
+        <fieldset class="space-y-1" disabled={!diagram.isSchemaEditable}>
           <legend class="text-xs font-medium text-muted-foreground">{messages.tableColor}</legend>
           <div class="flex flex-wrap gap-1.5 pt-1">
             {#each tableColorNames as colorName (colorName)}
@@ -109,6 +110,7 @@
           <select
             class={fieldClass}
             value={table.groupId ?? ""}
+            disabled={!diagram.isSchemaEditable}
             onchange={(event) =>
               diagram.setTableGroup(table.id, event.currentTarget.value || undefined)}
           >
@@ -148,6 +150,7 @@
             class="{fieldClass} h-auto min-h-16 py-1.5"
             rows="3"
             value={table.comment ?? ""}
+            disabled={!diagram.isSchemaEditable}
             onchange={(event) => diagram.setTableComment(table.id, event.currentTarget.value)}
           ></textarea>
         </label>
@@ -164,6 +167,8 @@
   </div>
 {:else if multipleTables.length > 1}
   <SeveralTablesInspector
+    isEditable={diagram.isSchemaEditable}
+    canArrange
     tables={multipleTables.map((table) => ({
       id: table.id,
       name: table.name,
@@ -192,6 +197,7 @@
 {:else if selectedGroup}
   {@const group = selectedGroup}
   <GroupSettings
+    isEditable={diagram.isSchemaEditable}
     id={group.id}
     name={group.name}
     color="var(--table-{group.color})"

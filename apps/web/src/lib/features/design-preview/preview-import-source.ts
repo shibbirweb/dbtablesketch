@@ -14,7 +14,7 @@ import { documentFromSample } from "./preview-document.ts";
 import { previewObjectsFromDocument } from "./preview-objects.ts";
 
 /** The preview's current diagram as the bytes of a diagram file. */
-function previewDiagramBytes(diagram: PreviewDiagram): ArrayBuffer {
+export function previewDiagramBytes(diagram: PreviewDiagram): ArrayBuffer {
   const document = documentFromSample(
     {
       dialect: diagram.dialect,

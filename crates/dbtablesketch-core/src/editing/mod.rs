@@ -10,7 +10,7 @@ mod link_layout;
 mod link_patch;
 
 pub use apply::{
-    AppliedStep, BatchResult, EDITING_REQUESTS, apply_as_one_step, apply_as_one_step_with_paste,
+    AppliedStep, BatchResult, EDITING_REQUESTS, apply_as_one_step, apply_import_as_one_step,
     run_operations, run_operations_with_paste,
 };
 pub use change_recorder::{ChangeRecorder, UndoStep, undo_all};

@@ -28,6 +28,8 @@ export type CanvasCallbacks = {
    * does (NV-02.3, owner 2026-12-02).
    */
   revealTableInList: (tableId: Id) => void;
+  /** The table menu's Show in code (CM-07.1); left out where the page has no such jump. */
+  showTableInCode?: (tableId: Id) => void;
   /**
    * Double-clicking a column opens its table in the Tables list with the column's name field
    * focused and its text selected, as the design preview does.
@@ -210,6 +212,8 @@ export class CanvasState {
   issueCountByTable = $state.raw<Readonly<Record<Id, number>>>({});
   /** Whether the document can be edited here (not read-only, not edited in another tab). */
   isEditable = $state(true);
+  /** Why the schema waits though tables can be moved (the code has errors, CM-04.7), else null. */
+  schemaPauseReason = $state<string | null>(null);
   /** A group whose name field on the canvas should open (the menu, the Inspector, F2; GR-09.2). */
   groupToRename = $state<Id | null>(null);
   /** A note that should open for writing once it is drawn (a new note, the menu; SN-01). */
@@ -240,6 +244,11 @@ export class CanvasState {
     this.callbacks = callbacks;
     this.isViewOnly = isViewOnly;
     this.isEditable = !isViewOnly;
+  }
+
+  /** Whether what the objects say can change here, and not only their places. */
+  get isSchemaEditable(): boolean {
+    return this.isEditable && this.schemaPauseReason === null;
   }
 
   /** What compare mode says of an object; undefined when it is the same, and when not comparing. */

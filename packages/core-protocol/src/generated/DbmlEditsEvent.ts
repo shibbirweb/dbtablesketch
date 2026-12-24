@@ -2,14 +2,15 @@
 import type { TextChange } from "./TextChange";
 
 /**
- * The `dbml.edits` event: the canvas changed the document, so the DBML text changes too.
+ * The `dbml.edits` event: the document changed outside the editor (an undo, for example), and the
+ * DBML text changed with it.
  */
 export type DbmlEditsEvent = { 
 /**
- * The edits, in order.
+ * The edits, in text order.
  */
 changes: Array<TextChange>, 
 /**
- * The document revision the text now matches.
+ * The revision of the text after them; it was one less before.
  */
-revision: number, };
+text_revision: number, };

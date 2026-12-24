@@ -105,9 +105,11 @@
   {isFlowingRight}
   onDelete={relationship.onDelete ?? null}
   onUpdate={relationship.onUpdate ?? null}
-  lineColor={relationship.color ?? null}
+  lineColor={relationship.color?.startsWith("#") ? null : (relationship.color ?? null)}
   isExpanded={editor.isRelationshipPopupExpanded}
   {canTidyLine}
+  isEditable={diagram.isSchemaEditable}
+  canArrange
   canResetLine={Boolean(relationship.bend || relationship.route)}
   {left}
   {top}

@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use serde_json::Value;
 
 use super::change_recorder::UndoStep;
+use crate::code_mode::{DocumentChange, StepText, TextStep};
 use crate::model::Id;
 use crate::session::HistoryStatus;
 
@@ -28,6 +29,10 @@ pub struct HistoryEntry {
     pub touched: Vec<Id>,
     /// Whether the entry changed the schema, not only the layout.
     pub schema_changed: bool,
+    /// The next turn of an edit of the DBML text, which has no operations and no undo steps.
+    pub code_change: Option<DocumentChange>,
+    /// What the entry changed in the DBML text, oldest first.
+    pub texts: Vec<StepText>,
 }
 
 /// The most undo steps kept; the oldest goes first.
@@ -56,6 +61,7 @@ impl History {
             last.operations.extend(entry.operations);
             last.undo_steps.extend(entry.undo_steps);
             last.created_ids.extend(entry.created_ids);
+            last.texts.extend(entry.texts);
             let mut seen: HashSet<Id> = last.touched.iter().cloned().collect();
             for id in entry.touched {
                 if seen.insert(id.clone()) {
@@ -88,6 +94,18 @@ impl History {
         self.redo_entries.last()
     }
 
+    /// Takes the entry to redo off the redo stack when it is a step of code mode; the caller makes
+    /// it again, then hands it to `redone_code_change`.
+    pub fn take_next_code_redo(&mut self) -> Option<HistoryEntry> {
+        self.redo_entries
+            .pop_if(|entry| entry.code_change.is_some())
+    }
+
+    /// The step of code mode that was made again.
+    pub fn redone_code_change(&mut self, entry: HistoryEntry) {
+        self.undo_entries.push(entry);
+    }
+
     /// The redo replayed the operations; its fresh undo steps replace the old ones.
     pub fn redone(&mut self, undo_steps: Vec<UndoStep>) {
         if let Some(mut entry) = self.redo_entries.pop() {
@@ -95,6 +113,22 @@ impl History {
             entry.undo_steps = undo_steps;
             entry.merge_key = None;
             self.undo_entries.push(entry);
+        }
+    }
+
+    /// The last applied batch changes the DBML text too; its edit comes later under `number`.
+    pub(crate) fn add_text(&mut self, number: u64) {
+        if let Some(last) = self.undo_entries.last_mut() {
+            last.texts.push(StepText { number, step: None });
+        }
+    }
+
+    /// Gives the change `number` its edit of the DBML text, wherever its entry is by now.
+    pub(crate) fn set_text(&mut self, number: u64, step: &TextStep) {
+        let entries = self.undo_entries.iter_mut().chain(&mut self.redo_entries);
+        let mut texts = entries.rev().flat_map(|entry| &mut entry.texts);
+        if let Some(text) = texts.find(|text| text.number == number) {
+            text.step = Some(step.clone());
         }
     }
 
@@ -130,6 +164,8 @@ mod tests {
             created_ids: Vec::new(),
             touched: touched.iter().map(|id| id.to_string()).collect(),
             schema_changed: false,
+            code_change: None,
+            texts: Vec::new(),
         }
     }
 

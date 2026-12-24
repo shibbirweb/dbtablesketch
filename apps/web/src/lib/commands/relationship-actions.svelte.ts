@@ -23,7 +23,8 @@ import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 
-import { applyEdit } from "./apply-edit.ts";
+import { applyEdit, isSchemaEditable } from "./apply-edit.ts";
+import type { SchemaPause } from "./schema-pause.ts";
 
 const labels = messages.relationshipEditing.labels;
 const contextKey = Symbol("relationship-actions");
@@ -32,6 +33,8 @@ type Dependencies = {
   session: CoreSession;
   selection: SelectionState;
   isEditable: () => boolean;
+  /** Why the schema cannot change now though the diagram can (CM-04.7). */
+  schemaPause?: SchemaPause;
 };
 
 export class RelationshipActions {
@@ -41,7 +44,13 @@ export class RelationshipActions {
     this.#dependencies = dependencies;
   }
 
+  /** Whether the schema can be changed here now. */
   get isEditable(): boolean {
+    return isSchemaEditable(this.#dependencies);
+  }
+
+  /** Whether places, sizes and line shapes can be changed, also while the schema waits. */
+  get canArrange(): boolean {
     return this.#dependencies.isEditable();
   }
 

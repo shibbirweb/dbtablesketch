@@ -6,11 +6,14 @@
 
 use serde_json::{Map, Value, json};
 
+#[cfg(feature = "dbml-import")]
+use crate::code_mode::CodeReader;
+use crate::code_mode::{CODE_REQUESTS, CodeReadingAnswer, OutsideCodeReading, finish_code_reading};
 use crate::editing::EDITING_REQUESTS;
 use crate::export::{EXPORT_REQUESTS, WrittenExport};
 use crate::ids::new_uuid_v7;
 use crate::import::IMPORT_REQUESTS;
-use crate::jobs::{OutsideExportRequest, OutsideStep, SliceOutcome};
+use crate::jobs::{OutsideExportRequest, OutsideStep, RunningJob, SliceOutcome};
 use crate::protocol::{
     CoreFailure, ErrorCode, LogEvent, LogLevel, PROTOCOL_VERSION, REQUEST_TYPES, core_capabilities,
     event_message, failure_message, javascript_text, success_message,
@@ -68,6 +71,7 @@ fn request_handlers() -> impl Iterator<Item = (&'static str, RequestHandler)> {
         .chain(EXPORT_REQUESTS)
         .chain(TOOL_REQUESTS)
         .chain(SQL_FORMAT_REQUESTS)
+        .chain(CODE_REQUESTS)
 }
 
 /// The names of the requests this core supports, in registry order.
@@ -92,6 +96,9 @@ fn hello(
 #[derive(Debug)]
 pub struct Core {
     state: CoreState,
+    /// Reads the DBML text in process.
+    #[cfg(feature = "dbml-import")]
+    code_reader: CodeReader,
 }
 
 impl Core {
@@ -99,6 +106,8 @@ impl Core {
     pub fn new(app_version: impl Into<String>) -> Self {
         Self {
             state: CoreState::new(app_version),
+            #[cfg(feature = "dbml-import")]
+            code_reader: CodeReader::new(),
         }
     }
 
@@ -122,12 +131,22 @@ impl Core {
                 .unwrap_or(Value::Null),
             )];
         };
+        let mut outgoing = Vec::new();
+        let ends_session = ["new", "open", "close"].map(|name| message["type"] == name);
+        if ends_session.contains(&true) {
+            outgoing = self.stop_waiting_for_code(environment);
+        }
+        self.state.follow_with_written_text();
+        self.state.announce_due_issues();
         let result = self.dispatch(message, environment);
         let started_job = self.state.take_started_job();
-        let mut outgoing = self.state.take_events();
+        outgoing.extend(self.state.take_events());
         if let (Ok(_), Some(mut job)) = (&result, started_job) {
             job.request_id = request_id.clone();
             self.state.jobs.push(job);
+            return outgoing;
+        }
+        if result.is_ok() && self.state.code.hold_started_request(request_id, message) {
             return outgoing;
         }
         outgoing.push(match result {
@@ -141,6 +160,45 @@ impl Core {
     /// [`Core::run_pending_work`] whenever no message is waiting. A job that waits for a step
     /// from outside (an import, or an export in `export.wasm`) has none until the step arrives.
     pub fn has_pending_work(&self) -> bool {
+        let reads_code = cfg!(feature = "dbml-import") && self.state.code.needs_reading();
+        let can_go_on =
+            self.state.code.has_request_waiting_for_text() && !self.state.code.is_text_behind();
+        reads_code
+            || can_go_on
+            || self.state.is_written_text_due()
+            || self.state.code.has_answer()
+            || self.state.are_issues_due()
+            || self.has_job_with_work()
+    }
+
+    /// Whether a save or an export waits for the DBML text to follow the diagram, so the host has to
+    /// limit how long: after that it calls [`Core::stop_waiting_for_code`].
+    pub fn is_waiting_for_code(&self) -> bool {
+        self.state.code.has_request_waiting_for_text()
+    }
+
+    /// Lets the requests that wait for the DBML text go on with the text as it is, and gives their
+    /// messages. A save never waits for a reader that does not load (D4 of the code-mode plan).
+    pub fn stop_waiting_for_code(&mut self, environment: &mut dyn CoreEnvironment) -> Vec<Value> {
+        self.state.code.stop_waiting(true);
+        let requests = self.state.code.take_requests_to_go_on();
+        let messages = self.handle_all(&requests, environment);
+        self.state.code.stop_waiting(false);
+        messages
+    }
+
+    fn handle_all(
+        &mut self,
+        requests: &[Value],
+        environment: &mut dyn CoreEnvironment,
+    ) -> Vec<Value> {
+        let requests = requests.iter();
+        requests
+            .flat_map(|message| self.handle_message(message, environment))
+            .collect()
+    }
+
+    fn has_job_with_work(&self) -> bool {
         self.state
             .jobs
             .iter()
@@ -153,6 +211,23 @@ impl Core {
     /// Returns nothing when no job has work. The native harness calls it between messages; the
     /// WASM build calls it from the worker's event loop.
     pub fn run_pending_work(&mut self, environment: &mut dyn CoreEnvironment) -> Vec<Value> {
+        if self.state.is_written_text_due() {
+            self.state.follow_with_written_text();
+            return self.state.take_events();
+        }
+        let requests = self.state.code.take_requests_to_go_on();
+        if !requests.is_empty() {
+            return self.handle_all(&requests, environment);
+        }
+        #[cfg(feature = "dbml-import")]
+        self.read_code(environment);
+        if self.state.code.has_answer() {
+            return finish_code_reading(&mut self.state, environment);
+        }
+        if self.state.are_issues_due() {
+            self.state.announce_due_issues();
+            return self.state.take_events();
+        }
         let Some(position) = self
             .state
             .jobs
@@ -272,6 +347,67 @@ impl Core {
         self.deliver_outside_step(job_id, OutsideStep::Failed(failure))
     }
 
+    /// Reads the DBML text in process when a request waits for that.
+    #[cfg(feature = "dbml-import")]
+    fn read_code(&mut self, environment: &mut dyn CoreEnvironment) {
+        if let Some(reading) = self.state.next_code_reading() {
+            let OutsideCodeReading {
+                request,
+                text,
+                schema_json,
+            } = reading;
+            let reading_id = request.reading_id;
+            let answer = self
+                .code_reader
+                .read(request, &text, schema_json.as_deref(), &mut || {
+                    environment.new_id()
+                });
+            self.state.code.receive_answer(reading_id, answer);
+        }
+    }
+
+    /// The DBML text the host must have read outside the core for `dbml.get` and `dbml.edit`, laid out
+    /// for `dbml.format` or searched for `dbml.locate`, given out once: in a core without the `dbml-import` feature (`core.wasm`) they wait for it. Always
+    /// `None` with the feature. Ask after every message and every slice of pending work.
+    pub fn take_code_reading(&mut self) -> Option<OutsideCodeReading> {
+        if cfg!(feature = "dbml-import") {
+            return None;
+        }
+        self.state.next_code_reading().or_else(|| {
+            let mut jobs = self.state.jobs.iter_mut();
+            jobs.find_map(RunningJob::take_outside_code_reading)
+        })
+    }
+
+    /// Hands in the answer of the reading `reading_id`, a [`CodeReadingAnswer`] as JSON text; the
+    /// next slice takes it in. Returns false, and drops it, when that reading is not awaited.
+    pub fn deliver_code_reading(&mut self, reading_id: u64, answer_text: &str) -> bool {
+        if let Some(job) = self.job_awaiting_code(reading_id) {
+            return job.receive_outside_step(OutsideStep::FinishedText(answer_text.to_owned()));
+        }
+        let answer = serde_json::from_str::<CodeReadingAnswer>(answer_text).map_err(|error| {
+            CoreFailure::new(
+                ErrorCode::Internal,
+                format!("The reading of the code could not be read: {error}"),
+            )
+        });
+        self.state.code.receive_answer(reading_id, answer)
+    }
+
+    /// Hands in the failure the reading `reading_id` ended with. The text stays as it was edited.
+    /// Returns false, and drops it, when that reading is not awaited.
+    pub fn deliver_code_reading_failure(&mut self, reading_id: u64, failure: CoreFailure) -> bool {
+        if let Some(job) = self.job_awaiting_code(reading_id) {
+            return job.receive_outside_step(OutsideStep::Failed(failure));
+        }
+        self.state.code.receive_answer(reading_id, Err(failure))
+    }
+
+    fn job_awaiting_code(&mut self, reading_id: u64) -> Option<&mut RunningJob> {
+        let mut jobs = self.state.jobs.iter_mut();
+        jobs.find(|job| job.awaits_code_reading(reading_id))
+    }
+
     fn deliver_outside_step(&mut self, job_id: &str, step: OutsideStep) -> bool {
         self.state
             .running_job_mut(job_id)
@@ -382,7 +518,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn refuses_unknown_requests_other_versions_and_unsupported_requests() {
+    fn refuses_unknown_requests_other_versions_and_unsupported_formats() {
         let mut core = Core::new("0.0.0");
         let environment = &mut FixedEnvironment::new();
         let unknown = core.handle_message(&request(2, "no.such.request", json!({})), environment);
@@ -397,7 +533,10 @@ pub(crate) mod tests {
             response(&other_version)["error"]["message"],
             json!("Protocol version 2 is not supported; this core speaks 1")
         );
-        let unsupported = core.handle_message(&request(4, "dbml.get", json!({})), environment);
+        let unsupported = core.handle_message(
+            &request(4, "serialize", json!({ "format": "pdf" })),
+            environment,
+        );
         assert_eq!(
             response(&unsupported)["error"]["code"],
             json!("unsupported")

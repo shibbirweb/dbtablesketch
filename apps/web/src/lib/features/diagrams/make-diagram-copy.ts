@@ -12,6 +12,7 @@ import { readDiagramFile } from "@dbtablesketch/file-format";
 
 import type { ImportConflictChoice } from "#lib/features/canvas-ui/import-dialog/import-source.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
+import { giveDocumentDbmlText } from "#lib/storage/diagram-document.ts";
 import type { DiagramSummary, StorageAdapter } from "#lib/storage/storage-adapter.ts";
 
 type CopyOptions = {
@@ -60,7 +61,12 @@ export async function makeDiagramCopy(options: CopyOptions): Promise<string> {
         : []),
     ]);
     const summary = await copy.summary();
-    const copyBytes = await copy.serialize();
+    const savedBytes = await copy.serialize();
+    // Pasting brings the objects alone; the text says the same of the copy, as it goes by names.
+    const copyBytes =
+      sourceDiagram.dbml_text === null
+        ? savedBytes
+        : giveDocumentDbmlText(savedBytes, sourceDiagram.dbml_text);
     await storage.save(copyId, copyBytes, {
       id: copyId,
       name: summary.name,

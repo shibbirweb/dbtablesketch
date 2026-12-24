@@ -30,6 +30,7 @@
         shortcut?: string;
         isAvailable: boolean;
         isChecked?: boolean;
+        closesMenu?: boolean;
         run?: () => void;
       }
     | { kind: "heading"; label: string }
@@ -89,6 +90,10 @@
       "edit.delete",
     ],
     view: [
+      "view.canvas",
+      "view.code",
+      "view.split",
+      "|",
       "view.zoomIn",
       "view.zoomOut",
       "view.resetZoom",
@@ -125,6 +130,7 @@
       shortcut: command.shortcut,
       isAvailable: (command.isAvailable?.() ?? true) && (command.isEnabledInMenus?.() ?? true),
       isChecked: command.isChecked?.(),
+      closesMenu: command.closesMenu,
       run: command.run,
     };
   }
@@ -280,6 +286,7 @@
           {:else if item.isChecked !== undefined}
             <DropdownMenu.CheckboxItem
               checked={item.isChecked}
+              closeOnSelect={item.closesMenu}
               disabled={item.isAvailable === false}
               onCheckedChange={() => (item.run ?? showNotBuiltYet)()}
             >

@@ -7,6 +7,13 @@ import { basePath } from "../../playwright.config";
 import { minutesAgo, saveDiagramsInBrowser } from "./browser-storage";
 import { card, openSample, sides } from "./canvas-behavior-pages";
 import {
+  codeErrorCount,
+  codeText,
+  putCursorBehind,
+  schemaPauseNotice,
+  showView,
+} from "./code-mode-pages";
+import {
   blogId,
   openBlogFromTheList,
   renameDiagram,
@@ -265,6 +272,29 @@ test.describe("axe on every screen", () => {
         await expectNoAxeViolations(page, `the import dialog with files on GitHub, ${side}`);
         await page.keyboard.press("Escape");
         await expect(dialog).toHaveCount(0);
+      });
+    });
+
+    test(`TH-04.4 the code editor in Code and Split (${side})`, async ({ page }) => {
+      await openSample(page, side);
+      await inBothThemes(page, async () => {
+        for (const view of ["Code", "Split"] as const) {
+          await showView(page, view);
+          await expectNoAxeViolations(page, `the editor in ${view}, ${side}`);
+        }
+        await codeText(page).click();
+        await page.keyboard.press("ControlOrMeta+f");
+        await expect(page.getByRole("textbox", { name: "Find" })).toBeFocused();
+        await expectNoAxeViolations(page, `find in the code editor, ${side}`);
+        await page.keyboard.press("Escape");
+        // A mistake and a notice, with the schema waiting on the canvas.
+        await putCursorBehind(page, "");
+        await page.keyboard.insertText("TablePartial base {\n}\nTable drafts [");
+        await expect(codeErrorCount(page)).toBeVisible();
+        await expect(schemaPauseNotice(page)).toBeVisible();
+        await expectNoAxeViolations(page, `the code with errors, ${side}`);
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect(codeErrorCount(page)).toHaveCount(0);
       });
     });
 

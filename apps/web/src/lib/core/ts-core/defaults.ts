@@ -69,6 +69,7 @@ export function newDiagram(input: {
     settings: { ...defaultSettings(input.dialect), ...structuredClone(input.settings) },
     schema: { schemas: [], enums: [], tables: [], relationships: [], groups: [], notes: [] },
     layout: { tables: {}, groups: {}, notes: {}, relationships: {} },
+    dbml_text: null,
     meta: { created_at: input.now, updated_at: input.now, app_version: input.appVersion },
   };
 }

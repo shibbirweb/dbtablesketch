@@ -7,9 +7,10 @@
   // and leaving with unsaved changes asks first (PG-08.4, PG-08.7).
   import type { Dialect } from "@dbtablesketch/core-protocol";
   import PresentationIcon from "@lucide/svelte/icons/presentation";
-  import { onDestroy, onMount, tick, untrack } from "svelte";
+  import { onDestroy, onMount, tick, untrack, type Snippet } from "svelte";
 
   import { beforeNavigate, goto, replaceState } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
@@ -33,7 +34,12 @@
   } from "#lib/commands/command-registry.ts";
   import { DialectActions } from "#lib/commands/dialect-actions.svelte.ts";
   import { createEditorCommands } from "#lib/commands/editor-commands.ts";
-  import { isInMenuOrDialog, isTyping, matchesShortcut } from "#lib/commands/shortcuts.ts";
+  import {
+    isInMenuOrDialog,
+    isTyping,
+    isUsedByCodeEditor,
+    matchesShortcut,
+  } from "#lib/commands/shortcuts.ts";
   import { IndexActions, provideIndexActions } from "#lib/commands/index-actions.svelte.ts";
   import {
     RelationshipActions,
@@ -43,6 +49,13 @@
   import { newObjectId, startCoreWorker } from "#lib/core";
   import { CanvasState, provideCanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
   import DiagramCanvas from "#lib/features/canvas/diagram-canvas.svelte";
+  import CodePane from "#lib/features/code-mode/code-pane.svelte";
+  import { CodePaneState } from "#lib/features/code-mode/code-pane-state.svelte.ts";
+  import { CodeActions, createCodeCommands } from "#lib/features/code-mode/code-actions.ts";
+  import { CodeJump } from "#lib/features/code-mode/code-jump.svelte.ts";
+  import { sessionJumpCanvas } from "#lib/features/code-mode/session-jump-canvas.ts";
+  import { sessionCodeSource } from "#lib/features/code-mode/session-code-source.ts";
+  import CodeSplit from "#lib/features/code-mode/code-split.svelte";
   import {
     commandActions,
     type PaletteAction,
@@ -142,6 +155,7 @@
   } from "#lib/features/version-history/version-addresses.ts";
   import type { VersionDialog } from "#lib/features/version-history/version-dialog.ts";
   import type { VersionHistoryState } from "#lib/features/version-history/version-history-state.svelte.ts";
+  import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { Announcer, setAnnouncerContext } from "#lib/state/announcer.svelte.ts";
@@ -244,6 +258,24 @@
   const readOnlyFileWarning = $derived(newerFileWarning(session.isReadOnly, session.warnings));
 
   const layout = provideLayoutState(new LayoutState());
+  const codePaneState = new CodePaneState(
+    sessionCodeSource(session, () => layout.gridStep),
+    { onRewritten: (message) => toast.warning(message) },
+  );
+  session.codeWriter = codePaneState.sync;
+  /** While the code has errors the schema waits, so the two cannot drift apart (CM-04.7). */
+  const schemaPause = () =>
+    codePaneState.sync.errorCount > 0 ? codeModeMessages.schemaPaused : null;
+  // Server mode has no Save as (D2 of the server-saving plan): Export writes the file.
+  const openSaveToFile = () => (isOnServer ? layout.openExport() : layout.openSaveAs());
+  const codeActions = new CodeActions(codePaneState.sync, {
+    diagramName: () => session.diagramName,
+    dialect: () => session.dialect,
+    isEditable,
+    appAddress: () => new URL(resolve("/"), location.origin).href,
+    saveToFile: openSaveToFile,
+  });
+  const isSchemaEditable = () => isEditable() && schemaPause() === null;
   const index = provideDiagramIndex(new DiagramIndex());
   const renderCache = new RenderCache();
   // The memory panel (PF-02, D12) measures only while it is shown and a diagram is open.
@@ -268,16 +300,17 @@
   );
   $effect(() => {
     if (passedLimits.length > 0 && takeSessionWarning()) {
-      showMemoryWarning(
-        () => layout.setColumnDisplay("names"),
-        // Server mode has no Save as (D2 of the server-saving plan): Export writes the file.
-        () => (isOnServer ? layout.openExport() : layout.openSaveAs()),
-      );
+      showMemoryWarning(() => layout.setColumnDisplay("names"), openSaveToFile);
     }
   });
   const selection = provideSelectionState(new SelectionState());
   // svelte-ignore state_referenced_locally
   const viewport = provideViewportState(new ViewportState(place.rememberedName(diagramId)));
+  const codeJump = new CodeJump(
+    codePaneState.sync,
+    sessionJumpCanvas({ session, index, selection, viewport, layout }),
+  );
+  codeJump.followCanvas();
   const details = provideTableDetails(new TableDetails(session));
   const namedEnums = provideDiagramEnums(new DiagramEnums(session));
   const expandedTables = provideExpandedTables(new ExpandedTables());
@@ -285,19 +318,19 @@
     new TableSearch((query, limit) => session.search(query, limit, "contains")),
   );
   const actions = provideTableActions(
-    new TableActions({ session, index, selection, layout, isEditable }),
+    new TableActions({ session, index, selection, layout, isEditable, schemaPause }),
   );
   const catalog = provideTypeCatalog(new TypeCatalogState());
   const columnActions = provideColumnActions(
-    new ColumnActions({ session, index, selection, catalog, namedEnums, isEditable }),
+    new ColumnActions({ session, index, selection, catalog, namedEnums, isEditable, schemaPause }),
   );
   const indexActions = provideIndexActions(
-    new IndexActions({ session, index, selection, isEditable }),
+    new IndexActions({ session, index, selection, isEditable, schemaPause }),
   );
   const relationshipActions = provideRelationshipActions(
-    new RelationshipActions({ session, selection, isEditable }),
+    new RelationshipActions({ session, selection, isEditable, schemaPause }),
   );
-  const dialectActions = new DialectActions({ session, isEditable });
+  const dialectActions = new DialectActions({ session, isEditable, schemaPause });
   // What the Issues panel's one-click fixes read and send (EX-12.5): names from the light index,
   // details through the session, each fix one undoable change.
   const issueFixContext: IssueFixContext = {
@@ -309,12 +342,12 @@
       return detail?.kind === "table" ? detail.table : null;
     },
     applyOperations: (label, operations, editedTableId) =>
-      applyEdit({ session, selection, isEditable }, label, operations, editedTableId),
+      applyEdit({ session, selection, isEditable, schemaPause }, label, operations, editedTableId),
     newId: () => newObjectId(),
     link: (source, target, names) => relationshipActions.link(source, target, names, false, false),
   };
   const notesAndGroups = provideNoteAndGroupActions(
-    new NoteAndGroupActions({ session, index, selection, isEditable }),
+    new NoteAndGroupActions({ session, index, selection, isEditable, schemaPause }),
   );
   const clipboard = provideClipboardActions(
     new ClipboardActions({
@@ -324,6 +357,7 @@
       tables: actions,
       notesAndGroups,
       isEditable,
+      schemaPause,
     }),
   );
   const canvas = provideCanvasState(
@@ -349,6 +383,7 @@
         layout.showLeftPanelTab("tables");
         expandedTables.reveal(tableId);
       },
+      showTableInCode: (tableId) => codeJump.showInCode(tableId),
       // The canvas view sets the resize handlers, which keep the gesture's box until the core
       // answers.
       showTableBox: () => {},
@@ -921,9 +956,11 @@
     viewport,
     saveToAccount: canSaveToAccount ? () => void saveToAccount() : undefined,
     isEditable,
+    schemaPause,
     isOnServer,
   });
-  commands.register(...editorCommandList);
+  const codeCommands = createCodeCommands(codeActions);
+  commands.register(...editorCommandList, ...codeCommands);
 
   // The command palette (NV-03.1) lists the design preview's view actions first, with its
   // labels, then every other menu command that can run now.
@@ -993,6 +1030,7 @@
     },
     ...commandAction("view.collapseAllTables", messages.collapseAllCanvasTables),
     ...commandAction("view.expandAllTables", messages.expandAllCanvasTables),
+    ...commandActions(codeCommands),
     ...commandActions(editorCommandList, paletteLeadCommandIds),
   ]);
   const paletteTables = $derived<PaletteTable[]>(
@@ -1073,7 +1111,7 @@
         // Built when the panel draws the row (it draws only the rows in view, PF-01.3), so a
         // diagram with thousands of issues never reads their tables' details here (EX-12.5).
         get fix() {
-          return isEditable() ? issueFix(issue, issueFixContext) : undefined;
+          return isSchemaEditable() ? issueFix(issue, issueFixContext) : undefined;
         },
       };
     });
@@ -1102,6 +1140,7 @@
     }
     untrack(() => {
       details.clear();
+      codePaneState.forgetPlace();
       dialectActions.switchReport = null;
       access?.take(serverStorage?.accessOf(diagramId) ?? null);
       void namedEnums.load();
@@ -1157,6 +1196,7 @@
 
   $effect(() => {
     canvas.isEditable = isEditable();
+    canvas.schemaPauseReason = schemaPause();
   });
 
   // The open diagram's dialect, and after a switch (DB-14.1), its undo or redo, the new one's
@@ -1612,6 +1652,11 @@
       toast.error(editorMessages.importDialog.readOnlyDiagram);
       return;
     }
+    const pauseReason = schemaPause();
+    if (pauseReason !== null) {
+      toast(pauseReason);
+      return;
+    }
     layout.openImport();
     void importFlow.readFileBytes(file.name, file.bytes);
   }
@@ -1685,7 +1730,7 @@
   // presenting, only the presentation keys work (CV-20.1, CV-20.2), as in the design preview.
   function handleShortcut(event: KeyboardEvent) {
     // Compare mode has its own keys, and nothing behind it changes (VH-05.4).
-    if (comparedVersion !== null) {
+    if (comparedVersion !== null || isUsedByCodeEditor(event)) {
       return;
     }
     if (layout.isPresenting) {
@@ -1882,13 +1927,28 @@
       {/if}
 
       <main class="flex min-w-0 flex-1">
-        <DiagramCanvas
-          {session}
-          {index}
-          {renderCache}
-          {documentVersion}
-          isOptimizedViewOn={viewPreferences.isOptimizedViewOn}
-        />
+        <CodeSplit {layout}>
+          {#snippet codePane(divider: Snippet)}
+            <CodePane
+              {divider}
+              code={codePaneState}
+              jump={codeJump}
+              actions={codeActions}
+              {documentVersion}
+              isReadOnly={!isEditable()}
+              onCollapse={() => layout.setView("canvas")}
+            />
+          {/snippet}
+          {#snippet canvas()}
+            <DiagramCanvas
+              {session}
+              {index}
+              {renderCache}
+              {documentVersion}
+              isOptimizedViewOn={viewPreferences.isOptimizedViewOn}
+            />
+          {/snippet}
+        </CodeSplit>
       </main>
 
       {#if layout.isRightPanelOpen && !layout.isPresenting}
@@ -1934,7 +1994,7 @@
             <DialectMenu
               dialect={controller.dialect}
               dialects={switchableDialects}
-              isDisabled={!isEditable()}
+              isDisabled={!isSchemaEditable()}
               onChangeDialect={(dialect) => void dialectActions.changeDialect(dialect)}
             />
           {:else}

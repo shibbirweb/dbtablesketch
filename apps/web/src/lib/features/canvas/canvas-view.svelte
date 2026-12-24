@@ -2054,12 +2054,21 @@
       return {};
     }
     const zoomTo = run("view.zoomToSelection");
+    const { showTableInCode } = canvas.callbacks;
+    const showInCode =
+      target.kind === "table" && target.targetId && showTableInCode && !layout.isPresenting
+        ? { showInCode: () => showTableInCode(target.targetId!) }
+        : {};
     if (!canvas.isEditable) {
       return target.kind === "canvas"
         ? { selectAll: run("edit.selectAll"), fitToView: run("view.fitToView") }
         : target.kind === "note"
           ? {}
-          : { zoomTo, ...(target.kind === "relationship" ? {} : { copy: run("edit.copy") }) };
+          : {
+              ...showInCode,
+              zoomTo,
+              ...(target.kind === "relationship" ? {} : { copy: run("edit.copy") }),
+            };
     }
     if (target.kind === "table" && target.targetId) {
       const tableId = target.targetId;
@@ -2078,6 +2087,7 @@
         toggleLocked: () => void actions.setTablesLocked([tableId], !isLockedTable(tableId)),
         toggleFocus: run("view.focusMode"),
         showInList: () => canvas.callbacks.revealTableInList(tableId),
+        ...showInCode,
         zoomTo,
         copy: run("edit.copy"),
         duplicate: run("edit.duplicate"),
@@ -2531,6 +2541,7 @@
     clientY={contextMenu?.clientY ?? 0}
     state={contextMenuState}
     actions={contextMenuActions}
+    schemaPauseReason={canvas.schemaPauseReason}
     onClose={() => (contextMenu = null)}
   />
 

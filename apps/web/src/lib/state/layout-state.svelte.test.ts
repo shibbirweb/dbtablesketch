@@ -142,3 +142,43 @@ describe("layout state right panel", () => {
     expect(layout.rightPanelTab).toBe("issues");
   });
 });
+
+describe("layout state views", () => {
+  beforeEach(() => {
+    const storedValues = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storedValues.get(key) ?? null,
+      setItem: (key: string, value: string) => storedValues.set(key, value),
+      removeItem: (key: string) => storedValues.delete(key),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("CM-02.3 CM-01.2 the view and the code editor's width are remembered for the next visit", () => {
+    const layout = new LayoutState();
+    expect(layout.view).toBe("canvas");
+    layout.setView("split");
+    layout.setCodeEditorWidth(612.4);
+    const nextLayout = new LayoutState();
+    expect(nextLayout.shownView).toBe("split");
+    expect(nextLayout.codeEditorWidth).toBe(612);
+  });
+
+  test("CM-01.2 the code editor keeps at least 280 px", () => {
+    const layout = new LayoutState();
+    layout.setCodeEditorWidth(90);
+    expect(layout.codeEditorWidth).toBe(280);
+  });
+
+  test("CV-20.1 presenting shows the canvas, and stopping goes back to the view before", () => {
+    const layout = new LayoutState();
+    layout.setView("code");
+    layout.isPresenting = true;
+    expect(layout.shownView).toBe("canvas");
+    layout.stopPresenting();
+    expect(layout.shownView).toBe("code");
+  });
+});

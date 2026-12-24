@@ -81,5 +81,9 @@ packages/core-protocol/fixtures/auto-layout/
 # Protocol types, written by ts-rs from the Rust core's types exactly as it generates them (CR-03.13).
 packages/core-protocol/src/generated/
 
+# The code editor's DBML parser, written by lezer-generator from dbml.grammar.
+apps/web/src/lib/features/code-mode/grammar/dbml-parser.ts
+apps/web/src/lib/features/code-mode/grammar/dbml-parser.terms.ts
+
 # The split-plan-skill, vendored as its installer copies it (update with the installer, never by hand).
 .claude/skills/

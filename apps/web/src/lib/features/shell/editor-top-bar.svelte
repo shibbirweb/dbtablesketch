@@ -17,10 +17,11 @@
   import LinkedFileBadge from "#lib/features/diagrams/linked-file-badge.svelte";
   import type { LinkedFile } from "#lib/features/diagrams/save-places.ts";
   import { messages } from "#lib/i18n/en.ts";
-  import { useLayoutState, type EditorView } from "#lib/state/layout-state.svelte.ts";
+  import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
   import { useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   import MenuBar from "./menu-bar.svelte";
+  import ViewSwitch from "./view-switch.svelte";
 
   let {
     diagramName,
@@ -55,7 +56,6 @@
   } = $props();
   const editor = useLayoutState();
   const place = useDiagramPlace();
-  const views: EditorView[] = ["canvas", "code", "split"];
 
   const iconButton =
     "rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none aria-pressed:text-blueprint";
@@ -135,24 +135,7 @@
   </div>
 
   <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
-    <div
-      role="group"
-      aria-label={messages.viewSwitch}
-      class="mr-1 hidden items-center rounded-md border bg-background p-0.5 md:flex"
-    >
-      {#each views as view (view)}
-        <button
-          type="button"
-          aria-pressed={editor.view === view}
-          disabled={view !== "canvas"}
-          title={view === "canvas" ? undefined : messages.codeViewLater}
-          onclick={() => (editor.view = view)}
-          class="rounded-[5px] px-2.5 py-0.5 text-xs text-muted-foreground disabled:cursor-not-allowed aria-pressed:bg-blueprint-soft aria-pressed:font-medium aria-pressed:text-blueprint"
-        >
-          {messages.views[view]}
-        </button>
-      {/each}
-    </div>
+    <ViewSwitch layout={editor} />
     {@render afterViewSwitch?.()}
     <button
       type="button"

@@ -104,7 +104,7 @@ pub(super) fn move_unplaced(
         document,
         schema: &block,
         layout: &layout,
-        links: &links_to_placed(&schema.relationships, placed_ids),
+        beside_table_ids: &placed_beside(&schema.relationships, placed_ids),
         leave_out: &leave_out,
         view,
         snap_step,
@@ -116,21 +116,20 @@ pub(super) fn move_unplaced(
     Some(json!({ "op": "layout.move", "moves": moves }))
 }
 
-/// The relationships between a placed table and one that is not, each turned to end at the placed
-/// one, which the block goes beside.
-fn links_to_placed(relationships: &[Relationship], placed_ids: &HashSet<Id>) -> Vec<Relationship> {
+/// The placed tables that a relationship links to one that is not, which the block goes beside.
+fn placed_beside<'schema>(
+    relationships: &'schema [Relationship],
+    placed_ids: &HashSet<Id>,
+) -> HashSet<&'schema str> {
     relationships
         .iter()
         .filter_map(|relationship| {
-            let is_from_placed = placed_ids.contains(&relationship.from.table_id);
-            if is_from_placed == placed_ids.contains(&relationship.to.table_id) {
-                return None;
+            let (from, to) = (&relationship.from.table_id, &relationship.to.table_id);
+            match (placed_ids.contains(from), placed_ids.contains(to)) {
+                (true, false) => Some(from.as_str()),
+                (false, true) => Some(to.as_str()),
+                _ => None,
             }
-            let mut link = relationship.clone();
-            if is_from_placed {
-                std::mem::swap(&mut link.from, &mut link.to);
-            }
-            Some(link)
         })
         .collect()
 }

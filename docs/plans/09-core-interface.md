@@ -93,7 +93,7 @@ Error codes: `invalid_request`, `invalid_op`, `not_found`, `conflict`,
 | `new` | `{ name, dialect, settings? }` | `{ document_id }` |
 | `open` | `{ bytes, format?, name? }` (our JSON, SQL, DBML, Rails; detected when omitted; `name` names a diagram made from another format, added 2026-11-30) | `{ document_id, warnings, read_only }` (`read_only` for a file from a newer `format_version`, CR-06.3) |
 | `close` | | |
-| `serialize` | `{ format: "dbtablesketch", mark_saved? }` | `{ bytes }` (pretty JSON, stable key order); `mark_saved` defaults to true, false is for recovery drafts (added 2026-11-30) |
+| `serialize` | `{ format: "dbtablesketch", mark_saved? }` | `{ bytes }` (pretty JSON, stable key order); `mark_saved` defaults to true, false is for recovery drafts (added 2026-11-30). Waits a short time for the DBML text to follow the diagram (Code mode) |
 | `stats` | | `{ wasm_memory_bytes, core_heap_bytes?, tables, columns, relationships, revision }` (for the memory panel, D12; core_heap_bytes only from the TypeScript core) |
 | `diagram.summary` | | `{ document_id, name, dialect, relationship_style, read_only, tables, columns, relationships, groups, notes }` (for the diagram list and the title bar; added 2026-11-30; `relationship_style`, the line notation the canvas draws, added 2026-12-01, RL-10) |
 | `cancel` | `{ job_id }` | |
@@ -108,7 +108,7 @@ start small and the UI hides what it cannot do yet (settled 2026-11-30):
 every supported request by its name (`apply`, `viewport.set`), `op:<name>`
 for every supported operation (`op:table.add`), and `open:<format>`,
 `serialize:<format>`, `import:<format>` and `export:<format>` per format
-(`import:dbml`); feature flags such as `code_mode` are added as they come. A
+(`import:dbml`); code mode is there when `dbml.edit` is. A
 known request or operation the core does not support fails with
 `unsupported`; an unknown one with `invalid_request` (request) or
 `invalid_op` (operation).
@@ -624,7 +624,10 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   a read-only diagram (newer `format_version`) refuses it with
   `unsupported`, since its unknown fields would be lost. Other formats
   export from a read-only diagram
-- `dbml` writes the clipboard's DBML (`<diagram>.dbml`, `text/plain`)
+- `dbml` of the whole diagram is its code as the person wrote it
+  (`<diagram>.dbml`, `text/plain`, CM-10.1), brought up to date first as for
+  `serialize`; a diagram without a code of its own, and a part of one, gets the
+  clipboard's DBML
 - `markdown_ai` writes the schema for an AI assistant
   (`<diagram>-for-ai.md`, `text/markdown`, EX-10): the diagram's name,
   dialect and description, then the sections Tables, Relationships, Enums,
@@ -775,10 +778,114 @@ Types are pasted as they were copied.
 
 | Request / event | Payload |
 | --- | --- |
-| `dbml.get` | returns the current DBML text |
-| `dbml.edit` | `{ changes: [{ from, to, insert }], editor_revision }`: text edits from CodeMirror; the core re-parses and applies the schema change as one change |
-| event `dbml.edits` | `{ changes, revision }`: minimal text edits caused by canvas changes, applied to the editor |
-| event `dbml.diagnostics` | `{ errors: [{ from, to, message }] }` |
+| `dbml.get` | returns `{ text, text_revision, diagnostics }`: the diagram's DBML text (the kept `dbml_text`, or the writer's while there is none), its revision and what to tell about it; `diagnostics` is null when the text could not be read (`dbml.wasm` did not load) |
+| `dbml.edit` | `{ changes: [{ from, to, insert }], editor_revision, snap_step? }`: text edits from CodeMirror on the text at `editor_revision` (a `text_revision`); returns `{ revision, text_revision, errors }` once the whole text was read again. New objects go on the `snap_step` grid |
+| `dbml.close` | returns `{}`: no editor shows the text any more, so `dbml.edits` stop until the next `dbml.get` |
+| `dbml.format` | `{ editor_revision }`: how the text at that `text_revision` is laid out as the writer does (CM-08); returns `{ changes, text_revision }`, changes of white space alone, and changes nothing itself |
+| `dbml.locate` | `{ table: id }` or `{ position: { at, editor_revision } }`: where a table stands in the text, or what stands at a place of it (CM-07); returns `{ block, text_revision }`, `block` being `{ from, to, name_from, object }` or null, and `object` the `{ kind, id }` of a table or a relationship, null for another block and for one the diagram does not have |
+| event `dbml.edits` | `{ changes, text_revision }`: edits of the text made outside the editor (a change on the canvas, an undo or a redo), one event for each step of `text_revision`; only while an editor shows the text |
+| event `dbml.diagnostics` | `{ diagnostics: [{ from, to, severity, message }], text_revision }`, `severity` being `error` or `notice` |
+| event `dbml.rewritten` | `{ message, text_revision }`: the whole text was written again: the kept one did not say what the diagram has (CM-03.7), or it could not follow a change by its lines |
+
+Details (settled 2026-12-24, #291):
+
+- `from` and `to` count UTF-16 code units, as CodeMirror does. The changes of
+  one list are in text order, do not overlap and are all placed in the text
+  before the list, as in a CodeMirror change set. Anything else fails with
+  `invalid_request`.
+- Another `editor_revision` than the text's fails with `conflict`
+  (`details.text_revision`), and nothing is changed. Every `dbml.edits` the
+  editor did not know has been sent before that answer, so it has what it needs
+  to put it right: move the refused changes behind those edits (CodeMirror's
+  `ChangeSet.map`) and send them again with the new `text_revision`. Send one
+  edit at a time and keep what is typed meanwhile for the next: an edit sent on
+  top of one that is then refused names a revision that is by now that of
+  another text, so it would be made in the wrong place. The core reads edits
+  that do wait together as one undo step. An edit that changes nothing leaves
+  the revision.
+- The document keeps the text at once, before it is read, and counts it as a
+  change to save (`dirty`). So a failed reading loses nothing: `dbml.edit`
+  fails, the text stays, and the next `dbml.get` or `dbml.edit` reads it.
+- A text without errors changes the diagram as one undo step ("Edit code"),
+  with the ids and places of what is still there. One that reads to the same
+  diagram (a comment) makes no step. One with errors leaves the diagram as it
+  is; the step that follows once it reads holds everything typed meanwhile.
+- Undo and redo change the text with the diagram and leave what was typed
+  since without a step. When both changed the same place, the text follows
+  the diagram as after a change on the canvas.
+- A change of the schema outside the text (`apply`, `import.apply`, undo) is
+  answered at once. A kept text follows after the answer: the reader finds the
+  smallest edits, `dbml.edits` sends them, and they belong to the undo step of
+  the change, so undoing a deleted table brings its comments back. Changes made
+  meanwhile come together in the next event, each still in its own step. Layout
+  commands send nothing.
+- What was typed while the text follows is moved behind the edits, so neither
+  is lost; where both change the same place, what was typed stays and is read
+  as an edit of the diagram after the change. `dbml.edits` raises
+  `text_revision`, so an edit the editor sends before it saw that event fails
+  with `conflict`: send it again on the new text.
+- An editor shows the text from `dbml.get` to `dbml.close`, or to the end of
+  the session. Only then the text follows every change at once and
+  `dbml.edits` are sent, and `dbml.diagnostics` comes after each change of the
+  text. Else changes wait, each for its own undo step, until the next
+  `dbml.get` or save, and nothing is read before that.
+- A diagram that keeps no text (`dbml_text` null) shows the writer's. After a
+  change it is written again and `dbml.edits` has the lines that differ;
+  `dbml_text` stays null until the first `dbml.edit`.
+- `dbml.locate` waits, as `serialize` does, until the text says what the
+  diagram has, since a block is known by its name. It searches a text with
+  errors too, for what can still be read of it. A `Ref` of several lines gives
+  the line at the place; a `ref` on a column is part of its table's block.
+- `serialize`, and `export` of `json`, wait until the text says what the
+  diagram has, also for typed text that is still being read, so no file holds a
+  text that is behind. When the reader fails they go on at once with the text
+  as it is, and when it does not answer the core worker ends the wait after 3 s
+  (`SAVE_WAIT_MILLISECONDS`). The text then follows at the next chance, which
+  makes the document `dirty` again. `new`, `open` and `close` end the wait too.
+- Operations never change the text, and neither do their undo and redo. The one
+  that brings a text along is `document.replace` with a file whose `dbml_text`
+  is not null: that text takes the place of the kept one, in the undo step of
+  the change. A file without one leaves the kept text, which follows.
+- When the reader fails, the changes wait for the next change or the next
+  `dbml.get`, and the text stays as it is.
+- `Project`: its name and `Note` set the diagram's name and description when
+  they change in the text; its `database_type` only gives a notice (CM-03.8).
+  When they change outside the text (`diagram.update`), the first `Project`
+  follows: its name when it has one, and its `Note`, which is added for a new
+  description. A text without a `Project` gets none.
+- `dbml.format` is a job, so it sends `progress` and can be cancelled. The editor
+  makes its `changes` as one step of its own and sends them with `dbml.edit` as
+  any other; they are for the text at `text_revision`, so what was typed since
+  they were asked for is mapped as usual. `changes` is empty for a text that is
+  laid out already. A text with errors is refused with `parse_error` ("Fix the
+  errors to format the code."), another revision with `conflict`. Lines stay
+  lines but for a block's braces, which get their own; a block the app does not
+  read yet keeps the spaces inside its lines, and a front matter all of its text.
+- DBML that becomes a new diagram is its text, byte for byte but for a byte order
+  mark (CM-09.2): `open` of `dbml`, and `import.apply` of DBML into a diagram
+  without objects or a text of its own, in the diagram's dialect. Undoing the
+  import leaves an empty text. A text with a mistake (a `Ref` to a table that is
+  not there) is kept too and stays as an opened one does. Any other import changes
+  the text as a change of the diagram.
+- The first `dbml.get` after `open` compares the kept text with the diagram,
+  by name and in any order. A text with errors stays as it is.
+- `issues` of an edit, and of its undo and redo, comes after the answer and
+  before anything of the next request: finding them takes longer on a large
+  diagram than the change itself.
+- A session that ends fails waiting requests with `cancelled`.
+
+Where the text is read: the core holds the text and the schema; the reader in
+`dbml.wasm` keeps only its last reading, in the import worker. The schema of
+2,000 tables is 9.3 MB as compact JSON and adds a fifth to half of an edit's time, so it is
+sent only when the reader does not have it (at first, after a failure, or to a
+new worker). Changes of the diagram go to it as the objects that changed, and it
+answers with the edits, or with the objects a typed text changed.
+An edit inside one table, or of a comment between blocks, is read alone: the
+reader keeps the last good text and where its blocks stand, reads the lines that
+differ and gives what a reading of the whole text would. Anything another block
+could depend on (a table's name or alias, a linked column, a `ref`, any other
+block, a mistake) takes the whole text.
+A worker replaced by a crash or an import's time limit costs one such message.
 
 ## Persistence
 

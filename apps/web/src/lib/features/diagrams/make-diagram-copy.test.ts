@@ -5,6 +5,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, test } from "vitest";
 
 import blogFileText from "../../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
+import dbmlTextFileText from "../../../../../../packages/file-format/fixtures/valid/dbml-text.dbts.json?raw";
 import { startCoreWorker } from "#lib/core";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { openBrowserDatabase, sharedDatabaseConnection } from "#lib/storage/browser-database.ts";
@@ -107,6 +108,24 @@ describe("makeDiagramCopy", () => {
       expect(copyPositions[tableName]?.x).toBe(originalPositions[tableName]?.x);
       expect(copyPositions[tableName]?.y).toBe(originalPositions[tableName]?.y);
     }
+  });
+
+  test("CM-03.7 the copy keeps the code mode text byte for byte", async () => {
+    const source = await startedSession();
+    await source.open(bytesOf(dbmlTextFileText));
+    const storage = browserStorage();
+
+    const copyId = await makeDiagramCopy({
+      source,
+      startSession: startedSession,
+      storage,
+      copyName: (diagramName) => `Copy of ${diagramName}`,
+      now: () => "2026-11-30T12:00:00.000Z",
+    });
+
+    const originalText = diagramOf(bytesOf(dbmlTextFileText)).dbml_text;
+    expect(originalText).not.toBeNull();
+    expect(diagramOf(await storage.load(copyId)).dbml_text).toBe(originalText);
   });
 
   test("copies unsaved changes too, and leaves the original unsaved and unchanged", async () => {

@@ -23,13 +23,18 @@ import { join, resolve } from "node:path";
 
 import { pinnedVersionIn, versionProblem } from "./ci/wasm-bindgen-version";
 
-/** One module: its name, which names its folder and files, and the crate features it takes. */
-export type WasmModule = { name: string; features: string[] };
+/**
+ * One module: its name, which names its folder and files, and the crate features it takes. With an
+ * `optimizationLevel` it is built for speed in place of the profile's smallest code.
+ */
+export type WasmModule = { name: string; features: string[]; optimizationLevel?: number };
 
 export const wasmModules: WasmModule[] = [
   { name: "core", features: [] },
   { name: "import", features: ["import"] },
-  { name: "dbml", features: ["dbml-import"] },
+  // Code mode reads the whole text again after every pause in typing (CM-03.6): level 2 reads it more
+  // than twice as fast for 51,000 bytes more, and level 3 is no faster.
+  { name: "dbml", features: ["dbml-import"], optimizationLevel: 2 },
   { name: "export", features: ["export"] },
 ];
 
@@ -66,6 +71,12 @@ export function cargoBuildArguments(wasmModule: WasmModule): string[] {
   ];
   if (wasmModule.features.length > 0) {
     buildArguments.push("--features", wasmModule.features.join(","));
+  }
+  if (wasmModule.optimizationLevel !== undefined) {
+    buildArguments.push(
+      "--config",
+      `profile.wasm-release.opt-level=${wasmModule.optimizationLevel}`,
+    );
   }
   return buildArguments;
 }

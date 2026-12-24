@@ -94,6 +94,7 @@ pub fn new_diagram(input: NewDiagram<'_>) -> Result<Diagram, String> {
             notes: BTreeMap::new(),
             relationships: BTreeMap::new(),
         },
+        dbml_text: None,
         meta: Meta {
             created_at: input.now.clone(),
             updated_at: input.now,

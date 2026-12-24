@@ -224,7 +224,7 @@ export function generateDiagram(
   const id = generatedId(0, tableCount);
   const diagram = {
     format: "dbtablesketch",
-    format_version: 6,
+    format_version: 7,
     id,
     name: options.name ?? `Generated ${tableCount}`,
     description: "",
@@ -243,6 +243,7 @@ export function generateDiagram(
       notes: noteLayout,
       relationships: relationshipLayout,
     },
+    dbml_text: null,
     meta: {
       created_at: "2026-11-30T10:00:00Z",
       updated_at: "2026-11-30T10:00:00Z",

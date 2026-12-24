@@ -120,7 +120,7 @@ export type SampleNote = {
 };
 
 /** One-to-many is stored as many-to-one with the ends swapped (06-data-model.md). */
-export type RelationshipKind = "many_to_one" | "one_to_one";
+export type RelationshipKind = "many_to_one" | "one_to_one" | "many_to_many";
 export const referentialActions = [
   "cascade",
   "restrict",
@@ -130,8 +130,13 @@ export const referentialActions = [
 ] as const;
 export type ReferentialAction = (typeof referentialActions)[number];
 
+/** A line's color: one of the 12 table colors, or a hex value written in the code (CM-12.3). */
+export type LineColor = PaletteColorName | `#${string}`;
+
 export type SampleRelationship = {
   id: string;
+  /** The foreign key's constraint name, written in the code (CM-12.2). */
+  constraintName?: string;
   kind: RelationshipKind;
   /** Child rows may have no parent (a nullable foreign key). */
   fromOptional: boolean;
@@ -154,8 +159,8 @@ export type SampleRelationship = {
    * they flow the other way. Toggled by the arrow in the relationship popup.
    */
   isFlowReversed?: boolean;
-  /** The line's color, one of the 12 table colors (RL-13.1); unset, the line keeps the default. */
-  color?: PaletteColorName;
+  /** The line's color (RL-13.1); unset, the line keeps the default. */
+  color?: LineColor;
 };
 
 /** A right-angle route the user shaped (RL-12); both canvases share its rules. */

@@ -49,6 +49,7 @@
   startEditing={canvas.noteToEdit === note.id}
   zoom={canvas.zoom}
   isEditable={canvas.isEditable}
+  isSchemaEditable={canvas.isSchemaEditable}
   class="relative h-full w-full"
   isToolbarShown={layout.isNoteToolbarShown}
   onToggleToolbar={() => layout.toggleNoteToolbar()}

@@ -1,9 +1,9 @@
 // The addresses of a public diagram, and copying them or what holds them.
 import { resolve } from "$app/paths";
 
-import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
-
 import { shareMessages } from "#lib/i18n/share-messages.ts";
+
+import { copyText } from "./copy-text.ts";
 
 /** The link of the shared view (SH-02.3): `<app url>/s/<share id>`. */
 export function shareLinkOf(shareId: string): string {
@@ -19,21 +19,6 @@ export function embedAddressOf(shareId: string): string {
 export function shareImageAddressOf(shareId: string): string {
   const appAddress = new URL(resolve("/"), location.origin);
   return new URL(`api/shared/${encodeURIComponent(shareId)}/image.png`, appAddress).href;
-}
-
-/** Copies the text and says so. False when the browser refuses, as on a server without HTTPS. */
-async function copyText(
-  text: string,
-  words: { copied: string; notCopied: string; copyByHand: string },
-): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    toast.error(words.notCopied, { description: words.copyByHand });
-    return false;
-  }
-  toast.success(words.copied);
-  return true;
 }
 
 export function copyShareLink(shareLink: string): Promise<boolean> {

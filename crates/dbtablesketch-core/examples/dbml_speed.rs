@@ -1,4 +1,6 @@
-//! How long the DBML reader takes for a large text, step by step (CM-03.6 describes the text):
+//! How long the DBML reader takes for a large text, step by step (CM-03.6 describes the text), and
+//! how long an edit of it takes through the core, and how long the text takes to follow a change of
+//! the diagram:
 //!
 //! ```text
 //! cargo run --release -p dbtablesketch-core --example dbml_speed
@@ -8,8 +10,12 @@ use std::fmt::Write;
 use std::hint::black_box;
 use std::time::Instant;
 
-use dbtablesketch_core::dbml::{diagnose, keep_known_objects, map_to_schema, parse};
+use dbtablesketch_core::dbml::{
+    ProjectDetails, ReadText, diagnose, follow_schema, keep_known_objects, map_to_schema, parse,
+};
 use dbtablesketch_core::model::{Dialect, SchemaSection};
+use dbtablesketch_core::{Core, CoreEnvironment};
+use serde_json::{Value, json};
 
 const TABLE_COUNT: usize = 2_000;
 const RUN_COUNT: usize = 20;
@@ -91,6 +97,71 @@ fn measure<Made>(step: &str, mut run: impl FnMut() -> Made) -> Made {
     made.expect("the step ran")
 }
 
+/// A clock and random bytes for the core.
+struct Environment(u64);
+
+impl CoreEnvironment for Environment {
+    fn now_milliseconds(&mut self) -> u64 {
+        1_797_067_805_007
+    }
+
+    fn fill_random_bytes(&mut self, bytes: &mut [u8]) {
+        self.0 += 1;
+        for (byte, number) in bytes.iter_mut().rev().zip(self.0.to_le_bytes()) {
+            *byte = number;
+        }
+    }
+}
+
+/// Sends a request and works until nothing is left to do; gives the answer.
+fn ask(
+    core: &mut Core,
+    environment: &mut Environment,
+    request_type: &str,
+    payload: Value,
+) -> Value {
+    let request = json!({ "v": 1, "id": 1, "type": request_type, "payload": payload });
+    let mut messages = core.handle_message(&request, environment);
+    while !messages.iter().any(|message| message["id"] == 1) {
+        messages = core.run_pending_work(environment);
+    }
+    let answer = messages.into_iter().find(|message| message["id"] == 1);
+    let answer = answer.expect("an answer");
+    assert_eq!(answer["ok"], true, "{answer}");
+    answer["result"].clone()
+}
+
+/// Edits of the text through the core, with the text read in process: of one table, which is read
+/// alone, and of a sticky note, for which the whole text is read.
+fn measure_edits(text: &str) {
+    let (mut core, mut environment) = (Core::new("0.0.0"), Environment(0));
+    let mut request = |request_type: &str, payload: Value| {
+        ask(&mut core, &mut environment, request_type, payload)
+    };
+    request("new", json!({ "name": "Large", "dialect": "postgresql" }));
+    let mut revision = request("dbml.get", json!({}))["text_revision"].clone();
+    let mut edit = |from: usize, to: usize, insert: &str| {
+        let changes = json!([{ "from": from, "to": to, "insert": insert }]);
+        let payload = json!({ "changes": changes, "editor_revision": revision });
+        let answer = request("dbml.edit", payload);
+        assert_eq!(answer["errors"], json!([]));
+        revision = answer["text_revision"].clone();
+    };
+    edit(0, 0, text);
+    let table = text
+        .find("Table table_1000 [")
+        .expect("a table in the middle");
+    let column = table + text[table..].find("varchar(255)").expect("a type") + "varchar(".len();
+    let note = text.find("'About group 7'").expect("a note") + "'About group ".len();
+    for (step, place) in [("edit, table", column), ("edit, note", note)] {
+        let mut number = 0;
+        measure(step, || {
+            number += 1;
+            edit(place, place + 1, &(number % 10).to_string());
+        });
+    }
+}
+
 fn main() {
     let text = large_text();
     println!(
@@ -130,4 +201,25 @@ fn main() {
             keep_known_objects(mapped.schema, &previous, &mut new_id),
         )
     });
+    measure_edits(&text);
+    // A table named in several places and a column's type, each with the text read before and after.
+    let mut renamed = previous.clone();
+    renamed.tables[7].name = "renamed".to_owned();
+    let mut retyped = previous.clone();
+    retyped.tables[1_000].columns[8].nullable = false;
+    for (step, schema) in [("rename", renamed), ("one setting", retyped)] {
+        let followed = measure(step, || {
+            let read = ReadText::new(text.clone(), dialect, &previous, &mut new_id);
+            follow_schema(
+                read,
+                &schema,
+                &ProjectDetails::default(),
+                dialect,
+                &mut new_id,
+            )
+        });
+        let followed = followed.expect("a text that can be edited");
+        assert_eq!(followed.rewritten_objects, 0);
+        assert!(!followed.is_written_again);
+    }
 }
