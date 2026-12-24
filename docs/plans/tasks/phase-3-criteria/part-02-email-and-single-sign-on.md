@@ -15,6 +15,10 @@ Mail and outside sign-in are specified, with a server that has neither working a
 
 - The password reset is the operator's until now (D6); secrets of the instance are set by environment or by the admin's page (SV-05).
 - SAML has few Rust libraries and many known attacks on XML signatures; OpenID Connect covers most identity providers.
+- Invitations are links already (D24 of `04-decisions.md`): the mail of this part sends the same link and adds no second way in. An address is never confirmed to anybody, by an answer, by its time or by a mail that says too much.
+- Suspending an account (SV-10.3) ends its sessions; an outside sign-in has to respect it, and so has a provider that takes a person away.
+- `SameSite=Lax` stays (D24): OpenID Connect's redirect back is a top-level navigation, SAML's POST from another site is not and gets no such cookie.
+- Begin with the check runs of the branch's newest commit (the handover after `ddda2540`; its push cancels the run of the one before).
 
 ## Code
 
