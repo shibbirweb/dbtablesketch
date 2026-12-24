@@ -9,7 +9,12 @@ import { startCoreWorker } from "#lib/core";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 
 import { columnRowMiddles } from "../../canvas/canvas-geometry.ts";
-import { diagramSvg, imageMargin, type DiagramSvgOptions } from "./diagram-svg.ts";
+import {
+  diagramSvg,
+  diagramSvgLayers,
+  imageMargin,
+  type DiagramSvgOptions,
+} from "./diagram-svg.ts";
 import { printColors, type ImageColors } from "./image-colors.ts";
 import { escapeXml, monoFontStack, sansFontStack } from "./svg-text.ts";
 
@@ -306,5 +311,31 @@ describe("diagramSvg scope", () => {
 
   test("returns null when the scope holds nothing to draw", () => {
     expect(diagramSvg([], onlineDocs)).toBeNull();
+  });
+});
+
+describe("diagramSvgLayers", () => {
+  /** What an SVG draws, without its own element and definitions. */
+  const contentOf = (svg: string) => /<\/defs>(.*)<\/svg>$/s.exec(svg)![1]!;
+  const frameOf = (svg: string) => svg.slice(0, svg.indexOf("</defs>"));
+
+  test("SH-04.2 the layers together draw what the one image draws, in the same order", async () => {
+    const render = await renderFixture(onlineShopFileText);
+    const whole = diagramSvg(render, onlineDocs)!;
+    const layerTextLength = 20_000;
+    const layers = [...diagramSvgLayers(render, onlineDocs, layerTextLength)];
+    expect(layers.length).toBeGreaterThan(3);
+    expect(layers.map((layer) => contentOf(layer.svg)).join("")).toBe(contentOf(whole.svg));
+    for (const layer of layers) {
+      expect(layer).toMatchObject({ width: whole.width, height: whole.height });
+      expect(frameOf(layer.svg)).toBe(frameOf(whole.svg));
+    }
+    for (const layer of layers.slice(0, -1)) {
+      expect(contentOf(layer.svg).length).toBeGreaterThanOrEqual(layerTextLength);
+    }
+  });
+
+  test("SH-04.2 nothing to draw gives no layer", () => {
+    expect([...diagramSvgLayers([], onlineDocs, 1)]).toEqual([]);
   });
 });

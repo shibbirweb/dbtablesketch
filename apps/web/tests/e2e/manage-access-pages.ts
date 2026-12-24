@@ -42,8 +42,13 @@ const clearClipboard = (page: Page) => page.evaluate(() => navigator.clipboard.w
 export async function checkShareMenuOfAPrivateDiagram(page: Page): Promise<void> {
   await shareButton(page).click();
   const menu = page.getByRole("menu");
-  await expect(menu.getByRole("menuitem")).toHaveText(["Manage access", "Copy link", "Embed"]);
-  for (const name of ["Copy link", "Embed"]) {
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Manage access",
+    "Copy link",
+    "Copy as Markdown",
+    "Embed",
+  ]);
+  for (const name of ["Copy link", "Copy as Markdown", "Embed"]) {
     const entry = menu.getByRole("menuitem", { name });
     await expect(entry).toHaveAttribute("aria-disabled", "true");
     await expect(entry).toHaveAccessibleDescription("Make the diagram public to share it.");

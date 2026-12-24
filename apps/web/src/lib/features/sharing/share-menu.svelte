@@ -2,8 +2,8 @@
   // Share in the editor's top bar (SH-02.1), shared by the design preview and the real editor:
   // Manage access, and what a public diagram can be shared with. While the diagram is private those
   // entries are disabled and a line below them says why. There is none for a diagram that is not on
-  // the server. On a narrow screen the button is only its icon. The Embed dialog is loaded the first
-  // time it is opened.
+  // the server. On a narrow screen the button is only its icon. Copy as Markdown and Embed open
+  // dialogs that are loaded the first time.
   import ShareIcon from "@lucide/svelte/icons/share-2";
 
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
@@ -28,6 +28,10 @@
   let shareButton = $state<HTMLElement | null>(null);
   let EmbedDialog = $state.raw<typeof import("./embed-dialog.svelte").default | null>(null);
   let isEmbedDialogOpen = $state(false);
+  let MarkdownDialog = $state.raw<typeof import("./copy-as-markdown-dialog.svelte").default | null>(
+    null,
+  );
+  let isMarkdownDialogOpen = $state(false);
 
   const disabledReasonId = $derived(access.visibility === "private" ? reasonId : undefined);
 
@@ -41,12 +45,21 @@
     }
   }
 
+  async function openMarkdownDialog() {
+    try {
+      MarkdownDialog ??= (await import("./copy-as-markdown-dialog.svelte")).default;
+      isMarkdownDialogOpen = true;
+    } catch {
+      toast.error(shareMessages.markdown.notLoaded, { description: shareMessages.tryAgain });
+    }
+  }
+
   async function openEmbedDialog() {
     try {
       EmbedDialog ??= (await import("./embed-dialog.svelte")).default;
       isEmbedDialogOpen = true;
     } catch {
-      toast.error(shareMessages.embed.notLoaded, { description: shareMessages.embed.tryAgain });
+      toast.error(shareMessages.embed.notLoaded, { description: shareMessages.tryAgain });
     }
   }
 </script>
@@ -79,6 +92,13 @@
       <DropdownMenu.Item
         disabled={access.shareId === null}
         aria-describedby={disabledReasonId}
+        onSelect={() => void openMarkdownDialog()}
+      >
+        {shareMessages.markdown.menuItem}
+      </DropdownMenu.Item>
+      <DropdownMenu.Item
+        disabled={access.shareId === null}
+        aria-describedby={disabledReasonId}
         onSelect={() => void openEmbedDialog()}
       >
         {shareMessages.embed.menuItem}
@@ -90,6 +110,15 @@
       {/if}
     </DropdownMenu.Content>
   </DropdownMenu.Root>
+  {#if MarkdownDialog !== null && access.shareId !== null}
+    <MarkdownDialog
+      isOpen={isMarkdownDialogOpen}
+      onClose={() => (isMarkdownDialogOpen = false)}
+      shareId={access.shareId}
+      {diagramName}
+      opener={shareButton}
+    />
+  {/if}
   {#if EmbedDialog !== null && access.shareId !== null}
     <EmbedDialog
       isOpen={isEmbedDialogOpen}

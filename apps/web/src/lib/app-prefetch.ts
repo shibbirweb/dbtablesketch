@@ -52,6 +52,8 @@ export async function prefetchAppCode(): Promise<void> {
     prefetchImportModule().then(prefetchExportModule),
     loadPreviewEditor?.(),
     loadPreviewVersionPages?.(),
+    // What reads a diagram file that is opened (PG-09.1).
+    import("#lib/storage/diagram-summary.ts"),
     // The right panel's History tab (NV-04), its dialogs and its versions (VH-01, VH-02).
     loadHistoryPanel(),
     loadVersionDialogs(),

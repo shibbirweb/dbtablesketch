@@ -867,6 +867,11 @@ Sharing (SH-01, D21, server mode only) has these requests:
   diagram) answers the same 404, byte for byte
 - Making the diagram private, New link and deleting the diagram delete the
   share image, so the editor uploads it again after New link
+- After a save, going public and New link the editor reads the saved document
+  again, draws it in a core session of its own and uploads it with that
+  revision, so unsaved changes are never in the image. One image is made at a
+  time, and a newer save makes one that is not sent yet unnecessary. A failure
+  says nothing; the next save sends another (SH-04.5)
 - The request log writes `***` in place of a share id
 - The shared view reads `GET /api/shared/{share_id}` when it opens, then every
   30 seconds while it is visible with `If-None-Match` (SH-03.6). It sends

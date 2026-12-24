@@ -136,12 +136,57 @@ const shadowFilter = [
   "</filter>",
 ].join("");
 
+/** A drawing worked out but not yet written: its parts in the order they are painted. */
+type PlannedDrawing = {
+  width: number;
+  height: number;
+  /** The SVG with this text in it; every one has the same size and view box. */
+  svgWith: (content: string) => string;
+  parts: (() => string)[];
+};
+
 /** The scope drawn as one SVG, or null when it holds no table, group or note. */
 export function diagramSvg(render: RenderData[], options: DiagramSvgOptions): DiagramSvg | null {
-  return withTextMeasurer(options.measureText, () => drawDiagramSvg(render, options));
+  return withTextMeasurer(options.measureText, () => {
+    const drawing = planDrawing(render, options);
+    if (!drawing) {
+      return null;
+    }
+    const content = drawing.parts.map((writePart) => writePart()).join("");
+    return { svg: drawing.svgWith(content), width: drawing.width, height: drawing.height };
+  });
 }
 
-function drawDiagramSvg(render: RenderData[], options: DiagramSvgOptions): DiagramSvg | null {
+/**
+ * The same drawing as SVGs to paint over each other in turn, each with about `layerTextLength`
+ * characters, so a large diagram is drawn in short steps: nothing of a layer is written before it
+ * is asked for. No layer at all when the scope holds no table, group or note.
+ */
+export function* diagramSvgLayers(
+  render: RenderData[],
+  options: DiagramSvgOptions,
+  layerTextLength: number,
+): Generator<DiagramSvg, void, undefined> {
+  const drawing = planDrawing(render, options);
+  if (!drawing) {
+    return;
+  }
+  const { width, height, parts } = drawing;
+  let nextPart = 0;
+  const writeLayer = () => {
+    let content = "";
+    while (nextPart < parts.length && content.length < layerTextLength) {
+      content += parts[nextPart]!();
+      nextPart += 1;
+    }
+    return drawing.svgWith(content);
+  };
+  while (nextPart < parts.length) {
+    yield { svg: withTextMeasurer(options.measureText, writeLayer), width, height };
+  }
+}
+
+function planDrawing(render: RenderData[], options: DiagramSvgOptions): PlannedDrawing | null {
   const isPrint = options.style === "print";
   const colors = isPrint ? printColors : options.colors;
   const tables = render.filter(
@@ -180,22 +225,24 @@ function drawDiagramSvg(render: RenderData[], options: DiagramSvgOptions): Diagr
   ].join("");
   const fill = backgroundFill(options, colors);
   const parts = [
-    fill ? `<rect ${area} fill="${fill}" data-background=""/>` : "",
-    isPrint ? "" : gridSvg(options.gridStyle, area),
-    ...groups.map((group) => groupSvg(group, tableCounts.get(group.id) ?? 0, colors)),
-    ...relationships.map((relationship) =>
-      relationshipSvg(relationship, tablesById, options.notation, colors),
+    () =>
+      (fill ? `<rect ${area} fill="${fill}" data-background=""/>` : "") +
+      (isPrint ? "" : gridSvg(options.gridStyle, area)),
+    ...groups.map((group) => () => groupSvg(group, tableCounts.get(group.id) ?? 0, colors)),
+    ...relationships.map(
+      (relationship) => () => relationshipSvg(relationship, tablesById, options.notation, colors),
     ),
-    ...tables.map((table) => tableSvg(table, colors, isPrint)),
+    ...tables.map((table) => () => tableSvg(table, colors, isPrint)),
     // Line labels above the tables, as the canvas draws them (RL-10.3).
-    ...relationships.map((relationship) => {
+    ...relationships.map((relationship) => () => {
       const labelText = labelTextOf(relationship, tablesById, options);
       return labelText ? relationshipLabelSvg(relationship, tablesById, labelText, colors) : "";
     }),
-    ...notes.map((note) => noteSvg(note, colors, isPrint)),
+    ...notes.map((note) => () => noteSvg(note, colors, isPrint)),
   ];
   const pixelWidth = Math.ceil(width * options.scale);
   const pixelHeight = Math.ceil(height * options.scale);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pixelWidth}" height="${pixelHeight}" viewBox="${formatNumber(left)} ${formatNumber(top)} ${formatNumber(width)} ${formatNumber(height)}"><defs>${definitions}</defs>${parts.join("")}</svg>`;
-  return { svg, width: pixelWidth, height: pixelHeight };
+  const svgWith = (content: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${pixelWidth}" height="${pixelHeight}" viewBox="${formatNumber(left)} ${formatNumber(top)} ${formatNumber(width)} ${formatNumber(height)}"><defs>${definitions}</defs>${content}</svg>`;
+  return { width: pixelWidth, height: pixelHeight, svgWith, parts };
 }

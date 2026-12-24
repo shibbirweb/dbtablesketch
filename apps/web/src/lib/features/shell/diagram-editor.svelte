@@ -120,6 +120,7 @@
   import { DiagramAccess } from "#lib/features/sharing/diagram-access.svelte.ts";
   import {
     loadManageAccessDialog,
+    loadShareImage,
     loadShareControls,
   } from "#lib/features/sharing/load-share-controls.ts";
   import {
@@ -157,6 +158,7 @@
   import { TableSearch, provideTableSearch } from "#lib/state/table-search.svelte.ts";
   import { TypeCatalogState, provideTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
   import { ViewportState, provideViewportState } from "#lib/state/viewport-state.svelte.ts";
+  import type { ShareImageSender } from "#lib/features/sharing/share-image-sender.ts";
   import type { ThumbnailUploader } from "#lib/features/thumbnails/thumbnail-uploader.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { ServerStorage } from "#lib/storage/server-storage.ts";
@@ -200,8 +202,17 @@
     serverStorage === null
       ? null
       : new DiagramAccess({
-          setVisibility: (visibility) => serverStorage.setVisibility(diagramId, visibility),
-          makeNewLink: () => serverStorage.makeNewLink(diagramId),
+          // Going private and New link delete the image on the server (SH-04.3).
+          setVisibility: async (visibility) => {
+            const stored = await serverStorage.setVisibility(diagramId, visibility);
+            sendShareImage();
+            return stored;
+          },
+          makeNewLink: async () => {
+            const stored = await serverStorage.makeNewLink(diagramId);
+            sendShareImage();
+            return stored;
+          },
         });
   const controller = provideDiagramStorageController(
     new DiagramStorageController({
@@ -481,6 +492,33 @@
     return thumbnailUploaderLoading;
   }
 
+  let shareImageLoading: Promise<ShareImageSender> | null = null;
+
+  /**
+   * Sends the image of a public diagram as it is saved (SH-04.2). What draws it is loaded with the
+   * first one and has its own core session, so leaving the editor does not stop it.
+   */
+  function sendShareImage() {
+    if (
+      serverStorage === null ||
+      loadShareImage === undefined ||
+      serverStorage.accessOf(diagramId)?.visibility !== "public"
+    ) {
+      return;
+    }
+    shareImageLoading ??= loadShareImage().then(({ createShareImageSender }) =>
+      createShareImageSender({
+        storage: serverStorage,
+        diagramId,
+        canvasLook: () => ({ gridStyle: layout.gridStyle, lineLabels: layout.lineLabels }),
+      }),
+    );
+    shareImageLoading
+      .then((sender) => sender.request())
+      // The next save loads it again (SH-04.5).
+      .catch(() => (shareImageLoading = null));
+  }
+
   /** After each server save: its thumbnail, with the revision the server answered (DM-01.6). */
   function noteServerSave(savedDiagramId: string) {
     const revision = serverStorage?.revisionOf(savedDiagramId) ?? null;
@@ -492,6 +530,7 @@
     void loadThumbnailUploader()
       .then((uploader) => uploader.saved(revision))
       .catch(() => undefined);
+    sendShareImage();
   }
 
   /** Whether a thumbnail waits or renders, so leaving inside the app finishes it first. */

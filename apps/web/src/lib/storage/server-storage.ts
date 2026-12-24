@@ -4,7 +4,6 @@
 // over someone else's newer one answers 409 `revision_conflict` instead of replacing it. The
 // storage port has no revision, so this adapter remembers the revision of each diagram it loaded
 // or saved (decision D13); a diagram it never loaded or saved is created with `POST`.
-import { describeDiagramFile } from "./diagram-summary.ts";
 import { documentBytes, renameDiagramDocument } from "./diagram-document.ts";
 import {
   diagramPath,
@@ -151,6 +150,37 @@ export class ServerStorage implements StorageAdapter {
     });
   }
 
+  /**
+   * Stores a PNG as the image of a public diagram at a saved revision (SH-04.2). A newer image
+   * already stored (409 `share_image_outdated`) is kept and resolves quietly; any other failure is
+   * a `StorageError`.
+   */
+  async uploadShareImage(diagramId: string, revision: number, image: Blob): Promise<void> {
+    await this.#requests.send<unknown>(
+      "PUT",
+      `${diagramPath(diagramId)}/share-image?revision=${revision}`,
+      image,
+      { contentType: "image/png", harmlessErrorCode: "share_image_outdated" },
+    );
+  }
+
+  /**
+   * The document as the server holds it now, with its revision, or null when the diagram is
+   * private. Unlike `load` it changes nothing this tab knows, so its next save still finds a newer
+   * revision of somebody else.
+   */
+  async readPublicDocument(
+    diagramId: string,
+  ): Promise<{ revision: number; bytes: ArrayBuffer } | null> {
+    const answer = await this.#requests.send<DiagramAnswer>("GET", diagramPath(diagramId));
+    if (!isSavedAnswer(answer) || answer.document === undefined) {
+      throw this.#requests.unexpectedAnswer();
+    }
+    return storedAccessOf(answer)?.visibility === "public"
+      ? { revision: answer.revision, bytes: documentBytes(answer.document) }
+      : null;
+  }
+
   async load(diagramId: string): Promise<ArrayBuffer> {
     const answer = await this.#requests.send<DiagramAnswer>("GET", diagramPath(diagramId));
     if (!isSavedAnswer(answer) || answer.document === undefined) {
@@ -185,6 +215,8 @@ export class ServerStorage implements StorageAdapter {
    * Only the static diagram list renames through the port; the server's list comes with DM-01.
    */
   async rename(diagramId: string, diagramName: string): Promise<DiagramSummary> {
+    // Loaded here alone, so the start page does not load the file format's validator (PF-03.1).
+    const { describeDiagramFile } = await import("./diagram-summary.ts");
     const bytes = renameDiagramDocument(await this.load(diagramId), diagramName);
     const saved = await this.#saveDocument(diagramId, bytes);
     const { id, name, dialect, tableCount } = describeDiagramFile(bytes);

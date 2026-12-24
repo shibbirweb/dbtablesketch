@@ -22,28 +22,71 @@ export async function rasterizeSvg(
   quality: number | undefined,
   backgroundColor: string | null,
 ): Promise<Blob> {
+  // Decoded before the canvas is made, so an SVG that cannot be read costs no canvas.
+  const image = await decodeSvg(drawn);
+  const { canvas, context } = createCanvas(drawn);
+  if (backgroundColor) {
+    context.fillStyle = backgroundColor;
+    context.fillRect(0, 0, drawn.width, drawn.height);
+  }
+  context.drawImage(image, 0, 0, drawn.width, drawn.height);
+  return writeFile(canvas, mediaType, quality);
+}
+
+/**
+ * SVGs of one size painted over each other (`diagramSvgLayers`), as a PNG. `pause` is waited for
+ * before each one, so the page stays quick while a large diagram is drawn. Null for no layers.
+ */
+export async function rasterizeSvgLayers(
+  layers: Iterable<DiagramSvg>,
+  pause: () => Promise<void>,
+): Promise<Blob | null> {
+  let painting: ReturnType<typeof createCanvas> | null = null;
+  for (const layer of layers) {
+    const image = await decodeSvg(layer);
+    await pause();
+    painting ??= createCanvas(layer, { willReadFrequently: true });
+    painting.context.drawImage(image, 0, 0, layer.width, layer.height);
+    // Reading a pixel makes the browser paint this layer now, not every layer at the end at once.
+    painting.context.getImageData(0, 0, 1, 1);
+    await pause();
+  }
+  return painting === null ? null : writeFile(painting.canvas, "image/png", undefined);
+}
+
+async function decodeSvg(drawn: DiagramSvg): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(new Blob([drawn.svg], { type: "image/svg+xml" }));
   try {
     const image = new Image(drawn.width, drawn.height);
     image.src = url;
     await image.decode();
-    const canvas = new OffscreenCanvas(drawn.width, drawn.height);
-    const context = canvas.getContext("2d");
-    if (!context) {
-      throw new Error(editorMessages.exportDialog.imageTooLargeToWrite);
-    }
-    if (backgroundColor) {
-      context.fillStyle = backgroundColor;
-      context.fillRect(0, 0, drawn.width, drawn.height);
-    }
-    context.drawImage(image, 0, 0, drawn.width, drawn.height);
-    const blob = await canvas.convertToBlob({ type: mediaType, quality });
-    if (blob.type !== mediaType) {
-      // Safari writes PNG when asked for WebP.
-      throw new Error(editorMessages.exportDialog.imageFormatNotSupported(formatLabels[mediaType]));
-    }
-    return blob;
+    return image;
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+function createCanvas(
+  size: { width: number; height: number },
+  settings?: CanvasRenderingContext2DSettings,
+): { canvas: OffscreenCanvas; context: OffscreenCanvasRenderingContext2D } {
+  const canvas = new OffscreenCanvas(size.width, size.height);
+  const context = canvas.getContext("2d", settings);
+  if (!context) {
+    throw new Error(editorMessages.exportDialog.imageTooLargeToWrite);
+  }
+  return { canvas, context };
+}
+
+async function writeFile(
+  canvas: OffscreenCanvas,
+  mediaType: RasterMediaType,
+  quality: number | undefined,
+): Promise<Blob> {
+  const blob = await canvas.convertToBlob({ type: mediaType, quality });
+  if (blob.type !== mediaType) {
+    // Safari writes PNG when asked for WebP.
+    throw new Error(editorMessages.exportDialog.imageFormatNotSupported(formatLabels[mediaType]));
+  }
+  return blob;
 }

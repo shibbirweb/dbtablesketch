@@ -425,6 +425,51 @@ describe("ServerStorage", () => {
     expect(storage.accessOf("copy")).toEqual({ visibility: "private", shareId: null });
   });
 
+  test("SH-04.2 uploadShareImage sends the PNG with its revision, and a newer one stored is fine", async () => {
+    const { requests, storage } = fakeFetch([
+      new Response(null, { status: 204 }),
+      errorResponse(409, "share_image_outdated", "A newer image is stored."),
+      errorResponse(409, "diagram_private", "The diagram is private."),
+    ]);
+    const image = new Blob(["image"], { type: "image/png" });
+
+    await storage.uploadShareImage(blogId, 4, image);
+    expect(requests[0]).toMatchObject({
+      method: "PUT",
+      path: `/api/diagrams/${blogId}/share-image?revision=4`,
+    });
+    expect(requests[0]?.init.body).toBe(image);
+    expect(new Headers(requests[0]?.init.headers).get("Content-Type")).toBe("image/png");
+    await expect(storage.uploadShareImage(blogId, 3, image)).resolves.toBeUndefined();
+    const refused = await rejection(storage.uploadShareImage(blogId, 4, image));
+    expect(refused).toMatchObject({ serverCode: "diagram_private" });
+  });
+
+  test("SH-04.2 readPublicDocument leaves what this tab knows as it is, and is null when private", async () => {
+    const answerWith = (revision: number, access: object) =>
+      jsonResponse(200, {
+        revision,
+        updated_at: "2026-12-16T10:00:00Z",
+        document: blogDocument,
+        ...access,
+      });
+    const publicAccess = { visibility: "public", share_id: "first" };
+    const { storage } = fakeFetch([
+      answerWith(1, publicAccess),
+      answerWith(5, publicAccess),
+      answerWith(5, { visibility: "private", share_id: null }),
+    ]);
+
+    const loaded = await storage.load(blogId);
+    const read = await storage.readPublicDocument(blogId);
+    expect(read?.revision).toBe(5);
+    expect(textOf(read!.bytes)).toBe(textOf(loaded));
+    // The next save still says it is based on revision 1, so a newer one is not saved over.
+    expect(storage.revisionOf(blogId)).toBe(1);
+    expect(await storage.readPublicDocument(blogId)).toBeNull();
+    expect(storage.accessOf(blogId)).toEqual({ visibility: "public", shareId: "first" });
+  });
+
   test("SH-02.2 an answer without a visibility or a public one without a link is refused", async () => {
     const { storage } = fakeFetch([
       jsonResponse(200, {}),

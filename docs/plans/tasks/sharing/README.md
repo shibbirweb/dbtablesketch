@@ -77,7 +77,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 3 The shared view (2026-12-24)
 - [x] Part 4 Share and Manage access (2026-12-24)
 - [x] Part 5 Embeds (2026-12-24)
-- [ ] Part 6 Links and images
+- [ ] Part 6 Links and images (in work 2026-12-24: written, waiting for CI)
 - [ ] Part 7 Shared history and the whole
 
 ## Decisions

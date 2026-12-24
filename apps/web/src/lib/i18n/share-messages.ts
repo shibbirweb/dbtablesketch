@@ -33,6 +33,8 @@ export const shareMessages = {
   newLinkMade: "New link made",
   newLinkFailed: "The new link was not made",
   cancel: "Cancel",
+  /** Why a dialog of the menu did not open. */
+  tryAgain: "Check the connection to the server and try again.",
   /** Share > Embed (SH-03.1). */
   embed: {
     menuItem: "Embed",
@@ -44,7 +46,20 @@ export const shareMessages = {
     notCopied: "The HTML was not copied",
     copyByHand: "This browser does not allow it here. Select the HTML and copy it by hand.",
     notLoaded: "Embed could not be opened",
-    tryAgain: "Check the connection to the server and try again.",
+  },
+  /** Share > Copy as Markdown (SH-04.1). */
+  markdown: {
+    menuItem: "Copy as Markdown",
+    title: "Copy as Markdown",
+    text: "Show the diagram in a README, a pull request or an issue. The image follows every save.",
+    link: "Link",
+    imageWithLink: "Image with link",
+    copyLink: "Copy the link",
+    copyImageWithLink: "Copy the image with link",
+    copied: "Markdown copied",
+    notCopied: "The Markdown was not copied",
+    copyByHand: "This browser does not allow it here. Select the Markdown and copy it by hand.",
+    notLoaded: "Copy as Markdown could not be opened",
   },
   /** The badge beside the diagram's name (DM-09.1). */
   publicBadge: "Public diagram, manage access",
