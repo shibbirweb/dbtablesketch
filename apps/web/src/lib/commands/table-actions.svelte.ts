@@ -22,7 +22,8 @@ import {
   type TablePosition,
 } from "#lib/features/canvas-ui/arrange-tables.ts";
 
-import { applyEdit } from "./apply-edit.ts";
+import { applyEdit, isSchemaEditable } from "./apply-edit.ts";
+import type { SchemaPause } from "./schema-pause.ts";
 
 /** Arrow-key presses on the same tables closer together than this are one undo step (SE-11.1). */
 export const nudgeBurstMilliseconds = 800;
@@ -39,6 +40,8 @@ type Dependencies = {
   layout: LayoutState;
   /** Whether the diagram can be edited here now (not read-only, not edited in another tab). */
   isEditable: () => boolean;
+  /** Why the schema cannot change now though the diagram can (CM-04.7). */
+  schemaPause?: SchemaPause;
 };
 
 export class TableActions {
@@ -50,7 +53,13 @@ export class TableActions {
     this.#dependencies = dependencies;
   }
 
+  /** Whether the schema can be changed here now. */
   get isEditable(): boolean {
+    return isSchemaEditable(this.#dependencies);
+  }
+
+  /** Whether places, sizes and line shapes can be changed, also while the schema waits. */
+  get canArrange(): boolean {
     return this.#dependencies.isEditable();
   }
 

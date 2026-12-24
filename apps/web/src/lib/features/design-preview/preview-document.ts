@@ -49,7 +49,7 @@ function columnType(column: SampleColumn): ColumnType {
   if (column.enumId) {
     return { enum_id: column.enumId, array_dims: 0 };
   }
-  const match = /^([a-z_ ]+?)(?:\((.*)\))?$/.exec(column.type);
+  const match = /^(.+?)(?:\((.*)\))?((?:\[\])*)$/.exec(column.type);
   if (!match) {
     throw new Error(`Cannot read the column type ${column.type}`);
   }
@@ -61,7 +61,7 @@ function columnType(column: SampleColumn): ColumnType {
   return {
     name: match[1]!,
     params,
-    array_dims: 0,
+    array_dims: (match[3] ?? "").length / 2,
     ...(column.enumValues ? { values: column.enumValues } : {}),
   };
 }
@@ -143,7 +143,7 @@ function fixtureIndexes(table: SampleTable): Index[] {
  * The fixture id of a preview group: its own, or `<id>-group` when a table has the same id (the
  * Blog's Media group and media table), since ids are unique across a diagram's objects.
  */
-function fixtureGroupId(tables: readonly SampleTable[], groupId: string): string {
+export function documentGroupId(tables: readonly SampleTable[], groupId: string): string {
   return tables.some((table) => table.id === groupId) ? `${groupId}-group` : groupId;
 }
 
@@ -155,7 +155,7 @@ function fixtureTable(table: SampleTable, tables: readonly SampleTable[]): Table
     alias: null,
     comment: table.comment ?? "",
     color: paletteHex(table.color),
-    group_id: table.groupId ? fixtureGroupId(tables, table.groupId) : null,
+    group_id: table.groupId ? documentGroupId(tables, table.groupId) : null,
     columns: table.columns.map((column) => fixtureColumn(column, hasCompositePrimaryKey(table))),
     indexes: fixtureIndexes(table),
     checks: (table.checks ?? []).map((check) => ({ ...check })),
@@ -186,7 +186,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
     comment: "",
   }));
   const groups: Group[] = sample.groups.map((group) => ({
-    id: fixtureGroupId(sample.tables, group.id),
+    id: documentGroupId(sample.tables, group.id),
     name: group.name,
     color: paletteHex(group.color),
     comment: "",
@@ -212,7 +212,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
   for (const group of sample.groups) {
     const region = groupRegion(sample.tables.filter((table) => table.groupId === group.id));
     if (region) {
-      layout.groups[fixtureGroupId(sample.tables, group.id)] = { ...region, collapsed: false };
+      layout.groups[documentGroupId(sample.tables, group.id)] = { ...region, collapsed: false };
     }
   }
   for (const note of sample.notes) {

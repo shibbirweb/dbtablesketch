@@ -10,6 +10,7 @@
   import { leaveRegionOnTab } from "#lib/features/shell/focus-outside-region.ts";
   import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
 
+  import CodeErrorList from "./code-error-list.svelte";
   import type { CodePaneState } from "./code-pane-state.svelte.ts";
   import { loadCodeEditor } from "./load-code-editor.ts";
 
@@ -19,14 +20,12 @@
     documentVersion: number;
     /** Whether the diagram cannot be changed here, which the header says. */
     isReadOnly: boolean;
-    /** Whether typing does something yet; without it nobody can type, and nothing says so. */
-    isTypingOn: boolean;
     onCollapse: () => void;
     /** The divider of Split (code-split.svelte), empty in Code. */
     divider: Snippet;
   };
 
-  let { code, documentVersion, isReadOnly, isTypingOn, onCollapse, divider }: Props = $props();
+  let { code, documentVersion, isReadOnly, onCollapse, divider }: Props = $props();
 
   /** The failure is shown once the text is there too, so until then nobody hears of it. */
   function startLoading() {
@@ -43,6 +42,27 @@
     }
   });
   onDestroy(() => code.hide());
+
+  // Another tab took over, or the diagram is presented: what was typed is not left behind.
+  $effect(() => {
+    if (isReadOnly) {
+      untrack(() => code.sync.sendNow());
+    }
+  });
+
+  const errorCount = $derived(code.sync.errorCount);
+  /** Told to screen readers when the number of errors changes, once for each change. */
+  let errorsSaid = $state("");
+  $effect(() => {
+    const count = errorCount;
+    untrack(() => {
+      if (count > 0) {
+        errorsSaid = codeModeMessages.errorCountSaid(count);
+      } else if (errorsSaid !== "") {
+        errorsSaid = codeModeMessages.noErrorsSaid;
+      }
+    });
+  });
 
   function tryAgain() {
     editorLoading = startLoading();
@@ -80,6 +100,11 @@
         {codeModeMessages.readOnly}
       </span>
     {/if}
+    {#if errorCount > 0}
+      <span class="text-xs text-destructive" data-testid="code-error-count">
+        {codeModeMessages.errorCount(errorCount)}
+      </span>
+    {/if}
     <button
       type="button"
       class="ml-auto rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
@@ -92,21 +117,18 @@
   </div>
   {#if code.problem !== null}
     {@render failure(code.problem)}
-  {:else if code.text === null}
+  {:else if !code.isTextReady}
     {@render loading()}
   {:else}
     {#await editorLoading}
       {@render loading()}
     {:then { default: CodeEditor }}
-      <CodeEditor
-        text={code.text}
-        isReadOnly={isReadOnly || !isTypingOn}
-        place={code.place}
-        onLeave={code.placeKeeper()}
-      />
+      <CodeEditor sync={code.sync} {isReadOnly} place={code.place} onLeave={code.placeKeeper()} />
+      <CodeErrorList sync={code.sync} />
     {:catch error}
       {@render failure((error as Error).message)}
     {/await}
   {/if}
+  <p class="sr-only" aria-live="polite" data-testid="code-errors-said">{errorsSaid}</p>
   {@render divider()}
 </section>

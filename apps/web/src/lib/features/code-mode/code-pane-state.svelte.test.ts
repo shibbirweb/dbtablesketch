@@ -1,45 +1,46 @@
 import { describe, expect, test, vi } from "vitest";
 
 import { CodePaneState, type EditorPlace } from "./code-pane-state.svelte.ts";
+import { SimulatedCodeCore } from "./simulated-code-core.ts";
 
 const place = { state: {}, scroll: {} } as EditorPlace;
+const text = "Table a {\n}\n";
 
 describe("the code pane's state", () => {
-  test("CM-01.1 showing reads the text and hiding releases it", async () => {
-    const release = vi.fn();
-    const code = new CodePaneState({ read: async () => "Table a {\n}\n", release });
+  test("CM-01.1 showing reads the text and hiding lets go of it", async () => {
+    const core = new SimulatedCodeCore(text);
+    const code = new CodePaneState(core);
     await code.show();
-    expect(code.text).toBe("Table a {\n}\n");
+    expect(code.isTextReady).toBe(true);
+    expect(code.sync.text()).toBe(text);
     code.hide();
-    expect(code.text).toBeNull();
-    expect(release).toHaveBeenCalledOnce();
+    expect(code.isTextReady).toBe(false);
+    await vi.waitFor(() => expect(core.closeCount).toBe(1));
   });
 
-  test("a text that comes after the pane was hidden is dropped", async () => {
-    let answer: (text: string) => void = () => {};
-    const code = new CodePaneState({
-      read: () => new Promise((resolve) => (answer = resolve)),
-      release: () => {},
-    });
+  test("a text that comes after the pane was hidden is not shown", async () => {
+    const core = new SimulatedCodeCore(text);
+    const code = new CodePaneState(core);
     const showing = code.show();
     code.hide();
-    answer("Table a {\n}\n");
     await showing;
-    expect(code.text).toBeNull();
+    expect(code.isTextReady).toBe(false);
+    expect(core.closeCount).toBe(1);
   });
 
   test("a reading that fails says why, and trying again clears it", async () => {
-    const read = vi.fn(async () => "").mockRejectedValueOnce(new Error("No diagram is open"));
-    const code = new CodePaneState({ read, release: () => {} });
+    const core = new SimulatedCodeCore(text);
+    vi.spyOn(core, "open").mockRejectedValueOnce(new Error("No diagram is open"));
+    const code = new CodePaneState(core);
     await code.show();
     expect(code.problem).toBe("No diagram is open");
     await code.show();
     expect(code.problem).toBeNull();
-    expect(code.text).toBe("");
+    expect(code.sync.text()).toBe(text);
   });
 
-  test("CM-01.3 the editor's place is kept while it is hidden, and not for another document", async () => {
-    const code = new CodePaneState({ read: async () => "", release: () => {} });
+  test("CM-01.3 the editor's place is kept while it is hidden, and not for another document", () => {
+    const code = new CodePaneState(new SimulatedCodeCore(""));
     const keepPlace = code.placeKeeper();
     code.hide();
     keepPlace(place);

@@ -68,30 +68,29 @@ for (const side of sides) {
       await page.keyboard.press("F6");
       await expect(page.locator("[data-editor-region=canvas]")).toBeFocused();
     });
+
+    test("CM-06.3 replace and Ctrl/Cmd+/ change the text", async ({ page }) => {
+      await openSample(page, side);
+      await showView(page, "Code");
+      const firstLine = codeRegion(page).locator(".cm-line").first();
+      await clickLineEnd(page, "Enum fulfillment_status {");
+      await page.keyboard.press("ControlOrMeta+/");
+      await expect(firstLine).toHaveText("// Enum fulfillment_status {");
+      await expect(firstLine.locator(".code-comment").first()).toBeVisible();
+      await expect(firstLine.locator(".code-keyword")).toHaveCount(0);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await page.keyboard.press("ControlOrMeta+/");
+      await expect(firstLine).toHaveText("Enum fulfillment_status {");
+
+      await page.keyboard.press("ControlOrMeta+f");
+      await codeRegion(page)
+        .getByRole("textbox", { name: "Find" })
+        .pressSequentially("fulfillment_status");
+      await codeRegion(page)
+        .getByRole("textbox", { name: "Replace" })
+        .pressSequentially("delivery_status");
+      await codeRegion(page).getByRole("button", { name: "replace all" }).click();
+      await expect(firstLine).toHaveText("Enum delivery_status {");
+    });
   });
 }
-
-// The real editor takes no typing until it sends its edits; its half comes with them.
-test("CM-06.3 replace and Ctrl/Cmd+/ change the text of the design preview", async ({ page }) => {
-  await openSample(page, "preview");
-  await showView(page, "Code");
-  const firstLine = codeRegion(page).locator(".cm-line").first();
-  await clickLineEnd(page, "Enum fulfillment_status {");
-  await page.keyboard.press("ControlOrMeta+/");
-  await expect(firstLine).toHaveText("// Enum fulfillment_status {");
-  await expect(firstLine.locator(".code-comment").first()).toBeVisible();
-  await expect(firstLine.locator(".code-keyword")).toHaveCount(0);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.keyboard.press("ControlOrMeta+/");
-  await expect(firstLine).toHaveText("Enum fulfillment_status {");
-
-  await page.keyboard.press("ControlOrMeta+f");
-  await codeRegion(page)
-    .getByRole("textbox", { name: "Find" })
-    .pressSequentially("fulfillment_status");
-  await codeRegion(page)
-    .getByRole("textbox", { name: "Replace" })
-    .pressSequentially("delivery_status");
-  await codeRegion(page).getByRole("button", { name: "replace all" }).click();
-  await expect(firstLine).toHaveText("Enum delivery_status {");
-});

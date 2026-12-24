@@ -47,6 +47,7 @@
     minimapViewFrame,
   } from "#lib/features/canvas-ui/minimap-geometry.ts";
   import { resizedNoteBounds, type NoteResizeHandle } from "#lib/features/canvas-ui/note-styles.ts";
+  import SchemaPauseNotice from "#lib/features/canvas-ui/schema-pause-notice.svelte";
   import StickyNote from "#lib/features/canvas-ui/sticky-note.svelte";
   import {
     type CornerHandle,
@@ -2024,7 +2025,7 @@
   }
 
   const toolbarButton =
-    "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none";
+    "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
 </script>
 
 <svelte:document onkeydowncapture={handleTableKeys} />
@@ -2118,6 +2119,7 @@
               isSelected={editor.isSelected("group", groupRegionItem.id)}
               zoom={renderZoom}
               startRenaming={editor.groupToRename === groupRegionItem.id}
+              isEditable={diagram.isSchemaEditable}
               isToolbarShown={editor.isGroupToolbarShown}
               onHeaderPointerDown={handleGroupPointerDown}
               onRename={(groupId, name) => diagram.renameGroup(groupId, name)}
@@ -2261,6 +2263,7 @@
               style="left: {note.x}px; top: {note.y}px; width: {note.width}px; height: {note.height}px;"
               isSelected={editor.isSelected("note", note.id)}
               startEditing={editor.noteToEdit === note.id}
+              isSchemaEditable={diagram.isSchemaEditable}
               zoom={renderZoom}
               isToolbarShown={editor.isNoteToolbarShown}
               onToggleToolbar={() => editor.toggleNoteToolbar()}
@@ -2382,6 +2385,7 @@
         type="button"
         class={toolbarButton}
         title="{messages.addTable} (T)"
+        disabled={!diagram.isSchemaEditable}
         onclick={() => addTableAtViewCenter(editor, diagram)}
       >
         <Table2Icon aria-hidden="true" class="size-3.5" />{messages.addTable}
@@ -2390,6 +2394,7 @@
         type="button"
         class={toolbarButton}
         title="{messages.addNote} (N)"
+        disabled={!diagram.isSchemaEditable}
         onclick={() => addNoteAtViewCenter(editor, diagram)}
       >
         <StickyNoteIcon aria-hidden="true" class="size-3.5" />{messages.addNote}
@@ -2398,11 +2403,15 @@
         type="button"
         class={toolbarButton}
         title={messages.groupSelectedTablesHint}
+        disabled={!diagram.isSchemaEditable}
         onclick={() => groupSelection(editor, diagram)}
       >
         <FolderPlusIcon aria-hidden="true" class="size-3.5" />{messages.addGroup}
       </button>
     </div>
+    {#if diagram.schemaPauseReason !== null}
+      <SchemaPauseNotice reason={diagram.schemaPauseReason} />
+    {/if}
 
     <div
       class="pointer-events-none absolute right-3 bottom-3 flex flex-col items-end gap-2 group-data-[split=true]/canvas-side:left-3"

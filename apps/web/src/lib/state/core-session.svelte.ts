@@ -38,6 +38,22 @@ export type HistoryState = {
   redoLabel: string | null;
 };
 
+/** What was typed in the code editor and is not in the core yet (CodeSync). */
+export type CodeWriter = {
+  readonly isAhead: boolean;
+  /** Sends it at once, without waiting for the answer. */
+  sendNow: () => void;
+  /** Resolves once the core has it. */
+  whenSent: () => Promise<void>;
+};
+
+/** What the core says of the DBML text. */
+type CodeEventListeners = {
+  onEdits: (event: EventPayload<"dbml.edits">) => void;
+  onDiagnostics: (event: EventPayload<"dbml.diagnostics">) => void;
+  onRewritten: (event: EventPayload<"dbml.rewritten">) => void;
+};
+
 const emptyHistory: HistoryState = {
   canUndo: false,
   canRedo: false,
@@ -61,8 +77,13 @@ export class CoreSession {
   /** What the last open reported, such as an upgrade from an older format version. */
   warnings = $state.raw<string[]>([]);
   revision = $state(0);
-  /** Whether the document has changes since it was opened or last serialized. */
-  isDirty = $state(false);
+  /** The core's word on changes since the document was opened or last serialized. */
+  #isCoreDirty = $state(false);
+  /**
+   * What is typed in the code editor. Everything that reads or changes the document here asks it
+   * first, so nothing typed is left out of a save, an export or an undo (CM-04.6).
+   */
+  codeWriter = $state.raw<CodeWriter | null>(null);
   history = $state.raw<HistoryState>(emptyHistory);
   issues = $state.raw<IssueList>(noIssues);
   counts = $state.raw<ObjectCounts>(noCounts);
@@ -84,6 +105,7 @@ export class CoreSession {
   areCommentsCollapsed = $state(false);
   /** Counts documents opened in this session (open, new, restore), so views reload their data. */
   openCount = $state(0);
+  readonly #codeListeners = new Set<CodeEventListeners>();
   readonly #changeListeners = new Set<(change: EventPayload<"changed">) => void>();
   /** Edits sent and not answered yet: undo and redo wait for them, so they undo the latest. */
   readonly #pendingEdits = new Set<Promise<unknown>>();
@@ -121,7 +143,7 @@ export class CoreSession {
     this.#pendingEdits.clear();
     this.#importedTables.clear();
     this.documentId = null;
-    this.isDirty = false;
+    this.#isCoreDirty = false;
     this.history = emptyHistory;
     this.issues = noIssues;
     await this.start(clientVersion);
@@ -131,6 +153,11 @@ export class CoreSession {
   async start(clientVersion: string): Promise<void> {
     const hello = await this.#client.request("hello", { client_version: clientVersion });
     this.capabilities = hello.capabilities;
+  }
+
+  /** Whether the document has changes since it was opened or last serialized, typed code too. */
+  get isDirty(): boolean {
+    return this.#isCoreDirty || (this.codeWriter?.isAhead ?? false);
   }
 
   /** Whether the core supports a request, operation (`op:...`) or format (`open:sql`). */
@@ -175,6 +202,7 @@ export class CoreSession {
     operations: Operation[],
     mergeKey: string | null = null,
   ): Promise<RequestResult<"apply">> {
+    this.codeWriter?.sendNow();
     const applying = this.#sendWithinTableCap(
       () => countAddedTables(operations),
       () => this.#client.request("apply", { label, merge_key: mergeKey, ops: operations }),
@@ -253,6 +281,7 @@ export class CoreSession {
     onConflict: RequestPayload<"import.apply">["on_conflict"],
     snapStep: number | null,
   ): Promise<RequestResult<"import.apply">> {
+    this.codeWriter?.sendNow();
     const applying = this.#sendWithinTableCap(
       () => {
         const { tables, replacedTables } = this.#importedTables.get(importId) ?? {
@@ -290,6 +319,7 @@ export class CoreSession {
    * step, positions on `snapStep` (whole units when null). Tracked like an `apply`.
    */
   async layOutDiagram(label: string, snapStep: number | null): Promise<void> {
+    this.codeWriter?.sendNow();
     const layingOut = this.#client.request("layout.auto", {
       scope: "all",
       label,
@@ -320,13 +350,20 @@ export class CoreSession {
   }
 
   hasPendingEdits(): boolean {
-    return this.#pendingEdits.size > 0;
+    return this.#pendingEdits.size > 0 || (this.codeWriter?.isAhead ?? false);
   }
 
-  /** Resolves once every edit sent so far has been answered (accepted or refused). */
+  /** Resolves once every edit so far, typed code too, has been answered (accepted or refused). */
   async whenEditsSettle(): Promise<void> {
+    await this.#whenCodeSent();
     while (this.#pendingEdits.size > 0) {
       await Promise.allSettled([...this.#pendingEdits]);
+    }
+  }
+
+  async #whenCodeSent(): Promise<void> {
+    if (this.codeWriter?.isAhead) {
+      await this.codeWriter.whenSent();
     }
   }
 
@@ -443,6 +480,27 @@ export class CoreSession {
     return this.#client.request("dbml.get", {});
   }
 
+  /**
+   * Edits of the DBML text (`dbml.edit`, CM-03.5), which change the diagram as one undo step. Sent
+   * before this returns, and tracked like an `apply`.
+   */
+  async editCode(edit: RequestPayload<"dbml.edit">): Promise<RequestResult<"dbml.edit">> {
+    const editing = this.#client.request("dbml.edit", edit);
+    this.#pendingEdits.add(editing);
+    try {
+      return await editing;
+    } finally {
+      this.#pendingEdits.delete(editing);
+      // A `Project` block names the diagram (CM-03.8).
+      void this.#refreshSummary();
+    }
+  }
+
+  /** Hears what the core says of the DBML text, also after the core was restarted. */
+  listenToCode(listeners: CodeEventListeners): void {
+    this.#codeListeners.add(listeners);
+  }
+
   /** No editor shows the DBML text any more (`dbml.close`). */
   async closeCode(): Promise<void> {
     await this.#client.request("dbml.close", {});
@@ -470,6 +528,7 @@ export class CoreSession {
    * clears); a recovery draft passes `markSaved: false`, so the changes stay unsaved.
    */
   async serialize(options: { markSaved?: boolean } = {}): Promise<ArrayBuffer> {
+    await this.#whenCodeSent();
     const { bytes } = await this.#client.request("serialize", {
       format: "dbtablesketch",
       mark_saved: options.markSaved ?? true,
@@ -483,6 +542,7 @@ export class CoreSession {
     scope: Scope,
     options: Record<string, unknown>,
   ): Promise<RequestResult<"export">> {
+    await this.#whenCodeSent();
     return this.#client.request("export", { format, scope, options });
   }
 
@@ -491,6 +551,7 @@ export class CoreSession {
    * too, for image export (EX-07.5, 11-ui-architecture.md, Image export).
    */
   async renderScope(scope: Scope): Promise<RenderData[]> {
+    await this.#whenCodeSent();
     const { render } = await this.#client.request("render.get", { scope, detail: "full" });
     return render;
   }
@@ -539,7 +600,22 @@ export class CoreSession {
         };
       }),
       client.on("dirty", (payload) => {
-        this.isDirty = payload.dirty;
+        this.#isCoreDirty = payload.dirty;
+      }),
+      client.on("dbml.edits", (payload) => {
+        for (const { onEdits } of this.#codeListeners) {
+          onEdits(payload);
+        }
+      }),
+      client.on("dbml.diagnostics", (payload) => {
+        for (const { onDiagnostics } of this.#codeListeners) {
+          onDiagnostics(payload);
+        }
+      }),
+      client.on("dbml.rewritten", (payload) => {
+        for (const { onRewritten } of this.#codeListeners) {
+          onRewritten(payload);
+        }
       }),
       client.on("issues", (payload) => {
         this.issues = payload;

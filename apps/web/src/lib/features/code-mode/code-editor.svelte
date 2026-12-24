@@ -1,27 +1,30 @@
 <script lang="ts">
-  // The CodeMirror editor on a DBML text (CM-06). It follows `text` with the smallest change, so
-  // the cursor, the folds and the scroll position stay, and gives them back when it leaves the
-  // page (CM-01.3).
-  import { EditorState, Transaction } from "@codemirror/state";
+  // The CodeMirror editor on a DBML text (CM-06). What is typed goes to `sync`, which gives back the
+  // edits of the core; the cursor, the folds and the scroll position stay around them, and are given
+  // back when the editor leaves the page (CM-01.3).
+  import { ChangeSet, EditorState } from "@codemirror/state";
   import { EditorView } from "@codemirror/view";
   import { onMount } from "svelte";
 
   import { codeEditorAttribute } from "#lib/commands/shortcuts.ts";
   import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
 
-  import { codeEditorExtensions, setReadOnly } from "./code-editor-extensions.ts";
+  import { markDiagnostics } from "./code-editor-diagnostics.ts";
+  import { applyCoreEdit, codeEditorExtensions, setReadOnly } from "./code-editor-extensions.ts";
   import type { EditorPlace } from "./code-pane-state.svelte.ts";
+  import type { CodeSync } from "./code-sync.svelte.ts";
   import { changeBetween } from "./code-text-change.ts";
+  import { lineSeparator } from "./typed-changes.ts";
 
   type Props = {
-    text: string;
+    sync: CodeSync;
     isReadOnly: boolean;
     /** What the last editor of this document had, or null for the start of the text. */
     place: EditorPlace | null;
     onLeave: (place: EditorPlace) => void;
   };
 
-  let { text, isReadOnly, place, onLeave }: Props = $props();
+  let { sync, isReadOnly, place, onLeave }: Props = $props();
 
   const editorId = $props.id();
   const helpId = `code-editor-help-${editorId}`;
@@ -29,17 +32,40 @@
   let view = $state.raw<EditorView | null>(null);
 
   onMount(() => {
+    const text = sync.text();
     const state =
       place?.state ??
       EditorState.create({
         doc: text,
         extensions: [
           // The text stays as it is, Windows line ends too, so its positions are the core's.
-          EditorState.lineSeparator.of("\n"),
-          codeEditorExtensions({ isReadOnly, helpId }),
+          EditorState.lineSeparator.of(lineSeparator),
+          codeEditorExtensions({
+            isReadOnly,
+            helpId,
+            onType: (changes) => sync.type(changes),
+          }),
         ],
       });
     const editorView = new EditorView({ state, parent: container, scrollTo: place?.scroll });
+    // What changed while no editor was here.
+    const change = changeBetween(editorView.state.doc.toString(), text);
+    if (change) {
+      applyCoreEdit(editorView, ChangeSet.of(change, editorView.state.doc.length, lineSeparator));
+    }
+    const detach = sync.attach({
+      applyEdit: (changes) => applyCoreEdit(editorView, changes),
+      showDiagnostics: (diagnostics) => markDiagnostics(editorView, diagnostics),
+      goTo: (position) => {
+        const anchor = Math.min(position, editorView.state.doc.length);
+        editorView.dispatch({
+          selection: { anchor },
+          effects: EditorView.scrollIntoView(anchor, { y: "center" }),
+        });
+        editorView.focus();
+      },
+    });
+    markDiagnostics(editorView, sync.diagnostics);
     // Read while the editor is on the page: when it leaves, its elements are gone first.
     let scroll = place?.scroll ?? editorView.scrollSnapshot();
     editorView.scrollDOM.addEventListener("scroll", () => {
@@ -49,16 +75,10 @@
     });
     view = editorView;
     return () => {
+      detach();
       onLeave({ state: editorView.state, scroll });
       editorView.destroy();
     };
-  });
-
-  $effect(() => {
-    const change = view && changeBetween(view.state.doc.toString(), text);
-    if (view && change) {
-      view.dispatch({ changes: change, annotations: Transaction.addToHistory.of(false) });
-    }
   });
 
   $effect(() => {

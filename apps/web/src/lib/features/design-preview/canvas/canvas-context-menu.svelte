@@ -230,5 +230,6 @@
   clientY={target?.clientY ?? 0}
   state={menuState}
   actions={menuActions}
+  schemaPauseReason={diagram.schemaPauseReason}
   {onClose}
 />

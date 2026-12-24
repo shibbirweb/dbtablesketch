@@ -17,6 +17,7 @@
   import { useCommandRegistry } from "#lib/commands/command-registry.ts";
   import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
   import CanvasMinimap from "#lib/features/canvas-ui/canvas-minimap.svelte";
+  import SchemaPauseNotice from "#lib/features/canvas-ui/schema-pause-notice.svelte";
   import CanvasTips from "#lib/features/canvas-ui/canvas-tips.svelte";
   import PresentationBar from "#lib/features/canvas-ui/presentation/presentation-bar.svelte";
   import ResetPositionsDialogView from "#lib/features/canvas-ui/reset-positions-dialog-view.svelte";
@@ -235,6 +236,10 @@
           <FolderPlusIcon aria-hidden="true" class="size-3.5" />{messages.addGroup}
         </button>
       </div>
+    {/if}
+
+    {#if canvas.schemaPauseReason !== null}
+      <SchemaPauseNotice reason={canvas.schemaPauseReason} />
     {/if}
 
     {#if documentVersion > 0 && index.tables.length === 0 && commands.isAvailable("edit.addTable") && !layout.areCanvasTipsHidden}

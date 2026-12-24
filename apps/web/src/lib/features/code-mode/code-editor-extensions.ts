@@ -9,7 +9,14 @@ import {
   indentUnit,
 } from "@codemirror/language";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
-import { Compartment, EditorState, type Extension } from "@codemirror/state";
+import {
+  Annotation,
+  Compartment,
+  EditorState,
+  Transaction,
+  type ChangeSet,
+  type Extension,
+} from "@codemirror/state";
 import {
   EditorView,
   highlightActiveLine,
@@ -21,6 +28,7 @@ import {
 import { focusRegionItself } from "#lib/features/shell/region-cycle.ts";
 import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
 
+import { codeEditorDiagnostics } from "./code-editor-diagnostics.ts";
 import { codeEditorTheme } from "./code-editor-theme.ts";
 import { dbml } from "./dbml-language.ts";
 
@@ -37,6 +45,17 @@ export function setReadOnly(view: EditorView, isReadOnly: boolean): void {
   }
 }
 
+/** Marks an edit of the core, which is not typed and never undone in the editor. */
+const isCoreEdit = Annotation.define<boolean>();
+
+/** Makes an edit of the core: the cursor stays on its text, and the undo history leaves it out. */
+export function applyCoreEdit(view: EditorView, changes: ChangeSet): void {
+  view.dispatch({
+    changes,
+    annotations: [isCoreEdit.of(true), Transaction.addToHistory.of(false)],
+  });
+}
+
 /** Escape: the focus goes to the region around the editor, from where Tab leaves it. */
 function leaveEditor(view: EditorView): boolean {
   const region = view.dom.closest<HTMLElement>("[data-editor-region]");
@@ -51,8 +70,11 @@ export function codeEditorExtensions(options: {
   isReadOnly: boolean;
   /** The id of the text that says how to leave the editor. */
   helpId: string;
+  /** What was typed, pasted, undone or replaced here. */
+  onType: (changes: ChangeSet) => void;
 }): Extension[] {
   return [
+    codeEditorDiagnostics,
     lineNumbers(),
     foldGutter(),
     highlightActiveLine(),
@@ -71,6 +93,14 @@ export function codeEditorExtensions(options: {
       "aria-describedby": options.helpId,
       // Editable text takes the focus anyway; this says so to tools that look for it.
       tabindex: "0",
+    }),
+    EditorView.updateListener.of((update) => {
+      const isFromCore = update.transactions.some(
+        (transaction) => transaction.annotation(isCoreEdit) === true,
+      );
+      if (update.docChanged && !isFromCore) {
+        options.onType(update.changes);
+      }
     }),
     // A dropped file is imported by the page (IM-01.2); without this its text would go in here too.
     EditorView.domEventHandlers({

@@ -38,6 +38,29 @@
     fitToView?: () => void;
   };
 
+  /** The items that change what the code says; the others move, size and look (CM-04.7). */
+  const schemaActionNames = [
+    "rename",
+    "setColor",
+    "moveToGroup",
+    "newGroup",
+    "duplicate",
+    "delete",
+    "groupThem",
+    "editNote",
+    "addTableHere",
+    "addNoteHere",
+    "paste",
+  ] as const satisfies (keyof ContextMenuActions)[];
+
+  function withoutSchemaActions(actions: ContextMenuActions): ContextMenuActions {
+    const shownActions = { ...actions };
+    for (const actionName of schemaActionNames) {
+      delete shownActions[actionName];
+    }
+    return shownActions;
+  }
+
   /** The state the items read their labels from. */
   export type ContextMenuState = {
     /** The table's, group's name; the tables' count. */
@@ -71,10 +94,23 @@
     clientY: number;
     state: ContextMenuState;
     actions: ContextMenuActions;
+    /** Why the schema waits (CM-04.7), said above the items that are left; null when it does not. */
+    schemaPauseReason?: string | null;
     onClose: () => void;
   };
 
-  let { kind, clientX, clientY, state, actions, onClose }: Props = $props();
+  let {
+    kind,
+    clientX,
+    clientY,
+    state,
+    actions: givenActions,
+    schemaPauseReason = null,
+    onClose,
+  }: Props = $props();
+  const actions = $derived(
+    schemaPauseReason === null ? givenActions : withoutSchemaActions(givenActions),
+  );
   const labels = messages.contextMenu;
   const selectedCount = $derived(state.selectedTableCount ?? 0);
 </script>
@@ -156,6 +192,11 @@
     data-canvas-context-menu
     portalProps={{ disabled: true }}
   >
+    {#if schemaPauseReason !== null}
+      <DropdownMenu.Label class="text-xs font-normal text-muted-foreground">
+        {schemaPauseReason}
+      </DropdownMenu.Label>
+    {/if}
     {#if kind === "table"}
       <DropdownMenu.Label class="truncate font-mono text-xs">{state.title}</DropdownMenu.Label>
       {#if actions.rename}

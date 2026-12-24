@@ -1,14 +1,44 @@
 // The DBML text of the document a core session has open.
+import { showTableCapMessage } from "#lib/commands/table-cap-message.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
+import { TableCapError } from "#lib/state/table-cap.ts";
 
-import type { CodeSource } from "./code-pane-state.svelte.ts";
+import type { CodeSource } from "./code-source.ts";
 
 export function sessionCodeSource(
-  session: Pick<CoreSession, "openCode" | "closeCode">,
+  session: Pick<
+    CoreSession,
+    "openCode" | "closeCode" | "editCode" | "listenToCode" | "requireTableCap"
+  >,
+  /** The canvas grid new objects are placed on, null for none. */
+  gridStep: () => number | null = () => null,
 ): CodeSource {
+  let isOverTableCap = false;
+
+  /**
+   * What the text says is on the diagram already, so going over the playground's table cap is told
+   * and not refused: refusing would take away what was typed.
+   */
+  async function tellTableCap(): Promise<void> {
+    try {
+      await session.requireTableCap();
+      isOverTableCap = false;
+    } catch (error) {
+      if (error instanceof TableCapError && !isOverTableCap) {
+        isOverTableCap = true;
+        showTableCapMessage(error);
+      }
+    }
+  }
+
   return {
-    read: async () => (await session.openCode()).text,
-    // A session that ended has nothing to close.
-    release: () => void session.closeCode().catch(() => undefined),
+    open: () => session.openCode(),
+    close: () => session.closeCode(),
+    edit: async (edit) => {
+      const edited = await session.editCode({ ...edit, snap_step: gridStep() });
+      void tellTableCap();
+      return edited;
+    },
+    listen: (events) => session.listenToCode(events),
   };
 }

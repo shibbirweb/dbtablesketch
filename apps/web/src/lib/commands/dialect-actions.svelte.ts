@@ -11,10 +11,15 @@ import type { SwitchableDialect } from "#lib/features/shell/switchable-dialects.
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 
+import { isSchemaEditable } from "./apply-edit.ts";
+import type { SchemaPause } from "./schema-pause.ts";
+
 type Dependencies = {
   session: CoreSession;
   /** Whether the diagram can be edited here now (not read-only, not edited in another tab). */
   isEditable: () => boolean;
+  /** Why the schema cannot change now though the diagram can (CM-04.7). */
+  schemaPause?: SchemaPause;
 };
 
 /** The core's report in the shape the Issues panel lists on both editors. */
@@ -48,8 +53,8 @@ export class DialectActions {
 
   /** Switches the diagram to the dialect as one undo step; returns whether the core took it. */
   async changeDialect(dialect: SwitchableDialect): Promise<boolean> {
-    const { session, isEditable } = this.#dependencies;
-    if (!isEditable() || session.dialect === dialect) {
+    const { session } = this.#dependencies;
+    if (!isSchemaEditable(this.#dependencies) || session.dialect === dialect) {
       return false;
     }
     try {

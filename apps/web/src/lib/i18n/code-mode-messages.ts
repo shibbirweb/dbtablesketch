@@ -9,6 +9,15 @@ export const codeModeMessages = {
   loading: "Loading the code editor",
   notLoaded: "The code editor could not be loaded.",
   tryAgain: "Try again",
+  // Errors and notices (CM-05), and the canvas while there are errors (CM-04.7).
+  errorCount: (count: number) => (count === 1 ? "1 error" : `${count} errors`),
+  errorCountSaid: (count: number) =>
+    count === 1 ? "1 error in the code" : `${count} errors in the code`,
+  noErrorsSaid: "No errors in the code",
+  problemList: "Errors and notices in the code",
+  severities: { error: "Error", notice: "Notice" },
+  schemaPaused: "Fix the errors in the code to edit the schema on the canvas.",
+  notChecked: "The code could not be checked, so the diagram does not follow it for now.",
   // The View menu and the command palette (CM-02.3).
   viewCommands: { canvas: "Canvas view", code: "Code view", split: "Split view" },
 };

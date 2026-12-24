@@ -151,6 +151,7 @@
   } from "#lib/features/version-history/version-addresses.ts";
   import type { VersionDialog } from "#lib/features/version-history/version-dialog.ts";
   import type { VersionHistoryState } from "#lib/features/version-history/version-history-state.svelte.ts";
+  import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { Announcer, setAnnouncerContext } from "#lib/state/announcer.svelte.ts";
@@ -253,7 +254,15 @@
   const readOnlyFileWarning = $derived(newerFileWarning(session.isReadOnly, session.warnings));
 
   const layout = provideLayoutState(new LayoutState());
-  const codePaneState = new CodePaneState(sessionCodeSource(session));
+  const codePaneState = new CodePaneState(
+    sessionCodeSource(session, () => layout.gridStep),
+    { onRewritten: (message) => toast.warning(message) },
+  );
+  session.codeWriter = codePaneState.sync;
+  /** While the code has errors the schema waits, so the two cannot drift apart (CM-04.7). */
+  const schemaPause = () =>
+    codePaneState.sync.errorCount > 0 ? codeModeMessages.schemaPaused : null;
+  const isSchemaEditable = () => isEditable() && schemaPause() === null;
   const index = provideDiagramIndex(new DiagramIndex());
   const renderCache = new RenderCache();
   // The memory panel (PF-02, D12) measures only while it is shown and a diagram is open.
@@ -295,19 +304,19 @@
     new TableSearch((query, limit) => session.search(query, limit, "contains")),
   );
   const actions = provideTableActions(
-    new TableActions({ session, index, selection, layout, isEditable }),
+    new TableActions({ session, index, selection, layout, isEditable, schemaPause }),
   );
   const catalog = provideTypeCatalog(new TypeCatalogState());
   const columnActions = provideColumnActions(
-    new ColumnActions({ session, index, selection, catalog, namedEnums, isEditable }),
+    new ColumnActions({ session, index, selection, catalog, namedEnums, isEditable, schemaPause }),
   );
   const indexActions = provideIndexActions(
-    new IndexActions({ session, index, selection, isEditable }),
+    new IndexActions({ session, index, selection, isEditable, schemaPause }),
   );
   const relationshipActions = provideRelationshipActions(
-    new RelationshipActions({ session, selection, isEditable }),
+    new RelationshipActions({ session, selection, isEditable, schemaPause }),
   );
-  const dialectActions = new DialectActions({ session, isEditable });
+  const dialectActions = new DialectActions({ session, isEditable, schemaPause });
   // What the Issues panel's one-click fixes read and send (EX-12.5): names from the light index,
   // details through the session, each fix one undoable change.
   const issueFixContext: IssueFixContext = {
@@ -319,12 +328,12 @@
       return detail?.kind === "table" ? detail.table : null;
     },
     applyOperations: (label, operations, editedTableId) =>
-      applyEdit({ session, selection, isEditable }, label, operations, editedTableId),
+      applyEdit({ session, selection, isEditable, schemaPause }, label, operations, editedTableId),
     newId: () => newObjectId(),
     link: (source, target, names) => relationshipActions.link(source, target, names, false, false),
   };
   const notesAndGroups = provideNoteAndGroupActions(
-    new NoteAndGroupActions({ session, index, selection, isEditable }),
+    new NoteAndGroupActions({ session, index, selection, isEditable, schemaPause }),
   );
   const clipboard = provideClipboardActions(
     new ClipboardActions({
@@ -334,6 +343,7 @@
       tables: actions,
       notesAndGroups,
       isEditable,
+      schemaPause,
     }),
   );
   const canvas = provideCanvasState(
@@ -931,6 +941,7 @@
     viewport,
     saveToAccount: canSaveToAccount ? () => void saveToAccount() : undefined,
     isEditable,
+    schemaPause,
     isOnServer,
   });
   commands.register(...editorCommandList);
@@ -1083,7 +1094,7 @@
         // Built when the panel draws the row (it draws only the rows in view, PF-01.3), so a
         // diagram with thousands of issues never reads their tables' details here (EX-12.5).
         get fix() {
-          return isEditable() ? issueFix(issue, issueFixContext) : undefined;
+          return isSchemaEditable() ? issueFix(issue, issueFixContext) : undefined;
         },
       };
     });
@@ -1168,6 +1179,7 @@
 
   $effect(() => {
     canvas.isEditable = isEditable();
+    canvas.schemaPauseReason = schemaPause();
   });
 
   // The open diagram's dialect, and after a switch (DB-14.1), its undo or redo, the new one's
@@ -1623,6 +1635,11 @@
       toast.error(editorMessages.importDialog.readOnlyDiagram);
       return;
     }
+    const pauseReason = schemaPause();
+    if (pauseReason !== null) {
+      toast(pauseReason);
+      return;
+    }
     layout.openImport();
     void importFlow.readFileBytes(file.name, file.bytes);
   }
@@ -1900,7 +1917,6 @@
               code={codePaneState}
               {documentVersion}
               isReadOnly={!isEditable()}
-              isTypingOn={false}
               onCollapse={() => layout.setView("canvas")}
             />
           {/snippet}
@@ -1959,7 +1975,7 @@
             <DialectMenu
               dialect={controller.dialect}
               dialects={switchableDialects}
-              isDisabled={!isEditable()}
+              isDisabled={!isSchemaEditable()}
               onChangeDialect={(dialect) => void dialectActions.changeDialect(dialect)}
             />
           {:else}

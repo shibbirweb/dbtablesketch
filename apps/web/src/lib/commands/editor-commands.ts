@@ -17,6 +17,7 @@ import type { NoteAndGroupActions } from "./note-and-group-actions.ts";
 import type { CommandId, EditorCommand } from "./command-registry.ts";
 import type { IndexActions } from "./index-actions.svelte.ts";
 import type { RelationshipActions } from "./relationship-actions.svelte.ts";
+import { withSchemaPause, type SchemaPause } from "./schema-pause.ts";
 import type { TableActions } from "./table-actions.svelte.ts";
 
 type Dependencies = CanvasViewDependencies & {
@@ -59,6 +60,8 @@ type Dependencies = CanvasViewDependencies & {
   /** File > Save to account (PG-03.1), only in the playground: moves the diagram to an account. */
   saveToAccount?: () => void;
   isEditable: () => boolean;
+  /** Why the schema cannot change now though the diagram can (CM-04.7). */
+  schemaPause?: SchemaPause;
   /**
    * The diagrams are kept on the server (D2 of the server-saving plan): it is the only save place, so the
    * commands that choose or name another place are not registered, and File > Open's diagram list
@@ -583,7 +586,8 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: toggleFullscreen,
     });
   }
-  return isOnServer
+  const shownCommands = isOnServer
     ? commands.filter((command) => !staticModeOnlyCommandIds.has(command.id))
     : commands;
+  return withSchemaPause(shownCommands, dependencies.schemaPause ?? (() => null));
 }

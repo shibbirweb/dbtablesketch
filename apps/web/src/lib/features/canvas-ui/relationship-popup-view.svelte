@@ -54,6 +54,8 @@
     canResetLine: boolean;
     /** False while the diagram cannot be edited here: the controls are disabled. */
     isEditable?: boolean;
+    /** Whether its line can be shaped, also while the schema waits (CM-04.7). */
+    canArrange?: boolean;
     left: number;
     top?: number;
     bottom?: number;
@@ -90,6 +92,7 @@
     canTidyLine = false,
     canResetLine,
     isEditable = true,
+    canArrange = isEditable,
     left,
     top,
     bottom,
@@ -275,7 +278,7 @@
           aria-label={flowLabel}
           title={flowLabel}
           data-flow-direction={isFlowingRight ? "right" : "left"}
-          disabled={!isEditable}
+          disabled={!canArrange}
           onclick={onReverseFlow}
         >
           {#if isFlowingRight}
@@ -350,7 +353,7 @@
             type="button"
             class="{footerButton} text-muted-foreground hover:text-foreground"
             title={messages.tidyRelationshipLineHint}
-            disabled={!isEditable}
+            disabled={!canArrange}
             onclick={onTidyLine}
           >
             <SparklesIcon aria-hidden="true" class="size-3.5" />{messages.tidyRelationshipLine}
@@ -360,7 +363,7 @@
           <button
             type="button"
             class="{footerButton} text-muted-foreground hover:text-foreground"
-            disabled={!isEditable}
+            disabled={!canArrange}
             onclick={onResetLine}
           >
             <RouteIcon aria-hidden="true" class="size-3.5" />{messages.resetRelationshipLine}

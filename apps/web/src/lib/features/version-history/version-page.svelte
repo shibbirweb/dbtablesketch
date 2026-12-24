@@ -115,7 +115,6 @@
             code={codePaneState}
             documentVersion={1}
             isReadOnly
-            isTypingOn={false}
             onCollapse={() => setView("canvas")}
           />
         {/snippet}

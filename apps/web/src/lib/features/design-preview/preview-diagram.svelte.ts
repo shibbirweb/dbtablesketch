@@ -4,6 +4,8 @@
 // context; the canvas, the Tables panel, the Inspector and the menus all read it.
 import { getContext, setContext } from "svelte";
 
+import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
+
 import type { TableColorName as PaletteColorName } from "#lib/features/canvas/table-colors.ts";
 import type { DiagramSettingsValues } from "#lib/features/canvas-ui/diagram-settings.ts";
 import { noteMinimumSize } from "#lib/features/canvas-ui/note-styles.ts";
@@ -128,6 +130,9 @@ export class PreviewDiagram {
   /** Raised by every recorded step, undo and redo, so the preview's save status can say unsaved. */
   changeCount = $state(0);
 
+  /** Why the schema waits though tables can be moved (the code has errors, CM-04.7), else null. */
+  schemaPauseReason = $state<string | null>(null);
+
   /** Opens a sample diagram (feature 13): the online shop or the blog, under its name. */
   constructor(sample: SampleDiagramData, diagramName = "") {
     this.tables = sample.tables;
@@ -154,6 +159,10 @@ export class PreviewDiagram {
   foreignKeyColumnIds: ReadonlySet<string> = $derived(foreignKeyColumnIdsOf(this.relationships));
   canUndo = $derived(this.undoStack.length > 0);
   canRedo = $derived(this.redoStack.length > 0);
+
+  get isSchemaEditable(): boolean {
+    return this.schemaPauseReason === null;
+  }
 
   table(tableId: string): SampleTable | undefined {
     return this.tables.find((table) => table.id === tableId);
@@ -252,7 +261,24 @@ export class PreviewDiagram {
     this.changeCount += 1;
   }
 
+  /** One undo step that changes the schema, refused with the reason while that waits (CM-04.7). */
   private change(label: string, applyChange: () => void) {
+    if (!this.isSchemaPaused()) {
+      this.arrange(label, applyChange);
+    }
+  }
+
+  /** Whether the schema waits, which is told. */
+  isSchemaPaused(): boolean {
+    if (this.schemaPauseReason === null) {
+      return false;
+    }
+    toast(this.schemaPauseReason);
+    return true;
+  }
+
+  /** One undo step that changes no schema: places, sizes, settings, or a whole diagram. */
+  private arrange(label: string, applyChange: () => void) {
     this.recordStep(label);
     applyChange();
     this.announcement = label;
@@ -290,14 +316,19 @@ export class PreviewDiagram {
 
   /** Puts a copy back as one undo step; the copy itself stays as it is. */
   replaceDiagram(copy: PreviewDiagramCopy, label: string) {
-    this.change(label, () => this.restore(structuredClone(copy)));
+    this.arrange(label, () => this.restore(structuredClone(copy)));
+  }
+
+  /** What the code says now, as one undo step (CM-03.5). */
+  applyCode(contents: Partial<PreviewDiagramCopy>, label: string) {
+    this.arrange(label, () => this.restore({ ...this.snapshot(), ...contents }));
   }
 
   // Diagram settings
 
   /** Diagram settings' Apply (DM-05.1): every field at once, one undo step. */
   applySettings(settings: PreviewDiagramSettings) {
-    this.change(messages.diagramSettings.settingsChanged, () => {
+    this.arrange(messages.diagramSettings.settingsChanged, () => {
       this.settings = { ...settings };
     });
   }
@@ -376,7 +407,7 @@ export class PreviewDiagram {
     tablePositions: ReadonlyMap<string, { x: number; y: number }>,
     notePositions: ReadonlyMap<string, { x: number; y: number }>,
   ) {
-    this.change("All positions reset", () => {
+    this.arrange("All positions reset", () => {
       for (const table of this.tables) {
         const position = tablePositions.get(table.id);
         if (position && !table.isLocked) {
@@ -431,7 +462,7 @@ export class PreviewDiagram {
     if (!table || table.width === width) {
       return;
     }
-    this.change(`Table ${table.name} width fitted`, () => {
+    this.arrange(`Table ${table.name} width fitted`, () => {
       table.width = width;
     });
   }
@@ -555,7 +586,7 @@ export class PreviewDiagram {
     if (movingTables.length === 0) {
       return;
     }
-    this.change(label, () => {
+    this.arrange(label, () => {
       for (const table of movingTables) {
         const position = positions[table.id];
         if (position) {
@@ -578,7 +609,7 @@ export class PreviewDiagram {
       changingTables.length === 1
         ? `Table ${changingTables[0]?.name ?? ""} ${isLocked ? "locked" : "unlocked"}`
         : `${changingTables.length} tables ${isLocked ? "locked" : "unlocked"}`;
-    this.change(label, () => {
+    this.arrange(label, () => {
       for (const table of changingTables) {
         table.isLocked = isLocked || undefined;
       }
@@ -643,7 +674,7 @@ export class PreviewDiagram {
       changingTables.length === 1
         ? `Table ${changingTables[0]?.name ?? ""} ${isCollapsed ? "collapsed" : "expanded"}`
         : `${changingTables.length} tables ${isCollapsed ? "collapsed" : "expanded"}`;
-    this.change(label, () => {
+    this.arrange(label, () => {
       for (const table of changingTables) {
         table.isCollapsed = isCollapsed || undefined;
       }
@@ -1647,7 +1678,7 @@ export class PreviewDiagram {
     if (!relationship || (!relationship.bend && !relationship.route)) {
       return;
     }
-    this.change("Relationship line reset", () => {
+    this.arrange("Relationship line reset", () => {
       relationship.bend = undefined;
       relationship.route = undefined;
     });
@@ -1674,7 +1705,7 @@ export class PreviewDiagram {
     if (!relationship) {
       return;
     }
-    this.change("Relationship line flow reversed", () => {
+    this.arrange("Relationship line flow reversed", () => {
       relationship.isFlowReversed = !relationship.isFlowReversed;
     });
   }
@@ -1698,7 +1729,7 @@ export class PreviewDiagram {
     if (!relationship) {
       return;
     }
-    this.change("Relationship line tidied", () => {
+    this.arrange("Relationship line tidied", () => {
       this.placeRelationshipRoute(relationshipId, route);
     });
   }

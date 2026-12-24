@@ -3,7 +3,7 @@
   // never saved and with no core. It keeps the preview's canvas, panels and history until
   // relationships, groups and notes have their real slices (owner, 2026-11-30); real diagrams
   // open in DiagramEditor (features/shell/diagram-editor.svelte).
-  import { onMount, tick, untrack, type Snippet } from "svelte";
+  import { onDestroy, onMount, tick, untrack, type Snippet } from "svelte";
 
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
@@ -18,6 +18,7 @@
     type EditorCommand,
   } from "#lib/commands/command-registry.ts";
   import { createCodeViewCommands } from "#lib/commands/code-view-commands.ts";
+  import { withSchemaPause } from "#lib/commands/schema-pause.ts";
   import { isInMenuOrDialog, isTyping, isUsedByCodeEditor } from "#lib/commands/shortcuts.ts";
   import CodePane from "#lib/features/code-mode/code-pane.svelte";
   import { CodePaneState } from "#lib/features/code-mode/code-pane-state.svelte.ts";
@@ -71,6 +72,7 @@
   import { focusCanvasRegionFromInside } from "#lib/features/shell/focus-outside-region.ts";
   import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
+  import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { saveToAccountMessages } from "#lib/i18n/save-to-account-messages.ts";
   import type { VersionInput, VersionSummary } from "#lib/storage/version-storage.ts";
@@ -103,7 +105,7 @@
   import { createPreviewAccess } from "./preview-access.ts";
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
   import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
-  import { createPreviewCodeSource } from "./preview-code-source.ts";
+  import { PreviewCodeSource } from "./preview-code-source.ts";
   import { createPreviewExportSource } from "./preview-export-source.ts";
   import { createPreviewImportSource } from "./preview-import-source.ts";
   import DiagramSettingsDialog from "./diagram-settings-dialog.svelte";
@@ -164,7 +166,23 @@
   );
   const importFlow = new ImportFlow(createPreviewImportSource(diagram, startShortSession, editor));
   /** Code and Split (CM-01): the preview's diagram, written as DBML by a real core. */
-  const codePaneState = new CodePaneState(createPreviewCodeSource(diagram, startShortSession));
+  const codeSource = new PreviewCodeSource(diagram, startShortSession, editor);
+  const codePaneState = new CodePaneState(codeSource, {
+    onRewritten: (message) => toast.warning(message),
+  });
+  onDestroy(() => codeSource.stop());
+  // A change on the preview is sent once it is made; an edit of the code is one too, and the core
+  // has that already.
+  $effect(() => {
+    if (diagram.changeCount > 0) {
+      untrack(() => codeSource.followDiagram());
+    }
+  });
+  /** While the code has errors the schema waits (CM-04.7). */
+  $effect(() => {
+    diagram.schemaPauseReason =
+      codePaneState.sync.errorCount > 0 ? codeModeMessages.schemaPaused : null;
+  });
   const issues = $derived(diagramIssues(diagram));
 
   /**
@@ -708,7 +726,7 @@
     },
     { id: "help.about", label: labels.about, run: () => (editor.isAboutDialogOpen = true) },
   ];
-  commands.register(...previewCommands);
+  commands.register(...withSchemaPause(previewCommands, () => diagram.schemaPauseReason));
 
   /** A file dropped on the open editor goes to the import dialog, read at once (IM-01.2, D15). */
   function importDroppedFile(file: OpenedFile | null) {
@@ -1105,7 +1123,6 @@
             code={codePaneState}
             documentVersion={1}
             isReadOnly={false}
-            isTypingOn
             onCollapse={() => editor.setView("canvas")}
           />
         {/snippet}

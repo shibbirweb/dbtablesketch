@@ -2531,6 +2531,7 @@
     clientY={contextMenu?.clientY ?? 0}
     state={contextMenuState}
     actions={contextMenuActions}
+    schemaPauseReason={canvas.schemaPauseReason}
     onClose={() => (contextMenu = null)}
   />
 

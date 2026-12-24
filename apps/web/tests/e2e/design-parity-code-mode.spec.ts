@@ -2,7 +2,13 @@
 // dark: the editor with its text, with a folded block and with find and replace open.
 import { expect, test } from "@playwright/test";
 
-import { codeRegion, showView } from "./code-mode-pages";
+import {
+  codeErrorCount,
+  codeRegion,
+  putCursorBehind,
+  schemaPauseNotice,
+  showView,
+} from "./code-mode-pages";
 import {
   comparisonLevels,
   compareElements,
@@ -46,6 +52,17 @@ for (const theme of themes) {
     await compare("code editor in Split", editor);
     await compare("canvas controls in Split", '[role=toolbar][aria-label="Canvas controls"]');
     for (const page of pages) {
+      await putCursorBehind(page, "");
+      await page.keyboard.insertText("TablePartial base {\n}\nTable drafts [\n");
+      await expect(codeErrorCount(page)).toBeVisible();
+      await expect(schemaPauseNotice(page)).toBeVisible();
+    }
+    await compare("code editor with errors", editor);
+    await compare("notice on the canvas", "[data-testid=schema-pause-notice]");
+    for (const page of pages) {
+      await putCursorBehind(page, "Table drafts [\n");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(codeErrorCount(page)).toHaveCount(0);
       await showView(page, "Code");
       await codeRegion(page).getByTitle("Fold line", { exact: true }).first().click();
       await expect(codeRegion(page).locator(".cm-foldPlaceholder")).toHaveCount(1);

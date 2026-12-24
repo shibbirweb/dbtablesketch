@@ -6,7 +6,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { basePath } from "../../playwright.config";
 import { minutesAgo, saveDiagramsInBrowser } from "./browser-storage";
 import { card, openSample, sides } from "./canvas-behavior-pages";
-import { codeText, showView } from "./code-mode-pages";
+import {
+  codeErrorCount,
+  codeText,
+  putCursorBehind,
+  schemaPauseNotice,
+  showView,
+} from "./code-mode-pages";
 import {
   blogId,
   openBlogFromTheList,
@@ -281,6 +287,14 @@ test.describe("axe on every screen", () => {
         await expect(page.getByRole("textbox", { name: "Find" })).toBeFocused();
         await expectNoAxeViolations(page, `find in the code editor, ${side}`);
         await page.keyboard.press("Escape");
+        // A mistake and a notice, with the schema waiting on the canvas.
+        await putCursorBehind(page, "");
+        await page.keyboard.insertText("TablePartial base {\n}\nTable drafts [");
+        await expect(codeErrorCount(page)).toBeVisible();
+        await expect(schemaPauseNotice(page)).toBeVisible();
+        await expectNoAxeViolations(page, `the code with errors, ${side}`);
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect(codeErrorCount(page)).toHaveCount(0);
       });
     });
 

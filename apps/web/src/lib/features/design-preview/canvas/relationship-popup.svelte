@@ -108,6 +108,8 @@
   lineColor={relationship.color ?? null}
   isExpanded={editor.isRelationshipPopupExpanded}
   {canTidyLine}
+  isEditable={diagram.isSchemaEditable}
+  canArrange
   canResetLine={Boolean(relationship.bend || relationship.route)}
   {left}
   {top}

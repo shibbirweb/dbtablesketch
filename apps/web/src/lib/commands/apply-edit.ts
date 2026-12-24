@@ -11,6 +11,7 @@ import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 import { TableCapError } from "#lib/state/table-cap.ts";
 
+import { changesSchema, type SchemaPause } from "./schema-pause.ts";
 import { showTableCapMessage } from "./table-cap-message.ts";
 
 export type EditDependencies = {
@@ -18,7 +19,16 @@ export type EditDependencies = {
   selection: SelectionState;
   /** Whether the diagram can be edited here now (not read-only, not edited in another tab). */
   isEditable: () => boolean;
+  /** Why the schema cannot change now though the diagram can (CM-04.7); left out for never. */
+  schemaPause?: SchemaPause;
 };
+
+/** Whether the schema can be changed here now. */
+export function isSchemaEditable(
+  dependencies: Pick<EditDependencies, "isEditable" | "schemaPause">,
+): boolean {
+  return dependencies.isEditable() && (dependencies.schemaPause?.() ?? null) === null;
+}
 
 /** Applies the operations as one undo step; returns whether the core took them. */
 export async function applyEdit(
@@ -29,6 +39,11 @@ export async function applyEdit(
   mergeKey: string | null = null,
 ): Promise<boolean> {
   if (!dependencies.isEditable()) {
+    return false;
+  }
+  const pauseReason = dependencies.schemaPause?.() ?? null;
+  if (pauseReason !== null && operations.some(changesSchema)) {
+    toast(pauseReason);
     return false;
   }
   try {
