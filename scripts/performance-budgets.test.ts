@@ -30,7 +30,16 @@ describe("performance budgets file", () => {
   const budgets = JSON.parse(readText(join(repositoryRoot, budgetsFileName)));
 
   test("PF-03.2 every budget lives in performance-budgets.json", () => {
-    for (const group of ["canvas", "autoLayout", "import", "export", "bundle", "wasm", "docker"]) {
+    for (const group of [
+      "canvas",
+      "autoLayout",
+      "import",
+      "export",
+      "docs",
+      "bundle",
+      "wasm",
+      "docker",
+    ]) {
       expect(budgets[group]).toBeDefined();
     }
     for (const { path, leaf } of budgetLeaves(budgets, "")) {
@@ -45,6 +54,7 @@ describe("performance budgets file", () => {
       join(performanceTestsFolder, "import-speed.spec.ts"),
       join(performanceTestsFolder, "auto-layout-speed.spec.ts"),
       join(performanceTestsFolder, "export-speed.spec.ts"),
+      join(performanceTestsFolder, "docs-speed.spec.ts"),
       join(repositoryRoot, "scripts", "bundle-size.ts"),
       join(repositoryRoot, "scripts", "ci", "docker-image-size.ts"),
     ];

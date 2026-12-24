@@ -4,6 +4,7 @@
   // the design preview. It reads only: nothing here changes the diagram.
   import { onMount, type Snippet } from "svelte";
 
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
 
   import type { Diagram } from "@dbtablesketch/core-protocol";
@@ -21,7 +22,10 @@
   } from "./docs-description.ts";
   import DocsFrame from "./docs-frame.svelte";
   import DocsOverview from "./docs-overview.svelte";
+  import DocsSearchDialog from "./docs-search-dialog.svelte";
+  import DocsSearchField from "./docs-search-field.svelte";
   import DocsTablePage from "./docs-table.svelte";
+  import { nextTask } from "./draw-in-steps.ts";
 
   type Props = {
     readDocument: () => Promise<Diagram>;
@@ -51,12 +55,27 @@
     return tableName === null ? docsTitle : `${shownDocsName(tableName)} | ${docsTitle}`;
   });
 
+  /** Reading, describing and drawing a large diagram are a task each (DC-01.6). */
+  async function openDocument() {
+    try {
+      const document = await readDocument();
+      await nextTask();
+      const described = describeDocs(document);
+      await nextTask();
+      description = described;
+    } catch (error) {
+      problem = error as Error;
+    }
+  }
+
   onMount(() => {
-    readDocument().then(
-      (document) => (description = describeDocs(document)),
-      (error: Error) => (problem = error),
-    );
+    void openDocument();
   });
+
+  function openAddress(address: string) {
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- given resolved
+    void goto(address);
+  }
 </script>
 
 <svelte:head>
@@ -66,14 +85,27 @@
 {#if description === null}
   {@render unopened(problem)}
 {:else}
+  <!-- A snippet does not see that the description is there. -->
+  {@const searchedDescription = description}
   <DocsFrame {description} {docsAddress} {diagramAddress} shownTable={table}>
+    {#snippet search()}
+      <DocsSearchDialog description={searchedDescription} {docsAddress} onOpen={openAddress} />
+    {/snippet}
     {#if tableName === null}
       <DocsOverview {description} {docsAddress} />
     {:else if table === null}
-      <h1 class="text-2xl font-semibold tracking-tight wrap-anywhere">
+      <h1 id="docs-no-table" class="text-2xl font-semibold tracking-tight wrap-anywhere">
         {docsMessages.noTableNamed(shownDocsName(tableName))}
       </h1>
       <p class="mt-3 text-muted-foreground">{docsMessages.noTableNamedText}</p>
+      <div class="mt-6 rounded-lg border bg-card">
+        <DocsSearchField
+          {description}
+          {docsAddress}
+          describedBy="docs-no-table"
+          onOpen={openAddress}
+        />
+      </div>
       <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- given resolved -->
       <Button href={docsAddress} class="mt-6">{docsMessages.toOverview}</Button>
     {:else}

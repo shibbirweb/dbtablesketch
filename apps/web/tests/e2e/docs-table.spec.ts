@@ -166,12 +166,21 @@ for (const side of sides) {
     ).toHaveText(["card", "bank_transfer", "wallet"]);
   });
 
-  test(`DC-02.5 a table that is not in the diagram says so and leads to the overview, ${side}`, async ({
+  test(`DC-02.5 a table that is not in the diagram says so, with the search open and a link to the overview, ${side}`, async ({
     page,
   }) => {
     const address = await openOnlineShopDocs(page, side);
     await page.goto(`${address}/old%20orders#column-id`);
     await expect(pageHeading(page, "No table named `old orders` in this diagram.")).toBeVisible();
+    // The search is open on the page itself, beside the link.
+    const searchField = page.getByRole("combobox", { name: "Search tables and columns" });
+    await expect(searchField).toBeFocused();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await searchField.fill("orders");
+    await searchField.press("Enter");
+    await expect(page).toHaveURL(`${address}/orders`);
+    await expect(pageHeading(page, "orders")).toBeVisible();
+    await page.goBack();
     await page.getByRole("link", { name: "All tables" }).click();
     await expect(page).toHaveURL(address);
     await expect(pageHeading(page, "Online shop")).toBeVisible();

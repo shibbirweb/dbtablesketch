@@ -13,6 +13,7 @@
 
   import { docsTableAddress } from "./docs-addresses.ts";
   import { shownDocsName, type DocsDescription, type DocsTable } from "./docs-description.ts";
+  import DocsSteppedList from "./docs-stepped-list.svelte";
 
   type Props = {
     description: DocsDescription;
@@ -21,11 +22,14 @@
     /** The table whose page is shown; null on the overview. */
     shownTable: DocsTable | null;
     /** The search's button, in the bar. */
-    search?: Snippet;
+    search: Snippet;
     children: Snippet;
   };
 
   let { description, docsAddress, diagramAddress, shownTable, search, children }: Props = $props();
+
+  /** In pixels: every link is one line. */
+  const tableLinkHeight = 28;
 
   /** Only a narrow screen hides the list. */
   let isTableListOpen = $state(false);
@@ -47,7 +51,7 @@
       data-docs-name>{description.name}</a
     >
     <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-      {@render search?.()}
+      {@render search()}
       {#if description.tables.length > 0}
         <Button
           variant="outline"
@@ -73,8 +77,8 @@
           ? 'block'
           : 'hidden'}"
       >
-        <ul>
-          {#each description.tables as table (table.id)}
+        <DocsSteppedList rows={description.tables} estimateHeight={() => tableLinkHeight}>
+          {#snippet row(table)}
             <li>
               <a
                 href={docsTableAddress(docsAddress, table)}
@@ -84,8 +88,8 @@
                 >{shownDocsName(table)}</a
               >
             </li>
-          {/each}
-        </ul>
+          {/snippet}
+        </DocsSteppedList>
       </nav>
     {/if}
     <main class="min-w-0 flex-1 px-4 py-8 sm:px-8">

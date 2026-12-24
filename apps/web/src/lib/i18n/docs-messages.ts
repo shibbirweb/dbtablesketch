@@ -54,6 +54,21 @@ export const docsMessages = {
   toOverview: "All tables",
   noColumnNamed: (columnName: string, tableName: string) =>
     `No column named \`${columnName}\` in \`${tableName}\`.`,
+  /** The docs' own search (DC-03). */
+  search: {
+    open: "Search",
+    title: "Search the docs",
+    description: "Search tables and columns by name. Enter opens the chosen one.",
+    field: "Search tables and columns",
+    placeholder: "Find a table or a column...",
+    results: "Results",
+    hint: "Type a part of a name.",
+    nothing: "Nothing matches.",
+    found: (tables: number, columns: number) =>
+      `${counted(tables, "table", "tables")}, ${counted(columns, "column", "columns")}`,
+    firstOf: (shown: number, count: number) =>
+      `first ${shown.toLocaleString("en")} of ${count.toLocaleString("en")}`,
+  },
   /** Copying a link (DC-04.1). */
   copyLinkTo: (name: string) => `Copy link to ${name}`,
   copyLink: "Copy link",

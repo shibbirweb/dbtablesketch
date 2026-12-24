@@ -60,6 +60,13 @@
     "exportsPerFormat": 5,
     "attempts": 2
   },
+  "docs": {
+    "tableCount": 2000,
+    "openMilliseconds": 3000,
+    "searchMilliseconds": 200,
+    "longestTaskMilliseconds": 50,
+    "attempts": 2
+  },
   "bundle": {
     "firstLoadGzipBytes": 190000,
     "totalGzipBytes": 640000

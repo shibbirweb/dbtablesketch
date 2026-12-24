@@ -6,9 +6,16 @@
   import { messages } from "#lib/i18n/en.ts";
 
   import { docsColumnAddress, docsTableAddress } from "./docs-addresses.ts";
-  import { shownDocsName, type DocsDescription } from "./docs-description.ts";
+  import {
+    shownDocsName,
+    type DocsDescription,
+    type DocsEnum,
+    type DocsTable,
+    type DocsTableGroup,
+  } from "./docs-description.ts";
   import DocsEnumValues from "./docs-enum-values.svelte";
   import { docsLinkClass as linkClass } from "./docs-link-class.ts";
+  import DocsSteppedList from "./docs-stepped-list.svelte";
 
   type Props = { description: DocsDescription; docsAddress: string };
 
@@ -20,6 +27,25 @@
     docsMessages.columnCount(description.counts.columns),
     docsMessages.relationshipCount(description.counts.relationships),
   ]);
+
+  /** How many tables the page lists above each group's. */
+  const tablesBeforeGroups = $derived.by(() => {
+    let tableCount = 0;
+    return new Map(
+      description.sections
+        .flatMap(({ groups }) => groups)
+        .map((group): [DocsTableGroup, number] => {
+          const tablesBefore = tableCount;
+          tableCount += group.tables.length;
+          return [group, tablesBefore];
+        }),
+    );
+  });
+
+  // In pixels, with every text on one line.
+  const tableRowHeight = ({ summary }: DocsTable) => (summary === "" ? 41 : 63);
+  const enumRowHeight = ({ comment, usedBy }: DocsEnum) =>
+    97 + (comment === "" ? 0 : 22) + (usedBy.length === 0 ? 0 : 24);
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- the addresses are given resolved -->
@@ -57,8 +83,13 @@
           data-docs-group>{group.name ?? docsMessages.noGroup}</svelte:element
         >
       {/if}
-      <ul class="mt-3 divide-y rounded-lg border bg-card">
-        {#each group.tables as table (table.id)}
+      <DocsSteppedList
+        rows={group.tables}
+        rowsBefore={tablesBeforeGroups.get(group)}
+        estimateHeight={tableRowHeight}
+        class="mt-3 divide-y rounded-lg border bg-card"
+      >
+        {#snippet row(table)}
           <li class="px-4 py-2.5" data-docs-table={table.id}>
             <div class="flex items-baseline justify-between gap-4">
               <a href={docsTableAddress(docsAddress, table)} class={linkClass}
@@ -74,8 +105,8 @@
               </p>
             {/if}
           </li>
-        {/each}
-      </ul>
+        {/snippet}
+      </DocsSteppedList>
     {/each}
   {:else}
     <p class="mt-3 text-muted-foreground">{docsMessages.noTables}</p>
@@ -87,8 +118,13 @@
     <h2 id="docs-enums-heading" class="text-xl font-semibold tracking-tight">
       {docsMessages.enums}
     </h2>
-    <ul class="mt-3 divide-y rounded-lg border bg-card">
-      {#each description.enums as namedEnum (namedEnum.id)}
+    <DocsSteppedList
+      rows={description.enums}
+      rowsBefore={description.tables.length}
+      estimateHeight={enumRowHeight}
+      class="mt-3 divide-y rounded-lg border bg-card"
+    >
+      {#snippet row(namedEnum)}
         <li class="px-4 py-3" data-docs-enum={namedEnum.id}>
           <h3 class="font-mono text-sm font-semibold wrap-anywhere">{namedEnum.name}</h3>
           {#if namedEnum.comment !== ""}
@@ -116,8 +152,8 @@
             <p class="mt-2 text-sm text-muted-foreground">{docsMessages.notUsed}</p>
           {/if}
         </li>
-      {/each}
-    </ul>
+      {/snippet}
+    </DocsSteppedList>
   </section>
 {/if}
 <!-- eslint-enable svelte/no-navigation-without-resolve -->

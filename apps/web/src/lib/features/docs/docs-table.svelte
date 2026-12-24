@@ -3,6 +3,7 @@
   // brings its row into view and marks it until the next click (DC-04.2).
   import { onMount } from "svelte";
 
+  import { afterNavigate } from "$app/navigation";
   import { page } from "$app/state";
 
   import { docsMessages } from "#lib/i18n/docs-messages.ts";
@@ -35,6 +36,11 @@
     if (linkedColumnName !== null) {
       document.getElementById(elementIdOf(linkedColumnName))?.scrollIntoView();
     }
+  });
+
+  // The search can open the column the address names already, whose mark a click has taken.
+  afterNavigate(() => {
+    markedColumnId = linkedColumnName === null ? undefined : columnIdsByName.get(linkedColumnName);
   });
 
   /** Runs before the router sees the click, so the column of a followed link is marked after it. */

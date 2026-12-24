@@ -93,6 +93,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
+- Part 3 under way (2026-12-25): the search, the steps and their tests are pushed; the `docs` budgets are first guesses until CI has measured them.
 - Done: parts 1 and 2. Every table has its page at `<docs>/<table>` or `<docs>/<schema>/<table>`: schema, group, comment, columns, indexes, checks, References and Referenced by. Keys and relationships link to the column they join, a column's link brings its row into view and marks it (`data-docs-linked`) until the next click, and Copy link is beside each column and the table's name.
 - Checked by the adviser on 2026-12-25: every check on `640d8071` (part 1) and `39678841` (part 2) passed; the budgets of D7 and D9 are accepted.
 - Left: parts 3 to 7.
