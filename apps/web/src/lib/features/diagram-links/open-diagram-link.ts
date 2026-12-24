@@ -4,7 +4,6 @@
 // demand (load-diagram-links.ts).
 import type { Operation } from "@dbtablesketch/core-protocol";
 
-import { newObjectId } from "#lib/core";
 import { problemMessage } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
 import type { ImportReading } from "#lib/features/canvas-ui/import-dialog/import-source.ts";
 import {
@@ -26,10 +25,11 @@ import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { snapStep } from "#lib/state/layout-state.svelte.ts";
-import { giveDocumentNewId } from "#lib/storage/diagram-document.ts";
+import { TableCapError } from "#lib/state/table-cap.ts";
 import { importedDiagramName } from "#lib/storage/imported-files.ts";
 
 import { readDiagramLink, type DiagramLink, type DiagramLinkAddress } from "./diagram-link.ts";
+import { copyDocument } from "./document-copy.ts";
 import { changesProblem, readLinkChanges } from "./link-changes.ts";
 import { readSnapshotData } from "./snapshot-link.ts";
 
@@ -149,24 +149,15 @@ async function openSnapshot(
     return failure(diagramLinkMessages.wrongSnapshot);
   }
   return inShortSession(options, async (session) => {
-    const diagramId = newObjectId();
-    let bytes: ArrayBuffer;
     try {
-      bytes = giveDocumentNewId(document, diagramId);
-      await session.open(bytes, "dbtablesketch");
-    } catch {
+      const copy = await copyDocument(session, document);
+      return { ok: true, opened: { ...copy, pendingImport: null, notice: null } };
+    } catch (error) {
+      if (error instanceof TableCapError) {
+        throw error;
+      }
       return failure(diagramLinkMessages.wrongSnapshot);
     }
-    await session.requireTableCap();
-    const { name: diagramName } = await session.summary();
-    const file: LinkedDiagramFile = {
-      name: diagramFileName(diagramName),
-      bytes,
-      handle: null,
-      stamp: null,
-      openedLink: { reading: null },
-    };
-    return { ok: true, opened: { diagramId, file, pendingImport: null, notice: null } };
   });
 }
 

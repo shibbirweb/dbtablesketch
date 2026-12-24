@@ -2,16 +2,22 @@
   // The shared view in the design preview (SH-01.5), for the owner's look: the app's own page on
   // the online shop, as its owner sees it, or as a link that no longer opens anything (SH-03.7).
   // The embed (SH-03.2) is here too, for its own look and as the Embed dialog's preview, and the
-  // sample's versions with a version's page (VH-06).
+  // sample's versions with a version's page (VH-06). So is a playground snapshot's page (PG-07.5),
+  // whose Open a copy opens the sample as a new diagram, and an expired one's (PG-05.3).
   import { resolve } from "$app/paths";
 
+  import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import EmbedView from "#lib/features/sharing/embed-view.svelte";
+  import { openCopyIn } from "#lib/features/sharing/open-snapshot-copy.ts";
   import SharedVersionPage from "#lib/features/sharing/shared-version-page.svelte";
   import SharedView from "#lib/features/sharing/shared-view.svelte";
   import type { SharedVersionsSource } from "#lib/features/sharing/shared-versions.svelte.ts";
+  import SnapshotView from "#lib/features/sharing/snapshot-view.svelte";
   import { sampleDiagramName } from "#lib/features/diagrams/sample-diagrams.ts";
   import type { SharedDiagramAnswer } from "#lib/server-api/sharing-client.ts";
+  import type { SnapshotAnswer } from "#lib/server-api/snapshot-client.ts";
   import { documentBytes } from "#lib/storage/diagram-document.ts";
+  import { useDiagramPlace } from "#lib/storage/storage-context.ts";
   import type { LoadedVersion, VersionSummary } from "#lib/storage/version-storage.ts";
 
   import { documentFromSample } from "./preview-document.ts";
@@ -19,12 +25,15 @@
   import { loadPreviewVersion, shippedPreviewVersions } from "./preview-version-pages.ts";
 
   type Props = {
-    view: "shared" | "not-shared" | "embed" | "version";
+    view: "shared" | "not-shared" | "embed" | "version" | "snapshot" | "snapshot-expired";
     /** Which version the `version` view shows. */
     versionId?: string;
   };
 
   let { view, versionId = "" }: Props = $props();
+
+  const place = useDiagramPlace();
+  const handOff = useOpenedFileHandOff();
 
   const sampleId = "online-shop";
   const identity = { id: sampleId, name: sampleDiagramName(sampleId) ?? sampleId };
@@ -50,6 +59,20 @@
     }
   }
 
+  const sampleBytes = () => documentBytes(documentFromSample(previewSampleFor(sampleId), identity));
+
+  async function readSnapshot(): Promise<SnapshotAnswer> {
+    if (view === "snapshot-expired") {
+      return { kind: "expired" };
+    }
+    return {
+      kind: "snapshot",
+      createdAt: new Date().toISOString(),
+      diagramId: sampleId,
+      bytes: sampleBytes(),
+    };
+  }
+
   /** The sample never changes, so every later check finds nothing new. */
   async function readSample(entityTag: string | null): Promise<SharedDiagramAnswer> {
     if (view === "not-shared") {
@@ -58,12 +81,11 @@
     if (entityTag !== null) {
       return { kind: "unchanged" };
     }
-    const sampleDocument = documentFromSample(previewSampleFor(sampleId), identity);
     return {
       kind: "diagram",
       entityTag: "sample",
       diagramId: sampleId,
-      bytes: documentBytes(sampleDocument),
+      bytes: sampleBytes(),
     };
   }
 </script>
@@ -78,6 +100,8 @@
     readVersion={() => readVersion(versionId)}
     sharedViewAddress={resolve("/design-preview/shared-view/[[state]]", {})}
   />
+{:else if view === "snapshot" || view === "snapshot-expired"}
+  <SnapshotView {readSnapshot} openCopy={(document) => openCopyIn(place, handOff, document)} />
 {:else}
   <SharedView readDiagram={readSample} isOwnDiagram={async () => true} {versions} />
 {/if}

@@ -1874,7 +1874,7 @@
                 {diagramName}
               />{/await}
           {/if}
-          {#if loadSnapshotShare && session.documentId !== null}
+          {#if place.kind === "browser" && session.documentId !== null}
             {#await loadSnapshotShare() then SnapshotShare}<SnapshotShare
                 readDocument={() => session.serialize({ markSaved: false })}
                 saveToFile={openSaveToFile}

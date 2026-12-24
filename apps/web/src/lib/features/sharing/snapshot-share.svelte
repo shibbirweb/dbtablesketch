@@ -1,31 +1,41 @@
 <script lang="ts">
-  // Share in the top bar of the static build (SH-01.9), shared by the design preview and the real
-  // editor: it opens Snapshot link (PG-07.1), which is all the static build shares. The dialog is
-  // loaded the first time.
+  // Share in the top bar of a diagram kept in this browser (SH-01.9, PG-07.3), shared by the design
+  // preview and the real editor: it opens Snapshot link, which is all that is shared there. The
+  // dialog and what makes the link are loaded the first time.
   import ShareIcon from "@lucide/svelte/icons/share-2";
 
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { shareMessages } from "#lib/i18n/share-messages.ts";
 
+  import { loadSnapshotDialog, loadSnapshotLinkMaker } from "./load-share-controls.ts";
   import { shareButtonClass } from "./share-button-look.ts";
+  import type { SnapshotLinkMaker } from "./snapshot-link-maker.ts";
 
   type Props = {
     /** The diagram as it is now, with changes that are not saved. */
     readDocument: () => Promise<ArrayBuffer>;
     /** Save to file, offered in place of a link that would be too long (PG-07.2). */
     saveToFile: () => void;
+    /** Loads what makes the link; the design preview has its own for a server's playground. */
+    loadLinkMaker?: () => Promise<SnapshotLinkMaker>;
   };
 
-  let { readDocument, saveToFile }: Props = $props();
+  let { readDocument, saveToFile, loadLinkMaker = loadSnapshotLinkMaker }: Props = $props();
 
   let shareButton = $state<HTMLElement | null>(null);
   let SnapshotDialog = $state.raw<typeof import("./snapshot-dialog.svelte").default | null>(null);
+  let linkMaker = $state.raw<SnapshotLinkMaker | null>(null);
   let isDialogOpen = $state(false);
 
   async function openDialog() {
     try {
-      SnapshotDialog ??= (await import("./snapshot-dialog.svelte")).default;
+      const [{ default: LoadedDialog }, loadedMaker] = await Promise.all([
+        loadSnapshotDialog(),
+        loadLinkMaker(),
+      ]);
+      SnapshotDialog = LoadedDialog;
+      linkMaker = loadedMaker;
       isDialogOpen = true;
     } catch {
       toast.error(shareMessages.snapshot.notLoaded, {
@@ -49,10 +59,11 @@
     >{shareMessages.share}</span
   >
 </button>
-{#if SnapshotDialog !== null}
+{#if SnapshotDialog !== null && linkMaker !== null}
   <SnapshotDialog
     isOpen={isDialogOpen}
     onClose={() => (isDialogOpen = false)}
+    {linkMaker}
     {readDocument}
     {saveToFile}
     opener={shareButton}

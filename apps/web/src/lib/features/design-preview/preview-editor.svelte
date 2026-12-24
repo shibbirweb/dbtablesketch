@@ -129,6 +129,7 @@
   import { providePreviewDiagram } from "./preview-diagram.svelte.ts";
   import { choosePreviewFolder } from "./preview-folder.ts";
   import { PreviewSaving } from "./preview-saving.svelte.ts";
+  import { previewPlaygroundLinkMaker } from "./preview-snapshots.ts";
   import { readPreviewSide } from "./preview-comparison.ts";
   import { PreviewVersions } from "./preview-versions.svelte.ts";
   import { dialectNames } from "./preview-dialects.ts";
@@ -211,7 +212,7 @@
    * `?show=first-visit` asks the first-visit question again, `?show=file-changed` pretends a
    * linked file changed on disk, `?show=opened-file` starts linked to a file opened from the
    * computer, which has no folder (D10), `?show=playground` is a server's playground, with Save to
-   * account (PG-03.1), `?show=sharing` is a diagram on a server, with Share (SH-02). Read once, when
+   * account (PG-03.1) and its snapshot links (PG-07.3), `?show=sharing` is a diagram on a server, with Share (SH-02). Read once, when
    * the preview opens.
    */
   const shownOnOpen = page.url.searchParams.get("show");
@@ -1125,10 +1126,11 @@
               })}
             />{/await}
         {/if}
-        {#if access === null && loadSnapshotShare}
+        {#if access === null}
           {#await loadSnapshotShare() then SnapshotShare}<SnapshotShare
               readDocument={async () => documentBytes(previewDocument(diagram))}
               saveToFile={() => saving.openSaveAs()}
+              loadLinkMaker={canSaveToAccount ? async () => previewPlaygroundLinkMaker : undefined}
             />{/await}
         {/if}
       {/snippet}

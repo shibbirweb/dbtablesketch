@@ -7,7 +7,7 @@ import { saveDiagramsInBrowser } from "./browser-storage";
 import { publicBadge } from "./manage-access-pages";
 import { openSnapshotDialog, snapshotDialog } from "./snapshot-link-pages";
 
-test("SH-01.9 the addresses of shared diagrams and embeds show the not found page", async ({
+test("SH-01.9 PG-07.6 the addresses of shared diagrams, embeds and snapshots show the not found page", async ({
   page,
 }) => {
   const shareId = "AAAAAAAAAAAAAAAAAAAAAA";
@@ -17,6 +17,7 @@ test("SH-01.9 the addresses of shared diagrams and embeds show the not found pag
     `/s/${shareId}/versions/first`,
     "/embed/anything",
     `/embed/${shareId}`,
+    `/snapshot/${shareId}`,
   ]) {
     await page.goto(`${basePath}${path}`);
     await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
