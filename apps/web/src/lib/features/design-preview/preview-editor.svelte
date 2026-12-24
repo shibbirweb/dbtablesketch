@@ -69,6 +69,7 @@
   import {
     loadManageAccessDialog,
     loadShareControls,
+    loadSnapshotShare,
   } from "#lib/features/sharing/load-share-controls.ts";
   import {
     loadHistoryPanel,
@@ -86,6 +87,7 @@
   import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { saveToAccountMessages } from "#lib/i18n/save-to-account-messages.ts";
+  import { documentBytes } from "#lib/storage/diagram-document.ts";
   import type { VersionInput, VersionSummary } from "#lib/storage/version-storage.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { useAppStorage, useDiagramPlace } from "#lib/storage/storage-context.ts";
@@ -117,6 +119,7 @@
   import { createPreviewAccess } from "./preview-access.ts";
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
   import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
+  import { previewDocument } from "./preview-code-document.ts";
   import { PreviewCodeSource } from "./preview-code-source.ts";
   import { previewJumpCanvas } from "./preview-jump-canvas.ts";
   import { createPreviewExportSource } from "./preview-export-source.ts";
@@ -131,6 +134,7 @@
   import { documentFromSample } from "./preview-document.ts";
   import { choosePreviewFolder } from "./preview-folder.ts";
   import { PreviewSaving } from "./preview-saving.svelte.ts";
+  import { previewPlaygroundLinkMaker } from "./preview-snapshots.ts";
   import { readPreviewSide } from "./preview-comparison.ts";
   import { PreviewVersions } from "./preview-versions.svelte.ts";
   import { dialectNames } from "./preview-dialects.ts";
@@ -218,12 +222,15 @@
   onDestroy(() => codeSource.stop());
   /** File > Export (EX-01): the preview writes JSON itself, and DBML is its code (CM-10.1). */
   const exportSource = createPreviewExportSource(diagram, codeSource);
+  /** Share where it gives a snapshot link; a DBML link that is too long offers that (CM-11.2). */
+  let snapshotShare = $state.raw<{ openDialog: () => Promise<void> } | null>(null);
   const codeActions = new CodeActions(codePaneState.sync, {
     diagramName: () => diagram.settings.name,
     dialect: () => diagram.dialect,
     isEditable: () => !editor.isPresenting,
     appAddress: () => new URL(resolve("/"), location.origin).href,
     saveToFile: () => saving.openSaveAs(),
+    snapshotLink: () => snapshotShare?.openDialog ?? null,
   });
   const codeJump = new CodeJump(codePaneState.sync, previewJumpCanvas(editor, diagram));
   codeJump.followCanvas();
@@ -246,7 +253,7 @@
    * `?show=first-visit` asks the first-visit question again, `?show=file-changed` pretends a
    * linked file changed on disk, `?show=opened-file` starts linked to a file opened from the
    * computer, which has no folder (D10), `?show=playground` is a server's playground, with Save to
-   * account (PG-03.1), `?show=sharing` is a diagram on a server, with Share (SH-02). Read once, when
+   * account (PG-03.1) and its snapshot links (PG-07.3), `?show=sharing` is a diagram on a server, with Share (SH-02). Read once, when
    * the preview opens.
    */
   const shownOnOpen = page.url.searchParams.get("show");
@@ -1172,6 +1179,14 @@
               embedPreviewAddress={resolve("/design-preview/shared-view/[[state]]", {
                 state: "embed",
               })}
+            />{/await}
+        {/if}
+        {#if access === null}
+          {#await loadSnapshotShare() then SnapshotShare}<SnapshotShare
+              bind:this={snapshotShare}
+              readDocument={async () => documentBytes(previewDocument(diagram))}
+              saveToFile={() => saving.openSaveAs()}
+              loadLinkMaker={canSaveToAccount ? async () => previewPlaygroundLinkMaker : undefined}
             />{/await}
         {/if}
       {/snippet}

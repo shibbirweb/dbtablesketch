@@ -1,12 +1,13 @@
-// The static build shares nothing yet (SH-01.9, DM-09.4): no Share, no badge, and no page at the
-// addresses a server shares diagrams at. The snapshot link comes with PG-07.
+// The static build shares only the snapshot link (SH-01.9, DM-09.4, snapshot-link.spec.ts): no
+// choice of who can look, no badge, and no page at the addresses a server shares diagrams at.
 import { expect, test } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
 import { saveDiagramsInBrowser } from "./browser-storage";
-import { publicBadge, shareButton } from "./manage-access-pages";
+import { publicBadge } from "./manage-access-pages";
+import { openSnapshotDialog, snapshotDialog } from "./snapshot-link-pages";
 
-test("SH-01.9 the addresses of shared diagrams and embeds show the not found page", async ({
+test("SH-01.9 PG-07.6 the addresses of shared diagrams, embeds and snapshots show the not found page", async ({
   page,
 }) => {
   const shareId = "AAAAAAAAAAAAAAAAAAAAAA";
@@ -16,6 +17,7 @@ test("SH-01.9 the addresses of shared diagrams and embeds show the not found pag
     `/s/${shareId}/versions/first`,
     "/embed/anything",
     `/embed/${shareId}`,
+    `/snapshot/${shareId}`,
   ]) {
     await page.goto(`${basePath}${path}`);
     await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
@@ -24,7 +26,7 @@ test("SH-01.9 the addresses of shared diagrams and embeds show the not found pag
   }
 });
 
-test("SH-01.9 DM-09.4 neither the diagram list nor the editor has Share, a choice or a badge", async ({
+test("SH-01.9 DM-09.4 Share has only the snapshot link, and nothing has a choice or a badge", async ({
   page,
 }) => {
   await page.goto(`${basePath}/`);
@@ -47,7 +49,12 @@ test("SH-01.9 DM-09.4 neither the diagram list nor the editor has Share, a choic
   await page.goto(`${basePath}/d/orders`);
   await expect(page.getByTestId("editor-title")).toHaveText("Orders");
   await expect(page.getByTestId("saved-state")).toBeVisible();
-  await expect(shareButton(page)).toHaveCount(0);
+  await openSnapshotDialog(page);
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(snapshotDialog(page).getByRole("button")).toHaveText(["Copy", "Close"]);
+  await expect(snapshotDialog(page).getByRole("radiogroup")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(snapshotDialog(page)).toHaveCount(0);
   await expect(publicBadge(page)).toHaveCount(0);
   await page
     .getByRole("navigation", { name: "Menu" })

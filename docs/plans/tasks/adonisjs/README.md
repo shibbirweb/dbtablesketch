@@ -102,8 +102,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Reworded criteria: TB-02.1, SE-04.4, IM-08.1, EX-12.5 and EX-05.2. The first four are still ticked, with tests for the new words.
 - Local checks: the unit tests, the module tests, `bun run check`, clippy and the Rust core's tests pass. The end-to-end tests run in CI only.
 - CI: the starting commit `bd76ea0d` had no failure among the checks that had finished; its end-to-end jobs were still queued. This part ends once every check on the head commit has passed.
-- Sizes: no budget raised. All JavaScript 809,978 of 820,000, `core.wasm` 446,834 of 450,000, `export.wasm` 256,879 of 269,700.
-- `feat/snapshot-links` (#1035) was not merged yet, so nothing of it is here: whichever merges second brings develop in.
+- Sizes, with develop at `821081be` merged in: no budget raised by part 3. All JavaScript 818,801 of 820,000 (818,369 on develop), so the next feature has about 1,200 bytes left; `core.wasm` 446,834 of 450,000, `export.wasm` 256,879 of 269,700.
+- Snapshot links (#1035) is merged in from develop; only `CHANGELOG.md` conflicted, and both sides are kept.
 - Known limits: on PostgreSQL a `\?` outside a plain quoted text (an `E'...'` or dollar quoted one in a check or an expression) is not kept (part 1); the exported files' type check against Lucid's types was done by hand (part 1).
 - Left: the adviser's check, merge and fold.
 - Decisions: D16 to D21.

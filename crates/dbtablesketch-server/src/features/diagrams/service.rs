@@ -61,13 +61,13 @@ pub struct SavedDiagram {
 }
 
 /// A document read with the core and ready to store.
-struct CheckedDocument {
+pub(crate) struct CheckedDocument {
     /// The document's `id`.
-    id: String,
+    pub(crate) id: String,
     /// The document as text, exactly as received but for a leading byte order mark.
-    text: String,
+    pub(crate) text: String,
     /// The fields the list shows.
-    list_fields: DiagramListFields,
+    pub(crate) list_fields: DiagramListFields,
 }
 
 /// Creates, reads, saves, deletes, lists and stars the signed-in user's diagrams, with the ports it
@@ -278,7 +278,7 @@ pub(crate) fn is_content_type(content_type: Option<&str>, expected_content_type:
 
 /// Reads a document with the core (decision D4): its id, text and list fields, or why it cannot
 /// be stored (SV-06.7).
-fn read_diagram_document(document: &[u8]) -> Result<CheckedDocument, AppError> {
+pub(crate) fn read_diagram_document(document: &[u8]) -> Result<CheckedDocument, AppError> {
     let read = read_document(document).map_err(|_| AppError::InvalidDocument)?;
     if read.is_read_only {
         return Err(AppError::FormatTooNew);

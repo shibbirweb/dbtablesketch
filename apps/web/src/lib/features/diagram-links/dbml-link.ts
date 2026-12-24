@@ -4,8 +4,7 @@ import type { Dialect } from "@dbtablesketch/core-protocol";
 
 import { driverOfDialect, driverSearchParameter } from "#lib/features/diagrams/driver-link.ts";
 
-/** A link longer than this is not made (CM-11.2, PG-07.2). */
-export const longestLinkLength = 64_000;
+import { longestLinkLength } from "./longest-link.ts";
 
 /** `<app url>/?driver=<dialect>#dbml=<url-encoded code>`, or null when it would be too long. */
 export function dbmlLinkOf(code: string, dialect: Dialect, appAddress: string): string | null {

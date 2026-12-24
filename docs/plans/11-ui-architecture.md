@@ -75,19 +75,22 @@ website's 404 page. So:
 
 | Route | Static mode | Server mode |
 | --- | --- | --- |
-| `/` | local diagram list (browser storage), New, Open file, drop a file (PG-08, PG-09) | dashboard: favorites, sort, diagram cards with thumbnails (DM-01, DM-10, DM-11; Phase 1b); folders in Phase 3 (DM-02) |
-| `/d/[id]` | editor | editor |
+| `/` | local diagram list (browser storage), New, Open file, drop a file (PG-08, PG-09) | dashboard: favorites, sort, diagram cards with thumbnails (DM-01, DM-10, DM-11; Phase 1b); in Phase 3 one place at a time, Personal, a team or Shared with me, with folders (`?team=`, `?folder=`, DM-02, DM-06) |
+| `/d/[id]` | editor | editor; `?discussion=<thread id>` opens that thread (DS-02.5, Phase 3) |
 | `/d/[id]/docs`, `/d/[id]/docs/[table]`, `/d/[id]/docs/[schema]/[table]` | the read-only docs view (DC-01 to DC-07, Phase 2): from the editor in the same tab and core session, showing unsaved changes; opened on its own it reads the diagram in browser storage and takes no tab lock; a column link ends in `#column-<name>` (DC-04, CO-16) | the same; opened on its own it reads the saved document; answers as the editor does, public or private; a public diagram's docs are `/s/<share id>/docs` (DC-06, D21); the embed form is `/embed/<share id>/docs` (SH-03) |
 | `/d/[id]/versions/[versionId]` | a tagged version, read-only, in a new tab, with Restore and Compare with current; reads browser storage and takes no tab lock (VH-03, Phase 2) | the same, from the server (VH-03) |
 | `/s/[shareId]`, `/s/[shareId]/docs/...`, `/s/[shareId]/versions/[versionId]` | none | the shared view of a public diagram: read-only canvas and docs, signed out, checked for saves every 30 seconds (SH-01.5, SH-03.6, DC-06.1, Phase 2); its versions by name and date only (VH-06) |
 | `/embed/[shareId]`, `/embed/[shareId]/docs/...` | none | the embed: the read-only canvas or docs without the app's chrome, the only pages another site may frame (SH-03, DC-06.3, Phase 2) |
+| `/embed/d/[id]`, `/connect-embed` | none | the embed of a private diagram for people with access, and the small window that signs them in for it (SH-05, D24, Phase 3) |
+| `/invite` (the token after `#`) | none | an invitation to a team, a diagram or the instance: sign in or create an account, then join (TM-01.3, TM-06, SV-10.2, Phase 3) |
+| `/forgot-password`, `/reset-password`, `/confirm-email`, `/unsubscribe` (tokens after `#`) | none | password reset, confirming an address and turning a notification off from a mail (AC-05, AC-06, Phase 3) |
 | `/draw`, `/draw/d/[id]` | none: the whole app is the playground | the playground without signing in: the static build's diagram list and editor on browser storage, Save to account (PG-01 to PG-03, D22, Phase 2) |
 | `/#ddl=`, `#dbml=`, `#patch=`, `#gh=` (with `?driver=`) | opens a new local diagram from the link, not saved yet (PG-04, Phase 2) | signed in, a draft until saved; signed out, it opens on `/draw`; `/draw#...` opens in the playground |
 | `/#snapshot=` | opens a new local diagram from a snapshot link (PG-07, Phase 2) | none |
 | `/snapshot/[snapshotId]` | none | a playground snapshot: read-only view of a frozen copy with Open a copy, signed out (PG-07, PG-05, Phase 2) |
 | `/tools`, `/tools/sql-to-diagram`, `/tools/dbml-to-diagram`, `/tools/sql-formatter` | the tools list and the quick tools pages, read and formatted in the browser by the core; Create diagram makes a local diagram (IM-12, TL-01, Phase 2) | same, without signing in; Create diagram makes a draft until saved |
 | `/login`, `/sign-up`, `/setup` | none | sign in; sign up while the instance allows it; first-run admin setup (SV-03, SV-04, AC-01; Phase 1b) |
-| `/settings/...` | app settings (theme, memory panel) | plus account, team and instance settings |
+| `/settings/...` | app settings (theme, memory panel) | plus account, team and instance settings; Phase 3: `/settings/teams`, `/settings/teams/[teamId]` with its groups (TM-01, TM-02, TM-05), `/settings/users` (SV-10), `/settings/notifications` (AC-06), `/settings/audit` and `/settings/teams/[teamId]/audit` (SV-12) |
 
 Mode and capabilities come from the build (`PUBLIC_APP_MODE=static` or
 `server`) plus the core's `hello` capabilities. Server-only UI (share, teams,
@@ -118,7 +121,10 @@ discussions, account) is not rendered in static mode.
   (`dirty` event), view switch Canvas / Code / Split (Phase 2), Docs (the
   docs view, DC-07, Phase 2), Share and account (server mode); a public
   diagram shows a Public badge beside its name (DM-09, Phase 2), and Share
-  opens Manage access, Copy link, Copy as Markdown and Embed (SH-02)
+  opens Manage access, Copy link, Copy as Markdown and Embed (SH-02). In
+  Phase 3 Manage access lists people and groups above General access
+  (TM-04), and a person who cannot edit sees a View only or Can comment
+  badge beside the name and a read-only editor (TM-03.4)
 - Left panel (NV-01, toggle Ctrl/Cmd+Shift+\), resizable, two tabs:
   - Tables: virtualized list of every table with search and locate (NV-02,
     CV-08), built from the light index (which carries names); groups shown
@@ -141,6 +147,15 @@ discussions, account) is not rendered in static mode.
 - Right panel, collapsible, one panel at a time. Phase 1 ships the panel
   with Issues only (EX-12); NV-04 adds History in Phase 2, Discussions in
   Phase 3, Proposals and AI in Phase 4
+  - Discussions (DS-02, D27, server mode only): the tabs Open and Resolved,
+    a thread with its message field, and the unread number on the panel's tab.
+    Its code, with the Markdown parser, is loaded when it is first opened;
+    before that the editor asks only for the numbers the badges show (DS-03.7)
+  - Badges stand on the corner of a table, group or note without changing its
+    size, so the core's heights know nothing of them; image export and
+    presentation mode draw none (DS-08.3)
+  - Message text is drawn as elements from the parser's tree, never through
+    `{@html}` (DS-10.3)
 - Status bar: dialect, object counts (from `changed.counts`), issue counts
   (click opens Issues), memory panel summary when enabled (PF-02)
 

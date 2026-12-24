@@ -24,6 +24,7 @@ import {
   toastText,
 } from "../e2e/manage-access-pages";
 import { expectNotShared, expectSharedView } from "../e2e/shared-view-pages";
+import { openSnapshotDialog } from "../e2e/snapshot-link-pages";
 import { cardOf, countListRequests, goBackThroughTheLogo } from "./dashboard-pages";
 import {
   onlineShopId,
@@ -213,7 +214,7 @@ for (const theme of sharingThemes) {
   });
 }
 
-test("DM-09.1 a public diagram has its badge when it is opened, and the playground no Share", async ({
+test("DM-09.1 a public diagram has its badge when it is opened, and the playground only a snapshot link", async ({
   page,
 }) => {
   await openOnlineShopFromServer(page);
@@ -225,6 +226,7 @@ test("DM-09.1 a public diagram has its badge when it is opened, and the playgrou
 
   await page.goto("/draw/d/online-shop");
   await expect(page.getByTestId("editor-title")).toHaveText("Online shop");
-  await expect(shareButton(page)).toHaveCount(0);
   await expect(publicBadge(page)).toHaveCount(0);
+  await openSnapshotDialog(page);
+  await expect(page.getByRole("menu")).toHaveCount(0);
 });

@@ -30,6 +30,18 @@ export const sharingMessages = {
     exitFullScreen: "Exit full screen",
     openInApp: "Open in DBTableSketch",
   },
+  /** The page of a playground snapshot (PG-07.5). */
+  snapshot: {
+    bar: "Diagram snapshot",
+    /** Before the date. */
+    taken: "taken",
+    openCopy: "Open a copy",
+    copyNotOpened: "The copy could not be opened",
+    missingPageTitle: "Snapshot link",
+    expired: "This snapshot link has expired.",
+    notFound: "This snapshot link does not open anything.",
+    notFoundText: "Part of it may be missing: copy the whole link and try again.",
+  },
   /** The selected table (SH-01.5). */
   table: {
     panel: "Selected table",

@@ -25,10 +25,13 @@ import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { snapStep } from "#lib/state/layout-state.svelte.ts";
+import { TableCapError } from "#lib/state/table-cap.ts";
 import { importedDiagramName } from "#lib/storage/imported-files.ts";
 
 import { readDiagramLink, type DiagramLink, type DiagramLinkAddress } from "./diagram-link.ts";
+import { copyDocument } from "./document-copy.ts";
 import { changesProblem, readLinkChanges } from "./link-changes.ts";
+import { readSnapshotData } from "./snapshot-link.ts";
 
 export { diagramLinkMessages };
 
@@ -70,6 +73,9 @@ export async function openDiagramLink(
   try {
     if (link.kind === "patch") {
       return await openChanges(link, options);
+    }
+    if (link.kind === "snapshot") {
+      return await openSnapshot(link, options);
     }
     const input = link.kind === "gh" ? await readGithubInput(link, options) : textInput(link);
     if (typeof input === "string") {
@@ -128,6 +134,31 @@ async function applyChanges(
     ok: true,
     opened: await openedAs(session, link, { diagramId, diagramName, reading: null }),
   };
+}
+
+/**
+ * Opens a snapshot's diagram as a new one with an id of its own (PG-07.1), so it never takes the
+ * place of the diagram it was made from. The core reads it first, so a changed link opens nothing.
+ */
+async function openSnapshot(
+  link: DiagramLink,
+  options: OpenDiagramLinkOptions,
+): Promise<DiagramLinkResult> {
+  const document = await readSnapshotData(link.text);
+  if (document === null) {
+    return failure(diagramLinkMessages.wrongSnapshot);
+  }
+  return inShortSession(options, async (session) => {
+    try {
+      const copy = await copyDocument(session, document);
+      return { ok: true, opened: { ...copy, pendingImport: null, notice: null } };
+    } catch (error) {
+      if (error instanceof TableCapError) {
+        throw error;
+      }
+      return failure(diagramLinkMessages.wrongSnapshot);
+    }
+  });
 }
 
 function failure(message: string, reading: ImportReading | null = null): DiagramLinkResult {

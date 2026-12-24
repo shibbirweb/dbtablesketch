@@ -27,6 +27,7 @@ fn new_instance_settings() -> Value {
         "sign_up_open": false,
         "playground_open": true,
         "playground_table_cap": null,
+        "snapshot_expiry": false,
         "update_check": "off",
     })
 }
@@ -294,6 +295,12 @@ async fn sv_05_3_an_unknown_key_or_a_bad_value_answers_422_and_saves_nothing() {
             "a number playground_open",
         ),
         (
+            json!({ "snapshot_expiry": "on" }),
+            "snapshot_expiry",
+            "setting_boolean_required",
+            "a text snapshot_expiry",
+        ),
+        (
             json!({ "update_check": "hourly" }),
             "update_check",
             "update_check_invalid",
@@ -373,6 +380,7 @@ async fn sv_05_4_a_saved_setting_survives_a_restart() {
         "sign_up_open": true,
         "playground_open": true,
         "playground_table_cap": null,
+        "snapshot_expiry": false,
         "update_check": "daily",
     });
     assert_eq!(body_json(response).await, saved);
@@ -397,6 +405,7 @@ async fn sv_05_5_sign_up_is_off_on_a_new_instance_and_the_admin_turns_it_on() {
         "sign_up_open": true,
         "playground_open": true,
         "playground_table_cap": null,
+        "snapshot_expiry": false,
         "update_check": "off",
     });
     assert_eq!(body_json(response).await, expected);

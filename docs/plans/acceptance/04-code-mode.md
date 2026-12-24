@@ -59,7 +59,7 @@ Phase 2, static and server mode. Plan: [05-code-mode.md](../05-code-mode.md#how-
 - [ ] CM-04.6 A canvas edit made while typed text waits for its pause loses neither: Playwright types a column, renames a table on the canvas within 300 ms, and both end up in the text and in the diagram (the editor sends its pending changes first, with `editor_revision`).
 - [ ] CM-04.7 While the code has errors (CM-05), canvas commands that change the schema are disabled with "Fix the errors in the code to edit the schema on the canvas."; moving, resizing and selecting tables still work.
 
-Later: two people editing the code at once (Phase 3, RT-01).
+Later: two people editing the code at once (Phase 3, RT-06).
 
 ## CM-05 Errors
 

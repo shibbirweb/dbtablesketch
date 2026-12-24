@@ -307,7 +307,7 @@ Phase 2, server mode; static mode has no visibility and no embeds (DC-06.4). Pla
 - [ ] DC-06.3 For a public diagram, Share > Embed (SH-03) offers Docs beside Canvas, giving an iframe snippet for `/embed/<share id>/docs`: the docs view without the app's top bar, sent with SH-03's embed headers, so a test loads it in an iframe on another origin and opens a table page and the search inside it.
 - [ ] DC-06.4 A private diagram's docs embed answers 404 and the Docs choice in Share > Embed is disabled with "Only public diagrams can be embedded."; in static mode the docs view has no Share and no Embed.
 
-Later: per-diagram roles (view, comment, edit, admin) and user groups deciding who reads private docs (Phase 3, TM-03 and TM-04); docs that update live while another person edits (Phase 3, RT-01).
+Later: per-diagram roles (view, comment, edit, admin) and user groups deciding who reads private docs (Phase 3, TM-03 and TM-04); docs that update live while another person edits (Phase 3, RT-04).
 
 ## DC-07 Open the docs from the editor
 

@@ -55,6 +55,7 @@ export const databaseTestFiles = [
   "sharing",
   "sign_in_limit",
   "sign_up",
+  "snapshots",
   "update_check_api",
   "update_check_daily",
   "version_api",

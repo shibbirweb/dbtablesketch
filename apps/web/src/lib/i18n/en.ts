@@ -1128,10 +1128,13 @@ export const messages = {
       "Anyone who can reach this server can create an account. While it is off, the sign-in page has no link to sign-up.",
     playgroundOpenLabel: "Playground without an account",
     playgroundOpenHint:
-      "Anyone who can reach this server can draw at /draw without signing in. Their diagrams stay in their own browser and are not sent to this server.",
+      "Anyone who can reach this server can draw at /draw without signing in. Their diagrams stay in their own browser, but for the copies they share with a snapshot link, which this server keeps.",
     playgroundTableCapLabel: "Tables per playground diagram",
     playgroundTableCapHint:
       "The most tables a diagram at /draw may have, from 1 to 10000. Leave it empty for no limit. Diagrams in an account have none.",
+    snapshotExpiryLabel: "Snapshot links expire",
+    snapshotExpiryHint:
+      "A link expires 30 days after it was made when nobody opens it, and a year after it was last opened. Its copy of the diagram is then deleted when the next link is made. Links made before you turn this on count too. While it is off, this server keeps every copy for good.",
     playgroundTableCapInvalid: "Give a whole number from 1 to 10000, or nothing for no limit.",
     save: "Save",
     saving: "Saving...",

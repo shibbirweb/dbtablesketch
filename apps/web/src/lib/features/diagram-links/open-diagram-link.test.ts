@@ -8,8 +8,10 @@ import { describe, expect, test } from "vitest";
 import { startCoreWorker } from "#lib/core";
 import type { FetchFunction } from "#lib/features/import-export/github-schema-files.ts";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
+import { TableCap } from "#lib/state/table-cap.ts";
 
 import { openDiagramLink, type OpenedDiagramLink } from "./open-diagram-link.ts";
+import { snapshotLinkOf } from "./snapshot-link.ts";
 
 const readLinkFixture = (fileName: string): unknown =>
   JSON.parse(
@@ -32,7 +34,11 @@ const dbml =
   "Table users {\n  id int [pk]\n}\n\nTable posts {\n  user_id int [ref: > users.id]\n}\n";
 
 /** Opens the address's link and checks that every core session it started was closed. */
-async function open(addressEnd: string, githubFiles: Record<string, string> = {}) {
+async function open(
+  addressEnd: string,
+  githubFiles: Record<string, string> = {},
+  maximumTables: number | null = null,
+) {
   const sessions: { isClosed: boolean }[] = [];
   const fetchFile: FetchFunction = async (url) => {
     const path = new URL(url).pathname.slice(1);
@@ -43,6 +49,7 @@ async function open(addressEnd: string, githubFiles: Record<string, string> = {}
     startSession: async () => {
       const session = new CoreSession(startCoreWorker());
       await session.start("test");
+      session.tableCap = new TableCap(Promise.resolve(maximumTables));
       const record = { isClosed: false };
       sessions.push(record);
       const close = session.close.bind(session);
@@ -242,5 +249,74 @@ describe("opening a link that holds a schema", () => {
   test("PG-04.6 a text over the import limit is refused with its message", async () => {
     const problem = await problemOf(`#ddl=${"x".repeat(10 * 1024 * 1024 + 1)}`);
     expect(problem.message).toBe("The input is over the 10 MB import limit");
+  });
+});
+
+describe("opening a snapshot link", () => {
+  const readDiagramFixture = (path: string): ArrayBuffer =>
+    new Uint8Array(readFileSync(new URL(`../../../../../../packages/${path}`, import.meta.url)))
+      .buffer;
+  const snapshotAddressEnd = async (document: ArrayBuffer) =>
+    new URL((await snapshotLinkOf(document, "https://example.test/"))!).hash;
+  const parsed = (bytes: ArrayBuffer) =>
+    JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+
+  test.each([
+    "file-format/fixtures/valid/every-field.dbts.json",
+    "file-format/fixtures/valid/dbml-text.dbts.json",
+    "file-format/fixtures/valid/empty.dbts.json",
+    "file-format/fixtures/upgrade/blog-version-1.dbts.json",
+    "file-format/fixtures/newer/blog-version-8.dbts.json",
+  ])("PG-07.1 %s opens as a new diagram that differs only in its id", async (path) => {
+    const document = readDiagramFixture(path);
+    const result = await open(await snapshotAddressEnd(document));
+    if (!result.ok) {
+      throw new Error(result.problem.message);
+    }
+    const { diagramId, file, notice, pendingImport } = result.opened;
+    const shared = parsed(document);
+    expect(diagramId).not.toBe(shared.id);
+    expect(parsed(file.bytes)).toEqual({ ...shared, id: diagramId });
+    expect(file).toMatchObject({ handle: null, stamp: null, openedLink: { reading: null } });
+    expect([notice, pendingImport]).toEqual([null, null]);
+  });
+
+  test("PG-07.1 the same link opened twice gives two diagrams", async () => {
+    const addressEnd = await snapshotAddressEnd(
+      readDiagramFixture("file-format/fixtures/valid/blog.dbts.json"),
+    );
+    const [first, second] = [await openedBy(addressEnd), await openedBy(addressEnd)];
+    expect(first.diagramId).not.toBe(second.diagramId);
+    expect(first.file.name).toBe("Blog.dbts.json");
+  });
+
+  test("PG-07.1 a link that was cut or holds no diagram says so and opens nothing", async () => {
+    const whole = await snapshotAddressEnd(
+      readDiagramFixture("file-format/fixtures/valid/blog.dbts.json"),
+    );
+    const noDiagram = await snapshotAddressEnd(
+      new TextEncoder().encode('{"format":"other"}').buffer as ArrayBuffer,
+    );
+    for (const addressEnd of [whole.slice(0, -20), "#snapshot=not*base64", noDiagram]) {
+      expect(await open(addressEnd)).toEqual({
+        ok: false,
+        problem: {
+          message:
+            "This link could not be opened. Part of it may be missing: copy the whole link and try again.",
+          reading: null,
+        },
+      });
+    }
+  });
+
+  test("PG-02.3 a snapshot with more tables than the playground allows opens nothing", async () => {
+    const addressEnd = await snapshotAddressEnd(
+      readDiagramFixture("file-format/fixtures/valid/blog.dbts.json"),
+    );
+    const result = await open(addressEnd, {}, 1);
+    expect(result).toMatchObject({
+      ok: false,
+      problem: { message: expect.stringContaining("This instance allows 1 table") as string },
+    });
   });
 });

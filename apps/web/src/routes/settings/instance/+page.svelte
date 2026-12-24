@@ -1,8 +1,8 @@
 <script lang="ts">
   // The instance section (/settings/instance, SV-05.1): the admin's settings for everyone on this
   // server, Public sign-up (SV-05.5), the playground (PG-01.5) with its table cap (PG-02.1) and the
-  // update check mode (SV-08.1), then the Updates section (SV-08.2, SV-08.6, SV-08.7): the running
-  // version, Check for updates and the last result.
+  // expiry of its snapshot links (PG-05.1), and the update check mode (SV-08.1), then the Updates
+  // section (SV-08.2, SV-08.6, SV-08.7): the running version, Check for updates and the last result.
   // Save sends only the changed settings and shows the values the server saved, or its error
   // under the refused setting (decision D6). Anyone but the admin is sent to /settings/account
   // before anything shows (SV-08.8).
@@ -53,6 +53,7 @@
   let isPlaygroundOpen = $state(true);
   /** The table cap as it is typed; empty is no cap. */
   let tableCapText = $state("");
+  let isSnapshotExpiryOn = $state(false);
   let updateCheck = $state<UpdateCheckMode>("off");
   let isSaving = $state(false);
   let isSavedNoticeShown = $state(false);
@@ -89,6 +90,9 @@
     }
     if (tableCap !== savedSettings.playgroundTableCap) {
       changedSettings.playgroundTableCap = tableCap;
+    }
+    if (isSnapshotExpiryOn !== savedSettings.isSnapshotExpiryOn) {
+      changedSettings.isSnapshotExpiryOn = isSnapshotExpiryOn;
     }
     if (updateCheck !== savedSettings.updateCheck) {
       changedSettings.updateCheck = updateCheck;
@@ -127,6 +131,7 @@
     isSignUpOpen = settings.isSignUpOpen;
     isPlaygroundOpen = settings.isPlaygroundOpen;
     tableCapText = settings.playgroundTableCap?.toString() ?? "";
+    isSnapshotExpiryOn = settings.isSnapshotExpiryOn;
     updateCheck = settings.updateCheck;
   }
 
@@ -272,6 +277,16 @@
             settingKey={instanceSettingWireKeys.playgroundTableCap}
             error={fieldErrors[instanceSettingWireKeys.playgroundTableCap]?.message}
             bind:text={tableCapText}
+            onChange={changed}
+            isDisabled={isSaving}
+          />
+          <SettingSwitch
+            id="snapshot-expiry"
+            settingKey={instanceSettingWireKeys.isSnapshotExpiryOn}
+            label={labels.snapshotExpiryLabel}
+            hint={labels.snapshotExpiryHint}
+            error={fieldErrors[instanceSettingWireKeys.isSnapshotExpiryOn]?.message}
+            bind:isOn={isSnapshotExpiryOn}
             onChange={changed}
             isDisabled={isSaving}
           />

@@ -63,6 +63,37 @@ export const shareMessages = {
     copyByHand: "This browser does not allow it here. Select the Markdown and copy it by hand.",
     notLoaded: "Copy as Markdown could not be opened",
   },
+  /** Share on a diagram kept in this browser (PG-07, SH-01.9). */
+  snapshot: {
+    title: "Snapshot link",
+    /** The static build: the link holds the diagram (PG-07.1). */
+    inTheLink: {
+      text: "The link holds a copy of the diagram as it is now. Later changes are not in it.",
+      linkHint:
+        "Anyone with the link can open the copy as a new diagram. It is not sent to a server.",
+      tooLarge: "This diagram is too large for a link.",
+    },
+    /** A server's playground: the server keeps the copy (PG-07.3). */
+    onTheServer: {
+      text: "This server keeps a copy of the diagram as it is now, for a link to it. Later changes are not in it.",
+      linkHint: "Anyone with the link can look at the copy and open one of their own.",
+      tooLarge: "This diagram is too large for this server.",
+    },
+    create: "Create snapshot link",
+    tooMany: (minutes: number) =>
+      `Too many snapshot links were made from your network. Try again in ${minutes} ${
+        minutes === 1 ? "minute" : "minutes"
+      }.`,
+    making: "Making the link...",
+    copied: "Snapshot link copied",
+    notCopied: "The link was not copied",
+    copyByHand: "This browser does not allow it here. Select the link and copy it by hand.",
+    sendFile: "Save it to a file with Save as and send the file instead.",
+    saveToFile: "Save as",
+    notMade: "The link was not made",
+    notLoaded: "Snapshot link could not be opened",
+    tryAgain: "Check the connection and try again.",
+  },
   /** The badge beside the diagram's name (DM-09.1). */
   publicBadge: "Public diagram, manage access",
 };
