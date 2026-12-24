@@ -72,7 +72,7 @@
 
   let lastReading = 0;
 
-  /** Reading, describing and drawing a large diagram are a task each (DC-01.6). */
+  /** Reading, describing, comparing and drawing a large diagram are a task each (DC-01.6). */
   async function openDocument() {
     lastReading += 1;
     const reading = lastReading;
@@ -81,8 +81,10 @@
       await nextTask();
       const described = describeDocs(document);
       await nextTask();
+      const kept = keepUnchangedDocs(description, described);
+      await nextTask();
       if (reading === lastReading) {
-        description = keepUnchangedDocs(description, described);
+        description = kept;
       }
     } catch (error) {
       if (reading === lastReading) {
