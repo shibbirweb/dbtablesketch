@@ -51,6 +51,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Names and comments are shown as text, never as HTML or Markdown, on the pages, in the PDF and in the addresses.
 - The pages are one set of components with an address builder and a source of the document given to them: the diagram's own docs, the shared ones, the embed and the design preview differ in nothing else.
 - Sizes on `develop` (gzip): first load 164,677 of 190,000, all JavaScript 619,344 of 620,000, so this task raises the second, as little as possible. The docs load with their route, the PDF writer with the first PDF. Write the sizes in Handoff after every part.
+- Do not wait for CI at the end of a part (owner, 2026-12-25). This goes before what the rules above and the part files say about waiting: run the local checks, push, tick the part, write in Handoff that CI on the commit is still open, and end. A part begins with the check runs of the commit it starts from: it fixes what failed there first, in a commit of its own, and says so in Handoff. The last part waits until every check on the head commit has passed before `gh pr ready`.
 
 ## Shared result files
 
@@ -100,7 +101,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Done: parts 1 to 3. Every table has its page at `<docs>/<table>` or `<docs>/<schema>/<table>`: schema, group, comment, columns, indexes, checks, References and Referenced by. Keys and relationships link to the column they join, a column's link brings its row into view and marks it (`data-docs-linked`) until the next click, and Copy link is beside each column and the table's name.
 - Part 3: Ctrl/Cmd+K and Search in the bar open the docs' own search (`docs-search-dialog.svelte`), and the page of a table that is not there has it open on the page (DC-02.5); `docs-search.ts` finds and orders, `docs-search-field.svelte` is the field with its results. Back returns to the page before and its place (DC-03.3). The long lists draw in steps (`docs-stepped-list.svelte`, `draw-in-steps.ts`). DC-01.6 on CI: 2,000 tables open in 537 to 874 ms, a search answers in 17 ms at most, no task over 50 ms.
 - CI: all 62 checks on `f137b8ac` (part 3's code) passed.
-- Checked by the adviser on 2026-12-25: every check on `640d8071` (part 1) and `39678841` (part 2) passed; the budgets of D7 and D9 are accepted.
+- Checked by the adviser on 2026-12-25: every check on `640d8071` (part 1), `39678841` (part 2) and `f137b8ac` (part 3) passed; the budgets of D7, D9 and D10 are accepted.
 - Left: parts 4 to 7.
 - For every part: a dialog or menu over the docs takes `preventScroll={false}`, as the search's does. The page lock of `bits-ui` sets styles that every element takes over, a task of about 90 ms with 2,000 tables on the page. The `performance` job now runs for changes in `features/docs/` too.
 - What the steps do not do: until all is drawn (about 3 s for 2,000 tables) the browser's own search misses the rows still to come; a table's own page is drawn at once, however many columns it has; a page that is reloaded, or left for the editor, has no remembered heights, so its place is not kept exactly. When part 5 shows a later save, steps already drawn are redrawn in one task: measure it with 2,000 tables.

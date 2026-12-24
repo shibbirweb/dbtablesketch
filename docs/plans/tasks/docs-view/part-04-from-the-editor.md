@@ -14,6 +14,9 @@ The docs open from the editor with what is not saved yet, and lead back to where
 
 - `shell/diagram-editor.svelte` makes the core session, the tab lock, the storage controller and every state, and ends them when its page is left: with another route in the same tab all of it would close.
 - Leaving the editor with unsaved changes asks first (PG-17); going to the docs must not.
+- Code mode (#1005) changes `diagram-editor.svelte`, `editor-top-bar.svelte` and `editor-commands.ts` at the same time and is merged first or second, nobody knows yet: put what is new in files of its own and touch those with few lines.
+- With code mode the open document is serialized only after its text has followed (up to 3 seconds): read what the docs need from the session without a save.
+- `docs-page.svelte` reads the document once: from the editor it has to describe the diagram again when it changed, which costs about 10 ms for 2,000 tables.
 
 ## Code
 
