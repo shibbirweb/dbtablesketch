@@ -99,6 +99,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - For parts 4 and 5: `docs-page.svelte` takes `readDocument`, `docsAddress`, `diagramAddress` and what to show until it opens, and reads the document once; showing a later save needs it to read again. `serialize` refuses a file of a newer app, so `read-saved-document.ts` shows those from their own bytes; the editor's session needs the same.
 - Decisions: D5 to D8.
 - Files: `apps/web/src/lib/features/docs/`, `apps/web/src/lib/i18n/docs-messages.ts`, `docsPath` in `storage/diagram-place.ts`, `loadPreviewDocument` in `features/diagrams/sample-diagrams.ts`, `apps/web/tests/e2e/docs-pages.ts` and `docs-overview.spec.ts`.
+- Base: `develop` at `28e258ba` (the sharing fold, plan docs only) is merged in; every check passed on `e964241e`, the part's commit before the merge.
 - Sizes (gzip): first load 165,265 of 190,000, all JavaScript 627,059 of 630,000.
 - Local: a new worktree has no `apps/web/src/lib/core/wasm-modules`; it is copied from the sharing worktree, whose `crates/` was the same.
 - Open questions: none.
