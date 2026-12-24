@@ -7,6 +7,9 @@ export const diagramLinkMessages = {
   problemDescription: "No diagram was created.",
   /** A link with no known key, with two, or whose text is empty or badly encoded (PG-04.5). */
   wrongLink: "This link could not be opened.",
+  /** A snapshot link whose data cannot be read (PG-07.1). */
+  wrongSnapshot:
+    "This link could not be opened. Part of it may be missing: copy the whole link and try again.",
   unknownDriver: (driver: string) =>
     `"${driver}" is not a database DBTableSketch knows, so the database is detected from the text.`,
   /** A link with changes (PG-04.3). */

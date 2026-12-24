@@ -4,6 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
+import { openSnapshotDialog } from "./snapshot-link-pages";
 import {
   accessDialog,
   checkBadgeOpensManageAccess,
@@ -83,9 +84,12 @@ test("SH-02.2 on a phone Share is in the top bar and Manage access fits", async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
-test("SH-02.1 without ?show=sharing the static build's preview has no Share", async ({ page }) => {
+test("SH-02.1 without ?show=sharing the static build's preview shares only a snapshot link", async ({
+  page,
+}) => {
   await page.goto(`${basePath}/d/online-shop`);
   await expect(page.getByTestId("editor-title")).toHaveText("Online shop");
-  await expect(shareButton(page)).toHaveCount(0);
+  await openSnapshotDialog(page);
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(publicBadge(page)).toHaveCount(0);
 });

@@ -20,6 +20,9 @@ pub const PLAYGROUND_TABLE_CAP_KEY: &str = "playground_table_cap";
 /// The highest cap an admin may set (PG-02.1).
 const HIGHEST_PLAYGROUND_TABLE_CAP: u32 = 10_000;
 
+/// Whether snapshots past their date expire (PG-05.1).
+pub const SNAPSHOT_EXPIRY_KEY: &str = "snapshot_expiry";
+
 /// How the server checks for a newer release (SV-08.1): `off`, `manual` or `daily`.
 pub const UPDATE_CHECK_KEY: &str = "update_check";
 
@@ -53,6 +56,11 @@ pub const INSTANCE_SETTINGS: &[SettingDefinition] = &[
         key: PLAYGROUND_TABLE_CAP_KEY,
         default_value: playground_table_cap_default,
         check: check_playground_table_cap,
+    },
+    SettingDefinition {
+        key: SNAPSHOT_EXPIRY_KEY,
+        default_value: snapshot_expiry_default,
+        check: check_snapshot_expiry,
     },
     SettingDefinition {
         key: UPDATE_CHECK_KEY,
@@ -116,6 +124,8 @@ pub struct InstanceSettings {
     pub playground_open: bool,
     /// The most tables a playground diagram may have, `None` for no cap (PG-02.1).
     pub playground_table_cap: Option<u32>,
+    /// Whether snapshots past their date expire (PG-05).
+    pub snapshot_expiry: bool,
     /// How the server checks for a newer release (SV-08).
     pub update_check: UpdateCheckMode,
 }
@@ -133,6 +143,10 @@ impl InstanceSettings {
                 .and_then(Value::as_bool)
                 .unwrap_or(true),
             playground_table_cap: values.get(PLAYGROUND_TABLE_CAP_KEY).and_then(table_cap_of),
+            snapshot_expiry: values
+                .get(SNAPSHOT_EXPIRY_KEY)
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
             update_check: values
                 .get(UPDATE_CHECK_KEY)
                 .and_then(Value::as_str)
@@ -199,6 +213,14 @@ fn table_cap_of(value: &Value) -> Option<u32> {
         .filter(|table_count| (1..=HIGHEST_PLAYGROUND_TABLE_CAP).contains(table_count))
 }
 
+fn snapshot_expiry_default() -> Value {
+    Value::Bool(false)
+}
+
+fn check_snapshot_expiry(value: &Value) -> Result<(), FieldError> {
+    check_boolean(SNAPSHOT_EXPIRY_KEY, value)
+}
+
 fn check_boolean(key: &'static str, value: &Value) -> Result<(), FieldError> {
     if value.is_boolean() {
         return Ok(());
@@ -244,6 +266,7 @@ mod tests {
                 "sign_up_open": false,
                 "playground_open": true,
                 "playground_table_cap": null,
+                "snapshot_expiry": false,
                 "update_check": "off",
             })
         );
@@ -253,6 +276,7 @@ mod tests {
                 sign_up_open: false,
                 playground_open: true,
                 playground_table_cap: None,
+                snapshot_expiry: false,
                 update_check: UpdateCheckMode::Off,
             }
         );
@@ -273,6 +297,7 @@ mod tests {
                 "sign_up_open": true,
                 "playground_open": true,
                 "playground_table_cap": null,
+                "snapshot_expiry": false,
                 "update_check": "off",
             })
         );

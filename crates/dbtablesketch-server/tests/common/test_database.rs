@@ -68,6 +68,9 @@ pub const TESTS_WITHOUT_A_DATABASE: &[&str] = &[
     "first_run::a_failing_setup_check_answers_internal_instead_of_the_app",
     "first_run::setup_api_and_app_files_are_never_redirected",
     "sign_in_limit::serve_gives_every_request_its_connection_address",
+    // The client address read from a request's headers alone.
+    "sign_in_limit::an_ipv6_address_counts_by_its_first_64_bits_and_a_mapped_one_as_ipv4",
+    "sign_in_limit::with_trust_proxy_the_last_of_several_forwarded_lines_counts",
     // The migration files and migrators, read without a database.
     "migrations::sv_07_3_every_migration_runs_in_a_transaction",
     "migrations::sv_07_4_a_migration_only_one_folder_has_is_named",
