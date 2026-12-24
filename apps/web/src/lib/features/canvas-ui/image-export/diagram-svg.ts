@@ -160,7 +160,7 @@ export function diagramSvg(render: RenderData[], options: DiagramSvgOptions): Di
 /**
  * The same drawing as SVGs to paint over each other in turn, each with about `layerTextLength`
  * characters, so a large diagram is drawn in short steps: nothing of a layer is written before it
- * is asked for. No layer at all when the scope holds no table, group or note.
+ * is asked for. The first layer is the page alone, its color and grid. No layer at all when the scope holds no table, group or note.
  */
 export function* diagramSvgLayers(
   render: RenderData[],
@@ -175,6 +175,11 @@ export function* diagramSvgLayers(
   let nextPart = 0;
   const writeLayer = () => {
     let content = "";
+    if (nextPart === 0) {
+      content = parts[0]!();
+      nextPart = 1;
+      return drawing.svgWith(content);
+    }
     while (nextPart < parts.length && content.length < layerTextLength) {
       content += parts[nextPart]!();
       nextPart += 1;

@@ -330,7 +330,10 @@ describe("diagramSvgLayers", () => {
       expect(layer).toMatchObject({ width: whole.width, height: whole.height });
       expect(frameOf(layer.svg)).toBe(frameOf(whole.svg));
     }
-    for (const layer of layers.slice(0, -1)) {
+    // The page alone first, which is painted in bands.
+    expect(contentOf(layers[0]!.svg)).toContain("data-grid");
+    expect(contentOf(layers[0]!.svg)).not.toMatch(/data-(table|group|relationship)=/);
+    for (const layer of layers.slice(1, -1)) {
       expect(contentOf(layer.svg).length).toBeGreaterThanOrEqual(layerTextLength);
     }
   });

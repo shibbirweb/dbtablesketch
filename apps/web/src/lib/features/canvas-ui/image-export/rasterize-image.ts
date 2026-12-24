@@ -34,6 +34,12 @@ export async function rasterizeSvg(
 }
 
 /**
+ * How many rows of the page's color and grid are painted in one step. The grid's patterns cover every
+ * pixel, which took about 280 ms in one go for an image of 2089 by 4096 pixels.
+ */
+const pageBandHeight = 256;
+
+/**
  * SVGs of one size painted over each other (`diagramSvgLayers`), as a PNG. `pause` is waited for
  * before each one and the file is written in a worker, so the page stays quick while a large diagram
  * is drawn. Null for no layers.
@@ -46,11 +52,17 @@ export async function rasterizeSvgLayers(
   for (const layer of layers) {
     const image = await decodeSvg(layer);
     await pause();
+    const isPage = painting === null;
     painting ??= createCanvas(layer, { willReadFrequently: true });
-    painting.context.drawImage(image, 0, 0, layer.width, layer.height);
-    // Reading a pixel makes the browser paint this layer now, not every layer at the end at once.
-    painting.context.getImageData(0, 0, 1, 1);
-    await pause();
+    const { width, height } = layer;
+    const bandHeight = isPage ? pageBandHeight : height;
+    for (let top = 0; top < height; top += bandHeight) {
+      const rows = Math.min(bandHeight, height - top);
+      painting.context.drawImage(image, 0, top, width, rows, 0, top, width, rows);
+      // Reading a pixel makes the browser paint this now, not everything at the end at once.
+      painting.context.getImageData(0, 0, 1, 1);
+      await pause();
+    }
   }
   return painting === null ? null : writePngInWorker(painting.canvas.transferToImageBitmap());
 }

@@ -1,5 +1,5 @@
-// Writes a painted image as a PNG file away from the page (SH-04.2): packing a large one takes a few
-// hundred milliseconds in one go.
+// Writes a painted image as a PNG file away from the page (SH-04.2), so packing millions of pixels
+// never holds the page up.
 
 self.onmessage = async ({ data: picture }: MessageEvent<ImageBitmap>) => {
   try {
