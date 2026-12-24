@@ -14,6 +14,10 @@ A server has the playground's list and editor at `/draw` for everyone, and its a
 
 - `page_redirect` in `crates/dbtablesketch-server/src/routes.rs` decides which pages open signed out; `is_tools_page` is the pattern. The app's page is the same for every path.
 - Instance settings: `features/instance/` (`settings.rs`, `dto.rs`, `service.rs`), a table with two adapters (SQLite, PostgreSQL) and migrations for both; `/settings/instance` in the app.
+- `createDiagramPlace(kind)` knows only `/` and `/d/<id>`; `browser-diagram-list.svelte` and `start-page-arrival.svelte.ts` are ready for a second place. The arrival must be made with the page's component, or it misses the navigation that opened it.
+- The bundler drops an `import()` only where the build's constant is written in the same file (`__APP_MODE__ === "server" ? ...`, `load-dashboard-start-page.ts`): the `/draw` routes and what only they need must not reach the static build that way.
+- `last-diagram.ts` keeps one last diagram for the whole browser, and recovery drafts and file links are kept by diagram id in one database for both places. `app-prefetch.ts` loads ahead only the server's versions in the server build; `/draw` works offline only with the browser's too.
+- IndexedDB's `diagrams` store is empty on a server today, so the playground's diagrams need no store of their own.
 - `GET /api/instance/public` keeps its answer (SV-05.7); the signed-out pages ask `GET /api/playground`.
 
 ## Code

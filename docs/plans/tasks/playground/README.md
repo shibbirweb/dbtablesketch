@@ -42,7 +42,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Follow `docs/plans/tasks/README.md`, Every part session (local checks, tests, commits, CI, end report line).
 - Commit only to `feat/playground`, push only to it, after every commit. Never merge into another branch, never rewrite history. After each push wait for CI on that commit and read its own check runs (`gh api "repos/shibbirweb/dbtablesketch/commits/<sha>/check-runs?per_page=100&filter=latest"`) before writing that CI is green. When a push gets only a few checks, look at `gh pr view <n> --json mergeable`: on a conflict merge develop in yourself (`git merge origin/develop -m "chore:[#114] merge develop into feat/playground"`), keeping both sides. Known flakes, re-run once (`gh run rerun <run> --failed`, newest commit only): SE-04.1, CV-25.4, PF-01.5 on a slow runner, an apt 403 while installing Playwright.
 - Never close or edit the part issues; the adviser closes each once it has checked the part.
-- Another session works on SQL Server and the SQL import (`export/`, `import/sql/`): change none of its files. The laptop has 8 GB of memory: one `cargo` command at a time.
+- Another session may work in another worktree. The laptop has 8 GB of memory: one `cargo` command at a time.
 - A playground diagram never reaches the server unless its person saves it to an account: no request holds it, and no log line.
 - The static build and the signed-in server pages behave as before in every part.
 - A size budget may be raised only when the feature needs it, after making it small, with the numbers in Handoff: first load 210,000 (208,140 used), all JavaScript 580,000 (about 576,000 used). Speed budgets stay.
@@ -80,6 +80,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Handoff
 
 - Done: part 1. `DiagramPlace` (`apps/web/src/lib/storage/diagram-place.ts`, `createDiagramPlace(kind)`) says who keeps the diagrams and gives the addresses of the list, the editor and a version's page. `provideDiagramPlace` and `useDiagramPlace` are in `storage-context.ts`; `routes/+layout.svelte` provides it beside the storage. Nothing changes for users. Unit tests, lint and types pass locally; CI is read after the push.
+- Checked by the adviser on 2026-12-24: every check on `9ffda9c5` (part 1) passed. The server build's 3,896 bytes more are accepted: it has no budget, and only a server's visitors load it. `develop` is merged in after part 1, with SQL Server on a server (#982).
 - Left: parts 2 to 5.
 - For part 2:
   - `/draw` needs a layout that provides the browser's storage (`createBrowserAppStorage()`) and a place with `kind: "browser"` and the `/draw` addresses. `createDiagramPlace` knows only the main pages, `/` and `/d/<id>`: give it the `/draw` ones there. Everything below follows, the editor, its dialogs, the cards and the version page included.
