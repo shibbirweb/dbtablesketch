@@ -33,8 +33,9 @@ const link =
 ```
 
 For your own server, use its address in place of the first part. Someone who
-is not signed in gets the diagram in the playground, at `/draw`, if it is
-turned on.
+is not signed in gets the diagram in the
+[playground](../self-hosting/accounts-and-settings.md#the-playground), at
+`/draw`, if it is turned on.
 
 - **The text stays private.** A browser does not send what comes after `#` to
   a server. But everyone who has the link can read the schema in it.
@@ -46,7 +47,8 @@ turned on.
   put the file on GitHub and use `#gh=`.
 
 In [code mode](./code-mode.md#format-download-and-share), **Copy DBML link**
-makes such a link for you.
+makes such a link for you. To share a whole diagram with its layout, use a
+[snapshot link](../sharing/snapshot-links.md).
 
 ### Name the database
 

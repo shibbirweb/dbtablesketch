@@ -58,8 +58,9 @@ Who can open a link:
 - **On this site**, only you, in the browser that has the diagram. Any other
   browser says that the diagram is not there.
 - **On your own server**, everyone who can open the diagram. If the diagram is
-  public, the shared page has its own **Docs**, and links copied there work
-  without signing in.
+  [public](../sharing/public-link.md), the shared page has its own **Docs**,
+  and links copied there work without signing in. The docs can also be
+  [embedded](../sharing/embeds.md) in another page.
 
 ## Back to the canvas
 

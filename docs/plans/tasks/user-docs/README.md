@@ -44,7 +44,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Never close or edit the part issues; the adviser closes each once it has checked the part.
 - The laptop has 8 GB of memory: one `cargo` command at a time, and never Playwright. Human-readable names, no em-dash characters, temp files in `~/prefetch/dbtablesketch/user-docs/`.
 - A size budget may be raised only when the feature needs it, after making it small, with the numbers in Handoff (owner, 2026-12-24). Speed budgets stay.
-- Only what works on `develop` today: no planned features and no "planned" or "soon" (owner, 2026-11-30). Not on `develop` yet, so left out: snapshot links, AdonisJS, identity's seed, switching diagrams, relationships written in the column by a setting, teams.
+- Only what works on `develop` today: no planned features and no "planned" or "soon" (owner, 2026-11-30). Not on `develop` yet, so left out: AdonisJS, identity's seed, switching diagrams, relationships written in the column by a setting, teams.
 - The app is the source, not the plan: read the texts in `apps/web/src/lib/i18n/`, the ticked criteria (`[x]`) in `docs/plans/acceptance/` and `CHANGELOG.md`, and look into the code when they disagree. A feature only the design preview has is left out.
 - Plain English for people who design databases, short sentences, no internal names or criterion IDs. Say where something works when it is not everywhere (this site, a self-hosted server, Chrome and Edge).
 - One subject has one page; other pages link to it. Links are relative (`./editor/saving.md`), every page is in its folder's `meta.json`, and a page keeps its address: the app's Help and the landing page link to some.
@@ -78,7 +78,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 3 Saving and versions (2026-12-25; CI on its commit still open when it ended)
 - [x] Part 4 Import and export (2026-12-25; CI on its commit still open when it ended)
 - [x] Part 5 Code mode and a diagram's docs (2026-12-25; CI on its commit still open when it ended)
-- [ ] Part 6 Self-hosting
+- [x] Part 6 Self-hosting (2026-12-25; CI on its commit still open when it ended)
 - [ ] Part 7 The whole
 
 ## Decisions
@@ -94,29 +94,26 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 5. New: `docs/wiki/editor/code-mode.md`, `docs/wiki/editor/docs-view.md` (both before `saving` in `meta.json`) and `docs/wiki/reference/dbml.md` with its folder's `meta.json`. `index.md`, `import.md`, `export.md`, `links-and-tools.md`, `selecting-and-editing.md` and `columns.md` link to them.
-- The test: `apps/web/src/lib/core/user-docs-dbml-examples.test.ts` (Vitest, `WS-03.4`) reads every `dbml` block of every page in `docs/wiki/` through the app's own core and expects no error, no notice and all of the block's tables. A wrong name put into the page for a moment made it fail. It is in `apps/web` because the built modules and the core's client are there; CI's `acceptance` job runs it on every change, also one of docs only. So each `dbml` block has to be whole: a `Ref` needs its tables in the same block.
-- Checked in the engine with a temporary test, deleted again: the relationship signs and `?` sides, the same columns linked twice, names in upper and lower case, what gives the notice "Not shown on the diagram yet", several checks on a column, `ref` in a column taking no settings, and that errors leave the diagram as it was. Read in the code only: the views, suggestions, jumps between code and canvas, the docs view and the PDF's letters (from its fonts). Nothing was clicked through in a browser. The bold names were looked up in `i18n/` by a script.
-- Every page in `docs/wiki/` was compiled once with the site's own Markdown settings (a temporary test, deleted); the site itself was not built. See D8.
-- CI on the starting commit (`8c6bddf3`): no failure when read, but its CI run was still queued, and this push may cancel it. Nothing had to be fixed first.
-- Local checks: `cd website && bun run test`, `bun test scripts/ci`, `bun scripts/ci/links.ts`, `bun scripts/ci/no-em-dash.ts`, the new Vitest file and the whole `bun run check` pass.
-- CI: open on part 5's commit. Part 6 reads the check runs first.
-- Checked by the adviser on Part 5 checked by the adviser: Status, Handoff and its three pages read in full; the highlighter fallback (D8) is fine (2026-12-25).
-- Left: parts 6 and 7.
-- For part 6: `docs-view.md` says that a public diagram's shared page has its own **Docs**; link the sharing page from there, and describe the docs embed (Share > Embed offers Docs beside Canvas) on the embeds page.
+- Done: part 6. New: `docs/wiki/self-hosting/` with `docker`, `binaries`, `configuration`, `https-and-proxy`, `database`, `backup-and-upgrade` and `accounts-and-settings`, and `docs/wiki/sharing/` with `public-link`, `embeds` and `snapshot-links` (the last one is not in the part's file list; the Known facts ask for it). Both folders are in the root `meta.json`. `index.md`, `getting-started.md`, `docs-view.md`, `links-and-tools.md`, `large-diagrams.md` and `saving.md` link to them.
+- `develop` was merged in first, with snapshot links and the last `X-Forwarded-For` address (#1035).
+- The test: `website/lib/docs/configuration-page.test.ts` (`WS-03.4`) compares the table under Every setting with every `SettingDefinition` in `config.rs`: the names, and the default where it is a value. With one row taken out it failed. CI's `acceptance` job runs it on every change, also one of Rust only.
+- Run by hand with the 0.1.0-beta.1 image and Linux ARM file, one container at a time, all removed after: `docker run` with a setup token, the Compose file, the SQLite backup and restore commands copied from the page, `reset-password` (`--password-stdin`, and an unknown email), a settings file, the checksum (`shasum` on macOS) and `gh attestation verify`. nginx with the page's file and Caddy with the page's lines (plus `tls internal`), each in one container with the server: setup, the `Secure` cookie, a refused other origin, the sign-in limit with a made-up `X-Forwarded-For`, and a body over 1 MB. PostgreSQL 18 with the server in the same container: start, dump, restore, a percent-encoded password.
+- Not run: the Compose file with PostgreSQL (two containers; only `docker compose config`), its commands through `docker compose exec`, the upgrade commands, `reset-password` with its two prompts, the Windows commands and `sha256sum`. Read in the code and `i18n/` only: Instance settings, accounts, sharing, embeds and snapshots, since the beta image has no sharing. The site was not built, and the new pages were not compiled apart: CI's website build is the first to do it.
+- CI on the starting commit (`b23e771e`): no failure of a test when read, most jobs still open; this push may cancel them. On `d03d3276` only `docker passed` had failed, since its run was cancelled. Nothing had to be fixed.
+- Local checks: `cd website && bun run test`, `bun test scripts/ci`, `bun scripts/ci/links.ts`, `bun scripts/ci/no-em-dash.ts` and `bun run check` pass.
+- CI: open on part 6's commit. Part 7 reads the check runs first.
+- Left: part 7.
+- For part 7: when a stable release is out, add the tag `latest` to `docker.md`; when a release has macOS files, change `binaries.md` (it names 0.1.0-beta.1). When an admin can manage accounts or the server sends mail, change `accounts-and-settings.md`.
+- Findings of part 6, in the app: (1) the server's PostgreSQL driver is built without TLS (`sqlx` in `Cargo.toml`), so the connection is never encrypted and `sslmode=require` fails; many hosted databases cannot be used. `database.md` says so. (2) `file-transfer.ts` uses `crypto.randomUUID`, which browsers have only on HTTPS and localhost, so handing a file to the editor probably fails on a server opened over plain HTTP by its address (read, not tried). (3) In the image, the host, port and data folder of a settings file have no effect, since the image sets their variables; `configuration.md` says so. (4) `.github/SECURITY.md` still says that there is no release yet.
 - For part 7: the reference folder exists; add `file-format` to its `meta.json`. When relationships written in the column by a setting are on `develop`, change Relationships in `dbml.md` ("the app always writes a `Ref` line").
-- For part 6: `links-and-tools.md` names the playground at `/draw` and signing in for links and tools; link the page on accounts and the playground from there.
-- For part 7: when AdonisJS export and snapshot links are on `develop`, add them to `export.md` (a section and a row in Which format to choose) and to the sharing pages. The export dialog lists AdonisJS migrations already and says that it is not available yet.
-- For part 6: `saving.md` has the server's saving (autosave, conflicts, a failed save, the 64 MiB limit without its setting's name) and Save to account; `large-diagrams.md` names the playground's table limit. Link the configuration and accounts pages from there.
-- For part 6: when `docker.md` and `binaries.md` exist, link them from Run your own server. The 0.1.0-beta.1 release has files for Linux and Windows and none for macOS yet.
-- Sidebar order: Getting started, `editor`, then `sharing`, `self-hosting` and `reference`, then Changelog. `reference` is there; add `sharing` and `self-hosting` to the root `meta.json` between `editor` and `reference` with their first page (a folder that does not exist fails the test), titled Sharing and Self-hosting.
 - Keep "sun and moon" on the getting started page: `site.spec.ts` searches the docs for it.
 - For part 7: the beta image is older than `develop` (no public links, `/draw`, code mode, docs view, schemas or tools pages). `index.md` says that a server may get a feature only with the next release; check that it still holds.
 - Findings of part 4, in the app: (1) a MySQL table with `PARTITION BY`, also in the `/*!50100 ... */` comment a dump writes it in, is skipped as a whole ("This statement could not be read"), so a real dump with partitioned tables loses them; `import.md` says how to get around it. (2) An index's `INCLUDE (...)` columns on PostgreSQL are dropped without a line in the log. (3) Importing DBML with a group name that is taken makes a second group of that name and does not list the clash; a diagram file does.
 - Findings of part 3: with autosave, a linked file that changed on disk is left alone without a message; only `unsaved changes` in the top bar shows it until Save asks. A linked diagram opened from the list shows the browser's copy and does not say that the file is newer. Memory and performance warns only while it is shown.
 - Earlier findings: `CHANGELOG.md` on `develop` has no 0.1.0-beta.1 section, everything is still under Unreleased, so a reader cannot tell from it what the beta has. The app's list of shortcuts leaves out Ctrl/Cmd+K, F, Ctrl/Cmd+Alt+N, O, I, Shift+S, the comma and F11. The prefix length of an index can be imported and exported but not edited.
-- Decisions: D8 is new.
-- Files: the pages named under Done, `docs/wiki/meta.json`, `docs/wiki/editor/meta.json`, `apps/web/src/lib/core/user-docs-dbml-examples.test.ts`, `website/lib/source.ts`.
+- For part 7: when AdonisJS export is on `develop`, add it to `export.md` (a section and a row in Which format to choose). The export dialog lists AdonisJS migrations already and says that it is not available yet. Snapshot links are done.
+- Decisions: none new.
+- Files: the pages named under Done, their `meta.json` files, `website/lib/docs/configuration-page.test.ts`.
 - Open questions: none.
 
 ### Every feature in the changelog and its page
@@ -147,7 +144,7 @@ Pages in `docs/wiki/`; "new" does not exist yet. Part 7 reads the docs beside th
 | `self-hosting/docker.md`, `binaries.md` (new) | 6 | the image and its tags, the volume, the health check, the files, checksums and attestations, first-run setup |
 | `self-hosting/configuration.md`, `database.md`, `https-and-proxy.md`, `backup-and-upgrade.md` (new) | 6 | every setting, the largest diagram, `DBTABLESKETCH_SOURCE_URL`, SQLite or PostgreSQL, migrations at startup |
 | `self-hosting/accounts-and-settings.md` (new) | 6 | sign-in and its limits, Public sign-up, account settings, Sign out everywhere, Delete account, `reset-password`, the playground, its table limit and Save to account, the update check, the dashboard (cards, favorites, sort, New diagram) |
-| `sharing/public-link.md`, `embeds.md` (new) | 6 | Manage access, Copy link, New link, history on a public diagram, Embed, Copy as Markdown and its image |
+| `sharing/public-link.md`, `embeds.md`, `snapshot-links.md` (new) | 6 | Manage access, Copy link, New link, history on a public diagram, Embed, Copy as Markdown and its image, Snapshot link |
 | `reference/file-format.md` (new) | 7 | `.dbts.json`, format versions |
 | `getting-started.md` | 1 | themes, Install with AI, the Download page |
 | No page | | the landing page, the changelog page, `/llms.txt`, Help > About and the Source code link (mention the last with `DBTABLESKETCH_SOURCE_URL`) |

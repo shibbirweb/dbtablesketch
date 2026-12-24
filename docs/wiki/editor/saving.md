@@ -8,7 +8,8 @@ Where a diagram is kept depends on where you use DBTableSketch.
 - **On this site**, diagrams stay on your computer: in the browser's
   storage, or in a file you choose. Nothing is uploaded.
 - **On a self-hosted server**, diagrams are saved on the server. See
-  [Saving on a server](#saving-on-a-server). A server's playground, at
+  [Saving on a server](#saving-on-a-server). A server's
+  [playground](../self-hosting/accounts-and-settings.md#the-playground), at
   `/draw`, needs no account and works as this site does.
 
 Until you reach that section, this page is about this site and the
@@ -212,7 +213,9 @@ trying.
 - **Sign in to continue**: your session ended. Sign in from another tab, then
   press **Save** here.
 - **The diagram is larger than this server takes**: the limit is 64 MiB
-  unless the person who runs the server changed it. Ask them to raise it, or
+  unless the person who runs the server
+  [changed it](../self-hosting/configuration.md#larger-diagrams). Ask them to
+  raise it, or
   export the diagram as **JSON** to keep your changes.
 
 ### Saved somewhere else

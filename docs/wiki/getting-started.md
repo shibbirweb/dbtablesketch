@@ -120,9 +120,19 @@ volume.
 Until the admin account exists, anyone who can open the address can create
 it. Do the setup right away, and before other people can reach the server.
 
-Without Docker, use the single file for your system. **Self-host** on this
+Without Docker, use the [single file](./self-hosting/binaries.md) for your system. **Self-host** on this
 site's home page opens the Download page, which has the files of the newest
 release, how to check them and how to start them.
+
+Then:
+
+- [Run it with Docker](./self-hosting/docker.md) has a Compose file and a
+  setup token.
+- [Accounts and settings](./self-hosting/accounts-and-settings.md) lets other
+  people in.
+- [HTTPS and a proxy](./self-hosting/https-and-proxy.md) comes before people
+  use it over a network.
+- [Backup and upgrade](./self-hosting/backup-and-upgrade.md) keeps it safe.
 
 <InstallWithAi />
 

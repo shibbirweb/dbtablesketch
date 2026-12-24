@@ -4,7 +4,8 @@ description: Keep a diagram with hundreds of tables fast and readable, see how m
 ---
 
 DBTableSketch does not limit the number of tables. Only the admin of a
-self-hosted server can set a limit, for its playground. These settings help
+self-hosted server can [set a limit](../self-hosting/accounts-and-settings.md#instance-settings),
+for its playground. These settings help
 when a diagram gets large.
 
 ## Optimized view

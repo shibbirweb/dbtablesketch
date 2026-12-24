@@ -15,8 +15,10 @@ It works with MySQL, MariaDB, PostgreSQL, SQL Server and SQLite.
 
 - **On this site.** [The app](https://shibbir.me/dbtablesketch/app/) runs in
   your browser. There is nothing to install and no account.
-- **On your own server.** You run DBTableSketch with Docker or as a single
-  file. People sign in, and their diagrams are saved on the server.
+- **On your own server.** You run DBTableSketch with
+  [Docker](./self-hosting/docker.md) or as a
+  [single file](./self-hosting/binaries.md). People sign in, and their
+  diagrams are saved on the server.
 
 The editor is the same in both: drawing, code, import and export. This is
 what differs:
@@ -26,10 +28,12 @@ what differs:
 | Account                   | None                                 | Each person has one                              |
 | Diagrams are saved        | In your browser, or in a file        | On the server                                    |
 | Open them somewhere else  | Take the file with you               | Sign in from any browser                         |
-| Show a diagram to someone | Send a file or an image              | Also a public link, or embedded in another page  |
+| Show a diagram to someone | A link with a copy, a file, an image | Also a public link, or embedded in another page  |
 | Without an account        | Everything                           | A playground that keeps diagrams in your browser |
 
-[Getting started](./getting-started.md) covers both.
+[Getting started](./getting-started.md) covers both. Sharing has pages on
+[public links](./sharing/public-link.md), [embeds](./sharing/embeds.md) and
+[snapshot links](./sharing/snapshot-links.md).
 
 ## Where your diagrams are
 
@@ -41,7 +45,7 @@ keep. [Your diagrams and saving](./editor/saving.md) has more.
 
 **On your own server**, diagrams are in the server's database, on the
 machine you run it on. Whoever runs the server is responsible for its
-backups.
+[backups](./self-hosting/backup-and-upgrade.md).
 
 If you import a schema from GitHub, your browser asks GitHub for that file.
 
