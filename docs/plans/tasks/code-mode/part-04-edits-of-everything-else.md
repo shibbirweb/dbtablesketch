@@ -14,6 +14,9 @@ Every change of the schema, from any command, reaches the text with minimal edit
 
 - A relationship stands in one of three forms: a setting of its column, a short `Ref:` line, a `Ref { }` block. Its operator and the order of its sides can say the same link in two ways.
 - An undo, a paste, an import, a restored version and a change of dialect all change many objects in one step.
+- The Handoff's list "For part 4" says what is written anew today and what is missing; it goes before this file where they differ.
+- A save must not hold a text that is behind: `document.serialize` is asked for by saving, autosave, the recovery draft, Save as, Make a copy and Save to account. Bring the text up to date first, with a time limit after which the save goes on without it (D4), so a save never waits for a missing `dbml.wasm`.
+- `dbml.wasm` is at 363,058 of 381,300 bytes and all four modules at about 1,794,000 of the 2,000,000 of D11: the formatter of part 5 has to fit too, so share code with the writer instead of adding a second way to write.
 
 ## Code
 
