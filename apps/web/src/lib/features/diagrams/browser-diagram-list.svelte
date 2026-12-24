@@ -36,7 +36,7 @@
   import { SavingPreferences, type NewDiagramPlace } from "./saving-preferences.svelte.ts";
   import { followStartPageArrival } from "./start-page-arrival.svelte.ts";
   import StartPageFrame from "./start-page-frame.svelte";
-  import { startShortSession } from "./start-short-session.ts";
+  import { shortSessionStarter, startShortSession } from "./start-short-session.ts";
   import { ViewPreferences } from "./view-preferences.svelte.ts";
 
   const storage = useAppStorage();
@@ -195,7 +195,7 @@
   function openFile(file: OpenedFile | null, { isShiftHeld } = { isShiftHeld: false }) {
     void openFileInEditor(file, {
       handOff,
-      startSession: startShortSession,
+      startSession: shortSessionStarter(place),
       place,
       where: isShiftHeld ? "new_window" : "here",
     });

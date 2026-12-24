@@ -5,6 +5,8 @@
   import type { Snippet } from "svelte";
 
   import { isServerMode } from "#lib/app-info.ts";
+  import { messages } from "#lib/i18n/en.ts";
+  import { PlaygroundClient } from "#lib/server-api/playground-client.ts";
   import { playgroundDatabaseName } from "#lib/storage/browser-database.ts";
   import { createPlaygroundPlace } from "#lib/storage/diagram-place.ts";
   import {
@@ -18,7 +20,8 @@
   // The static build has no such page (+layout.ts), so it has none of this either.
   if (isServerMode) {
     provideAppStorage(createBrowserAppStorage(playgroundDatabaseName));
-    provideDiagramPlace(createPlaygroundPlace());
+    const playgroundClient = new PlaygroundClient(messages.accountPages);
+    provideDiagramPlace(createPlaygroundPlace(() => playgroundClient.readTableCap()));
   }
 </script>
 

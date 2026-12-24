@@ -21,7 +21,7 @@ import { asksForNewDiagram, newDiagramSearchParameter } from "./new-diagram-link
 import type { OpenedFileHandOff } from "./opened-files.ts";
 import type { PendingImportHandOff } from "./pending-imports.ts";
 import { addressWithout } from "./start-page-address.ts";
-import { startShortSession } from "./start-short-session.ts";
+import { shortSessionStarter } from "./start-short-session.ts";
 
 export type StartPageArrivalOptions = {
   place: DiagramPlace;
@@ -105,7 +105,7 @@ export function followStartPageArrival(options: StartPageArrivalOptions): StartP
       }
       linkStatus = diagramLinkMessages.opening;
       const result = await openDiagramLink(linkAddress, {
-        startSession: startShortSession,
+        startSession: shortSessionStarter(place),
         signal: opening.signal,
       });
       if (opening.signal.aborted) {

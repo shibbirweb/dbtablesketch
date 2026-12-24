@@ -1,7 +1,8 @@
 <script lang="ts">
   // The instance section (/settings/instance, SV-05.1): the admin's settings for everyone on this
-  // server, Public sign-up (SV-05.5), the playground (PG-01.5) and the update check mode (SV-08.1), then the Updates section
-  // (SV-08.2, SV-08.6, SV-08.7): the running version, Check for updates and the last result.
+  // server, Public sign-up (SV-05.5), the playground (PG-01.5) with its table cap (PG-02.1) and the
+  // update check mode (SV-08.1), then the Updates section (SV-08.2, SV-08.6, SV-08.7): the running
+  // version, Check for updates and the last result.
   // Save sends only the changed settings and shows the values the server saved, or its error
   // under the refused setting (decision D6). Anyone but the admin is sent to /settings/account
   // before anything shows (SV-08.8).
@@ -16,6 +17,7 @@
   import FormProblem from "#lib/features/accounts/form-problem.svelte";
   import SettingSwitch from "#lib/features/settings/setting-switch.svelte";
   import { useSettingsSession } from "#lib/features/settings/settings-session.svelte.ts";
+  import TableCapField from "#lib/features/settings/table-cap-field.svelte";
   import UpdatesSection from "#lib/features/settings/updates-section.svelte";
   import { messages } from "#lib/i18n/en.ts";
   import {
@@ -49,6 +51,8 @@
 
   let isSignUpOpen = $state(false);
   let isPlaygroundOpen = $state(true);
+  /** The table cap as it is typed; empty is no cap. */
+  let tableCapText = $state("");
   let updateCheck = $state<UpdateCheckMode>("off");
   let isSaving = $state(false);
   let isSavedNoticeShown = $state(false);
@@ -62,6 +66,15 @@
   let isCheckingForUpdates = $state(false);
   let checkProblem = $state<string | null>(null);
 
+  /** The typed cap: null for none, NaN for a text that is no number. */
+  const tableCap = $derived.by(() => {
+    const typedText = tableCapText.trim();
+    if (typedText === "") {
+      return null;
+    }
+    return /^\d+$/.test(typedText) ? Number(typedText) : Number.NaN;
+  });
+
   /** Only the settings that differ from the saved ones, which is what Save sends. */
   const changes = $derived.by(() => {
     const changedSettings: Partial<InstanceSettings> = {};
@@ -73,6 +86,9 @@
     }
     if (isPlaygroundOpen !== savedSettings.isPlaygroundOpen) {
       changedSettings.isPlaygroundOpen = isPlaygroundOpen;
+    }
+    if (tableCap !== savedSettings.playgroundTableCap) {
+      changedSettings.playgroundTableCap = tableCap;
     }
     if (updateCheck !== savedSettings.updateCheck) {
       changedSettings.updateCheck = updateCheck;
@@ -110,6 +126,7 @@
     savedSettings = settings;
     isSignUpOpen = settings.isSignUpOpen;
     isPlaygroundOpen = settings.isPlaygroundOpen;
+    tableCapText = settings.playgroundTableCap?.toString() ?? "";
     updateCheck = settings.updateCheck;
   }
 
@@ -161,10 +178,20 @@
     if (isSaving || !hasChanges) {
       return;
     }
-    isSaving = true;
     isSavedNoticeShown = false;
     fieldErrors = {};
     formProblem = null;
+    if (Number.isNaN(tableCap)) {
+      // JSON has no NaN: it would be sent as null, which is no cap.
+      fieldErrors = {
+        [instanceSettingWireKeys.playgroundTableCap]: {
+          code: "playground_table_cap_invalid",
+          message: labels.playgroundTableCapInvalid,
+        },
+      };
+      return;
+    }
+    isSaving = true;
     try {
       showSettings(await settingsClient.saveSettings(changes));
       isSavedNoticeShown = true;
@@ -238,6 +265,13 @@
             hint={labels.playgroundOpenHint}
             error={fieldErrors[instanceSettingWireKeys.isPlaygroundOpen]?.message}
             bind:isOn={isPlaygroundOpen}
+            onChange={changed}
+            isDisabled={isSaving}
+          />
+          <TableCapField
+            settingKey={instanceSettingWireKeys.playgroundTableCap}
+            error={fieldErrors[instanceSettingWireKeys.playgroundTableCap]?.message}
+            bind:text={tableCapText}
             onChange={changed}
             isDisabled={isSaving}
           />

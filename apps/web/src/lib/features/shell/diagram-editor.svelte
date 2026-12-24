@@ -107,7 +107,7 @@
     type PendingImport,
   } from "#lib/features/diagrams/pending-imports.ts";
   import { currentTimeIso, describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
-  import { startShortSession } from "#lib/features/diagrams/start-short-session.ts";
+  import { shortSessionStarter } from "#lib/features/diagrams/start-short-session.ts";
   import { createEditorExportSource } from "#lib/features/import-export/editor-export-source.ts";
   import { createEditorImportSource } from "#lib/features/import-export/editor-import-source.ts";
   import InspectorPanel from "#lib/features/inspector/inspector-panel.svelte";
@@ -146,6 +146,7 @@
   import { passedMemoryLimits, takeSessionWarning } from "#lib/state/memory-warning.ts";
   import { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { SelectionState, provideSelectionState } from "#lib/state/selection-state.svelte.ts";
+  import { TableCap } from "#lib/state/table-cap.ts";
   import { TableDetails, provideTableDetails } from "#lib/state/table-details.svelte.ts";
   import { TableSearch, provideTableSearch } from "#lib/state/table-search.svelte.ts";
   import { TypeCatalogState, provideTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
@@ -180,6 +181,10 @@
   // One live region says every change, undo and redo (TH-04.3).
   const announcer = setAnnouncerContext(new Announcer());
   const session = provideCoreSession(new CoreSession(crashRecovery.client(), announcer));
+  if (place.readTableCap !== undefined) {
+    session.tableCap = new TableCap(place.readTableCap(), () => void saveToAccount());
+  }
+  const startShortSession = shortSessionStarter(place);
   // The server's own calls (thumbnails), null for diagrams kept in this browser. The build's constant
   // comes first, so the static build has none of ServerStorage.
   const serverStorage =

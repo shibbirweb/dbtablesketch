@@ -98,6 +98,17 @@ impl TestServer {
         assert_eq!(body_json(response).await["playground_open"], is_open);
     }
 
+    /// `PUT /api/instance/settings` with this `playground_table_cap`.
+    async fn save_table_cap(&self, table_cap: &Value, admin_token: &str) -> Response {
+        self.send(
+            "PUT",
+            "/api/instance/settings",
+            Some(json!({ "playground_table_cap": table_cap })),
+            Some(admin_token),
+        )
+        .await
+    }
+
     /// The body of `GET /api/playground`, checked to answer 200.
     async fn playground_answer(&self, session_token: Option<&str>) -> Value {
         let response = self
@@ -226,4 +237,63 @@ async fn pg_01_5_the_playground_answer_needs_no_session_and_holds_only_open_and_
         .keys()
         .collect();
     assert_eq!(public_keys, ["sign_up_open", "source_url"]);
+}
+
+// AC: PG-02.1
+#[tokio::test]
+async fn pg_02_1_the_table_cap_is_none_at_first_and_takes_a_whole_number_from_1_to_10000() {
+    let server = TestServer::start("table-cap").await;
+    let admin_token = server.set_up_admin().await;
+    assert_eq!(
+        server.playground_answer(None).await["table_cap"],
+        Value::Null,
+        "a new instance"
+    );
+
+    for table_cap in [json!(1), json!(3), json!(10_000), Value::Null] {
+        let response = server.save_table_cap(&table_cap, &admin_token).await;
+        assert_eq!(response.status(), StatusCode::OK, "{table_cap}");
+        assert_eq!(
+            body_json(response).await["playground_table_cap"],
+            table_cap,
+            "{table_cap}"
+        );
+        assert_eq!(
+            server.playground_answer(None).await,
+            json!({ "open": true, "table_cap": table_cap }),
+            "{table_cap}"
+        );
+    }
+
+    let saved = server.save_table_cap(&json!(25), &admin_token).await;
+    assert_eq!(saved.status(), StatusCode::OK);
+    for refused in [
+        json!(0),
+        json!(-1),
+        json!(10_001),
+        json!(4_294_967_297_u64),
+        json!(2.5),
+        json!("3"),
+        json!(true),
+        json!([3]),
+    ] {
+        let response = server.save_table_cap(&refused, &admin_token).await;
+        assert_eq!(
+            response.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{refused}"
+        );
+        let answer = body_json(response).await;
+        assert_eq!(answer["error"]["code"], "invalid_fields", "{refused}");
+        assert_eq!(
+            answer["error"]["fields"]["playground_table_cap"]["code"],
+            "playground_table_cap_invalid",
+            "{refused}"
+        );
+    }
+    assert_eq!(
+        server.playground_answer(None).await["table_cap"],
+        25,
+        "a refused value saves nothing"
+    );
 }

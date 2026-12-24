@@ -14,6 +14,12 @@ pub const SIGN_UP_OPEN_KEY: &str = "sign_up_open";
 /// Whether everyone who can reach the server may draw at `/draw` without an account (PG-01.5).
 pub const PLAYGROUND_OPEN_KEY: &str = "playground_open";
 
+/// The most tables a playground diagram may have, or null for no cap (PG-02.1).
+pub const PLAYGROUND_TABLE_CAP_KEY: &str = "playground_table_cap";
+
+/// The highest cap an admin may set (PG-02.1).
+const HIGHEST_PLAYGROUND_TABLE_CAP: u32 = 10_000;
+
 /// How the server checks for a newer release (SV-08.1): `off`, `manual` or `daily`.
 pub const UPDATE_CHECK_KEY: &str = "update_check";
 
@@ -42,6 +48,11 @@ pub const INSTANCE_SETTINGS: &[SettingDefinition] = &[
         key: PLAYGROUND_OPEN_KEY,
         default_value: playground_open_default,
         check: check_playground_open,
+    },
+    SettingDefinition {
+        key: PLAYGROUND_TABLE_CAP_KEY,
+        default_value: playground_table_cap_default,
+        check: check_playground_table_cap,
     },
     SettingDefinition {
         key: UPDATE_CHECK_KEY,
@@ -103,6 +114,8 @@ pub struct InstanceSettings {
     pub sign_up_open: bool,
     /// Whether `/draw` is open to everyone (PG-01.5).
     pub playground_open: bool,
+    /// The most tables a playground diagram may have, `None` for no cap (PG-02.1).
+    pub playground_table_cap: Option<u32>,
     /// How the server checks for a newer release (SV-08).
     pub update_check: UpdateCheckMode,
 }
@@ -119,6 +132,7 @@ impl InstanceSettings {
                 .get(PLAYGROUND_OPEN_KEY)
                 .and_then(Value::as_bool)
                 .unwrap_or(true),
+            playground_table_cap: values.get(PLAYGROUND_TABLE_CAP_KEY).and_then(table_cap_of),
             update_check: values
                 .get(UPDATE_CHECK_KEY)
                 .and_then(Value::as_str)
@@ -162,6 +176,29 @@ fn check_playground_open(value: &Value) -> Result<(), FieldError> {
     check_boolean(PLAYGROUND_OPEN_KEY, value)
 }
 
+fn playground_table_cap_default() -> Value {
+    Value::Null
+}
+
+fn check_playground_table_cap(value: &Value) -> Result<(), FieldError> {
+    if value.is_null() || table_cap_of(value).is_some() {
+        return Ok(());
+    }
+    Err(FieldError {
+        field: Cow::Borrowed(PLAYGROUND_TABLE_CAP_KEY),
+        code: "playground_table_cap_invalid",
+        message: "Give a whole number from 1 to 10000, or nothing for no limit.",
+    })
+}
+
+/// The cap a value gives, `None` when it is not a whole number from 1 to 10000.
+fn table_cap_of(value: &Value) -> Option<u32> {
+    value
+        .as_u64()
+        .and_then(|table_count| u32::try_from(table_count).ok())
+        .filter(|table_count| (1..=HIGHEST_PLAYGROUND_TABLE_CAP).contains(table_count))
+}
+
 fn check_boolean(key: &'static str, value: &Value) -> Result<(), FieldError> {
     if value.is_boolean() {
         return Ok(());
@@ -203,13 +240,19 @@ mod tests {
         let values = setting_values(&[]);
         assert_eq!(
             Value::Object(values.clone()),
-            json!({ "sign_up_open": false, "playground_open": true, "update_check": "off" })
+            json!({
+                "sign_up_open": false,
+                "playground_open": true,
+                "playground_table_cap": null,
+                "update_check": "off",
+            })
         );
         assert_eq!(
             InstanceSettings::from_values(&values),
             InstanceSettings {
                 sign_up_open: false,
                 playground_open: true,
+                playground_table_cap: None,
                 update_check: UpdateCheckMode::Off,
             }
         );
@@ -220,12 +263,18 @@ mod tests {
         let stored_rows = vec![
             ("sign_up_open".to_owned(), "true".to_owned()),
             ("update_check".to_owned(), "\"hourly\"".to_owned()),
+            ("playground_table_cap".to_owned(), "0".to_owned()),
             ("retired_setting".to_owned(), "1".to_owned()),
         ];
         let values = setting_values(&stored_rows);
         assert_eq!(
             Value::Object(values),
-            json!({ "sign_up_open": true, "playground_open": true, "update_check": "off" })
+            json!({
+                "sign_up_open": true,
+                "playground_open": true,
+                "playground_table_cap": null,
+                "update_check": "off",
+            })
         );
     }
 

@@ -24,12 +24,18 @@ describe("diagram place", () => {
   );
 
   test("PG-01.1 the playground keeps diagrams in the browser and has pages of its own", () => {
-    const place = createPlaygroundPlace();
+    const place = createPlaygroundPlace(async () => 3);
 
     expect(place.kind).toBe("browser");
     expect(place.listPath).toBe("/base/draw");
     expect(place.diagramPath("shop")).toBe("/base/draw/d/shop");
     expect(place.versionPath("shop", "version-1")).toBe("/base/draw/d/shop/versions/version-1");
     expect(place.rememberedName("shop")).not.toBe("shop");
+  });
+
+  test("PG-02.4 only the playground asks for a table cap", async () => {
+    expect(await createPlaygroundPlace(async () => 3).readTableCap?.()).toBe(3);
+    expect(createDiagramPlace("browser").readTableCap).toBeUndefined();
+    expect(createDiagramPlace("server").readTableCap).toBeUndefined();
   });
 });

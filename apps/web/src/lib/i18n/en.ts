@@ -932,6 +932,11 @@ export const messages = {
   tablesPanel: {
     noTables: "No tables yet. Press T or Table to add one.",
   },
+  /** A playground diagram over its server's table cap (PG-02.2). */
+  tableCapReached: (maximumTables: number) =>
+    `This instance allows ${maximumTables} ${
+      maximumTables === 1 ? "table" : "tables"
+    } per diagram in the playground. Save it to an account to add more.`,
   tableEditing: {
     added: (tableName: string) => `Table ${tableName} added`,
     nameTaken: (tableName: string) =>
@@ -1121,6 +1126,10 @@ export const messages = {
     playgroundOpenLabel: "Playground without an account",
     playgroundOpenHint:
       "Anyone who can reach this server can draw at /draw without signing in. Their diagrams stay in their own browser and are not sent to this server.",
+    playgroundTableCapLabel: "Tables per playground diagram",
+    playgroundTableCapHint:
+      "The most tables a diagram at /draw may have, from 1 to 10000. Leave it empty for no limit. Diagrams in an account have none.",
+    playgroundTableCapInvalid: "Give a whole number from 1 to 10000, or nothing for no limit.",
     save: "Save",
     saving: "Saving...",
     saved: "Settings saved.",

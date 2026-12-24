@@ -11,7 +11,7 @@ function authClientAnswering(user: AuthUser | null) {
 }
 
 function playgroundAnswering(isOpen: boolean) {
-  return { readStatus: async () => ({ isOpen }) };
+  return { readStatus: async () => ({ isOpen, tableCap: null }) };
 }
 
 const failing = async () => {

@@ -50,6 +50,7 @@ describe("the instance settings client", () => {
     expect(await client.readSettings()).toEqual({
       isSignUpOpen: false,
       isPlaygroundOpen: false,
+      playgroundTableCap: null,
       updateCheck: "off",
     });
     expect(requests).toHaveLength(1);
@@ -64,6 +65,7 @@ describe("the instance settings client", () => {
     expect(await client.readSettings()).toEqual({
       isSignUpOpen: false,
       isPlaygroundOpen: true,
+      playgroundTableCap: null,
       updateCheck: "off",
     });
   });
@@ -78,6 +80,7 @@ describe("the instance settings client", () => {
     expect(await client.saveSettings({ isSignUpOpen: true, updateCheck: "daily" })).toEqual({
       isSignUpOpen: true,
       isPlaygroundOpen: true,
+      playgroundTableCap: null,
       updateCheck: "daily",
     });
     expect(requests[0]?.path).toBe("/api/instance/settings");
@@ -93,6 +96,20 @@ describe("the instance settings client", () => {
 
     await client.saveSettings({ isPlaygroundOpen: false });
     expect(JSON.parse(String(requests[2]?.init.body))).toEqual({ playground_open: false });
+  });
+
+  test("PG-02.1 the table cap is read and saved as a number, or null for none", async () => {
+    const { client, requests } = fakeFetch([
+      jsonResponse(200, { playground_table_cap: 25 }),
+      jsonResponse(200, { playground_table_cap: null }),
+    ]);
+
+    expect((await client.saveSettings({ playgroundTableCap: 25 })).playgroundTableCap).toBe(25);
+    expect((await client.saveSettings({ playgroundTableCap: null })).playgroundTableCap).toBeNull();
+    expect(requests.map(({ init }) => JSON.parse(String(init.body)))).toEqual([
+      { playground_table_cap: 25 },
+      { playground_table_cap: null },
+    ]);
   });
 
   test("SV-05.1 a refused value comes back under its API key", async () => {

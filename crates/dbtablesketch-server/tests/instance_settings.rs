@@ -23,7 +23,12 @@ use common::{CountingPasswordHasher, FixedClock, TestDatabase, test_database, va
 
 /// The settings a new instance answers with (SV-05.5, SV-08.1).
 fn new_instance_settings() -> Value {
-    json!({ "sign_up_open": false, "playground_open": true, "update_check": "off" })
+    json!({
+        "sign_up_open": false,
+        "playground_open": true,
+        "playground_table_cap": null,
+        "update_check": "off",
+    })
 }
 
 /// The member the tests add beside the admin.
@@ -364,7 +369,12 @@ async fn sv_05_4_a_saved_setting_survives_a_restart() {
         )
         .await;
     assert_eq!(response.status(), StatusCode::OK);
-    let saved = json!({ "sign_up_open": true, "playground_open": true, "update_check": "daily" });
+    let saved = json!({
+        "sign_up_open": true,
+        "playground_open": true,
+        "playground_table_cap": null,
+        "update_check": "daily",
+    });
     assert_eq!(body_json(response).await, saved);
 
     server.database.reopen().await;
@@ -383,7 +393,12 @@ async fn sv_05_5_sign_up_is_off_on_a_new_instance_and_the_admin_turns_it_on() {
         .save_settings(json!({ "sign_up_open": true }), Some(&server.admin_token))
         .await;
     assert_eq!(response.status(), StatusCode::OK);
-    let expected = json!({ "sign_up_open": true, "playground_open": true, "update_check": "off" });
+    let expected = json!({
+        "sign_up_open": true,
+        "playground_open": true,
+        "playground_table_cap": null,
+        "update_check": "off",
+    });
     assert_eq!(body_json(response).await, expected);
     assert_eq!(server.admin_settings().await, expected);
 

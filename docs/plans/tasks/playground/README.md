@@ -69,7 +69,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 2 The playground's pages (2026-12-24)
 - [x] Part 3 The full editor without an account (2026-12-24)
 - [x] Part 4 Save to account (2026-12-24)
-- [ ] Part 5 The table cap
+- [ ] Part 5 The table cap (written 2026-12-24; ticked once CI has passed)
 
 ## Decisions
 
@@ -80,25 +80,21 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D5 (2026-12-24, part 2): the playground has an IndexedDB database of its own, `dbtablesketch-playground`. Reason: the server build already keeps the drafts and file links of the server's diagrams in `dbtablesketch`, by diagram id; a second database separates all of them at once, versions too.
 - D6 (2026-12-24, adviser): `?move=1` moves a diagram only when Save to account was pressed for it in the same tab (a mark in `sessionStorage`, removed once used); without the mark the editor just opens. Reason: the address can come from someone else's link, and moving takes the diagram out of the browser.
 - D7 (2026-12-24, part 4, the owner may change it): tagged versions cannot be moved with their dates, so Save to account says before the move that they stay, and the copy last saved in the browser stays with them; its draft and file link go. Reason: the plan's known fact, and no version is lost.
+- D8 (2026-12-24, part 5): the cap counts what a change adds. Restoring a tagged version adds nothing for it, as a diagram kept before there was a cap still opens; a linked file's newer version opens too. An import with Override counts only the tables that replace none. Reason: PG-02.3's rule for what this browser keeps already.
+- D9 (2026-12-24, part 5): the server's answer about the cap is waited for at most 3 seconds, and without one nothing is capped. Reason: the diagrams are the browser's own, so drawing goes on when the server does not answer.
 
 ## Handoff
 
-- Done: parts 1 to 4. Save to account moves a playground diagram to the server from the top bar and the File menu, also through signing in and signing up. The changed folders' unit tests and `bun run check` pass locally; no Rust changed. All 62 check runs passed on `5cbb7f44`.
+- Done: parts 1 to 4, and part 5's code and tests. An admin caps the tables of a playground diagram; the changed Rust tests, the unit tests and `bun run check` pass locally. CI on part 5's commit is waited for before the part is ticked.
+- Left: nothing in this plan. PG-01.5 and PG-02.3 still lack `POST /api/snapshots`, and PG-02.3 a snapshot copy (PG-07).
+- The setting (part 5): `playground_table_cap` in `features/instance/settings.rs`, a registry entry, so no migration; `GET /api/playground` answers it as `table_cap`.
+- The check (part 5): `apps/web/src/lib/state/table-cap.ts`. `CoreSession.tableCap` is null everywhere but in the playground, and `apply` and `applyImport` ask it before they send a change that adds tables; `requireTableCap` checks a diagram just made in a short session (a link's changes, an SQL file). A new operation that adds tables goes into `countAddedTables`.
+- Where the cap comes from (part 5): `DiagramPlace.readTableCap`, which only `createPlaygroundPlace` has. The editor gives its session a cap with Save to account; `shortSessionStarter(place)` gives one to the sessions that make diagrams (list, links, tools, Make a copy), without the button; `openFileInEditor` checks a `.dbts.json` file.
+- The message (part 5): `commands/table-cap-message.ts` for a change and an import; the Import dialog closes when it is refused, since nothing outside an open dialog can be clicked.
 - Checked by the adviser on 2026-12-24: every check on `9ffda9c5` (part 1), `0185ec4d` (part 2), `9a36f9ba` (part 3) and `5cbb7f44` (part 4) passed.
-- Left: part 5. PG-01.5 still lacks `POST /api/snapshots` (PG-07).
-- The move (part 4): `features/diagrams/save-to-account.ts` has the order of the steps, `save-to-account.svelte` runs it with its question and messages, loaded through `load-save-to-account.ts` (server build only). `diagram-editor.svelte` starts it with `saveToAccount()`, which part 5's message calls too; while it runs `isEditable()` is false. The tab's mark and `?move=1` (D6) are in `save-to-account-request.ts`: any playground editor that opens takes the mark away.
-- PG-03.2's bytes (part 4): the open document's `serialize` is sent as it is; under a new id only the top-level `id` changes in its place (`giveDocumentNewId`), without a second writer. The server test compares both with the text in the browser's storage.
-- An offer of unsaved changes from an earlier visit must be answered before Save to account, since its draft goes with the browser's copy.
-- `/login` and `/sign-up` pass `next` to each other and share `features/accounts/find-page-after-sign-in.ts`, which asks whether the playground is open.
-- The server (part 2): `playground_open` in `features/instance/settings.rs`; `features/playground/` answers `GET /api/playground` with `open` and `table_cap`, `null` until part 5; `page_redirect` in `routes.rs` opens `/draw` while the setting is on; closed, it leads to `/login?next=` signed out and to `/` signed in. Tests: `tests/playground.rs`; a new Rust test file also goes in `databaseTestFiles` in `scripts/ci/server-tests-on-both-databases.ts`.
-- The app (part 2): `routes/draw/+layout.svelte` provides `createBrowserAppStorage(playgroundDatabaseName)` and `createPlaygroundPlace()`; `/d` and `/draw/d` share `diagram-editor-page.svelte` and `diagram-version-page.svelte`; `/login` asks `PlaygroundClient`.
-- Links (part 3): the server still redirects `/` to `/login?next=`, and the browser keeps the hash. `/login` then sends a signed-out visitor with a hash for the start page to `/draw` with the query and the hash, while the playground is open (`playgroundPageForLink` in `lib/server-api/page-after-sign-in.ts`).
-- After signing in, `/login` navigates inside the app: a full page load reported a link's text in the referrer.
-- Tools (part 3): `features/tools/tool-visitor.ts` tells `signed_in`, `playground` or `needs_sign_in`. In the playground, Create diagram saves as the static build does (Preferences decide the place), and the way back from `/tools` leads to `/draw`.
-- Tests (part 3): `tests/e2e/browser-diagrams.ts` names the two places (`staticBuildDiagrams`, `playgroundDiagrams`), which the helpers in `browser-storage.ts`, `diagram-files.ts` and `saving-editor-pages.ts` take, the static build's when not given; `version-pages.ts` and `diagram-settings-steps.ts` still know the static build only. The shared steps are in `tests/e2e/full-editor-steps.ts`, run by `browser-diagrams-full-editor.spec.ts` and `tests/server/playground-full-editor.spec.ts`. `tests/server/playground-pages.ts` has `setPlaygroundOpen` and the check of what a page asks the server.
-- For part 5: `PlaygroundStatus` holds only `isOpen`; no `/draw` page asks for it yet.
-- The design preview shows Save to account and a pretend sign-in step at `/d/online-shop?show=playground` (and on `/draw/d/online-shop`); D3's link on `/login` is in the app only, in the look of the link to sign-up.
-- Sizes (gzip) after part 4: static first load 207,359 of 210,000 and all JavaScript 576,290 of 580,000. No budget was raised.
-- Decisions: D1 to D7.
-- Files: the ones above, `canvas-ui/save-to-account-button.svelte`, `design-preview/preview-sign-in-step.svelte`, `i18n/save-to-account-messages.ts`, `tests/server/playground-save-to-account.spec.ts`, `tests/e2e/saving-save-to-account-preview.spec.ts`, `CHANGELOG.md`.
+- Sizes (gzip) after part 5: static first load 208,142 of 210,000 and all JavaScript 578,017 of 580,000. No budget was raised.
+- Local only: `editor-export-source.test.ts` (EX-03.4, SQL Server) fails here with this worktree's older WASM build; `bun run build:wasm` in `apps/web` renews it.
+- For the fold: D4 adds `GET /api/instance/public` to PG-01.4's list.
+- Decisions: D1 to D9.
+- Files: the ones above, `features/settings/table-cap-field.svelte`, `routes/settings/instance/+page.svelte`, `tests/server/playground-table-cap.spec.ts`, `tests/server/playground-pages.ts`, `crates/dbtablesketch-server/tests/playground.rs`, `CHANGELOG.md`.
 - Open questions: none.

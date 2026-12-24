@@ -1,5 +1,5 @@
 // The playground's client on a fake `fetch`.
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { PlaygroundClient } from "./playground-client.ts";
 
@@ -18,6 +18,33 @@ test.each([
   }) as typeof fetch;
   const client = new PlaygroundClient({ unreachable: "", unexpectedAnswer: "" }, answerBody);
 
-  expect(await client.readStatus()).toEqual({ isOpen });
+  expect(await client.readStatus()).toEqual({ isOpen, tableCap: null });
   expect(requestedPaths).toEqual(["/api/playground"]);
+});
+
+function clientAnswering(answer: () => Promise<Response>): PlaygroundClient {
+  return new PlaygroundClient({ unreachable: "", unexpectedAnswer: "" }, answer as typeof fetch);
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test.each([
+  [{ open: true, table_cap: 3 }, 3],
+  [{ open: true, table_cap: null }, null],
+  [{ open: true, table_cap: "3" }, null],
+])("PG-02.1 the answer %j has the table cap %s", async (body, tableCap) => {
+  const client = clientAnswering(async () => new Response(JSON.stringify(body)));
+  expect(await client.readTableCap()).toBe(tableCap);
+});
+
+test("PG-02.2 without an answer, or without one in time, nothing is capped", async () => {
+  const failing = clientAnswering(() => Promise.reject(new TypeError("Failed to fetch")));
+  expect(await failing.readTableCap()).toBeNull();
+
+  vi.useFakeTimers();
+  const waiting = clientAnswering(() => new Promise(() => undefined)).readTableCap();
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(await waiting).toBeNull();
 });

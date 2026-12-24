@@ -23,6 +23,11 @@ export type DiagramPlace = {
    * playground diagram with the same id never mix.
    */
   rememberedName(name: string): string;
+  /**
+   * Asks for the most tables a diagram here may have (PG-02), null for no cap. Only the playground
+   * has it: nothing is asked or counted anywhere else.
+   */
+  readTableCap?: () => Promise<number | null>;
 };
 
 /** The place whose pages are the app's main ones, `/` and `/d/<id>`. */
@@ -39,10 +44,14 @@ export function createDiagramPlace(kind: DiagramPlace["kind"]): DiagramPlace {
   };
 }
 
-/** The playground on a server (PG-01): this browser's diagrams, under `/draw`. */
-export function createPlaygroundPlace(): DiagramPlace {
+/**
+ * The playground on a server (PG-01): this browser's diagrams, under `/draw`. `readTableCap` asks
+ * the server for the cap its admin set (`PlaygroundClient`).
+ */
+export function createPlaygroundPlace(readTableCap: () => Promise<number | null>): DiagramPlace {
   return {
     kind: "browser",
+    readTableCap,
     get listPath() {
       return resolve("/draw");
     },

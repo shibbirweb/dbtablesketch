@@ -71,6 +71,7 @@ test("SV-05.1 the admin sees Instance, saves public sign-up and sees it after a 
   expect(await savedSettings.json()).toEqual({
     sign_up_open: true,
     playground_open: true,
+    playground_table_cap: null,
     update_check: "off",
   });
 });

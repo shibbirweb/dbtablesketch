@@ -18,7 +18,10 @@
     SavingPreferences,
     type NewDiagramPlace,
   } from "#lib/features/diagrams/saving-preferences.svelte.ts";
-  import { startShortSession } from "#lib/features/diagrams/start-short-session.ts";
+  import {
+    shortSessionStarter,
+    startShortSession,
+  } from "#lib/features/diagrams/start-short-session.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { toolsMessages } from "#lib/i18n/tools-messages.ts";
   import { AuthClient } from "#lib/server-api/auth-client.ts";
@@ -82,7 +85,8 @@
       await createIn(appHome, "server_draft", toolText);
     } else if (visitor === "playground") {
       const storage = createBrowserAppStorage(playgroundDatabaseName);
-      await createInBrowser({ storage, diagramPlace: createPlaygroundPlace() }, toolText);
+      const playgroundPlace = createPlaygroundPlace(() => playgroundClient.readTableCap());
+      await createInBrowser({ storage, diagramPlace: playgroundPlace }, toolText);
     } else {
       await signInFirst(toolText);
     }
@@ -138,7 +142,7 @@
     const { diagramId, file } = await createDiagramFromText(toolText, {
       diagramName,
       format: formatOfPage(pageName),
-      startSession: startShortSession,
+      startSession: shortSessionStarter(diagramPlace),
       storage,
       place,
       folder,

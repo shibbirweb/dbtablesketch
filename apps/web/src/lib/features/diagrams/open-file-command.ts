@@ -1,13 +1,15 @@
 // Opens a chosen or dropped file in the editor (PG-09.1): checks it, hands it to the editor page
 // for its diagram id and goes there. An SQL, DBML or schema.rb file is read into a
 // new diagram first, and what the core skipped shows in a toast. A file that cannot be opened says why in a toast. A file for a
-// new window goes to a new tab instead (PG-09.10).
+// new window goes to a new tab instead (PG-09.10). In the playground a file over the table cap opens
+// nothing (PG-02.3).
 import { goto } from "$app/navigation";
 
 import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
+import { TableCap } from "#lib/state/table-cap.ts";
 import type { DiagramPlace } from "#lib/storage/diagram-place.ts";
 import type { OpenedFile } from "#lib/storage/file-storage.ts";
 
@@ -58,6 +60,14 @@ export async function openFileInEditor(
     showOpenWarnings(read.file.name.slice(0, -".dbts.json".length), read.warnings);
     await openInEditorPage(read.diagramId, read.file, options);
     return;
+  }
+  if (options.place.readTableCap !== undefined) {
+    try {
+      await new TableCap(options.place.readTableCap()).check(check.tableCount);
+    } catch (error) {
+      toast.error(messages.fileOpening.couldNotOpen, { description: (error as Error).message });
+      return;
+    }
   }
   if (
     options.where !== "new_window" &&

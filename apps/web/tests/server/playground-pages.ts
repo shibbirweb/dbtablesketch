@@ -42,3 +42,14 @@ export async function setPlaygroundOpen(
   });
   expect(answer.status()).toBe(200);
 }
+
+/** Sets `playground_table_cap` with the admin's `request` (PG-02.1); null is no cap. */
+export async function setPlaygroundTableCap(
+  request: APIRequestContext,
+  tableCap: number | null,
+): Promise<void> {
+  const answer = await request.put("/api/instance/settings", {
+    data: { playground_table_cap: tableCap },
+  });
+  expect(answer.status()).toBe(200);
+}
