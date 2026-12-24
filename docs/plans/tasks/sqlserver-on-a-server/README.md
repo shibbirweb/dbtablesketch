@@ -90,4 +90,5 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - For part 4: CHANGELOG has two lines of this part at the end of Fixed under Unreleased. SQL Server was in 0.1.0-beta.1, so they must stay under Unreleased when develop with the beta's dated section is merged in.
 - Local checks: without the built WebAssembly modules, `svelte-check`, the tests that load them and `bun test scripts` (the design preview builds) fail on the laptop; CI builds them.
 - Decisions: D1 to D5.
+- Files: `.github/workflows/ci.yml`; in `ts-core/export/` `sqlserver-on-database.test.ts` (new), `database-under-test.ts`, `sql/write-sql.ts`, `sql/sql-dialect.ts` and `sql/sqlserver-dialect.ts`; `ts-core/validation/cascade-tree.ts` and `error-rules.ts`; their twins in `crates/dbtablesketch-core/src/export/sql/` and `src/validation/`.
 - Open questions: none.
