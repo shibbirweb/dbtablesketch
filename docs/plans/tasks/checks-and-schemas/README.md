@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-24.
-- [ ] Part 1 Checks in the core
+- [x] Part 1 Checks in the core (2026-12-24)
 - [ ] Part 2 Checks on both pages
 - [ ] Part 3 Schemas in the core
 - [ ] Part 4 Schemas on both pages
@@ -82,10 +82,11 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 1 is written, its checks run in CI (not ticked yet).
+- Done: part 1, CO-20.4 to CO-20.7 in both cores. All 62 check runs passed on `d94ca892`; each `sql` job refused the six broken rows.
   - `operations/check_expressions.rs` and `check-expressions.ts` read a check's names in each dialect; `column.update` with a new name writes it in the checks of the table and its columns, in one undo step.
   - Rules `empty_check` and `duplicate_check_name` (errors) and `check_unknown_column` (a warning, table checks only). Object ids: the table, the column when the check is on one, then the check.
   - `fixtures/check-constraints/`: rename and unknown name cases, a script with its checks and exported SQL for each dialect, and rows each check refuses, which the `sql` job runs. Import and export needed no change but D4.
+- Sizes in CI on `d94ca892` (gzip): `core.wasm` 383,587 of 400,000 (the reader, its word lists and the rules, about 11,000 more), `export.wasm` 243,759 of 250,360, first load 208,138 of 210,000, all JavaScript 575,959 of 580,000. Part 2's screens have under 2,000 bytes of first load, so load them later or make room.
 - Left: parts 2 to 4.
 - For part 2: the Check field must not send `""` (`invalid_op`): leaving it empty removes a draft or keeps the old text. MariaDB takes no name on a column's check, so the export writes a named one as the table's, and importing that gives a table check.
 - Decisions: D1 to D5.
