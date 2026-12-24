@@ -15,6 +15,10 @@ On both pages the text and the canvas follow each other, and mistakes are shown 
 - Every edit of the canvas goes through `CoreSession.apply` and `commands/apply-edit.ts`; `isEditable()` in `diagram-editor.svelte` is the one place that says whether the schema may change, and moving tables asks it too.
 - The design preview has its own state in TypeScript, without the core's worker for edits; `preview-import-source.ts` and `preview-export-source.ts` show how it uses the real modules.
 - Autosave, the recovery draft and the tab lock listen to the document's revision.
+- What is typed must reach the document before anything reads it: Save, autosave, the recovery draft, Save to account, sharing's image after a save (#1014), Make a copy, an export, a tagged version, File > Open and the tab lock's takeover. Find them by who calls `serialize` or leaves the page, and give them one place to ask.
+- The canvas and the inspector ask `isEditable()` for everything today, moving tables too: CM-04.7 needs a second question, whether the schema may change.
+- All JavaScript has 7,658 bytes left of 750,000; the budget may rise with the numbers in Handoff. The docs view (#1023) runs beside this task and changes `diagram-editor.svelte` and `performance-budgets.json` as well.
+- `develop` may move while CI is awaited: when a push gets only a few checks, the pull request has a conflict (README, Rules).
 
 ## Code
 
@@ -27,6 +31,7 @@ Files: `features/code-mode/` (`code-sync.svelte.ts`, `code-error-list.svelte` ne
 5. **Saving with errors** keeps the text as typed and the last good schema; opening it again shows both, with the errors, and does not write the text again (CM-03.7 means a text that reads well to another schema).
 6. **The preview** follows the same steps through the real reader and writer.
 7. **Tests**: `code-mode-sync.spec.ts` and `code-mode-errors.spec.ts` on both pages, and typing in the 2,000 table text without a task over 50 ms (CM-03.6).
+8. **A timing test that fails by the runner**: VH-05.1 in `document-diff-equal-results.test.ts` took 6.6 s of its 5 on a commit that changed only a README. Its limit stays; make the time it measures its own, for example by running that file apart from the others.
 
 ## Steps
 

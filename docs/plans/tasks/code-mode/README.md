@@ -141,6 +141,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - `features/code-mode/grammar/`: `dbml.grammar`, `dbml-tokens.ts`, `dbml-highlighting.ts` and the written `dbml-parser*.ts`; after a change of the first run `bun run build:grammar` in `apps/web`.
   - `shell/view-switch.svelte`, `commands/code-view-commands.ts`, `i18n/code-mode-messages.ts`, `design-preview/preview-code-source.ts`; `CoreSession.openCode` and `closeCode`; `LayoutState.setView`, `shownView`, `codeEditorWidth`; the `--code-*` tokens in `packages/ui/src/theme.css`.
 - Tests: `grammar/dbml-parser.test.ts` (every valid fixture), `dbml-language.test.ts`, `code-pane-state.svelte.test.ts`, `theme-contrast.test.ts`; end to end `code-mode-views.spec.ts`, `code-mode-editor.spec.ts`, `code-mode-read-only.spec.ts`, `design-parity-code-mode.spec.ts` and the editor in `axe-every-screen.spec.ts`. The `dbmlSync` test holds an edit that takes the whole text to 300 ms (D38).
+- Checked by the adviser on 2026-12-25: every check on `17db464a` (part 1), `88c93b32` (part 2), `8318697a` (part 3), `f550e2cb` (part 4), `e77d7bc3` (part 5) and `c5a4ef95` (part 6) passed; the budgets of D13, D23, D36 and D39 are accepted.
 - Left: parts 7 to 10.
 - For part 7:
   - Take `isTypingOn` out of `code-pane.svelte` (D43) and run the last test of `code-mode-editor.spec.ts` on both pages. `isReadOnly` follows `isEditable()`.
@@ -159,7 +160,6 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - Part 9: `export` of `dbml` still writes the text anew from the diagram; CM-10.1 wants the code as the editor shows it.
   - Part 9: An import into an empty diagram that has an editor open sends its whole text as one `dbml.edits`. The `Project` of an imported text does not name the diagram.
 - Still true: no operation changes a relationship's optional sides or its ends; the text follows them when a restored version or an undo does. A member that moves to another group, and a relationship that moves to a `Ref` of its own, lose the comment on their old line. When a save had to go on without its text (D25) and the tab closes before the next one, the next open writes the text again with the warning of CM-03.7. A text with records at the top, or with a notice that names a line, is always read whole.
-- Checked by the adviser on 2026-12-24: parts 1 to 5, every check on their head commits passed.
 - Decisions: D1 to D44.
 - Checked: all 62 check runs of `b51fa31b` passed, none on a retry. It has `develop` with sharing and its fold (#1014, #1015).
 - Speed on CI, 2,000 tables: the slowest edit of one table took 81 ms of 250, the slowest that takes the whole text 162 ms of 300.
