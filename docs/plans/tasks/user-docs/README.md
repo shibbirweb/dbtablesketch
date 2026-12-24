@@ -76,7 +76,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 The start and the frame (2026-12-25; CI on its commit still open when it ended)
 - [x] Part 2 Drawing (2026-12-25; CI on its commit still open when it ended)
 - [x] Part 3 Saving and versions (2026-12-25; CI on its commit still open when it ended)
-- [ ] Part 4 Import and export
+- [x] Part 4 Import and export (2026-12-25; CI on its commit still open when it ended)
 - [ ] Part 5 Code mode and a diagram's docs
 - [ ] Part 6 Self-hosting
 - [ ] Part 7 The whole
@@ -93,24 +93,26 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 3. `docs/wiki/editor/saving.md` is written again, and `versions.md` and `large-diagrams.md` are new, after `saving` in `editor/meta.json`. `canvas.md` links to both and `selecting-and-editing.md` to versions.
-- Checked: each promise about not losing work was read in the code (`diagram-storage-controller.svelte.ts`, `autosave-timer.ts`, `recovery-drafts.ts`, `tab-lock.ts`, `diagram-editor.svelte`, `version-history/`), and every bold name was looked up in `i18n/` by a script. Nothing was clicked through in a browser. The pages have no SQL, DBML or commands.
-- CI on the starting commit (`07444aa2`): no failure, but most of its jobs were still queued, and the runs of `fcfac2aa` were cancelled by the next push. So part 2's pages have no finished CI run yet, and nothing had to be fixed first.
-- Local checks: `cd website && bun run test`, `bun test scripts/ci`, `bun scripts/ci/links.ts` and `bun scripts/ci/no-em-dash.ts` pass. `bun run check` stops at the four known type errors in `apps/web/src/lib/core/` (the WASM modules are not built here; CI builds them); Prettier passes on `docs/wiki/editor`.
-- CI: open on part 3's commit. Part 4 reads the check runs first.
-- Checked by the adviser on Part 3 checked by the adviser: Status, Handoff and its three pages read in full (2026-12-25).
-- Left: parts 4 to 7.
-- For part 4: `saving.md` (Open a diagram) says that `.sql`, `.dbml` and `schema.rb` files become new diagrams, and Saving on a server names **File > Export**, **JSON** as the way to a file; link `import.md` and `export.md` from there. The JSON export is named `<diagram>.json`, not `.dbts.json`: Open takes it, but it is never linked to its file. The old page's list of what an SQL file brings in and leaves out, with the 10 MB limit, is gone from `saving.md` and belongs in `import.md` (`git show 07444aa2:docs/wiki/editor/saving.md`; check it against the app).
-- For parts 4 and 5: `databases.md` speaks of SQL export and import, `selecting-and-editing.md` of DBML, `columns.md` (Links) of the diagram's docs, without links since the pages do not exist yet.
+- Done: part 4. `import.md`, `export.md` and `links-and-tools.md` in `docs/wiki/editor/` are new, after `versions` in `meta.json`. `saving.md`, `databases.md` and `getting-started.md` link to them.
+- Checked in the engine: with the WebAssembly modules of `worktrees/docs-save-steps` (no difference in `crates/`), a temporary Vitest file, deleted again, read SQL of MySQL, PostgreSQL and SQL Server (UTF-16 too), DBML and a `schema.rb`, exported SQL, DBML, Markdown and Blueprint, imported twice with Keep both and Override, formatted the page's SQL, and opened the page's `#ddl=` and `#patch=` links, a `#dbml=` link and `#gh=` with Mastodon. The log's words on the page come from there or from the importer's code. Not run: the dump commands themselves, the Laravel zip, the PDF and the images (read in the code, criteria and changelog). Nothing was clicked through in a browser. The bold names were looked up in `i18n/` by a script.
+- Sources of the dump commands: MySQL 8.4 manual (`dev.mysql.com/doc/refman/8.4/en/mysqldump.html`, `--no-data`, `-u`, `-p`), MariaDB (`mariadb.com/docs`, mariadb-dump, `--no-data`), PostgreSQL (`postgresql.org/docs/current/app-pgdump.html`, `--schema-only`), SQLite (`sqlite.org/cli.html`, `.schema`), Laravel 13 (`laravel.com/docs/13.x/migrations`, Squashing Migrations), Rails (`guides.rubyonrails.org/active_record_migrations.html`, Types of Schema Dumps), SQL Server (`learn.microsoft.com/en-us/ssms/scripting/generate-and-publish-scripts-wizard`). `SHOW CREATE TABLE` was not looked up, its page did not load; the app's help and a fixture have it. The page leaves Prisma out.
+- CI on the starting commit (`af96790d`): no failure when read, but most jobs were still queued or running, and this push may cancel them. Nothing had to be fixed first.
+- Local checks: `cd website && bun run test`, `bun test scripts/ci`, `bun scripts/ci/links.ts`, `bun scripts/ci/no-em-dash.ts` and the whole `bun run check` pass. The last one passes now because the built modules were copied to `apps/web/src/lib/core/wasm-modules/` (ignored by Git).
+- CI: open on part 4's commit. Part 5 reads the check runs first.
+- Left: parts 5 to 7.
+- For part 5: `import.md` (DBML) and `export.md` (DBML) are short; link `reference/dbml.md` from both, `code-mode.md` from `export.md` and from Copy DBML link in `links-and-tools.md`, and `docs-view.md` from the PDF section of `export.md`. `selecting-and-editing.md` speaks of DBML and `columns.md` (Links) of the diagram's docs, still without links. A DBML text imported into an empty diagram is kept as its code, so its DBML export still has the skipped `TablePartial` and `DiagramView` blocks.
+- For part 6: `links-and-tools.md` names the playground at `/draw` and signing in for links and tools; link the page on accounts and the playground from there.
+- For part 7: when AdonisJS export and snapshot links are on `develop`, add them to `export.md` (a section and a row in Which format to choose) and to the sharing pages. The export dialog lists AdonisJS migrations already and says that it is not available yet.
 - For part 6: `saving.md` has the server's saving (autosave, conflicts, a failed save, the 64 MiB limit without its setting's name) and Save to account; `large-diagrams.md` names the playground's table limit. Link the configuration and accounts pages from there.
 - For part 6: when `docker.md` and `binaries.md` exist, link them from Run your own server. The 0.1.0-beta.1 release has files for Linux and Windows and none for macOS yet.
 - Sidebar order: Getting started, `editor`, then `sharing`, `self-hosting` and `reference`, then Changelog. Add each folder to the root `meta.json` between `editor` and Changelog with its first page (a folder that does not exist fails the test), titled Sharing, Self-hosting and Reference.
 - Keep "sun and moon" on the getting started page: `site.spec.ts` searches the docs for it.
 - For part 7: the beta image is older than `develop` (no public links, `/draw`, code mode, docs view, schemas or tools pages). `index.md` says that a server may get a feature only with the next release; check that it still holds.
-- Findings: with autosave, a linked file that changed on disk is left alone without a message; only `unsaved changes` in the top bar shows it until Save asks. A linked diagram opened from the list shows the browser's copy and does not say that the file is newer. Memory and performance warns only while it is shown.
+- Findings of part 4, in the app: (1) a MySQL table with `PARTITION BY`, also in the `/*!50100 ... */` comment a dump writes it in, is skipped as a whole ("This statement could not be read"), so a real dump with partitioned tables loses them; `import.md` says how to get around it. (2) An index's `INCLUDE (...)` columns on PostgreSQL are dropped without a line in the log. (3) Importing DBML with a group name that is taken makes a second group of that name and does not list the clash; a diagram file does.
+- Findings of part 3: with autosave, a linked file that changed on disk is left alone without a message; only `unsaved changes` in the top bar shows it until Save asks. A linked diagram opened from the list shows the browser's copy and does not say that the file is newer. Memory and performance warns only while it is shown.
 - Earlier findings: `CHANGELOG.md` on `develop` has no 0.1.0-beta.1 section, everything is still under Unreleased, so a reader cannot tell from it what the beta has. The app's list of shortcuts leaves out Ctrl/Cmd+K, F, Ctrl/Cmd+Alt+N, O, I, Shift+S, the comma and F11. The prefix length of an index can be imported and exported but not edited.
 - Decisions: D1 to D7, none new.
-- Files: `docs/wiki/editor/saving.md`, `versions.md`, `large-diagrams.md`, `canvas.md`, `selecting-and-editing.md`, `meta.json`.
+- Files: `docs/wiki/editor/import.md`, `export.md`, `links-and-tools.md`, `meta.json`, `saving.md`, `databases.md`, `docs/wiki/getting-started.md`.
 - Open questions: none.
 
 ### Every feature in the changelog and its page
@@ -134,7 +136,7 @@ Pages in `docs/wiki/`; "new" does not exist yet. Part 7 reads the docs beside th
 | `editor/large-diagrams.md` (new) | 3 | Optimized view, Memory and performance, working offline |
 | `editor/import.md` (new) | 4 | the three steps, SQL of five databases, hosted dumps, DBML, `schema.rb`, `.dbts.json`, GitHub, How to get your schema, name clashes, links to tables already there, the import log, `.sql`, `.dbml` and `schema.rb` files as new diagrams |
 | `editor/export.md` (new) | 4 | the scope, SQL with its options, DBML, JSON, Laravel migrations, Laravel Blueprint, Markdown for AI, the data dictionary PDF, WebP, PNG, JPG and SVG |
-| `editor/links-and-tools.md` (new) | 4 | `?driver=`, `#ddl=`, `#dbml=`, `#gh=`, `#patch=` (not named in part 4's Code), SQL to diagram, DBML to diagram, the SQL formatter |
+| `editor/links-and-tools.md` (new) | 4 | `?driver=`, `#ddl=`, `#dbml=`, `#gh=`, `#patch=`, SQL to diagram, DBML to diagram, the SQL formatter |
 | `editor/code-mode.md` (new) | 5 | Code and Split, errors, format, download, Copy DBML link |
 | `editor/docs-view.md` (new) | 5 | a diagram's docs, search, Copy link to column, Show on canvas, Download PDF |
 | `reference/dbml.md` (new) | 5 | what DBML is read and written |

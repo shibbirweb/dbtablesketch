@@ -113,7 +113,8 @@ computers, and do not edit the diagram on both at the same time.
   this browser.
 
 Opening an `.sql`, `.dbml` or Rails `schema.rb` file makes a new diagram
-from it. Saving never writes over that file.
+from it. Saving never writes over that file. [Import](./import.md) has what is
+read and what is left out.
 
 If the open diagram has unsaved changes, the app asks first: **Save and
 open**, **Don't save**, or **New window** to keep both open. Hold Shift while
@@ -186,7 +187,7 @@ update DBTableSketch; on this site, reload the page.
 
 On a self-hosted server you sign in, and **Save** always saves to the server.
 There is no **Save as**, and files are not linked. To keep a file of your
-own, choose **File > Export** and then **JSON**. **Open file** reads it
+own, choose **File > Export** and then [**JSON**](./export.md#json). **Open file** reads it
 again.
 
 ### Autosave on a server

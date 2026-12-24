@@ -10,7 +10,7 @@ which attributes there are and which SQL is written.
 ## Choose a database
 
 Pick it under **Database** when you make a new diagram. When you start from
-SQL, it is detected, and you can correct it before you import.
+[SQL](./import.md), it is detected, and you can correct it before you import.
 
 The status bar at the bottom left shows the diagram's database.
 
@@ -41,7 +41,7 @@ For example, this is what a UUID becomes when you switch from PostgreSQL:
 | SQL Server | `uniqueidentifier` |
 | SQLite     | `text`             |
 
-SQL export writes SQL for the diagram's own database. To get the SQL of
+[SQL export](./export.md#sql) writes SQL for the diagram's own database. To get the SQL of
 another one, switch the diagram first, or make a copy and switch the copy.
 
 ## Diagram settings

@@ -73,7 +73,7 @@ takes the whole import back.
 For a database with many tables, open **How to get your schema** in the
 first step. It has the command that writes the schema of each database to
 copy. You can also drop an `.sql` file on the list of your diagrams, which
-makes a new diagram from it.
+makes a new diagram from it. [Import](./editor/import.md) has the details.
 
 ## Save it and take it with you
 
@@ -84,7 +84,8 @@ editing. The top bar says whether everything is saved, and where.
   device** writes a `.dbts.json` file to a folder you pick, and later saves
   update that file. In Firefox and Safari, **Download** downloads it.
 - **To get SQL, code or an image**, choose **File > Export** (Ctrl+E, or
-  Cmd+E on a Mac) and pick a format.
+  Cmd+E on a Mac) and pick a format. [Export](./editor/export.md) says what
+  each one holds.
 - **To go back to the list of your diagrams**, click the logo at the top
   left.
 
