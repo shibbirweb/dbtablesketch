@@ -13,6 +13,7 @@ describe("licenses", () => {
       "Apache-2.0",
       "BSD-3-Clause",
       "MPL-2.0",
+      "OFL-1.1",
       "AGPL-3.0-only",
     ]) {
       expect(isAllowed(license)).toBe(true);

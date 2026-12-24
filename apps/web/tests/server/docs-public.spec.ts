@@ -234,5 +234,5 @@ test("DC-01.4 a save of 2,000 tables redraws the open docs in short steps", asyn
   const summary = `A save of 2,000 tables in the open docs, tasks over 50 ms: ${longTasks.join(", ") || "none"}`;
   console.log(summary);
   await testInfo.attach("docs-save", { body: summary, contentType: "text/plain" });
-  expect(Math.max(0, ...longTasks), summary).toBeLessThanOrEqual(200);
+  expect(Math.max(0, ...longTasks), summary).toBeLessThanOrEqual(50);
 });
