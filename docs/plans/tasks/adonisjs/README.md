@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-25.
 - [x] Part 1 The exporter (2026-12-25)
-- [ ] Part 2 On real databases
+- [x] Part 2 On real databases (2026-12-25)
 - [ ] Part 3 In the app and the preview
 
 ## Decisions
@@ -90,8 +90,15 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Part 2 is under way: the apps, the test and the steps of the `sql` job are written, and SQLite passes for both versions on the laptop. The first run on the other databases is open; what they refuse goes into the exporter with a fixture.
-- Files: `apps/web/tests/adonisjs/`, `apps/web/src/lib/core/ts-core/export/adonisjs-on-databases.test.ts`, `export/adonisjs/adonisjs-app-under-test.ts`, `export/laravel/` (`as-laravel-makes-it.ts`, `laravel-keys.ts`, `laravel-app-under-test.ts`, `sqlserver-schema.ts`), `.github/workflows/ci.yml`, `.github/dependabot.yml`.
-- Left: the rest of part 2, then part 3, for which part 1's notes hold: the format's name in the core is `adonis`, the dialog's option has to send `adonis_version`, and `CHANGELOG.md` has no line yet.
-- Decisions: D1 to D15.
+- Done: parts 1 and 2. The golden files of all five dialects run with `node ace migration:run` in an AdonisJS 7 and an AdonisJS 6 app, make the schema of their diagram and roll back with `migration:rollback --batch=0` (EX-05.5). No database refused anything, so the exporter and its golden files did not change.
+- Checked in CI on `e3e7528a`: the six `sql` jobs passed (MySQL 8.4, MariaDB 12.3, PostgreSQL 15 and 19, SQLite 3, SQL Server 2022), and their logs show the 26 tests ran, none skipped. The new steps take 6 to 21 seconds of a job. No new CI job, so `sync-required-checks.ts` is not needed.
+- CI: the other checks of `e3e7528a` were still open when part 2 ended, and its last commit (docs only) starts them again. Part 3 reads the check runs of the commit it starts from first.
+- Local checks: Prettier and ESLint on the changed folders and the export's unit tests pass. The app's type check and four build tests in `scripts/` fail in this worktree only because the WebAssembly modules are not built here (`bun run build:wasm` in `apps/web`); the type check has no other error. No Rust changed.
+- How it works: `apps/web/tests/adonisjs/README.md`. The test copies `app/` to a temporary folder, links the packages of `v7/` or `v6/` and puts the exported files in. The database helpers and the expected schema are shared with Laravel's test, whose behavior did not change.
+- Not in a test: the type check of the exported files against Lucid's types, done by hand in part 1 (Node takes the types out without checking them).
+- Known limit from part 1: on PostgreSQL a `\?` outside a plain quoted text (an `E'...'` or dollar quoted one in a check or an expression) is not kept.
+- For part 3: the format's name in the core is `adonis`; the dialog's option has to send `adonis_version`, `"v7"` (default) or `"v6"`. `CHANGELOG.md` has no line yet, since nobody can choose the format before part 3.
+- Left: part 3.
+- Decisions: D13 to D15 from part 2.
+- Files: `apps/web/tests/adonisjs/`, `apps/web/tsconfig.json`, `.github/workflows/ci.yml`, `.github/dependabot.yml`, and in `apps/web/src/lib/core/ts-core/export/`: `adonisjs-on-databases.test.ts`, `adonisjs/adonisjs-app-under-test.ts`, `laravel-on-databases.test.ts`, `laravel/` (`as-laravel-makes-it.ts`, `laravel-keys.ts`, `laravel-app-under-test.ts`, `sqlserver-schema.ts`).
 - Open questions: none.
