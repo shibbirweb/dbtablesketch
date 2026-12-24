@@ -105,6 +105,8 @@ pub enum SaveOutcome {
         revision: i64,
         /// When the diagram was saved.
         updated_at: OffsetDateTime,
+        /// Whether the diagram is public, and its share id then (SH-01).
+        access: DiagramAccess,
     },
     /// The stored revision is not the base revision the save started from, so another save came
     /// first (decision D5); nothing changed.

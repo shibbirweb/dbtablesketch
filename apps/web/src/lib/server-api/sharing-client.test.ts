@@ -63,6 +63,57 @@ test.each([
   );
 });
 
+test("VH-06.1 the versions have a name and a date, and nothing of the owner's", async () => {
+  const { client, sent } = clientAnswering(() =>
+    Response.json([
+      { version_id: "v2", name: "Second", created_at: "2026-12-24T10:00:00Z", note: "Private" },
+    ]),
+  );
+  expect(await client.listVersions(shareId)).toEqual([
+    {
+      id: "v2",
+      name: "Second",
+      note: "",
+      taggedAt: "2026-12-24T10:00:00Z",
+      revision: null,
+      author: null,
+    },
+  ]);
+  expect(sent[0]?.path).toBe(`/api/shared/${shareId}/versions`);
+});
+
+test("VH-06.3 a version comes with its document, from its own place in the path", async () => {
+  const document = { id: "shop", name: "Shop" };
+  const { client, sent } = clientAnswering(() =>
+    Response.json({
+      version_id: "v1",
+      name: "First",
+      created_at: "2026-12-23T10:00:00Z",
+      document,
+    }),
+  );
+  const version = await client.readVersion(shareId, "v/1");
+  expect(sent[0]?.path).toBe(`/api/shared/${shareId}/versions/v%2F1`);
+  expect(version?.summary).toMatchObject({ id: "v1", name: "First", note: "", author: null });
+  expect(JSON.parse(new TextDecoder().decode(version?.bytes))).toEqual(document);
+});
+
+test("VH-06.1 VH-06.3 not_found is null, and any other wrong answer a failure", async () => {
+  const gone = clientAnswering(notFound).client;
+  expect(await gone.listVersions(shareId)).toBeNull();
+  expect(await gone.readVersion(shareId, "v1")).toBeNull();
+  for (const answer of [
+    () => Response.json({ name: "First" }),
+    () => Response.json([{ name: "First" }]),
+    () => new Response("<h1>404</h1>", { status: 404 }),
+    () => Response.json([], { status: 500 }),
+  ]) {
+    const { client } = clientAnswering(answer);
+    await expect(client.listVersions(shareId)).rejects.toThrow("Not understood.");
+    await expect(client.readVersion(shareId, "v1")).rejects.toThrow("Not understood.");
+  }
+});
+
 test("a share id from the address stays inside its place in the path", async () => {
   const { client, sent } = clientAnswering(notFound);
   await client.readSharedDiagram("a/../b?c", null);

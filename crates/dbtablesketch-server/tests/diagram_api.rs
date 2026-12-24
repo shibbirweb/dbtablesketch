@@ -358,7 +358,12 @@ async fn saving_from_the_stored_revision_answers_the_next_revision_and_a_later_t
     let saved = body_json(response).await;
     assert_eq!(
         saved,
-        json!({ "revision": 2, "updated_at": wire_time_of(&server.clock) })
+        json!({
+            "revision": 2,
+            "updated_at": wire_time_of(&server.clock),
+            "visibility": "private",
+            "share_id": null
+        })
     );
     assert_ne!(saved["updated_at"], json!(created_at));
 

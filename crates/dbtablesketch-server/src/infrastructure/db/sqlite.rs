@@ -519,10 +519,11 @@ impl DiagramRepository for SqliteDatabase {
         let list_fields = &change.list_fields;
         // One conditional statement: of two saves from the same base revision only the first
         // finds it (decision D5).
-        let saved_revision = sqlx::query_scalar::<_, i64>(
+        let saved = sqlx::query_as::<_, (i64, String, Option<String>)>(
             "UPDATE diagrams SET document = ?, name = ?, description = ?, dialect = ?, \
              table_count = ?, revision = revision + 1, updated_at = ? \
-             WHERE id = ? AND owner_user_id = ? AND revision = ? RETURNING revision",
+             WHERE id = ? AND owner_user_id = ? AND revision = ? RETURNING revision, \
+             visibility, share_id",
         )
         .bind(&change.document)
         .bind(&list_fields.name)
@@ -536,10 +537,11 @@ impl DiagramRepository for SqliteDatabase {
         .fetch_optional(&self.writer)
         .await
         .map_err(AppError::internal)?;
-        if let Some(revision) = saved_revision {
+        if let Some((revision, visibility, share_id)) = saved {
             return Ok(SaveOutcome::Saved {
                 revision,
                 updated_at: change.updated_at,
+                access: diagram_access(&visibility, share_id)?,
             });
         }
         // No row changed: the diagram is missing, or another save moved its revision on.

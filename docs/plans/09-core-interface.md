@@ -861,6 +861,10 @@ Sharing (SH-01, D21, server mode only) has these requests:
 
 - `GET /api/diagrams/{diagram_id}` and each entry of `GET /api/diagrams` also
   have `visibility` and `share_id` (null while private)
+- A save (`PUT /api/diagrams/{diagram_id}`) answers `{ revision, updated_at,
+  visibility, share_id }`, so a tab that was open while the diagram was made
+  public or private elsewhere follows at its next save: the badge, the Share
+  menu and the share image (SH-04.2)
 - Making a public diagram public again keeps its share id; making it private
   drops it. Neither request changes `revision` or `updated_at`
 - Every share id that opens nothing (unknown, malformed, old, of a deleted
@@ -877,6 +881,10 @@ Sharing (SH-01, D21, server mode only) has these requests:
   30 seconds while it is visible with `If-None-Match` (SH-03.6). It sends
   `HEAD /api/diagrams/{diagram_id}` once to know whether to show Open in
   editor: 200 for the owner, 401 or 404 for anybody else (SH-01.6)
+- The shared view reads the version list each time History is opened, and a
+  version for its page `/s/{share_id}/versions/{version_id}` or for Compare
+  with current, which reads the diagram again as the current side (VH-06).
+  A missing version and a diagram that is not shared say the same
 - The embed reads and checks the same way and sends nothing else (SH-03.5).
   It keeps nothing in the browser: `app.html` gives it a local storage in
   the page's memory, since a frame of another site may be refused the real one

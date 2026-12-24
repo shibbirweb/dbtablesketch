@@ -509,10 +509,11 @@ impl DiagramRepository for PostgresDatabase {
         let list_fields = &change.list_fields;
         // One conditional statement: of two saves from the same base revision only the first
         // finds it (decision D5).
-        let saved_revision = sqlx::query_scalar::<_, i64>(
+        let saved = sqlx::query_as::<_, (i64, String, Option<String>)>(
             "UPDATE diagrams SET document = $1, name = $2, description = $3, dialect = $4, \
              table_count = $5, revision = revision + 1, updated_at = $6 \
-             WHERE id = $7 AND owner_user_id = $8 AND revision = $9 RETURNING revision",
+             WHERE id = $7 AND owner_user_id = $8 AND revision = $9 RETURNING revision, \
+             visibility, share_id",
         )
         .bind(&change.document)
         .bind(&list_fields.name)
@@ -526,10 +527,11 @@ impl DiagramRepository for PostgresDatabase {
         .fetch_optional(&self.pool)
         .await
         .map_err(AppError::internal)?;
-        if let Some(revision) = saved_revision {
+        if let Some((revision, visibility, share_id)) = saved {
             return Ok(SaveOutcome::Saved {
                 revision,
                 updated_at: change.updated_at,
+                access: diagram_access(&visibility, share_id)?,
             });
         }
         // No row changed: the diagram is missing, or another save moved its revision on.

@@ -78,7 +78,7 @@ pub async fn read_diagram(
 }
 
 /// `PUT /api/diagrams/{diagram_id}?base_revision=<n>` (SV-06.3, SV-06.4): 200 with the next
-/// `revision` and `updated_at`; 409 `revision_conflict` with the stored `revision`, 404
+/// `revision`, `updated_at`, `visibility` and `share_id`; 409 `revision_conflict` with the stored `revision`, 404
 /// `not_found`, 422 `invalid_fields`, `invalid_document` or `format_too_new`, 413
 /// `body_too_large`.
 pub async fn save_diagram(
@@ -101,6 +101,7 @@ pub async fn save_diagram(
     Ok(Json(SavedDiagramBody {
         revision: saved.revision,
         updated_at: wire_time(saved.updated_at)?,
+        access: saved.access.into(),
     }))
 }
 

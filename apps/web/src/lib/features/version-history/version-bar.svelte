@@ -2,6 +2,7 @@
   // The bar above a version's canvas (VH-03.1): which version it is, Restore and Compare with
   // current, which go to the editor, since only the editor holds the open diagram and saves it (D5
   // of the version history plan). A version of a newer app cannot be restored and says so (VH-04.4).
+  // On a shared diagram's version there is no Restore, and Compare goes to the shared view (VH-06.3).
   import HistoryIcon from "@lucide/svelte/icons/history";
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
@@ -13,9 +14,9 @@
 
   type Props = {
     version: VersionSummary;
-    /** The editor's address that asks whether to restore the version. */
-    restoreAddress: string;
-    /** The editor's address that compares the version with the open diagram. */
+    /** The editor's address that asks whether to restore the version; null for no Restore. */
+    restoreAddress: string | null;
+    /** The address that compares the version with the diagram as it is now. */
     compareAddress: string;
     isFromNewerApp: boolean;
   };
@@ -36,8 +37,10 @@
   <Button variant="outline" size="sm" href={compareAddress}>{labels.compareWithCurrent}</Button>
   {#if isFromNewerApp}
     <p id="newer-version-reason" class="text-sm text-muted-foreground">{labels.newerVersion}</p>
+  {/if}
+  {#if restoreAddress !== null && isFromNewerApp}
     <Button size="sm" disabled aria-describedby="newer-version-reason">{labels.restore}</Button>
-  {:else}
+  {:else if restoreAddress !== null}
     <Button size="sm" href={restoreAddress}>{labels.restore}</Button>
   {/if}
 </header>

@@ -294,7 +294,7 @@ impl SharingServer {
         self.send_request(request).await
     }
 
-    pub async fn save(&self, base_revision: i64, document: &str) {
+    pub async fn save(&self, base_revision: i64, document: &str) -> Answer {
         let answer = self
             .send(
                 Method::PUT,
@@ -304,6 +304,7 @@ impl SharingServer {
             )
             .await;
         assert_eq!(answer.status, StatusCode::OK);
+        answer
     }
 }
 

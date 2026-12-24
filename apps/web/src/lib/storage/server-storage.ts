@@ -72,8 +72,11 @@ type AccessAnswer = { visibility?: unknown; share_id?: unknown };
 
 const privateAccess: StoredAccess = { visibility: "private", shareId: null };
 
-/** `POST` (201) and `PUT` (200): the diagram's new revision. */
-type SavedAnswer = { revision: number; updated_at: string };
+/**
+ * `POST` (201) and `PUT` (200): the diagram's new revision. `PUT` also says who can look at it, which
+ * another tab may have changed (SH-04.2).
+ */
+type SavedAnswer = { revision: number; updated_at: string } & AccessAnswer;
 
 export class ServerStorage implements StorageAdapter {
   readonly #requests: ServerRequests;
@@ -232,6 +235,7 @@ export class ServerStorage implements StorageAdapter {
   /** `PUT` with the remembered revision, or `POST` for a diagram this tab never loaded or saved. */
   async #saveDocument(diagramId: string, bytes: ArrayBuffer): Promise<SavedAnswer> {
     const baseRevision = this.#revisions.get(diagramId);
+    const accessBefore = this.#access.get(diagramId);
     const answer =
       baseRevision === undefined
         ? await this.#requests.send<SavedAnswer>("POST", diagramsPath, bytes)
@@ -247,6 +251,9 @@ export class ServerStorage implements StorageAdapter {
     if (baseRevision === undefined) {
       // A new diagram is private.
       this.#access.set(diagramId, privateAccess);
+    } else if (this.#access.get(diagramId) === accessBefore) {
+      // Not over the answer of a choice made in this tab while the save was on its way.
+      this.#access.set(diagramId, storedAccessOf(answer) ?? accessBefore ?? privateAccess);
     }
     return answer;
   }

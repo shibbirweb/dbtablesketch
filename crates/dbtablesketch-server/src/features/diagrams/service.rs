@@ -19,6 +19,7 @@ use super::repository::{
 use crate::error::{AppError, FieldError};
 use crate::features::accounts::repository::User;
 use crate::features::auth::clock::Clock;
+use crate::features::sharing::repository::DiagramAccess;
 use crate::state::AppState;
 
 /// The message a missing diagram answers with; another user's diagram answers the same (SV-06.6).
@@ -55,6 +56,8 @@ pub struct SavedDiagram {
     pub revision: i64,
     /// When the diagram was saved.
     pub updated_at: OffsetDateTime,
+    /// Whether the diagram is public, and its share id then (SH-01).
+    pub access: DiagramAccess,
 }
 
 /// A document read with the core and ready to store.
@@ -152,9 +155,11 @@ impl DiagramService {
             SaveOutcome::Saved {
                 revision,
                 updated_at,
+                access,
             } => Ok(SavedDiagram {
                 revision,
                 updated_at,
+                access,
             }),
             SaveOutcome::RevisionConflict { stored_revision } => {
                 Err(AppError::RevisionConflict { stored_revision })

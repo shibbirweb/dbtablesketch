@@ -28,6 +28,9 @@ pub struct SavedDiagramBody {
     pub revision: i64,
     /// When the diagram was saved, as RFC 3339 text.
     pub updated_at: String,
+    /// `visibility` and `share_id`, so a tab learns of a change made in another one (SH-04.2).
+    #[serde(flatten)]
+    pub access: DiagramAccessBody,
 }
 
 /// `GET /api/diagrams/{diagram_id}`'s 200 answer (SV-06.2): the document as the stored JSON text.

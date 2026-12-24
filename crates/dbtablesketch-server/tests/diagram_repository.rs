@@ -211,6 +211,7 @@ async fn saving_from_the_stored_revision_stores_revision_2_and_the_new_document(
         SaveOutcome::Saved {
             revision: 2,
             updated_at: saved_at,
+            access: DiagramAccess::private(),
         }
     );
     assert_eq!(

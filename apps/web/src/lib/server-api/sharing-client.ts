@@ -1,6 +1,7 @@
 // A shared diagram as anyone with its link reads it (SH-01.2, SH-03.6), and whether the visitor
-// owns it (SH-01.6), on a `fetch` that tests can replace.
+// owns it (SH-01.6), and its versions (VH-06.1), on a `fetch` that tests can replace.
 import { documentBytes } from "#lib/storage/diagram-document.ts";
+import type { LoadedVersion, VersionSummary } from "#lib/storage/version-storage.ts";
 
 /** What `GET /api/shared/{share_id}` says. */
 export type SharedDiagramAnswer =
@@ -16,6 +17,9 @@ export type SharedDiagramAnswer =
   | { kind: "unchanged" }
   /** Private, deleted, or never a share id: the server does not say which (SH-01.3). */
   | { kind: "not_shared" };
+
+/** A shared version on the wire (`SharedVersionListItemBody` in the server's sharing `dto.rs`). */
+type SharedVersionAnswer = { version_id: string; name: string; created_at: string };
 
 export type SharingClientMessages = { unreachable: string; unexpectedAnswer: string };
 
@@ -34,31 +38,14 @@ export class SharingClient {
 
   /** Reads the diagram, or only whether it changed since `entityTag`. Throws when neither came. */
   async readSharedDiagram(shareId: string, entityTag: string | null): Promise<SharedDiagramAnswer> {
-    const headers: Record<string, string> = { Accept: "application/json" };
-    if (entityTag !== null) {
-      headers["If-None-Match"] = entityTag;
+    const { response, body } = await this.#read(sharedPath(shareId), entityTag);
+    if (response.status === 304) {
+      return { kind: "unchanged" };
     }
-    let response: Response;
-    let body: unknown;
-    try {
-      response = await this.#fetchFunction(`/api/shared/${encodeURIComponent(shareId)}`, {
-        credentials: "same-origin",
-        headers,
-        signal: AbortSignal.timeout(answerWaitMilliseconds),
-      });
-      if (response.status === 304) {
-        return { kind: "unchanged" };
-      }
-      const text = await response.text();
-      body = parseJson(text);
-    } catch (error) {
-      throw new Error(this.#messages.unreachable, { cause: error });
-    }
-    const { document, error } = (body ?? {}) as { document?: unknown; error?: unknown };
-    // A proxy's own 404 page says nothing about the diagram.
-    if (response.status === 404 && (error as { code?: unknown } | null)?.code === "not_found") {
+    if (isNotFound(response, body)) {
       return { kind: "not_shared" };
     }
+    const { document } = (body ?? {}) as { document?: unknown };
     const diagramId = (document as { id?: unknown } | null | undefined)?.id;
     if (!response.ok || typeof diagramId !== "string") {
       throw new Error(this.#messages.unexpectedAnswer);
@@ -69,6 +56,53 @@ export class SharingClient {
       diagramId,
       bytes: documentBytes(document),
     };
+  }
+
+  /** The diagram's versions, newest first, or null when it is not shared (VH-06.1). */
+  async listVersions(shareId: string): Promise<VersionSummary[] | null> {
+    const { response, body } = await this.#read(versionsPath(shareId));
+    if (isNotFound(response, body)) {
+      return null;
+    }
+    if (!response.ok || !Array.isArray(body) || !body.every(isSharedVersion)) {
+      throw new Error(this.#messages.unexpectedAnswer);
+    }
+    return body.map(summaryOf);
+  }
+
+  /** A version with its document, or null when it is not there or the diagram is not shared. */
+  async readVersion(shareId: string, versionId: string): Promise<LoadedVersion | null> {
+    const path = `${versionsPath(shareId)}/${encodeURIComponent(versionId)}`;
+    const { response, body } = await this.#read(path);
+    if (isNotFound(response, body)) {
+      return null;
+    }
+    const { document } = (body ?? {}) as { document?: unknown };
+    if (!response.ok || !isSharedVersion(body) || document === undefined) {
+      throw new Error(this.#messages.unexpectedAnswer);
+    }
+    return { summary: summaryOf(body), bytes: documentBytes(document) };
+  }
+
+  /** Asks once; throws when no answer came. */
+  async #read(
+    path: string,
+    entityTag: string | null = null,
+  ): Promise<{ response: Response; body: unknown }> {
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (entityTag !== null) {
+      headers["If-None-Match"] = entityTag;
+    }
+    try {
+      const response = await this.#fetchFunction(path, {
+        credentials: "same-origin",
+        headers,
+        signal: AbortSignal.timeout(answerWaitMilliseconds),
+      });
+      return { response, body: parseJson(await response.text()) };
+    } catch (error) {
+      throw new Error(this.#messages.unreachable, { cause: error });
+    }
   }
 
   /**
@@ -86,6 +120,39 @@ export class SharingClient {
       return false;
     }
   }
+}
+
+function sharedPath(shareId: string): string {
+  return `/api/shared/${encodeURIComponent(shareId)}`;
+}
+
+function versionsPath(shareId: string): string {
+  return `${sharedPath(shareId)}/versions`;
+}
+
+/** The server's own 404; a proxy's page says nothing about the diagram. */
+function isNotFound(response: Response, body: unknown): boolean {
+  const { error } = (body ?? {}) as { error?: { code?: unknown } | null };
+  return response.status === 404 && error?.code === "not_found";
+}
+
+function isSharedVersion(answer: unknown): answer is SharedVersionAnswer {
+  const { version_id, name, created_at } = (answer ?? {}) as Record<string, unknown>;
+  return (
+    typeof version_id === "string" && typeof name === "string" && typeof created_at === "string"
+  );
+}
+
+/** Its note, author and revision are the owner's, and the server never sends them (VH-06.2). */
+function summaryOf(answer: SharedVersionAnswer): VersionSummary {
+  return {
+    id: answer.version_id,
+    name: answer.name,
+    note: "",
+    taggedAt: answer.created_at,
+    revision: null,
+    author: null,
+  };
 }
 
 function parseJson(text: string): unknown {

@@ -15,6 +15,12 @@ export const sharingMessages = {
     "This diagram was saved by a newer version of the app, which this page cannot read.",
   unreachable: "The server could not be reached.",
   unexpectedAnswer: "The server gave an unexpected answer.",
+  /** The versions (VH-06). */
+  history: "History",
+  closeHistory: "Close the history",
+  versionNotSharedTitle: "This version is not shared.",
+  versionNotSharedText: "It may have been deleted, or its diagram is no longer shared.",
+  versionNotOpenedTitle: "The version could not be opened",
   /** The embed's bar (SH-03.2). */
   embed: {
     bar: "Diagram controls",

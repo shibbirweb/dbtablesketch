@@ -63,6 +63,30 @@ async fn a_new_diagram_is_private_and_making_it_public_gives_one_share_id() {
     assert_eq!(server.owner_diagram().await, created);
 }
 
+// AC: SH-04.2
+#[tokio::test]
+async fn a_save_answers_who_can_open_the_diagram_now() {
+    let server = SharingServer::start("saved-access").await;
+    let while_private = server.save(1, LIBRARY_DOCUMENT).await.json();
+    assert_eq!(while_private["visibility"], "private");
+    assert_eq!(while_private.get("share_id"), Some(&Value::Null));
+
+    let share_id = server.make_public().await;
+    let while_public = server.save(2, LIBRARY_DOCUMENT).await.json();
+    assert_eq!(while_public["revision"], 3);
+    assert_eq!(while_public["visibility"], "public");
+    assert_eq!(while_public["share_id"], share_id);
+
+    let new_share_id = share_id_of(&server.make_new_link().await.json());
+    let after_new_link = server.save(3, LIBRARY_DOCUMENT).await.json();
+    assert_eq!(after_new_link["share_id"], new_share_id);
+
+    server.set_visibility("private").await;
+    let private_again = server.save(4, LIBRARY_DOCUMENT).await.json();
+    assert_eq!(private_again["visibility"], "private");
+    assert_eq!(private_again.get("share_id"), Some(&Value::Null));
+}
+
 // AC: SH-01.1
 #[tokio::test]
 async fn any_other_visibility_is_refused_and_changes_nothing() {

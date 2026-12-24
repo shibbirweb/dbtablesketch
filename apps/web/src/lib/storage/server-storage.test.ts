@@ -408,7 +408,7 @@ describe("ServerStorage", () => {
     });
     expect(requests[1]?.init.headers).toMatchObject({ "Content-Type": "application/json" });
     expect(await (requests[1]?.init.body as Blob).text()).toBe('{"visibility":"public"}');
-    // A save says nothing about it, and neither request changes the revision.
+    // This save's answer says nothing about it, and neither request changes the revision.
     expect(storage.revisionOf(blogId)).toBe(1);
     await storage.save(blogId, bytes);
     expect(storage.accessOf(blogId)).toEqual(publicAccess);
@@ -423,6 +423,35 @@ describe("ServerStorage", () => {
 
     await storage.save("copy", bytes);
     expect(storage.accessOf("copy")).toEqual({ visibility: "private", shareId: null });
+  });
+
+  test("SH-04.2 a save takes in an access another tab changed, but not over this tab's newer choice", async () => {
+    const savedWith = (revision: number, access: object) =>
+      jsonResponse(200, { revision, updated_at: "2026-12-16T10:00:00Z", ...access });
+    const publicWith = (shareId: string) => ({ visibility: "public", share_id: shareId });
+    const { storage } = fakeFetch([
+      jsonResponse(200, {
+        revision: 1,
+        updated_at: "2026-12-16T10:00:00Z",
+        document: blogDocument,
+        visibility: "private",
+        share_id: null,
+      }),
+      savedWith(2, publicWith("first")),
+      savedWith(3, { visibility: "private", share_id: null }),
+      savedWith(4, publicWith("outdated")),
+      jsonResponse(200, publicWith("chosen here")),
+    ]);
+    const bytes = await storage.load(blogId);
+
+    await storage.save(blogId, bytes);
+    expect(storage.accessOf(blogId)).toEqual({ visibility: "public", shareId: "first" });
+    await storage.save(blogId, bytes);
+    expect(storage.accessOf(blogId)).toEqual({ visibility: "private", shareId: null });
+
+    const saving = storage.save(blogId, bytes);
+    await Promise.all([saving, storage.setVisibility(blogId, "public")]);
+    expect(storage.accessOf(blogId)).toEqual({ visibility: "public", shareId: "chosen here" });
   });
 
   test("SH-04.2 uploadShareImage sends the PNG with its revision, and a newer one stored is fine", async () => {
