@@ -13,6 +13,12 @@ The docs read as one, and the site shows them.
 ## Known facts
 
 - `/llms.txt` lists every page with its description; `site.spec.ts` checks the sidebar, links and search.
+- AdonisJS export (#1039) merges before this pull request. If it is not on `develop` yet when you write `export.md`, read it in `origin/feat/adonisjs` (its Handoff and `CHANGELOG.md`) and describe it all the same; merge `origin/develop` in once it is there.
+- Relationships in the column by a setting, the comment with the syntax on top and the editor on the right in Split (#1070) are NOT in: leave them out, a later docs task adds them.
+- `.github/SECURITY.md` says that there is no release yet: correct that line here.
+- The findings in Handoff are filed in issue #1050: name it there in place of the long list.
+- This is the last part: it waits for every check on the head commit, the website's too (its first build with the new pages), before `gh pr ready`. DC-01.4 ("a save of 2,000 tables redraws the open docs in short steps") fails on slow runners; #1049 fixes it, so merge develop in when that is there instead of looking for a cause here.
+- Begin with the check runs of the branch's newest commit (the handover after `d013813c`; its push cancels the run of the one before).
 
 ## Code
 
