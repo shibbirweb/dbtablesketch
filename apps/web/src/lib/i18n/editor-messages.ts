@@ -228,6 +228,7 @@ export const editorMessages = {
       `This diagram is ${dialectName}. Switch its dialect to export ${formatLabel}.`,
     notInEditorYet: (formatLabel: string) => `${formatLabel} export is not available yet.`,
     download: "Download",
+    preparingFile: "Preparing the file…",
     cancel: "Cancel",
     downloaded: (fileName: string) => `Downloaded ${fileName}`,
   },

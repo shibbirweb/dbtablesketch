@@ -1,7 +1,7 @@
 //! The columns of the Laravel migrations (EX-03.2) on the shared fixture the TypeScript core's test
 //! writes (`ts-core/export/laravel/laravel-columns.test.ts`): the same statements, with a case for
 //! every type of each dialect's catalog.
-#![cfg(feature = "framework-exports")]
+#![cfg(feature = "file-exports")]
 
 use dbtablesketch_core::export::laravel::column_types::laravel_dialect_for;
 use dbtablesketch_core::export::laravel::columns::{

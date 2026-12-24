@@ -1,6 +1,6 @@
-// Runs the parses and framework exports `core.wasm` hands out in `import.wasm` (D1 of the
-// rust-core-wasm plan, D11): the core worker gives each parse request and its bytes to an ImportModuleHost and hands every step
-// back to `core.wasm` (wasm-core.ts). In the core worker the host is `importWorkerHost`,
+// Runs the parses `core.wasm` hands out in `import.wasm` and the exports in `export.wasm` (D1 of
+// the rust-core-wasm plan, D11): the core worker gives each parse request and its bytes to an
+// ImportModuleHost and hands every step back to `core.wasm` (wasm-core.ts). In the core worker the host is `importWorkerHost`,
 // which sends each parse to the import worker (import-worker.ts) over a MessagePort; there
 // `serveImportModuleWork` runs it on `inWorkerImportModuleHost`, one slice of about 20 ms per event
 // loop turn, so `import.wasm` never runs in the worker that holds the document (D16).
@@ -15,8 +15,10 @@
 // A DBML text is read in `dbml.wasm`, which the import worker loads beside `import.wasm` the first
 // time (importModuleFor); everything here holds for both modules.
 //
-// A framework export (Laravel migrations) goes the same way with the open document's bytes, and is
-// written in one turn of its own, so it goes between the slices of a parse that is running.
+// An export (SQL, Markdown for AI, Laravel migrations, Laravel Blueprint) is written by `export.wasm`
+// in the same worker. It goes the same way, with the open document's bytes, and is written in one
+// turn of its own, so it goes between the slices of a parse that is running. `core.wasm` writes our
+// own file and DBML itself.
 
 import type { ImportModuleName } from "./import-module-loading";
 
@@ -119,19 +121,22 @@ export type ParserModuleClasses = {
   WasmImportParser: WasmImportParserConstructor;
 };
 
-/** What the host uses of `import.wasm`'s glue. */
-export type ImportModuleClasses = ParserModuleClasses & {
+/** What the host uses of `export.wasm`'s glue. */
+export type ExportModuleClasses = {
   WasmExportWriter: { write(requestJson: string, documentBytes: Uint8Array): WasmExportAnswer };
 };
 
-/** Loads a module and instantiates it. Only `import.wasm` writes exports. */
+/** The modules that parse. */
+export type ParserModuleName = Exclude<ImportModuleName, "export">;
+
+/** Loads a module and instantiates it. Only `export.wasm` writes exports. */
 export type LoadImportModule = {
-  (moduleName: "dbml"): Promise<ParserModuleClasses>;
-  (moduleName: "import"): Promise<ImportModuleClasses>;
+  (moduleName: ParserModuleName): Promise<ParserModuleClasses>;
+  (moduleName: "export"): Promise<ExportModuleClasses>;
 };
 
 /** The module that has the parser of a format. */
-export function importModuleFor(format: string): ImportModuleName {
+export function importModuleFor(format: string): ParserModuleName {
   return format === "dbml" ? "dbml" : "import";
 }
 
@@ -162,6 +167,13 @@ const failedPrefix = '{"failed":';
  */
 export const dbmlLoadFailureMessage =
   "The part of the app that reads DBML could not be loaded. Check your connection, then read the text again.";
+
+/**
+ * What an export is refused with when `export.wasm` did not load: before it was fetched at idle, or
+ * under Save-Data, a person without a connection meets this one.
+ */
+export const exportLoadFailureMessage =
+  "The part of the app that writes exports could not be loaded. Check your connection, then download again.";
 
 /** A failure as `core.wasm` reads it (`CoreFailure`), as JSON text. */
 export function failureJson(code: string, message: string): string {
@@ -197,7 +209,7 @@ export function importParseStepFrom(advanceText: string): ImportParseStep {
 }
 
 /**
- * `import.wasm` crashed while a parse or export ran (CR-04.7): the instance cannot be used again.
+ * A module crashed while a parse or export ran (CR-04.7): the instance cannot be used again.
  * `statementIndex` is the statement it was reading, or null when it crashed outside any
  * statement or in an export; `reason` says why, for people.
  */
@@ -225,7 +237,7 @@ export type InWorkerImportModuleHost = {
   ): RunningModuleWork;
 };
 
-/** What `import.wasm` was doing when a slice started. */
+/** What the import worker was doing when a slice started. */
 export type ImportModuleWorkKind = "parse" | "export";
 
 /** Why a statement stopped `import.wasm`, as its warning shows it. */
@@ -236,7 +248,7 @@ export function crashReasonOf(error: unknown): string {
   return `the reader stopped: ${problemOf(error)}`;
 }
 
-/** Why an export stopped `import.wasm`, as its failure shows it. */
+/** Why an export stopped `export.wasm`, as its failure shows it. */
 export function exportCrashReasonOf(error: unknown): string {
   if (error instanceof RangeError) {
     return "the diagram needs more memory than there is";
@@ -263,9 +275,9 @@ function exportAnswerFrom(answer: WasmExportAnswer): ExportAnswer {
 }
 
 /**
- * The host that runs `import.wasm` and `dbml.wasm` in the worker it is in (the import worker).
- * `loadModule` loads each module once, on the first parse or export that needs it, and one that arrives while it loads waits for
- * that load (CR-04.6); a module that fails to load fails it and is tried again next time. Work
+ * The host that runs `import.wasm`, `dbml.wasm` and `export.wasm` in the worker it is in (the import
+ * worker). `loadModule` loads each module once, on the first parse or export that needs it, and
+ * work that needs it while it loads waits for that load (CR-04.6), and no other work does; a module that fails to load fails it and is tried again next time. Work
  * stopped while it waits never starts. Parses and exports start in the order they come.
  * `onSliceStarts` hears each slice of a parse, and each export, before it runs, so the page can
  * tell work that stopped answering (CR-04.8).
@@ -295,6 +307,7 @@ export function inWorkerImportModuleHost(
   };
   const loadImport = loadOnce(() => loadModule("import"));
   const loadDbml = loadOnce(() => loadModule("dbml"));
+  const loadExport = loadOnce(() => loadModule("export"));
 
   /** Hands over the module once it is loaded, or the failure `failureMessage` words. */
   const whenLoaded = <Classes>(
@@ -390,7 +403,7 @@ export function inWorkerImportModuleHost(
     },
     writeExport(exportRequest, documentBytes, onAnswer) {
       let isStopped = false;
-      const writeInOneTurn = ({ WasmExportWriter }: ImportModuleClasses) => {
+      const writeInOneTurn = ({ WasmExportWriter }: ExportModuleClasses) => {
         if (isStopped || hasCrashed) {
           return;
         }
@@ -407,8 +420,8 @@ export function inWorkerImportModuleHost(
         onAnswer(answer);
       };
       whenLoaded(
-        (problem) => `The export module could not load: ${problem}`,
-        loadImport(),
+        () => exportLoadFailureMessage,
+        loadExport(),
         (module) => scheduleTurn(() => writeInOneTurn(module)),
         (loadFailureJson) => {
           if (!isStopped) {
@@ -462,7 +475,7 @@ export type ImportWorkerExportAnswer = {
 
 /**
  * What the import worker tells the page (import-worker-restarts.ts): a slice of a parse or an
- * export starts, nothing runs any more, or `import.wasm` crashed on the parse or export `workId`.
+ * export starts, nothing runs any more, or a module crashed on the parse or export `workId`.
  */
 export type ImportWorkerReport =
   | { kind: "slice-starts"; workKind: ImportModuleWorkKind }
@@ -475,7 +488,7 @@ export function isImportWorkerReport(message: unknown): message is ImportWorkerR
 }
 
 /**
- * Why the page replaced the import worker: `import.wasm` crashed, or a parse or an export (the
+ * Why the page replaced the import worker: a module crashed, or a parse or an export (the
  * `workKind` that ran last) took too long.
  */
 export type ImportWorkerStop =
@@ -735,7 +748,7 @@ export function importWorkerHost(): ImportWorkerHost {
 /**
  * The import worker's side of the port: runs each parse and export the core worker sends on
  * `host` and sends back every step or the answer, until the work ends or the core worker stops
- * it. `report` tells the page when nothing runs any more and when `import.wasm` crashed (that
+ * it. `report` tells the page when nothing runs any more and when a module crashed (that
  * work's steps end there: the page restarts the worker and the core worker sends it again or
  * fails it). Each step carries
  * `readMemoryBytes()`, the memory of the worker's modules then.

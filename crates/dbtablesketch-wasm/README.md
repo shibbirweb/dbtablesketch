@@ -1,20 +1,22 @@
 # dbtablesketch-wasm
 
 The DBTableSketch core as WebAssembly for the app's worker (CR-04,
-decisions D10 and D11). One crate, built three times:
+decisions D10 and D11). One crate, built four times:
 
 - `core`: without a feature. The document and every request,
   the import sessions included; the app loads it at startup and its worker
   talks only to it. Exports `WasmCore`.
 - `import`: with the `import` feature, which carries the import parsers
-  (`sqlparser` and the importers) and the framework exports (Laravel
-  migrations). It runs in its own import worker, so a parse that never
+  (`sqlparser` and the importers). It runs in its own import worker, so a parse that never
   returns can be stopped by ending that worker, and is fetched later, when
-  idle or on an import or such an export. Exports only `WasmImportParser`
-  and `WasmExportWriter`.
+  idle or on an import. Exports only `WasmImportParser`.
 - `dbml`: with the `dbml-import` feature, the DBML parser alone. It runs in
   the same import worker, beside `import`, and is fetched only when a DBML
   text is read. Exports only `WasmImportParser`.
+- `export`: with the `export` feature, every export but our own file and
+  DBML, which `core` writes: SQL, Markdown for AI, Laravel migrations and
+  Laravel Blueprint. It runs in the same import worker and is fetched at
+  idle after `import`, or on such an export. Exports only `WasmExportWriter`.
 
 `WasmCore` has the same entry points as `dbtablesketch_core::Core`, through
 `wasm-bindgen`: `new WasmCore(appVersion)`, `handleMessage(messageJson,
@@ -53,13 +55,14 @@ parser:
    a parse in process sends. A step for a job that was cancelled or has
    answered is dropped (the call returns false).
 
-A framework export crosses both modules too:
+An export of any other format than our own file and DBML crosses `core`
+and `export`:
 
 1. `export` of such a format in `core` checks the format, the options and
    the scope, sends one `progress` event and waits.
 2. `takeExportRequest()` gives the export to write, once: `requestJson`
    (`{ job_id, request_id, format, scope, options, exported_at }`) and
-   `documentBytes`, the open document as its file's JSON.
+   `documentBytes`, the open document as its file's JSON, compact.
 3. In the import worker, `WasmExportWriter.write(requestJson,
    documentBytes)` writes it in one call and returns `filename`, `mime` and
    `bytes`, or `failureJson`.
@@ -86,20 +89,22 @@ macOS on Apple silicon and unpacks it only when its sha256 equals the one
 committed in `scripts/ci/wasm-bindgen-version.ts`. `build-wasm.ts` refuses a
 CLI of another version, builds each module with
 `cargo build -p dbtablesketch-wasm --profile wasm-release --target wasm32-unknown-unknown --locked`
-(`--features import` for `import`), runs `wasm-bindgen --target web` on it
+(`--features import` for `import`, `dbml-import` for `dbml`, `export` for
+`export`), with cargo's folder of downloaded crates left out of the paths in
+panic messages (`--remap-path-prefix`), runs `wasm-bindgen --target web` on it
 and prints each module's size, gzip at level 9. No `wasm-opt`: the spike
 (`docs/plans/archive/wasm-bundle-size/findings.md`) found it makes the
 modules larger.
 
 The files go to `target/wasm-modules/` (`--out <folder>` for another):
 `core/core_bg.wasm` with its glue `core/core.js` and types `core/core.d.ts`,
-and `import/import_bg.wasm` with `import/import.js` and `import/import.d.ts`.
+and `import`, `dbml` and `export` the same way in folders of their own.
 
 CI runs the same steps in the Ubuntu `rust` job.
 
 ## In the app
 
-The app imports both modules from `apps/web/src/lib/core/wasm-modules/`
+The app imports the modules from `apps/web/src/lib/core/wasm-modules/`
 (not committed), so build them there before the app is type-checked
 (`bun run check`) or built:
 
@@ -152,16 +157,22 @@ emits no second copy next to the workers.
 asks the page for it when the first parse with the format `dbml` arrives,
 and a restarted worker gets the module the page kept.
 
+`export.wasm` is fetched at idle too, once `import.wasm` has loaded
+(`prefetchExportModule`), and under Save-Data only when the export dialog
+opens (`prepareExportModule`). The import worker instantiates it at the first such export. A
+load that fails is tried again by the next export, and a parse and an export
+never wait for each other's module.
+
 `wasm-core.ts` adapts `WasmCore` to the worker's messages (the bytes beside
 the JSON, one job slice per event loop turn) and runs each parse through an
 `ImportModuleHost` (`import-module-host.ts`): in the core worker
 `importWorkerHost` sends the parse and its bytes (copied: it keeps
 them to send the parse again) to the import worker, where
 `serveImportModuleWork` runs it one slice per turn and sends back each step.
-A framework export goes through the same host in one turn of its own.
+Such an export goes through the same host in one turn of its own.
 
 The page replaces the import worker (`import-worker-restarts.ts`) when
-`import.wasm` crashes (a stack overflow or a trap) and when a running parse
+a module crashes (a stack overflow or a trap) and when a running parse
 starts no slice for 10 seconds (CR-04.8; tests set a shorter limit in
 `importTimeLimitForTests` on the page's global object). The new worker gets
 the kept compiled module, so no fetch, and the core worker gets its port

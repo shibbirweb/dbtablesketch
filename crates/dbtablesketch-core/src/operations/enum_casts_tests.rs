@@ -239,23 +239,25 @@ fn enum_update_renames_the_casts_in_the_columns_that_use_the_enum_in_one_undo_st
     ]));
     let renamed = vec![json!("'new'::core.order_state"), json!(cast), json!(cast)];
     assert_eq!(session.defaults(), renamed);
-    let exported = session.call(
-        "export",
-        &json!({ "format": "sql", "scope": "all", "options": {} }),
-    );
-    let sql = exported_text(&exported);
-    assert!(
-        sql.contains("status core.order_state NOT NULL DEFAULT 'new'::core.order_state"),
-        "{sql}"
-    );
+    if cfg!(feature = "file-exports") {
+        let sql = exported_sql(&mut session);
+        assert!(
+            sql.contains("status core.order_state NOT NULL DEFAULT 'new'::core.order_state"),
+            "{sql}"
+        );
+    }
     session.call("undo", &json!({}));
     assert_eq!(session.defaults(), vec![json!(cast); 3]);
     session.call("redo", &json!({}));
     assert_eq!(session.defaults(), renamed);
 }
 
-/// The text of an export's `bytes`.
-fn exported_text(exported: &Value) -> String {
+/// The open diagram as SQL, in a build that writes it.
+fn exported_sql(session: &mut Session) -> String {
+    let exported = session.call(
+        "export",
+        &json!({ "format": "sql", "scope": "all", "options": {} }),
+    );
     let bytes = Bytes::from_json(&exported["bytes"]).expect("the file's bytes");
     String::from_utf8(bytes.0).expect("text")
 }
@@ -315,12 +317,10 @@ fn a_schemas_change_follows_in_the_casts_to_its_enums_in_one_undo_step() {
         // Only the columns that use the enum change.
         let after = vec![json!(new_default), before[1].clone(), before[2].clone()];
         assert_eq!(session.defaults(), after, "{operation}");
-        let exported = session.call(
-            "export",
-            &json!({ "format": "sql", "scope": "all", "options": {} }),
-        );
-        let sql = exported_text(&exported);
-        assert!(sql.contains(exported_column), "{sql}");
+        if cfg!(feature = "file-exports") {
+            let sql = exported_sql(&mut session);
+            assert!(sql.contains(exported_column), "{sql}");
+        }
         session.call("undo", &json!({}));
         assert_eq!(session.defaults(), before, "{operation}");
         session.call("redo", &json!({}));

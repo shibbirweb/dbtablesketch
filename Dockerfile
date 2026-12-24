@@ -35,7 +35,7 @@ COPY . .
 RUN --mount=type=cache,id=bun-install-cache,target=/root/.bun/install/cache,sharing=locked \
     bun install --frozen-lockfile
 
-# The core's two WebAssembly modules (CR-04.1) with the wasm-bindgen CLI the crate pins,
+# The core's WebAssembly modules (CR-04.1) with the wasm-bindgen CLI the crate pins,
 # installed only when its sha256 equals the committed one.
 RUN --mount=type=cache,id=cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,id=cargo-target-${TARGETARCH},target=/source/target,sharing=locked \

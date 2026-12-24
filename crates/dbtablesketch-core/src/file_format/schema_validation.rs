@@ -3,7 +3,8 @@
 //! does: a strict check for the current version, and a lenient one for files from a newer
 //! version, which allows unknown fields and any `format_version`.
 //!
-//! The schema is compiled into the crate (`include_str!`, no file is read at run time) and
+//! The schema is compiled into the crate (`include_str!`, no file is read at run time), without
+//! its indentation and descriptions, which `build.rs` leaves out to keep the modules small, and
 //! interpreted here for the keywords it uses (`SUPPORTED_KEYWORDS` in the tests). A test fails when
 //! the schema starts using a keyword, pattern or format this file does not check, so a schema
 //! change cannot slip past the Rust reader. No JSON Schema crate and no regular expression
@@ -18,9 +19,8 @@ use serde_json::{Map, Value};
 
 use super::string_formats::{has_format, matches_pattern};
 
-/// The schema text, as published.
-const SCHEMA_TEXT: &str =
-    include_str!("../../../../packages/file-format/schema/dbtablesketch.schema.json");
+/// The schema text: the published one without indentation and descriptions (`build.rs`).
+const SCHEMA_TEXT: &str = include_str!(concat!(env!("OUT_DIR"), "/dbtablesketch.schema.json"));
 
 /// The most problems one check reports; a broken file can have thousands.
 const PROBLEM_LIMIT: usize = 20;
@@ -28,7 +28,7 @@ const PROBLEM_LIMIT: usize = 20;
 fn strict_schema() -> &'static Value {
     static STRICT_SCHEMA: OnceLock<Value> = OnceLock::new();
     STRICT_SCHEMA.get_or_init(|| {
-        serde_json::from_str(SCHEMA_TEXT).expect("the published schema is valid JSON")
+        serde_json::from_str(SCHEMA_TEXT).expect("the compiled-in schema is valid JSON")
     })
 }
 
@@ -608,7 +608,64 @@ mod tests {
     use serde_json::Value;
 
     use super::super::string_formats::{DATE_TIME_FORMAT, HEX_COLOR_PATTERN};
-    use super::{child_path, strict_schema};
+    use super::{SCHEMA_TEXT, child_path, strict_schema};
+
+    const PUBLISHED_SCHEMA_TEXT: &str =
+        include_str!("../../../../packages/file-format/schema/dbtablesketch.schema.json");
+
+    /// Where the compiled-in schema says something else than the published one: any difference
+    /// but a `description` text that is left out.
+    fn schema_differences(
+        published: &Value,
+        compiled: &Value,
+        pointer: &str,
+        differences: &mut Vec<String>,
+    ) {
+        match (published, compiled) {
+            (Value::Object(published_fields), Value::Object(compiled_fields)) => {
+                for (name, published_value) in published_fields {
+                    let field_pointer = child_path(pointer, name);
+                    match compiled_fields.get(name) {
+                        Some(compiled_value) => schema_differences(
+                            published_value,
+                            compiled_value,
+                            &field_pointer,
+                            differences,
+                        ),
+                        None if name == "description" && published_value.is_string() => {}
+                        None => differences.push(format!("{field_pointer}: left out")),
+                    }
+                }
+                for name in compiled_fields.keys() {
+                    if !published_fields.contains_key(name) {
+                        differences.push(format!("{}: added", child_path(pointer, name)));
+                    }
+                }
+            }
+            (Value::Array(published_items), Value::Array(compiled_items))
+                if published_items.len() == compiled_items.len() =>
+            {
+                for (index, (published_item, compiled_item)) in
+                    published_items.iter().zip(compiled_items).enumerate()
+                {
+                    let item_pointer = child_path(pointer, &index.to_string());
+                    schema_differences(published_item, compiled_item, &item_pointer, differences);
+                }
+            }
+            _ if published == compiled => {}
+            _ => differences.push(format!("{pointer}: {published} became {compiled}")),
+        }
+    }
+
+    #[test]
+    fn the_compiled_in_schema_means_the_same_as_the_published_one() {
+        let published: Value = serde_json::from_str(PUBLISHED_SCHEMA_TEXT).expect("valid JSON");
+        let mut differences = Vec::new();
+        schema_differences(&published, strict_schema(), "", &mut differences);
+        assert_eq!(differences, Vec::<String>::new());
+        assert!(!SCHEMA_TEXT.contains('\n'));
+        assert!(SCHEMA_TEXT.len() < PUBLISHED_SCHEMA_TEXT.len());
+    }
 
     /// Every keyword this checker understands. Annotations (`$schema`, `$id`, `title`,
     /// `description`) and `$defs` hold no rule.

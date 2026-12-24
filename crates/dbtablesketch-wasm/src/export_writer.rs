@@ -1,9 +1,10 @@
-//! The framework exports in `import.wasm` (D11): `core.wasm` checks an `export` of such a format
+//! The exports in `export.wasm` (D11): SQL, Markdown for AI, Laravel migrations and Laravel
+//! Blueprint. `core.wasm` checks an `export` of such a format
 //! and hands out its request with the open document (`takeExportRequest`); the import worker calls
 //! `WasmExportWriter.write` with both, and hands the answer to `deliverExportResult` or
 //! `deliverExportFailure`. The export is written in one call.
 
-use dbtablesketch_core::export::{FRAMEWORK_EXPORTERS, WrittenExport, write_export};
+use dbtablesketch_core::export::{FILE_EXPORTERS, WrittenExport, write_export};
 use dbtablesketch_core::file_format::read_written_document;
 use dbtablesketch_core::protocol::{CoreFailure, ErrorCode, javascript_text};
 use serde_json::{Map, Value, json};
@@ -44,7 +45,7 @@ impl WasmExportAnswer {
     }
 }
 
-/// Writes the framework exports.
+/// Writes the exports `core.wasm` leaves to this module.
 #[wasm_bindgen]
 #[derive(Debug)]
 pub struct WasmExportWriter;
@@ -78,7 +79,7 @@ fn write_requested_export(
     let request: Value = serde_json::from_str(request_json)
         .map_err(|error| unreadable(&format!("The export request is not JSON: {error}")))?;
     let format = request.get("format");
-    let exporter = FRAMEWORK_EXPORTERS
+    let exporter = FILE_EXPORTERS
         .iter()
         .copied()
         .find(|exporter| format.and_then(Value::as_str) == Some(exporter.format()))

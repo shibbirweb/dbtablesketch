@@ -5,7 +5,9 @@ export { CoreClient, CoreRequestError } from "./core-client";
 export { keepWorkerScripts } from "./core-worker-script";
 export {
   prefetchCoreModule,
+  prefetchExportModule,
   prefetchImportModule,
+  prepareExportModule,
   reportFailureOnce,
   startCoreWorker,
 } from "./start-core-worker";

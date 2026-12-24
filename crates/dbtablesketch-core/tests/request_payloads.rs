@@ -6,10 +6,10 @@
 //! know, or without one they require, fails to read, so the types cannot drift from what the core
 //! reads and writes without a test failing.
 //!
-//! It needs the `import` feature: without it the import requests wait for a parse done outside
-//! the core (`import.wasm`), which this test cannot run.
+//! It needs the `import` and `file-exports` features: without them the import requests wait for a
+//! parse, and the exports for a file, done outside the core, which this test cannot run.
 
-#![cfg(feature = "import")]
+#![cfg(all(feature = "import", feature = "file-exports"))]
 
 use std::collections::BTreeSet;
 use std::fs;

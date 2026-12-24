@@ -3,6 +3,8 @@
 //! (`ts-core/export/zip-file.test.ts` and `table-order.test.ts`): the Rust core must write the same
 //! zip bytes and put the tables in the same order (EX-03.1).
 
+#![cfg(feature = "file-exports")]
+
 use std::fs;
 use std::path::Path;
 use std::time::{Duration, Instant};

@@ -131,19 +131,22 @@ test("PF-03.1 performance-budgets.json has both bundle budgets", () => {
 const coreModuleBytes = "core module " + "a".repeat(400);
 const importModuleBytes = "import module " + "b,".repeat(900);
 const dbmlModuleBytes = "dbml module " + "c;".repeat(300);
+const exportModuleBytes = "export module " + "d.".repeat(200);
 
 describe("wasmSizes", () => {
-  test("CR-04.10 the WASM sizes are each module's gzip at level 9 and the sum of the two that load with the editor", () => {
+  test("CR-04.10 the WASM sizes are each module's gzip at level 9 and the sum of core and import", () => {
     const buildFolder = writeBuild("wasm-sizes", {
       ...fakeBuild,
       "_app/immutable/assets/core_bg.Ab12.wasm": coreModuleBytes,
       "_app/immutable/assets/import_bg.Cd34.wasm": importModuleBytes,
       "_app/immutable/assets/dbml_bg.Gh78.wasm": dbmlModuleBytes,
+      "_app/immutable/assets/export_bg.Ij90.wasm": exportModuleBytes,
     });
     expect(wasmSizes(buildFolder)).toEqual({
       coreGzipBytes: gzipBytesOf(coreModuleBytes),
       importGzipBytes: gzipBytesOf(importModuleBytes),
       dbmlGzipBytes: gzipBytesOf(dbmlModuleBytes),
+      exportGzipBytes: gzipBytesOf(exportModuleBytes),
       totalGzipBytes: gzipBytesOf(coreModuleBytes) + gzipBytesOf(importModuleBytes),
     });
   });
@@ -160,6 +163,7 @@ describe("wasmSizes", () => {
       "_app/immutable/assets/core_bg.Ef56.wasm": coreModuleBytes,
       "_app/immutable/assets/import_bg.Cd34.wasm": importModuleBytes,
       "_app/immutable/assets/dbml_bg.Gh78.wasm": dbmlModuleBytes,
+      "_app/immutable/assets/export_bg.Ij90.wasm": exportModuleBytes,
     });
     expect(() => wasmSizes(twiceFolder)).toThrow("Expected one core_bg.*.wasm");
   });
@@ -170,6 +174,7 @@ describe("wasmProblems", () => {
     coreGzipBytes: 300,
     importGzipBytes: 700,
     dbmlGzipBytes: 200,
+    exportGzipBytes: 100,
     totalGzipBytes: 1000,
   };
 
@@ -183,24 +188,28 @@ describe("wasmProblems", () => {
         coreGzipBytes: 299,
         importGzipBytes: 600,
         dbmlGzipBytes: 199,
+        exportGzipBytes: 99,
         totalGzipBytes: 999,
       }),
     ).toEqual([
       "core.wasm: 300 bytes gzip, over its budget of 299 bytes",
       "import.wasm: 700 bytes gzip, over its budget of 600 bytes",
       "dbml.wasm: 200 bytes gzip, over its budget of 199 bytes",
+      "export.wasm: 100 bytes gzip, over its budget of 99 bytes",
       "WebAssembly total: 1000 bytes gzip, over its budget of 999 bytes",
     ]);
   });
 });
 
-test("CR-04.10 performance-budgets.json has the wasm budgets with the total at most 2,000,000", () => {
+test("CR-04.10 performance-budgets.json has the wasm budgets, every module together at most 2,000,000", () => {
   const budgets = JSON.parse(
     readFileSync(join(import.meta.dir, "..", "performance-budgets.json"), "utf8"),
   ) as { wasm: Record<string, unknown> };
   expect(budgets.wasm.coreGzipBytes).toBeNumber();
   expect(budgets.wasm.importGzipBytes).toBeNumber();
   expect(budgets.wasm.dbmlGzipBytes).toBeNumber();
+  expect(budgets.wasm.exportGzipBytes).toBeNumber();
   expect(budgets.wasm.totalGzipBytes).toBeNumber();
-  expect(budgets.wasm.totalGzipBytes as number).toBeLessThanOrEqual(2_000_000);
+  const { totalGzipBytes, dbmlGzipBytes, exportGzipBytes } = budgets.wasm as Record<string, number>;
+  expect(totalGzipBytes! + dbmlGzipBytes! + exportGzipBytes!).toBeLessThanOrEqual(2_000_000);
 });

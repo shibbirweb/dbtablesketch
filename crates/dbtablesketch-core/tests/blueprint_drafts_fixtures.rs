@@ -1,6 +1,6 @@
 //! The Laravel Blueprint drafts on the shared golden files the TypeScript core's test writes
 //! (`ts-core/export/blueprint/blueprint-exporter.test.ts`): the same file, byte for byte.
-#![cfg(feature = "framework-exports")]
+#![cfg(feature = "file-exports")]
 
 use std::fs;
 use std::path::Path;
