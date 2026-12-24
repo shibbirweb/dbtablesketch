@@ -721,8 +721,7 @@ jobs:
           SQL_DATABASE_DIALECT: ${{ matrix.database.dialect }}
           SQL_DATABASE_NAME: ${{ matrix.database.name }}
           SQL_DATABASE_PORT: ${{ job.services.database.ports[matrix.database.port] }}
-      # The drafts have no files for SQL Server yet (EX-04.4).
-      - if: needs.changes.outputs.js == 'true' && matrix.database.dialect != 'sqlserver'
+      - if: needs.changes.outputs.js == 'true'
         name: Exported Laravel Blueprint drafts build and migrate on ${{ matrix.database.name }}
         working-directory: apps/web
         run: bunx --bun vitest run --silent=false src/lib/core/ts-core/export/blueprint-on-databases.test.ts

@@ -42,23 +42,26 @@ type DraftFixture = {
 };
 
 const draftFixtures: DraftFixture[] = [
-  // A draft for SQL Server comes with EX-04.4.
-  ...testedDialects
-    .filter((dialect) => dialect !== "sqlserver")
-    .flatMap((dialect): DraftFixture[] => [
-      {
-        name: `online-shop-${dialect}`,
-        dialect,
-        diagramPath: `online-shop/${dialect}.dbts.json`,
-        scope: "all",
-      },
-      {
-        name: `laravel-hard-cases-${dialect}`,
-        dialect,
-        diagramPath: `export-files/diagrams/laravel-hard-cases-${dialect}.dbts.json`,
-        scope: "all",
-      },
-    ]),
+  ...testedDialects.flatMap((dialect): DraftFixture[] => [
+    {
+      name: `online-shop-${dialect}`,
+      dialect,
+      diagramPath: `online-shop/${dialect}.dbts.json`,
+      scope: "all",
+    },
+    {
+      name: `laravel-hard-cases-${dialect}`,
+      dialect,
+      diagramPath: `export-files/diagrams/laravel-hard-cases-${dialect}.dbts.json`,
+      scope: "all",
+    },
+  ]),
+  {
+    name: "hard-cases-sqlserver",
+    dialect: "sqlserver",
+    diagramPath: "export-files/diagrams/blueprint-hard-cases-sqlserver.dbts.json",
+    scope: "all",
+  },
   {
     name: "hard-cases-postgresql",
     dialect: "postgresql",
@@ -115,10 +118,15 @@ describe("Laravel Blueprint drafts on real databases", () => {
 
         for (const schemaName of schemasToMake(content)) {
           expectSuccess(
-            runInContainer(
-              [...clientCommand(dialect), `--dbname=${database.name}`],
-              `CREATE SCHEMA "${schemaName}";\n`,
-            ),
+            dialect === "sqlserver"
+              ? runInContainer(
+                  clientCommand(dialect),
+                  `USE ${database.name};\nGO\nCREATE SCHEMA [${schemaName}];\nGO\n`,
+                )
+              : runInContainer(
+                  [...clientCommand(dialect), `--dbname=${database.name}`],
+                  `CREATE SCHEMA "${schemaName}";\n`,
+                ),
           );
         }
         expect(runMigrations("migrate", database, folder)).toHaveLength(

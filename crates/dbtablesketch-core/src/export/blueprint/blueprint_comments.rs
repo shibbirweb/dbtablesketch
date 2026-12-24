@@ -3,7 +3,7 @@
 
 use super::blueprint_columns::shown;
 use crate::export::laravel::column_types::LaravelDialect;
-use crate::model::{Diagram, Table};
+use crate::model::{Diagram, Dialect, Table};
 
 /// A line about something of the diagram: the name of its table, or of the schema or enum type it
 /// is, and what the draft says otherwise or not at all.
@@ -11,12 +11,21 @@ pub(super) fn omission(subject: &str, what: &str) -> String {
     format!("{subject}: {what}")
 }
 
+/// The schema every database has, which needs no name.
+pub(super) fn default_schema_name(laravel: &LaravelDialect) -> &'static str {
+    if laravel.dialect == Dialect::Sqlserver {
+        "dbo"
+    } else {
+        "public"
+    }
+}
+
 /// The schemas and enum types, which a draft makes none of.
 pub(super) fn namespace_omissions(document: &Diagram, laravel: &LaravelDialect) -> Vec<String> {
     let mut omissions = Vec::new();
     if laravel.sql.has_schemas() {
         for schema in &document.schema.schemas {
-            if schema.name != "public" {
+            if schema.name != default_schema_name(laravel) {
                 omissions.push(omission(
                     &schema.name,
                     "The schema has to be there before the migrations run, since a draft makes none",

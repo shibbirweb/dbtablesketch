@@ -5,6 +5,8 @@
 // rows it reaches, so only the `ON UPDATE` keys to their table follow it. SQL Server 2022 answers the
 // same for every case of `../export/sqlserver-on-database.test.ts`.
 
+import type { Dialect, ReferentialAction, Relationship } from "@dbtablesketch/core-protocol";
+
 /** What happens to the rows of a table. */
 export type RowChange = "deleted" | "updated";
 
@@ -13,6 +15,31 @@ export type CascadeStep = { cause: RowChange; effect: RowChange };
 
 /** Why a foreign key cannot join the tree: tables by position, and whether it closes a circle. */
 export type CascadeConflict = { start: number; reached: number; isCircle: boolean };
+
+/** The actions of a foreign key. */
+export type KeyActions = Pick<Relationship, "on_delete" | "on_update">;
+
+/** Dialects that refuse a second cascading path to a table (SQL Server's error 1785, DB-15.8). */
+const dialectsRefusingCascadePaths: readonly Dialect[] = ["sqlserver"];
+
+export const refusesCascadePaths = (dialect: Dialect): boolean =>
+  dialectsRefusingCascadePaths.includes(dialect);
+
+/** Whether the action goes on to the referencing table: only these three do (Microsoft's 1785). */
+const startsCascade = (action: ReferentialAction | null) =>
+  action === "cascade" || action === "set_null" || action === "set_default";
+
+/** What the key's actions do; a delete that sets null or the default updates the rows it reaches. */
+function cascadeSteps({ on_delete, on_update }: KeyActions): CascadeStep[] {
+  const steps: CascadeStep[] = [];
+  if (startsCascade(on_delete)) {
+    steps.push({ cause: "deleted", effect: on_delete === "cascade" ? "deleted" : "updated" });
+  }
+  if (startsCascade(on_update)) {
+    steps.push({ cause: "updated", effect: "updated" });
+  }
+  return steps;
+}
 
 /** Each table is two places, one for each change of its rows. */
 const placeOf = (table: number, change: RowChange) => table * 2 + (change === "updated" ? 1 : 0);
@@ -49,6 +76,18 @@ export class CascadeTree {
       }
     }
     return reached;
+  }
+
+  /** Adds what a key's actions do, unless it would close something, which is given. */
+  join(referenced: number, referencing: number, actions: KeyActions): CascadeConflict | undefined {
+    const steps = cascadeSteps(actions);
+    const conflict = steps
+      .map((step) => this.conflictOf(referenced, referencing, step))
+      .find((found) => found !== undefined);
+    if (!conflict) {
+      steps.forEach((step) => this.add(referenced, referencing, step));
+    }
+    return conflict;
   }
 
   /** What a step from `referenced` to `referencing` would close, if anything. */

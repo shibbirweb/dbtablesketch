@@ -23,7 +23,7 @@ use crate::export::refused_by_database::{
 use crate::export::sql::{SqlWriter, on_one_line};
 use crate::export::table_order::tables_by_dependency;
 use crate::export::{ExportContent, ExportInput, ExportOutput, Exporter};
-use crate::model::{Diagram, Dialect, Relationship, Table};
+use crate::model::{Diagram, Relationship, Table};
 use crate::protocol::{CoreFailure, ErrorCode};
 
 /// Whether the migrations cannot make the table. SQL has a way to write one without columns for
@@ -198,14 +198,12 @@ impl Exporter for BlueprintExporter {
 
     fn write(&self, input: &ExportInput<'_>) -> Result<ExportOutput, CoreFailure> {
         let dialect = input.document.dialect;
-        // A draft for SQL Server comes with EX-04.4.
-        let laravel = laravel_dialect_for(dialect).filter(|_| dialect != Dialect::Sqlserver);
-        let laravel = laravel.ok_or_else(|| {
+        let laravel = laravel_dialect_for(dialect).ok_or_else(|| {
             let dialect_name = json!(dialect);
             CoreFailure::with_details(
                 ErrorCode::Unsupported,
                 format!(
-                    "Laravel Blueprint drafts are written for MySQL, MariaDB, PostgreSQL and SQLite for now, not {}",
+                    "Laravel Blueprint drafts are not written for {}",
                     dialect_name.as_str().unwrap_or_default()
                 ),
                 Map::from_iter([("dialect".to_owned(), dialect_name)]),

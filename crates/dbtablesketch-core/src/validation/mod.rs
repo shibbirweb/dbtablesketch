@@ -3,7 +3,7 @@
 //! editing. A new rule is a new type in its severity's file and one line in `VALIDATION_RULES`,
 //! never a branch in a growing `match` (AGENTS.md, Architecture).
 
-mod cascade_tree;
+pub(crate) mod cascade_tree;
 mod error_rules;
 mod validate_request;
 mod warning_rules;

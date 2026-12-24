@@ -1,17 +1,8 @@
 // Errors: the document is inconsistent (06-data-model.md, Validation).
-import type {
-  Column,
-  Diagram,
-  Dialect,
-  Id,
-  Issue,
-  ReferentialAction,
-  Relationship,
-  Table,
-} from "@dbtablesketch/core-protocol";
+import type { Column, Diagram, Id, Issue, Table } from "@dbtablesketch/core-protocol";
 
 import { collectObjectIds } from "../document-lookup";
-import { CascadeTree, type CascadeStep } from "./cascade-tree";
+import { CascadeTree, refusesCascadePaths } from "./cascade-tree";
 import { nameKey, type ValidationRule } from "./validation-rule";
 
 function missingReferences(document: Diagram): Issue[] {
@@ -156,32 +147,13 @@ function relationshipColumnCounts(document: Diagram): Issue[] {
     }));
 }
 
-/** Whether the action goes on to the referencing table: only these three do (Microsoft's 1785). */
-const startsCascade = (action: ReferentialAction | null) =>
-  action === "cascade" || action === "set_null" || action === "set_default";
-
-/** What the key's actions do; a delete that sets null or the default updates the rows it reaches. */
-function cascadeSteps({ on_delete, on_update }: Relationship): CascadeStep[] {
-  const steps: CascadeStep[] = [];
-  if (startsCascade(on_delete)) {
-    steps.push({ cause: "deleted", effect: on_delete === "cascade" ? "deleted" : "updated" });
-  }
-  if (startsCascade(on_update)) {
-    steps.push({ cause: "updated", effect: "updated" });
-  }
-  return steps;
-}
-
-/** Dialects that refuse a second cascading path to a table (SQL Server's error 1785, DB-15.8). */
-const dialectsRefusingCascadePaths: readonly Dialect[] = ["sqlserver"];
-
 /**
  * Foreign keys the database refuses because their action would reach a table twice. They are taken
  * in document order, as a script creates them, so each problem is listed once, on the key that
  * closes it.
  */
 function multipleCascadePaths(document: Diagram): Issue[] {
-  if (!dialectsRefusingCascadePaths.includes(document.dialect)) {
+  if (!refusesCascadePaths(document.dialect)) {
     return [];
   }
   const { tables, relationships } = document.schema;
@@ -198,14 +170,8 @@ function multipleCascadePaths(document: Diagram): Issue[] {
     ) {
       continue;
     }
-    const steps = cascadeSteps(relationship);
-    const conflict = steps
-      .map((step) => cascades.conflictOf(referenced, referencing, step))
-      .find((found) => found !== undefined);
+    const conflict = cascades.join(referenced, referencing, relationship);
     if (!conflict) {
-      for (const step of steps) {
-        cascades.add(referenced, referencing, step);
-      }
       continue;
     }
     const start = tables[conflict.start]!.name;

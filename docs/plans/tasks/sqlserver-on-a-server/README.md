@@ -66,7 +66,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 The SQL export runs on SQL Server (2026-12-24)
 - [x] Part 2 Laravel migrations for SQL Server (2026-12-24)
-- [ ] Part 3 Laravel Blueprint for SQL Server
+- [ ] Part 3 Laravel Blueprint for SQL Server (written, waiting for CI)
 - [ ] Part 4 Quoted PostgreSQL type names
 
 ## Decisions

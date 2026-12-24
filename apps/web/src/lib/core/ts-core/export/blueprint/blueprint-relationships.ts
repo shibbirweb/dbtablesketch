@@ -4,6 +4,7 @@
 // out right; what does not is named in the omissions.
 import type { Diagram, Id, ReferentialAction, Relationship } from "@dbtablesketch/core-protocol";
 
+import { CascadeTree, refusesCascadePaths, type KeyActions } from "../../validation/cascade-tree";
 import { dialectDisplayNames } from "../dialect-display-names";
 import type { LaravelDialect } from "../laravel/laravel-column-types";
 import { impliedName, isForeignKey } from "../laravel/laravel-keys";
@@ -11,6 +12,7 @@ import { primaryKeyColumnIds } from "../primary-key";
 import { foreignKeyText } from "../refused-by-database";
 import { manyToManyText } from "../sql/write-sql";
 import { draftValue, shown } from "./blueprint-columns";
+import { defaultSchemaName } from "./blueprint-comments";
 import { definitionOf, entryOf, type DraftTable } from "./draft-table";
 import { plainModelName, regularPluralOf, singularOf, snakeName } from "./model-names";
 
@@ -35,7 +37,7 @@ type DraftKey = {
   from: DraftTable;
   to: DraftTable;
   columnName: string;
-  /** The table it names, without the schema PostgreSQL looks in by itself. */
+  /** The table it names, without the schema the database looks in by itself. */
   tableName: string;
   /** The column it names. */
   toColumnName: string;
@@ -92,12 +94,16 @@ class RelationshipWriter {
   /** The methods of each model, with the column or relationship each is of. */
   private readonly methods = new Map<DraftTable, Map<string, string>>();
   private readonly columnKeys = new Map<DraftTable, Set<string>>();
+  private readonly tablePositions: ReadonlyMap<DraftTable, number>;
+  private readonly cascades: CascadeTree;
 
   constructor(
     private readonly drafts: ReadonlyMap<Id, DraftTable>,
     private readonly laravel: LaravelDialect,
     private readonly lateForeignKeys: ReadonlySet<Id>,
   ) {
+    this.tablePositions = new Map([...drafts.values()].map((draft, position) => [draft, position]));
+    this.cascades = new CascadeTree(drafts.size);
     for (const draft of drafts.values()) {
       const methods = new Map(modelMethods.split(" ").map((name) => [name, ""]));
       for (const { key, definition } of draft.entries) {
@@ -134,7 +140,11 @@ class RelationshipWriter {
       leaveOut(`${columnName} is a key already`);
       return null;
     }
-    const tableName = to.model.tableName.replace(/^public\./, "");
+    const schemaStart = `${defaultSchemaName(this.laravel)}.`;
+    const ownTableName = to.model.tableName;
+    const tableName = ownTableName.startsWith(schemaStart)
+      ? ownTableName.slice(schemaStart.length)
+      : ownTableName;
     const key: DraftKey = { from, to, columnName, tableName, toColumnName };
     const reason = this.reasonWithoutKey(key, relationship);
     if (reason !== null) {
@@ -162,11 +172,13 @@ class RelationshipWriter {
       );
     }
     const lost = relationship.name ? ["name"] : [];
+    const { on_delete, on_update } = this.writtenActions(relationship, from, to, text);
     for (const [word, sql, action] of [
-      ["onDelete", "ON DELETE", relationship.on_delete],
-      ["onUpdate", "ON UPDATE", relationship.on_update],
+      ["onDelete", "ON DELETE", on_delete],
+      ["onUpdate", "ON UPDATE", on_update],
     ] as const) {
-      const actionWord = action && actionWords[action];
+      const isRestrict = action === "restrict" && !this.laravel.sql.hasRestrict;
+      const actionWord = action && actionWords[isRestrict ? "no_action" : action];
       if (actionWord) {
         entry.definition += ` ${word}:${actionWord}`;
       } else if (action) {
@@ -179,10 +191,35 @@ class RelationshipWriter {
     return key;
   }
 
+  /** The key's actions, or none when the database refuses them with those of the keys before. */
+  private writtenActions(
+    { on_delete, on_update }: Relationship,
+    from: DraftTable,
+    to: DraftTable,
+    text: string,
+  ): KeyActions {
+    const { dialect } = this.laravel;
+    // The draft has no `SET DEFAULT`, so it closes nothing.
+    const said = (action: ReferentialAction | null) => (action === "set_default" ? null : action);
+    const conflict =
+      refusesCascadePaths(dialect) &&
+      this.cascades.join(this.tablePositions.get(to)!, this.tablePositions.get(from)!, {
+        on_delete: said(on_delete),
+        on_update: said(on_update),
+      });
+    if (!conflict) {
+      return { on_delete, on_update };
+    }
+    from.omissions.push(
+      `${text} has no actions, since ${dialectDisplayNames[dialect]} refuses a second path of actions to a table`,
+    );
+    return { on_delete: null, on_update: null };
+  }
+
   /** Why the migrations could not make the key, or null when they do. */
   private reasonWithoutKey(key: DraftKey, { id }: Relationship): string | null {
     const { from, to, columnName, tableName, toColumnName } = key;
-    const { sql, dialect, hasUnsigned: isMysqlFamily } = this.laravel;
+    const { sql, dialect, hasUnsigned: isMysqlFamily, namesPrimaryKeys } = this.laravel;
     if (tableName.includes(".")) {
       return "a draft names no schema in a key";
     }
@@ -197,7 +234,7 @@ class RelationshipWriter {
     }
     const isNameTooLong =
       impliedName(from.model.tableName, [columnName], "foreign").length > sql.maximumNameLength;
-    if (isMysqlFamily && isNameTooLong) {
+    if ((isMysqlFamily || namesPrimaryKeys) && isNameTooLong) {
       return `the name Laravel gives it is too long for ${dialectDisplayNames[dialect]}`;
     }
     return isUuid(definitionOf(from, columnName)) && isTableGuessedWrong(key)
@@ -214,7 +251,7 @@ class RelationshipWriter {
     const primaryKey = primaryKeyColumnIds(table);
     const isPrimaryKey =
       primaryKey.length === 1 && draft.columnNames.get(primaryKey[0]!) === toColumnName;
-    // MySQL's tables are made with their primary key, PostgreSQL's only with a counting one.
+    // MySQL's tables are made with their primary key, the others only with a counting one.
     return (
       isPrimaryKey &&
       (isMysqlFamily ||

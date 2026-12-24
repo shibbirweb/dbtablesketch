@@ -6,6 +6,15 @@
 //! rows it reaches, so only the `ON UPDATE` keys to their table follow it. SQL Server 2022 answers
 //! the same for every case of `sqlserver-on-database.test.ts`.
 
+use crate::model::{Dialect, ReferentialAction};
+
+/// Dialects that refuse a second cascading path to a table (SQL Server's error 1785, DB-15.8).
+const DIALECTS_REFUSING_CASCADE_PATHS: &[Dialect] = &[Dialect::Sqlserver];
+
+pub fn refuses_cascade_paths(dialect: Dialect) -> bool {
+    DIALECTS_REFUSING_CASCADE_PATHS.contains(&dialect)
+}
+
 /// What happens to the rows of a table.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum RowChange {
@@ -34,6 +43,42 @@ pub struct CascadeTree {
     causes: Vec<Vec<usize>>,
     /// Tables joined by any foreign keys share a root; a key between two groups closes nothing.
     parents: Vec<usize>,
+}
+
+/// Whether the action goes on to the referencing table: only these three do (Microsoft's 1785).
+fn starts_cascade(action: Option<ReferentialAction>) -> bool {
+    matches!(
+        action,
+        Some(
+            ReferentialAction::Cascade | ReferentialAction::SetNull | ReferentialAction::SetDefault
+        )
+    )
+}
+
+/// What the key's actions do; a delete that sets null or the default updates the rows it reaches.
+fn cascade_steps(
+    on_delete: Option<ReferentialAction>,
+    on_update: Option<ReferentialAction>,
+) -> Vec<CascadeStep> {
+    let mut steps = Vec::new();
+    if starts_cascade(on_delete) {
+        let effect = if on_delete == Some(ReferentialAction::Cascade) {
+            RowChange::Deleted
+        } else {
+            RowChange::Updated
+        };
+        steps.push(CascadeStep {
+            cause: RowChange::Deleted,
+            effect,
+        });
+    }
+    if starts_cascade(on_update) {
+        steps.push(CascadeStep {
+            cause: RowChange::Updated,
+            effect: RowChange::Updated,
+        });
+    }
+    steps
 }
 
 /// Each table is two places, one for each change of its rows.
@@ -79,6 +124,26 @@ impl CascadeTree {
             root = self.parents[root];
         }
         root
+    }
+
+    /// Adds what a key's actions do, unless it would close something, which is given.
+    pub fn join(
+        &mut self,
+        referenced: usize,
+        referencing: usize,
+        on_delete: Option<ReferentialAction>,
+        on_update: Option<ReferentialAction>,
+    ) -> Option<CascadeConflict> {
+        let steps = cascade_steps(on_delete, on_update);
+        let conflict = steps
+            .iter()
+            .find_map(|&step| self.conflict_of(referenced, referencing, step));
+        if conflict.is_none() {
+            for step in steps {
+                self.add(referenced, referencing, step);
+            }
+        }
+        conflict
     }
 
     /// What a step from `referenced` to `referencing` would close, if anything.

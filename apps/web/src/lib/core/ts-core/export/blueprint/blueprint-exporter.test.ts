@@ -14,7 +14,7 @@ import { laravelHardCaseDialects, laravelHardCases } from "../laravel/laravel-ha
 import { columnOf, indexOf, tableOf, typeOf } from "../sqlite-hard-cases";
 import { tablesByDependency } from "../table-order";
 import { blueprintDraft, blueprintExporter } from "./blueprint-exporter";
-import { blueprintHardCases } from "./blueprint-hard-cases";
+import { blueprintHardCases, sqlserverBlueprintHardCases } from "./blueprint-hard-cases";
 
 function onlineShop(dialect: string): Diagram {
   const file = new URL(
@@ -35,16 +35,15 @@ const written = (document: Diagram, scope: Scope = "all"): ReturnType<Exporter["
 const twoTables: Scope = { ids: ["orders", "order_items"] };
 
 const goldenCases: { name: string; document: Diagram; scope: Scope }[] = [
-  ...laravelHardCaseDialects
-    .filter((dialect) => dialect !== "sqlserver")
-    .flatMap((dialect) => [
-      { name: `online-shop-${dialect}`, document: onlineShop(dialect), scope: "all" as const },
-      {
-        name: `laravel-hard-cases-${dialect}`,
-        document: laravelHardCases(dialect),
-        scope: "all" as const,
-      },
-    ]),
+  ...laravelHardCaseDialects.flatMap((dialect) => [
+    { name: `online-shop-${dialect}`, document: onlineShop(dialect), scope: "all" as const },
+    {
+      name: `laravel-hard-cases-${dialect}`,
+      document: laravelHardCases(dialect),
+      scope: "all" as const,
+    },
+  ]),
+  { name: "hard-cases-sqlserver", document: sqlserverBlueprintHardCases(), scope: "all" },
   { name: "hard-cases-postgresql", document: blueprintHardCases(), scope: "all" },
   { name: "two-tables-postgresql", document: onlineShop("postgresql"), scope: twoTables },
 ];
@@ -59,6 +58,10 @@ test("EX-04.4 the diagram file of the hard cases is the hard cases", () => {
   checkExportFilesFixture(
     "diagrams/blueprint-hard-cases-postgresql.dbts.json",
     blueprintHardCases(),
+  );
+  checkExportFilesFixture(
+    "diagrams/blueprint-hard-cases-sqlserver.dbts.json",
+    sqlserverBlueprintHardCases(),
   );
 });
 
@@ -85,13 +88,12 @@ test("EX-04.1 a table without columns is left out where the database takes none,
   expect(omissions.map(({ subject }) => subject)).toContain(empty[0]!.name);
 });
 
-test("EX-04.1 a diagram without tables is a draft without models, and SQL Server is refused", () => {
+test("EX-04.1 a diagram without tables is a draft without models", () => {
   const document = onlineShop("mysql");
   const schema = { ...document.schema, tables: [], relationships: [] };
   expect(written({ ...document, schema }).content).toBe(
     "# Online shop\n# Laravel Blueprint draft for MySQL, exported from DBTableSketch\n\nmodels: {}\n",
   );
-  expect(() => written({ ...document, dialect: "sqlserver" })).toThrow(/not sqlserver/);
 });
 
 /** The lines of the comments that begin with the subject. */

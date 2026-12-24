@@ -7,11 +7,15 @@ use std::collections::HashSet;
 
 use super::blueprint_columns::shown;
 use super::draft_table::{DraftIndex, DraftTable, first_word};
-use crate::export::laravel::column_types::{INDEX_METHOD, LaravelDialect};
+use crate::export::laravel::column_types::{INDEX_METHOD, LaravelDialect, SQL_METHOD};
 use crate::export::laravel::keys::implied_name;
-use crate::export::primary_key::primary_key_column_ids;
+use crate::export::primary_key::ordered_key_column_ids;
 use crate::export::sql::SqlWriter;
 use crate::model::{Index, IndexKind, IndexPart, SortOrder, Table};
+
+/// What a unique key of columns that may be empty does in SQL Server, where Laravel makes it.
+const EMPTY_VALUES_TEXT: &str =
+    "takes empty values as equal, since Laravel leaves none out of a unique key";
 
 /// Whether an entry can name the columns, which Blueprint reads with commas between them.
 fn are_names_kept(column_names: &[&str]) -> bool {
@@ -46,13 +50,25 @@ fn own_name(index: &Index) -> Option<&str> {
     index.name.as_deref().filter(|name| !name.is_empty())
 }
 
-/// What the entry of an index does not say.
-fn lost_by(index: &Index, algorithm: Option<&str>, writes_length: bool) -> Vec<&'static str> {
-    let is_descending = |part: &IndexPart| match part {
+fn is_descending(part: &IndexPart) -> bool {
+    match part {
         IndexPart::Column { order, .. } | IndexPart::Expression { order, .. } => {
             *order == SortOrder::Desc
         }
-    };
+    }
+}
+
+fn say_lost(omissions: &mut Vec<String>, text: &str, lost: &[&str]) {
+    if !lost.is_empty() {
+        omissions.push(format!(
+            "{text} loses its {}, since a draft cannot say that",
+            lost.join(", ")
+        ));
+    }
+}
+
+/// What the entry of an index does not say.
+fn lost_by(index: &Index, algorithm: Option<&str>, writes_length: bool) -> Vec<&'static str> {
     let has_length = |part: &IndexPart| {
         matches!(
             part,
@@ -91,11 +107,14 @@ pub(super) fn add_indexes(
     let is_mysql_family = laravel.has_unsigned;
     let database_name = laravel.dialect.display_name();
     let table_name = draft.model.table_name.clone();
-    let is_too_long =
-        |name: &str| is_mysql_family && name.encode_utf16().count() > sql.maximum_name_length();
+    let is_sqlserver = laravel.names_primary_keys;
+    // PostgreSQL cuts a long name, and SQLite takes any.
+    let is_too_long = |name: &str| {
+        (is_mysql_family || is_sqlserver) && name.encode_utf16().count() > sql.maximum_name_length()
+    };
     let too_long = format!("the name Laravel gives it is too long for {database_name}");
 
-    let primary_key = primary_key_column_ids(table);
+    let primary_key = ordered_key_column_ids(table, sql);
     for (place, column) in table.columns.iter().enumerate() {
         if !column.unique || matches!(primary_key.as_slice(), [only] if *only == column.id) {
             continue;
@@ -113,11 +132,34 @@ pub(super) fn add_indexes(
             }
             _ => {
                 taken_names.insert(name);
+                if writer.is_unique_with_nulls(table, column) {
+                    draft
+                        .omissions
+                        .push(format!("{} {EMPTY_VALUES_TEXT}", shown(&column.name)));
+                }
             }
         }
     }
     let mut entries = Vec::new();
     let mut omissions = Vec::new();
+    // Only SQL Server gets the name Laravel gives the key.
+    let is_key_too_long = is_sqlserver && {
+        let column_names: Vec<&str> = primary_key
+            .iter()
+            .filter_map(|id| draft.column_name(id))
+            .collect();
+        is_too_long(&implied_name(&table_name, &column_names, "primary"))
+    };
+    if let ([column_id], true) = (primary_key.as_slice(), is_key_too_long) {
+        let column_name = draft.column_name(column_id).unwrap_or_default().to_owned();
+        if let Some(definition) = draft
+            .definition_mut(&column_name)
+            .filter(|definition| definition.ends_with(" primary"))
+        {
+            definition.truncate(definition.len() - " primary".len());
+            omissions.push(format!("The primary key is left out, since {too_long}"));
+        }
+    }
     let mut add_entry = |word: &'static str, column_names: &[&str]| {
         entries.push(DraftIndex {
             word,
@@ -127,22 +169,30 @@ pub(super) fn add_indexes(
     let name_of = |column_id: &str| draft.column_name(column_id).unwrap_or_default();
     if primary_key.len() > 1 {
         let column_names: Vec<&str> = primary_key.iter().map(|id| name_of(id)).collect();
-        if are_names_kept(&column_names) {
-            add_entry("primary", &column_names);
-        } else {
+        if !are_names_kept(&column_names) {
             omissions.push(
                 "The primary key is left out, since a draft cannot name its columns".to_owned(),
             );
+        } else if is_key_too_long {
+            omissions.push(format!("The primary key is left out, since {too_long}"));
+        } else {
+            add_entry("primary", &column_names);
         }
     }
     for index in &table.indexes {
         let text = index_text(table, index);
         if index.kind == IndexKind::Primary {
+            let mut lost = Vec::new();
             if own_name(index).is_some() && sql.names_primary_keys() {
-                omissions.push(format!(
-                    "{text} loses its name, since a draft cannot say that"
-                ));
+                lost.push("name");
             }
+            if index.parts.iter().any(is_descending) && sql.orders_primary_keys() {
+                lost.push("order");
+            }
+            if !index.comment.is_empty() && sql.has_descriptions() {
+                lost.push("comment");
+            }
+            say_lost(&mut omissions, &text, &lost);
             continue;
         }
         if writer.is_left_out(table, index) {
@@ -166,9 +216,13 @@ pub(super) fn add_indexes(
             made_by.method
         };
         let name = implied_name(&table_name, &column_names, word);
-        // MySQL makes no index of these without a length, PostgreSQL none of `json`.
+        // MySQL makes no index of these without a length, SQL Server none at all, and PostgreSQL
+        // none of `json`.
         let without_index = column_names.iter().find(|column_name| {
             let word = first_word(draft.definition(column_name));
+            if is_sqlserver {
+                return matches!(word, "text" | "binary" | "geometry" | "geography");
+            }
             word == "json"
                 || (is_mysql_family
                     && matches!(
@@ -186,6 +240,11 @@ pub(super) fn add_indexes(
             .filter(|algorithm| !matches!(*algorithm, "btree" | "hash" | "brin"))
         {
             Some(format!("a draft makes no {algorithm} indexes"))
+        } else if made_by.method == SQL_METHOD {
+            Some("a draft makes no spatial indexes".to_owned())
+        } else if let Some(column_name) = without_index.filter(|_| is_plain_method && is_sqlserver)
+        {
+            Some(format!("{database_name} makes no index of {column_name}"))
         } else if let Some(column_name) =
             without_index.filter(|_| is_plain_method && !sql.foreign_keys_in_table())
         {
@@ -207,13 +266,11 @@ pub(super) fn add_indexes(
         }
         taken_names.insert(name);
         add_entry(word, &column_names);
-        let lost = lost_by(index, made_by.algorithm, sql.writes_index_prefix_length());
-        if !lost.is_empty() {
-            omissions.push(format!(
-                "{text} loses its {}, since a draft cannot say that",
-                lost.join(", ")
-            ));
+        if writer.is_unique_key_with_nulls(table, index) {
+            omissions.push(format!("{text} {EMPTY_VALUES_TEXT}"));
         }
+        let lost = lost_by(index, made_by.algorithm, sql.writes_index_prefix_length());
+        say_lost(&mut omissions, &text, &lost);
     }
     draft.indexes.extend(entries);
     draft.omissions.extend(omissions);

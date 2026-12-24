@@ -12,7 +12,7 @@ use crate::export::laravel::columns::{LaravelColumnContext, ResolvedType, sql_co
 use crate::export::primary_key::primary_key_column_ids;
 use crate::export::sql::on_one_line;
 use crate::file_format::javascript_number_text;
-use crate::model::{Column, ColumnDefault, ColumnType, Id, Table, TypeParameter};
+use crate::model::{Column, ColumnDefault, ColumnType, Dialect, Id, Table, TypeParameter};
 use crate::type_catalog::{SqliteAffinity, sqlite_affinity};
 
 /// One key of a model.
@@ -101,6 +101,21 @@ fn nearest_word_of(type_name: &str) -> Option<&'static str> {
         "tinyblob" => "binary:255",
         "varchar" => "text",
         "xmltype" => "longText",
+        _ => return None,
+    })
+}
+
+/// The same for SQL Server; a type that is not here is a text, if it has no method.
+fn sqlserver_nearest_word_of(type_name: &str) -> Option<&'static str> {
+    Some(match type_name {
+        "datetime2" => "dateTime:1",
+        "decimal" => "decimal:38,10",
+        "hierarchyid" => "binary:892",
+        "image" => "binary",
+        "money" => "decimal:19,4",
+        "rowversion" => "binary:8",
+        "smalldatetime" => "dateTime",
+        "smallmoney" => "decimal:10,4",
         _ => return None,
     })
 }
@@ -258,7 +273,9 @@ fn plain_type(
         .is_some_and(|kept| kept.values.is_none())
         && !is_array(column)
         && !enum_values(column, context).is_empty();
-    let checked_word = is_checked_text
+    // The SQL for SQL Server has no check of a set, which holds several of its values at once.
+    let is_free_set = context.laravel.dialect == Dialect::Sqlserver && is_set(column);
+    let checked_word = (is_checked_text && !is_free_set)
         .then(|| enum_word(&enum_values(column, context)))
         .flatten();
     let loses_values = is_checked_text && checked_word.is_none();
@@ -276,6 +293,13 @@ fn plain_type(
     }
 }
 
+fn is_set(column: &Column) -> bool {
+    matches!(
+        &column.column_type,
+        ColumnType::Named { name, .. } if name.eq_ignore_ascii_case("set")
+    )
+}
+
 fn nearest_word(
     column: &Column,
     resolved: &ResolvedType<'_>,
@@ -287,18 +311,20 @@ fn nearest_word(
     }
     let values = enum_values(column, context);
     if !values.is_empty() {
-        // A set holds several of its values at once.
-        let is_set = matches!(
-            &column.column_type,
-            ColumnType::Named { name, .. } if name.eq_ignore_ascii_case("set")
-        );
-        if !is_set {
+        if !is_set(column) {
             return enum_word(&values).unwrap_or_else(|| "string:255".to_owned());
         }
         let longest = values.join(",").encode_utf16().count();
         return if longest > 255 { "text" } else { "string:255" }.to_owned();
     }
     let type_name = resolved.type_name.as_str();
+    if laravel.dialect == Dialect::Sqlserver {
+        return sqlserver_nearest_word_of(type_name)
+            .or(resolved.method.map(|method| method.method))
+            .map(str::to_owned)
+            .or_else(|| sqlserver_text_word(resolved))
+            .unwrap_or_else(|| "text".to_owned());
+    }
     // PostgreSQL's `bit` is a text of zeros and ones, MySQL's a number.
     if type_name == "bit" && !laravel.has_unsigned {
         return "text".to_owned();
@@ -318,6 +344,19 @@ fn nearest_word(
         .filter(|_| laravel.has_unsigned)
         .and_then(national_text_word)
         .unwrap_or_else(|| "text".to_owned())
+}
+
+/// `string:40` for SQL Server's `varchar(40)`, whose letters a draft does not limit.
+fn sqlserver_text_word(resolved: &ResolvedType<'_>) -> Option<String> {
+    let length = match resolved.kept.as_ref()?.params.first() {
+        None => 1.0,
+        Some(TypeParameter::Number(length)) => *length,
+        Some(TypeParameter::Text(_)) => return None,
+    };
+    // `nvarchar` takes half as many letters.
+    let is_length = length.fract() == 0.0 && (1.0..=4000.0).contains(&length);
+    (is_length && matches!(resolved.type_name.as_str(), "char" | "varchar"))
+        .then(|| format!("string:{}", javascript_number_text(length)))
 }
 
 /// `string:40` for MySQL's `nvarchar(40)`, whose character set a draft does not name.
@@ -412,8 +451,13 @@ fn default_word(
 ) -> Option<String> {
     let word_name = written.word_name();
     if let ColumnDefault::Expression { value } = value {
-        // `now()` is another name for it.
-        let expression = if value.eq_ignore_ascii_case("now()") {
+        // `now()` is another name for it, in SQL Server `getdate()`.
+        let other_name = if laravel.dialect == Dialect::Sqlserver {
+            "getdate()"
+        } else {
+            "now()"
+        };
+        let expression = if value.eq_ignore_ascii_case(other_name) {
             "current_timestamp"
         } else {
             value
@@ -536,6 +580,25 @@ pub fn column_definition(
     } else {
         type_omissions(column, &name, &resolved, &written, context)
     };
+    // Laravel's `identity` starts at 1 and goes on by 1, and is of whole numbers' types only.
+    let counter = (laravel.names_primary_keys && column.auto_increment)
+        .then(|| laravel.sql.auto_increment(column))
+        .flatten();
+    if let Some(counter) = counter {
+        let has_increments = resolved
+            .method
+            .is_some_and(|method| method.increments.is_some());
+        let change = if is_counting {
+            (counter != "IDENTITY(1,1)").then_some("counts from 1 by 1")
+        } else {
+            (!has_increments).then_some("does not count")
+        };
+        if let Some(change) = change {
+            omissions.push(format!(
+                "{name} {change}, since a draft cannot say {counter}"
+            ));
+        }
+    }
 
     let mut words = vec![written.word.clone()];
     if written.is_unsigned {
@@ -561,7 +624,12 @@ pub fn column_definition(
             )),
         }
     }
-    if !column.comment.is_empty() {
+    if !column.comment.is_empty() && laravel.sql.has_descriptions() {
+        omissions.push(format!(
+            "{name} has no comment, since Laravel writes none for SQL Server: {}",
+            shown(&column.comment)
+        ));
+    } else if !column.comment.is_empty() {
         match draft_value(&column.comment) {
             Some(comment) => words.push(format!("comment:{comment}")),
             None => omissions.push(format!(
@@ -627,12 +695,17 @@ pub fn draft_columns<'context>(
             definition: Some(written.definition),
         });
     }
-    // What each column of `timestamps()` is; SQLite has one type for this and `dateTime`.
+    // What each column of `timestamps()` is; SQLite and SQL Server have one type for this and
+    // `dateTime`.
+    let is_datetime = laravel
+        .timestamps
+        .iter()
+        .any(|(type_name, _)| *type_name == "datetime");
     let is_timestamp = |entry: &DraftEntry, key: &str| {
         entry.key == key
             && entry.definition.as_deref().is_some_and(|definition| {
                 definition == "timestamp nullable"
-                    || (laravel.counts_only_as_key && definition == "dateTime nullable")
+                    || (is_datetime && definition == "dateTime nullable")
             })
     };
     const TIMESTAMP_KEYS: [&str; 2] = ["created_at", "updated_at"];

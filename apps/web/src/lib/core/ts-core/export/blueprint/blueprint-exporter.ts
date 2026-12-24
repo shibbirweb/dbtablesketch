@@ -113,11 +113,10 @@ export const blueprintExporter: Exporter = {
   write({ document, wholeDocument }) {
     const { dialect } = document;
     const laravel = laravelDialectFor(dialect);
-    // A draft for SQL Server comes with EX-04.4.
-    if (!laravel || dialect === "sqlserver") {
+    if (!laravel) {
       throw new CoreFailure(
         "unsupported",
-        `Laravel Blueprint drafts are written for MySQL, MariaDB, PostgreSQL and SQLite for now, not ${dialect}`,
+        `Laravel Blueprint drafts are not written for ${dialect}`,
         { dialect },
       );
     }

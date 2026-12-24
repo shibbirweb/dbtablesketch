@@ -4,12 +4,9 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::document_lookup::{ObjectKind, collect_object_ids};
-use crate::model::{
-    ColumnType, Diagram, Dialect, Id, IndexKind, IndexPart, ReferentialAction, Relationship,
-    RelationshipKind, Table,
-};
+use crate::model::{ColumnType, Diagram, Id, IndexKind, IndexPart, RelationshipKind, Table};
 
-use super::cascade_tree::{CascadeConflict, CascadeStep, CascadeTree, RowChange};
+use super::cascade_tree::{CascadeConflict, CascadeTree, refuses_cascade_paths};
 use super::{Issue, Severity, ValidationRule, name_key};
 
 /// Groups items by a key, keeping the order in which each key first appears (a JavaScript `Map`).
@@ -341,42 +338,6 @@ impl ValidationRule for RelationshipColumnCount {
     }
 }
 
-/// Dialects that refuse a second cascading path to a table (SQL Server's error 1785, DB-15.8).
-const DIALECTS_REFUSING_CASCADE_PATHS: &[Dialect] = &[Dialect::Sqlserver];
-
-/// Whether the action goes on to the referencing table: only these three do (Microsoft's 1785).
-fn starts_cascade(action: Option<ReferentialAction>) -> bool {
-    matches!(
-        action,
-        Some(
-            ReferentialAction::Cascade | ReferentialAction::SetNull | ReferentialAction::SetDefault
-        )
-    )
-}
-
-/// What the key's actions do; a delete that sets null or the default updates the rows it reaches.
-fn cascade_steps(relationship: &Relationship) -> Vec<CascadeStep> {
-    let mut steps = Vec::new();
-    if starts_cascade(relationship.on_delete) {
-        let effect = if relationship.on_delete == Some(ReferentialAction::Cascade) {
-            RowChange::Deleted
-        } else {
-            RowChange::Updated
-        };
-        steps.push(CascadeStep {
-            cause: RowChange::Deleted,
-            effect,
-        });
-    }
-    if starts_cascade(relationship.on_update) {
-        steps.push(CascadeStep {
-            cause: RowChange::Updated,
-            effect: RowChange::Updated,
-        });
-    }
-    steps
-}
-
 /// Foreign keys the database refuses because their action would reach a table twice. They are
 /// taken in document order, as a script creates them, so each problem is listed once, on the key
 /// that closes it.
@@ -392,7 +353,7 @@ impl ValidationRule for MultipleCascadePaths {
     }
 
     fn check(&self, document: &Diagram) -> Vec<Issue> {
-        if !DIALECTS_REFUSING_CASCADE_PATHS.contains(&document.dialect) {
+        if !refuses_cascade_paths(document.dialect) {
             return Vec::new();
         }
         let tables = &document.schema.tables;
@@ -413,19 +374,18 @@ impl ValidationRule for MultipleCascadePaths {
             if relationship.kind == RelationshipKind::ManyToMany {
                 continue;
             }
-            let steps = cascade_steps(relationship);
-            let conflict = steps
-                .iter()
-                .find_map(|&step| cascades.conflict_of(referenced, referencing, step));
+            let conflict = cascades.join(
+                referenced,
+                referencing,
+                relationship.on_delete,
+                relationship.on_update,
+            );
             let Some(CascadeConflict {
                 start,
                 reached,
                 is_circle,
             }) = conflict
             else {
-                for step in steps {
-                    cascades.add(referenced, referencing, step);
-                }
                 continue;
             };
             let start_name = &tables[start].name;

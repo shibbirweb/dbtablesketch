@@ -30,16 +30,13 @@ const laravelCases = (
       "utf8",
     ),
   ) as { statements: StatementCase[] }
-).statements
-  // A draft for SQL Server comes with EX-04.4.
-  .filter(({ dialect }) => dialect !== "sqlserver")
-  .map(({ name, dialect, columns, enum_values, enum_type_name }) => ({
-    name,
-    dialect,
-    columns,
-    ...(enum_values ? { enum_values } : {}),
-    ...(enum_type_name ? { enum_type_name } : {}),
-  }));
+).statements.map(({ name, dialect, columns, enum_values, enum_type_name }) => ({
+  name,
+  dialect,
+  columns,
+  ...(enum_values ? { enum_values } : {}),
+  ...(enum_type_name ? { enum_type_name } : {}),
+}));
 
 const text = (value: string) => ({ kind: "string", value }) as const;
 const number = (value: number) => ({ kind: "number", value }) as const;
@@ -158,6 +155,43 @@ const draftCases: StatementCase[] = [
     unique: true,
   }),
   draftCase("a serial outside the key", "postgresql", { type: { name: "serial" } }),
+  draftCase("a text of one letter", "sqlserver", { type: { name: "char" } }),
+  draftCase("a text longer than nvarchar takes", "sqlserver", {
+    type: { name: "varchar", params: [8000] },
+  }),
+  draftCase("set values, which no check keeps", "sqlserver", {
+    type: { name: "set", values: ["a", "b"] },
+  }),
+  draftCase("enum values with a quote", "sqlserver", {
+    type: { name: "enum", values: ["it's"] },
+    default: text("it's"),
+  }),
+  draftCase("getdate() is the current time", "sqlserver", {
+    type: { name: "datetime2" },
+    default: expression("GETDATE()"),
+  }),
+  draftCase("a default of other letters", "sqlserver", {
+    type: { name: "nvarchar", params: [20] },
+    default: text("café"),
+  }),
+  draftCase("a comment, which Laravel does not write", "sqlserver", {
+    type: { name: "int" },
+    comment: "In cents",
+  }),
+  draftCase("a counter with its own steps", "sqlserver", {
+    type: { name: "int" },
+    primary_key: true,
+    auto_increment: true,
+    identity: { seed: 100, increment: 5 },
+  }),
+  draftCase("a counting decimal", "sqlserver", {
+    type: { name: "decimal", params: [9, 0] },
+    auto_increment: true,
+  }),
+  draftCase("a counter outside the key", "sqlserver", {
+    type: { name: "int" },
+    auto_increment: true,
+  }),
 ];
 
 function writtenCase(statementCase: StatementCase) {
@@ -209,15 +243,15 @@ const tableCase = (
 ): TableCase => ({ name, dialect, has_meta, columns });
 
 const tableCases: TableCase[] = [
-  ...caseDialects
-    .filter((dialect) => dialect !== "sqlserver")
-    .map((dialect) =>
-      tableCase(`${dialect}: an id and timestamps`, dialect, [
-        id,
-        ...timestampPair({ name: dialect === "sqlite" ? "datetime" : "timestamp" }),
-        plain("after"),
-      ]),
-    ),
+  ...caseDialects.map((dialect) =>
+    tableCase(`${dialect}: an id and timestamps`, dialect, [
+      id,
+      ...timestampPair({
+        name: ["sqlite", "sqlserver"].includes(dialect) ? "datetime" : "timestamp",
+      }),
+      plain("after"),
+    ]),
+  ),
   tableCase("postgresql: timestamps without digits of a second", "postgresql", [
     id,
     ...timestampPair({ name: "timestamp", params: [0] }),

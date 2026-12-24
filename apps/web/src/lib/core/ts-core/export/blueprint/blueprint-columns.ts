@@ -66,6 +66,18 @@ const nearestWords: ReadonlyMap<string, string> = new Map([
   ["xmltype", "longText"],
 ]);
 
+/** The same for SQL Server; a type that is not here is a text, if it has no method. */
+const sqlserverNearestWords: ReadonlyMap<string, string> = new Map([
+  ["datetime2", "dateTime:1"],
+  ["decimal", "decimal:38,10"],
+  ["hierarchyid", "binary:892"],
+  ["image", "binary"],
+  ["money", "decimal:19,4"],
+  ["rowversion", "binary:8"],
+  ["smalldatetime", "dateTime"],
+  ["smallmoney", "decimal:10,4"],
+]);
+
 /** SQLite reads only the affinity of a type's name, so a word of the same one holds its values. */
 const affinityWords: Record<SqliteAffinity, string> = {
   integer: "integer",
@@ -151,7 +163,9 @@ function plainType(
 ): DraftType & { losesValues: boolean } {
   const values = column.type.array_dims > 0 ? [] : enumValues(column, context);
   const isCheckedText = type.kept !== null && type.kept.values === null && values.length > 0;
-  const checkedWord = isCheckedText ? valuesWord("enum", values) : null;
+  // The SQL for SQL Server has no check of a set, which holds several of its values at once.
+  const isFreeSet = context.laravel.dialect === "sqlserver" && isSet(column);
+  const checkedWord = isCheckedText && !isFreeSet ? valuesWord("enum", values) : null;
   const exact = checkedWord ?? exactWord(type);
   const word = exact ?? nearestWord(column, type, context);
   const isUnsigned = type.isUnsigned && !/^(decimal|boolean)/.test(word);
@@ -163,6 +177,8 @@ function plainType(
   };
 }
 
+const isSet = ({ type }: Column): boolean => "name" in type && type.name.toLowerCase() === "set";
+
 function nearestWord(column: Column, type: ResolvedType, context: LaravelColumnContext): string {
   const { laravel } = context;
   if (column.type.array_dims > 0) {
@@ -170,10 +186,18 @@ function nearestWord(column: Column, type: ResolvedType, context: LaravelColumnC
   }
   const values = enumValues(column, context);
   if (values.length > 0) {
-    // A set holds several of its values at once.
-    const isSet = "name" in column.type && column.type.name.toLowerCase() === "set";
-    const longest = isSet ? values.join(",").length : 0;
-    return (isSet ? null : valuesWord("enum", values)) ?? (longest > 255 ? "text" : "string:255");
+    const longest = isSet(column) ? values.join(",").length : 0;
+    return (
+      (isSet(column) ? null : valuesWord("enum", values)) ?? (longest > 255 ? "text" : "string:255")
+    );
+  }
+  if (laravel.dialect === "sqlserver") {
+    return (
+      sqlserverNearestWords.get(type.typeName) ??
+      type.method?.method ??
+      sqlserverTextWord(type) ??
+      "text"
+    );
   }
   // PostgreSQL's `bit` is a text of zeros and ones, MySQL's a number.
   const isBitText = type.typeName === "bit" && !laravel.hasUnsigned;
@@ -188,6 +212,19 @@ function nearestWord(column: Column, type: ResolvedType, context: LaravelColumnC
     return affinityWords[sqliteAffinity(type.typeName)];
   }
   return nationalTextWord(laravel.hasUnsigned ? type.kept : null) ?? "text";
+}
+
+/** `string:40` for SQL Server's `varchar(40)`, whose letters a draft does not limit. */
+function sqlserverTextWord({ typeName, kept }: ResolvedType): string | null {
+  const length = kept?.params[0] ?? 1;
+  return /^(var)?char$/.test(typeName) &&
+    typeof length === "number" &&
+    Number.isInteger(length) &&
+    length >= 1 &&
+    // `nvarchar` takes half as many letters.
+    length <= 4000
+    ? `string:${length}`
+    : null;
 }
 
 /** `string:40` for MySQL's `nvarchar(40)`, whose character set a draft does not name. */
@@ -255,8 +292,9 @@ function defaultWord(
     return "";
   }
   if (value.kind === "expression") {
-    // `now()` is another name for it.
-    const expression = value.value.replace(/^now\(\)$/i, "current_timestamp");
+    // `now()` is another name for it, in SQL Server `getdate()`.
+    const otherName = laravel.dialect === "sqlserver" ? "getdate()" : "now()";
+    const expression = value.value.toLowerCase() === otherName ? "current_timestamp" : value.value;
     return !isNearest && isCurrentTime(expression, type, laravel) ? "useCurrent" : null;
   }
   const takesNoDefault = laravel.hasUnsigned && wordsWithoutDefault.test(word);
@@ -334,6 +372,13 @@ export function columnDefinition(
       omissions.push(`${name} does not count, since Laravel would make it the primary key`);
     }
   }
+  // Laravel's `identity` starts at 1 and goes on by 1, and is of whole numbers' types only.
+  const counter =
+    laravel.namesPrimaryKeys && column.auto_increment ? laravel.sql.autoIncrement(column) : null;
+  if (counter !== null && (counting ? counter !== "IDENTITY(1,1)" : !type.method?.increments)) {
+    const change = counting ? "counts from 1 by 1" : "does not count";
+    omissions.push(`${name} ${change}, since a draft cannot say ${counter}`);
+  }
 
   const words = [...written.words];
   if (column.nullable && !isInKey && !written.isCounting) {
@@ -351,7 +396,11 @@ export function columnDefinition(
   }
   if (column.comment) {
     const comment = draftValue(column.comment);
-    if (comment === null) {
+    if (laravel.sql.describe) {
+      omissions.push(
+        `${name} has no comment, since Laravel writes none for SQL Server: ${shown(column.comment)}`,
+      );
+    } else if (comment === null) {
       omissions.push(`${name} has no comment, since a draft cannot say ${shown(column.comment)}`);
     } else {
       words.push(`comment:${comment}`);
@@ -384,12 +433,14 @@ export function draftColumnNames(table: Table, hasMeta: boolean): Map<Column, st
 export function draftColumns(
   table: Table,
   hasMeta: boolean,
-  { countsOnlyAsKey: isSqlite }: LaravelDialect,
+  laravel: LaravelDialect,
   contextOf: (column: Column) => LaravelColumnContext,
 ): DraftColumns {
   const names = draftColumnNames(table, hasMeta);
-  // What each column of `timestamps()` is; SQLite has one type for this and `dateTime`.
-  const isTimestamp = isSqlite ? /^(timestamp|dateTime) nullable$/ : /^timestamp nullable$/;
+  // What each column of `timestamps()` is; SQLite and SQL Server have one type for this and
+  // `dateTime`.
+  const isDatetime = laravel.timestamps.some(({ typeName }) => typeName === "datetime");
+  const isTimestamp = isDatetime ? /^(timestamp|dateTime) nullable$/ : /^timestamp nullable$/;
   const omissions: string[] = [];
   const entries = table.columns.map((column) => {
     const key = names.get(column) ?? column.name;

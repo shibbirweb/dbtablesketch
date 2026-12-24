@@ -656,7 +656,7 @@ for (const { diagram, golden, scope } of goldenExports) {
 }
 
 const goldenDrafts = [
-  ...["mysql", "mariadb", "postgresql", "sqlite"].flatMap((dialect) => [
+  ...["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"].flatMap((dialect) => [
     {
       diagram: `online-shop/${dialect}.dbts.json`,
       golden: `blueprint-online-shop-${dialect}.json`,

@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 
 use super::blueprint_columns::{draft_value, shown};
+use super::blueprint_comments::default_schema_name;
 use super::draft_table::{DraftIndex, DraftTable, first_word};
 use super::model_names::{plain_model_name, regular_plural_of, singular_of, snake_name};
 use crate::export::laravel::column_types::LaravelDialect;
@@ -14,6 +15,7 @@ use crate::export::primary_key::primary_key_column_ids;
 use crate::export::refused_by_database::foreign_key_text;
 use crate::export::sql::many_to_many_text;
 use crate::model::{Diagram, ReferentialAction, Relationship, RelationshipKind};
+use crate::validation::cascade_tree::{CascadeTree, refuses_cascade_paths};
 
 /// The word of each action; Blueprint has none for `SET DEFAULT`.
 fn action_word(action: ReferentialAction) -> Option<&'static str> {
@@ -38,7 +40,7 @@ struct DraftKey {
     from: usize,
     to: usize,
     column_name: String,
-    /// The table it names, without the schema PostgreSQL looks in by itself.
+    /// The table it names, without the schema the database looks in by itself.
     table_name: String,
     /// The column it names.
     to_column_name: String,
@@ -162,6 +164,7 @@ struct RelationshipWriter<'draft, 'document> {
     laravel: &'static LaravelDialect,
     late_foreign_keys: &'draft [&'document Relationship],
     methods: Vec<Methods>,
+    cascades: CascadeTree,
 }
 
 impl RelationshipWriter<'_, '_> {
@@ -229,7 +232,8 @@ impl RelationshipWriter<'_, '_> {
             to,
             column_name: column_name.to_owned(),
             table_name: table_name
-                .strip_prefix("public.")
+                .strip_prefix(default_schema_name(self.laravel))
+                .and_then(|rest| rest.strip_prefix('.'))
                 .unwrap_or(table_name)
                 .to_owned(),
             to_column_name: to_column_name.to_owned(),
@@ -252,6 +256,8 @@ impl RelationshipWriter<'_, '_> {
         if belongs_to.is_none() && !is_made_anyway {
             return without_key("the model has another method of the name it gets".to_owned());
         }
+        let actions = self.written_actions(relationship, from, to);
+        let has_restrict = self.laravel.sql.has_restrict();
         let draft = &mut self.drafts[from];
         draft
             .belongs_to
@@ -269,6 +275,13 @@ impl RelationshipWriter<'_, '_> {
                 key.column_name
             ));
         }
+        let [on_delete, on_update] = actions.unwrap_or_else(|| {
+            draft.omissions.push(format!(
+                "{text} has no actions, since {} refuses a second path of actions to a table",
+                self.laravel.dialect.display_name()
+            ));
+            [None, None]
+        });
         let mut lost = Vec::new();
         if relationship
             .name
@@ -278,9 +291,13 @@ impl RelationshipWriter<'_, '_> {
             lost.push("name");
         }
         for (word, lost_action, action) in [
-            ("onDelete", "ON DELETE SET DEFAULT", relationship.on_delete),
-            ("onUpdate", "ON UPDATE SET DEFAULT", relationship.on_update),
+            ("onDelete", "ON DELETE SET DEFAULT", on_delete),
+            ("onUpdate", "ON UPDATE SET DEFAULT", on_update),
         ] {
+            let action = action.map(|action| match action {
+                ReferentialAction::Restrict if !has_restrict => ReferentialAction::NoAction,
+                _ => action,
+            });
             match action.map(action_word) {
                 Some(Some(action_word)) => written += &format!(" {word}:{action_word}"),
                 Some(None) => lost.push(lost_action),
@@ -299,6 +316,31 @@ impl RelationshipWriter<'_, '_> {
         Ok(key)
     }
 
+    /// The key's actions, on delete and on update, or `None` when the database refuses them with
+    /// those of the keys before.
+    fn written_actions(
+        &mut self,
+        relationship: &Relationship,
+        from: usize,
+        to: usize,
+    ) -> Option<[Option<ReferentialAction>; 2]> {
+        let Relationship {
+            on_delete,
+            on_update,
+            ..
+        } = *relationship;
+        // The draft has no `SET DEFAULT`, so it closes nothing.
+        let said = |action: Option<ReferentialAction>| {
+            action.filter(|action| *action != ReferentialAction::SetDefault)
+        };
+        let is_refused = refuses_cascade_paths(self.laravel.dialect)
+            && self
+                .cascades
+                .join(to, from, said(on_delete), said(on_update))
+                .is_some();
+        (!is_refused).then_some([on_delete, on_update])
+    }
+
     /// Why the migrations could not make the key, or `None` when they do.
     fn reason_without_key(
         &self,
@@ -310,6 +352,7 @@ impl RelationshipWriter<'_, '_> {
             sql,
             dialect,
             has_unsigned: is_mysql_family,
+            names_primary_keys,
             ..
         } = self.laravel;
         let to = &self.drafts[key.to];
@@ -340,7 +383,9 @@ impl RelationshipWriter<'_, '_> {
             &[&key.column_name],
             "foreign",
         );
-        if *is_mysql_family && name.encode_utf16().count() > sql.maximum_name_length() {
+        if (*is_mysql_family || *names_primary_keys)
+            && name.encode_utf16().count() > sql.maximum_name_length()
+        {
             return Some(format!(
                 "the name Laravel gives it is too long for {}",
                 dialect.display_name()
@@ -355,7 +400,7 @@ impl RelationshipWriter<'_, '_> {
     }
 
     /// Whether the key a table's foreign key to itself names is made with the table: MySQL's
-    /// tables are made with their primary key, PostgreSQL's only with a counting one.
+    /// tables are made with their primary key, the others only with a counting one.
     fn is_key_there_at_once(&self, draft: &DraftTable<'_>, to_column_name: &str) -> bool {
         if self.laravel.sql.foreign_keys_in_table() {
             return true;
@@ -597,6 +642,7 @@ pub(super) fn add_relationships<'document>(
         .collect();
     let mut writer = RelationshipWriter {
         methods: drafts.iter().map(first_methods).collect(),
+        cascades: CascadeTree::new(drafts.len()),
         drafts,
         laravel,
         late_foreign_keys,
