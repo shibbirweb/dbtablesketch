@@ -46,6 +46,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - A size budget may be raised only when the feature needs it, after making it small, with the numbers in Handoff (owner, 2026-12-24). Speed budgets stay.
 - `core.wasm` and `dbml.wasm` are near their budgets: reuse the edits that are there before writing new ones, and put the sizes in Handoff.
 - Both pages (the design preview and the app) get the setting and the comment from shared components; behavior tests run the same steps on both.
+- Do not wait for CI at the end of a part (owner, 2026-12-25). This goes before what the rules above and the part files say about waiting: run the local checks, push, tick the part, write in Handoff that CI on the commit is still open, and end. A part begins with the check runs of the commit it starts from: it fixes what failed there first, in a commit of its own, and says so in Handoff. The last part waits until every check on the head commit has passed before `gh pr ready`.
 
 ## Shared result files
 
