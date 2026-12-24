@@ -203,9 +203,12 @@ for (const side of sides) {
     const tableButton = copyLinkButton(page, "users");
     await expect(tableButton).toHaveCSS("opacity", "0");
     await tableButton.focus();
+    // Show on canvas is between the two (DC-07.3).
+    await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await expect(copyLinkButton(page, "id")).toBeFocused();
     await expect(copyLinkButton(page, "id")).toHaveCSS("opacity", "1");
+    await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Shift+Tab");
     await expect(tableButton).toHaveCSS("opacity", "1");
     await page.keyboard.press("Enter");

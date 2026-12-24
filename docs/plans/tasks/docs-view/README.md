@@ -102,7 +102,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Handoff
 
 - Done: parts 1 to 4. Docs beside the view switch, View > Docs and View docs in a table's canvas menu open the docs in the same tab, on the preview and the real editor, with what is not saved yet (DC-01.3, DC-07.1, DC-07.2). Back to diagram, Show on canvas on a table's page and beside each column (DC-07.3, CO-16.2), and Copy link to column in a column's More actions menu (CO-16.1).
-- CI: when part 4 started, `e69611a6` (docs only, on part 3's code) was still running with no failure; `f137b8ac` (part 3's code) had passed all 62. CI on part 4's commit is still open: `docs-from-editor.spec.ts` (14 tests) has never run, since Playwright does not run on the laptop. Part 5 reads it first.
+- CI: when part 4 started, `e69611a6` (docs only, on part 3's code) was still running with no failure; `f137b8ac` (part 3's code) had passed all 62. CI on part 4's commit is still open: `docs-from-editor.spec.ts` (14 tests) has never run, since Playwright does not run on the laptop. Part 5 read it first: `docs-table.spec.ts` DC-04.1 failed on both sides, since Show on canvas is now between the two Copy link buttons the test tabs through; the test follows.
 - Checked locally: format, lint, types, every unit test of the app (two timing tests in `core/` failed while other checks ran beside them and passed alone), and the build with its sizes.
 - Checked by the adviser on 2026-12-25: every check on the head commits of parts 1 to 3 passed; part 4 is reviewed while part 5 runs, and what is found comes to its session.
 - Left: parts 5 to 7.
