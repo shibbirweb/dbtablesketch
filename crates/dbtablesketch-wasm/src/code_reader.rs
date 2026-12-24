@@ -1,0 +1,45 @@
+//! The reader of code mode (`WasmCodeReader`), in `dbml.wasm`: the import worker keeps one for the
+//! open diagram, and it keeps its last good reading, so an edit sends no schema. It takes what
+//! `core.wasm` gives (`takeCodeReading`) and answers with JSON text:
+//!
+//! - a `CodeReadingAnswer` (`"needs_schema"`, `{ "read": ... }` or `{ "written": ... }`, for
+//!   example), for `deliverCodeReading`,
+//! - `{ "failed": <CoreFailure> }`, whose failure goes to `deliverCodeReadingFailure`.
+
+use dbtablesketch_core::code_mode::CodeReader;
+use dbtablesketch_core::core::CoreEnvironment;
+use wasm_bindgen::prelude::wasm_bindgen;
+
+use crate::environment::BrowserEnvironment;
+
+/// Reads the DBML text of code mode.
+#[wasm_bindgen]
+#[derive(Debug, Default)]
+pub struct WasmCodeReader {
+    reader: CodeReader,
+    environment: BrowserEnvironment,
+}
+
+#[wasm_bindgen]
+impl WasmCodeReader {
+    /// A reader that has read nothing.
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> WasmCodeReader {
+        Self::default()
+    }
+
+    /// Frees what the last text was read with; call it once the answer is sent.
+    pub fn tidy(&mut self) {
+        self.reader.tidy();
+    }
+
+    /// Reads `text` as the request says; `schema_json` is the document's schema when the request
+    /// names no previous reading.
+    pub fn read(&mut self, request_json: &str, text: &str, schema_json: Option<String>) -> String {
+        let environment = &mut self.environment;
+        self.reader
+            .read_json(request_json, text, schema_json.as_deref(), &mut || {
+                environment.new_id()
+            })
+    }
+}

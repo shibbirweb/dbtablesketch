@@ -97,7 +97,7 @@ export const exportFormats = [
     category: "code",
     optionsKind: "none",
     fileExtension: ".dbml",
-    isDownloadableInPreview: false,
+    isDownloadableInPreview: true,
   },
   {
     id: "json",

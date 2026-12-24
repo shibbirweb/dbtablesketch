@@ -76,8 +76,15 @@ export class EditorPreviewState extends LayoutState {
   isGroupToolbarShown = $state(false);
   /** Set when a keyboard action opens the relationship popup, so focus moves into it. */
   isRelationshipPopupFocusWanted = $state(false);
+  /**
+   * Where the canvas looked when it left the page for Code (CM-02.2): the zoom and the diagram
+   * point at its top left, as the real canvas comes back to its saved view.
+   */
+  leftCanvasView: { x: number; y: number; zoom: number } | null = null;
   /** The diagram point in the middle of the view, where toolbar and shortcut adds go. */
   viewCenter = $state({ x: 400, y: 300 });
+  /** The part of the diagram in view. */
+  viewRectangle = $state.raw({ x: 0, y: 0, width: 800, height: 600 });
 
   /** The table open for editing in the Tables list (CO-02). */
   openTableId = $state<string | null>(null);
@@ -179,6 +186,11 @@ export class EditorPreviewState extends LayoutState {
   /** Select a table and scroll the canvas to it (NV-02, CV-08). */
   locateTable(tableId: string) {
     this.selectTable(tableId);
+    this.panToTable(tableId);
+  }
+
+  /** Scroll the canvas to a table and leave the selection. */
+  panToTable(tableId: string) {
     this.locateRequest = { tableId, sequence: (this.locateRequest?.sequence ?? 0) + 1 };
   }
 

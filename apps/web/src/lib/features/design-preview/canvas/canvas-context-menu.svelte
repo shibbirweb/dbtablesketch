@@ -53,9 +53,11 @@
     onClose: () => void;
     /** Tidy line works on the selected line's drawn route, which the canvas has. */
     onTidyLine: (relationshipId: string) => void;
+    /** Goes to the table's block in the code (CM-07.1). */
+    onShowInCode: (tableId: string) => void;
   };
 
-  let { target, onClose, onTidyLine }: Props = $props();
+  let { target, onClose, onTidyLine, onShowInCode }: Props = $props();
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
   const place = useDiagramPlace();
@@ -163,6 +165,7 @@
         toggleLocked: () => diagram.setTablesLocked([table.id], !table.isLocked),
         toggleFocus: () => (editor.isFocusModeOn = !editor.isFocusModeOn),
         showInList: () => editor.revealTableInList(table.id),
+        showInCode: () => onShowInCode(table.id),
         viewDocs: () => {
           const tableName = { schemaName: diagram.schemaNameOf(table), name: table.name };
           const docsAddress = place.docsPath(page.params.id ?? "");
@@ -242,5 +245,6 @@
   clientY={target?.clientY ?? 0}
   state={menuState}
   actions={menuActions}
+  schemaPauseReason={diagram.schemaPauseReason}
   {onClose}
 />

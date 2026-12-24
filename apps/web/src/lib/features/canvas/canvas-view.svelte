@@ -2058,14 +2058,20 @@
     const docsTableId = target.kind === "table" ? target.targetId : undefined;
     const docsActions: ContextMenuActions =
       viewTableDocs && docsTableId ? { viewDocs: () => viewTableDocs(docsTableId) } : {};
+    const { showTableInCode } = canvas.callbacks;
+    const showInCode =
+      target.kind === "table" && target.targetId && showTableInCode && !layout.isPresenting
+        ? { showInCode: () => showTableInCode(target.targetId!) }
+        : {};
     if (!canvas.isEditable) {
       return target.kind === "canvas"
         ? { selectAll: run("edit.selectAll"), fitToView: run("view.fitToView") }
         : target.kind === "note"
           ? {}
           : {
-              zoomTo,
+              ...showInCode,
               ...docsActions,
+              zoomTo,
               ...(target.kind === "relationship" ? {} : { copy: run("edit.copy") }),
             };
     }
@@ -2086,6 +2092,7 @@
         toggleLocked: () => void actions.setTablesLocked([tableId], !isLockedTable(tableId)),
         toggleFocus: run("view.focusMode"),
         showInList: () => canvas.callbacks.revealTableInList(tableId),
+        ...showInCode,
         ...docsActions,
         zoomTo,
         copy: run("edit.copy"),
@@ -2540,6 +2547,7 @@
     clientY={contextMenu?.clientY ?? 0}
     state={contextMenuState}
     actions={contextMenuActions}
+    schemaPauseReason={canvas.schemaPauseReason}
     onClose={() => (contextMenu = null)}
   />
 

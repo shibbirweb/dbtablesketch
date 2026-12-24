@@ -275,6 +275,7 @@ impl ImportParse for SqlParse {
             warnings: built.warnings,
             skipped: built.skipped,
             outside_foreign_keys: built.outside_foreign_keys,
+            dbml_text: None,
         })))
     }
 

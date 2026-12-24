@@ -25,7 +25,7 @@ export function blogDiagram(): Diagram {
   });
   return {
     format: "dbtablesketch",
-    format_version: 6,
+    format_version: 7,
     id: "d-blog",
     name: "Blog",
     description: "",
@@ -113,6 +113,7 @@ export function blogDiagram(): Diagram {
       notes: {},
       relationships: {},
     },
+    dbml_text: null,
     meta: {
       created_at: "2026-11-29T10:00:00Z",
       updated_at: "2026-11-29T10:05:00Z",
@@ -209,9 +210,13 @@ export function blogDiagramWithEverything(): Diagram {
   return diagram;
 }
 
+/** A code mode text of the blog as a person may leave it: comments, tabs, CRLF, emoji, blank ends. */
+export const blogDbmlText =
+  "// The blog \u{1f4dd}\r\n\r\nTable users {\r\n\tid bigint [pk] // B\u00fccher\r\n}\r\n\n  ";
+
 /** The same diagram as if saved by a future app: a newer format_version and a field we do not know. */
 export function blogDiagramFromNewerVersion(): Record<string, unknown> {
-  return { ...blogDiagram(), format_version: 7, future_field: { kept: true } };
+  return { ...blogDiagram(), format_version: 8, future_field: { kept: true } };
 }
 
 export function encodeDocument(document: unknown): ArrayBuffer {

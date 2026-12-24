@@ -38,6 +38,22 @@ export type HistoryState = {
   redoLabel: string | null;
 };
 
+/** What was typed in the code editor and is not in the core yet (CodeSync). */
+export type CodeWriter = {
+  readonly isAhead: boolean;
+  /** Sends it at once, without waiting for the answer. */
+  sendNow: () => void;
+  /** Resolves once the core has it. */
+  whenSent: () => Promise<void>;
+};
+
+/** What the core says of the DBML text. */
+type CodeEventListeners = {
+  onEdits: (event: EventPayload<"dbml.edits">) => void;
+  onDiagnostics: (event: EventPayload<"dbml.diagnostics">) => void;
+  onRewritten: (event: EventPayload<"dbml.rewritten">) => void;
+};
+
 const emptyHistory: HistoryState = {
   canUndo: false,
   canRedo: false,
@@ -61,8 +77,13 @@ export class CoreSession {
   /** What the last open reported, such as an upgrade from an older format version. */
   warnings = $state.raw<string[]>([]);
   revision = $state(0);
-  /** Whether the document has changes since it was opened or last serialized. */
-  isDirty = $state(false);
+  /** The core's word on changes since the document was opened or last serialized. */
+  #isCoreDirty = $state(false);
+  /**
+   * What is typed in the code editor. Everything that reads or changes the document here asks it
+   * first, so nothing typed is left out of a save, an export or an undo (CM-04.6).
+   */
+  codeWriter = $state.raw<CodeWriter | null>(null);
   history = $state.raw<HistoryState>(emptyHistory);
   issues = $state.raw<IssueList>(noIssues);
   counts = $state.raw<ObjectCounts>(noCounts);
@@ -84,9 +105,12 @@ export class CoreSession {
   areCommentsCollapsed = $state(false);
   /** Counts documents opened in this session (open, new, restore), so views reload their data. */
   openCount = $state(0);
+  readonly #codeListeners = new Set<CodeEventListeners>();
   readonly #changeListeners = new Set<(change: EventPayload<"changed">) => void>();
   /** Edits sent and not answered yet: undo and redo wait for them, so they undo the latest. */
   readonly #pendingEdits = new Set<Promise<unknown>>();
+  /** Whether there are any, for what shows it: Undo is offered while an edit is on its way. */
+  #isEditPending = $state(false);
   /** Says every change, undo and redo to screen readers (TH-04.3). */
   readonly announcer: Announcer;
   /** The merge key of the run said last: a run of merged changes (a nudge) is said once. */
@@ -119,9 +143,10 @@ export class CoreSession {
     this.#client = client;
     this.#stopListening = this.#listenTo(client);
     this.#pendingEdits.clear();
+    this.#isEditPending = false;
     this.#importedTables.clear();
     this.documentId = null;
-    this.isDirty = false;
+    this.#isCoreDirty = false;
     this.history = emptyHistory;
     this.issues = noIssues;
     await this.start(clientVersion);
@@ -131,6 +156,11 @@ export class CoreSession {
   async start(clientVersion: string): Promise<void> {
     const hello = await this.#client.request("hello", { client_version: clientVersion });
     this.capabilities = hello.capabilities;
+  }
+
+  /** Whether the document has changes since it was opened or last serialized, typed code too. */
+  get isDirty(): boolean {
+    return this.#isCoreDirty || (this.codeWriter?.isAhead ?? false);
   }
 
   /** Whether the core supports a request, operation (`op:...`) or format (`open:sql`). */
@@ -175,16 +205,17 @@ export class CoreSession {
     operations: Operation[],
     mergeKey: string | null = null,
   ): Promise<RequestResult<"apply">> {
+    this.codeWriter?.sendNow();
     const applying = this.#sendWithinTableCap(
       () => countAddedTables(operations),
       () => this.#client.request("apply", { label, merge_key: mergeKey, ops: operations }),
     );
-    this.#pendingEdits.add(applying);
+    this.#editStarted(applying);
     let applied: RequestResult<"apply">;
     try {
       applied = await applying;
     } finally {
-      this.#pendingEdits.delete(applying);
+      this.#editEnded(applying);
     }
     await this.#refreshSummary();
     this.#announceChange(label, mergeKey);
@@ -253,6 +284,7 @@ export class CoreSession {
     onConflict: RequestPayload<"import.apply">["on_conflict"],
     snapStep: number | null,
   ): Promise<RequestResult<"import.apply">> {
+    this.codeWriter?.sendNow();
     const applying = this.#sendWithinTableCap(
       () => {
         const { tables, replacedTables } = this.#importedTables.get(importId) ?? {
@@ -268,12 +300,12 @@ export class CoreSession {
           snap_step: snapStep,
         }),
     );
-    this.#pendingEdits.add(applying);
+    this.#editStarted(applying);
     let applied: RequestResult<"import.apply">;
     try {
       applied = await applying;
     } finally {
-      this.#pendingEdits.delete(applying);
+      this.#editEnded(applying);
     }
     await this.#refreshSummary();
     this.#importedTables.delete(importId);
@@ -290,16 +322,17 @@ export class CoreSession {
    * step, positions on `snapStep` (whole units when null). Tracked like an `apply`.
    */
   async layOutDiagram(label: string, snapStep: number | null): Promise<void> {
+    this.codeWriter?.sendNow();
     const layingOut = this.#client.request("layout.auto", {
       scope: "all",
       label,
       snap_step: snapStep,
     });
-    this.#pendingEdits.add(layingOut);
+    this.#editStarted(layingOut);
     try {
       await layingOut;
     } finally {
-      this.#pendingEdits.delete(layingOut);
+      this.#editEnded(layingOut);
     }
     await this.#refreshSummary();
     this.#announceChange(label, null);
@@ -319,14 +352,31 @@ export class CoreSession {
       : send();
   }
 
-  hasPendingEdits(): boolean {
-    return this.#pendingEdits.size > 0;
+  #editStarted(edit: Promise<unknown>): void {
+    this.#pendingEdits.add(edit);
+    this.#isEditPending = true;
   }
 
-  /** Resolves once every edit sent so far has been answered (accepted or refused). */
+  #editEnded(edit: Promise<unknown>): void {
+    this.#pendingEdits.delete(edit);
+    this.#isEditPending = this.#pendingEdits.size > 0;
+  }
+
+  hasPendingEdits(): boolean {
+    return this.#isEditPending || (this.codeWriter?.isAhead ?? false);
+  }
+
+  /** Resolves once every edit so far, typed code too, has been answered (accepted or refused). */
   async whenEditsSettle(): Promise<void> {
+    await this.#whenCodeSent();
     while (this.#pendingEdits.size > 0) {
       await Promise.allSettled([...this.#pendingEdits]);
+    }
+  }
+
+  async #whenCodeSent(): Promise<void> {
+    if (this.codeWriter?.isAhead) {
+      await this.codeWriter.whenSent();
     }
   }
 
@@ -438,6 +488,54 @@ export class CoreSession {
     return entries;
   }
 
+  /** The diagram as DBML for an editor that shows it from now on (`dbml.get`, CM-01.1). */
+  async openCode(): Promise<RequestResult<"dbml.get">> {
+    return this.#client.request("dbml.get", {});
+  }
+
+  /**
+   * Edits of the DBML text (`dbml.edit`, CM-03.5), which change the diagram as one undo step. Sent
+   * before this returns, and tracked like an `apply`.
+   */
+  async editCode(edit: RequestPayload<"dbml.edit">): Promise<RequestResult<"dbml.edit">> {
+    const editing = this.#client.request("dbml.edit", edit);
+    this.#editStarted(editing);
+    try {
+      return await editing;
+    } finally {
+      this.#editEnded(editing);
+      // A `Project` block names the diagram (CM-03.8).
+      void this.#refreshSummary();
+    }
+  }
+
+  /** Where a table stands in the DBML text, or what stands at a place of it (`dbml.locate`). */
+  async locateCode(target: RequestPayload<"dbml.locate">): Promise<RequestResult<"dbml.locate">> {
+    return this.#client.request("dbml.locate", target);
+  }
+
+  /** The changes that lay the DBML text out as the app writes it (`dbml.format`, CM-08). */
+  async formatCode(editorRevision: number): Promise<RequestResult<"dbml.format">> {
+    return this.#client.request("dbml.format", { editor_revision: editorRevision });
+  }
+
+  /** The whole diagram's DBML file as text (CM-10.1). */
+  async wholeCode(): Promise<string> {
+    const { bytes } = await this.exportFile("dbml", "all", {});
+    // The mark at the start of a text is part of it.
+    return new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
+  }
+
+  /** Hears what the core says of the DBML text, also after the core was restarted. */
+  listenToCode(listeners: CodeEventListeners): void {
+    this.#codeListeners.add(listeners);
+  }
+
+  /** No editor shows the DBML text any more (`dbml.close`). */
+  async closeCode(): Promise<void> {
+    await this.#client.request("dbml.close", {});
+  }
+
   /** Our JSON and its DBML text for tables, groups and notes (`clipboard.copy`, SE-03). */
   async copyToClipboard(ids: Id[]): Promise<{ json: string; dbml: string }> {
     const { json, dbml } = await this.#client.request("clipboard.copy", { ids });
@@ -457,9 +555,16 @@ export class CoreSession {
 
   /**
    * The document's bytes as a `.dbts.json` file. By default the core marks them saved (dirty
-   * clears); a recovery draft passes `markSaved: false`, so the changes stay unsaved.
+   * clears); a recovery draft passes `markSaved: false`, so the changes stay unsaved. A reader that
+   * reads again after every change, as the docs do, passes `waitsForCode: false`: it gets the
+   * document as the core has it, without what is still being typed.
    */
-  async serialize(options: { markSaved?: boolean } = {}): Promise<ArrayBuffer> {
+  async serialize(
+    options: { markSaved?: boolean; waitsForCode?: boolean } = {},
+  ): Promise<ArrayBuffer> {
+    if (options.waitsForCode ?? true) {
+      await this.#whenCodeSent();
+    }
     const { bytes } = await this.#client.request("serialize", {
       format: "dbtablesketch",
       mark_saved: options.markSaved ?? true,
@@ -473,6 +578,7 @@ export class CoreSession {
     scope: Scope,
     options: Record<string, unknown>,
   ): Promise<RequestResult<"export">> {
+    await this.#whenCodeSent();
     return this.#client.request("export", { format, scope, options });
   }
 
@@ -481,6 +587,7 @@ export class CoreSession {
    * too, for image export (EX-07.5, 11-ui-architecture.md, Image export).
    */
   async renderScope(scope: Scope): Promise<RenderData[]> {
+    await this.#whenCodeSent();
     const { render } = await this.#client.request("render.get", { scope, detail: "full" });
     return render;
   }
@@ -529,7 +636,22 @@ export class CoreSession {
         };
       }),
       client.on("dirty", (payload) => {
-        this.isDirty = payload.dirty;
+        this.#isCoreDirty = payload.dirty;
+      }),
+      client.on("dbml.edits", (payload) => {
+        for (const { onEdits } of this.#codeListeners) {
+          onEdits(payload);
+        }
+      }),
+      client.on("dbml.diagnostics", (payload) => {
+        for (const { onDiagnostics } of this.#codeListeners) {
+          onDiagnostics(payload);
+        }
+      }),
+      client.on("dbml.rewritten", (payload) => {
+        for (const { onRewritten } of this.#codeListeners) {
+          onRewritten(payload);
+        }
       }),
       client.on("issues", (payload) => {
         this.issues = payload;

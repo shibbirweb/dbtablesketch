@@ -1,11 +1,13 @@
 // The Rust core's adapter (CR-04, D1 of the rust-core-wasm plan) on a fake `WasmCore`: file bytes
 // beside the JSON, one job slice per turn, and an import whose parse runs through the host.
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import type { CoreMessage, RequestMessage } from "@dbtablesketch/core-protocol";
 
 import type {
+  CodeReadingAnswer,
   ExportAnswer,
+  ImportModuleCodeReading,
   ImportModuleExportRequest,
   ImportModuleHost,
   ImportModuleSqlFormatRequest,
@@ -16,6 +18,7 @@ import type {
 import {
   createWasmCore,
   restoreOutgoingMessages,
+  SAVE_WAIT_MILLISECONDS,
   takeIncomingBytes,
   whenCoreLoaded,
   type WasmCoreInstance,
@@ -68,6 +71,10 @@ class FakeWasmCore implements WasmCoreInstance {
   private parseRequests: ImportParseRequest[] = [];
   private exportRequests: ImportModuleExportRequest[] = [];
   private sqlFormatRequests: ImportModuleSqlFormatRequest[] = [];
+  /** The ids of `dbml.edit` requests whose text is to be read; one reading runs at a time. */
+  private codeRequests: number[] = [];
+  private isReadingCode = false;
+  readonly freedCodeReadings: number[] = [];
   /** The last export asked for, which a `cancel` stops. */
   private waitingExportId: number | null = null;
   /** The answers of exports written or cancelled, and of formatted SQL, for the next slices. */
@@ -125,6 +132,10 @@ class FakeWasmCore implements WasmCoreInstance {
       });
       return this.give([progress(0)]);
     }
+    if (message.type === "dbml.edit") {
+      this.codeRequests.push(message.id);
+      return this.give([]);
+    }
     if (message.type === "sql.format") {
       this.sqlFormatRequests.push({
         job_id: `job-${message.id}`,
@@ -134,6 +145,10 @@ class FakeWasmCore implements WasmCoreInstance {
         options: {},
       });
       return this.give([progress(0)]);
+    }
+    if (message.type === "save-behind-the-text") {
+      this.waitingSaveId = message.id;
+      return this.give([]);
     }
     if (message.type === "export") {
       this.waitingExportId = message.id;
@@ -187,6 +202,54 @@ class FakeWasmCore implements WasmCoreInstance {
 
   deliverSqlFormatFailure(jobId: string, failureJson: string) {
     this.calls.push(`sql format failure ${jobId} ${failureJson}`);
+    return true;
+  }
+
+  /** The save that waits for the DBML text, by its request id. */
+  waitingSaveId: number | null = null;
+
+  isWaitingForCode() {
+    return this.waitingSaveId !== null;
+  }
+
+  stopWaitingForCode() {
+    const saveId = this.waitingSaveId;
+    this.waitingSaveId = null;
+    this.calls.push("stop waiting");
+    return this.give([response(saveId ?? -1, { bytes: "saved" })]);
+  }
+
+  takeCodeReading() {
+    const readingId = this.codeRequests[0];
+    if (this.isReadingCode || readingId === undefined) {
+      return undefined;
+    }
+    this.isReadingCode = true;
+    return {
+      readingId,
+      requestJson: `{"reading_id":${readingId}}`,
+      text: "Table a {}",
+      schemaJson: undefined,
+      free: () => {
+        this.freedCodeReadings.push(readingId);
+      },
+    };
+  }
+
+  deliverCodeReading(readingId: number, answerJson: string) {
+    this.calls.push(`code ${readingId} ${answerJson}`);
+    return this.answerCodeRequest(readingId);
+  }
+
+  deliverCodeReadingFailure(readingId: number, failureJson: string) {
+    this.calls.push(`code failure ${readingId} ${failureJson}`);
+    return this.answerCodeRequest(readingId);
+  }
+
+  private answerCodeRequest(readingId: number) {
+    this.isReadingCode = false;
+    this.codeRequests.shift();
+    this.exportAnswers.push(response(readingId, { revision: readingId }));
     return true;
   }
 
@@ -271,7 +334,15 @@ function fakeHost() {
     sendAnswer: (answer: SqlFormatAnswer) => void;
     isStopped: boolean;
   }[] = [];
+  const codeReadings: {
+    codeReading: ImportModuleCodeReading;
+    sendAnswer: (answer: CodeReadingAnswer) => void;
+  }[] = [];
   const host: ImportModuleHost = {
+    readCode(codeReading, onAnswer) {
+      codeReadings.push({ codeReading, sendAnswer: onAnswer });
+      return { stop() {} };
+    },
     formatSql(sqlFormatRequest, onAnswer) {
       const sentSqlFormat = { sqlFormatRequest, sendAnswer: onAnswer, isStopped: false };
       sqlFormats.push(sentSqlFormat);
@@ -300,7 +371,7 @@ function fakeHost() {
       };
     },
   };
-  return { host, parses, exports, sqlFormats };
+  return { host, parses, exports, sqlFormats, codeReadings };
 }
 
 function manualTurns() {
@@ -323,7 +394,7 @@ function request(id: number, type: string, payload: Record<string, unknown> = {}
 
 function startAdapter(memoryBytes?: () => number) {
   const core = new FakeWasmCore();
-  const { host, parses, exports, sqlFormats } = fakeHost();
+  const { host, parses, exports, sqlFormats, codeReadings } = fakeHost();
   const turns = manualTurns();
   const posted: CoreMessage[] = [];
   const handler = createWasmCore({
@@ -333,7 +404,7 @@ function startAdapter(memoryBytes?: () => number) {
     memoryBytes,
   });
   const send = (message: RequestMessage) => handler(message, (sent) => posted.push(sent));
-  return { core, parses, exports, sqlFormats, turns, posted, send };
+  return { core, parses, exports, sqlFormats, codeReadings, turns, posted, send };
 }
 
 describe("file bytes beside the JSON", () => {
@@ -514,6 +585,51 @@ describe("exports written in export.wasm", () => {
     expect(core.calls.at(-1)).toBe(`sql format failure job-6 ${failure}`);
     expect(sqlFormats[0]?.isStopped).toBe(false);
     expect(parses[0]?.isStopped).toBe(false);
+  });
+
+  test("CM-03.5 texts of code mode are read one after another through the host, each answered in its turn", () => {
+    const { core, codeReadings, turns, posted, send } = startAdapter();
+    send(request(5, "dbml.edit", { changes: [], editor_revision: 1 }));
+    send(request(6, "dbml.edit", { changes: [], editor_revision: 2 }));
+    const first = {
+      readingId: 5,
+      requestJson: '{"reading_id":5}',
+      text: "Table a {}",
+      schemaJson: undefined,
+    };
+    expect(codeReadings.map((sent) => sent.codeReading)).toEqual([first]);
+    expect(core.freedCodeReadings).toEqual([5]);
+    codeReadings[0]?.sendAnswer({ kind: "read", answerJson: '{"read":{}}' });
+    expect(core.calls.at(-1)).toBe('code 5 {"read":{}}');
+    turns.runNextTurn();
+    expect(posted.at(-1)).toMatchObject({ id: 5, result: { revision: 5 } });
+    expect(codeReadings.map((sent) => sent.codeReading.readingId)).toEqual([5, 6]);
+    codeReadings[1]?.sendAnswer({ kind: "failed", failureJson: "{}" });
+    expect(core.calls.at(-1)).toBe("code failure 6 {}");
+    turns.runAllTurns();
+    expect(posted.at(-1)).toMatchObject({ id: 6 });
+  });
+
+  test("CM-03.7 a save that waits for the DBML text is answered after the time limit, and a wait that ended is not", () => {
+    vi.useFakeTimers();
+    try {
+      const { core, posted, send } = startAdapter();
+      send(request(4, "save-behind-the-text"));
+      vi.advanceTimersByTime(SAVE_WAIT_MILLISECONDS - 1);
+      expect(posted).toEqual([]);
+      // Another request does not make the wait longer.
+      send(request(5, "undo"));
+      vi.advanceTimersByTime(1);
+      expect(posted.at(-1)).toEqual(response(4, { bytes: "saved" }));
+
+      send(request(6, "save-behind-the-text"));
+      core.waitingSaveId = null;
+      send(request(7, "undo"));
+      vi.advanceTimersByTime(2 * SAVE_WAIT_MILLISECONDS);
+      expect(core.calls.filter((call) => call === "stop waiting")).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("a cancelled export stops in the host", () => {

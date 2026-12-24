@@ -5,6 +5,7 @@ const isApplePlatform =
 
 const appleKeyNames: Record<string, string> = {
   Mod: "⌘",
+  Ctrl: "⌃",
   Shift: "⇧",
   Alt: "⌥",
   Delete: "⌫",

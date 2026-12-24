@@ -74,8 +74,13 @@ export class ViewportState {
     this.#startView = startView;
   }
 
+  /** Without a driver (the canvas left the page) the view is saved at once, so it comes back. */
   attach(driver: ViewportDriver | null): void {
     this.#driver = driver;
+    if (driver === null && this.#saveTimer) {
+      clearTimeout(this.#saveTimer);
+      this.#save();
+    }
   }
 
   /** The viewport saved for this diagram, or null the first time it is opened. */
@@ -230,6 +235,7 @@ export class ViewportState {
   }
 
   #save(): void {
+    this.#saveTimer = null;
     if (this.#diagramId === null) {
       return;
     }

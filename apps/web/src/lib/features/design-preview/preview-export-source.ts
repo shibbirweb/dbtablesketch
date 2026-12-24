@@ -1,10 +1,13 @@
 // The design preview's export source: the preview writes a JSON snapshot of the scope itself, and
-// the data dictionary as the editor does (EX-09); every other format says it comes with the editor (D4, D14).
+// the core that has its code writes DBML (CM-10.1); the data dictionary is written as the editor does
+// (EX-09), and every other format says it comes with the editor (D4, D14).
 import type { ExportSource } from "#lib/features/canvas-ui/export-dialog/export-source.ts";
 import { exportDataDictionary } from "#lib/features/docs/download-data-dictionary.ts";
+import { downloadFile } from "#lib/features/import-export/download-file.ts";
 import { pageWrittenFormats } from "#lib/features/import-export/editor-written-formats.ts";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
+import type { PreviewCodeSource } from "./preview-code-source.ts";
 import type { PreviewDiagram } from "./preview-diagram.svelte.ts";
 import { dialectNames } from "./preview-dialects.ts";
 import { documentFromSample } from "./preview-document.ts";
@@ -15,7 +18,10 @@ import {
   previewJson,
 } from "./preview-export.ts";
 
-export function createPreviewExportSource(diagram: PreviewDiagram): ExportSource {
+export function createPreviewExportSource(
+  diagram: PreviewDiagram,
+  codeSource: Pick<PreviewCodeSource, "dbmlFile">,
+): ExportSource {
   const labels = editorMessages.exportDialog;
   const contents = () => ({
     tables: diagram.tables,
@@ -27,12 +33,10 @@ export function createPreviewExportSource(diagram: PreviewDiagram): ExportSource
     prepare: () => {},
     canWrite: (format) => format.isDownloadableInPreview,
     downloadNote: (format, formatLabel) => {
-      if (pageWrittenFormats.includes(format.id)) {
-        return labels.editorNote;
+      if (!format.isDownloadableInPreview) {
+        return labels.comesWithEditor(formatLabel);
       }
-      return format.isDownloadableInPreview
-        ? labels.jsonPreviewNote
-        : labels.comesWithEditor(formatLabel);
+      return format.id === "json" ? labels.jsonPreviewNote : labels.editorNote;
     },
     imageSize: (scope, scale) => estimateImageSize(contentsInScope(contents(), scope), scale),
     write: async ({ format, fileName, diagramName, scope }) => {
@@ -45,9 +49,9 @@ export function createPreviewExportSource(diagram: PreviewDiagram): ExportSource
             : contentsInScope(contents(), scope).tables.map(({ id }) => id),
           fileName,
         );
-        return;
-      }
-      if (format.id === "json") {
+      } else if (format.id === "dbml") {
+        downloadFile(fileName, await codeSource.dbmlFile(scope), "text/plain");
+      } else if (format.id === "json") {
         downloadTextFile(
           fileName,
           previewJson(

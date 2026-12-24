@@ -60,7 +60,7 @@
   zoom={canvas.zoom}
   startRenaming={canvas.groupToRename === group.id}
   isToolbarShown={canvas.isGroupToolbarShown}
-  isEditable={canvas.isEditable}
+  isEditable={canvas.isSchemaEditable}
   controlsLayer={frontLayer}
   class="relative h-full w-full"
   onHeaderPointerDown={canvas.callbacks.startGroupMove}

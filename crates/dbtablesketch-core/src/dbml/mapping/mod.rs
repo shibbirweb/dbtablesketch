@@ -6,6 +6,7 @@
 //! columns, then what refers to tables and columns.
 
 mod groups_and_notes;
+mod one_table;
 mod outside_relationships;
 mod problems;
 mod records;
@@ -26,11 +27,12 @@ use super::syntax_view::{
 use super::type_text::TypeNames;
 use crate::model::{Dialect, Enum, EnumValue, Id, Schema, SchemaSection, Table};
 
+pub(super) use one_table::{known_enum_id, map_table_alone, table_links};
 pub use outside_relationships::OutsideRelationship;
 pub use problems::{DefinedKind, MappingProblem, MappingProblemKind, similar_name};
 use relationships::ColumnRelationship;
-pub(super) use relationships::linked_columns;
-use table_lookup::TableLookup;
+pub(super) use relationships::{linked_columns, linked_ends};
+pub(super) use table_lookup::TableLookup;
 
 /// DBML's default schema, which is the diagram's own in every dialect (D15 of the dbml-parser
 /// plan).
@@ -50,7 +52,7 @@ pub struct MappedText {
 }
 
 /// What a `Project` block says about the whole diagram, as written.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ProjectDetails {
     /// The project's name.
     pub name: Option<String>,
@@ -130,14 +132,14 @@ struct NamedColumn {
 
 /// The name of a table or an enum with its schema, `None` for the diagram's own.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-struct QualifiedName {
-    schema_name: Option<String>,
-    name: String,
+pub(super) struct QualifiedName {
+    pub(super) schema_name: Option<String>,
+    pub(super) name: String,
 }
 
 impl QualifiedName {
     /// The last two parts of a name; `None` when the name itself is empty.
-    fn from_parts(mut parts: Vec<String>) -> Option<Self> {
+    pub(super) fn from_parts(mut parts: Vec<String>) -> Option<Self> {
         let name = parts.pop().filter(|name| !name.is_empty())?;
         let schema_name = parts.pop().filter(|schema_name| {
             !schema_name.is_empty() && schema_name.as_str() != DEFAULT_SCHEMA_NAME
@@ -378,7 +380,12 @@ impl Mapping {
             values,
             comment: setting_text(&syntax.settings(), "note").unwrap_or_default(),
         });
-        // Of two enums with the same name and schema, the first one is meant.
+        self.name_enum(qualified_name, enum_id);
+    }
+
+    /// Lets the types of columns name an enum. Of two with the same name and schema, the first one
+    /// is meant.
+    fn name_enum(&mut self, qualified_name: QualifiedName, enum_id: Id) {
         if self.enum_ids.contains_key(&qualified_name) {
             return;
         }

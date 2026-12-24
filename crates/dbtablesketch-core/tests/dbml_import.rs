@@ -74,7 +74,10 @@ fn every_text_is_imported_as_its_fixture_says() {
         let name = case["name"].as_str().expect("a name");
         let dialect: Option<Dialect> =
             serde_json::from_value(case["dialect"].clone()).expect("a dialect or null");
-        let parsed = import_dbml(fixture_text(&format!("{name}.dbml")), dialect);
+        let text = fixture_text(&format!("{name}.dbml"));
+        let mut parsed = import_dbml(text.clone(), dialect);
+        // The fixture does not hold the text a second time.
+        assert_eq!(parsed.dbml_text.take(), Some(text), "the text of {name}");
         assert_eq!(parsed.stats(0), case["counts"], "the counts of {name}");
         let file_name = format!("{name}.json");
         if std::env::var_os(WRITE_VARIABLE).is_some() {

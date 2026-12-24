@@ -24,6 +24,7 @@ import {
   tableColorNames,
   type ColumnKeyType,
   type GroupColorName,
+  type LineColor,
   type NoteColorName,
   type NoteFontSize,
   type SampleCheck,
@@ -215,22 +216,20 @@ function previewTable(table: Table, layout: Layout, document: Diagram): SampleTa
   };
 }
 
-/**
- * A line between the first column of each end. Many-to-many relationships have no line on the
- * preview, so they are left out (null).
- */
+/** A line between the first column of each end; null when an end has none. */
 function previewRelationship(
   relationship: Relationship,
   layout: Layout,
 ): SampleRelationship | null {
   const fromColumnId = relationship.from.column_ids[0];
   const toColumnId = relationship.to.column_ids[0];
-  if (relationship.kind === "many_to_many" || !fromColumnId || !toColumnId) {
+  if (!fromColumnId || !toColumnId) {
     return null;
   }
   return {
     id: relationship.id,
     kind: relationship.kind,
+    ...(relationship.name ? { constraintName: relationship.name } : {}),
     fromOptional: relationship.from_optional,
     toOptional: relationship.to_optional,
     onDelete: relationship.on_delete,
@@ -244,10 +243,9 @@ function previewRelationship(
   };
 }
 
-/** A line's color as a palette name; a color outside the palette is left out. */
+/** A line's color as a palette name; a color outside the palette stays as it is (RL-13.2). */
 function lineColor(hex: string | null): Pick<SampleRelationship, "color"> {
-  const name = paletteColorName(hex);
-  return name ? { color: name } : {};
+  return hex ? { color: paletteColorName(hex) ?? (hex as LineColor) } : {};
 }
 
 /** A line's bend, hand-shaped route and reversed flow, as the preview keeps them. */

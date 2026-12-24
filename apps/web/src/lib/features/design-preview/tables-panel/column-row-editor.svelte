@@ -43,6 +43,7 @@
   import { docsColumnAddress } from "#lib/features/docs/docs-addresses.ts";
   import ColumnTypePicker from "./column-type-picker.svelte";
   import ColumnAttributesRow from "./column-attributes-row.svelte";
+  import { cardinalityFromSide } from "#lib/features/tables-panel/attached-links.ts";
   import { columnAttributeSummary } from "#lib/features/tables-panel/column-attribute-summary.ts";
   import ColumnAttributesToggle from "#lib/features/tables-panel/column-attributes-toggle.svelte";
   import ColumnCommentField from "#lib/features/tables-panel/column-comment-field.svelte";
@@ -139,8 +140,7 @@
           ? relationship.toColumnId
           : relationship.fromColumnId;
         // The kind as seen from this column: the foreign key side reads N:1, the other 1:N.
-        const cardinality =
-          relationship.kind === "one_to_one" ? "1:1" : isFromThisColumn ? "N:1" : "1:N";
+        const cardinality = cardinalityFromSide(relationship.kind, isFromThisColumn);
         return {
           relationship,
           isFromThisColumn,

@@ -15,7 +15,8 @@ import type { CoreSession } from "#lib/state/core-session.svelte.ts";
 import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 
-import { applyEdit } from "./apply-edit.ts";
+import { applyEdit, isSchemaEditable } from "./apply-edit.ts";
+import type { SchemaPause } from "./schema-pause.ts";
 
 const labels = messages.indexEditing.labels;
 /** How an index's type reads in its undo label, in the design preview's words. */
@@ -31,6 +32,8 @@ type Dependencies = {
   index: DiagramIndex;
   selection: SelectionState;
   isEditable: () => boolean;
+  /** Why the schema cannot change now though the diagram can (CM-04.7). */
+  schemaPause?: SchemaPause;
 };
 
 export class IndexActions {
@@ -42,8 +45,9 @@ export class IndexActions {
     this.#dependencies = dependencies;
   }
 
+  /** Whether the schema can be changed here now. */
   get isEditable(): boolean {
-    return this.#dependencies.isEditable();
+    return isSchemaEditable(this.#dependencies);
   }
 
   #apply(label: string, operations: Parameters<typeof applyEdit>[2], tableId: Id) {

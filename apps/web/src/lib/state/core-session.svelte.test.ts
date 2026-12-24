@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 
 import blogFileText from "../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
-import newerBlogFileText from "../../../../../packages/file-format/fixtures/newer/blog-version-7.dbts.json?raw";
+import newerBlogFileText from "../../../../../packages/file-format/fixtures/newer/blog-version-8.dbts.json?raw";
 import { CoreRequestError, newObjectId, startCoreWorker } from "#lib/core";
 
 import { Announcer } from "./announcer.svelte.ts";
@@ -66,6 +66,26 @@ describe("CoreSession", () => {
 
     await session.redo();
     expect(session.diagramName).toBe("Company blog");
+  });
+
+  test("DC-01.3 the docs read the document without waiting for typed code, and it stays unsaved", async () => {
+    const session = await startedSession();
+    await session.open(bytesOf(blogFileText));
+    await session.apply("Rename diagram", [
+      { op: "diagram.update", set: { name: "Company blog" } },
+    ]);
+    const waits: string[] = [];
+    session.codeWriter = {
+      isAhead: true,
+      sendNow: () => {},
+      whenSent: async () => void waits.push("waited"),
+    };
+    await session.serialize({ markSaved: false, waitsForCode: false });
+    expect(waits).toEqual([]);
+    await session.serialize({ markSaved: false });
+    expect(waits).toEqual(["waited"]);
+    session.codeWriter = null;
+    expect(session.isDirty).toBe(true);
   });
 
   test("serialize gives the file back byte for byte", async () => {

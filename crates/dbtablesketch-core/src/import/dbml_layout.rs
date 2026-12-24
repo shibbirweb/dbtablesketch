@@ -22,7 +22,7 @@ const LAYOUT_GAP: f64 = 80.0;
 
 /// The import layout: the tables on the grid the SQL import has too, the notes below the place
 /// the tables get, and the groups without a table below the notes.
-pub(super) fn dbml_layout(schema: &SchemaSection) -> Layout {
+pub(crate) fn dbml_layout(schema: &SchemaSection) -> Layout {
     let mut layout = import_layout(&schema.tables);
     if schema.groups.is_empty() && schema.notes.is_empty() {
         return layout;

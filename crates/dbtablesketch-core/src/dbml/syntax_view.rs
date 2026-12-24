@@ -201,6 +201,18 @@ fn child<'tree, View: SyntaxView<'tree>>(node: NodeView<'tree>) -> Option<View> 
     node.children().find_map(View::cast)
 }
 
+/// The braces of a block with what is between them.
+pub fn body_of(node: NodeView<'_>) -> Option<NodeView<'_>> {
+    node.children()
+        .find(|child| child.kind() == SyntaxKind::Body)
+}
+
+/// The `[...]` of a node.
+pub fn settings_of(node: NodeView<'_>) -> Option<NodeView<'_>> {
+    node.children()
+        .find(|child| child.kind() == SyntaxKind::Settings)
+}
+
 /// The lines of a block's body that are `View`s.
 fn body_lines<'tree, View: SyntaxView<'tree>>(
     node: NodeView<'tree>,
@@ -253,11 +265,9 @@ pub fn blocks_at_the_top<'tree, View: SyntaxView<'tree>>(
     NodeView::new(root).children().filter_map(View::cast)
 }
 
-/// The text of a note, after its colon or in its braces.
-fn note_text(note: NodeView) -> Option<String> {
-    child::<ValueSyntax>(note)
-        .or_else(|| body_lines(note).next())?
-        .text()
+/// What a note says, after its colon or in its braces.
+fn note_value(note: NodeView) -> Option<ValueSyntax> {
+    child::<ValueSyntax>(note).or_else(|| body_lines(note).next())
 }
 
 fn expression_in(node: NodeView) -> Option<String> {
@@ -277,6 +287,16 @@ impl<'tree> TableSyntax<'tree> {
 
     /// The notes in the body, in order.
     pub fn notes(&self) -> impl Iterator<Item = NoteSyntax<'tree>> + use<'tree> {
+        body_lines(self.syntax())
+    }
+
+    /// The `indexes` blocks, in order.
+    pub fn index_blocks(&self) -> impl Iterator<Item = IndexesBlockSyntax<'tree>> + use<'tree> {
+        body_lines(self.syntax())
+    }
+
+    /// The `checks` blocks, in order.
+    pub fn check_blocks(&self) -> impl Iterator<Item = ChecksBlockSyntax<'tree>> + use<'tree> {
         body_lines(self.syntax())
     }
 
@@ -354,16 +374,26 @@ impl<'tree> EnumSyntax<'tree> {
 }
 
 impl<'tree> NoteSyntax<'tree> {
-    /// The note's text, after its colon or in its braces.
+    /// Where the note's text is written, after its colon or in its braces.
+    pub fn value(&self) -> Option<ValueSyntax<'tree>> {
+        note_value(self.syntax())
+    }
+
+    /// The note's text.
     pub fn text(&self) -> Option<String> {
-        note_text(self.syntax())
+        self.value()?.text()
     }
 }
 
 impl<'tree> StickyNoteSyntax<'tree> {
-    /// The note's text, after its colon or in its braces.
+    /// Where the note's text is written, after its colon or in its braces.
+    pub fn value(&self) -> Option<ValueSyntax<'tree>> {
+        note_value(self.syntax())
+    }
+
+    /// The note's text.
     pub fn text(&self) -> Option<String> {
-        note_text(self.syntax())
+        self.value()?.text()
     }
 }
 
@@ -473,6 +503,11 @@ impl<'tree> RelationshipOperatorSyntax<'tree> {
 }
 
 impl<'tree> RecordsSyntax<'tree> {
+    /// The list of columns in the header.
+    pub fn columns(&self) -> Option<RecordColumnsSyntax<'tree>> {
+        child(self.syntax())
+    }
+
     /// The columns of the header; `None` when it has no list of them.
     pub fn column_names(&self) -> Option<Vec<WrittenName>> {
         let columns: RecordColumnsSyntax = child(self.syntax())?;

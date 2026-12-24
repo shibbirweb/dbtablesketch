@@ -38,6 +38,8 @@
     zoom: number;
     /** Whether the note can be changed here (a read-only diagram has no handles or toolbar). */
     isEditable?: boolean;
+    /** Whether its text, color and size of letters can be changed, and not only its box. */
+    isSchemaEditable?: boolean;
     class?: string;
     style?: string;
     onNodePointerDown: (event: PointerEvent, noteId: string) => void;
@@ -65,6 +67,7 @@
     startEditing,
     zoom,
     isEditable = true,
+    isSchemaEditable = isEditable,
     class: extraClass = "",
     style: extraStyle = "",
     onNodePointerDown,
@@ -104,7 +107,7 @@
   const handleSize = $derived(9 / zoom);
 
   async function edit() {
-    if (!isEditable) {
+    if (!isSchemaEditable) {
       return;
     }
     isEditing = true;
@@ -191,7 +194,9 @@
       onpointerdown={(event) => onResizeStart(event, id, resizeHandle.handle)}
     ></span>
   {/each}
+{/if}
 
+{#if isSelected && !isEditing && isSchemaEditable}
   <button
     type="button"
     data-canvas-control

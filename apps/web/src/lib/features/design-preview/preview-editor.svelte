@@ -3,7 +3,7 @@
   // never saved and with no core. It keeps the preview's canvas, panels and history until
   // relationships, groups and notes have their real slices (owner, 2026-11-30); real diagrams
   // open in DiagramEditor (features/shell/diagram-editor.svelte).
-  import { onMount, tick, untrack } from "svelte";
+  import { onDestroy, onMount, tick, untrack, type Snippet } from "svelte";
 
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
@@ -17,7 +17,21 @@
     provideCommandRegistry,
     type EditorCommand,
   } from "#lib/commands/command-registry.ts";
-  import { isInMenuOrDialog, isTyping } from "#lib/commands/shortcuts.ts";
+  import { createCodeViewCommands } from "#lib/commands/code-view-commands.ts";
+  import { withSchemaPause } from "#lib/commands/schema-pause.ts";
+  import {
+    formatCodeShortcut,
+    isInMenuOrDialog,
+    isTyping,
+    isUsedByCodeEditor,
+    matchesShortcut,
+  } from "#lib/commands/shortcuts.ts";
+  import CodePane from "#lib/features/code-mode/code-pane.svelte";
+  import { CodeActions, createCodeCommands } from "#lib/features/code-mode/code-actions.ts";
+  import { CodeJump } from "#lib/features/code-mode/code-jump.svelte.ts";
+  import { CodePaneState } from "#lib/features/code-mode/code-pane-state.svelte.ts";
+  import { withCanvasShown } from "#lib/features/code-mode/show-canvas-beside-code.ts";
+  import CodeSplit from "#lib/features/code-mode/code-split.svelte";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import FileChangedDialog from "#lib/features/diagrams/file-changed-dialog.svelte";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
@@ -69,6 +83,7 @@
   import { focusCanvasRegionFromInside } from "#lib/features/shell/focus-outside-region.ts";
   import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
+  import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { saveToAccountMessages } from "#lib/i18n/save-to-account-messages.ts";
   import type { VersionInput, VersionSummary } from "#lib/storage/version-storage.ts";
@@ -102,6 +117,8 @@
   import { createPreviewAccess } from "./preview-access.ts";
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
   import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
+  import { PreviewCodeSource } from "./preview-code-source.ts";
+  import { previewJumpCanvas } from "./preview-jump-canvas.ts";
   import { createPreviewExportSource } from "./preview-export-source.ts";
   import { createPreviewImportSource } from "./preview-import-source.ts";
   import DiagramSettingsDialog from "./diagram-settings-dialog.svelte";
@@ -170,11 +187,13 @@
       if (diagram.table(tableId) === undefined) {
         return;
       }
-      if (columnId === null) {
-        editor.locateTable(tableId);
-      } else {
-        editor.showColumn(tableId, columnId);
-      }
+      void withCanvasShown(editor, () => {
+        if (columnId === null) {
+          editor.locateTable(tableId);
+        } else {
+          editor.showColumn(tableId, columnId);
+        }
+      });
     },
   });
 
@@ -183,8 +202,6 @@
     editor.isDiagramSettingsDialogOpen = true;
   }
   /** File > Import (IM-01): read with a real core, on the preview's current diagram. */
-  /** File > Export (EX-01): the preview writes JSON itself. */
-  const exportSource = createPreviewExportSource(diagram);
   const exportGroups = $derived(
     diagram.groups.map((group) => ({
       id: group.id,
@@ -193,6 +210,35 @@
     })),
   );
   const importFlow = new ImportFlow(createPreviewImportSource(diagram, startShortSession, editor));
+  /** Code and Split (CM-01): the preview's diagram, written as DBML by a real core. */
+  const codeSource = new PreviewCodeSource(diagram, startShortSession, editor);
+  const codePaneState = new CodePaneState(codeSource, {
+    onRewritten: (message) => toast.warning(message),
+  });
+  onDestroy(() => codeSource.stop());
+  /** File > Export (EX-01): the preview writes JSON itself, and DBML is its code (CM-10.1). */
+  const exportSource = createPreviewExportSource(diagram, codeSource);
+  const codeActions = new CodeActions(codePaneState.sync, {
+    diagramName: () => diagram.settings.name,
+    dialect: () => diagram.dialect,
+    isEditable: () => !editor.isPresenting,
+    appAddress: () => new URL(resolve("/"), location.origin).href,
+    saveToFile: () => saving.openSaveAs(),
+  });
+  const codeJump = new CodeJump(codePaneState.sync, previewJumpCanvas(editor, diagram));
+  codeJump.followCanvas();
+  // A change on the preview is sent once it is made; an edit of the code is one too, and the core
+  // has that already.
+  $effect(() => {
+    if (diagram.changeCount > 0) {
+      untrack(() => codeSource.followDiagram());
+    }
+  });
+  /** While the code has errors the schema waits (CM-04.7). */
+  $effect(() => {
+    diagram.schemaPauseReason =
+      codePaneState.sync.errorCount > 0 ? codeModeMessages.schemaPaused : null;
+  });
   const issues = $derived(diagramIssues(diagram));
 
   /**
@@ -661,6 +707,8 @@
       isAvailable: () => hasSelection,
       run: () => deleteSelection(editor, diagram),
     },
+    ...createCodeCommands(codeActions),
+    ...createCodeViewCommands(editor),
     {
       id: "view.docs",
       label: editorMessages.docs.open,
@@ -741,7 +789,7 @@
     },
     { id: "help.about", label: labels.about, run: () => (editor.isAboutDialogOpen = true) },
   ];
-  commands.register(...previewCommands);
+  commands.register(...withSchemaPause(previewCommands, () => diagram.schemaPauseReason));
 
   /** A file dropped on the open editor goes to the import dialog, read at once (IM-01.2, D15). */
   function importDroppedFile(file: OpenedFile | null) {
@@ -792,7 +840,12 @@
 
   function handleShortcut(event: KeyboardEvent) {
     // Compare mode and the docs have their own keys, and nothing behind them changes (VH-05.4).
-    if (comparedVersion !== null || isSignInStepShown || host.isBehindDocs) {
+    if (
+      comparedVersion !== null ||
+      isSignInStepShown ||
+      host.isBehindDocs ||
+      isUsedByCodeEditor(event)
+    ) {
       return;
     }
     if (editor.isPresenting) {
@@ -808,6 +861,10 @@
     if (event.key === "F6" && !hasModifier && !event.altKey) {
       event.preventDefault();
       focusNextRegion(event.shiftKey ? -1 : 1);
+      return;
+    }
+    if (matchesShortcut(event, formatCodeShortcut)) {
+      commands.runShortcut(event);
       return;
     }
     // Open, Save and Save as work while typing too.
@@ -1134,7 +1191,26 @@
     {/if}
 
     <main class="flex min-w-0 flex-1">
-      <PreviewCanvas isOptimizedViewOn={viewPreferences.isOptimizedViewOn} />
+      <CodeSplit layout={editor}>
+        {#snippet codePane(divider: Snippet)}
+          <CodePane
+            {divider}
+            code={codePaneState}
+            jump={codeJump}
+            actions={codeActions}
+            documentVersion={1}
+            isReadOnly={false}
+            isResting={host.isBehindDocs}
+            onCollapse={() => editor.setView("canvas")}
+          />
+        {/snippet}
+        {#snippet canvas()}
+          <PreviewCanvas
+            isOptimizedViewOn={viewPreferences.isOptimizedViewOn}
+            onShowInCode={(tableId) => codeJump.showInCode(tableId)}
+          />
+        {/snippet}
+      </CodeSplit>
     </main>
 
     {#if editor.isRightPanelOpen && !editor.isPresenting}

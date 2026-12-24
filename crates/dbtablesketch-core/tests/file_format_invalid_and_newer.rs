@@ -24,6 +24,11 @@ const INVALID_FIXTURE_PROBLEMS: &[(&str, FileProblemCode, &str)] = &[
         INVALID_DOCUMENT,
     ),
     (
+        "dbml-text-not-text.dbts.json",
+        FileProblemCode::InvalidDocument,
+        INVALID_DOCUMENT,
+    ),
+    (
         "fractional-format-version.dbts.json",
         FileProblemCode::InvalidVersion,
         NO_VALID_VERSION,
@@ -118,6 +123,10 @@ fn every_invalid_fixture_is_refused_with_the_typescript_problem() {
 fn invalid_documents_say_where_the_problem_is() {
     let expected_details = [
         (
+            "dbml-text-not-text.dbts.json",
+            "/dbml_text: must be string,null",
+        ),
+        (
             "unknown-column-field.dbts.json",
             "/schema/tables/0/columns/0: must NOT have additional properties (collation)",
         ),
@@ -159,14 +168,14 @@ fn invalid_documents_say_where_the_problem_is() {
 // AC: CR-03.2
 #[test]
 fn a_newer_document_opens_read_only_and_says_why() {
-    let read_result = read_document(&fixture_bytes("newer", "blog-version-7.dbts.json"))
-        .unwrap_or_else(|problem| panic!("blog-version-7 opens: {problem}"));
+    let read_result = read_document(&fixture_bytes("newer", "blog-version-8.dbts.json"))
+        .unwrap_or_else(|problem| panic!("blog-version-8 opens: {problem}"));
     assert!(read_result.is_read_only);
     assert_eq!(read_result.upgraded_from, None);
     assert_eq!(
         read_result.warnings,
         [
-            "The diagram was saved by a newer version of DBTableSketch (file format version 7; this app reads up to version 6). It is open read-only: update DBTableSketch to edit it."
+            "The diagram was saved by a newer version of DBTableSketch (file format version 8; this app reads up to version 7). It is open read-only: update DBTableSketch to edit it."
         ]
     );
     let table_names: Vec<&str> = read_result
@@ -177,14 +186,14 @@ fn a_newer_document_opens_read_only_and_says_why() {
         .map(|table| table.name.as_str())
         .collect();
     assert_eq!(table_names, ["users", "posts"]);
-    // The diagram holds the parts version 6 knows: the blog, without the newer fields
+    // The diagram holds the parts version 7 knows: the blog, without the newer fields
     // (`partition`, `themes`), at the file's own version.
-    assert_eq!(read_result.diagram.format_version, 7);
+    assert_eq!(read_result.diagram.format_version, 8);
     assert_eq!(
         write_document(&read_result.diagram),
         fixture_text("valid", "blog.dbts.json").replacen(
-            "\"format_version\": 6,",
             "\"format_version\": 7,",
+            "\"format_version\": 8,",
             1
         )
     );
@@ -194,11 +203,11 @@ fn a_newer_document_opens_read_only_and_says_why() {
 #[test]
 fn a_newer_document_whose_known_parts_changed_shape_is_refused_not_misread() {
     let problem =
-        read_document(&fixture_bytes("newer", "tables-as-map-version-7.dbts.json")).unwrap_err();
+        read_document(&fixture_bytes("newer", "tables-as-map-version-8.dbts.json")).unwrap_err();
     assert_eq!(problem.code, FileProblemCode::UnreadableNewerVersion);
     assert_eq!(
         problem.message,
-        "The diagram was saved by a newer version of DBTableSketch (file format version 7; this app reads up to version 6) and cannot be shown. Update DBTableSketch to open it."
+        "The diagram was saved by a newer version of DBTableSketch (file format version 8; this app reads up to version 7) and cannot be shown. Update DBTableSketch to open it."
     );
     assert!(
         problem
@@ -216,8 +225,8 @@ fn every_newer_fixture_is_from_a_newer_version() {
     assert_eq!(
         names,
         [
-            "blog-version-7.dbts.json",
-            "tables-as-map-version-7.dbts.json"
+            "blog-version-8.dbts.json",
+            "tables-as-map-version-8.dbts.json"
         ]
     );
     for name in names {
@@ -253,7 +262,7 @@ fn bytes_that_are_not_utf8_are_refused() {
 #[test]
 fn whole_numbers_written_with_a_fraction_read_as_whole_numbers() {
     let text = fixture_text("valid", "blog.dbts.json")
-        .replacen("\"format_version\": 6,", "\"format_version\": 6.0,", 1)
+        .replacen("\"format_version\": 7,", "\"format_version\": 7.0,", 1)
         .replace("\"array_dims\": 0", "\"array_dims\": 0.0");
     let read_result = read_document(text.as_bytes())
         .unwrap_or_else(|problem| panic!("whole numbers with a fraction read: {problem}"));

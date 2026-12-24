@@ -7,7 +7,9 @@
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
 
+  import ViewSwitch from "#lib/features/shell/view-switch.svelte";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
+  import type { LayoutState } from "#lib/state/layout-state.svelte.ts";
   import type { VersionSummary } from "#lib/storage/version-storage.ts";
 
   import { describeTaggedTime } from "./version-time.ts";
@@ -19,9 +21,11 @@
     /** The address that compares the version with the diagram as it is now. */
     compareAddress: string;
     isFromNewerApp: boolean;
+    /** Holds the shown view, canvas or code (CM-02.4). */
+    layout: Pick<LayoutState, "shownView" | "setView">;
   };
 
-  let { version, restoreAddress, compareAddress, isFromNewerApp }: Props = $props();
+  let { version, restoreAddress, compareAddress, isFromNewerApp, layout }: Props = $props();
   const labels = editorMessages.versionHistory;
 </script>
 
@@ -34,6 +38,7 @@
   <h1 class="min-w-0 flex-1 text-sm font-medium wrap-anywhere" data-testid="version-title">
     {labels.versionTitle(version.name, describeTaggedTime(version.taggedAt))}
   </h1>
+  <ViewSwitch {layout} />
   <Button variant="outline" size="sm" href={compareAddress}>{labels.compareWithCurrent}</Button>
   {#if isFromNewerApp}
     <p id="newer-version-reason" class="text-sm text-muted-foreground">{labels.newerVersion}</p>

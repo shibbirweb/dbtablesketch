@@ -105,6 +105,17 @@ export const editorMessages = {
         ],
       },
       {
+        title: "Code editor",
+        shortcuts: [
+          ["Ctrl+Space", "Suggest what fits here"],
+          ["Mod+F", "Find and replace"],
+          ["Mod+/", "Comment the selected lines or not"],
+          ["Shift+Alt+F", "Format the code"],
+          ["Mod+Z", "Undo what you typed"],
+          ["Escape", "Leave the code editor"],
+        ],
+      },
+      {
         title: "Presentation",
         shortcuts: [
           ["Escape", "Stop presenting"],

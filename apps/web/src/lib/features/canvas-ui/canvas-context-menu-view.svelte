@@ -20,6 +20,8 @@
     toggleLocked?: () => void;
     toggleFocus?: () => void;
     showInList?: () => void;
+    /** Goes to the table's block in the code (CM-07.1), which takes the focus. */
+    showInCode?: () => void;
     /** Opens the table's page in the docs (DC-07.2). */
     viewDocs?: () => void;
     zoomTo?: () => void;
@@ -39,6 +41,29 @@
     selectAll?: () => void;
     fitToView?: () => void;
   };
+
+  /** The items that change what the code says; the others move, size and look (CM-04.7). */
+  const schemaActionNames = [
+    "rename",
+    "setColor",
+    "moveToGroup",
+    "newGroup",
+    "duplicate",
+    "delete",
+    "groupThem",
+    "editNote",
+    "addTableHere",
+    "addNoteHere",
+    "paste",
+  ] as const satisfies (keyof ContextMenuActions)[];
+
+  function withoutSchemaActions(actions: ContextMenuActions): ContextMenuActions {
+    const shownActions = { ...actions };
+    for (const actionName of schemaActionNames) {
+      delete shownActions[actionName];
+    }
+    return shownActions;
+  }
 
   /** The state the items read their labels from. */
   export type ContextMenuState = {
@@ -63,6 +88,7 @@
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
 
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
+  import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
 
@@ -74,11 +100,26 @@
     clientY: number;
     state: ContextMenuState;
     actions: ContextMenuActions;
+    /** Why the schema waits (CM-04.7), said above the items that are left; null when it does not. */
+    schemaPauseReason?: string | null;
     onClose: () => void;
   };
 
-  let { kind, clientX, clientY, state, actions, onClose }: Props = $props();
+  let {
+    kind,
+    clientX,
+    clientY,
+    state,
+    actions: givenActions,
+    schemaPauseReason = null,
+    onClose,
+  }: Props = $props();
+  const actions = $derived(
+    schemaPauseReason === null ? givenActions : withoutSchemaActions(givenActions),
+  );
   const labels = messages.contextMenu;
+  /** Whether the chosen item puts the focus elsewhere, so closing leaves it alone. */
+  let isFocusTaken = false;
   const selectedCount = $derived(state.selectedTableCount ?? 0);
 </script>
 
@@ -157,8 +198,19 @@
     align="start"
     side="bottom"
     data-canvas-context-menu
+    onCloseAutoFocus={(event) => {
+      if (isFocusTaken) {
+        event.preventDefault();
+        isFocusTaken = false;
+      }
+    }}
     portalProps={{ disabled: true }}
   >
+    {#if schemaPauseReason !== null}
+      <DropdownMenu.Label class="text-xs font-normal text-muted-foreground">
+        {schemaPauseReason}
+      </DropdownMenu.Label>
+    {/if}
     {#if kind === "table"}
       <DropdownMenu.Label class="truncate font-mono text-xs">{state.title}</DropdownMenu.Label>
       {#if actions.rename}
@@ -209,6 +261,17 @@
       {#if actions.showInList}
         <DropdownMenu.Item onSelect={actions.showInList}>
           {labels.showInList}
+        </DropdownMenu.Item>
+      {/if}
+      {#if actions.showInCode}
+        {@const showInCode = actions.showInCode}
+        <DropdownMenu.Item
+          onSelect={() => {
+            isFocusTaken = true;
+            showInCode();
+          }}
+        >
+          {codeModeMessages.showInCode}
         </DropdownMenu.Item>
       {/if}
       {#if actions.viewDocs}

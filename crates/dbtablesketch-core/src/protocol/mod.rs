@@ -19,8 +19,8 @@ pub use envelope::{
 };
 pub use errors::{CoreFailure, ErrorCode};
 pub use event_types::{
-    DbmlDiagnostic, DbmlDiagnosticsEvent, DbmlEditsEvent, LogEvent, LogLevel, ProgressEvent,
-    TextChange,
+    DbmlDiagnostic, DbmlDiagnosticsEvent, DbmlEditsEvent, DbmlRewrittenEvent, DbmlSeverity,
+    LogEvent, LogLevel, ProgressEvent, TextChange,
 };
 pub use javascript_text::javascript_text;
 pub use palette::{TABLE_COLOR_PALETTE, next_table_color};

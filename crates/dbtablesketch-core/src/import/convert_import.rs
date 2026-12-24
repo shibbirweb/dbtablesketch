@@ -33,6 +33,7 @@ pub(super) fn convert_import(
         settings: document.settings.clone(),
         schema: converted.schema,
         layout: converted.layout,
+        dbml_text: None,
         meta: document.meta.clone(),
     };
     let report = change_dialect(

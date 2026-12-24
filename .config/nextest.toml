@@ -8,7 +8,12 @@ path = "rust-junit.xml"
 
 # Tests that measure time against a budget run alone, so the other tests (the server's among them)
 # do not share the CPU with them. The ci profile reads these overrides after its own. The list,
-# from `grep -rn "Instant::now" crates/*/tests crates/*/src`: the auto layout budget (CR-03.10).
+# from `grep -rn "Instant::now" crates/*/tests crates/*/src`: the auto layout budget (CR-03.10)
+# and the SQL formatter's, which compares two times.
 [[profile.default.overrides]]
 filter = "package(dbtablesketch-core) & test(=auto_layout_lays_out_the_budget_table_count_within_the_budget)"
+threads-required = "num-test-threads"
+
+[[profile.default.overrides]]
+filter = "package(dbtablesketch-core) & test(=sql_format::tests::the_time_grows_with_the_text_and_not_with_its_square)"
 threads-required = "num-test-threads"

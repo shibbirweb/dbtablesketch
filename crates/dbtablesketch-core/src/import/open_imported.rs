@@ -84,6 +84,7 @@ fn open_parsed_import(
         &mut || environment.new_id(),
         &prepared_paste(&parsed, &layout)?,
     )?;
+    diagram.dbml_text = parsed.dbml_text.take();
     let document_id = diagram.id.clone();
     state.replace_document(Some(OpenDocument {
         diagram,

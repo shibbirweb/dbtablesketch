@@ -15,5 +15,6 @@ export function scopedDocument(document: Diagram, scope: unknown): Diagram {
     throw new CoreFailure("invalid_request", 'export needs a scope: "all" or { ids }');
   }
   const cut = buildClipboard(document, (scope as Extract<Scope, { ids: unknown }>).ids, "export");
-  return { ...document, schema: cut.schema, layout: cut.layout };
+  // The code mode text describes the whole diagram, so a part goes without it.
+  return { ...document, schema: cut.schema, layout: cut.layout, dbml_text: null };
 }

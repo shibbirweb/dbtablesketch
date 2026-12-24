@@ -109,6 +109,7 @@
         color: tableColorStyle(entry.color),
       }))}
       isEditable={actions.isEditable}
+      canArrange={actions.canArrange}
       onAlign={(alignment) => void actions.alignTables(selection.selectedIds, alignment)}
       onDistribute={(axis) => void actions.distributeTables(selection.selectedIds, axis)}
       groupField={{
@@ -237,7 +238,7 @@
           type="checkbox"
           class="size-3.5 accent-(--blueprint)"
           checked={isCollapsed}
-          disabled={!actions.isEditable}
+          disabled={!actions.canArrange}
           onchange={(event) =>
             void actions.setTablesCollapsed([table.id], event.currentTarget.checked)}
         />
@@ -249,7 +250,7 @@
           type="checkbox"
           class="size-3.5 accent-(--blueprint)"
           checked={isLocked}
-          disabled={!actions.isEditable}
+          disabled={!actions.canArrange}
           onchange={(event) =>
             void actions.setTablesLocked([table.id], event.currentTarget.checked)}
         />

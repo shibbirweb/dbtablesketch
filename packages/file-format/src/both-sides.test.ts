@@ -52,6 +52,13 @@ function drawableIds({ schema }: Diagram): string[] {
   ];
 }
 
+test("CM-03.7 the drawn document has neither side's code mode text", () => {
+  const base = readSide("renames", "base");
+  const other = { ...readSide("renames", "other"), dbml_text: "Table users {}" };
+  expect(documentOfBothSides(base, other, []).document.dbml_text).toBeNull();
+  expect(other.dbml_text).toBe("Table users {}");
+});
+
 describe.each(pairNames)("both sides of %s", (pairName) => {
   test("VH-05.2 it is a valid document that has every removed object once", () => {
     const { document, removed, drawnIdOf, other } = bothSidesOf(pairName);

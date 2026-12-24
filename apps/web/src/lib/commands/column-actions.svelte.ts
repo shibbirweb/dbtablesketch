@@ -39,7 +39,8 @@ import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 import type { SelectionState } from "#lib/state/selection-state.svelte.ts";
 import type { TypeCatalogState } from "#lib/state/type-catalog.svelte.ts";
 
-import { applyEdit } from "./apply-edit.ts";
+import { applyEdit, isSchemaEditable } from "./apply-edit.ts";
+import type { SchemaPause } from "./schema-pause.ts";
 
 const labels = messages.columnEditing.labels;
 const contextKey = Symbol("column-actions");
@@ -51,6 +52,8 @@ type Dependencies = {
   catalog: TypeCatalogState;
   namedEnums: DiagramEnums;
   isEditable: () => boolean;
+  /** Why the schema cannot change now though the diagram can (CM-04.7). */
+  schemaPause?: SchemaPause;
 };
 
 /** Attributes a type change clears when the new type does not take them (CO-15.1). */
@@ -80,8 +83,9 @@ export class ColumnActions {
     this.#dependencies = dependencies;
   }
 
+  /** Whether the schema can be changed here now. */
   get isEditable(): boolean {
-    return this.#dependencies.isEditable();
+    return isSchemaEditable(this.#dependencies);
   }
 
   #apply(label: string, operations: Operation[], tableId: Id): Promise<boolean> {

@@ -22,6 +22,7 @@ import { tableColors } from "#lib/features/canvas/table-colors.ts";
 import { groupRegion } from "./canvas/table-geometry.ts";
 import { previewSampleFor } from "./preview-samples.ts";
 import type {
+  LineColor,
   NoteFontSize,
   SampleColumn,
   SampleDiagramData,
@@ -45,12 +46,16 @@ function paletteHex(colorName: string): string {
   return color.hex;
 }
 
+function lineColorHex(color: LineColor): string {
+  return color.startsWith("#") ? color : paletteHex(color);
+}
+
 /** `varchar(255)` to a name and its parameters; enum values and named enums kept apart. */
 function columnType(column: SampleColumn): ColumnType {
   if (column.enumId) {
     return { enum_id: column.enumId, array_dims: 0 };
   }
-  const match = /^([a-z_ ]+?)(?:\((.*)\))?$/.exec(column.type);
+  const match = /^(.+?)(?:\((.*)\))?((?:\[\])*)$/.exec(column.type);
   if (!match) {
     throw new Error(`Cannot read the column type ${column.type}`);
   }
@@ -62,7 +67,7 @@ function columnType(column: SampleColumn): ColumnType {
   return {
     name: match[1]!,
     params,
-    array_dims: 0,
+    array_dims: (match[3] ?? "").length / 2,
     ...(column.enumValues ? { values: column.enumValues } : {}),
   };
 }
@@ -144,7 +149,7 @@ function fixtureIndexes(table: SampleTable): Index[] {
  * The fixture id of a preview group: its own, or `<id>-group` when a table has the same id (the
  * Blog's Media group and media table), since ids are unique across a diagram's objects.
  */
-function fixtureGroupId(tables: readonly SampleTable[], groupId: string): string {
+export function documentGroupId(tables: readonly SampleTable[], groupId: string): string {
   return tables.some((table) => table.id === groupId) ? `${groupId}-group` : groupId;
 }
 
@@ -156,7 +161,7 @@ function fixtureTable(table: SampleTable, tables: readonly SampleTable[]): Table
     alias: null,
     comment: table.comment ?? "",
     color: paletteHex(table.color),
-    group_id: table.groupId ? fixtureGroupId(tables, table.groupId) : null,
+    group_id: table.groupId ? documentGroupId(tables, table.groupId) : null,
     columns: table.columns.map((column) => fixtureColumn(column, hasCompositePrimaryKey(table))),
     indexes: fixtureIndexes(table),
     checks: (table.checks ?? []).map((check) => ({ ...check })),
@@ -175,7 +180,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
   }));
   const relationships: Relationship[] = sample.relationships.map((relationship) => ({
     id: relationship.id,
-    name: null,
+    name: relationship.constraintName ?? null,
     kind: relationship.kind,
     from: { table_id: relationship.fromTableId, column_ids: [relationship.fromColumnId] },
     to: { table_id: relationship.toTableId, column_ids: [relationship.toColumnId] },
@@ -183,11 +188,11 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
     to_optional: relationship.toOptional,
     on_delete: relationship.onDelete,
     on_update: relationship.onUpdate,
-    color: relationship.color ? paletteHex(relationship.color) : null,
+    color: relationship.color ? lineColorHex(relationship.color) : null,
     comment: "",
   }));
   const groups: Group[] = sample.groups.map((group) => ({
-    id: fixtureGroupId(sample.tables, group.id),
+    id: documentGroupId(sample.tables, group.id),
     name: group.name,
     color: paletteHex(group.color),
     comment: "",
@@ -213,7 +218,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
   for (const group of sample.groups) {
     const region = groupRegion(sample.tables.filter((table) => table.groupId === group.id));
     if (region) {
-      layout.groups[fixtureGroupId(sample.tables, group.id)] = { ...region, collapsed: false };
+      layout.groups[documentGroupId(sample.tables, group.id)] = { ...region, collapsed: false };
     }
   }
   for (const note of sample.notes) {
@@ -240,7 +245,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
   }
   return {
     format: "dbtablesketch",
-    format_version: 6,
+    format_version: 7,
     id: identity.id,
     name: identity.name,
     description: identity.description ?? "",
@@ -265,6 +270,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
       notes,
     },
     layout,
+    dbml_text: null,
     meta: {
       created_at: "2026-12-02T00:00:00Z",
       updated_at: "2026-12-02T00:00:00Z",
