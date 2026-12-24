@@ -14,7 +14,9 @@ File > Export writes Laravel migrations for a SQL Server diagram, and they run (
 
 - Both cores refuse a SQL Server diagram in `laravel_exporter.rs` and `laravel-exporter.ts`; `testedDialects` in `laravel-app-under-test.ts` is the list of what runs.
 - A Blueprint method is used only when Laravel makes the same type of it (D7); everything else is `rawColumn`. Laravel's own grammar for SQL Server is `SqlServerGrammar.php` in the Laravel app's `vendor/`.
-- Laravel's connection is `sqlsrv` and needs PHP's `pdo_sqlsrv` and Microsoft's ODBC driver; look at what the runner image already has before installing anything. The ODBC driver has license terms of its own (`ACCEPT_EULA` at its install): it falls under the owner's yes only as part of testing in CI; use what the image has, and when it has none, say so in Handoff before installing it.
+- Laravel's connection is `sqlsrv`. The runner's PHP has `pdo_dblib` (FreeTDS) and no `pdo_sqlsrv`; Laravel's `SqlServerConnector` picks the driver from what PHP has and falls back to `dblib` (verify in `vendor/laravel/framework/src/Illuminate/Database/Connectors/SqlServerConnector.php`). Use that. **Never install Microsoft's ODBC driver or `pdo_sqlsrv`** (D6): when `dblib` cannot do what a test needs, run that statement through `sqlcmd` in the container instead, and say so in Handoff.
+- FreeTDS cuts long texts and reads dates its own way; ask the schema's facts through `sqlcmd`, as `sqlserver-on-database.test.ts` does, and use Laravel only to migrate and roll back.
+- The container's password is in the matrix entry of `ci.yml` (`options`); the Laravel steps need it as a variable of their own.
 - What SQL Server refuses or does differently is in the SQL dialect of both cores (filtered unique indexes, `NO ACTION`, `sp_addextendedproperty`, several cascade paths).
 
 ## Code
