@@ -2,10 +2,12 @@
 
 use axum::Router;
 use axum::extract::{FromRef, FromRequestParts, OriginalUri, Request, State};
-use axum::http::StatusCode;
-use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
+use axum::http::header::{
+    CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE, HeaderName, X_FRAME_OPTIONS,
+};
 use axum::http::request::Parts;
-use axum::middleware;
+use axum::http::{HeaderValue, StatusCode};
+use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::get;
 
@@ -22,6 +24,9 @@ use crate::features::health::health_routes;
 use crate::features::instance::routes::instance_routes;
 use crate::features::instance::service::InstanceSettingsService;
 use crate::features::playground::routes::playground_routes;
+use crate::features::sharing::routes::{
+    EMBED_PATH_PREFIX, SHARE_ID_PATH_PREFIXES, SHARED_VIEW_PATH_PREFIX, sharing_routes,
+};
 use crate::features::update_check::routes::update_check_routes;
 use crate::features::versions::routes::version_routes;
 use crate::state::AppState;
@@ -47,19 +52,56 @@ pub const PLAYGROUND_PAGE_PATH: &str = "/draw";
 /// The start page a signed-in visitor to `/setup` is sent to (SV-03.4).
 pub const START_PAGE_PATH: &str = "/";
 
+/// The path everything of the API is at or below.
+const API_PATH: &str = "/api";
+
+/// Tells search engines what to leave out; not one of the `http` crate's names.
+const X_ROBOTS_TAG: HeaderName = HeaderName::from_static("x-robots-tag");
+
 /// The answer to a page path on a server built without the app (decision D8).
 pub const APP_NOT_BUILT_MESSAGE: &str =
     "This server was built without the app: build apps/web first.";
 
 /// Every path the server answers, before the common layers. Feature routers are merged into
 /// [`api_routes`]; every path outside `/api/` is the app's (`GET` and `HEAD`, 405 otherwise).
-/// A renewed session's cookie goes out with any answer (SV-04.8). The guards' layers read
+/// A renewed session's cookie goes out with any answer (SV-04.8), and the framing and robots
+/// headers with every answer they cover, refusals and redirects too. The guards' layers read
 /// `state`.
 pub fn app_routes(state: &AppState) -> Router<AppState> {
     Router::new()
-        .nest("/api", api_routes(state))
+        .nest(API_PATH, api_routes(state))
         .fallback(get(serve_app_path))
         .layer(middleware::from_fn(send_renewed_session_cookie))
+        .layer(middleware::from_fn(send_framing_and_robots_headers))
+}
+
+/// Middleware that says who may frame a page and what search engines may list, from the path alone,
+/// so no answer tells whether a share id exists. Every path outside the API can be framed by this
+/// server's own pages only, but the embed's by any site (SH-03.3); what is read through a share id
+/// is not listed (SH-01.7).
+async fn send_framing_and_robots_headers(request: Request, next: Next) -> Response {
+    let path = request.uri().path().to_owned();
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+    if path.starts_with(EMBED_PATH_PREFIX) {
+        headers.insert(
+            CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("frame-ancestors *"),
+        );
+    } else if !is_page_at_or_below(API_PATH, &path) {
+        headers.insert(
+            CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("frame-ancestors 'self'"),
+        );
+        headers.insert(X_FRAME_OPTIONS, HeaderValue::from_static("SAMEORIGIN"));
+    }
+    if SHARE_ID_PATH_PREFIXES
+        .iter()
+        .any(|prefix| path.starts_with(prefix))
+    {
+        headers.insert(X_ROBOTS_TAG, HeaderValue::from_static("noindex"));
+    }
+    response
 }
 
 /// The API, nested at `/api`: any path no endpoint takes answers 404 `not_found` (SV-01.2).
@@ -72,6 +114,7 @@ pub fn api_routes(state: &AppState) -> Router<AppState> {
         .merge(account_routes())
         .merge(diagram_routes(state.max_diagram_bytes))
         .merge(version_routes())
+        .merge(sharing_routes())
         .merge(instance_routes())
         .merge(playground_routes())
         .merge(update_check_routes());
@@ -127,9 +170,11 @@ async fn serve_app_path(State(state): State<AppState>, request: Request) -> Resp
 /// Where a page path sends the visitor instead of the app's page, if anywhere. The one place that
 /// decides it, in order: while no user exists every page but `/setup` goes to `/setup`
 /// (SV-03.1); after that `/setup` goes to `/` when signed in and to `/login` when not (SV-03.4);
-/// `/login`, `/sign-up` and the tools pages (IM-12.1) are open, and so is the playground unless its
-/// setting closes it (PG-01.1), when it sends a signed-in visitor to `/` (PG-01.5); any other page
-/// sends a signed-out visitor to `/login?next=<path>` (SV-04.14). A failing database is the `internal` error.
+/// `/login`, `/sign-up` and the tools pages (IM-12.1) are open, and so are the shared view and the
+/// embed for every share id, since the page itself says when one opens nothing (SH-03.7); the
+/// playground is open unless its setting closes it (PG-01.1), when it sends a signed-in visitor to
+/// `/` (PG-01.5); any other page sends a signed-out visitor to `/login?next=<path>` (SV-04.14). A
+/// failing database is the `internal` error.
 async fn page_redirect(
     state: &AppState,
     request_parts: &mut Parts,
@@ -143,6 +188,8 @@ async fn page_redirect(
     if path == SIGN_IN_PAGE_PATH
         || path == SIGN_UP_PAGE_PATH
         || is_page_at_or_below(TOOLS_PAGE_PATH, &path)
+        || path.starts_with(SHARED_VIEW_PATH_PREFIX)
+        || path.starts_with(EMBED_PATH_PREFIX)
     {
         return Ok(None);
     }

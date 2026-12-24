@@ -20,6 +20,10 @@ import {
   loadPreviewVersionPages,
 } from "#lib/features/diagrams/sample-diagrams.ts";
 import { loadSaveToAccount } from "#lib/features/diagrams/load-save-to-account.ts";
+import {
+  loadManageAccessDialog,
+  loadShareControls,
+} from "#lib/features/sharing/load-share-controls.ts";
 import { loadSchemaFieldEditor } from "#lib/features/inspector/load-schema-field.ts";
 import { loadCheckEditor } from "#lib/features/tables-panel/load-check-editor.ts";
 import { loadCompareMode } from "#lib/features/version-history/compare/load-compare-mode.ts";
@@ -48,6 +52,8 @@ export async function prefetchAppCode(): Promise<void> {
     prefetchImportModule().then(prefetchExportModule),
     loadPreviewEditor?.(),
     loadPreviewVersionPages?.(),
+    // What reads a diagram file that is opened (PG-09.1).
+    import("#lib/storage/diagram-summary.ts"),
     // The right panel's History tab (NV-04), its dialogs and its versions (VH-01, VH-02).
     loadHistoryPanel(),
     loadVersionDialogs(),
@@ -74,6 +80,9 @@ export async function prefetchAppCode(): Promise<void> {
       : []),
     // Moving a playground diagram to an account (PG-03).
     loadSaveToAccount?.(),
+    // Share and Manage access (SH-02).
+    loadShareControls?.(),
+    loadManageAccessDialog?.(),
     // The server's start page, which the static build does not have.
     loadDashboardStartPage?.(),
   ]);

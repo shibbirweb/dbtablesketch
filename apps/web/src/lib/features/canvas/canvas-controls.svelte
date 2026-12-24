@@ -26,15 +26,13 @@
 
   import { isLineLabels } from "#lib/features/canvas-ui/line-label.ts";
 
+  import { canvasControlButton } from "./canvas-control-button.ts";
   import { useCanvasState } from "./canvas-state.svelte.ts";
 
   const commands = useCommandRegistry();
   const canvas = useCanvasState();
   const layout = useLayoutState();
   const viewport = useViewportState();
-
-  const controlButton =
-    "inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-blueprint-soft aria-pressed:text-blueprint";
 </script>
 
 <div
@@ -44,7 +42,7 @@
 >
   <button
     type="button"
-    class={controlButton}
+    class={canvasControlButton}
     aria-pressed={canvas.tool === "select"}
     aria-label={messages.selectTool}
     title="{messages.selectTool} (V)"
@@ -54,7 +52,7 @@
   </button>
   <button
     type="button"
-    class={controlButton}
+    class={canvasControlButton}
     aria-pressed={canvas.tool === "pan"}
     aria-label={messages.panTool}
     title="{messages.panTool} (H, {messages.orHoldSpace})"
@@ -66,7 +64,7 @@
   {#if !canvas.isViewOnly}
     <button
       type="button"
-      class={controlButton}
+      class={canvasControlButton}
       aria-label={messages.menus.undo}
       title="{messages.menus.undo} ({formatShortcut('Mod+Z')})"
       disabled={!commands.isAvailable("edit.undo")}
@@ -76,7 +74,7 @@
     </button>
     <button
       type="button"
-      class={controlButton}
+      class={canvasControlButton}
       aria-label={messages.menus.redo}
       title="{messages.menus.redo} ({formatShortcut('Mod+Shift+Z')})"
       disabled={!commands.isAvailable("edit.redo")}
@@ -88,7 +86,7 @@
   {/if}
   <button
     type="button"
-    class={controlButton}
+    class={canvasControlButton}
     aria-label={messages.zoomOut}
     title="{messages.zoomOut} (-)"
     onclick={() => viewport.zoomOut()}
@@ -137,7 +135,7 @@
   </DropdownMenu.Root>
   <button
     type="button"
-    class={controlButton}
+    class={canvasControlButton}
     aria-label={messages.zoomIn}
     title="{messages.zoomIn} (=)"
     onclick={() => viewport.zoomIn()}
@@ -146,7 +144,7 @@
   </button>
   <button
     type="button"
-    class={controlButton}
+    class={canvasControlButton}
     aria-label={messages.fitToView}
     title="{messages.fitToView} ({formatShortcut('Shift+1')})"
     onclick={() => commands.run("view.fitToView")}
@@ -156,7 +154,7 @@
   <span aria-hidden="true" class="mx-0.5 h-5 w-px bg-border"></span>
   <button
     type="button"
-    class={controlButton}
+    class={canvasControlButton}
     aria-pressed={layout.areCommentsShown}
     aria-label={messages.showComments}
     title={messages.showComments}
@@ -166,7 +164,7 @@
   </button>
   <!-- The design preview's menu. -->
   <DropdownMenu.Root>
-    <DropdownMenu.Trigger class={controlButton} aria-label={messages.moreCanvasOptions}>
+    <DropdownMenu.Trigger class={canvasControlButton} aria-label={messages.moreCanvasOptions}>
       <EllipsisIcon aria-hidden="true" class="size-4" />
     </DropdownMenu.Trigger>
     <DropdownMenu.Content class="w-52" side="top" align="end">

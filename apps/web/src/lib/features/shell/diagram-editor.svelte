@@ -126,6 +126,12 @@
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
   import { orderPanelIssues } from "#lib/features/issues/order-panel-issues.ts";
   import type { PanelIssue } from "#lib/features/issues/panel-issue.ts";
+  import { DiagramAccess } from "#lib/features/sharing/diagram-access.svelte.ts";
+  import {
+    loadManageAccessDialog,
+    loadShareImage,
+    loadShareControls,
+  } from "#lib/features/sharing/load-share-controls.ts";
   import {
     ExpandedTables,
     provideExpandedTables,
@@ -161,6 +167,7 @@
   import { TableSearch, provideTableSearch } from "#lib/state/table-search.svelte.ts";
   import { TypeCatalogState, provideTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
   import { ViewportState, provideViewportState } from "#lib/state/viewport-state.svelte.ts";
+  import type { ShareImageSender } from "#lib/features/sharing/share-image-sender.ts";
   import type { ThumbnailUploader } from "#lib/features/thumbnails/thumbnail-uploader.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { ServerStorage } from "#lib/storage/server-storage.ts";
@@ -199,6 +206,23 @@
   // comes first, so the static build has none of ServerStorage.
   const serverStorage =
     isServerMode && storage.diagrams instanceof ServerStorage ? storage.diagrams : null;
+  /** Who can look at the diagram (SH-02), null for diagrams kept in this browser. */
+  const access =
+    serverStorage === null
+      ? null
+      : new DiagramAccess({
+          // Going private and New link delete the image on the server (SH-04.3).
+          setVisibility: async (visibility) => {
+            const stored = await serverStorage.setVisibility(diagramId, visibility);
+            sendShareImage();
+            return stored;
+          },
+          makeNewLink: async () => {
+            const stored = await serverStorage.makeNewLink(diagramId);
+            sendShareImage();
+            return stored;
+          },
+        });
   const controller = provideDiagramStorageController(
     new DiagramStorageController({
       session,
@@ -478,15 +502,45 @@
     return thumbnailUploaderLoading;
   }
 
+  let shareImageLoading: Promise<ShareImageSender> | null = null;
+
+  /**
+   * Sends the image of a public diagram as it is saved (SH-04.2). What draws it is loaded with the
+   * first one and has its own core session, so leaving the editor does not stop it.
+   */
+  function sendShareImage() {
+    if (
+      serverStorage === null ||
+      loadShareImage === undefined ||
+      serverStorage.accessOf(diagramId)?.visibility !== "public"
+    ) {
+      return;
+    }
+    shareImageLoading ??= loadShareImage().then(({ createShareImageSender }) =>
+      createShareImageSender({
+        storage: serverStorage,
+        diagramId,
+        canvasLook: () => ({ gridStyle: layout.gridStyle, lineLabels: layout.lineLabels }),
+      }),
+    );
+    shareImageLoading
+      .then((sender) => sender.request())
+      // The next save loads it again (SH-04.5).
+      .catch(() => (shareImageLoading = null));
+  }
+
   /** After each server save: its thumbnail, with the revision the server answered (DM-01.6). */
   function noteServerSave(savedDiagramId: string) {
     const revision = serverStorage?.revisionOf(savedDiagramId) ?? null;
     if (savedDiagramId !== diagramId || revision === null) {
       return;
     }
+    // A diagram opened from a file can be shared from its first save on.
+    access?.take(serverStorage?.accessOf(diagramId) ?? null);
     void loadThumbnailUploader()
       .then((uploader) => uploader.saved(revision))
       .catch(() => undefined);
+    sendShareImage();
   }
 
   /** Whether a thumbnail waits or renders, so leaving inside the app finishes it first. */
@@ -1060,6 +1114,7 @@
       details.clear();
       codePaneState.forgetPlace();
       dialectActions.switchReport = null;
+      access?.take(serverStorage?.accessOf(diagramId) ?? null);
       void namedEnums.load();
       selection.clear();
       // A diagram with Table comments collapsed opens with comments hidden (DM-05.5).
@@ -1756,6 +1811,11 @@
           : undefined}
         onSaveStatusClick={() => void diagramCommands.save()}
       >
+        {#snippet afterName()}
+          {#if access && loadShareControls}
+            {#await loadShareControls() then { PublicBadge }}<PublicBadge {access} />{/await}
+          {/if}
+        {/snippet}
         {#snippet afterViewSwitch()}
           {#if canSaveToAccount}
             <SaveToAccountButton
@@ -1773,6 +1833,12 @@
             <PresentationIcon aria-hidden="true" class="size-3.5" />{editorMessages.presentation
               .present}
           </button>
+          {#if access && loadShareControls}
+            {#await loadShareControls() then { ShareMenu }}<ShareMenu
+                {access}
+                {diagramName}
+              />{/await}
+          {/if}
         {/snippet}
       </EditorTopBar>
     {/if}
@@ -1908,9 +1974,15 @@
     <DiagramSettingsDialog
       {controller}
       {isOnServer}
+      {access}
       isOpen={isSettingsOpen}
       onClose={() => (isSettingsOpen = false)}
     />
+    {#if access?.hasOpenedDialog && loadManageAccessDialog}
+      {#await loadManageAccessDialog() then { default: ManageAccessDialog }}
+        <ManageAccessDialog {access} />
+      {/await}
+    {/if}
     <ShortcutsSheet
       isOpen={isShortcutsSheetOpen}
       onOpenChange={(isOpen) => (isShortcutsSheetOpen = isOpen)}

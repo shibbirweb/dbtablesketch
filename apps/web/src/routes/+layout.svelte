@@ -3,6 +3,8 @@
 
   import { onMount, type Snippet } from "svelte";
 
+  import { page } from "$app/state";
+
   import { Toaster } from "@dbtablesketch/ui/components/ui/sonner/index.js";
   import { ModeWatcher } from "@dbtablesketch/ui/theme.js";
 
@@ -26,10 +28,15 @@
   provideDiagramPlace(createDiagramPlace(isServerMode ? "server" : "browser"));
   provideOpenedFileHandOff();
   providePendingImportHandOff();
-  // Loads the code the app fetches on demand once the first page is idle (PG-10.2).
-  onMount(prefetchAppCodeWhenIdle);
-  // Server mode asks the server for its source link once (SV-09.3); the static build keeps its own.
+  // An embed (SH-03) loads nothing ahead and asks for no link in somebody else's page.
+  const isEmbed = isServerMode && page.route.id === "/embed/[shareId]";
   onMount(() => {
+    if (isEmbed) {
+      return;
+    }
+    // Loads the code the app fetches on demand once the first page is idle (PG-10.2).
+    prefetchAppCodeWhenIdle();
+    // Server mode asks the server for its source link once (SV-09.3); the static build keeps its own.
     if (isServerMode) {
       void sourceLink.askServer();
     }

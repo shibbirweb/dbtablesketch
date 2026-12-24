@@ -4,7 +4,7 @@
 // file in a chosen folder (D9 of the saving plan); elsewhere (Firefox, Safari) Open reads the file
 // and Save as offers Download. The picker and download functions come in through
 // `FileSystemAccess`, so tests use fakes and the browser's own API is the default.
-import { fileMimeType } from "@dbtablesketch/file-format";
+import { fileMimeType } from "@dbtablesketch/file-format/format";
 
 import { stampOf, type FileLink, type FileStamp } from "./file-links.ts";
 import { importedFileExtensions } from "./imported-files.ts";

@@ -1,15 +1,19 @@
 <script lang="ts">
   // One diagram on the server dashboard (DM-11.1): its thumbnail or placeholder, name,
-  // description, dialect, table count and edited and created times, with the exact time as a
-  // tooltip. The whole card is one link into the editor, so a click and Enter open it and
-  // Ctrl/Cmd+click and a middle click open a new tab, as any link does (DM-01.3). The look is the
-  // static list's card (PG-08.2). Its menu (DM-11.3) opens from its button or, at the pointer,
+  // description, dialect, table count, Public or Private (DM-09.3) and edited and created times,
+  // with the exact time as a tooltip. The whole card is one link into the editor, so a click and
+  // Enter open it and Ctrl/Cmd+click and a middle click open a new tab, as any link does (DM-01.3).
+  // The look is the static list's card (PG-08.2). Its menu (DM-11.3) opens from its button or, at the pointer,
   // from a right-click anywhere on the card. A long name is one line cut with an ellipsis and a
   // description at most two lines, each with its full text in a tooltip (DM-08.4, DM-08.5); an
   // empty description leaves no element and no space. For screen readers the link is named in one
   // short sentence, and Shift+F10 or the context menu key opens the menu from the keyboard (DM-11.5).
+  import GlobeIcon from "@lucide/svelte/icons/globe";
+  import LockIcon from "@lucide/svelte/icons/lock";
+
   import CutText from "#lib/components/cut-text.svelte";
   import { messages } from "#lib/i18n/en.ts";
+  import { shareMessages } from "#lib/i18n/share-messages.ts";
   import type { DashboardDiagram } from "#lib/storage/server-storage.ts";
   import { useDiagramPlace } from "#lib/storage/storage-context.ts";
 
@@ -34,11 +38,15 @@
   let menuAnchor = $state<MenuAnchor | null>(null);
   let focusAfterMenu = $state<HTMLElement | null>(null);
 
+  const isPublic = $derived(diagram.visibility === "public");
+  const VisibilityIcon = $derived(isPublic ? GlobeIcon : LockIcon);
+  const visibilityText = $derived(shareMessages.visibility[diagram.visibility]);
   const linkName = $derived(
     messages.dashboard.cardLinkName({
       name: diagram.name,
       dialect: messages.dialectNames[diagram.dialect],
       tableCount: diagram.tableCount,
+      visibility: visibilityText.toLowerCase(),
       editedText: describeDashboardTime(diagram.editedAt, now),
     }),
   );
@@ -121,6 +129,12 @@
         <p class="mt-1 font-mono text-xs text-muted-foreground">
           <span data-diagram-dialect>{messages.dialectNames[diagram.dialect]}</span> ·
           <span data-diagram-table-count>{messages.dashboard.tableCount(diagram.tableCount)}</span>
+          ·
+          <span class={isPublic ? "whitespace-nowrap text-blueprint" : "whitespace-nowrap"}
+            ><VisibilityIcon class="mr-1 mb-0.5 inline size-3" /><span data-diagram-visibility
+              >{visibilityText}</span
+            ></span
+          >
         </p>
         <p class="font-mono text-xs text-muted-foreground">
           <time

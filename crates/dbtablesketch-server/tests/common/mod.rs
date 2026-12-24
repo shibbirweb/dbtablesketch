@@ -3,6 +3,7 @@
 #![allow(dead_code)]
 
 mod running_server;
+pub mod sharing_server;
 mod test_database;
 
 #[allow(unused_imports)]
@@ -35,6 +36,11 @@ use dbtablesketch_server::features::diagrams::repository::{
 use dbtablesketch_server::features::diagrams::routes::DEFAULT_MAX_DIAGRAM_BYTES;
 use dbtablesketch_server::features::health::HealthCheck;
 use dbtablesketch_server::features::instance::repository::InstanceSettingsRepository;
+use dbtablesketch_server::features::sharing::repository::{
+    NewShareIdOutcome, ShareImage, ShareImageOutcome, SharedDiagram, SharedVersion,
+    SharedVersionListEntry, SharingRepository,
+};
+use dbtablesketch_server::features::sharing::share_id::ShareId;
 use dbtablesketch_server::features::update_check::build::{
     BuildChannel, InstallMethod, RunningBuild,
 };
@@ -418,6 +424,72 @@ impl VersionRepository for NoVersionRepository {
     }
 }
 
+/// A sharing store over no diagrams, for the router tests over fakes: every diagram and share id
+/// is missing.
+pub struct NoSharingRepository;
+
+#[async_trait]
+impl SharingRepository for NoSharingRepository {
+    async fn make_public(
+        &self,
+        _owner_user_id: &str,
+        _diagram_id: &str,
+        _new_share_id: &ShareId,
+    ) -> Result<Option<ShareId>, AppError> {
+        Ok(None)
+    }
+
+    async fn make_private(
+        &self,
+        _owner_user_id: &str,
+        _diagram_id: &str,
+    ) -> Result<bool, AppError> {
+        Ok(false)
+    }
+
+    async fn replace_share_id(
+        &self,
+        _owner_user_id: &str,
+        _diagram_id: &str,
+        _new_share_id: &ShareId,
+    ) -> Result<NewShareIdOutcome, AppError> {
+        Ok(NewShareIdOutcome::NotFound)
+    }
+
+    async fn find_shared(&self, _share_id: &ShareId) -> Result<Option<SharedDiagram>, AppError> {
+        Ok(None)
+    }
+
+    async fn save_share_image(
+        &self,
+        _owner_user_id: &str,
+        _diagram_id: &str,
+        _revision: i64,
+        _share_image: ShareImage,
+    ) -> Result<ShareImageOutcome, AppError> {
+        Ok(ShareImageOutcome::NotFound)
+    }
+
+    async fn find_share_image(&self, _share_id: &ShareId) -> Result<Option<ShareImage>, AppError> {
+        Ok(None)
+    }
+
+    async fn list_shared_versions(
+        &self,
+        _share_id: &ShareId,
+    ) -> Result<Option<Vec<SharedVersionListEntry>>, AppError> {
+        Ok(None)
+    }
+
+    async fn find_shared_version(
+        &self,
+        _share_id: &ShareId,
+        _version_id: &str,
+    ) -> Result<Option<SharedVersion>, AppError> {
+        Ok(None)
+    }
+}
+
 /// A diagram store that keeps nothing, for the router tests over fakes: creating answers
 /// `Created` and every diagram, thumbnail and favorite is missing.
 pub struct NoDiagramRepository;
@@ -590,6 +662,7 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         sessions: Arc::new(SignedInSessionRepository),
         diagrams: Arc::new(NoDiagramRepository),
         versions: Arc::new(NoVersionRepository),
+        sharing: Arc::new(NoSharingRepository),
         instance_settings: Arc::new(NoStoredInstanceSettings),
         public_url: None,
         source_url: None,

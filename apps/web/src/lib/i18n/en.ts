@@ -1226,20 +1226,23 @@ export const messages = {
     edited: (when: string) => `Edited ${when}`,
     /**
      * A card's link as screen readers name it (DM-11.5): one short sentence, such as
-     * "orders, MySQL, 7 tables, edited 5 minutes ago"; `editedText` is the card's edited time.
+     * "orders, MySQL, 7 tables, public, edited 5 minutes ago"; `editedText` is the card's edited
+     * time and `visibility` its Public or Private (DM-09.3).
      */
     cardLinkName: ({
       name,
       dialect,
       tableCount,
+      visibility,
       editedText,
     }: {
       name: string;
       dialect: string;
       tableCount: number;
+      visibility: string;
       editedText: string;
     }) =>
-      `${name}, ${dialect}, ${describeDashboardTableCount(tableCount).toLowerCase()}, edited ${editedText}`,
+      `${name}, ${dialect}, ${describeDashboardTableCount(tableCount).toLowerCase()}, ${visibility}, edited ${editedText}`,
     created: (when: string) => `Created ${when}`,
     /** All diagrams or Favorites (DM-10.3), named for screen readers. */
     show: "Show",

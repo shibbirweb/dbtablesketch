@@ -25,6 +25,10 @@ use crate::features::auth::repository::{SessionRepository, SetupState};
 use crate::features::diagrams::repository::{DiagramListEntry, DiagramRepository};
 use crate::features::health::HealthCheck;
 use crate::features::instance::repository::InstanceSettingsRepository;
+use crate::features::sharing::repository::{
+    DiagramAccess, SharedVersion, SharedVersionListEntry, SharingRepository, Visibility,
+};
+use crate::features::sharing::share_id::ShareId;
 use crate::features::versions::repository::{StoredVersion, VersionListEntry, VersionRepository};
 
 /// The open app database as the rest of the server sees it: its ports, whichever database is
@@ -44,6 +48,8 @@ pub struct AppDatabase {
     pub diagrams: Arc<dyn DiagramRepository>,
     /// Where tagged versions of the diagrams are stored.
     pub versions: Arc<dyn VersionRepository>,
+    /// Where the diagrams' visibility and share ids are stored.
+    pub sharing: Arc<dyn SharingRepository>,
     /// Where the instance settings are stored.
     pub instance_settings: Arc<dyn InstanceSettingsRepository>,
     connections: DatabaseConnections,
@@ -76,6 +82,7 @@ impl From<SqliteDatabase> for AppDatabase {
             sessions: ports.clone(),
             diagrams: ports.clone(),
             versions: ports.clone(),
+            sharing: ports.clone(),
             instance_settings: ports,
             connections: DatabaseConnections::Sqlite(database),
         }
@@ -92,6 +99,7 @@ impl From<PostgresDatabase> for AppDatabase {
             sessions: ports.clone(),
             diagrams: ports.clone(),
             versions: ports.clone(),
+            sharing: ports.clone(),
             instance_settings: ports,
             connections: DatabaseConnections::Postgres(database),
         }
@@ -132,7 +140,8 @@ fn read_time(text: &str) -> Result<OffsetDateTime, AppError> {
 
 /// A row of the diagram list as both adapters select it: `id`, `revision`, `name`,
 /// `description`, `dialect`, `table_count`, `created_at`, `updated_at`, the stored thumbnail's
-/// revision (`NULL` without one) and whether the owner marked it as a favorite.
+/// revision (`NULL` without one), whether the owner marked it as a favorite, `visibility` and
+/// `share_id` (`NULL` while private).
 type DiagramListRow = (
     String,
     i64,
@@ -144,7 +153,18 @@ type DiagramListRow = (
     String,
     Option<i64>,
     bool,
+    String,
+    Option<String>,
 );
+
+/// A diagram's access from its `visibility` and `share_id` columns.
+fn diagram_access(visibility: &str, share_id: Option<String>) -> Result<DiagramAccess, AppError> {
+    Ok(DiagramAccess {
+        visibility: Visibility::parse(visibility)
+            .ok_or_else(|| AppError::internal("a stored visibility is private or public"))?,
+        share_id: share_id.map(ShareId::from_stored),
+    })
+}
 
 /// Puts list entries newest `updated_at` first, the newer id first on a tie. Done on the read
 /// times rather than in SQL, since RFC 3339 text with fractions of a second of different lengths
@@ -203,6 +223,52 @@ fn version_list_entries(rows: Vec<VersionListRow>) -> Result<Vec<VersionListEntr
             .then_with(|| second.id.cmp(&first.id))
     });
     Ok(entries)
+}
+
+/// A row of a public diagram's version list as both adapters select it: `id`, `name` and
+/// `created_at`, all `NULL` in the one row of a diagram without versions.
+type SharedVersionListRow = (Option<String>, Option<String>, Option<String>);
+
+/// A row of one version of a public diagram as both adapters select it: `id`, `name`,
+/// `created_at` and `document`.
+type SharedVersionRow = (String, String, String, String);
+
+/// A public diagram's version list from its rows, newest `created_at` first, the higher id first on
+/// a tie, as [`version_list_entries`] sorts the owner's.
+fn shared_version_list_entries(
+    rows: Vec<SharedVersionListRow>,
+) -> Result<Vec<SharedVersionListEntry>, AppError> {
+    let mut entries = Vec::with_capacity(rows.len());
+    for row in rows {
+        if let (Some(id), Some(name), Some(created_at)) = row {
+            entries.push(SharedVersionListEntry {
+                id,
+                name,
+                created_at: read_time(&created_at)?,
+            });
+        }
+    }
+    entries.sort_by(|first, second| {
+        second
+            .created_at
+            .cmp(&first.created_at)
+            .then_with(|| second.id.cmp(&first.id))
+    });
+    Ok(entries)
+}
+
+/// A public diagram's version with its document from its row.
+fn shared_version(
+    (id, name, created_at, document): SharedVersionRow,
+) -> Result<SharedVersion, AppError> {
+    Ok(SharedVersion {
+        entry: SharedVersionListEntry {
+            id,
+            name,
+            created_at: read_time(&created_at)?,
+        },
+        document,
+    })
 }
 
 /// The schemes of a PostgreSQL database setting.

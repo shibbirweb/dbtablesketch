@@ -12,7 +12,7 @@
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
   import { SvelteFlowProvider } from "@xyflow/svelte";
-  import { tick } from "svelte";
+  import { tick, type Snippet } from "svelte";
 
   import { useCommandRegistry } from "#lib/commands/command-registry.ts";
   import { useTableActions } from "#lib/commands/table-actions.svelte.ts";
@@ -49,9 +49,12 @@
     documentVersion: number;
     /** Levels of detail and rectangles when zoomed out, from Preferences (CV-25). */
     isOptimizedViewOn: boolean;
+    /** Shown in place of the minimap and the controls, as in the embed (SH-03.2). */
+    controls?: Snippet | undefined;
   };
 
-  let { session, index, renderCache, documentVersion, isOptimizedViewOn }: Props = $props();
+  let { session, index, renderCache, documentVersion, isOptimizedViewOn, controls }: Props =
+    $props();
 
   const commands = useCommandRegistry();
   const tableActions = useTableActions();
@@ -245,7 +248,7 @@
     <div
       class="pointer-events-none absolute right-3 bottom-3 z-20 flex flex-col items-end gap-2 group-data-[split=true]/canvas-side:left-3"
     >
-      {#if layout.isMinimapOpen}
+      {#if controls === undefined && layout.isMinimapOpen}
         <div class="pointer-events-auto max-lg:hidden">
           <CanvasMinimap
             bounds={minimapBounds}
@@ -258,7 +261,7 @@
         </div>
       {/if}
       <div class="pointer-events-auto">
-        <CanvasControls />
+        {#if controls}{@render controls()}{:else}<CanvasControls />{/if}
       </div>
     </div>
   {/if}

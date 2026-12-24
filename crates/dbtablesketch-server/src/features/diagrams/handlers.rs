@@ -59,8 +59,8 @@ pub async fn list_diagrams(
     Ok(Json(items))
 }
 
-/// `GET /api/diagrams/{diagram_id}` (SV-06.2): 200 with `revision`, `updated_at` and the
-/// document as it was last saved; 404 `not_found`.
+/// `GET /api/diagrams/{diagram_id}` (SV-06.2): 200 with `revision`, `updated_at`, `visibility`,
+/// `share_id` (SH-01.1) and the document as it was last saved; 404 `not_found`.
 pub async fn read_diagram(
     State(diagram_service): State<DiagramService>,
     current_user: CurrentUser,
@@ -72,12 +72,13 @@ pub async fn read_diagram(
     Ok(Json(DiagramBody {
         revision: stored.revision,
         updated_at: wire_time(stored.updated_at)?,
+        access: stored.access.into(),
         document: RawValue::from_string(stored.document).map_err(AppError::internal)?,
     }))
 }
 
 /// `PUT /api/diagrams/{diagram_id}?base_revision=<n>` (SV-06.3, SV-06.4): 200 with the next
-/// `revision` and `updated_at`; 409 `revision_conflict` with the stored `revision`, 404
+/// `revision`, `updated_at`, `visibility` and `share_id`; 409 `revision_conflict` with the stored `revision`, 404
 /// `not_found`, 422 `invalid_fields`, `invalid_document` or `format_too_new`, 413
 /// `body_too_large`.
 pub async fn save_diagram(
@@ -100,6 +101,7 @@ pub async fn save_diagram(
     Ok(Json(SavedDiagramBody {
         revision: saved.revision,
         updated_at: wire_time(saved.updated_at)?,
+        access: saved.access.into(),
     }))
 }
 
@@ -162,7 +164,7 @@ pub async fn upload_thumbnail(
             &diagram_id,
             revision,
             content_type,
-            image.map_err(thumbnail_rejection_error),
+            image.map_err(image_rejection_error),
         )
         .await?;
     Ok(StatusCode::NO_CONTENT)
@@ -191,9 +193,9 @@ pub async fn read_thumbnail(
     ))
 }
 
-/// A thumbnail over the route's limit answers 413 `body_too_large`; one whose body could not be
+/// An uploaded image over the route's limit answers 413 `body_too_large`; one whose body could not be
 /// read at all is an unexpected failure.
-fn thumbnail_rejection_error(rejection: BytesRejection) -> AppError {
+pub(crate) fn image_rejection_error(rejection: BytesRejection) -> AppError {
     if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE {
         AppError::BodyTooLarge
     } else {

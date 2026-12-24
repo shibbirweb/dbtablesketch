@@ -14,6 +14,7 @@ use crate::features::diagrams::repository::DiagramRepository;
 use crate::features::diagrams::routes::DEFAULT_MAX_DIAGRAM_BYTES;
 use crate::features::health::HealthCheck;
 use crate::features::instance::repository::InstanceSettingsRepository;
+use crate::features::sharing::repository::SharingRepository;
 use crate::features::update_check::build::{InstallMethod, RunningBuild, running_build};
 use crate::features::update_check::service::UpdateCheckState;
 use crate::features::update_check::source::{ReleaseSource, user_agent};
@@ -45,6 +46,8 @@ pub struct AppState {
     pub diagrams: Arc<dyn DiagramRepository>,
     /// Where tagged versions of the diagrams are stored (VH-01).
     pub versions: Arc<dyn VersionRepository>,
+    /// Where the diagrams' visibility and share ids are stored (SH-01).
+    pub sharing: Arc<dyn SharingRepository>,
     /// Where the instance settings are stored (SV-05).
     pub instance_settings: Arc<dyn InstanceSettingsRepository>,
     /// The address people open the server at (`DBTABLESKETCH_PUBLIC_URL`), when it is set.
@@ -96,6 +99,7 @@ impl AppState {
             sessions: database.sessions,
             diagrams: database.diagrams,
             versions: database.versions,
+            sharing: database.sharing,
             instance_settings: database.instance_settings,
             public_url: None,
             source_url: None,

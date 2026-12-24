@@ -10,9 +10,13 @@ use tracing::{Level, Subscriber};
 use tracing_subscriber::fmt::MakeWriter;
 
 use crate::config::{LogFormat, LogLevel};
+use crate::features::sharing::routes::SHARE_ID_PATH_PREFIXES;
 
 /// The target of the line logged for each request.
 pub const REQUEST_LOG_TARGET: &str = "dbtablesketch::request";
+
+/// What stands for a share id in the log.
+const HIDDEN_SHARE_ID: &str = "***";
 
 impl From<LogLevel> for Level {
     fn from(log_level: LogLevel) -> Self {
@@ -54,10 +58,10 @@ where
 }
 
 /// Middleware that logs one line once each request is answered: method, path without its query
-/// string (which can hold secrets), status and duration in milliseconds.
+/// string (which can hold secrets) and with its share id hidden, status and duration in milliseconds.
 pub async fn log_request(request: Request, next: Next) -> Response {
     let method = request.method().clone();
-    let path = request.uri().path().to_owned();
+    let path = path_without_share_id(request.uri().path());
     let started = Instant::now();
     let response = next.run(request).await;
     let duration_ms = (started.elapsed().as_secs_f64() * 1_000_000.0).round() / 1_000.0;
@@ -70,4 +74,19 @@ pub async fn log_request(request: Request, next: Next) -> Response {
         "request answered"
     );
     response
+}
+
+/// The path with the share id in it, if any, replaced by `***`: whoever has the id can read the
+/// diagram, so it stays out of the log. What follows the id is kept.
+fn path_without_share_id(path: &str) -> String {
+    let after_prefix = SHARE_ID_PATH_PREFIXES
+        .iter()
+        .find_map(|prefix| Some((prefix, path.strip_prefix(prefix)?)));
+    let Some((prefix, after_prefix)) = after_prefix else {
+        return path.to_owned();
+    };
+    let after_share_id = after_prefix
+        .find('/')
+        .map_or("", |share_id_end| &after_prefix[share_id_end..]);
+    format!("{prefix}{HIDDEN_SHARE_ID}{after_share_id}")
 }

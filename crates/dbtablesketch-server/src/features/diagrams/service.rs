@@ -19,6 +19,7 @@ use super::repository::{
 use crate::error::{AppError, FieldError};
 use crate::features::accounts::repository::User;
 use crate::features::auth::clock::Clock;
+use crate::features::sharing::repository::DiagramAccess;
 use crate::state::AppState;
 
 /// The message a missing diagram answers with; another user's diagram answers the same (SV-06.6).
@@ -55,6 +56,8 @@ pub struct SavedDiagram {
     pub revision: i64,
     /// When the diagram was saved.
     pub updated_at: OffsetDateTime,
+    /// Whether the diagram is public, and its share id then (SH-01).
+    pub access: DiagramAccess,
 }
 
 /// A document read with the core and ready to store.
@@ -152,9 +155,11 @@ impl DiagramService {
             SaveOutcome::Saved {
                 revision,
                 updated_at,
+                access,
             } => Ok(SavedDiagram {
                 revision,
                 updated_at,
+                access,
             }),
             SaveOutcome::RevisionConflict { stored_revision } => {
                 Err(AppError::RevisionConflict { stored_revision })
@@ -183,8 +188,10 @@ impl DiagramService {
         image: Result<Bytes, AppError>,
     ) -> Result<(), AppError> {
         let stored = self.find(owner, diagram_id).await?;
-        if !content_type.is_some_and(is_thumbnail_content_type) {
-            return Err(AppError::UnsupportedMediaType);
+        if !is_content_type(content_type, THUMBNAIL_CONTENT_TYPE) {
+            return Err(AppError::UnsupportedMediaType {
+                message: "Thumbnails must be WebP images.",
+            });
         }
         let image = image?;
         let revision = revision
@@ -252,18 +259,21 @@ impl DiagramService {
 }
 
 /// The 404 a missing diagram, and another user's, answers with.
-fn diagram_not_found() -> AppError {
+pub(crate) fn diagram_not_found() -> AppError {
     AppError::NotFound {
         message: DIAGRAM_NOT_FOUND_MESSAGE.to_owned(),
     }
 }
 
-/// Whether a request's content type is WebP, compared without its parameters and case.
-fn is_thumbnail_content_type(content_type: &str) -> bool {
-    let media_type = content_type.split(';').next().unwrap_or_default();
-    media_type
-        .trim()
-        .eq_ignore_ascii_case(THUMBNAIL_CONTENT_TYPE)
+/// Whether a request's content type, if it has one, is the expected one, compared without its
+/// parameters and case.
+pub(crate) fn is_content_type(content_type: Option<&str>, expected_content_type: &str) -> bool {
+    let media_type = content_type.and_then(|content_type| content_type.split(';').next());
+    media_type.is_some_and(|media_type| {
+        media_type
+            .trim()
+            .eq_ignore_ascii_case(expected_content_type)
+    })
 }
 
 /// Reads a document with the core (decision D4): its id, text and list fields, or why it cannot
