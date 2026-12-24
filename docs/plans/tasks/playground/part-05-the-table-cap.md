@@ -14,6 +14,10 @@ An admin can cap the tables of a playground diagram, and the pull request is rea
 
 - Tables are added by `table.add`, `table.duplicate`, `objects.paste`, `import.apply`, `patch.apply` and `open`; the core knows the number of tables after each.
 - A cap is a setting of an instance, off by default: the static build and server diagrams never have one (AGENTS.md).
+- `diagram-editor.svelte`'s `saveToAccount()` is what the message's button calls. `GET /api/playground` answers `table_cap`, `null` so far, and `PlaygroundStatus` does not read it yet; without an answer nothing is capped, since the cap protects nothing on the server.
+- A tools page and the playground's list open diagrams outside the editor (`app-text-to-diagram.svelte`, `/draw`): they need the check too, and there the message has no Save to account, since no diagram is open.
+- Sizes: first load 207,359 of 210,000, all JavaScript 576,290 of 580,000. The checks and schemas branch raises the second to 590,000; do not raise it here unless this part needs it.
+- Two end-to-end tests of the app shards passed only on a second try on part 4's commit (shards 1/6 and 4/6): name them in Handoff when they do so again.
 
 ## Code
 

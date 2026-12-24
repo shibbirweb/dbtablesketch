@@ -83,8 +83,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 to 4. Save to account moves a playground diagram to the server from the top bar and the File menu, also through signing in and signing up. The changed folders' unit tests and `bun run check` pass locally; no Rust changed. CI on part 4 is read after the push.
-- Checked by the adviser on 2026-12-24: every check on `9ffda9c5` (part 1), `0185ec4d` (part 2) and `9a36f9ba` (part 3) passed.
+- Done: parts 1 to 4. Save to account moves a playground diagram to the server from the top bar and the File menu, also through signing in and signing up. The changed folders' unit tests and `bun run check` pass locally; no Rust changed. All 62 check runs passed on `5cbb7f44`.
+- Checked by the adviser on 2026-12-24: every check on `9ffda9c5` (part 1), `0185ec4d` (part 2), `9a36f9ba` (part 3) and `5cbb7f44` (part 4) passed.
 - Left: part 5. PG-01.5 still lacks `POST /api/snapshots` (PG-07).
 - The move (part 4): `features/diagrams/save-to-account.ts` has the order of the steps, `save-to-account.svelte` runs it with its question and messages, loaded through `load-save-to-account.ts` (server build only). `diagram-editor.svelte` starts it with `saveToAccount()`, which part 5's message calls too; while it runs `isEditable()` is false. The tab's mark and `?move=1` (D6) are in `save-to-account-request.ts`: any playground editor that opens takes the mark away.
 - PG-03.2's bytes (part 4): the open document's `serialize` is sent as it is; under a new id only the top-level `id` changes in its place (`giveDocumentNewId`), without a second writer. The server test compares both with the text in the browser's storage.
