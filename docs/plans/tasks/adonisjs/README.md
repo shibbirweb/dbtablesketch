@@ -98,6 +98,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - Known limit: on PostgreSQL a `\?` outside a plain quoted text (an `E'...'` or dollar quoted one in a check or an expression) is not kept.
   - The criterion EX-05.5 names `migration:rollback --batch=0`.
 - For part 3: the format's name in the core is `adonis`; the dialog's option has to send `adonis_version`. `CHANGELOG.md` has no line yet, since nobody can choose the format before part 3.
+- Checked by the adviser on Part 1 checked by the adviser from its files, commits and Handoff (2026-12-25); its diff is reviewed while part 2 runs.
 - Left: parts 2 and 3.
 - Decisions: D1 to D12.
 - Files: `crates/dbtablesketch-core/src/export/adonisjs/`, `export/migration_order.rs`, `export/mod.rs`, `export/laravel/keys.rs`, `export/laravel/migration_writer.rs`, `export/sql/write_sql.rs`, `performance-budgets.json`, `docs/plans/09-core-interface.md`.
