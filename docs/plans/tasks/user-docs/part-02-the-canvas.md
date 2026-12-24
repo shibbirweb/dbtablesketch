@@ -13,6 +13,11 @@ Everything a person can do on the canvas and in the panels is written.
 ## Known facts
 
 - The pages are mostly right but from before schemas, checks, enums' values, line colors, Optimized view, Present and the command palette.
+- Use the pages and the feature list in Handoff as the frame; the tone of `getting-started.md` is the one to keep.
+- Run the tests as D4 says: `cd website && bun run test`, and `bun test scripts/ci` from the root. Never build Rust or the WebAssembly modules for this.
+- The pages in `editor/` that exist were written for the design preview: check each sentence against `apps/web/src/lib/features/` and `i18n/`, and take out what only the preview does.
+- The shortcuts test compares the page with the list the app itself shows (Help > Keyboard shortcuts), Mac and other keys both.
+- Begin with the check runs of the branch's newest commit (the handover after `04f6ae2a`; its push cancels the run of the one before).
 
 ## Code
 

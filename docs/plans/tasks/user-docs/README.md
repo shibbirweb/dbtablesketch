@@ -95,6 +95,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Checked: the Docker command ran with the published `beta` image (0.1.0-beta.1), on another port, container name and volume, all removed after: `/api/health` answered ok, `/` went to `/setup`, and Docker reported healthy. The SQL example went through the TypeScript core's importer (PostgreSQL detected, 2 tables, 5 columns, 1 relationship, no warnings), not the Rust one. The steps on the two pages were read in the code and `i18n/`, not clicked through in a browser.
 - Local checks: `cd website && bun run test` and `bun test scripts/ci` pass. `bun run check` passes but for four type errors in `apps/web/src/lib/core/`: the WASM modules are not built in this worktree (`build:wasm` needs a Rust build, which this plan rules out). CI builds them.
 - CI: open on part 1's commit, and it was still queued on `b03187cd`, the commit part 1 started from. Part 2 reads the check runs first.
+- Checked by the adviser on Part 1 checked by the adviser: both pages read in full, Status, Handoff and commits (2026-12-25).
 - Left: parts 2 to 7.
 - Sidebar order: Getting started, `editor`, then `sharing`, `self-hosting` and `reference`, then Changelog. Add each folder to the root `meta.json` between `editor` and Changelog with its first page (a folder that does not exist fails the test), titled Sharing, Self-hosting and Reference.
 - Keep "sun and moon" on the getting started page: `site.spec.ts` searches the docs for it.
