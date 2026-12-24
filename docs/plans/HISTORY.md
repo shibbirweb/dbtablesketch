@@ -2269,3 +2269,13 @@ Phase 0: W1 to W10 merged; the website, its wordmark, the phone performance fix 
   parts on Opus): RL-13.1 to RL-13.3 ticked, 542 / 544; the owner
   approved the preview first; the plan archived. Left: the owner's
   first beta (DR-04.2).
+- 2026-12-19: Phase 2 (milestone 0.3.0) started while the owner's beta
+  waits: PLAN-06 (#842, #852) writes its criteria in nine parts, part 1
+  done (45 criteria, DB-15 SQL Server new). The dbml-rs spike (#308, two
+  parts on Opus) recommends our own lossless DBML parser on `logos` and
+  `rowan` in `core.wasm`; D15 and `05-code-mode.md` updated, the plan
+  archived.
+- 2026-12-19: The Phase 2 criteria merged (#852 for #842, nine parts):
+  299 criteria for 64 features, 542 / 843; the plan archived. Paused
+  here by the owner; next on resume: the owner's first beta, the
+  AdonisJS preview choice and the new preview screens, then building.
