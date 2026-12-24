@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | a beta at the end of milestone 0.3.0 (the adviser publishes it; owner, 2026-12-24) |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 187 / 241 features accepted, 655 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
+| **Feature acceptance** | 187 / 241 features accepted, 673 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -244,9 +244,8 @@ in [HISTORY.md](HISTORY.md).
 - Phase 2 building (owner, 2026-12-22 and 2026-12-23: "keep going until
   the milestone is done"), independent tasks in at most two worktrees
   (owner, 2026-12-23). In work:
-  links and tools pages (#975 for #117, #132 and #229), planned on its
-  branch. Next:
-  the playground (PG-01), which PG-04.4 needs for signed-out visitors.
+  the playground on a server (#988 for #114 to #117 and #119), planned on
+  its branch. Next: checks and schemas (CO-20, DB-09), then code mode.
 - The owner answered every open question up to 1.0.0 (2026-12-24), so
   nothing below waits for them: SQL Server's container is accepted, in CI
   only (DB-15.7, EX-03.4, EX-04.4 can be built); the adviser publishes the
@@ -258,8 +257,8 @@ in [HISTORY.md](HISTORY.md).
   install channels for 1.0.0.
 - The first beta, `0.1.0-beta.1`, is published (#976, 2026-12-24): notes,
   files, checksums, attestations and the image checked. Features shipped in
-  it with every criterion ticked are Accepted; IM-05 waits for #461 (a
-  quoted PostgreSQL type name loses its case). `gh workflow run release.yml
+  it with every criterion ticked are Accepted; IM-05 waits for the
+  next beta, which ships #461's fix. `gh workflow run release.yml
   -f tag=v0.1.0-beta.1` adds the macOS files once GitHub has Macs. **Before
   1.0.0 macOS must pass.** A test that names version 0.0.0 fails only on a
   release branch: read the version instead.
@@ -268,6 +267,16 @@ in [HISTORY.md](HISTORY.md).
   to D7): four WebAssembly modules, `core.wasm` 363,713 of 400,000 bytes,
   `import.wasm` 729,672 of 820,000, `export.wasm` 238,438 of 250,360. The
   first SQL export of 2,000 tables takes about 80 ms longer than before.
+- Links and tools pages merged and folded (#975 for #117, #132 and #229,
+  part issues #970 to #974; plan in `archive/links-and-tools/`, choices in
+  its D1 to D17). PG-04.4 waits for the playground. For the owner: a look at
+  `/design-preview/tools`. The formatter knows SQL Server's statements
+  without a `;` only by some words.
+- SQL Server on a server merged and folded (#982 for #856, #137, #138 and
+  #461, part issues #978 to #981; plan in `archive/sqlserver-on-a-server/`,
+  choices in its D1 to D11): its container runs in CI only, and Laravel
+  reaches it through `pdo_dblib`; Microsoft's own driver has a license of
+  its own and is not installed.
 - Comparing versions merged and folded (#956 for #157 and #160, part
   issues #951 to #955; plan in `archive/compare-versions/`, choices in its
   D1 to D17). For the owner: a look at compare mode on the design preview
@@ -402,8 +411,8 @@ in [HISTORY.md](HISTORY.md).
   weekly limit (owner's `/usage` readings).
 - E2E in CI only (2026-12-04, owner, #428 merged: the laptop hung while
   part sessions ran Playwright): sessions never run Playwright locally;
-  the e2e job runs as eight shards at once (`e2e (app 1/5)` to
-  `e2e (app 5/5)`, `e2e (parity 1/3)` to `e2e (parity 3/3)`, about 5
+  the e2e job runs as nine shards at once (`e2e (app 1/6)` to
+  `e2e (app 6/6)`, `e2e (parity 1/3)` to `e2e (parity 3/3)`, about 5
   minutes each instead of 12 in one job), required by the ruleset; CI
   artifacts are kept 1 day. Every task's pull request opens as a draft
   when its branch is created, so CI checks each part's push; the last
@@ -503,8 +512,8 @@ in [HISTORY.md](HISTORY.md).
   after local Rust builds. SvelteKit 3: options in `apps/web/vite.config.ts`,
   `#lib/...` imports, `packages/ui` used as source.
 - CI jobs: `changes`, `rust` (Linux, Windows), `rust-macos`, `js`, `docs`, `pr`,
-  `version`, `acceptance`, `roadmap`, `e2e (app 1/5)` to `e2e (app 5/5)`
-  and `e2e (parity 1/3)` to `e2e (parity 3/3)` (eight
+  `version`, `acceptance`, `roadmap`, `e2e (app 1/6)` to `e2e (app 6/6)`
+  and `e2e (parity 1/3)` to `e2e (parity 3/3)` (nine
   shards at once, Playwright `fullyParallel`, since 2026-12-04), `performance`
   and the `passed` gate, plus
   CodeQL (actions, JavaScript and TypeScript, Rust). W9 adds `website.yml`:
@@ -622,3 +631,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   (`(${side})`, `$command`), and its job runs the website's unit tests too.
   Nothing had been Accepted before, so 71 passing criteria would have been
   refused.
+- 2026-12-24: Links and tools pages (#975, five parts) and SQL Server on a server
+  (#982, four parts) merged: 18 criteria ticked, 673 / 843; both plans
+  archived. `sql (SQL Server 2022)` is a required check, and the end-to-end
+  tests of the app run in six jobs.
