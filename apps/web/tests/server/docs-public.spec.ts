@@ -215,13 +215,18 @@ test("DC-01.4 a save of 2,000 tables redraws the open docs in short steps", asyn
     report.longTasks = [];
     report.longFrames = [];
     // Names the scripts of a long frame, so that a long task tells its cause.
-    type Script = { duration: number; invoker: string; sourceFunctionName: string };
+    type Script = {
+      duration: number;
+      startTime: number;
+      invoker: string;
+      sourceFunctionName: string;
+    };
     new PerformanceObserver((list) => {
       for (const frame of list.getEntries()) {
         const { scripts } = frame as PerformanceEntry & { scripts: Script[] };
         const parts = scripts.map(
-          ({ duration, invoker, sourceFunctionName }) =>
-            `${Math.round(duration)} ms ${invoker} ${sourceFunctionName}`,
+          ({ duration, startTime, invoker, sourceFunctionName }) =>
+            `${Math.round(duration)} ms from ${Math.round(startTime)} ${invoker} ${sourceFunctionName}`,
         );
         report.longFrames.push(`${Math.round(frame.duration)} ms (${parts.join("; ")})`);
       }
@@ -241,11 +246,16 @@ test("DC-01.4 a save of 2,000 tables redraws the open docs in short steps", asyn
   await expect(page.locator("[data-docs-table]").first()).toContainText("Changed in another tab");
   // Tasks are told a moment after they end.
   await page.waitForTimeout(300);
-  const { longTasks, longFrames } = await page.evaluate(() => {
+  const { longTasks, longFrames, steps } = await page.evaluate(() => {
     const report = window as typeof window & { longTasks: number[]; longFrames: string[] };
-    return { longTasks: report.longTasks, longFrames: report.longFrames };
+    const steps = performance
+      .getEntriesByType("mark")
+      .filter(({ name }) => name.startsWith("docs-"))
+      .slice(-4)
+      .map(({ name, startTime }) => `${name} at ${Math.round(startTime)}`);
+    return { longTasks: report.longTasks, longFrames: report.longFrames, steps };
   });
-  const summary = `A save of 2,000 tables in the open docs, tasks over 50 ms: ${longTasks.join(", ") || "none"}; long frames: ${longFrames.join(", ") || "none"}`;
+  const summary = `A save of 2,000 tables in the open docs, tasks over 50 ms: ${longTasks.join(", ") || "none"}; long frames: ${longFrames.join(", ") || "none"}; ${steps.join(", ")}`;
   console.log(summary);
   await testInfo.attach("docs-save", { body: summary, contentType: "text/plain" });
   expect(Math.max(0, ...longTasks), summary).toBeLessThanOrEqual(50);

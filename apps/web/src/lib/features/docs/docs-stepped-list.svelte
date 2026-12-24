@@ -1,7 +1,4 @@
 <script lang="ts" module>
-  /** The rows of a page that are drawn with it, and the most a step draws. */
-  const rowsPerStep = 50;
-
   /**
    * How high the steps of a list were when its page was left, so that Back finds the page as high as
    * it was and returns to its place (DC-03.3).
@@ -17,6 +14,7 @@
   import { beforeNavigate } from "$app/navigation";
 
   import { drawInStep } from "./draw-in-steps.ts";
+  import { listSteps, type ListStep } from "./list-steps.ts";
 
   type Props = {
     rows: readonly Row[];
@@ -31,17 +29,10 @@
 
   let { rows, rowsBefore = 0, estimateHeight, class: className, row }: Props = $props();
 
-  type Step = { rows: readonly Row[]; isDrawnAtOnce: boolean };
+  type Step = ListStep<Row>;
 
-  const steps = $derived(
-    Array.from({ length: Math.ceil(rows.length / rowsPerStep) }, (_, position): Step => {
-      const start = position * rowsPerStep;
-      return {
-        rows: rows.slice(start, start + rowsPerStep),
-        isDrawnAtOnce: rowsBefore + start < rowsPerStep,
-      };
-    }),
-  );
+  let lastSteps: readonly Step[] = [];
+  const steps = $derived.by(() => (lastSteps = listSteps(rows, rowsBefore, lastSteps)));
   const drawnSteps = new SvelteSet<number>();
   const isDrawn = (step: Step, position: number) => step.isDrawnAtOnce || drawnSteps.has(position);
 
