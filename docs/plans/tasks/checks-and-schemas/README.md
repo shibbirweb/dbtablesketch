@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/checks-and-schemas` | 2026-12-24 |
 | Branch | `feat/checks-and-schemas` from `origin/develop` at `885474c0`; each part pulls it first | 2026-12-24 |
 | Commits | `<type>:[#234] summary` | 2026-12-24 |
-| Pull request | PULL_REQUEST (draft; part 4 marks it ready) | 2026-12-24 |
+| Pull request | #994 (draft; part 4 marks it ready) | 2026-12-24 |
 | CI | every part | 2026-12-24 |
 | Issues | #234 (CO-20), with #235 (DB-09); part sub-issues #990 to #993 (label `part`) | 2026-12-24 |
 | Criteria | CO-20.1 to CO-20.7, DB-09.1 to DB-09.7 (tests name them; the adviser ticks them at the fold) | 2026-12-24 |
