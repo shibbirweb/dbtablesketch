@@ -248,6 +248,27 @@ fn apart_from_text<Outcome>(
     (outcome, std::mem::replace(&mut document.dbml_text, text))
 }
 
+/// Refuses to choose the other place for relationships while the code has errors: nobody can say then
+/// what stands where in it (CM-13.4). Every other setting can change.
+fn refuse_unwritable_choice(state: &CoreState, operations: &[Value]) -> Result<(), CoreFailure> {
+    if !state.code.has_errors() {
+        return Ok(());
+    }
+    let settings = &state.require_document()?.diagram.settings;
+    let known = json!(settings.code_relationships);
+    let is_other_choice = |operation: &Value| {
+        let choice = operation["set"].get("code_relationships");
+        operation["op"] == "settings.update" && choice.is_some_and(|choice| *choice != known)
+    };
+    if operations.iter().any(is_other_choice) {
+        return Err(CoreFailure::new(
+            ErrorCode::InvalidOp,
+            "Fix the errors in the code to change where relationships are written.",
+        ));
+    }
+    Ok(())
+}
+
 fn apply_batch_as_one_step(
     state: &mut CoreState,
     environment: &mut dyn CoreEnvironment,
@@ -260,6 +281,7 @@ fn apply_batch_as_one_step(
         prepared_paste,
         dbml_text,
     } = batch;
+    refuse_unwritable_choice(state, operations)?;
     state.prepare_text_for_change();
     let document = state.require_editable_document_mut("apply")?;
     let (batch, new_text) = apart_from_text(document, |document| {

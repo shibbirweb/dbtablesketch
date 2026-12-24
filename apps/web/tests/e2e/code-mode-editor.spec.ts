@@ -72,7 +72,10 @@ for (const side of sides) {
     test("CM-06.3 replace and Ctrl/Cmd+/ change the text", async ({ page }) => {
       await openSample(page, side);
       await showView(page, "Code");
-      const firstLine = codeRegion(page).locator(".cm-line").first();
+      // The first line under the comment that shows the syntax.
+      const firstLine = codeRegion(page)
+        .locator(".cm-line", { hasText: /Enum (fulfillment|delivery)_status \{/ })
+        .first();
       await clickLineEnd(page, "Enum fulfillment_status {");
       await page.keyboard.press("ControlOrMeta+/");
       await expect(firstLine).toHaveText("// Enum fulfillment_status {");

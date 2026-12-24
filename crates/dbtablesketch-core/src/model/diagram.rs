@@ -97,6 +97,17 @@ pub enum CodeRelationships {
     InColumn,
 }
 
+impl CodeRelationships {
+    /// The other of the two places.
+    #[must_use]
+    pub fn other(self) -> Self {
+        match self {
+            Self::Separate => Self::InColumn,
+            Self::InColumn => Self::Separate,
+        }
+    }
+}
+
 /// Diagram-wide settings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]

@@ -49,7 +49,9 @@ pub use diagnostics::{
 };
 #[cfg(all(test, feature = "dbml-import"))]
 pub(crate) use edits::every_operation_tests::{Operations, whole_text};
-pub use edits::{FollowedText, ReadText, TextReplacement, differing_ids, follow_schema};
+pub use edits::{
+    FollowedText, ReadText, TextReplacement, differing_ids, follow_schema, move_relationships,
+};
 pub use format_dbml::format_dbml;
 pub use mapping::{MappedText, OutsideRelationship, ProjectDetails, map_to_schema};
 pub use matching::keep_known_objects;

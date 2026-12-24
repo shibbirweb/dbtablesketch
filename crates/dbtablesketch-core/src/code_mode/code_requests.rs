@@ -8,6 +8,7 @@ use super::code_formatting::dbml_format_request;
 use super::code_session::{CodeRequestKind, StartedReading};
 use super::document_change::touched_ids;
 use super::new_object_places::place_new_objects;
+use super::syntax_comment::shown_text;
 use super::text_sync::take_in_edits;
 use super::{
     CodeReading, CodeReadingAnswer, DocumentChange, LayoutChange, SchemaChange, StepText, TextEdit,
@@ -127,14 +128,11 @@ pub(super) fn write_text_if_needed(state: &mut CoreState) {
         }
     }
     if open.diagram.dbml_text.is_none() && state.code.written_text.is_none() {
-        state.code.written_text = Some(write_dbml_as(
-            &open.diagram.schema,
-            open.diagram.settings.code_relationships,
-        ));
+        state.code.written_text = Some(shown_text(&open.diagram));
     }
 }
 
-/// The text the document keeps, else the writer's.
+/// The text the document keeps, else the writer's below the comment that shows the syntax.
 pub(super) fn current_text(state: &CoreState) -> &str {
     let kept = state.open.as_ref();
     kept.and_then(|open| open.diagram.dbml_text.as_deref())

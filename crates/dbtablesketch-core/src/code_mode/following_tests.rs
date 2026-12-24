@@ -3,9 +3,10 @@
 
 use serde_json::{Value, json};
 
+use super::syntax_comment::SYNTAX_COMMENT;
 use super::tests::{
     Editor, SHOP, answer_in, delete_table, events_of, opened_shop, rename_table, result_of,
-    table_id,
+    shown_code, table_id,
 };
 use crate::dbml::{Operations, ReadText, differing_ids, whole_text, write_dbml};
 use crate::file_format::{read_document, write_document};
@@ -49,13 +50,13 @@ fn the_writers_text_follows_while_it_is_shown_and_none_is_kept() {
         let edits = events_of(&messages, "dbml.edits");
         assert_eq!(edits[0]["changes"].as_array().map(Vec::len), Some(2));
         editor.take_edits(&messages);
-        let written = write_dbml(&editor.diagram().schema);
-        assert_eq!(editor.text, written);
+        let shown = shown_code(&editor.diagram());
+        assert_eq!(editor.text, shown);
 
         let messages = editor.send("undo", json!({}));
         editor.take_edits(&messages);
-        let written = write_dbml(&editor.diagram().schema);
-        assert_eq!(editor.text, written);
+        let shown = shown_code(&editor.diagram());
+        assert_eq!(editor.text, shown);
         assert_eq!(editor.diagram().dbml_text, None);
         assert_eq!(
             editor.sent_schemas, sent_schemas,
@@ -364,9 +365,13 @@ fn add_relationship(editor: &mut Editor) -> Vec<Value> {
 #[test]
 fn a_drawn_relationship_goes_where_the_setting_says_and_undo_takes_it_out() {
     for is_outside in [false, true] {
-        let mut editor = Editor::with_text(is_outside, SHOP);
+        // The `Ref` that is typed keeps its form, whatever was chosen before.
+        let mut editor = Editor::new(is_outside);
         write_in_columns(&mut editor);
-        assert_eq!(editor.text, SHOP, "what is there keeps its form");
+        editor.get();
+        let shown = editor.text.clone();
+        assert_eq!(editor.replace(&shown, SHOP)["errors"], json!([]));
+        assert_eq!(editor.text, SHOP);
         add_relationship(&mut editor);
         let expected = SHOP.replace(
             "Table orders {\n  id int [pk]",
@@ -395,7 +400,8 @@ fn the_writers_text_and_file_have_relationships_in_columns() {
         editor.get();
         let line = "customer_id int [null, ref: > customers.id]";
         assert!(editor.text.contains(line), "{}", editor.text);
-        assert_eq!(dbml_file(&mut editor, json!("all")), editor.text);
+        let written = dbml_file(&mut editor, json!("all"));
+        assert_eq!(editor.text, format!("{SYNTAX_COMMENT}\n{written}"));
         // A comment changes nothing in the diagram, so it is no undo step.
         let step = editor.undo_label();
         editor.replace("Table orders {", "// Paid\nTable orders {");
@@ -531,8 +537,11 @@ fn a_diagram_never_edited_as_code_gets_the_writers_dbml_file() {
         let mut editor = Editor::open(is_outside, &file_without_text());
         let written = write_dbml(&editor.diagram().schema);
         assert_eq!(dbml_file(&mut editor, json!("all")), written);
+        // The comment that shows the syntax is the editor's alone (CM-14.4).
         editor.get();
-        assert_eq!(dbml_file(&mut editor, json!("all")), editor.text);
+        let shown = shown_code(&editor.diagram());
+        assert_eq!(editor.text, shown);
+        assert_eq!(dbml_file(&mut editor, json!("all")), written);
     }
 }
 

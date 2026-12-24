@@ -105,11 +105,14 @@ for (const side of sides) {
       page,
     }) => {
       await openSample(page, side);
-      // Never edited as code: the writer's text, which the editor then shows.
+      // Never edited as code: the writer's text, which the editor then shows under the comment with
+      // the syntax (CM-14.4).
       const written = await exportDbml(page);
       expect(written.fileName).toBe("online-shop.dbml");
       await showView(page, "Split");
-      expect(await wholeCode(page)).toBe(written.text);
+      const shown = await wholeCode(page);
+      expect(shown.endsWith(`\n\n${written.text}`)).toBe(true);
+      expect(shown.slice(0, -written.text.length)).toMatch(/^(\/\/.*\n)+\n$/);
 
       await putCursorBehind(page, null);
       await pasteCode(page, giftCards);

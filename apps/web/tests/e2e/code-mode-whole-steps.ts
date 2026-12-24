@@ -71,10 +71,12 @@ export async function writeDiagramInCode(
   });
   await viewButton(page, "Split").click();
   await expect(codeText(page)).toBeVisible();
-  expect(await wholeCode(page)).toBe("");
+  // Only the comment that shows the syntax (CM-14.1).
+  expect(await wholeCode(page)).toMatch(/^(\/\/.*\n)+\n$/);
 
-  // Written from nothing.
+  // Written from nothing, in the place of that comment.
   await putCursorBehind(page, null);
+  await page.keyboard.press("ControlOrMeta+a");
   await pasteCode(page, librarySchema);
   await expect(tableCount(page)).toContainText(/(^|\D)2 tables/);
   await expect(tableCount(page)).toContainText("1 relationship");

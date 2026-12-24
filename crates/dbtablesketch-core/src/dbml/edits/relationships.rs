@@ -9,6 +9,7 @@ use std::ops::Range;
 use super::super::dbml_text::dbml_name;
 use super::super::mapping::linked_ends;
 use super::super::syntax_kind::SyntaxKind;
+use super::super::syntax_tree::NodeView;
 use super::super::syntax_view::{
     EndpointSyntax, NamedSyntax, RelationshipLineSyntax, RelationshipSyntax, SettingSyntax,
     SyntaxView, SyntaxWithSettings, TableSyntax,
@@ -19,7 +20,7 @@ use super::super::write_dbml::{
 use super::Editing;
 use super::columns::{SettingEdits, written_note};
 use super::text_changes::bytes;
-use crate::model::{Id, Relationship, RelationshipEnd, RelationshipKind};
+use crate::model::{CodeRelationships, Id, Relationship, RelationshipEnd, RelationshipKind};
 
 /// The relationships that leave the place they are written at, or have none.
 #[derive(Default)]
@@ -46,6 +47,16 @@ struct FoundLine<'line, 'tree, 'run> {
     /// The relationship it says, with its left and right side; `None` when it says none.
     said: Option<(&'run Relationship, [RelationshipEnd; 2])>,
     fate: Fate,
+}
+
+/// Whether a comment stands in `node`, or above or behind it when it has lines of its own.
+fn has_comment(node: NodeView) -> bool {
+    node.all_tokens().any(|token| {
+        matches!(
+            token.kind,
+            SyntaxKind::LineComment | SyntaxKind::BlockComment
+        )
+    })
 }
 
 /// The settings of a `Ref` as they are written, by name.
@@ -153,13 +164,7 @@ impl<'run> Editing<'run> {
             return moved;
         }
         let before = self.before.schema;
-        let relationships = before.relationships.iter();
-        let by_columns: RelationshipsByColumns = relationships
-            .map(|one| (linked_ends(&one.from, &one.to), one))
-            .collect();
-        let find = |left: &RelationshipEnd, right: &RelationshipEnd| {
-            by_columns.get(&linked_ends(left, right)).copied()
-        };
+        let by_columns = self.relationships_by_columns();
         let fate_of = |id: &Id| fates.get(id).copied().unwrap_or(Fate::Stays);
         for (syntax, table) in tables.iter().zip(&before.tables) {
             let is_whole = self.to_write_anew.contains(&table.id);
@@ -170,12 +175,9 @@ impl<'run> Editing<'run> {
                 };
                 let settings = column_syntax.settings();
                 for setting in settings.iter().filter(|setting| setting.name() == "ref") {
-                    let value = setting.value().and_then(|value| value.relationship());
-                    let right = value.and_then(|(_, endpoint)| self.end_of(&endpoint));
-                    let Some(right) = right else {
-                        continue;
-                    };
-                    let Some(relationship) = find(&left, &right) else {
+                    let Some((relationship, right)) =
+                        self.said_by_setting(setting, &left, &by_columns)
+                    else {
                         continue;
                     };
                     let id = &relationship.id;
@@ -204,11 +206,7 @@ impl<'run> Editing<'run> {
             let found: Vec<FoundLine> = lines
                 .iter()
                 .map(|syntax| {
-                    let ends = syntax.left_side().zip(syntax.right_side());
-                    let ends = ends.and_then(|(left, right)| {
-                        Some([self.end_of(&left)?, self.end_of(&right)?])
-                    });
-                    let said = ends.and_then(|ends| Some((find(&ends[0], &ends[1])?, ends)));
+                    let said = self.said_by_line(syntax, &by_columns);
                     let fate = said.as_ref().map(|(one, _)| fate_of(&one.id));
                     FoundLine {
                         syntax,
@@ -222,6 +220,148 @@ impl<'run> Editing<'run> {
             }
         }
         moved
+    }
+
+    fn relationships_by_columns(&self) -> RelationshipsByColumns<'run> {
+        let relationships = self.before.schema.relationships.iter();
+        relationships
+            .map(|one| (linked_ends(&one.from, &one.to), one))
+            .collect()
+    }
+
+    /// The relationship that a `ref` setting of the column `left` says, with its other side.
+    fn said_by_setting(
+        &self,
+        setting: &SettingSyntax,
+        left: &RelationshipEnd,
+        by_columns: &RelationshipsByColumns<'run>,
+    ) -> Option<(&'run Relationship, RelationshipEnd)> {
+        let (_, endpoint) = setting.value()?.relationship()?;
+        let right = self.end_of(&endpoint)?;
+        let relationship = by_columns.get(&linked_ends(left, &right)).copied()?;
+        Some((relationship, right))
+    }
+
+    /// The relationship that a line of a `Ref` says, with its left and right side.
+    fn said_by_line(
+        &self,
+        line: &RelationshipLineSyntax,
+        by_columns: &RelationshipsByColumns<'run>,
+    ) -> Option<(&'run Relationship, [RelationshipEnd; 2])> {
+        let ends = [
+            self.end_of(&line.left_side()?)?,
+            self.end_of(&line.right_side()?)?,
+        ];
+        let relationship = by_columns.get(&linked_ends(&ends[0], &ends[1])).copied()?;
+        Some((relationship, ends))
+    }
+
+    /// Takes out the relationships that can stand where `code_relationships` says and do not, and
+    /// gives them. One with a comment of its own stays, since the comment would go with it.
+    pub(super) fn take_out_relationships(
+        &mut self,
+        tables: &[TableSyntax],
+        blocks: &[RelationshipSyntax],
+        code_relationships: CodeRelationships,
+    ) -> MovedRelationships {
+        let mut by_columns = self.relationships_by_columns();
+        // Of a link written twice only the first shows, so both stay as they are written.
+        for [from, to] in self.columns_linked_twice(tables, blocks) {
+            by_columns.remove(&linked_ends(from, to));
+        }
+        let mut moved = MovedRelationships::default();
+        if code_relationships == CodeRelationships::InColumn {
+            for block in blocks {
+                self.take_out_lines(block, &by_columns, &mut moved.to_write);
+            }
+            return moved;
+        }
+        for (syntax, table) in tables.iter().zip(&self.before.schema.tables) {
+            for (column_syntax, column) in syntax.columns().zip(&table.columns) {
+                let left = RelationshipEnd {
+                    table_id: table.id.clone(),
+                    column_ids: vec![column.id.clone()],
+                };
+                for setting in column_syntax.settings() {
+                    let range = bytes(setting.range());
+                    let has_comment =
+                        has_comment(setting.syntax()) || self.changes.has_comment_beside(&range);
+                    let is_movable = setting.name() == "ref" && !has_comment;
+                    let said =
+                        is_movable.then(|| self.said_by_setting(&setting, &left, &by_columns));
+                    if let Some((relationship, _)) = said.flatten() {
+                        moved.to_write.insert(relationship.id.clone());
+                        let gone_settings = moved.settings_by_table.entry(table.id.clone());
+                        gone_settings.or_default().insert(range.start);
+                    }
+                }
+            }
+        }
+        moved
+    }
+
+    /// The sides of each relationship that the text says more than once.
+    fn columns_linked_twice(
+        &self,
+        tables: &[TableSyntax],
+        blocks: &[RelationshipSyntax],
+    ) -> Vec<[&'run RelationshipEnd; 2]> {
+        let by_columns = self.relationships_by_columns();
+        let mut said: Vec<&Relationship> = Vec::new();
+        for (syntax, table) in tables.iter().zip(&self.before.schema.tables) {
+            for (column_syntax, column) in syntax.columns().zip(&table.columns) {
+                let left = RelationshipEnd {
+                    table_id: table.id.clone(),
+                    column_ids: vec![column.id.clone()],
+                };
+                let settings = column_syntax.settings();
+                let references = settings.iter().filter(|setting| setting.name() == "ref");
+                said.extend(references.filter_map(|setting| {
+                    let (relationship, _) = self.said_by_setting(setting, &left, &by_columns)?;
+                    Some(relationship)
+                }));
+            }
+        }
+        let lines = blocks.iter().flat_map(RelationshipSyntax::lines);
+        said.extend(lines.filter_map(|line| Some(self.said_by_line(&line, &by_columns)?.0)));
+        let mut known = HashSet::new();
+        said.retain(|one| !known.insert(&one.id));
+        said.into_iter().map(|one| [&one.from, &one.to]).collect()
+    }
+
+    /// Takes the lines out of a `Ref` that a column's setting can say, and the whole `Ref` when
+    /// none is left.
+    fn take_out_lines(
+        &mut self,
+        block: &RelationshipSyntax,
+        by_columns: &RelationshipsByColumns<'run>,
+        taken: &mut HashSet<Id>,
+    ) {
+        // The settings of a block are those of all its lines.
+        if !block.settings().is_empty() {
+            return;
+        }
+        let mut lines = Vec::new();
+        for line in block.lines() {
+            let is_movable = line.settings().is_empty() && !has_comment(line.syntax());
+            let said = is_movable.then(|| self.said_by_line(&line, by_columns));
+            let relationship = said.flatten().map(|(relationship, _)| relationship);
+            if let Some(relationship) = relationship.filter(|one| fits_in_column(one)) {
+                lines.push((bytes(line.syntax().text_range()), &relationship.id));
+            }
+        }
+        if lines.len() == block.lines().count() {
+            if lines.is_empty() || has_comment(block.syntax()) {
+                return;
+            }
+            self.changes
+                .delete_lines(bytes(block.syntax().text_range()));
+        } else {
+            for (line, _) in &lines {
+                self.changes.delete_lines(line.clone());
+            }
+        }
+        taken.extend(lines.into_iter().map(|(_, id)| id.clone()));
     }
 
     /// Changes `ref: > users.id` on the column `left`. False, with nothing changed, when a setting

@@ -64,8 +64,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-25.
-- [x] Part 1 The setting in the core (2026-12-25; CI on its commit still open)
-- [ ] Part 2 The comment and the change
+- [x] Part 1 The setting in the core (2026-12-25)
+- [x] Part 2 The comment and the change (2026-12-25; CI on its commit still open)
 - [ ] Part 3 The side of the editor
 - [ ] Part 4 On both pages
 
@@ -77,19 +77,24 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D4 (2026-12-25, adviser): the comment is part of the shown text only while the diagram was never edited in code. Reason: the person's own text is theirs.
 - D5 (2026-12-25, part 1): copied DBML (the plain text of the clipboard) follows the setting too. Reason: it is the writer's text (CM-13.2).
 - D6 (2026-12-25, part 1): with Separate, a relationship in a column that is moved to another column on the canvas becomes a `Ref`, as before. Reason: its setting cannot stay on the old column, and a place that is written new follows the setting.
+- D7 (2026-12-25, part 2): applying the other choice leaves a relationship where it is when a comment stands beside it that would go with it: above, behind or inside its `Ref` line, or beside its `ref` setting in a list over several lines. A comment behind a column's `]` is the column's, so its `ref` moves. A `Ref` block of which every line could move stays whole when the block has a comment of its own. Reason: a person's text is worth more than the setting.
+- D8 (2026-12-25, part 2): a relationship that the text says twice stays in both places. Reason: only the first is on the diagram, and taking one out would drop a line the person wrote.
+- D9 (2026-12-25, part 2): `coreGzipBytes` goes from 450,000 to 452,000. Reason: the core is 449,962 bytes with the comment and the choice, 38 bytes under the old budget.
+- D10 (2026-12-25, part 2): with errors in the code the whole `apply` that changes `code_relationships` is refused, not only that field. Reason: Apply is one undo step, and leaving a setting out in silence would look applied. One with the same value passes, so the dialog can send all its settings while the choice is disabled.
+- D11 (2026-12-25, part 2): DBML imported into an empty diagram while the editor shows the comment takes its place, and undo gives the comment back as the kept text. Reason: undo gives back what stood there.
 
 ## Handoff
 
-- Done: part 1. `settings.code_relationships` (`separate`, `in_column`) is format version 8, in Rust and TypeScript, with upgrade steps, fixtures and generated types. `write_dbml_as(schema, code_relationships)` writes the whole text; `write_dbml(schema)` is the same with Separate. Local checks pass: every core, server, harness and wasm test, the web and package unit tests, `bun run check`.
-- CI: the commit part 1 started from (`f3161d01`) had no failed check, but its e2e jobs were still running. CI on part 1's own commit is open: part 2 reads it first. The e2e specs were changed for version 8 and were not run locally.
-- Checked by the adviser on Part 1 checked by the adviser: Status, Handoff and the whole core diff read; nothing to correct (2026-12-25).
-- Left: parts 2 to 4.
-- For part 2:
-  - `fits_in_column(relationship)` in `write_dbml.rs` is the one rule for what a column can say. `DbmlWriter::write_in_columns(relationships)` tells the writer which ones stand in columns; `ref_settings` and `is_in_column` read that.
-  - In the edits, `MovedRelationships.to_write` has the new and the moved relationships; `from_blocks` has those that were in a `Ref` and stay in one. Applying the other choice has to put relationships in `to_write` whose place is still good, take their old place out, and leave `from_blocks` out for them.
-  - The reader gets the setting in `CodeWriting.code_relationships`, read from the diagram when the reading starts.
-  - Not done, on purpose: a `settings.update` that changes the setting does not touch the text yet. `change_since_known` sees no change in it, so the writer's text of a diagram never edited in code (`written_text`) stays in the old form until the next change of the schema.
-- Sizes, gzip, of the budget: `core.wasm` 448,186 of 450,000 bytes (1,814 left, so part 2 has to reuse code or raise it), `dbml.wasm` 393,407 of 406,600, `export.wasm` 244,443 of 250,360.
-- Decisions: D1 to D6.
-- Files: `crates/dbtablesketch-core/src/dbml/write_dbml.rs`, `dbml/edits/` (new tests in `relationship_place_tests.rs`), `code_mode/`, `file_format/upgrade_steps/from_7_to_8.rs`, `packages/file-format/`.
+- Done: part 2. The shown code of a diagram never edited in code starts with the syntax comment (29 lines, `SYNTAX_COMMENT` in `crates/dbtablesketch-core/src/code_mode/syntax_comment.rs`, the one place of its text). A change of `code_relationships` moves the relationships of the kept text as edits of its own undo step, both ways; undo and redo give the text back byte for byte.
+- Tests: CM-13.4 in `code_mode/relationship_choice_tests.rs` and `dbml/edits/relationship_place_tests.rs` (every DBML fixture there and back), CM-14.2 to CM-14.4 in `code_mode/syntax_comment_tests.rs`. Local checks pass: the core, server, harness and wasm tests, the module tests, the web unit tests, clippy and `bun run check`. `sql_format::tests::the_time_grows_with_the_text_and_not_with_its_square` measures time and failed in two of the full runs on the busy laptop; alone it passes, and nothing here touches it.
+- CI: part 1's commits had no failed check when part 2 ended, but seven e2e jobs of `1f9e34c6` were still running and part 2's push may cancel them. CI on part 2's own commit is open: part 3 reads it first. Three e2e files were changed for the comment and not run locally (`code-mode-editor.spec.ts`, `code-mode-files.spec.ts`, `code-mode-whole-steps.ts`); the others were read and should pass as they are.
+- Left: parts 3 and 4.
+- For part 4:
+  - The refusal is `invalid_op` with "Fix the errors in the code to change where relationships are written."; the dialog should disable the choice with CM-04.7's message before it comes to that.
+  - The comment cannot be folded yet: the editor folds only blocks in braces (`foldNodeProp` in `apps/web/src/lib/features/code-mode/dbml-language.ts`). CM-14.3 says it can be folded, so part 4 adds folding for a run of `//` lines. Then `code-mode-editor.spec.ts` (CM-06.3, "a block folds from the gutter") must fold the enum and not the first line that folds.
+  - The changelog has the comment; the line for the setting comes with the dialog.
+  - Code that was opened from a file with errors and never shown in the editor has not been read, so the choice is not refused there; the setting changes and the text stays as it is.
+- Sizes, gzip, of the budget: `core.wasm` 449,962 of 452,000 bytes, `dbml.wasm` 399,537 of 406,600, `export.wasm` 244,433 of 250,360.
+- Decisions: D1 to D11.
+- Files: `crates/dbtablesketch-core/src/code_mode/` (`syntax_comment.rs`, `text_sync.rs`, `code_requests.rs`, `code_reader.rs`, `code_session.rs`), `dbml/edits/` (`mod.rs`, `relationships.rs`, `text_changes.rs`), `editing/apply.rs`, `docs/plans/09-core-interface.md`, `performance-budgets.json`.
 - Open questions: none.

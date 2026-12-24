@@ -2,8 +2,11 @@
 
 use serde_json::{Value, json};
 
+use super::super::mapping_tests::valid_fixtures;
 use super::super::{write_dbml, write_dbml_as};
-use super::tests::{BOTH_PLACES, Sheet};
+use super::tests::{BOTH_PLACES, Sheet, comments_in, shop};
+use super::text_changes::replaced;
+use super::{ReadText, differing_ids, edit_relationships_alone};
 use crate::model::{CodeRelationships, Dialect};
 
 const BLOG: &str = "\
@@ -274,4 +277,42 @@ fn the_writer_puts_relationships_where_the_setting_says() {
         !text.contains("ref:") && text.matches("Ref: ").count() == 2,
         "{text}"
     );
+}
+
+// AC: CM-13.4
+#[test]
+fn every_fixture_says_the_same_with_its_relationships_in_the_other_place() {
+    let mut moved_count = 0;
+    let texts = valid_fixtures().into_iter().chain([
+        ("shop".to_owned(), shop()),
+        ("shop of Windows".to_owned(), shop().replace('\n', "\r\n")),
+    ]);
+    for (name, text) in texts {
+        let mut id_count = 0;
+        let mut new_id = || {
+            id_count += 1;
+            format!("id-{id_count}")
+        };
+        let nothing = Sheet::new("", Dialect::Postgresql).diagram.schema;
+        let mut read = ReadText::new(text, Dialect::Postgresql, &nothing, &mut new_id);
+        if read.has_errors() || !read.has_every_place() {
+            continue;
+        }
+        // There, back and there again.
+        for place in [BOTH_PLACES[1], BOTH_PLACES[0], BOTH_PLACES[1]] {
+            let edits = edit_relationships_alone(&read, place);
+            moved_count += usize::from(!edits.is_empty());
+            let text = replaced(&read.text, 0..read.text.len(), &edits);
+            let moved = ReadText::new(text, Dialect::Postgresql, &read.schema, &mut new_id);
+            let context = || format!("{name}, {place:?}\n{}\n=>\n{}", read.text, moved.text);
+            assert!(!moved.has_errors(), "{:?} {}", moved.diagnostics, context());
+            let differing = differing_ids(&moved.schema, &read.schema);
+            assert!(differing.is_empty(), "{differing:?} {}", context());
+            assert_eq!(comments_in(&moved.text), comments_in(&read.text));
+            assert_eq!(moved.diagnostics.len(), read.diagnostics.len());
+            assert!(edit_relationships_alone(&moved, place).is_empty());
+            read = moved;
+        }
+    }
+    assert!(moved_count > 30, "only {moved_count} texts changed");
 }
