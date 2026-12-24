@@ -202,13 +202,16 @@ export async function checkSharingByKeyboard(page: Page): Promise<void> {
   await expect(shareButton(page)).toBeFocused();
 }
 
-/** An open menu sits outside the page's landmarks, as every popup does. */
+/**
+ * An open menu sits outside the page's landmarks, as every popup does. The embed in a frame is a page
+ * of its own with landmarks of the same names, and has its own check (sharing-embed.spec.ts).
+ */
 export async function expectNoAxeViolations(
   page: Page,
   where: string,
   isMenuOpen = false,
 ): Promise<void> {
-  const builder = new AxeBuilder({ page });
+  const builder = new AxeBuilder({ page }).exclude("iframe");
   const { violations } = await (isMenuOpen ? builder.disableRules("region") : builder).analyze();
   expect(violations, `${where}: ${JSON.stringify(violations, null, 2)}`).toEqual([]);
 }
