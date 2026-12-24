@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 Links with text (2026-12-24)
-- [ ] Part 2 The tools pages
+- [x] Part 2 The tools pages (2026-12-24)
 - [ ] Part 3 The SQL formatter in the core
 - [ ] Part 4 The formatter's page
 - [ ] Part 5 Links with changes
@@ -81,18 +81,21 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - D5 (2026-12-24, part 1): a diagram from a link is a draft (`openedLink` on the file `OpenedFileHandOff` carries, `isLinkDraft` of `controller.openFile`): autosave leaves it alone until Save has stored it, on a server too. Other files opened on a server keep autosaving as before. Reason: PG-04.4 and PG-17.4, without changing File > Open.
 - D6 (2026-12-24, part 1): a hash must be one `key=text` part: a bare `&` in it, also in the text, is a wrong link. Reason: cutting the text at the `&` would lose the rest without a word.
+- D7 (2026-12-24, part 2): in static mode Create diagram saves in browser storage also before the person was asked where new diagrams go; a place they chose stays (This device asks for the folder in the click), and Decide later without asking again leaves it unsaved. Reason: IM-12.3 and PG-11.4.
+- D8 (2026-12-24, part 2): the design preview's Create diagram only says that it creates none, and a draft from a tools page does not repeat its log in the editor. Reason: the page has shown it.
 
 ## Handoff
 
-- Done: part 1. A hash on `/` opens a new unsaved diagram in both builds: `features/diagram-links/` reads it (`diagram-link.ts`), opens it (`open-diagram-link.ts`), and shows a problem (`link-problem-dialog.svelte`) or the import log once in the editor (`opened-link-log.svelte`); `load-diagram-links.ts` (new, not in the plan) loads them on demand and with the idle prefetch. `/login` hands its hash on. `src/hooks.client.ts` (new, not in the plan) replaces a badly encoded hash before SvelteKit's router starts, which decodes it on entering any page and stops on such a one. The build drops a `decodeURIComponent` call whose result is unused, also inside `try`: use the result. `import-log.svelte` is the list taken out of the import dialog's Review, with the same markup.
-- Checked by the adviser on 2026-12-24: every check on `998e35d8` (part 1) passed.
-- The production build drops a call whose result is not used, `decodeURIComponent` in a `try` too: a unit test runs the source and does not see it, so look at the built file or let a browser test cover it.
-- Left: parts 2 to 5.
-- For part 2: `openDiagramLink(address, { startSession, signal })` answers `{ ok, opened }` or `{ ok: false, problem }`; a page that has a text of its own can reuse `openInput` in the same file (not exported yet). Hand the result over as `openLinkInHash` in `routes/+page.svelte` does. For part 5: `readDiagramLink` answers "wrong_link" for `patch` until it is added to `diagramLinkKinds`.
-- Files: `apps/web/src/lib/features/diagram-links/`, `i18n/diagram-link-messages.ts`, `routes/+page.svelte`, `features/shell/diagram-editor.svelte`, `features/diagrams/opened-files.ts`. Tests: Vitest beside each file, `tests/e2e/diagram-links.spec.ts`, `tests/server/diagram-links.spec.ts`, shared steps in `tests/e2e/diagram-links-pages.ts`.
-- Not tested in a browser: a link with over 10 MB of text, since Chromium takes no address over 2 MB. Vitest covers it with the real core, and Playwright covers a GitHub file over the limit.
-- Not covered: a visitor who goes from `/login` to `/sign-up` loses the link (D3 names only signing in; `/draw`, PG-01, replaces this).
-- After an edit, the recovery draft in browser storage holds the diagram, as for every unsaved diagram (PG-11.4); before one, nothing does.
-- Sizes (local build, gzip): first load 207,678 of 210,000; all JavaScript 541,339 of 580,000; `core.wasm` 397,106 of 400,000; `import.wasm` 818,263 of 820,000 (no Rust changed).
-- Decisions: D1 to D6.
+- Done: parts 1 and 2. Part 2: `/tools`, `/tools/sql-to-diagram` and `/tools/dbml-to-diagram` in both builds, and the same components at `/design-preview/tools` (and `/sql-to-diagram`, `/dbml-to-diagram` below it) for the owner's look; a build without the preview answers not found there. The Tools link is a button beside Open file on the start page, since the header has no room at 360 px.
+- Left: parts 3 to 5.
+- For part 4: `tools-page-frame.svelte` is the frame of a tools page (title, line, description, way back); `tools-page.svelte` lists `textToDiagramPages` of `tool-pages.ts`, so the formatter needs its line there, in `i18n/tools-messages.ts`, in `app-prefetch.ts` and in the preview's route (`routes/design-preview/tools/[[toolName]]/+page.ts`). Turn this into a diagram (TL-01.6): call `keepToolText("sql-to-diagram", { text, dialect })` (`kept-tool-text.ts`) and go to the page; today `app-text-to-diagram.svelte` takes a kept text only in server mode, and session storage refuses over about 5 MB, so a hand-over in memory may suit it better. `TextToDiagramState` is the pattern for reading while typing: one core session, the newest text only.
+- The server lets `/tools` and everything below it through signed out (`is_tools_page` in `routes.rs`), so the formatter's page needs no Rust there.
+- For part 5: `readDiagramLink` answers "wrong_link" for `patch` until it is added to `diagramLinkKinds`.
+- New, not in the plan: `features/diagrams/new-diagram-from-text.ts` reads a text into a new diagram, for links and tools pages (taken out of `openInput`); `saveNewDiagram` is taken out of `createNewDiagram`; `vite.config.ts` has a `start-page-modules` chunk group. Without the group the tools pages cut the start page's modules into small chunks and the first load was 210,266 bytes, over its budget: when a new page pushes it up again, look there first.
+- The production build drops a call whose result is not used, `decodeURIComponent` in a `try` too: a unit test runs the source and does not see it.
+- Files: `apps/web/src/lib/features/tools/`, `i18n/tools-messages.ts`, `routes/tools/`, `routes/design-preview/tools/`, `features/design-preview/preview-tools.svelte`. Tests: Vitest beside the files, `tests/e2e/tools-text-to-diagram.spec.ts`, `tests/server/tools-text-to-diagram.spec.ts`, shared steps in `tests/e2e/tools-pages.ts`, the tools pages in `axe-every-screen.spec.ts`, `guards.rs`, and `website/tests/e2e/pages-app-deploy.spec.ts`.
+- Not tested in a browser: This device's folder and Replace questions on a tools page (Vitest covers the choice of place), and a text too long for session storage.
+- Not covered: a visitor who goes from `/login` to `/sign-up` loses a link (D3); a tools page's text stays in the tab until that page is opened again.
+- Sizes (local build, gzip): first load 207,425 of 210,000; all JavaScript 550,157 of 580,000; `core.wasm` 397,106 of 400,000; `import.wasm` 818,263 of 820,000 (no core Rust changed).
+- Decisions: D1 to D8.
 - Open questions: none.

@@ -667,3 +667,27 @@ async fn signed_out_visitors_to_a_page_are_sent_to_sign_in_with_the_page() {
         assert!(body_text(response).await.contains(INDEX_MARKER), "{path}");
     }
 }
+
+// AC: IM-12.1
+#[tokio::test]
+async fn the_tools_pages_open_signed_out_but_not_before_setup() {
+    let server = TestServer::start("tools-pages").await;
+    let tools_pages = ["/tools", "/tools/sql-to-diagram", "/tools/dbml-to-diagram"];
+
+    for path in tools_pages {
+        let response = server.send("GET", path, None, &[]).await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER, "{path}");
+        assert_eq!(location(&response), "/setup", "{path}");
+    }
+
+    // Sign-up is off on a new instance (SV-05.5).
+    server.set_up_admin().await;
+    for path in tools_pages {
+        let response = server.send("GET", path, None, &[]).await;
+        assert_eq!(response.status(), StatusCode::OK, "{path}");
+        assert!(body_text(response).await.contains(INDEX_MARKER), "{path}");
+    }
+
+    let other_page_response = server.send("GET", "/toolshed", None, &[]).await;
+    assert_eq!(location(&other_page_response), "/login?next=%2Ftoolshed");
+}

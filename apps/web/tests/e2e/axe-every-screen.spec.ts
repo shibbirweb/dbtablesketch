@@ -15,6 +15,7 @@ import {
 } from "./diagram-files";
 import { expectStep, importDialog, pasteAndGoNext, showReview } from "./import-dialog-pages";
 import { answerGithub, enterGithubAddress } from "./import-github-pages";
+import { createDiagramButton, toolProblem, toolText } from "./tools-pages";
 import { expectVersionPage } from "./version-pages";
 
 /** DBML with a `[` that is never closed, so it cannot be read. */
@@ -106,6 +107,27 @@ test.describe("axe on every screen", () => {
     ).toHaveCount(2);
     await inBothThemes(page, () => expectNoAxeViolations(page, "the diagram list"));
   });
+
+  for (const width of [1280, 360]) {
+    test(`TH-04.4 IM-12.1 the tools pages, ${width} px wide`, async ({ page }) => {
+      // Eight scans of about three seconds each on CI.
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`${basePath}/tools`);
+      await expect(page.getByRole("heading", { level: 1, name: "Tools" })).toBeVisible();
+      await inBothThemes(page, () => expectNoAxeViolations(page, "the tools list"));
+      await page.goto(`${basePath}/tools/sql-to-diagram`);
+      await expect(createDiagramButton(page)).toBeDisabled();
+      await inBothThemes(page, () => expectNoAxeViolations(page, "SQL to diagram, empty"));
+      await toolText(page).fill(sqlWithAClashAndALongLog);
+      await expect(createDiagramButton(page)).toBeEnabled();
+      await inBothThemes(page, () => expectNoAxeViolations(page, "SQL to diagram with a log"));
+      await page.goto(`${basePath}/tools/dbml-to-diagram`);
+      await toolText(page).fill(dbmlWithAnError);
+      await expect(toolProblem(page)).toBeVisible();
+      await inBothThemes(page, () => expectNoAxeViolations(page, "DBML to diagram, a problem"));
+    });
+  }
 
   for (const side of sides) {
     test(`TH-04.4 the editor on both pages: plain, a selected table, comments shown, the Issues panel open, the relationship popup (${side})`, async ({

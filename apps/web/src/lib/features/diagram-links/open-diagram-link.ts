@@ -2,13 +2,13 @@
 // link's text into it and gives its bytes for the editor to open unsaved, so nothing is stored in
 // the browser or on the server before the first Save (PG-04.4). The start page loads this file on
 // demand (load-diagram-links.ts).
-import type { Dialect, InputFormat } from "@dbtablesketch/core-protocol";
-
-import {
-  hasImportableObjects,
-  problemMessage,
-} from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
+import { problemMessage } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
 import type { ImportReading } from "#lib/features/canvas-ui/import-dialog/import-source.ts";
+import {
+  defaultDialect,
+  importTextIntoNewDiagram,
+  type DiagramText,
+} from "#lib/features/diagrams/new-diagram-from-text.ts";
 import type { LinkedDiagramFile } from "#lib/features/diagrams/opened-files.ts";
 import type { PendingImport } from "#lib/features/diagrams/pending-imports.ts";
 import { diagramFileName } from "#lib/features/diagrams/save-places.ts";
@@ -22,15 +22,11 @@ import { diagramLinkMessages } from "#lib/i18n/diagram-link-messages.ts";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
-import { snapStep } from "#lib/state/layout-state.svelte.ts";
 import { importedDiagramName } from "#lib/storage/imported-files.ts";
 
 import { readDiagramLink, type DiagramLink, type DiagramLinkAddress } from "./diagram-link.ts";
 
 export { diagramLinkMessages };
-
-/** The dialect of a new diagram until the text says another. */
-const defaultDialect: Dialect = "mysql";
 
 const diagramFileExtension = ".dbts.json";
 
@@ -57,9 +53,6 @@ type OpenDiagramLinkOptions = {
   signal: AbortSignal;
   fetchFile?: FetchFunction;
 };
-
-/** A text to read into a new diagram; the core detects the format when it is left out. */
-type LinkInput = { diagramName: string; bytes: ArrayBuffer; format?: InputFormat };
 
 /** Reads the address's link into a new diagram, or says why it cannot. */
 export async function openDiagramLink(
@@ -92,7 +85,7 @@ function failure(message: string, reading: ImportReading | null = null): Diagram
   return { ok: false, problem: { message, reading } };
 }
 
-function textInput(link: DiagramLink): LinkInput {
+function textInput(link: DiagramLink): DiagramText {
   return {
     diagramName: messages.newDiagramDialog.defaultName,
     bytes: new TextEncoder().encode(link.text).buffer as ArrayBuffer,
@@ -107,7 +100,7 @@ function textInput(link: DiagramLink): LinkInput {
 async function readGithubInput(
   link: DiagramLink,
   { signal, fetchFile = (url, request) => fetch(url, request) }: OpenDiagramLinkOptions,
-): Promise<LinkInput | string | null> {
+): Promise<DiagramText | string | null> {
   const address = parseGithubAddress(link.text);
   if (address === null) {
     return editorMessages.importDialog.github.unknownAddress;
@@ -142,23 +135,17 @@ async function openForPicking(session: CoreSession, link: DiagramLink): Promise<
 async function openInput(
   session: CoreSession,
   link: DiagramLink,
-  { diagramName, bytes, format }: LinkInput,
+  input: DiagramText,
 ): Promise<DiagramLinkResult> {
-  let diagramId = await session.create(diagramName, link.dialect ?? defaultDialect);
-  let reading = await session.parseImport(bytes, format, link.dialect ?? undefined);
-  if (link.dialect === null && reading.dialect !== defaultDialect) {
-    // A diagram has its dialect from the start, so the text is read again into one that has the
-    // detected dialect.
-    const { dialect } = reading;
-    await session.discardImport(reading.import_id);
-    diagramId = await session.create(diagramName, dialect);
-    reading = await session.parseImport(bytes, format, dialect);
-  }
-  if (!hasImportableObjects(reading.stats)) {
+  const { diagramId, reading, hasContent } = await importTextIntoNewDiagram(
+    session,
+    input,
+    link.dialect,
+  );
+  if (!hasContent) {
     return failure(editorMessages.importDialog.nothingToImport, reading);
   }
-  await session.applyImport(reading.import_id, "keep_both", snapStep);
-  return openedAs(session, link, { diagramId, diagramName, reading });
+  return openedAs(session, link, { diagramId, diagramName: input.diagramName, reading });
 }
 
 async function openedAs(

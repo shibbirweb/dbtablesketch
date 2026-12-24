@@ -578,6 +578,7 @@
           <Button variant="outline" onclick={chooseFileToOpen}>
             <FileUpIcon aria-hidden="true" />{messages.openFile}
           </Button>
+          <Button variant="ghost" href={resolve("/tools")}>{messages.tools}</Button>
         </div>
       </div>
       <p class="mt-3 font-mono text-xs text-muted-foreground sm:text-right">

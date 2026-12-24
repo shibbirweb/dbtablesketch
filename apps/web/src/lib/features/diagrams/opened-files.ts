@@ -33,8 +33,9 @@ export function checkOpenedFile(file: OpenedFile): FileCheck {
 
 /**
  * A diagram file for the editor to open. `openedLink` is set when it was made from a link that
- * holds a schema (PG-04): the diagram is a draft that only Save stores (PG-04.4). Its reading is
- * null when the person still has to pick a file.
+ * holds a schema (PG-04), or on a server from a tools page's text (IM-12.3): the diagram is a draft
+ * that only Save stores (PG-04.4). Its reading is null when there is nothing to report: the person
+ * still has to pick a file, or has seen the log on the tools page.
  */
 export type LinkedDiagramFile = OpenedFile & { openedLink?: { reading: ImportReading | null } };
 

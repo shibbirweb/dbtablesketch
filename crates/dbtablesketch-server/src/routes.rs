@@ -34,6 +34,10 @@ pub const SETUP_PAGE_PATH: &str = "/setup";
 /// The sign-up page (AC-01.4), open to signed-out visitors like `/login` and `/setup`.
 pub const SIGN_UP_PAGE_PATH: &str = "/sign-up";
 
+/// The tools list (IM-12.4). It and the tools pages below it need no signing in: what they are given
+/// is read in the browser.
+pub const TOOLS_PAGE_PATH: &str = "/tools";
+
 /// The start page a signed-in visitor to `/setup` is sent to (SV-03.4).
 pub const START_PAGE_PATH: &str = "/";
 
@@ -116,7 +120,7 @@ async fn serve_app_path(State(state): State<AppState>, request: Request) -> Resp
 /// Where a page path sends the visitor instead of the app's page, if anywhere. The one place that
 /// decides it, in order: while no user exists every page but `/setup` goes to `/setup`
 /// (SV-03.1); after that `/setup` goes to `/` when signed in and to `/login` when not (SV-03.4);
-/// `/login` and `/sign-up` are open; any other page sends a signed-out visitor to
+/// `/login`, `/sign-up` and the tools pages (IM-12.1) are open; any other page sends a signed-out visitor to
 /// `/login?next=<path>` (SV-04.14). A failing database is the `internal` error.
 async fn page_redirect(
     state: &AppState,
@@ -128,7 +132,7 @@ async fn page_redirect(
         let location = (path != SETUP_PAGE_PATH).then(|| SETUP_PAGE_PATH.to_owned());
         return Ok(location);
     }
-    if path == SIGN_IN_PAGE_PATH || path == SIGN_UP_PAGE_PATH {
+    if path == SIGN_IN_PAGE_PATH || path == SIGN_UP_PAGE_PATH || is_tools_page(&path) {
         return Ok(None);
     }
     let is_signed_in = is_signed_in(state, request_parts).await?;
@@ -148,6 +152,12 @@ async fn page_redirect(
         .path_and_query()
         .map_or(path.as_str(), |path_and_query| path_and_query.as_str());
     Ok(Some(sign_in_page_location(path_and_query)))
+}
+
+/// Whether the path is the tools list or a page below it, not one that only starts alike.
+fn is_tools_page(path: &str) -> bool {
+    path.strip_prefix(TOOLS_PAGE_PATH)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
 /// Whether the request has a working session, read the way [`CurrentUser`] reads it, so a

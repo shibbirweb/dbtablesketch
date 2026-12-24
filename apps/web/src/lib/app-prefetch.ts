@@ -26,6 +26,10 @@ export async function prefetchAppCode(): Promise<void> {
     preloadCode("/d/[id]"),
     // A version's page (VH-03).
     preloadCode("/d/[id]/versions/[versionId]"),
+    // The tools pages (IM-12).
+    preloadCode("/tools"),
+    preloadCode("/tools/sql-to-diagram"),
+    preloadCode("/tools/dbml-to-diagram"),
     // Both workers' scripts and `core.wasm`, so a diagram opens with the network gone.
     keepWorkerScripts(),
     prefetchCoreModule(),

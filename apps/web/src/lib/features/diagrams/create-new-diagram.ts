@@ -26,13 +26,9 @@ export const newDiagramDialects = [
   "sqlserver",
 ] as const satisfies readonly Dialect[];
 
-type NewDiagramOptions = {
-  diagramName: string;
-  dialect: Dialect;
+type SaveNewDiagramOptions = {
   /** Where the new diagram is saved (PG-11.4); "later" saves it nowhere yet (D5). */
   place: NewDiagramPlace;
-  /** Starts a core session for the new diagram; it is closed once the diagram is saved. */
-  startSession: () => Promise<CoreSession>;
   storage: StorageAdapter;
   fileLinks: FileLinks;
   /** The chosen folder and the file name to write in it, for This device (D9). */
@@ -41,6 +37,13 @@ type NewDiagramOptions = {
   persistence?: StoragePersistence;
   /** The current time as ISO 8601, used as the saved time. */
   now: () => string;
+};
+
+type NewDiagramOptions = SaveNewDiagramOptions & {
+  diagramName: string;
+  dialect: Dialect;
+  /** Starts a core session for the new diagram; it is closed once the diagram is saved. */
+  startSession: () => Promise<CoreSession>;
 };
 
 export type NewDiagram = {
@@ -53,37 +56,45 @@ export type NewDiagram = {
 export async function createNewDiagram(options: NewDiagramOptions): Promise<NewDiagram> {
   const session = await options.startSession();
   try {
-    const diagramName = options.diagramName.trim();
-    const diagramId = await session.create(diagramName, options.dialect);
-    const summary = await session.summary();
-    const bytes = await session.serialize();
-    if (options.place === "later") {
-      const unsavedFile: OpenedFile = {
-        name: diagramFileName(diagramName),
-        bytes,
-        handle: null,
-        stamp: null,
-      };
-      return { diagramId, unsavedFile };
-    }
-    await options.storage.save(diagramId, bytes, {
-      id: diagramId,
-      name: summary.name,
-      dialect: summary.dialect,
-      tableCount: summary.tables,
-      savedAt: options.now(),
-    });
-    void options.persistence?.askOnce();
-    if (options.place === "device" && options.folder) {
-      const { handle: folderHandle, fileName } = options.folder;
-      const fileHandle = await folderHandle.getFileHandle(fileName, { create: true });
-      const stamp = await writeLinkedFile(fileHandle, bytes);
-      await options.fileLinks.write({ diagramId, fileHandle, folderHandle, fileName, stamp });
-    }
-    return { diagramId, unsavedFile: null };
+    const diagramId = await session.create(options.diagramName.trim(), options.dialect);
+    return await saveNewDiagram(session, diagramId, options);
   } finally {
     session.close();
   }
+}
+
+/** Saves the new diagram the session holds where its place says; the session stays open. */
+export async function saveNewDiagram(
+  session: CoreSession,
+  diagramId: string,
+  options: SaveNewDiagramOptions,
+): Promise<NewDiagram> {
+  const summary = await session.summary();
+  const bytes = await session.serialize();
+  if (options.place === "later") {
+    const unsavedFile: OpenedFile = {
+      name: diagramFileName(summary.name),
+      bytes,
+      handle: null,
+      stamp: null,
+    };
+    return { diagramId, unsavedFile };
+  }
+  await options.storage.save(diagramId, bytes, {
+    id: diagramId,
+    name: summary.name,
+    dialect: summary.dialect,
+    tableCount: summary.tables,
+    savedAt: options.now(),
+  });
+  void options.persistence?.askOnce();
+  if (options.place === "device" && options.folder) {
+    const { handle: folderHandle, fileName } = options.folder;
+    const fileHandle = await folderHandle.getFileHandle(fileName, { create: true });
+    const stamp = await writeLinkedFile(fileHandle, bytes);
+    await options.fileLinks.write({ diagramId, fileHandle, folderHandle, fileName, stamp });
+  }
+  return { diagramId, unsavedFile: null };
 }
 
 type ServerDiagramOptions = {
