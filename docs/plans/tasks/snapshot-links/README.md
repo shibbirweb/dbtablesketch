@@ -96,7 +96,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - Done: parts 1 to 4. A DBML link that is too long offers Save to file and Snapshot link, which opens Share's dialog (CM-11.2, D17). One test per build goes from a drawn diagram to its link, the copy, changes of both, and the snapshot as it was.
 - CI on part 4's first commit (`0a5f7c10`), the first full run since part 2: every end-to-end, server, Rust and performance check passed, part 3's new tests too. Only `acceptance` failed (and `passed` with it): two tests of the client address from the review of part 1 open no database and were not listed in `TESTS_WITHOUT_A_DATABASE`. They are now; the check passes on that run's reports.
-- Left for the adviser: the checks of the head commit (part 4 runs `gh pr ready 1035` only once they pass, so a pull request still in draft means they did not), the merge and the fold.
+- Left: for the adviser, the checks of the head commit (part 4 runs `gh pr ready 1035` only once they pass, so a pull request still in draft means they did not), the merge and the fold.
 - Checked locally: all app unit tests (2998), types, lint, format and the sizes. The only Rust change is that list, checked with rustfmt and by CI.
 - Every criterion of Base has a test naming its ID: PG-05.2 and PG-05.4 in Rust, PG-07.2, PG-07.6 and SH-01.9 in Playwright, the others in both or with unit tests, CM-11.2 in Vitest and Playwright on both builds.
 - Decisions: D1 to D17.
