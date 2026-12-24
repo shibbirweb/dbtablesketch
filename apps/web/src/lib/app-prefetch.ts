@@ -9,6 +9,7 @@ import {
   prefetchExportModule,
   prefetchImportModule,
 } from "#lib/core";
+import { loadDashboardStartPage } from "#lib/features/dashboard/load-dashboard-start-page.ts";
 import {
   loadDiagramLinkOpening,
   loadLinkProblemDialog,
@@ -55,6 +56,8 @@ export async function prefetchAppCode(): Promise<void> {
     // Compare mode (VH-05).
     loadCompareMode(),
     isServerMode ? loadServerVersions() : loadBrowserVersions(),
+    // The server's start page, which the static build does not have.
+    loadDashboardStartPage?.(),
   ]);
   // Marks the page once everything is loaded; the offline end-to-end tests wait for it.
   document.documentElement.dataset.appCodePrefetched = "true";

@@ -6,6 +6,7 @@ import { getContext, setContext } from "svelte";
 
 import { sharedDatabaseConnection } from "./browser-database.ts";
 import { BrowserStorage } from "./browser-storage.ts";
+import type { DiagramPlace } from "./diagram-place.ts";
 import { FileLinks } from "./file-links.ts";
 import { FileStorage } from "./file-storage.ts";
 import { loadBrowserVersions, loadOnce, loadServerVersions } from "./load-version-storage.ts";
@@ -29,6 +30,7 @@ export type AppStorage = {
 };
 
 const contextKey = Symbol("app-storage");
+const placeContextKey = Symbol("diagram-place");
 
 /** Storage for static mode: this browser's IndexedDB. */
 export function createBrowserAppStorage(): AppStorage {
@@ -72,4 +74,17 @@ export function useAppStorage(): AppStorage {
     throw new Error("useAppStorage needs provideAppStorage in a parent component");
   }
   return storage;
+}
+
+/** Beside the storage: where its diagrams are kept, with their addresses (diagram-place.ts). */
+export function provideDiagramPlace(place: DiagramPlace): DiagramPlace {
+  return setContext(placeContextKey, place);
+}
+
+export function useDiagramPlace(): DiagramPlace {
+  const place = getContext<DiagramPlace | undefined>(placeContextKey);
+  if (!place) {
+    throw new Error("useDiagramPlace needs provideDiagramPlace in a parent component");
+  }
+  return place;
 }

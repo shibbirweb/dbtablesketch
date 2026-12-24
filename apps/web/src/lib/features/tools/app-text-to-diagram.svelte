@@ -8,8 +8,6 @@
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
 
-  import { appVersion, isServerMode } from "#lib/app-info.ts";
-  import { startCoreWorker } from "#lib/core";
   import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
   import ReplaceFileDialog from "#lib/features/diagrams/replace-file-dialog.svelte";
   import { diagramFileName } from "#lib/features/diagrams/save-places.ts";
@@ -18,12 +16,12 @@
     SavingPreferences,
     type NewDiagramPlace,
   } from "#lib/features/diagrams/saving-preferences.svelte.ts";
+  import { startShortSession } from "#lib/features/diagrams/start-short-session.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { toolsMessages } from "#lib/i18n/tools-messages.ts";
   import { AuthClient } from "#lib/server-api/auth-client.ts";
-  import { CoreSession } from "#lib/state/core-session.svelte.ts";
   import { hasFileNamed } from "#lib/storage/file-storage.ts";
-  import { useAppStorage } from "#lib/storage/storage-context.ts";
+  import { useAppStorage, useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   import { createDiagramFromText, placeForToolDiagram } from "./create-diagram-from-text.ts";
   import { takeHandedOverText } from "./handed-over-text.ts";
@@ -38,10 +36,12 @@
   type ChosenFolder = { handle: FileSystemDirectoryHandle; fileName: string };
 
   const storage = useAppStorage();
+  const diagramPlace = useDiagramPlace();
+  const isOnServer = diagramPlace.kind === "server";
   const handOff = useOpenedFileHandOff();
   const authClient = new AuthClient(messages.accountPages);
   const diagramName = messages.newDiagramDialog.defaultName;
-  const keptText = untrack(() => (isServerMode ? takeToolText(pageName) : null));
+  const keptText = untrack(() => (isOnServer ? takeToolText(pageName) : null));
   const handedOverText = untrack(() => takeHandedOverText(pageName));
 
   let isSignedOut = $state(false);
@@ -52,7 +52,7 @@
   } | null>(null);
 
   onMount(async () => {
-    if (isServerMode) {
+    if (isOnServer) {
       isSignedOut = await isVisitorSignedOut();
     }
   });
@@ -66,14 +66,8 @@
     }
   }
 
-  async function startSession(): Promise<CoreSession> {
-    const session = new CoreSession(startCoreWorker());
-    await session.start(appVersion);
-    return session;
-  }
-
   async function create(toolText: ToolText) {
-    if (isServerMode) {
+    if (isOnServer) {
       isSignedOut = await isVisitorSignedOut();
       if (isSignedOut) {
         await signInFirst(toolText);
@@ -128,7 +122,7 @@
     const { diagramId, file } = await createDiagramFromText(toolText, {
       diagramName,
       format: formatOfPage(pageName),
-      startSession,
+      startSession: startShortSession,
       storage,
       place,
       folder,
@@ -137,14 +131,15 @@
     if (file !== null) {
       handOff.put(diagramId, file);
     }
-    await goto(resolve("/d/[id]", { id: diagramId }));
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+    await goto(diagramPlace.diagramPath(diagramId));
   }
 </script>
 
 <TextToDiagramPage
   {pageName}
   toolsHref={resolve("/tools")}
-  {startSession}
+  startSession={startShortSession}
   onCreate={create}
   initialText={handedOverText ?? keptText}
   needsSigningIn={isSignedOut}

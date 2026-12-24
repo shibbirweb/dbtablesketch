@@ -3,6 +3,9 @@
   import { resolve } from "$app/paths";
 
   import ToolsPage from "#lib/features/tools/tools-page.svelte";
+  import { useDiagramPlace } from "#lib/storage/storage-context.ts";
+
+  const place = useDiagramPlace();
 </script>
 
-<ToolsPage hrefOf={(pageName) => resolve(`/tools/${pageName}`)} diagramsHref={resolve("/")} />
+<ToolsPage hrefOf={(pageName) => resolve(`/tools/${pageName}`)} diagramsHref={place.listPath} />

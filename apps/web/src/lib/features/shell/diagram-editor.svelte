@@ -10,7 +10,6 @@
   import { onDestroy, onMount, tick, untrack } from "svelte";
 
   import { beforeNavigate, goto, replaceState } from "$app/navigation";
-  import { resolve } from "$app/paths";
   import { page } from "$app/state";
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
@@ -102,6 +101,7 @@
     type PendingImport,
   } from "#lib/features/diagrams/pending-imports.ts";
   import { currentTimeIso, describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
+  import { startShortSession } from "#lib/features/diagrams/start-short-session.ts";
   import { createEditorExportSource } from "#lib/features/import-export/editor-export-source.ts";
   import { createEditorImportSource } from "#lib/features/import-export/editor-import-source.ts";
   import InspectorPanel from "#lib/features/inspector/inspector-panel.svelte";
@@ -147,7 +147,7 @@
   import type { ThumbnailUploader } from "#lib/features/thumbnails/thumbnail-uploader.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { ServerStorage } from "#lib/storage/server-storage.ts";
-  import { useAppStorage } from "#lib/storage/storage-context.ts";
+  import { useAppStorage, useDiagramPlace } from "#lib/storage/storage-context.ts";
   import type { VersionInput, VersionSummary } from "#lib/storage/version-storage.ts";
 
   import { CoreCrashRecovery } from "./core-crash-recovery.ts";
@@ -165,6 +165,8 @@
   let { diagramId }: { diagramId: string } = $props();
 
   const storage = useAppStorage();
+  const place = useDiagramPlace();
+  const isOnServer = place.kind === "server";
   const handOff = useOpenedFileHandOff();
   const pendingImports = usePendingImportHandOff();
   // A crashed core worker restarts with the diagram reopened (CR-02.4).
@@ -172,7 +174,8 @@
   // One live region says every change, undo and redo (TH-04.3).
   const announcer = setAnnouncerContext(new Announcer());
   const session = provideCoreSession(new CoreSession(crashRecovery.client(), announcer));
-  // Server mode's storage is always ServerStorage (createServerAppStorage).
+  // The server's own calls (thumbnails), null for diagrams kept in this browser. The build's constant
+  // comes first, so the static build has none of ServerStorage.
   const serverStorage =
     isServerMode && storage.diagrams instanceof ServerStorage ? storage.diagrams : null;
   const controller = provideDiagramStorageController(
@@ -185,7 +188,7 @@
       persistence: storage.persistence,
       // Static mode's File menu switch; server mode reads the diagram's setting (DM-03.4).
       isAutosaveOn: () => savingPreferences.isAutosaveOn,
-      isServerStorage: isServerMode,
+      isServerStorage: isOnServer,
       afterServerSave: (savedDiagramId) => noteServerSave(savedDiagramId),
     }),
   );
@@ -230,7 +233,7 @@
       showMemoryWarning(
         () => layout.setColumnDisplay("names"),
         // Server mode has no Save as (D2 of the server-saving plan): Export writes the file.
-        () => (isServerMode ? layout.openExport() : layout.openSaveAs()),
+        () => (isOnServer ? layout.openExport() : layout.openSaveAs()),
       );
     }
   });
@@ -355,21 +358,15 @@
   /** Optimized view (CV-25.1), remembered in this browser; Preferences shows it in both modes. */
   const viewPreferences = new ViewPreferences();
   // Server mode never asks where new diagrams are saved: the server is the only place (D2).
-  let isFirstVisitOpen = $state(!isServerMode && savingPreferences.shouldAskOnFirstVisit);
+  let isFirstVisitOpen = $state(!isOnServer && savingPreferences.shouldAskOnFirstVisit);
   let isPreferencesOpen = $state(false);
   let isShortcutsSheetOpen = $state(false);
   let isAboutDialogOpen = $state(false);
   let isCommandPaletteOpen = $state(false);
-  /** Starts a second core session, for Make a copy and for reading an SQL file. */
-  const startSecondSession = async (): Promise<CoreSession> => {
-    const secondSession = new CoreSession(startCoreWorker());
-    await secondSession.start(appVersion);
-    return secondSession;
-  };
   const diagramCommands = createDiagramCommands({
     controller,
     session,
-    startSession: startSecondSession,
+    startSession: startShortSession,
     gridStep: () => layout.gridStep,
     diagrams: storage.diagrams,
     files: storage.files,
@@ -387,10 +384,12 @@
       if (openOptions?.isLeavingChanges) {
         isLeaveConfirmed = true;
       }
-      return goto(resolve("/d/[id]", { id: copyId }));
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+      return goto(place.diagramPath(copyId));
     },
     now: currentTimeIso,
-    isServerMode,
+    place,
+    isOnServer,
   });
   // Server mode (DM-01.6): a thumbnail after saves, rendered and uploaded by an uploader loaded
   // with the first save, so the static build never loads it.
@@ -484,7 +483,7 @@
               controller,
               askSaveAs,
               reportSaveResult: diagramCommands.reportSaveResult,
-              isOnServer: isServerMode,
+              isOnServer,
             }),
           readOnlyReason: versionsReadOnlyReason,
           reportConflict: (error) => controller.reportVersionConflict(error),
@@ -502,7 +501,7 @@
               },
               documentText,
             ),
-          isOnServer: isServerMode,
+          isOnServer,
         });
         if (isEditorClosed) {
           state.close();
@@ -629,14 +628,9 @@
     } else if (found !== null) {
       openVersionDialog({ kind: "restore", version: found });
     } else {
-      toast.error(
-        isServerMode ? labels.versionNotFoundOnServerTitle : labels.versionNotFoundTitle,
-        {
-          description: isServerMode
-            ? labels.versionNotFoundOnServerText
-            : labels.versionNotFoundText,
-        },
-      );
+      toast.error(isOnServer ? labels.versionNotFoundOnServerTitle : labels.versionNotFoundTitle, {
+        description: isOnServer ? labels.versionNotFoundOnServerText : labels.versionNotFoundText,
+      });
     }
   }
 
@@ -811,16 +805,17 @@
       isOn: () => savingPreferences.isAutosaveOn,
       toggle: () => savingPreferences.update({ isAutosaveOn: !savingPreferences.isAutosaveOn }),
     },
-    closeDiagram: () => void goto(resolve("/")),
-    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the list's address, resolved
-    startNewDiagram: () => void goto(newDiagramAddress(resolve("/"))),
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+    closeDiagram: () => void goto(place.listPath),
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+    startNewDiagram: () => void goto(newDiagramAddress(place.listPath)),
     canvas,
     index,
     layout,
     selection,
     viewport,
     isEditable,
-    isServerMode,
+    isOnServer,
   });
   commands.register(...editorCommandList);
 
@@ -933,7 +928,7 @@
     if (controller.status !== "not_found") {
       return { title: labels.failedTitle, text: controller.loadProblem };
     }
-    return isServerMode
+    return isOnServer
       ? { title: labels.notFoundOnServerTitle, text: labels.notFoundOnServerText }
       : { title: labels.notFoundTitle, text: labels.notFoundText };
   });
@@ -1209,7 +1204,7 @@
 
   // Turning Autosave off drops a waiting autosave; the changes wait for Save (PG-17.2).
   $effect(() => {
-    if (!isServerMode && !savingPreferences.isAutosaveOn) {
+    if (!isOnServer && !savingPreferences.isAutosaveOn) {
       untrack(() => controller.stopAutosave());
     }
   });
@@ -1472,8 +1467,9 @@
 
   function openSavedDiagram(savedDiagramId: string) {
     isSavedDiagramsDialogOpen = false;
-    const diagramPath = resolve("/d/[id]", { id: savedDiagramId });
+    const diagramPath = place.diagramPath(savedDiagramId);
     whenSaved(
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
       () => goto(diagramPath),
       () => void window.open(diagramPath, "_blank"),
     );
@@ -1490,7 +1486,8 @@
     if (isShiftHeld) {
       void openFileInEditor(file, {
         handOff,
-        startSession: startSecondSession,
+        startSession: startShortSession,
+        place,
         where: "new_window",
       });
       return;
@@ -1774,12 +1771,7 @@
                 readOnlyReason={versionsReadOnlyReason()}
                 onTag={() => openVersionDialog({ kind: "tag" })}
                 onOpenPreview={(version) =>
-                  openVersionPage(
-                    resolve("/d/[id]/versions/[versionId]", {
-                      id: diagramId,
-                      versionId: version.id,
-                    }),
-                  )}
+                  openVersionPage(place.versionPath(diagramId, version.id))}
                 newerVersionIds={versionHistory?.newerVersionIds}
                 onRestore={(version) => openVersionDialog({ kind: "restore", version })}
                 onCompare={(version) => void compareWithCurrent(version.id)}
@@ -1822,7 +1814,7 @@
 
     <DiagramSettingsDialog
       {controller}
-      isOnServer={isServerMode}
+      {isOnServer}
       isOpen={isSettingsOpen}
       onClose={() => (isSettingsOpen = false)}
     />
@@ -1891,7 +1883,7 @@
       onCancel={() => diagramCommands.cancelFileChanged()}
     />
     <!-- Static mode's save places (D2 of the server-saving plan): the server build has none. -->
-    {#if !isServerMode}
+    {#if !isOnServer}
       <SaveAsDialog
         isOpen={layout.isSaveAsDialogOpen}
         onOpenChange={(isOpen) => {
@@ -1927,7 +1919,7 @@
       preferences={savingPreferences}
       canWriteFiles={storage.files.canChooseFolders}
       {viewPreferences}
-      isSavingShown={!isServerMode}
+      isSavingShown={!isOnServer}
     />
     <SavedDiagramsDialog
       isOpen={isSavedDiagramsDialogOpen}
@@ -1936,7 +1928,7 @@
       {now}
       currentDiagramId={diagramId}
       onOpen={openSavedDiagram}
-      isOnServer={isServerMode}
+      {isOnServer}
     />
     <MakeCopyDialog
       isOpen={isMakeCopyOpen}
@@ -1965,7 +1957,7 @@
       onStay={() => (pendingLeaveUrl = null)}
       onLeave={leave}
       onSaveAndLeave={saveAndLeave}
-      isOnServer={isServerMode}
+      {isOnServer}
     />
 
     <p class="sr-only" aria-live="polite">{announcer.message}</p>

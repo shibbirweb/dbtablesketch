@@ -4,9 +4,8 @@
   // (VH-03.3) use it.
   import type { Snippet } from "svelte";
 
-  import { resolve } from "$app/paths";
-
   import { messages } from "#lib/i18n/en.ts";
+  import { useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   type Props = {
     /** What is wrong; without it the diagram is still opening. */
@@ -16,6 +15,8 @@
   };
 
   let { problem = null, children }: Props = $props();
+
+  const place = useDiagramPlace();
 </script>
 
 <main class="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
@@ -25,11 +26,13 @@
     <h1 class="text-xl font-semibold" data-testid="editor-problem">{problem.title}</h1>
     <p class="max-w-md text-sm text-muted-foreground">{problem.text}</p>
     {@render children?.()}
+    <!-- eslint-disable svelte/no-navigation-without-resolve -- the place's address, resolved -->
     <a
-      href={resolve("/")}
+      href={place.listPath}
       class="text-sm text-blueprint underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
     >
       {messages.editorStates.backToList}
     </a>
+    <!-- eslint-enable svelte/no-navigation-without-resolve -->
   {/if}
 </main>

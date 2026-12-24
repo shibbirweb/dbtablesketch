@@ -17,7 +17,7 @@ function unusedDependency<Dependency>(): Dependency {
   return new Proxy({}, { get: () => () => undefined }) as Dependency;
 }
 
-function editorCommands(isServerMode: boolean) {
+function editorCommands(isOnServer: boolean) {
   const registry = new CommandRegistry();
   registry.register(
     ...createEditorCommands({
@@ -46,7 +46,7 @@ function editorCommands(isServerMode: boolean) {
       selection: unusedDependency(),
       viewport: unusedDependency(),
       isEditable: () => true,
-      isServerMode,
+      isOnServer,
     }),
   );
   return registry;

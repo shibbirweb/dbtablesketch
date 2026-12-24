@@ -65,7 +65,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-24.
-- [ ] Part 1 Where a diagram lives
+- [x] Part 1 Where a diagram lives (2026-12-24)
 - [ ] Part 2 The playground's pages
 - [ ] Part 3 The full editor without an account
 - [ ] Part 4 Save to account
@@ -79,9 +79,24 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 5.
-- For part 1: start from this README and the part's Code section.
+- Done: part 1. `DiagramPlace` (`apps/web/src/lib/storage/diagram-place.ts`, `createDiagramPlace(kind)`) says who keeps the diagrams and gives the addresses of the list, the editor and a version's page. `provideDiagramPlace` and `useDiagramPlace` are in `storage-context.ts`; `routes/+layout.svelte` provides it beside the storage. Nothing changes for users. Unit tests, lint and types pass locally; CI is read after the push.
+- Left: parts 2 to 5.
+- For part 2:
+  - `/draw` needs a layout that provides the browser's storage (`createBrowserAppStorage()`) and a place with `kind: "browser"` and the `/draw` addresses. `createDiagramPlace` knows only the main pages, `/` and `/d/<id>`: give it the `/draw` ones there. Everything below follows, the editor, its dialogs, the cards and the version page included.
+  - The list is `features/diagrams/browser-diagram-list.svelte`, the server's page `features/dashboard/dashboard-start-page.svelte`. Both fill `features/diagrams/start-page-frame.svelte` and follow the address through `start-page-arrival.svelte.ts` (hash links, `?driver=`, `?new`, reopening the last diagram). The arrival must be created with the page's component, or it misses the navigation that opened it; so the dashboard is loaded in `routes/+page.ts`, not with `{#await}`.
+  - `last-diagram.ts` keeps one last diagram for the whole browser: `/draw` and `/` share it on a server.
+  - `app-prefetch.ts` loads only the server's versions in the server build; `/draw` also needs the browser's.
+  - The bundler removes an `import()` only when the build's constant is written in the same file (`__APP_MODE__ === "server" ? ...`, as in `load-dashboard-start-page.ts`), not through `isServerMode`.
+- `isServerMode` is left only where the build itself is meant:
+  - `app-info.ts`: its definition.
+  - `app-prefetch.ts`: which version storage's code this build loads ahead.
+  - `server-only-page.ts`: pages only a server has.
+  - `about-dialog.svelte`, `source-link.svelte.ts` (and its test's mock), `tools-page-frame.svelte`, `start-page-frame.svelte`: the running server's source link (SV-09).
+  - `routes/+layout.svelte`: which storage and place the app starts with, and asking the server for its source link.
+  - `routes/+page.svelte`: which start page the build has at `/`.
+  - `diagram-editor.svelte`: once, before `instanceof ServerStorage`, so that the static build drops it; the check itself is on the storage.
+- Moved to the place: `diagram-editor.svelte` (saving, autosave, first visit, versions, dialogs, messages, addresses), `version-page.svelte`, `app-text-to-diagram.svelte`, the cards, the top bar, `editor-state-page.svelte`, `file-transfer.ts`, `open-file-command.ts` and the preview's addresses. `createDiagramCommands` and `createEditorCommands` take `isOnServer` where they took `isServerMode`; `editor-commands.test.ts` passes the new name, its only change.
+- Sizes (gzip, before and after): static first load 208,142 and 206,793; static total 576,003 and 571,537, since the static build no longer carries the dashboard's and the launchpad's markup. The server build, which CI has no budget for: first load as the script counts it 214,673 and 205,733, without the dashboard's own chunk (about 11,000 and the frame's 4,200), which now loads one step later; total 583,112 and 587,008, 3,896 more, from the split into chunks. That is over the part's 1,000 bytes for the server build only; part 2 uses the browser list there.
 - Decisions: D1 to D3.
-- Files: none yet.
+- Files: the new ones above, `start-short-session.ts` and `start-page-address.ts` in `features/diagrams/`, `diagram-place.test.ts`.
 - Open questions: none.

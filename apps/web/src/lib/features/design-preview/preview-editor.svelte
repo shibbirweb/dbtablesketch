@@ -8,17 +8,15 @@
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { goto, replaceState } from "$app/navigation";
-  import { resolve } from "$app/paths";
   import { page } from "$app/state";
 
-  import { appVersion, docsUrl } from "#lib/app-info.ts";
+  import { docsUrl } from "#lib/app-info.ts";
   import {
     CommandRegistry,
     provideCommandRegistry,
     type EditorCommand,
   } from "#lib/commands/command-registry.ts";
   import { isInMenuOrDialog, isTyping } from "#lib/commands/shortcuts.ts";
-  import { startCoreWorker } from "#lib/core";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import FileChangedDialog from "#lib/features/diagrams/file-changed-dialog.svelte";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
@@ -45,6 +43,7 @@
     type NewDiagramPlace,
   } from "#lib/features/diagrams/saving-preferences.svelte.ts";
   import { ViewPreferences } from "#lib/features/diagrams/view-preferences.svelte.ts";
+  import { startShortSession } from "#lib/features/diagrams/start-short-session.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
   import EditorStatusBar from "#lib/features/shell/editor-status-bar.svelte";
   import EditorTopBar from "#lib/features/shell/editor-top-bar.svelte";
@@ -64,10 +63,9 @@
   import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
-  import { CoreSession } from "#lib/state/core-session.svelte.ts";
   import type { VersionInput, VersionSummary } from "#lib/storage/version-storage.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
-  import { useAppStorage } from "#lib/storage/storage-context.ts";
+  import { useAppStorage, useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   import PresentationIcon from "@lucide/svelte/icons/presentation";
 
@@ -114,17 +112,12 @@
   let { diagramId, diagramName }: { diagramId: string; diagramName: string } = $props();
 
   const storage = useAppStorage();
+  const place = useDiagramPlace();
   const handOff = useOpenedFileHandOff();
-  /** Starts a core session, for Make a copy and for reading an SQL file. */
-  const startSecondSession = async (): Promise<CoreSession> => {
-    const secondSession = new CoreSession(startCoreWorker());
-    await secondSession.start(appVersion);
-    return secondSession;
-  };
   const diagramCommands = createDiagramCommands({
     controller: null,
     session: null,
-    startSession: startSecondSession,
+    startSession: startShortSession,
     gridStep: () => editor.gridStep,
     diagrams: storage.diagrams,
     files: storage.files,
@@ -133,8 +126,10 @@
     diagramId,
     isReadOnly: () => false,
     openSettings: () => openDiagramSettings(),
-    openDiagram: (copyId) => goto(resolve("/d/[id]", { id: copyId })),
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+    openDiagram: (copyId) => goto(place.diagramPath(copyId)),
     now: currentTimeIso,
+    place,
   });
 
   const editor = provideEditorPreviewState();
@@ -154,7 +149,7 @@
       tableCount: diagram.tables.filter((table) => table.groupId === group.id).length,
     })),
   );
-  const importFlow = new ImportFlow(createPreviewImportSource(diagram, startSecondSession, editor));
+  const importFlow = new ImportFlow(createPreviewImportSource(diagram, startShortSession, editor));
   const issues = $derived(diagramIssues(diagram));
 
   /**
@@ -338,8 +333,9 @@
 
   function openSavedDiagram(savedDiagramId: string) {
     isSavedDiagramsDialogOpen = false;
-    const diagramPath = resolve("/d/[id]", { id: savedDiagramId });
+    const diagramPath = place.diagramPath(savedDiagramId);
     whenSaved(
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
       () => void goto(diagramPath),
       () => window.open(diagramPath, "_blank"),
     );
@@ -1039,10 +1035,7 @@
             <HistoryPanel
               versions={versions.versions}
               onTag={() => openVersionDialog({ kind: "tag" })}
-              onOpenPreview={(version) =>
-                openVersionPage(
-                  resolve("/d/[id]/versions/[versionId]", { id: diagramId, versionId: version.id }),
-                )}
+              onOpenPreview={(version) => openVersionPage(place.versionPath(diagramId, version.id))}
               onRestore={(version) => openVersionDialog({ kind: "restore", version })}
               onCompare={(version) => (comparedVersion = version)}
               onDelete={(version) => openVersionDialog({ kind: "delete", version })}

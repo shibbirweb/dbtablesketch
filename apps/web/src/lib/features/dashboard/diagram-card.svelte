@@ -8,11 +8,10 @@
   // description at most two lines, each with its full text in a tooltip (DM-08.4, DM-08.5); an
   // empty description leaves no element and no space. For screen readers the link is named in one
   // short sentence, and Shift+F10 or the context menu key opens the menu from the keyboard (DM-11.5).
-  import { resolve } from "$app/paths";
-
   import CutText from "#lib/components/cut-text.svelte";
   import { messages } from "#lib/i18n/en.ts";
   import type { DashboardDiagram } from "#lib/storage/server-storage.ts";
+  import { useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   import { describeDashboardTime, describeExactTime } from "./dashboard-time.ts";
   import DiagramCardMenu, { type MenuAnchor } from "./diagram-card-menu.svelte";
@@ -28,6 +27,8 @@
   };
 
   let { diagram, now, onDelete, onEdit, onMakeCopy }: Props = $props();
+
+  const place = useDiagramPlace();
 
   let isMenuOpen = $state(false);
   let menuAnchor = $state<MenuAnchor | null>(null);
@@ -89,8 +90,9 @@
        it and the thumbnail never covers it. Screen readers read the link's one sentence, which
        starts with the visible name; the card's own texts are hidden from them, so they never read
        the dialect and table count twice. -->
+  <!-- eslint-disable svelte/no-navigation-without-resolve -- the place's address, resolved -->
   <a
-    href={resolve("/d/[id]", { id: diagram.id })}
+    href={place.diagramPath(diagram.id)}
     class="flex flex-1 flex-col rounded-lg focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid"
     data-diagram-link
   >
@@ -140,6 +142,7 @@
       </div>
     </div>
   </a>
+  <!-- eslint-enable svelte/no-navigation-without-resolve -->
   <!-- The card's buttons sit over the thumbnail's top right corner as siblings of the link, so
        pressing one never opens the diagram. -->
   <div class="absolute top-2 right-2 flex items-center gap-1" data-diagram-card-actions>

@@ -1,17 +1,19 @@
 <script lang="ts">
   // A design preview's card on the start page (a demo of the full editor on sample data), with a
   // Preview badge and a small drawing of its tables.
-  import { resolve } from "$app/paths";
-
   import { messages } from "#lib/i18n/en.ts";
+  import { useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   import type { SampleDiagramSummary } from "./sample-diagrams.ts";
 
   let { diagram }: { diagram: SampleDiagramSummary } = $props();
+
+  const place = useDiagramPlace();
 </script>
 
+<!-- eslint-disable svelte/no-navigation-without-resolve -- the place's address, resolved -->
 <a
-  href={resolve("/d/[id]", { id: diagram.id })}
+  href={place.diagramPath(diagram.id)}
   class="group block overflow-hidden rounded-lg border bg-card shadow-sm transition hover:border-blueprint/60 hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
 >
   <div class="blueprint-grid border-b bg-canvas px-6 py-5">
@@ -62,3 +64,4 @@
     </span>
   </div>
 </a>
+<!-- eslint-enable svelte/no-navigation-without-resolve -->
