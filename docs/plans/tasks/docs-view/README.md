@@ -73,7 +73,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 The overview (2026-12-24)
 - [x] Part 2 A page per table (2026-12-24)
-- [ ] Part 3 Search and speed
+- [x] Part 3 Search and speed (2026-12-25)
 - [ ] Part 4 From the editor
 - [ ] Part 5 Public docs
 - [ ] Part 6 The PDF writer
@@ -97,16 +97,18 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Part 3 under way (2026-12-25): the search, the steps and their tests are pushed; CI is to confirm the `docs` budgets and that the search opens without a long task.
-- Done: parts 1 and 2. Every table has its page at `<docs>/<table>` or `<docs>/<schema>/<table>`: schema, group, comment, columns, indexes, checks, References and Referenced by. Keys and relationships link to the column they join, a column's link brings its row into view and marks it (`data-docs-linked`) until the next click, and Copy link is beside each column and the table's name.
+- Done: parts 1 to 3. Every table has its page at `<docs>/<table>` or `<docs>/<schema>/<table>`: schema, group, comment, columns, indexes, checks, References and Referenced by. Keys and relationships link to the column they join, a column's link brings its row into view and marks it (`data-docs-linked`) until the next click, and Copy link is beside each column and the table's name.
+- Part 3: Ctrl/Cmd+K and Search in the bar open the docs' own search (`docs-search-dialog.svelte`), and the page of a table that is not there has it open on the page (DC-02.5); `docs-search.ts` finds and orders, `docs-search-field.svelte` is the field with its results. Back returns to the page before and its place (DC-03.3). The long lists draw in steps (`docs-stepped-list.svelte`, `draw-in-steps.ts`). DC-01.6 on CI: 2,000 tables open in 537 to 874 ms, a search answers in 17 ms at most, no task over 50 ms.
+- CI: all 62 checks on `f137b8ac` (part 3's code) passed.
 - Checked by the adviser on 2026-12-25: every check on `640d8071` (part 1) and `39678841` (part 2) passed; the budgets of D7 and D9 are accepted.
-- Left: parts 3 to 7.
-- For part 3: a table that is not in the diagram says so with a link to the overview, but DC-02.5 also asks for the search to be open there, which needs the search; add it and its assertion to the DC-02.5 test in `docs-table.spec.ts`. The page is in `docs-page.svelte` (`table === null`). `docs-frame.svelte` has a `search` snippet in its bar, empty now. The frame's list and the overview put every table on the page at once, so 2,000 tables are about 4,000 rows in one task: expect to draw them in steps for DC-01.6. DC-03.3's links from key cells work already (tested under DC-02.3); its history and scroll position on Back have no test yet. The frame stays while the table changes.
+- Left: parts 4 to 7.
+- For every part: a dialog or menu over the docs takes `preventScroll={false}`, as the search's does. The page lock of `bits-ui` sets styles that every element takes over, a task of about 90 ms with 2,000 tables on the page. The `performance` job now runs for changes in `features/docs/` too.
+- What the steps do not do: until all is drawn (about 3 s for 2,000 tables) the browser's own search misses the rows still to come; a table's own page is drawn at once, however many columns it has; a page that is reloaded, or left for the editor, has no remembered heights, so its place is not kept exactly. When part 5 shows a later save, steps already drawn are redrawn in one task: measure it with 2,000 tables.
 - For part 4: `copyText` in `features/sharing/copy-text.ts` copies and says so; `copy-link-button.svelte` has the docs' words for it, and `docsColumnAddress` makes the address CO-16.1 copies. Show on canvas belongs in `docs-column-row.svelte` and beside the heading in `docs-table.svelte`.
 - For parts 4 and 5: `docs-page.svelte` takes `readDocument`, `docsAddress`, `diagramAddress` and what to show until it opens, and reads the document once; showing a later save needs it to read again. `serialize` refuses a file of a newer app, so `read-saved-document.ts` shows those from their own bytes; the editor's session needs the same. The shared and embed routes need `docs/[...tablePath]` too, and `resolve` takes it with `tablePath: ""` for the overview.
 - For every part: a docs link inside a line of text needs an underline (`docs-relationships.svelte`); axe refuses color alone (`link-in-text-block`).
-- Decisions: D5 to D9.
-- Files: `apps/web/src/lib/features/docs/`, `apps/web/src/lib/features/sharing/copy-text.ts`, `apps/web/src/lib/i18n/docs-messages.ts`, `docsPath` in `storage/diagram-place.ts`, the routes `d/[id]/docs/[...tablePath]` and `draw/d/[id]/docs/[...tablePath]`, `apps/web/tests/e2e/docs-pages.ts`, `docs-overview.spec.ts` and `docs-table.spec.ts`.
-- Sizes (gzip): first load 165,414 of 190,000, all JavaScript 631,667 of 640,000.
+- Decisions: D5 to D13.
+- Files: `apps/web/src/lib/features/docs/`, `apps/web/src/lib/features/sharing/copy-text.ts`, `apps/web/src/lib/i18n/docs-messages.ts`, `docsPath` in `storage/diagram-place.ts`, the routes `d/[id]/docs/[...tablePath]` and `draw/d/[id]/docs/[...tablePath]`, `apps/web/tests/e2e/docs-pages.ts`, `docs-overview.spec.ts`, `docs-table.spec.ts` and `docs-search.spec.ts`, `apps/web/tests/performance/docs-speed.spec.ts`.
+- Sizes (gzip): first load 165,416 of 190,000, all JavaScript 634,945 of 640,000.
 - Local: a new worktree has no `apps/web/src/lib/core/wasm-modules`; it is copied from the sharing worktree, whose `crates/` was the same.
 - Open questions: none.
