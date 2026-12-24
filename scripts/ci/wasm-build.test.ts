@@ -62,7 +62,7 @@ describe("WebAssembly build in CI", () => {
     expect(wasmModules).toEqual([
       { name: "core", features: [] },
       { name: "import", features: ["import"] },
-      { name: "dbml", features: ["dbml-import"] },
+      { name: "dbml", features: ["dbml-import"], optimizationLevel: 2 },
       { name: "export", features: ["export"] },
     ]);
     for (const wasmModule of wasmModules) {

@@ -131,6 +131,12 @@ impl ValidationRule for MissingReference {
                 }
             }
         }
+        // Found once: a scan of every table for each relationship took most of validating a large
+        // diagram, which every change waits for.
+        let mut tables_by_id: HashMap<&Id, &Table> = HashMap::new();
+        for table in &document.schema.tables {
+            tables_by_id.entry(&table.id).or_insert(table);
+        }
         for relationship in &document.schema.relationships {
             let mut relationship_ids = vec![relationship.id.clone()];
             for end in [&relationship.from, &relationship.to] {
@@ -141,12 +147,7 @@ impl ValidationRule for MissingReference {
                 }
             }
             for end in [&relationship.from, &relationship.to] {
-                let Some(table) = document
-                    .schema
-                    .tables
-                    .iter()
-                    .find(|candidate| candidate.id == end.table_id)
-                else {
+                let Some(table) = tables_by_id.get(&end.table_id) else {
                     report(
                         relationship_ids.clone(),
                         &end.table_id,

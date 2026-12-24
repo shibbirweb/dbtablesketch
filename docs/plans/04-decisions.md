@@ -291,7 +291,8 @@ GitHub Pages hosting details (https://shibbirweb.github.io/dbtablesketch/)
   first deploy of a real `.wasm` checks it with `curl -I`)
 - Content-hashed file names, because Pages caching cannot be configured
 - Keep WASM small: build with `[profile.wasm-release]` (inherits
-  `release`; `opt-level = "z"`, `lto`, `codegen-units = 1`,
+  `release`; `opt-level = "z"` (2 for `dbml.wasm`, which code mode waits for
+  after every pause: 51,000 bytes more, more than twice as fast), `lto`, `codegen-units = 1`,
   `panic = "abort"`, `strip`) and no `wasm-opt`, which makes the served
   file 6% to 12% larger (spike #307). GitHub Pages serves `.wasm` as
   `application/wasm` with gzip (about level 9) and Cloudflare in front of

@@ -84,6 +84,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 ### Changed
 
 - Diagram files have format version 7, which has room for a diagram's DBML text as you wrote it. Files of earlier versions open as before and are saved in version 7. An older app, 0.1.0-beta.1 among them, opens a version 7 file read-only and asks you to update it; a self-hosted server has to be updated before it takes such a file.
+- Editing, undoing and redoing on a diagram with thousands of tables and relationships takes about half the time it did.
 - Renaming a column writes its new name in the checks of its table too, in one undo step, and deleting one lists the table's checks that still name it in the Issues panel.
 - The Issues panel lists a check without an expression and two checks of one table with the same name.
 - Imported SQL tables are laid out by their relationships, as Reset all positions does, and stand as one block beside the tables they link to, on a side with free space, or to the right of the diagram; the first import into an empty diagram is shown whole.

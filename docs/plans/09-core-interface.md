@@ -814,7 +814,7 @@ Details (settled 2026-12-24, #291):
 
 Where the text is read: the core holds the text and the schema; the reader in
 `dbml.wasm` keeps only its last reading, in the import worker. The schema of
-2,000 tables is 9.3 MB as compact JSON and adds about 70 ms to an edit, so it is
+2,000 tables is 9.3 MB as compact JSON and adds a fifth to half of an edit's time, so it is
 sent only when the reader does not have it (after an undo, a change on the
 canvas, or a new worker), and the reader answers with the objects that changed.
 A worker replaced by a crash or an import's time limit costs one such message.

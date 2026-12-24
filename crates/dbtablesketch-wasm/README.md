@@ -202,6 +202,7 @@ stopped the worker.
 
 The `wasm-release` profile (root `Cargo.toml`) inherits `release` with
 `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"` and
-`strip = true`. `wasm-bindgen` warns that `strip` removes the
+`strip = true`; `scripts/build-wasm.ts` builds `dbml` with `opt-level = 2`,
+since code mode waits for it. `wasm-bindgen` warns that `strip` removes the
 `target_features` section; it then uses its defaults, and the modules work
 (the module test runs them).
