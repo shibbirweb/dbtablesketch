@@ -111,6 +111,7 @@ search with the qualified rule matches table.column text in diagram order, with 
 serialize clears dirty, and the next change sets it again
 serialize with mark_saved false returns the bytes for a draft and leaves dirty set
 settings.update changes the line notation; undo restores the diagram and redo applies it again
+sql.format lays SQL out without an open document, with the options and their defaults
 stats counts tables, columns and relationships
 table render data names the table's group at every level of detail, stubs included
 table.add adds a table with its columns at a position, filling defaults; undo restores the diagram and redo applies it again
