@@ -89,7 +89,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Handoff
 
 - Done: parts 1 to 4. Pull request #982 has its description and is marked ready once the checks pass.
-- Checks: every check on `b652da02` (part 4) passed, `sql (SQL Server 2022)` and both PostgreSQL jobs with them; the commit after it changes only this README.
+- Checks: every check on `b652da02` (part 4) passed, `sql (SQL Server 2022)` and both PostgreSQL jobs with them. Develop with links and tools (#975) is merged in after it: its test in `sql_format/tests.rs` counts the SQL fixtures, 26 now, which no conflict would have shown.
 - What part 4 changed: a type name in quotes that PostgreSQL reads as another type without them keeps them from import to export (`"Name"`, `sales."Name"`, `"char"`), in both cores; `public.` is left out as before. Enums are found by their exact name. DBML reads a type with quotes of its own whole (`type_text.rs`), and so does the type field (`column-type-text.ts`).
 - New: `ts-core/postgresql-names.ts` (twin of `postgresql_names.rs`), the SQL fixture `quoted-types/postgresql.sql` (26 SQL fixtures now) and `import/quoted-type-names.test.ts`, which compares every column's type after export and import, AdventureWorks' 456 with them. In CI's `sql` job the exports of that fixture and of AdventureWorks run on PostgreSQL, after their domains (and the extensions their defaults call) are made.
 - Sizes (gzip, budgets not raised): `export.wasm` 243,673 of 250,360, `import.wasm` 730,940 of 820,000, `core.wasm` 366,017 of 400,000.
