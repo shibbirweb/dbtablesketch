@@ -14,6 +14,10 @@ Talking about a diagram is specified: where threads hang, who may write, who see
 ## Known facts
 
 - Threads are the server's and not part of the document; objects have ids that outlive a rename; a public visitor never sees that threads exist (DS-07).
+- Live messages go over the socket of D26 to everybody who may open the diagram: threads need level view to read (row A1), and a shared view or an embed has no socket.
+- Notifications have two kinds so far and go only to confirmed addresses (D25); this part adds a mention and a reply.
+- A deleted object can come back by an undo or a restored version (D26): say what its thread does then.
+- Begin with the check runs of the branch's newest commit (the handover after `e13715f5`; its push cancels the run of the one before).
 
 ## Code
 
