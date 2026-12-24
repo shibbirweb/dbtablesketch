@@ -78,7 +78,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 4 From the editor (2026-12-25)
 - [x] Part 5 Public docs (2026-12-25)
 - [x] Part 6 The PDF writer (2026-12-25)
-- [ ] Part 7 Download and the whole
+- [x] Part 7 Download and the whole (2026-12-25)
 
 ## Decisions
 
@@ -113,37 +113,18 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D29 (2026-12-25, part 7): Download PDF is in the shared docs too, but not in an embed. Reason: it is the same bar and costs nothing, while the page around an embed may forbid a frame's downloads; Open in DBTableSketch leads to docs that have it.
 - D30 (2026-12-25, part 7): the design preview writes the data dictionary as the editor does. Reason: its docs already have the document to write from.
 - D31 (2026-12-25, part 7): the fonts' license and copyright lines ship as `licenses/pdf-fonts.txt` in both builds, from `apps/web/static/`, and a unit test compares the file with the packages. Reason: the OFL asks for them beside the font files, and no other notice shipped with the app before.
+- D32 (2026-12-25, part 7): the `pdf` budget is 500 ms for 500 tables and no task over 50 ms. Reason: 346 ms on CI, the first time the spread of CI's runners (as the docs' budget, D10), plus about 10%.
 
 ## Handoff
 
-- Part 7 is under way: on `fb1d3f90` every check passed but `performance`, whose new test took the app's own click on the download link for the person's; that is fixed, and CI's first measurement is awaited. Left: the `pdf` budget from CI's first measurement (2,000 ms is a placeholder), the pull request's description and `gh pr ready`.
-
-- Done: parts 1 to 6. Part 6 is the PDF of the data dictionary, written in a worker (DC-05.1 to DC-05.3, EX-09.2). Nothing in the app calls it yet: that is part 7.
-- CI: when part 6 began, every check on `416c6308` (part 5) had passed but `acceptance`, which was still running when part 6 pushed; `docs-public.spec.ts` passed on both builds, so nothing was to be fixed. The save of 2,000 tables had no task over 50 ms (D26). CI on part 6's commit is still open: part 7 reads its check runs first.
-- Checked locally: format, lint, types, every unit test of the app and of `scripts/`, the licenses, and the PDFs looked at as pictures (online shop, every field, a comment that runs over six pages). Not checked: the worker in a browser, with its fonts fetched. Vitest runs the writer itself and the page's side against a stand-in worker, so part 7's test is the first to join them.
-- For part 7, how to call it: `const { writeDataDictionaryFile } = await import("#lib/features/docs/pdf/data-dictionary-file.ts")`, then `writeDataDictionaryFile(description, { onProgress, signal })` gives `{ file, missingCharacters }`; `file` is a Blob of `application/pdf` for `downloadBlob`. `onProgress` has `{ writtenTables, tableCount }` every 10 tables. Cancel is an `AbortSignal`; the promise is then rejected with the signal's reason. A failure is "The PDF could not be written." For a scope: `describeDocs(documentInScope(document, tableIds))` with the ids of the selection or of the group's tables.
-- For part 7, sizes: with the writer reachable from the docs' page, all JavaScript was 655,368 of 650,000, so the budget has to be decided there (a `pdfWriterGzipBytes` of its own, as code mode's `codeEditorGzipBytes`, or a higher total). The font files are no JavaScript, but they add 456 kB to the server image, whose budget is `docker.compressedBytes`.
-- For part 7, speed: on the laptop under Bun 500 tables of 13 columns take 150 ms and 2,000 take 440 ms; handing over 2,000 tables costs the page 23 ms in 20 steps.
-- For part 7: EX-09.3 allows no request that leaves the page. The fonts are the app's own files, on its own host. Offline, a first PDF needs the worker and its fonts from the browser's cache; `app-prefetch.ts` does not load them. Decide whether it should.
-- For part 7: the server gives `.woff` files as `application/octet-stream` (`crates/dbtablesketch-server/src/assets.rs` knows only `woff2`). The worker reads them as bytes, so it works; no Rust was changed.
-- For part 7: CHANGELOG has no line for the PDF yet, since no user can reach it.
-- For the adviser: DC-06.4 needs new words (D21).
-- Checked by the adviser on 2026-12-25: every check on the head commits of parts 1 to 3 passed; parts 4 and 5 are reviewed and had every check but `acceptance`, which a push cancelled; part 6 is reviewed while part 7 runs, and what is found comes to its session.
-- Left: part 7.
-- In the PDF: `write-data-dictionary.ts` says what is on the pages, `page-painter.ts` draws and breaks pages, `pdf-fonts.ts` picks the glyphs and embeds the fonts, `font-file.ts` reads a WOFF and cuts it down, `pdf-file.ts` writes the objects. `read-pdf.ts` reads a file back with `pdfjs-dist`, for tests only.
-- How it works: `followed-docs.svelte` with `FollowedDocument` (`followed-document.svelte.ts`) reads through `SharedDiagram`, the 30 second rule of the shared view, and gives `docs-page.svelte` each document. `diagram-docs-page.svelte` uses it on a server unless the editor behind the docs has the diagram. `features/sharing/shared-docs.svelte` is the shared docs and the embed's. `diagramAddress` null leaves Back to diagram and Show on canvas out; `inAppDocsAddress` marks an embed.
-- A followed document that can no longer be read, or a table that a save renamed, shows as on a fresh visit: "This diagram is not shared.", "This diagram is not on this server" or "No table named".
-- `app.html` takes "embed" in an address for an embed only before `/docs/`, since a schema or a table can have that name.
-- The design preview has the shared docs at `/design-preview/shared-view/docs` and the docs embed at `/design-preview/shared-view/embed/docs`.
-- For parts 6 and 7: a new route that is the editor or its docs goes in the route lists of `editor-host.svelte.ts`. Listeners on the window or the document in either editor must do nothing while `host.isBehindDocs` (the canvases look for `[inert]` themselves). `useEditorHost()` is there only below `d/[id]` and `draw/d/[id]`, not in the shared docs.
-- For part 7: Data dictionary in the docs can use the `readDocument` of `docs-page.svelte`, so it has the unsaved changes too. In an embed a download needs the frame's permission only when it is sandboxed; decide whether the embed offers it.
-- With code mode (#1005): the docs read `controller.readOpenDocument()` and read again when the session's revision changes, so text that follows later reaches them. It touches `diagram-editor.svelte`, `editor-commands`' callers and the top bar's `afterViewSwitch` snippet, not `editor-top-bar.svelte` or `editor-commands.ts`.
-- For every part: a dialog or menu over the docs takes `preventScroll={false}`, as the search's does. The page lock of `bits-ui` sets styles that every element takes over, a task of about 90 ms with 2,000 tables on the page. The `performance` job runs for changes in `features/docs/` too.
-- What the steps do not do: until all is drawn (about 3 s for 2,000 tables) the browser's own search misses the rows still to come; a table's own page is drawn at once, however many columns it has; a page that is reloaded, or left for the editor, has no remembered heights, so its place is not kept exactly.
-- For every part: a docs link inside a line of text needs an underline (`docs-relationships.svelte`); axe refuses color alone (`link-in-text-block`).
-- `serialize` refuses a file of a newer app, so `read-saved-document.ts` and `readOpenDocument` show those from their own bytes.
-- Decisions: D5 to D26.
-- Files: `apps/web/src/lib/features/docs/` with `pdf/`, `i18n/data-dictionary-messages.ts`, `features/sharing/` (`shared-docs.svelte`, `shared-diagram-unopened.svelte`, `embed-dialog.svelte`, `share-link.ts`, `shared-view.svelte`), `lib/server-api/sharing-client.ts` (`readOwnDiagram`), `features/shell/editor-host.svelte` and `.svelte.ts`, `show-on-canvas.svelte.ts` and `show-on-canvas-address.ts`, `features/canvas-ui/docs-link-button.svelte`, `i18n/docs-messages.ts` and `copy-link-messages.ts`, `docsPath` in `storage/diagram-place.ts`, the routes `docs/[...tablePath]` below `d/[id]`, `draw/d/[id]`, `s/[shareId]`, `embed/[shareId]` and `design-preview/shared-view`, `crates/dbtablesketch-server/src/features/entity_tag.rs`, `apps/web/tests/e2e/docs-*.spec.ts`, `docs-pages.ts` and `docs-public-pages.ts`, `apps/web/tests/server/docs-public.spec.ts`, `apps/web/tests/performance/docs-speed.spec.ts`.
-- Sizes (gzip): as part 5 left them, first load 165,651 of 190,000, all JavaScript 643,723 of 650,000, since the build has no way to the PDF yet. Measure with nothing else running: a reading taken after the build and the `scripts/` tests ran side by side was far off (731,945).
-- Local: a new worktree has no `apps/web/src/lib/core/wasm-modules`; it is copied from the sharing worktree, whose `crates/` was the same.
+- Done: parts 1 to 7. Part 7 is the PDF's two ways to a download: Download PDF in the docs' bar (the diagram's own and the shared docs, not an embed) and Data dictionary (PDF) in File > Export with its scope, in the editor and the design preview. Every criterion in Base has a test that names it.
+- CI: on `fb1d3f90` (all of part 7's code) every check passed but `performance`, where the new test timed the wrong click; on `1c437ca3` (its fix) `performance` passed. The last commit changes only the `pdf` budget and this file. `gh pr ready` runs once every check on it has passed, so a pull request that is no longer a draft had them all.
+- For the adviser: DC-06.4 needs new words (D21): for a private diagram the whole Embed entry is disabled with "Make the diagram public to share it.". EX-11.1 to EX-11.4 are not this task's; AdonisJS migrations are the one format the editor does not write yet.
+- For the adviser: the website's landing page lists the PDF among the export formats, since its facts test (WS-02.3) follows the editor's formats.
+- With code mode (#1005), not on `develop` when this ended: the PDF and the docs both read `readOpenDiagram` in `diagram-editor.svelte`, so text that is applied reaches them. Expect conflicts there, in `performance-budgets.json` (both raise `totalGzipBytes`) and in `CHANGELOG.md`; keep both sides.
+- Left: nothing in this task. Offline, a first PDF fails with a message (D28); installing the app for offline use (PG-18) could load its writer.
+- Sizes (gzip, CI): first load 165,739 of 190,000, all JavaScript 656,886 of 660,000, the server image 16,853,491 of 17,670,000.
+- Speed (CI): the PDF of 500 tables 346 ms with no long task; the docs of 2,000 tables open in 556 ms.
+- Decisions: D5 to D32.
+- Files of part 7: `apps/web/src/lib/features/docs/` (`download-data-dictionary.ts`, `download-pdf-button.svelte`, `pdf/document-data-dictionary.ts`, `pdf/font-licenses.test.ts`), `i18n/download-pdf-messages.ts`, `import-export/editor-export-source.ts` and `editor-written-formats.ts`, `design-preview/preview-export-source.ts`, `apps/web/static/licenses/pdf-fonts.txt`, `apps/web/tests/e2e/docs-pdf.spec.ts` and `docs-pdf-pages.ts`, `apps/web/tests/server/docs-whole.spec.ts`, `apps/web/tests/performance/pdf-speed.spec.ts`, `website/lib/landing/product-facts.ts`.
 - Open questions: none.
