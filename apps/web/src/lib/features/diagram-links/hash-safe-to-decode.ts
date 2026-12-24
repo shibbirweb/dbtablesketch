@@ -4,8 +4,8 @@ const unreadableHash = "#unreadable-link";
 /** The hash as it is, or one `readDiagramLink` calls a wrong link when it cannot be decoded. */
 export function hashSafeToDecode(hash: string): string {
   try {
-    decodeURIComponent(hash);
-    return hash;
+    // The result is used, since the build drops a call to decodeURIComponent that only may throw.
+    return decodeURIComponent(hash) === "" ? "" : hash;
   } catch {
     return unreadableHash;
   }
