@@ -69,7 +69,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 Links with text (2026-12-24)
 - [x] Part 2 The tools pages (2026-12-24)
 - [x] Part 3 The SQL formatter in the core (2026-12-24)
-- [ ] Part 4 The formatter's page (built 2026-12-24; ticked once CI is green)
+- [x] Part 4 The formatter's page (2026-12-24)
 - [ ] Part 5 Links with changes
 
 ## Decisions
@@ -95,6 +95,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Done: parts 1 to 4. Part 4: `/tools/sql-formatter` in both builds and at `/design-preview/tools/sql-formatter`, listed on `/tools`, with its CHANGELOG line. Files in `apps/web/src/lib/features/tools/`: `sql-formatter-page.svelte` (props only), `app-sql-formatter.svelte` (core session, preferences, the way to SQL to diagram; the preview renders it too), `sql-formatter-options.svelte`, `sql-format-options.ts` (values, ranges, defaults), `sql-formatter-preferences.svelte.ts`, `sql-formatter-state.svelte.ts`, `handed-over-text.ts`. The queue of `TextToDiagramState` (pause, newest text only, new core after a crash) is now `newest-text-answer.ts`, which both states use. `CoreSession.formatSql` sends the request.
 - Tests of part 4: Vitest beside the files; `tests/e2e/tools-sql-formatter.spec.ts`, `tests/server/tools-sql-formatter.spec.ts` (signed out), steps in `tests/e2e/tools-sql-formatter-pages.ts`, the page in `axe-every-screen.spec.ts` and `pages-app-deploy.spec.ts`.
 - In a browser test, find a choice by `getByRole("combobox", { name })`: the exact text of a label around a `<select>` holds its options too, so `getByLabel` with `exact` finds nothing.
+- For the adviser: the slowest end-to-end shard, `e2e (app 1/5)`, took 306 to 436 s before this part and 570 s on `fdabd939`, over the 4 minutes after which `AGENTS.md` asks for another shard. Part 4 did not add one, since it changes the required checks.
+- Fixed on the way: "TH-04.4 compare mode on the real editor, over the editor behind it" in `axe-every-screen.spec.ts` (from comparing versions) failed on `0e0765aa` after passing on `fdabd939` with the same app code, because the scan met the "Tagged" message while it faded out. It now waits until the message is gone.
 - Not tested in a browser in part 4: a text of several MB handed to SQL to diagram, and scrolling to the place of an error.
 - Part 3: `sql.format` (`{ text, dialect, options? }`, answered with `{ text }`; `09-core-interface.md`, Tools) in `crates/dbtablesketch-core/src/sql_format/`, run by `import.wasm` (`WasmSqlFormatter`) in the import worker through `formatSql` of the hosts in `import-module-host.ts`. It needs no diagram, runs beside an import, and can be cancelled.
 - After the adviser's check: PostgreSQL's comparing operators are spaced as the others, and the speed test looks at how the time grows, since a fixed time failed on Windows.

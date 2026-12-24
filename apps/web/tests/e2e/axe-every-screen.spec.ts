@@ -366,6 +366,8 @@ test.describe("axe on every screen", () => {
     await tagVersion(page, "First draft");
     await openHistoryTab(page);
     await compareWithCurrent(page, "First draft");
+    // The "Tagged" message has too little contrast while it fades out.
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 10_000 });
     await inBothThemes(page, () => expectNoAxeViolations(page, "compare mode, nothing changed"));
     await compareView(page, "List").click();
     await inBothThemes(page, () => expectNoAxeViolations(page, "an empty list of changes"));
