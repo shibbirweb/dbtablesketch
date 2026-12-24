@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 187 / 241 features, 673 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 187 / 241 features, 701 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get theirs before they start.
 
@@ -162,7 +162,7 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [CO-17](01-canvas-editor.md#co-17-selected-column-highlight) | Selected column highlight | Phase 1 | 1 | Accepted 2026-12-24 |
 | [CO-18](01-canvas-editor.md#co-18-default-lengths-and-default-column-type) | Default lengths and default column type | Phase 1 | 2 | Accepted 2026-12-24 |
 | [CO-19](01-canvas-editor.md#co-19-clipboard-in-text-fields) | Clipboard in text fields | Phase 1 | 1 | Accepted 2026-12-24 |
-| [CO-20](01-canvas-editor.md#co-20-check-constraints) | CHECK constraints | Phase 2 | 7 | Not started |
+| [CO-20](01-canvas-editor.md#co-20-check-constraints) | CHECK constraints | Phase 2 | 7 | In progress |
 | [CO-21](01-canvas-editor.md#co-21-column-templates) | Column templates | Phase 1 | 1 | Accepted 2026-12-24 |
 | [DB-01](01-canvas-editor.md#db-01-diagram-dialect) | Diagram dialect | Phase 1 | 1 | Accepted 2026-12-24 |
 | [DB-02](01-canvas-editor.md#db-02-mariadb-listed-as-supported) | MariaDB listed as supported | Phase 2 | 4 | Accepted 2026-12-24 |
@@ -172,7 +172,7 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [DB-06](01-canvas-editor.md#db-06-type-catalog) | Type catalog | Phase 1 | 2 | Accepted 2026-12-24 |
 | [DB-07](01-canvas-editor.md#db-07-explicit-types) | Explicit types | Phase 1 | 1 | Accepted 2026-12-24 |
 | [DB-08](01-canvas-editor.md#db-08-dialect-detection-hints) | Dialect detection hints | Phase 1 | 1 | Accepted 2026-12-24 |
-| [DB-09](01-canvas-editor.md#db-09-schemas) | Schemas | Phase 2 | 7 | Not started |
+| [DB-09](01-canvas-editor.md#db-09-schemas) | Schemas | Phase 2 | 7 | In progress |
 | [DB-10](01-canvas-editor.md#db-10-sqlite) | SQLite | Phase 2 | 8 | Accepted 2026-12-24 |
 | [DB-11](01-canvas-editor.md#db-11-mariadb-as-its-own-dialect) | MariaDB as its own dialect | Phase 2 | 4 | Accepted 2026-12-24 |
 | [DB-14](01-canvas-editor.md#db-14-change-the-diagrams-dialect) | Change the diagram's dialect | Phase 1 | 2 | Accepted 2026-12-24 |
@@ -239,12 +239,12 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [DM-09](02-diagrams-and-storage.md#dm-09-visibility-badge) | Visibility badge | Phase 2 | 4 | Not started |
 | [DM-10](02-diagrams-and-storage.md#dm-10-favorite-diagrams) | Favorite diagrams | Phase 1b | 4 | Accepted 2026-12-24 |
 | [DM-11](02-diagrams-and-storage.md#dm-11-diagram-cards) | Diagram cards | Phase 1b | 6 | Accepted 2026-12-24 |
-| [PG-01](02-diagrams-and-storage.md#pg-01-server-playground-without-an-account) | Server playground without an account | Phase 2 | 5 | Not started |
-| [PG-02](02-diagrams-and-storage.md#pg-02-optional-table-cap-in-the-playground) | Optional table cap in the playground | Phase 2 | 4 | Not started |
-| [PG-03](02-diagrams-and-storage.md#pg-03-save-a-playground-diagram-to-an-account) | Save a playground diagram to an account | Phase 2 | 4 | Not started |
+| [PG-01](02-diagrams-and-storage.md#pg-01-server-playground-without-an-account) | Server playground without an account | Phase 2 | 5 | In progress |
+| [PG-02](02-diagrams-and-storage.md#pg-02-optional-table-cap-in-the-playground) | Optional table cap in the playground | Phase 2 | 4 | In progress |
+| [PG-03](02-diagrams-and-storage.md#pg-03-save-a-playground-diagram-to-an-account) | Save a playground diagram to an account | Phase 2 | 4 | In progress |
 | [PG-04](02-diagrams-and-storage.md#pg-04-open-a-diagram-from-a-link) | Open a diagram from a link | Phase 2 | 6 | In progress |
 | [PG-05](02-diagrams-and-storage.md#pg-05-optional-expiry-for-snapshot-links) | Optional expiry for snapshot links | Phase 2 | 4 | Not started |
-| [PG-06](02-diagrams-and-storage.md#pg-06-imports-without-an-account) | Imports without an account | Phase 2 | 2 | Not started |
+| [PG-06](02-diagrams-and-storage.md#pg-06-imports-without-an-account) | Imports without an account | Phase 2 | 2 | In progress |
 | [PG-07](02-diagrams-and-storage.md#pg-07-snapshot-links-without-an-account) | Snapshot links without an account | Phase 2 | 6 | Not started |
 | [PG-08](02-diagrams-and-storage.md#pg-08-save-to-browser-storage) | Save to browser storage | Phase 1 | 9 | Accepted 2026-12-24 |
 | [PG-09](02-diagrams-and-storage.md#pg-09-open-upload-and-save-to-file) | Open, upload and save to file | Phase 1 | 10 | Accepted 2026-12-24 |
