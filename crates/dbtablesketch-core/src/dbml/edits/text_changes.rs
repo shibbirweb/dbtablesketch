@@ -1,6 +1,7 @@
 //! The changes of a text while they are collected: replacements in any order, whole lines taken
 //! out, and new lines that look like the ones beside them.
 
+use std::cmp::Reverse;
 use std::ops::Range;
 
 use rowan::TextRange;
@@ -286,9 +287,12 @@ impl<'text> TextChanges<'text> {
                 self.insert(at, format!("{}{block_indentation}", self.line_end));
             }
         }
-        // Stable: what was put at one place stays in the order it was put there.
-        self.replacements
-            .sort_by_key(|change| (change.range.start, !change.range.is_empty()));
+        // Stable: what was put at one place stays in the order it was put there. Of two that start
+        // at one place, the longer one has the other inside.
+        self.replacements.sort_by_key(|change| {
+            let length = change.range.len();
+            (change.range.start, length > 0, Reverse(length))
+        });
         let mut finished: Vec<TextReplacement> = Vec::new();
         for change in self.replacements {
             match finished.last_mut() {

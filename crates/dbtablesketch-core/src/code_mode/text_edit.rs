@@ -95,6 +95,21 @@ fn byte_offsets(text: &str, units: impl Iterator<Item = u32>) -> Option<Vec<usiz
     None
 }
 
+/// How many lines at the start of `old` and `new` differ before both go on with the same two lines,
+/// or end; all of them when that is far away.
+fn differing_lines(old: &[&str], new: &[&str]) -> (usize, usize) {
+    const FARTHEST: usize = 200;
+    for distance in 1..=FARTHEST.min(old.len() + new.len()) {
+        for removed in distance.saturating_sub(new.len())..=distance.min(old.len()) {
+            let (old_rest, new_rest) = (&old[removed..], &new[distance - removed..]);
+            if old_rest.iter().take(2).eq(new_rest.iter().take(2)) {
+                return (removed, distance - removed);
+            }
+        }
+    }
+    (old.len(), new.len())
+}
+
 /// How many UTF-16 units `text` has.
 fn unit_count(text: &str) -> u32 {
     text.chars()
@@ -120,6 +135,40 @@ impl TextEdit {
             })
             .collect::<Option<_>>()?;
         Some(Self { replacements })
+    }
+
+    /// The edit that makes `before` into `after`, line by line: what differs is told apart as long
+    /// as the same lines follow soon.
+    pub fn between(before: &str, after: &str) -> Self {
+        let old: Vec<&str> = before.split_inclusive('\n').collect();
+        let new: Vec<&str> = after.split_inclusive('\n').collect();
+        let pairs = old.iter().rev().zip(new.iter().rev());
+        let same_at_end = pairs.take_while(|(old, new)| old == new).count();
+        let mut old = &old[..old.len() - same_at_end];
+        let mut new = &new[..new.len() - same_at_end];
+        let mut replacements = Vec::new();
+        let mut from = 0;
+        while !old.is_empty() || !new.is_empty() {
+            let same = old.iter().zip(new).take_while(|(old, new)| old == new);
+            let same = same.count();
+            from += old[..same].iter().map(|line| line.len()).sum::<usize>();
+            (old, new) = (&old[same..], &new[same..]);
+            let (removed_count, inserted_count) = differing_lines(old, new);
+            let removed = old[..removed_count].concat();
+            let insert = new[..inserted_count].concat();
+            (old, new) = (&old[removed_count..], &new[inserted_count..]);
+            let end = from + removed.len();
+            if removed != insert {
+                let replacement = Replacement {
+                    from,
+                    removed,
+                    insert,
+                };
+                replacements.push(replacement.trimmed());
+            }
+            from = end;
+        }
+        Self { replacements }
     }
 
     /// The edit that makes these replacements, which are in text order and apart from each other.
@@ -433,5 +482,52 @@ mod tests {
         assert_eq!(both(&edit(2, 2, "x"), &edit(2, 2, "y")), "abxycdef");
         assert_eq!(both(&edit(1, 4, "x"), &edit(3, 6, "")), "axef");
         assert_eq!(both(&edit(0, 1, "é"), &edit(3, 4, "D")), "ébcDef");
+    }
+
+    #[test]
+    fn the_edit_between_two_texts_tells_what_differs_line_by_line() {
+        let before =
+            "Table a {\n  id int\n  name text\n}\n\nTable b {\n  id int\n}\n\nRef: a.id > b.id\n";
+        let changes = |after: &str| {
+            let edit = TextEdit::between(before, after);
+            assert_eq!(edit.apply(before), after);
+            assert_eq!(edit.taken_back().apply(after), before);
+            edit.to_changes(before)
+        };
+        assert_eq!(changes(before), []);
+        // A name in two places is two small edits.
+        let renamed = before.replace("Table b", "Table é").replace("> b.", "> é.");
+        let named_at = before.find("b {").expect("it") as u32;
+        let used_at = before.rfind("b.id").expect("it") as u32;
+        assert_eq!(
+            changes(&renamed),
+            [
+                change(named_at, named_at + 1, "é"),
+                change(used_at, used_at + 1, "é")
+            ]
+        );
+        assert_eq!(changes(&before.replace("  name text\n", "")).len(), 1);
+        assert_eq!(changes("").len(), 1);
+        let lines: Vec<&str> = before.split_inclusive('\n').collect();
+        for from in 0..lines.len() {
+            for to in 0..lines.len() {
+                // Moved, left out, doubled and without the last line end.
+                let mut moved = lines.clone();
+                let line = moved.remove(from);
+                moved.insert(to, line);
+                changes(&moved.concat());
+                changes(&lines[from..].concat());
+                changes(&[&lines[..to], &lines[from..]].concat().concat());
+                changes(moved.concat().trim_end());
+            }
+        }
+        // Texts with nothing in common, longer than the search looks ahead.
+        let many = |word: &str| {
+            (0..500)
+                .map(|line| format!("{word} {line}\n"))
+                .collect::<String>()
+        };
+        let edit = TextEdit::between(&many("a"), &many("b"));
+        assert_eq!(edit.apply(&many("a")), many("b"));
     }
 }

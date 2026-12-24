@@ -124,6 +124,7 @@ fn request_readers(request_type: &str) -> (Reader, Reader) {
         "sql.format" => (read_as::<SqlFormatPayload>, read_as::<SqlFormatResult>),
         "dbml.get" => (read_as::<Empty>, read_as::<DbmlGetResult>),
         "dbml.edit" => (read_as::<DbmlEditPayload>, read_as::<DbmlEditResult>),
+        "dbml.close" => (read_as::<Empty>, read_as::<Empty>),
         other => panic!("no types for request {other}"),
     }
 }
@@ -513,6 +514,7 @@ fn every_request_payload_and_answer_reads_as_its_type() {
             "editor_revision": edited["text_revision"],
         }),
     );
+    session.call("dbml.close", json!({}));
     session.call("close", json!({}));
 
     let every_request: BTreeSet<String> =

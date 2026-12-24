@@ -131,16 +131,22 @@ impl Core {
                 .unwrap_or(Value::Null),
             )];
         };
+        let mut outgoing = Vec::new();
+        let ends_session = ["new", "open", "close"].map(|name| message["type"] == name);
+        if ends_session.contains(&true) {
+            outgoing = self.stop_waiting_for_code(environment);
+        }
+        self.state.follow_with_written_text();
         self.state.announce_due_issues();
         let result = self.dispatch(message, environment);
         let started_job = self.state.take_started_job();
-        let mut outgoing = self.state.take_events();
+        outgoing.extend(self.state.take_events());
         if let (Ok(_), Some(mut job)) = (&result, started_job) {
             job.request_id = request_id.clone();
             self.state.jobs.push(job);
             return outgoing;
         }
-        if result.is_ok() && self.state.code.hold_started_request(request_id) {
+        if result.is_ok() && self.state.code.hold_started_request(request_id, message) {
             return outgoing;
         }
         outgoing.push(match result {
@@ -155,10 +161,41 @@ impl Core {
     /// from outside (an import, or an export in `export.wasm`) has none until the step arrives.
     pub fn has_pending_work(&self) -> bool {
         let reads_code = cfg!(feature = "dbml-import") && self.state.code.needs_reading();
+        let can_go_on =
+            self.state.code.has_request_waiting_for_text() && !self.state.code.is_text_behind();
         reads_code
+            || can_go_on
+            || self.state.is_written_text_due()
             || self.state.code.has_answer()
             || self.state.are_issues_due()
             || self.has_job_with_work()
+    }
+
+    /// Whether a save or an export waits for the DBML text to follow the diagram, so the host has to
+    /// limit how long: after that it calls [`Core::stop_waiting_for_code`].
+    pub fn is_waiting_for_code(&self) -> bool {
+        self.state.code.has_request_waiting_for_text()
+    }
+
+    /// Lets the requests that wait for the DBML text go on with the text as it is, and gives their
+    /// messages. A save never waits for a reader that does not load (D4 of the code-mode plan).
+    pub fn stop_waiting_for_code(&mut self, environment: &mut dyn CoreEnvironment) -> Vec<Value> {
+        self.state.code.stop_waiting(true);
+        let requests = self.state.code.take_requests_to_go_on();
+        let messages = self.handle_all(&requests, environment);
+        self.state.code.stop_waiting(false);
+        messages
+    }
+
+    fn handle_all(
+        &mut self,
+        requests: &[Value],
+        environment: &mut dyn CoreEnvironment,
+    ) -> Vec<Value> {
+        let requests = requests.iter();
+        requests
+            .flat_map(|message| self.handle_message(message, environment))
+            .collect()
     }
 
     fn has_job_with_work(&self) -> bool {
@@ -174,6 +211,14 @@ impl Core {
     /// Returns nothing when no job has work. The native harness calls it between messages; the
     /// WASM build calls it from the worker's event loop.
     pub fn run_pending_work(&mut self, environment: &mut dyn CoreEnvironment) -> Vec<Value> {
+        if self.state.is_written_text_due() {
+            self.state.follow_with_written_text();
+            return self.state.take_events();
+        }
+        let requests = self.state.code.take_requests_to_go_on();
+        if !requests.is_empty() {
+            return self.handle_all(&requests, environment);
+        }
         #[cfg(feature = "dbml-import")]
         self.read_code(environment);
         if self.state.code.has_answer() {

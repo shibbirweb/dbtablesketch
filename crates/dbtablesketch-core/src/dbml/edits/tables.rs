@@ -14,7 +14,7 @@ use super::super::write_dbml::present;
 use super::Editing;
 use super::columns::SettingEdits;
 use super::names::replace_name;
-use super::other_objects::MovedRelationships;
+use super::relationships::MovedRelationships;
 use super::text_changes::{TextChanges, bytes};
 use crate::model::{Id, Table};
 

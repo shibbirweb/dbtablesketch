@@ -1,53 +1,24 @@
-//! The blocks beside the tables: relationships, enums, groups and sticky notes, and the places of
-//! new blocks.
+//! The blocks beside the tables: enums, groups, sticky notes and the project, and the places of new
+//! blocks. `relationships.rs` has the relationships.
 
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 use super::super::dbml_text::{dbml_name, dbml_string};
-use super::super::mapping::linked_ends;
+use super::super::mapping::ProjectDetails;
 use super::super::syntax_kind::SyntaxKind;
 use super::super::syntax_tree::{NodeView, SyntaxNode};
 use super::super::syntax_view::{
-    EndpointSyntax, EnumSyntax, NamedSyntax, RelationshipSyntax, StickyNoteSyntax, SyntaxView,
-    SyntaxWithSettings, TableGroupSyntax, TableSyntax, blocks_at_the_top,
+    EnumSyntax, EnumValueSyntax, NamedSyntax, NoteSyntax, ProjectSyntax, StickyNoteSyntax,
+    SyntaxView, SyntaxWithSettings, TableGroupSyntax, blocks_at_the_top,
 };
-use super::super::write_dbml::{note_lines, present};
+use super::super::write_dbml::{enum_value_line, note_lines, note_name, present};
 use super::Editing;
-use super::columns::SettingEdits;
+use super::columns::{SettingEdits, written_note};
+use super::relationships::MovedRelationships;
 use super::tables::{BodyPlace, ObjectLine, arrange_lines};
 use super::text_changes::bytes;
-use crate::model::{Enum, Group, Id, Note, Relationship, RelationshipEnd};
-
-/// The relationships that leave the place they are written at.
-#[derive(Default)]
-pub(super) struct MovedRelationships {
-    /// The starts of the `ref` settings that go, by the table they are in.
-    pub(super) settings_by_table: HashMap<Id, HashSet<usize>>,
-    /// The relationships to write as a new `Ref`.
-    to_write: HashSet<Id>,
-}
-
-/// What becomes of a relationship's place.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Fate {
-    Stays,
-    Goes,
-    Changes,
-}
-
-fn is_same_relationship(first: &Relationship, second: &Relationship) -> bool {
-    first.kind == second.kind
-        && first.from == second.from
-        && first.to == second.to
-        && first.from_optional == second.from_optional
-        && first.to_optional == second.to_optional
-        && first.on_delete == second.on_delete
-        && first.on_update == second.on_update
-        && first.comment == second.comment
-        && present(first.name.as_ref()) == present(second.name.as_ref())
-        && present(first.color.as_ref()) == present(second.color.as_ref())
-}
+use crate::model::{Enum, EnumValue, Group, Id, Note};
 
 /// Whether a text says the same of both groups. The tables in them are not looked at.
 pub(super) fn is_same_group(read: &Group, group: &Group) -> bool {
@@ -62,161 +33,7 @@ pub(super) fn is_same_note(read: &Note, note: &Note) -> bool {
     read.content == note.content && (name.is_none() || read.name.as_deref() == name)
 }
 
-/// The id of the relationship that links these columns.
-type RelationshipIds<'schema> = HashMap<Vec<(&'schema str, &'schema str)>, &'schema Relationship>;
-
 impl Editing<'_> {
-    /// The table and columns an endpoint means before the change.
-    fn end_of(&self, endpoint: &EndpointSyntax) -> Option<RelationshipEnd> {
-        let (table_name, columns) = endpoint.table_and_columns();
-        let table = self.before.named_table(&table_name)?;
-        let column_ids = columns
-            .iter()
-            .map(|written| {
-                let mut columns = table.columns.iter();
-                let column = columns.find(|column| column.name == written.text);
-                column.map(|column| column.id.clone())
-            })
-            .collect::<Option<Vec<Id>>>()?;
-        Some(RelationshipEnd {
-            table_id: table.id.clone(),
-            column_ids,
-        })
-    }
-
-    fn fate_of(&self, relationship: &Relationship) -> Fate {
-        let mut relationships = self.after.schema.relationships.iter();
-        let new = relationships.find(|found| found.id == relationship.id);
-        match new.filter(|new| self.writer.relationship_line(new).is_some()) {
-            None => Fate::Goes,
-            Some(new)
-                if is_same_relationship(relationship, new)
-                    && !self.to_write_anew.contains(&relationship.id) =>
-            {
-                Fate::Stays
-            }
-            Some(_) => Fate::Changes,
-        }
-    }
-
-    /// Takes out the relationships that are gone and writes the changed ones anew, in their place
-    /// when it is a line of their own.
-    pub(super) fn edit_relationships(
-        &mut self,
-        tables: &[TableSyntax],
-        blocks: &[RelationshipSyntax],
-    ) -> MovedRelationships {
-        let mut moved = MovedRelationships::default();
-        // Most changes leave every relationship as it is.
-        let fates: HashMap<&Id, Fate> = if self.before.schema.relationships
-            == self.after.schema.relationships
-            && self.to_write_anew.is_empty()
-        {
-            HashMap::new()
-        } else {
-            let known = self.after.schema.relationships.iter();
-            let known: HashMap<&Id, &Relationship> = known.map(|one| (&one.id, one)).collect();
-            let relationships = self.before.schema.relationships.iter();
-            relationships
-                .map(|one| {
-                    let is_untouched =
-                        known.get(&one.id) == Some(&one) && !self.to_write_anew.contains(&one.id);
-                    let fate = if is_untouched {
-                        Fate::Stays
-                    } else {
-                        self.fate_of(one)
-                    };
-                    (&one.id, fate)
-                })
-                .collect()
-        };
-        let has_whole_table = !self.to_write_anew.is_empty();
-        if !has_whole_table && fates.values().all(|fate| *fate == Fate::Stays) {
-            return moved;
-        }
-        let relationships = self.before.schema.relationships.iter();
-        let ids: RelationshipIds = relationships
-            .map(|one| (linked_ends(&one.from, &one.to), one))
-            .collect();
-        let find = |left: &RelationshipEnd, right: &RelationshipEnd| {
-            ids.get(&linked_ends(left, right)).copied()
-        };
-        for (syntax, table) in tables.iter().zip(&self.before.schema.tables) {
-            let is_whole = self.to_write_anew.contains(&table.id);
-            for (column_syntax, column) in syntax.columns().zip(&table.columns) {
-                let left = RelationshipEnd {
-                    table_id: table.id.clone(),
-                    column_ids: vec![column.id.clone()],
-                };
-                let settings = column_syntax.settings();
-                for setting in settings.iter().filter(|setting| setting.name() == "ref") {
-                    let value = setting.value().and_then(|value| value.relationship());
-                    let right = value.and_then(|(_, endpoint)| self.end_of(&endpoint));
-                    let Some(relationship) = right.and_then(|right| find(&left, &right)) else {
-                        continue;
-                    };
-                    let fate = fates.get(&relationship.id).copied().unwrap_or(Fate::Stays);
-                    if fate == Fate::Changes || (is_whole && fate != Fate::Goes) {
-                        moved.to_write.insert(relationship.id.clone());
-                    } else if fate == Fate::Stays {
-                        continue;
-                    }
-                    moved
-                        .settings_by_table
-                        .entry(table.id.clone())
-                        .or_default()
-                        .insert(bytes(setting.range()).start);
-                }
-            }
-        }
-        for block in blocks {
-            let lines: Vec<_> = block.lines().collect();
-            let line_fates: Vec<(Fate, Option<&Relationship>)> = lines
-                .iter()
-                .map(|line| {
-                    let ends = line.left_side().zip(line.right_side());
-                    let ends = ends.and_then(|(left, right)| {
-                        Some((self.end_of(&left)?, self.end_of(&right)?))
-                    });
-                    let relationship = ends.and_then(|(left, right)| find(&left, &right));
-                    let fate = relationship.and_then(|one| fates.get(&one.id));
-                    (fate.copied().unwrap_or(Fate::Stays), relationship)
-                })
-                .collect();
-            let node = bytes(block.syntax().text_range());
-            if let [(Fate::Changes, Some(relationship))] = line_fates[..] {
-                self.write_relationship_anew(bytes(block.range()), &relationship.id);
-            } else if line_fates.iter().all(|(fate, _)| *fate == Fate::Goes)
-                && !line_fates.is_empty()
-            {
-                self.changes.delete_lines(node);
-            } else {
-                for (line, (fate, relationship)) in lines.iter().zip(line_fates) {
-                    if fate == Fate::Stays {
-                        continue;
-                    }
-                    self.changes.delete_lines(bytes(line.syntax().text_range()));
-                    if fate == Fate::Changes {
-                        moved
-                            .to_write
-                            .extend(relationship.map(|relationship| relationship.id.clone()));
-                    }
-                }
-            }
-        }
-        moved
-    }
-
-    fn write_relationship_anew(&mut self, range: Range<usize>, id: &Id) {
-        let mut relationships = self.after.schema.relationships.iter();
-        let line = relationships
-            .find(|one| one.id == *id)
-            .and_then(|one| self.writer.relationship_line(one));
-        if let Some(line) = line {
-            self.changes.replace(range, line);
-        }
-    }
-
     pub(super) fn edit_other_objects(&mut self, root: &SyntaxNode) {
         let enums = blocks_at_the_top::<EnumSyntax>(root);
         for (syntax, before) in enums.zip(&self.before.schema.enums) {
@@ -240,7 +57,6 @@ impl Editing<'_> {
             .replace(range, block.trim_start_matches([' ', '\t']));
     }
 
-    /// An enum of which only the name changed is edited; any other change writes it anew.
     fn edit_enum(&mut self, syntax: &EnumSyntax, before: &Enum) {
         let mut enums = self.after.schema.enums.iter();
         let Some(after) = enums.find(|found| found.id == before.id) else {
@@ -248,16 +64,130 @@ impl Editing<'_> {
                 .delete_lines(bytes(syntax.syntax().text_range()));
             return;
         };
-        let is_same_inside = before.values == after.values && before.comment == after.comment;
-        if !is_same_inside || self.to_write_anew.contains(&before.id) {
+        let values: Vec<EnumValueSyntax> = syntax.values().collect();
+        let can_edit =
+            values.len() == before.values.len() && !self.to_write_anew.contains(&before.id);
+        let place = BodyPlace::of(syntax.syntax(), bytes(syntax.range()).start);
+        let (Some(name), Some(mut place)) = (syntax.name().filter(|_| can_edit), place) else {
             let lines = self.writer.enum_lines(after);
             self.write_block_anew(bytes(syntax.range()), &lines);
-        } else if let Some(name) = syntax.name() {
-            self.edit_qualified_name(
-                &name.written_parts(),
-                (before.schema_id.as_ref(), &before.name),
-                (after.schema_id.as_ref(), &after.name),
-            );
+            return;
+        };
+        self.edit_qualified_name(
+            &name.written_parts(),
+            (before.schema_id.as_ref(), &before.name),
+            (after.schema_id.as_ref(), &after.name),
+        );
+        let name_end = bytes(name.range()).end;
+        self.edit_note_setting(syntax, name_end, &before.comment, &after.comment);
+        if before.values != after.values {
+            self.edit_enum_values(&values, before, after, &mut place);
+        }
+    }
+
+    /// Changes the `note` in the settings of a line that has its name end at `name_end`.
+    fn edit_note_setting<'tree>(
+        &mut self,
+        syntax: &impl SyntaxWithSettings<'tree>,
+        name_end: usize,
+        before: &str,
+        after: &str,
+    ) {
+        if before != after {
+            let settings = syntax.settings();
+            let mut edits = SettingEdits::new(&settings);
+            let (before, after) = (written_note(before), written_note(after));
+            edits.set_value(&mut self.changes, "note", before, after);
+            edits.make(&mut self.changes, syntax.syntax(), name_end);
+        }
+    }
+
+    /// The values have no ids. One is known by its name; in lists of one length, one whose old
+    /// name is gone was renamed.
+    fn edit_enum_values(
+        &mut self,
+        lines: &[EnumValueSyntax],
+        before: &Enum,
+        after: &Enum,
+        place: &mut BodyPlace,
+    ) {
+        let place_of =
+            |values: &[EnumValue], name: &str| values.iter().position(|value| value.name == name);
+        let has_same_length = before.values.len() == after.values.len();
+        let new_values = after.values.iter().enumerate();
+        let new_ids: Vec<Id> = new_values
+            .map(|(number, value)| {
+                let known = place_of(&before.values, &value.name).or_else(|| {
+                    let old = before.values.get(number).filter(|_| has_same_length)?;
+                    let is_renamed = place_of(&after.values, &old.name).is_none();
+                    is_renamed.then_some(number)
+                });
+                known.map_or_else(|| format!("new {number}"), |known| known.to_string())
+            })
+            .collect();
+        let values: HashMap<&Id, &EnumValue> = new_ids.iter().zip(&after.values).collect();
+        let mut object_lines: Vec<ObjectLine> = Vec::new();
+        for (number, (line, old)) in lines.iter().zip(&before.values).enumerate() {
+            let id = number.to_string();
+            if let Some(new) = values.get(&id)
+                && let Some(name) = line.name()
+            {
+                let name = bytes(name.range());
+                self.edit_note_setting(line, name.end, &old.comment, &new.comment);
+                if old.name != new.name {
+                    self.changes.replace(name, dbml_name(&new.name));
+                }
+            }
+            object_lines.push((id, bytes(line.syntax().text_range())));
+        }
+        let ids: Vec<&Id> = new_ids.iter().collect();
+        let new_line = |id: &Id| {
+            let value = values.get(id);
+            value.map_or_else(String::new, |value| enum_value_line(value))
+        };
+        let empty_place = place.first_line_end();
+        arrange_lines(
+            &mut self.changes,
+            place,
+            &object_lines,
+            &ids,
+            empty_place,
+            &new_line,
+        );
+    }
+
+    /// Changes the name and the note of the first `Project`. A name it does not have stays out; a
+    /// new description gets a note.
+    pub(super) fn edit_project(&mut self, root: &SyntaxNode, project: &ProjectDetails) {
+        let Some(syntax) = blocks_at_the_top::<ProjectSyntax>(root).next() else {
+            return;
+        };
+        if let Some(new_name) = project.name.as_ref().filter(|name| !name.trim().is_empty())
+            && let Some(written) = syntax.name().and_then(|name| name.written_parts().pop())
+            && written.text != *new_name
+        {
+            self.changes
+                .replace(bytes(written.range), dbml_name(new_name));
+        }
+        let place = BodyPlace::of(syntax.syntax(), bytes(syntax.range()).start);
+        let (Some(new_note), Some(mut place)) = (&project.note, place) else {
+            return;
+        };
+        let notes: Vec<NoteSyntax> = syntax.notes().collect();
+        let said = notes.last().and_then(NoteSyntax::text).unwrap_or_default();
+        let mut no_settings = SettingEdits::new(&[]);
+        let added = self.edit_comment(&mut no_settings, &notes, &said, new_note, &mut place);
+        if let Some(note) = added {
+            let last_line = place.body.children().last();
+            let last_line = last_line.map(|line| bytes(line.text_range()));
+            let start = last_line.as_ref().map(|line| line.start);
+            let indentation = self.changes.indentation_inside(place.block_start, start);
+            let end = last_line.map_or_else(|| place.first_line_end(), |line| line.end);
+            let line = self
+                .changes
+                .styled(&[format!("Note: {note}")], &indentation, 0);
+            self.changes
+                .insert_lines_after(end, &line, place.block_start);
         }
     }
 
@@ -378,11 +308,13 @@ impl Editing<'_> {
             self.write_block_anew(bytes(syntax.range()), &note_lines(position, after));
             return;
         }
-        if before.name != after.name
-            && let (Some(name), Some(new_name)) = (syntax.name(), present(after.name.as_ref()))
+        // One without a name is known by its place, which changes with the notes before it.
+        let new_name = note_name(position, after);
+        if let Some(name) = syntax.name()
+            && name.single_part().as_ref() != Some(&new_name)
         {
             self.changes
-                .replace(bytes(name.range()), dbml_name(new_name));
+                .replace(bytes(name.range()), dbml_name(&new_name));
         }
         if before.content != after.content
             && let Some(value) = syntax.value()

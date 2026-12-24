@@ -23,9 +23,10 @@ use crate::session::CoreState;
 use crate::tools::require_snap_step;
 
 /// The code mode requests by name, for the core's request registry.
-pub const CODE_REQUESTS: [(&str, RequestHandler); 2] = [
+pub const CODE_REQUESTS: [(&str, RequestHandler); 3] = [
     ("dbml.get", dbml_get_request),
     ("dbml.edit", dbml_edit_request),
+    ("dbml.close", dbml_close_request),
 ];
 
 /// The name of an undo step of code mode.
@@ -40,12 +41,24 @@ fn dbml_get_request(
     _environment: &mut dyn CoreEnvironment,
 ) -> Result<Value, CoreFailure> {
     state.require_document()?;
+    state.code.is_followed = true;
     write_text_if_needed(state);
     if state.code.diagnostics.is_some() && state.code.pending.is_empty() {
         return get_answer(state);
     }
     state.code.start_request(CodeRequestKind::Get);
     Ok(Value::Null)
+}
+
+/// No editor shows the text any more, so it waits with the next changes until it is needed.
+fn dbml_close_request(
+    _payload: &Map<String, Value>,
+    state: &mut CoreState,
+    _environment: &mut dyn CoreEnvironment,
+) -> Result<Value, CoreFailure> {
+    state.require_document()?;
+    state.code.is_followed = false;
+    Ok(json!({}))
 }
 
 fn dbml_edit_request(

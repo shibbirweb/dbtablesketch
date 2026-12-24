@@ -3,15 +3,20 @@
 //! difference is an edit where the object stands. Everything else stays byte for byte.
 //!
 //! `tables.rs`, `columns.rs`, `table_parts.rs` and `records.rs` know what is in a table,
-//! `other_objects.rs` the blocks beside them, `names.rs` the places that name something else, and
+//! `relationships.rs` and `other_objects.rs` the blocks beside them, `names.rs` the places that name something else, and
 //! `text_changes.rs` lines and lists. After the edits the text is read again; an object that does
 //! not say what it should is then written anew, and at last the whole text (`follow_schema`).
 
 mod columns;
+#[cfg(test)]
+pub(crate) mod every_operation_tests;
 mod names;
+#[cfg(test)]
+mod object_tests;
 mod other_objects;
 mod records;
 mod references;
+mod relationships;
 mod table_parts;
 mod tables;
 #[cfg(test)]
@@ -122,11 +127,13 @@ pub struct FollowedText {
     pub is_written_again: bool,
 }
 
-/// Makes `read` say what `schema` has. `None` when the text cannot be edited: it has a mistake in
+/// Makes `read` say what `schema` has, and its `Project` the name and note of `project`; what is
+/// `None` there stays as it is written. Gives `None` when the text cannot be edited: it has a mistake in
 /// its syntax, or an object without a place.
 pub fn follow_schema(
     read: ReadText,
     schema: &SchemaSection,
+    project: &ProjectDetails,
     dialect: Dialect,
     new_id: &mut dyn FnMut() -> Id,
 ) -> Option<FollowedText> {
@@ -146,7 +153,7 @@ pub fn follow_schema(
         if !followed.read.has_every_place() {
             break;
         }
-        let edits = edit_objects(&followed.read, schema, &to_write_anew);
+        let edits = edit_objects(&followed.read, schema, project, &to_write_anew);
         followed.rewritten_objects = to_write_anew.len();
         followed.read = if edits.is_empty() {
             followed.read.matched_with(dialect, schema, new_id)
@@ -161,9 +168,6 @@ pub fn follow_schema(
         if !has_errors && to_write_anew.is_empty() {
             return Some(followed);
         }
-        if to_write_anew.is_empty() {
-            break;
-        }
         if follow_again.is_none() && followed.read.has_every_place() {
             follow_again = Some(FollowedText {
                 read: ReadText::new(followed.read.text.clone(), dialect, schema, new_id),
@@ -171,6 +175,9 @@ pub fn follow_schema(
                 rewritten_objects: 0,
                 is_written_again: false,
             });
+        }
+        if to_write_anew.is_empty() {
+            break;
         }
     }
     let whole_text = ReadText::new(write_dbml(schema), dialect, schema, new_id);
@@ -331,6 +338,7 @@ fn indentation_unit(read: &ReadText) -> String {
 fn edit_objects(
     read: &ReadText,
     schema: &SchemaSection,
+    project: &ProjectDetails,
     to_write_anew: &HashSet<Id>,
 ) -> Vec<TextReplacement> {
     let mut editing = Editing {
@@ -351,6 +359,7 @@ fn edit_objects(
     let moved = editing.edit_relationships(&tables, &relationships);
     editing.edit_tables(root, &tables, &moved);
     editing.edit_other_objects(root);
+    editing.edit_project(root, project);
     editing.add_blocks(root, &moved);
     editing.changes.finish()
 }

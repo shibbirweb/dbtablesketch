@@ -3,6 +3,7 @@
 
 use serde_json::{Value, json};
 
+use super::super::mapping::ProjectDetails;
 use super::super::mapping_tests::valid_fixtures;
 use super::super::round_trip_tests::SchemaMaker;
 use super::super::write_dbml;
@@ -59,7 +60,7 @@ TableGroup sales { // together
 }
 ";
 
-fn shop() -> String {
+pub(super) fn shop() -> String {
     // A line of its own for each column, since a comma is no DBML there.
     SHOP.replace(
         "{ id int [pk], order_id int }",
@@ -68,15 +69,17 @@ fn shop() -> String {
 }
 
 /// A diagram beside its text.
-struct Sheet {
-    diagram: Diagram,
-    text: String,
+pub(super) struct Sheet {
+    pub(super) diagram: Diagram,
+    pub(super) text: String,
     id_count: usize,
     rewritten_objects: usize,
+    /// What the next change is of the diagram's name and description.
+    pub(super) project: ProjectDetails,
 }
 
 impl Sheet {
-    fn new(text: &str, dialect: Dialect) -> Self {
+    pub(super) fn new(text: &str, dialect: Dialect) -> Self {
         let mut diagram: Diagram = serde_json::from_str(include_str!(
             "../../../../../packages/file-format/fixtures/valid/empty.dbts.json"
         ))
@@ -94,14 +97,15 @@ impl Sheet {
             text: text.to_owned(),
             id_count,
             rewritten_objects: 0,
+            project: ProjectDetails::default(),
         }
     }
 
-    fn schema(&self) -> &SchemaSection {
+    pub(super) fn schema(&self) -> &SchemaSection {
         &self.diagram.schema
     }
 
-    fn table(&self, name: &str) -> String {
+    pub(super) fn table(&self, name: &str) -> String {
         let tables = &mut self.schema().tables.iter();
         tables
             .find(|table| table.name == name)
@@ -110,7 +114,7 @@ impl Sheet {
             .clone()
     }
 
-    fn column(&self, table: &str, name: &str) -> String {
+    pub(super) fn column(&self, table: &str, name: &str) -> String {
         let table = self.schema().tables.iter().find(|one| one.name == table);
         let mut columns = table.expect("the table").columns.iter();
         columns
@@ -120,13 +124,13 @@ impl Sheet {
             .clone()
     }
 
-    fn index(&self, table: &str, place: usize) -> String {
+    pub(super) fn index(&self, table: &str, place: usize) -> String {
         let table = self.schema().tables.iter().find(|one| one.name == table);
         table.expect("the table").indexes[place].id.clone()
     }
 
     /// Runs operations on the diagram; false when they are refused.
-    fn run(&mut self, operations: &[Value]) -> bool {
+    pub(super) fn run(&mut self, operations: &[Value]) -> bool {
         let id_count = &mut self.id_count;
         let mut make_id = || {
             *id_count += 1;
@@ -136,7 +140,7 @@ impl Sheet {
     }
 
     /// Lets the text follow a change of the diagram from `before`.
-    fn follow(&mut self, before: &SchemaSection) -> FollowedText {
+    pub(super) fn follow(&mut self, before: &SchemaSection) -> FollowedText {
         let dialect = self.diagram.dialect;
         let id_count = &mut self.id_count;
         let mut make_id = || {
@@ -144,8 +148,14 @@ impl Sheet {
             format!("id-{id_count}")
         };
         let read = ReadText::new(self.text.clone(), dialect, before, &mut make_id);
-        let followed = follow_schema(read, &self.diagram.schema, dialect, &mut make_id)
-            .expect("a text that can be edited");
+        let followed = follow_schema(
+            read,
+            &self.diagram.schema,
+            &self.project,
+            dialect,
+            &mut make_id,
+        )
+        .expect("a text that can be edited");
         let mut text = self.text.clone();
         for edits in &followed.edits {
             text = replaced(&text, 0..text.len(), edits);
@@ -158,7 +168,7 @@ impl Sheet {
 
     /// Runs one command and expects the text with these replacements, each of a text that stands
     /// once in it.
-    fn expect(&mut self, operation: Value, replacements: &[(&str, &str)]) {
+    pub(super) fn expect(&mut self, operation: Value, replacements: &[(&str, &str)]) {
         let before = self.schema().clone();
         let mut expected = self.text.clone();
         for (old, new) in replacements {
@@ -179,7 +189,7 @@ impl Sheet {
 }
 
 /// Runs one command on the shop and expects these replacements.
-fn expect_in_shop(operation: impl Fn(&Sheet) -> Value, replacements: &[(&str, &str)]) {
+pub(super) fn expect_in_shop(operation: impl Fn(&Sheet) -> Value, replacements: &[(&str, &str)]) {
     // The same with tabs, and with the line ends of Windows.
     let plain = shop();
     let variants: [fn(&str) -> String; 3] = [
@@ -753,19 +763,14 @@ Ref both {
     ] {
         Sheet::new(text, Dialect::Postgresql).expect(delete(place), &[(old, "")]);
     }
-    // The block's name is that of its first line, so the line behind it is written with none.
-    let mut sheet = Sheet::new(text, Dialect::Postgresql);
-    let before = sheet.schema().clone();
-    assert!(sheet.run(&[delete(2)]));
-    let followed = sheet.follow(&before);
-    assert!(!followed.is_written_again);
-    assert!(
-        sheet
-            .text
-            .contains("// one line\nRef: a.c_id > b.id // its comment\n")
+    // The block's name is that of its first line, so it goes with it.
+    Sheet::new(text, Dialect::Postgresql).expect(
+        delete(2),
+        &[
+            ("Ref both {", "Ref {"),
+            ("  // the first\n  b.id - a.id [delete: cascade] // 1\n", ""),
+        ],
     );
-    assert!(sheet.text.contains("Ref: a.c_id > a.id"));
-    assert!(!sheet.text.contains("both"));
 }
 
 #[test]
@@ -826,7 +831,7 @@ fn a_diagram_no_text_can_say_keeps_its_comments() {
     );
 }
 
-fn schema_maker(seed: u64) -> SchemaMaker {
+pub(super) fn schema_maker(seed: u64) -> SchemaMaker {
     SchemaMaker {
         random_state: seed,
         made_count: 0,
@@ -896,7 +901,7 @@ impl Commands {
 }
 
 /// Every comment that starts with `//` in the text.
-fn comments_in(text: &str) -> usize {
+pub(super) fn comments_in(text: &str) -> usize {
     text.matches("// ").count()
 }
 

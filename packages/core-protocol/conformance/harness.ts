@@ -102,7 +102,7 @@ export function conformanceCoverage(
 /** Requests and error codes outside Phase 1, which the checks need not cover (D7 of the core handoff plan). */
 export const phaseOneExceptions = {
   // Code mode, Phase 2.
-  requests: ["dbml.get", "dbml.edit"] as RequestType[],
+  requests: ["dbml.get", "dbml.edit", "dbml.close"] as RequestType[],
   // No request causes it on purpose.
   errors: ["internal"] as ErrorCode[],
 };

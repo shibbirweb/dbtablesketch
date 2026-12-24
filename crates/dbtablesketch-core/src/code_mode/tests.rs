@@ -17,7 +17,7 @@ use crate::{Core, CoreEnvironment};
 const BLOG_WITH_TEXT: &str =
     include_str!("../../../../packages/file-format/fixtures/valid/dbml-text.dbts.json");
 
-const SHOP: &str = "\
+pub(super) const SHOP: &str = "\
 // The shop
 Table customers {
   id int [pk]
@@ -33,7 +33,7 @@ Ref: orders.customer_id > customers.id
 ";
 
 /// A stopped clock and random bytes that count up, so all ids differ.
-struct CountingEnvironment {
+pub(super) struct CountingEnvironment {
     next_number: u128,
 }
 
@@ -52,20 +52,20 @@ impl CoreEnvironment for CountingEnvironment {
 }
 
 /// An editor beside a core: it sends what is typed and keeps the text as it knows it.
-struct Editor {
-    core: Core,
-    environment: CountingEnvironment,
+pub(super) struct Editor {
+    pub(super) core: Core,
+    pub(super) environment: CountingEnvironment,
     /// The reader of the host, when the text is read outside the core.
-    outside_reader: Option<CodeReader>,
+    pub(super) outside_reader: Option<CodeReader>,
     /// How many readings carried the whole schema.
-    sent_schemas: usize,
+    pub(super) sent_schemas: usize,
     next_request_id: u64,
-    text: String,
-    text_revision: u64,
+    pub(super) text: String,
+    pub(super) text_revision: u64,
 }
 
 impl Editor {
-    fn new(is_outside: bool) -> Self {
+    pub(super) fn new(is_outside: bool) -> Self {
         let mut editor = Self {
             core: Core::new("9.9.9"),
             environment: CountingEnvironment { next_number: 0 },
@@ -80,44 +80,44 @@ impl Editor {
     }
 
     /// A new diagram made by typing `text`.
-    fn with_text(is_outside: bool, text: &str) -> Self {
+    pub(super) fn with_text(is_outside: bool, text: &str) -> Self {
         let mut editor = Self::new(is_outside);
         editor.get();
         assert_eq!(editor.replace("", text)["errors"], json!([]));
         editor
     }
 
-    fn open(is_outside: bool, file_text: &str) -> Self {
+    pub(super) fn open(is_outside: bool, file_text: &str) -> Self {
         let mut editor = Self::new(is_outside);
         editor.open_file(file_text);
         editor
     }
 
-    fn open_file(&mut self, file_text: &str) {
+    pub(super) fn open_file(&mut self, file_text: &str) {
         self.call(
             "open",
             json!({ "bytes": { "$bytes": file_text.as_bytes() } }),
         );
     }
 
-    fn message(&mut self, request_type: &str, payload: Value) -> Value {
+    pub(super) fn message(&mut self, request_type: &str, payload: Value) -> Value {
         self.next_request_id += 1;
         json!({ "v": 1, "id": self.next_request_id, "type": request_type, "payload": payload })
     }
 
-    fn start(&mut self, request_type: &str, payload: Value) -> Vec<Value> {
+    pub(super) fn start(&mut self, request_type: &str, payload: Value) -> Vec<Value> {
         let message = self.message(request_type, payload);
         self.core.handle_message(&message, &mut self.environment)
     }
 
     /// The next reading, as the host takes it out.
-    fn take_reading(&mut self) -> Option<OutsideCodeReading> {
+    pub(super) fn take_reading(&mut self) -> Option<OutsideCodeReading> {
         let reading = self.core.state_for_tests().next_code_reading()?;
         self.sent_schemas += usize::from(reading.schema_json.is_some());
         Some(reading)
     }
 
-    fn read_outside(&mut self) {
+    pub(super) fn read_outside(&mut self) {
         // One at a time: the next reading starts once this one is taken in.
         if let Some(reading) = self.take_reading() {
             self.answer_reading(&reading);
@@ -125,7 +125,7 @@ impl Editor {
     }
 
     /// Reads as the host does and hands the answer in.
-    fn answer_reading(&mut self, reading: &OutsideCodeReading) {
+    pub(super) fn answer_reading(&mut self, reading: &OutsideCodeReading) {
         {
             let reader = self.outside_reader.as_mut().expect("a host's reader");
             let request_text = serde_json::to_string(&reading.request).expect("JSON");
@@ -146,7 +146,7 @@ impl Editor {
     }
 
     /// Runs what is under way to its end.
-    fn finish(&mut self) -> Vec<Value> {
+    pub(super) fn finish(&mut self) -> Vec<Value> {
         let mut messages = Vec::new();
         loop {
             if self.outside_reader.is_some() {
@@ -160,18 +160,18 @@ impl Editor {
     }
 
     /// Every message of a request, its answer last.
-    fn send(&mut self, request_type: &str, payload: Value) -> Vec<Value> {
+    pub(super) fn send(&mut self, request_type: &str, payload: Value) -> Vec<Value> {
         let mut messages = self.start(request_type, payload);
         messages.extend(self.finish());
         messages
     }
 
-    fn call(&mut self, request_type: &str, payload: Value) -> Value {
+    pub(super) fn call(&mut self, request_type: &str, payload: Value) -> Value {
         let messages = self.send(request_type, payload);
         result_of(answer_in(&messages))
     }
 
-    fn get(&mut self) -> Vec<Value> {
+    pub(super) fn get(&mut self) -> Vec<Value> {
         let messages = self.send("dbml.get", json!({}));
         let answer = result_of(answer_in(&messages));
         self.text = answer["text"].as_str().expect("a text").to_string();
@@ -181,7 +181,7 @@ impl Editor {
 
     /// The payload that puts `new` in the place of `old`, which the text has once; an empty `old`
     /// is the end of the text.
-    fn edit_payload(&mut self, old: &str, new: &str) -> Value {
+    pub(super) fn edit_payload(&mut self, old: &str, new: &str) -> Value {
         let at = if old.is_empty() {
             self.text.len()
         } else {
@@ -199,7 +199,7 @@ impl Editor {
         })
     }
 
-    fn replace(&mut self, old: &str, new: &str) -> Value {
+    pub(super) fn replace(&mut self, old: &str, new: &str) -> Value {
         let payload = self.edit_payload(old, new);
         let answer = self.call("dbml.edit", payload);
         assert_eq!(answer["text_revision"], json!(self.text_revision));
@@ -207,7 +207,7 @@ impl Editor {
     }
 
     /// Makes the edits that came from outside the editor.
-    fn take_edits(&mut self, messages: &[Value]) {
+    pub(super) fn take_edits(&mut self, messages: &[Value]) {
         for event in events_of(messages, "dbml.edits") {
             let mut units: Vec<u16> = self.text.encode_utf16().collect();
             for change in event["changes"].as_array().expect("changes").iter().rev() {
@@ -222,7 +222,7 @@ impl Editor {
     }
 
     /// Runs operations on the canvas as one step, and takes the edits they make in the text.
-    fn change(&mut self, operations: Value) -> Vec<Value> {
+    pub(super) fn change(&mut self, operations: Value) -> Vec<Value> {
         let payload = json!({ "label": "Change", "merge_key": null, "ops": operations });
         let messages = self.send("apply", payload);
         result_of(answer_in(&messages));
@@ -232,7 +232,7 @@ impl Editor {
     }
 
     /// Starts operations on the canvas; their edits come with `finish`.
-    fn start_change(&mut self, operations: Value) {
+    pub(super) fn start_change(&mut self, operations: Value) {
         let payload = json!({ "label": "Change", "merge_key": null, "ops": operations });
         let messages = self.start("apply", payload);
         result_of(answer_in(&messages));
@@ -240,7 +240,7 @@ impl Editor {
     }
 
     /// Fails when the text says something else than the diagram.
-    fn assert_text_is_the_diagram(&mut self, context: &str) {
+    pub(super) fn assert_text_is_the_diagram(&mut self, context: &str) {
         let diagram = self.diagram();
         let text = diagram.dbml_text.clone().expect("a text");
         let mut id_count = 0;
@@ -263,36 +263,36 @@ impl Editor {
     }
 
     /// `undo` or `redo`, with the text's edits made in the editor.
-    fn step(&mut self, request_type: &str) {
+    pub(super) fn step(&mut self, request_type: &str) {
         let messages = self.send(request_type, json!({}));
         result_of(answer_in(&messages));
         self.take_edits(&messages);
         assert_eq!(self.diagram().dbml_text.as_ref(), Some(&self.text));
     }
 
-    fn diagram(&mut self) -> Diagram {
+    pub(super) fn diagram(&mut self) -> Diagram {
         let open = self.core.state_for_tests().open.as_ref();
         open.expect("an open diagram").diagram.clone()
     }
 
     /// The diagram without its text and dates.
-    fn drawn(&mut self) -> Diagram {
+    pub(super) fn drawn(&mut self) -> Diagram {
         let mut diagram = self.diagram();
         diagram.dbml_text = None;
         diagram.meta.updated_at = String::new();
         diagram
     }
 
-    fn undo_label(&mut self) -> Option<String> {
+    pub(super) fn undo_label(&mut self) -> Option<String> {
         self.core.state_for_tests().history.status().undo_label
     }
 
-    fn is_unsaved(&mut self) -> bool {
+    pub(super) fn is_unsaved(&mut self) -> bool {
         let state = self.core.state_for_tests();
         state.revision != state.saved_revision
     }
 
-    fn save(&mut self) -> String {
+    pub(super) fn save(&mut self) -> String {
         let saved = self.call("serialize", json!({ "format": "dbtablesketch" }));
         let file_text = saved["bytes"]["$bytes"].as_str();
         // The message holds each byte as a character.
@@ -303,23 +303,26 @@ impl Editor {
 }
 
 /// The last answer; the issues of an edit come after it.
-fn answer_in(messages: &[Value]) -> &Value {
+pub(super) fn answer_in(messages: &[Value]) -> &Value {
     let mut answers = messages.iter().rev();
     let answer = answers.find(|message| message["event"].is_null());
     answer.expect("an answer")
 }
 
-fn result_of(answer: &Value) -> Value {
+pub(super) fn result_of(answer: &Value) -> Value {
     assert_eq!(answer["ok"], json!(true), "{answer}");
     answer["result"].clone()
 }
 
-fn events_of<'messages>(messages: &'messages [Value], event: &str) -> Vec<&'messages Value> {
+pub(super) fn events_of<'messages>(
+    messages: &'messages [Value],
+    event: &str,
+) -> Vec<&'messages Value> {
     let of_kind = messages.iter().filter(|message| message["event"] == event);
     of_kind.map(|message| &message["payload"]).collect()
 }
 
-fn table_id(diagram: &Diagram, name: &str) -> String {
+pub(super) fn table_id(diagram: &Diagram, name: &str) -> String {
     let table = diagram
         .schema
         .tables
@@ -1014,17 +1017,17 @@ fn any_row_of_edits_undone_and_redone_ends_where_it_was() {
     assert!(step_count > 300, "only {step_count} steps");
 }
 
-fn rename_table(editor: &mut Editor, old: &str, new: &str) -> Value {
+pub(super) fn rename_table(editor: &mut Editor, old: &str, new: &str) -> Value {
     let id = table_id(&editor.diagram(), old);
     json!([{ "op": "table.update", "id": id, "set": { "name": new } }])
 }
 
-fn delete_table(editor: &mut Editor, name: &str) -> Value {
+pub(super) fn delete_table(editor: &mut Editor, name: &str) -> Value {
     json!([{ "op": "table.delete", "id": table_id(&editor.diagram(), name) }])
 }
 
 /// An editor whose diagram was opened from a file with a kept text.
-fn opened_shop(is_outside: bool) -> Editor {
+pub(super) fn opened_shop(is_outside: bool) -> Editor {
     let mut editor = Editor::with_text(is_outside, SHOP);
     let saved = editor.save();
     editor.open_file(&saved);

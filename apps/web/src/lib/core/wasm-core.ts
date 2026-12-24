@@ -75,7 +75,15 @@ export type WasmCoreInstance = {
   takeCodeReading(): WasmOutsideCode | undefined;
   deliverCodeReading(readingId: number, answerJson: string): boolean;
   deliverCodeReadingFailure(readingId: number, failureJson: string): boolean;
+  isWaitingForCode(): boolean;
+  stopWaitingForCode(): WasmOutgoingMessages;
 };
+
+/**
+ * How long a save waits for the DBML text to follow the diagram. After that it is saved as it is,
+ * so a `dbml.wasm` that does not load never keeps anybody from saving.
+ */
+export const SAVE_WAIT_MILLISECONDS = 3_000;
 
 /** A message with its ArrayBuffers taken out, as `handleMessage` takes it. */
 export type IncomingBytes = { messageJson: string; bytes: Uint8Array; byteLengths: Uint32Array };
@@ -205,7 +213,26 @@ export function createWasmCore({
     }
     postAll(readOutgoing(core.runPendingWork()));
     startCodeReading();
+    limitWaitForCode();
     scheduleWork();
+  };
+
+  let waitTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Ends a wait for the DBML text that takes too long. */
+  const limitWaitForCode = () => {
+    if (!core.isWaitingForCode()) {
+      if (waitTimer !== null) {
+        clearTimeout(waitTimer);
+        waitTimer = null;
+      }
+      return;
+    }
+    waitTimer ??= setTimeout(() => {
+      waitTimer = null;
+      postAll(readOutgoing(core.stopWaitingForCode()));
+      scheduleWork();
+    }, SAVE_WAIT_MILLISECONDS);
   };
 
   const scheduleWork = () => {
@@ -353,6 +380,7 @@ export function createWasmCore({
     startExports();
     startSqlFormats();
     startCodeReading();
+    limitWaitForCode();
     scheduleWork();
   };
 }

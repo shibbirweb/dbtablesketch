@@ -1,6 +1,6 @@
 // The Rust core's adapter (CR-04, D1 of the rust-core-wasm plan) on a fake `WasmCore`: file bytes
 // beside the JSON, one job slice per turn, and an import whose parse runs through the host.
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import type { CoreMessage, RequestMessage } from "@dbtablesketch/core-protocol";
 
@@ -18,6 +18,7 @@ import type {
 import {
   createWasmCore,
   restoreOutgoingMessages,
+  SAVE_WAIT_MILLISECONDS,
   takeIncomingBytes,
   whenCoreLoaded,
   type WasmCoreInstance,
@@ -145,6 +146,10 @@ class FakeWasmCore implements WasmCoreInstance {
       });
       return this.give([progress(0)]);
     }
+    if (message.type === "save-behind-the-text") {
+      this.waitingSaveId = message.id;
+      return this.give([]);
+    }
     if (message.type === "export") {
       this.waitingExportId = message.id;
       this.exportRequests.push({
@@ -198,6 +203,20 @@ class FakeWasmCore implements WasmCoreInstance {
   deliverSqlFormatFailure(jobId: string, failureJson: string) {
     this.calls.push(`sql format failure ${jobId} ${failureJson}`);
     return true;
+  }
+
+  /** The save that waits for the DBML text, by its request id. */
+  waitingSaveId: number | null = null;
+
+  isWaitingForCode() {
+    return this.waitingSaveId !== null;
+  }
+
+  stopWaitingForCode() {
+    const saveId = this.waitingSaveId;
+    this.waitingSaveId = null;
+    this.calls.push("stop waiting");
+    return this.give([response(saveId ?? -1, { bytes: "saved" })]);
   }
 
   takeCodeReading() {
@@ -589,6 +608,28 @@ describe("exports written in export.wasm", () => {
     expect(core.calls.at(-1)).toBe("code failure 6 {}");
     turns.runAllTurns();
     expect(posted.at(-1)).toMatchObject({ id: 6 });
+  });
+
+  test("CM-03.7 a save that waits for the DBML text is answered after the time limit, and a wait that ended is not", () => {
+    vi.useFakeTimers();
+    try {
+      const { core, posted, send } = startAdapter();
+      send(request(4, "save-behind-the-text"));
+      vi.advanceTimersByTime(SAVE_WAIT_MILLISECONDS - 1);
+      expect(posted).toEqual([]);
+      // Another request does not make the wait longer.
+      send(request(5, "undo"));
+      vi.advanceTimersByTime(1);
+      expect(posted.at(-1)).toEqual(response(4, { bytes: "saved" }));
+
+      send(request(6, "save-behind-the-text"));
+      core.waitingSaveId = null;
+      send(request(7, "undo"));
+      vi.advanceTimersByTime(2 * SAVE_WAIT_MILLISECONDS);
+      expect(core.calls.filter((call) => call === "stop waiting")).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("a cancelled export stops in the host", () => {

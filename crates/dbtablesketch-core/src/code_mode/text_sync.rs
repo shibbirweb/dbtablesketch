@@ -8,9 +8,10 @@
 use super::code_requests::{current_text, keep_text, tell_rewritten, write_text_if_needed};
 use super::code_session::{StartedReading, StepDirection, StepText};
 use super::{
-    CodeReadingRequest, CodeWriting, OutsideCodeReading, SchemaChange, TextEdit, WrittenCode,
+    CodeReadingRequest, CodeWriting, DiagramChange, OutsideCodeReading, TextEdit, WrittenCode,
 };
 use crate::core::CoreEnvironment;
+use crate::dbml::write_dbml;
 use crate::file_format::write_compact_json;
 use crate::model::Id;
 use crate::protocol::{DbmlDiagnostic, DbmlDiagnosticsEvent, DbmlEditsEvent, DbmlSeverity};
@@ -19,18 +20,22 @@ use crate::session::CoreState;
 /// The warning of a text that could not follow a change by its lines.
 const WRITTEN_WHOLE_MESSAGE: &str = "The code could not follow the last change line by line, so it was written again from the diagram. Comments in the old code are gone.";
 
+/// How many changes one reading makes edits of. Each reads the text again, and a reading that takes
+/// too long is stopped.
+const MOST_CHANGES_IN_ONE_READING: usize = 10;
+
 /// A change of the document that the text does not have yet.
 #[derive(Debug)]
 pub(super) enum PendingText {
     /// The reader makes it edits.
     Write {
-        change: SchemaChange,
+        change: DiagramChange,
         /// Where the edit belongs in the undo history; `None` when no step can have it.
         number: Option<u64>,
     },
     /// An undo or redo of steps that have their edits, or get them before it is their turn.
     Turn {
-        change: SchemaChange,
+        change: DiagramChange,
         texts: Vec<StepText>,
         direction: StepDirection,
     },
@@ -39,8 +44,9 @@ pub(super) enum PendingText {
 /// Where a change of the document comes from.
 #[derive(Debug)]
 pub(crate) enum ChangeSource {
-    /// A new step, the last one of the history.
-    NewStep,
+    /// A new step, the last one of the history. A document that took the place of the open one can
+    /// have brought its own text.
+    NewStep(Option<String>),
     /// A step of the history that has these texts.
     History(Vec<StepText>, StepDirection),
 }
@@ -66,14 +72,18 @@ impl CoreState {
         }
     }
 
-    /// Notes a change of the document from outside the text. The writer's text is written again
-    /// when it is next needed; a kept text follows.
+    /// Notes a change of the document from outside the text, which follows it: at once when an
+    /// editor shows it, else when it is next needed.
     pub(crate) fn document_changed(
         &mut self,
         touched: &[Id],
         is_schema_changed: bool,
         source: ChangeSource,
     ) {
+        if let ChangeSource::NewStep(Some(text)) = source {
+            self.take_other_text(text);
+            return;
+        }
         let Some(open) = &self.open else {
             return;
         };
@@ -86,15 +96,9 @@ impl CoreState {
             .change_since_known(&open.diagram, touched, is_schema_changed);
         // A step can change the text and only the diagram's name.
         let is_text_step = matches!(&source, ChangeSource::History(texts, _) if !texts.is_empty());
-        let Some(change) = change.or_else(|| is_text_step.then(SchemaChange::default)) else {
+        let Some(change) = change.or_else(|| is_text_step.then(DiagramChange::default)) else {
             return;
         };
-        if !keeps_text {
-            self.code.written_text = None;
-            self.code.text_changed();
-            self.code.forget_reading();
-            return;
-        }
         self.code.is_paused = false;
         if let Some(started) = &mut self.code.started_reading
             && started.written_count == 0
@@ -103,8 +107,25 @@ impl CoreState {
             started.is_stale = true;
             self.code.forget_reading();
         }
+        if !keeps_text {
+            // The writer's text has no `Project`.
+            if change.schema.is_empty() {
+                return;
+            }
+            if self.code.is_followed && self.code.written_text.is_some() {
+                self.code.is_written_text_due = true;
+                if self.code.known_reading.is_some() {
+                    self.code.known_changes.push(change);
+                }
+            } else {
+                self.code.written_text = None;
+                self.code.text_changed();
+                self.code.forget_reading();
+            }
+            return;
+        }
         let pending = match source {
-            ChangeSource::NewStep => {
+            ChangeSource::NewStep(_) => {
                 let number = self.code.next_step_number();
                 self.history.add_text(number);
                 PendingText::Write {
@@ -120,6 +141,65 @@ impl CoreState {
         };
         self.code.pending.push(pending);
         self.turn_pending_steps();
+    }
+
+    /// Whether [`CoreState::follow_with_written_text`] has something to do.
+    pub(crate) fn is_written_text_due(&self) -> bool {
+        self.code.is_written_text_due
+    }
+
+    /// Writes the text of a document that keeps none again after a change, and tells the editor
+    /// which lines differ. The dispatcher calls it before the next request, so none meets an older
+    /// text.
+    pub(crate) fn follow_with_written_text(&mut self) {
+        if !std::mem::take(&mut self.code.is_written_text_due) {
+            return;
+        }
+        let Some(open) = &self.open else {
+            return;
+        };
+        let text = write_dbml(&open.diagram.schema);
+        let text_before = self.code.written_text.replace(text).unwrap_or_default();
+        let edit = TextEdit::between(&text_before, current_text(self));
+        if !edit.is_empty() {
+            self.code.text_changed();
+            self.tell_edit(&edit, &text_before);
+        }
+    }
+
+    /// Takes the text of the document that took the place of the open one (a restored version),
+    /// with its comments. It belongs to the undo step of that change.
+    fn take_other_text(&mut self, text: String) {
+        let Some(open) = &self.open else {
+            return;
+        };
+        let has_step = open.diagram.dbml_text.is_some()
+            && self.code.pending.is_empty()
+            && self.code.unread_edit().is_empty();
+        let edit = TextEdit::between(current_text(self), &text);
+        self.make_edit(&edit);
+        keep_text(self, text);
+        self.code.is_written_text_due = false;
+        self.code.abandon_reading();
+        let number = self.code.next_step_number();
+        self.history.add_text(number);
+        if has_step {
+            let step = self.code.step_of(edit);
+            self.history.set_text(number, &step);
+        } else {
+            // An undo compares the text with the diagram.
+            self.code.forget_edits();
+        }
+        if let Some(open) = &self.open {
+            self.code.remember_document(&open.diagram);
+        }
+        // A saved text can be behind its own diagram, so the reader looks at both.
+        self.code.is_checked = true;
+        self.code.is_paused = false;
+        self.code.pending = vec![PendingText::Write {
+            change: DiagramChange::default(),
+            number: None,
+        }];
     }
 
     /// Makes the undos and redos at the front of the queue in the text. One that cannot be made,
@@ -154,7 +234,7 @@ impl CoreState {
                 return;
             };
             if let Some(base_schema) = &mut self.code.base_schema {
-                change.clone().apply(base_schema);
+                change.schema.clone().apply(base_schema);
             }
             if self.code.known_reading.is_some() {
                 self.code.known_changes.push(change);
@@ -172,16 +252,21 @@ impl CoreState {
         if edit.is_empty() {
             return;
         }
-        let text = current_text(self);
-        let changes = edit.to_changes(text);
-        let edited_text = edit.apply(text);
-        keep_text(self, edited_text);
+        let text = current_text(self).to_owned();
+        keep_text(self, edit.apply(&text));
         self.code.text_changed();
-        let event = DbmlEditsEvent {
-            changes,
-            text_revision: self.code.text_revision,
-        };
-        self.emit("dbml.edits", &event);
+        self.tell_edit(edit, &text);
+    }
+
+    /// Tells the editor, when there is one, about an edit that was made in `text_before`.
+    fn tell_edit(&mut self, edit: &TextEdit, text_before: &str) {
+        if self.code.is_followed {
+            let event = DbmlEditsEvent {
+                changes: edit.to_changes(text_before),
+                text_revision: self.code.text_revision,
+            };
+            self.emit("dbml.edits", &event);
+        }
     }
 
     /// What the reader has to do next, given out once. One reading runs at a time: first the text
@@ -230,10 +315,10 @@ impl CoreState {
     /// The changes at the front of the queue. When nobody has the schema before them (the reader
     /// was replaced), they are one: the text is compared with the document as it is, and an undo of
     /// them compares again.
-    fn take_changes_to_write(&mut self) -> Vec<SchemaChange> {
+    fn take_changes_to_write(&mut self) -> Vec<DiagramChange> {
         if self.code.known_reading.is_none() && self.code.base_schema.is_none() {
             self.code.pending = vec![PendingText::Write {
-                change: SchemaChange::default(),
+                change: DiagramChange::default(),
                 number: None,
             }];
         }
@@ -241,7 +326,7 @@ impl CoreState {
             PendingText::Write { change, .. } => Some(change.clone()),
             PendingText::Turn { .. } => None,
         });
-        changes.collect()
+        changes.take(MOST_CHANGES_IN_ONE_READING).collect()
     }
 }
 
@@ -260,6 +345,16 @@ pub(super) fn take_in_edits(
     let changes: Vec<PendingText> = state.code.pending.drain(..count).collect();
     let mut all_edits = TextEdit::default();
     for (change, edit) in changes.into_iter().zip(written.edits) {
+        let is_new_step = matches!(
+            change,
+            PendingText::Write {
+                number: Some(_),
+                ..
+            }
+        );
+        if !is_new_step && edit.is_empty() {
+            continue;
+        }
         let (step, edit) = state.code.take_written_edit(edit);
         if let PendingText::Write {
             number: Some(number),

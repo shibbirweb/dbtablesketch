@@ -78,7 +78,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 The text in the file (2026-12-24)
 - [x] Part 2 From text to diagram (2026-12-24)
 - [x] Part 3 Edits of tables and columns (2026-12-24)
-- [ ] Part 4 Edits of everything else
+- [x] Part 4 Edits of everything else (2026-12-24)
 - [ ] Part 5 Format and import
 - [ ] Part 6 The code editor
 - [ ] Part 7 Both ways on screen
@@ -111,24 +111,34 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D21 (2026-12-24, part 3): when the diagram has what no text can say (two tables with one name), the smallest edits stay, with the mistake shown, and the text is not written again whole. Reason: that would lose every comment and mend nothing.
 - D22 (2026-12-24, part 3): the reader keeps no syntax tree. Reason: it would save about 70 of the 180 ms a change takes on 2,000 tables, which nobody waits for, and would hold a tree of the whole text in memory all the time.
 - D23 (2026-12-24, part 3): `dbmlGzipBytes` 381,300, its size plus 5% (owner, 2026-12-24). Reason: `dbml.wasm` now has the edits, the writer and the reading of changes. It was made 15,000 bytes smaller first, by reading its JSON in the core crate alone; less inlining saved 22,000 more but made reading a quarter slower.
+- D24 (2026-12-24, part 4): the editor says when it shows the text: `dbml.get` starts it, the new `dbml.close` ends it. Only then the text follows at once and `dbml.edits` are sent. Reason: D3, and what parts 1 to 3 built keeps working as it was.
+- D25 (2026-12-24, part 4): `serialize` and `export` of `json` wait until the text says what the diagram has, typed text too, and are then run again from the start. A reader that fails ends the wait at once, one that is silent after 3 s in the core worker; `new`, `open` and `close` end it as well. Reason: a saved text that is behind is written again at the next open, without its comments.
+- D26 (2026-12-24, part 4): one reading makes edits of at most ten changes. Reason: each reads the text again, about 180 ms on 2,000 tables, and a reading is stopped after 10 s.
+- D27 (2026-12-24, part 4): operations, undo and redo never touch `dbml_text`. A restored version brings its own text as an edit of its undo step; one without a text leaves the kept text, which follows. Reason: the undo of `document.replace` put an old text back that code mode knew nothing of.
+- D28 (2026-12-24, part 4): a diagram without a kept text is written again after a change, and `dbml.edits` has the lines that differ, found in `core.wasm`. Reason: it needs no reader, and the text has to be the writer's.
+- D29 (2026-12-24, part 4): the editor sends one `dbml.edit` at a time. Reason: one sent on top of an edit that is refused can name the revision the text got from the canvas, and would be made in a text the editor has not seen.
+- D30 (2026-12-24, part 4): a sticky note without a name is renamed in the text (`note_2`) when its place changes. Reason: the place is all it is known by.
+- D31 (2026-12-24, part 4): the shared conformance check of CM-03.7 moves a table where it changed a comment. Reason: it expected the text to stay behind after a change of the schema, which the TypeScript core still does, since it has no parser.
 
 ## Handoff
 
-- Done: part 3. A change on the canvas is answered as before, then its edits of the kept text come as `dbml.edits`, each in the undo step it belongs to; the contract is in `docs/plans/09-core-interface.md`, Code mode.
-- Files: the edits are in `crates/dbtablesketch-core/src/dbml/edits/`. `mod.rs` (`follow_schema`: edits, reads again, then objects written anew, then the whole text; `differing_ids`), `names.rs` and `references.rs` (every place that names a table, column or enum), `tables.rs` (`arrange_lines`: order, new and deleted lines), `columns.rs` (`SettingEdits`), `table_parts.rs` (notes, indexes, checks), `records.rs`, `other_objects.rs` (relationships, enums, groups, notes, places of new blocks), `text_changes.rs` (lines, lists, indentation, line ends). `write_dbml.rs` writes single lines through `DbmlWriter`.
-  The sync is in `code_mode/text_sync.rs` (the queue `PendingText`, `prepare_text_for_change`, `document_changed`, `take_in_edits`). A reading request with `writing` asks for edits; the TypeScript side passes it on unchanged. `HistoryEntry.texts` holds the text's side of every undo step; `code_change` took the place of `code_step`.
-- Tests: `dbml/edits/tests.rs` (one per command with four spaces, tabs and Windows line ends, and random commands on every fixture, the shop and random schemas with no object written anew), `code_mode/tests.rs` (undo, redo, typing meanwhile, changes before the first `dbml.get`, a reader that is replaced or fails, 60 random rows), and one through the real workers in `code-mode-worker.test.ts`.
+- Done: part 4. Every operation of the core reaches the text with edits of its own lines only, undo and redo bring it back byte for byte, and no save holds a text that is behind. The contract is in `docs/plans/09-core-interface.md`, Code mode.
+- Files: in `crates/dbtablesketch-core/src/`:
+  - `dbml/edits/`: `relationships.rs` (new; the three forms, `edit_ref_setting`, `edit_relationship_line`, and what moves to a new `Ref`), `other_objects.rs` (enum values, notes, `edit_project`), `records.rs` (`edit_rows`), the rest as in part 3. `follow_schema` takes a `ProjectDetails` with the new name and note. `write_dbml.rs` has the pieces both use (`relationship_operator`, `enum_value_line`, `record_row`, `note_name`).
+  - `code_mode/`: `text_sync.rs` (`follow_with_written_text`, `take_other_text`), `code_session.rs` (`is_followed`, `is_text_behind`, `wait_for_text`), `code_reading.rs` (`DiagramChange`: a change of the schema, the name and the description), `text_edit.rs` (`TextEdit::between`).
+  - `core.rs`: `is_waiting_for_code`, `stop_waiting_for_code`. In `wasm-core.ts` `limitWaitForCode` and `SAVE_WAIT_MILLISECONDS`.
+- Tests: `dbml/edits/object_tests.rs` (one per command), `dbml/edits/every_operation_tests.rs` (rows of all 49 operations with spaces, tabs and Windows line ends, no object written anew; `DBML_EDIT_ROWS=300` tries more; a new operation fails it until it is made there), `code_mode/following_tests.rs` (saves, closing, restored versions, refused edits, undo and redo after every operation), and a save through the real workers in `code-mode-worker.test.ts`.
 - Checked by the adviser on 2026-12-24: every check on `17db464a` (part 1), `88c93b32` (part 2) and `8318697a` (part 3) passed; the budgets of D13 and D23 are accepted.
-- Left: parts 4 to 10. CM-04.1, CM-04.3 and CM-04.4 have tests for tables, columns and indexes only; part 4 completes them.
-- For part 4:
-  - Already edited in place: renames everywhere, deleted relationships in all three forms, group members, a group's name, color and note, a sticky note's name and content, checks, records that lose a column. New objects of every kind are placed as CM-04.3 says.
-  - Still written anew as a whole object, without counting as a fallback: a changed relationship (its own `Ref` line is replaced, a `ref` setting moves to a new `Ref`), an enum whose values or note changed, records with other values. These lose comments inside the object.
-  - Not there: the `Project` block's name and note; `dbml.edits` for a diagram without a kept text (its text is only written again at the next `dbml.get`); whether the code is on the screen; bringing the text up to date before a save. Until then a save can hold a text that is behind when it comes before the edits, and the next open writes it again with its comments lost.
-  - A deleted first line of a `Ref name { }` block with several lines gives its name to the next line; the text is then read again and that relationship is written anew.
-  - A text opened with a mistake does not follow a change on the canvas, which CM-04.7 disables; once the mistake is mended, the text wins.
-- For part 6 and 7: send `dbml.edit` with a `text_revision` one higher for each edit sent; an edit that changes nothing leaves the revision, so do not send one. `dbml.edits` raises it too, so an edit sent before that event was seen fails with `conflict` and has to be moved behind it and sent again. `dirty` follows a comment at once; `changed` comes only when the diagram changed.
-- Decisions: D1 to D23.
-- Sizes (gzip): `core.wasm` 431,129 of 450,000 (418,138 before; the queue and the changes as JSON), `dbml.wasm` 363,058 of 381,300 (281,709 before), `core.wasm` and `import.wasm` together 1,186,982 of 1,290,000, all four about 1,794,000 of 2,000,000. JSON types read or written in both the core crate and the wasm crate are compiled twice: keep it in the core (`CodeReader::read_json`).
-- Speed, 2,000 tables and 1.44 MB. An edit of the code: 148 ms at most on CI (part 2), budget 250. A change on the canvas until its text follows: about 180 ms natively on the laptop, 140 of them reading the text before and after (`cargo run --release -p dbtablesketch-core --example dbml_speed`); the canvas has its answer before.
+- Left: parts 5 to 10. CM-04.1 to CM-04.4 and the core's half of CM-12.3 have their tests.
+- For part 5: `dbml.wasm` has about 7,400 bytes left, so the formatter has to share the writer. Imports reach the text already as any other change (`import.apply` is one step); CM-09.1 needs its tests per format. A `Project` that comes with an import is not looked at.
+- For parts 6 and 7:
+  - Send `dbml.get` when Code or Split opens and after every `open` or `new`, and `dbml.close` when it closes.
+  - Send one `dbml.edit` at a time and collect what is typed meanwhile (D29). On `conflict` map the refused changes over the `dbml.edits` that came before the answer and send them with the new `text_revision`. An edit that changes nothing leaves the revision, so do not send one.
+  - `dbml.diagnostics` comes after every change of a shown text, also after an undo and for a text that is not kept. `dirty` follows a comment at once; `changed` comes only when the diagram changed.
+  - A text opened with a mistake does not follow the canvas, which CM-04.7 disables; once it is mended, the text wins.
+- Good to know: no operation changes a relationship's optional sides or its ends; the text follows them when a restored version or an undo does. A member that moves to another group, and a relationship that moves to a `Ref` of its own, lose the comment on their old line. When a save had to go on without its text (D25) and the tab closes before the next one, the next open writes the text again with the warning of CM-03.7.
+- Decisions: D1 to D31.
+- Sizes (gzip): `core.wasm` 434,113 of 450,000 (431,129 before), `dbml.wasm` 373,895 of 381,300 (363,058 before), `core.wasm` and `import.wasm` together 1,189,912 of 1,290,000, all four 1,808,109 of 2,000,000. JSON types read or written in both the core crate and the wasm crate are compiled twice: keep it in the core (`CodeReader::read_json`).
+- Speed, 2,000 tables and 1.44 MB, natively on the laptop: about 170 ms for a rename until its text follows, 128 for one setting (`cargo run --release -p dbtablesketch-core --example dbml_speed`), no slower than part 3. Reading a typed text did not change; its budget on CI is 250 ms.
 - Setup: a new worktree needs `bunx --bun svelte-kit sync` in `apps/web`, and `bun run build:wasm` there with `WASM_BINDGEN` set to the binary under `~/prefetch/dbtablesketch/wasm-bindgen/`; without them the web tests time out.
 - Open questions: none.

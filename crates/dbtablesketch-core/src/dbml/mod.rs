@@ -40,6 +40,8 @@ pub use diagnostics::{
     Diagnostic, LogEntry, ReadingLog, Severity, SyntaxError, diagnose, first_syntax_error,
     line_and_column, named_dialect, reading_log,
 };
+#[cfg(test)]
+pub(crate) use edits::every_operation_tests::{Operations, whole_text};
 pub use edits::{FollowedText, ReadText, TextReplacement, differing_ids, follow_schema};
 pub use mapping::{MappedText, OutsideRelationship, ProjectDetails, map_to_schema};
 pub use matching::keep_known_objects;

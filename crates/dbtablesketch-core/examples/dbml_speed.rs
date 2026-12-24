@@ -10,7 +10,7 @@ use std::hint::black_box;
 use std::time::Instant;
 
 use dbtablesketch_core::dbml::{
-    ReadText, diagnose, follow_schema, keep_known_objects, map_to_schema, parse,
+    ProjectDetails, ReadText, diagnose, follow_schema, keep_known_objects, map_to_schema, parse,
 };
 use dbtablesketch_core::model::{Dialect, SchemaSection};
 
@@ -141,7 +141,13 @@ fn main() {
     for (step, schema) in [("rename", renamed), ("one setting", retyped)] {
         let followed = measure(step, || {
             let read = ReadText::new(text.clone(), dialect, &previous, &mut new_id);
-            follow_schema(read, &schema, dialect, &mut new_id)
+            follow_schema(
+                read,
+                &schema,
+                &ProjectDetails::default(),
+                dialect,
+                &mut new_id,
+            )
         });
         let followed = followed.expect("a text that can be edited");
         assert_eq!(followed.rewritten_objects, 0);

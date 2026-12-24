@@ -331,6 +331,19 @@ impl WasmCore {
             .deliver_sql_format_failure(job_id, failure_from(failure_json))
     }
 
+    /// Whether a save or an export waits for the DBML text to follow the diagram. The worker limits
+    /// how long, then calls `stopWaitingForCode`.
+    #[wasm_bindgen(js_name = isWaitingForCode)]
+    pub fn is_waiting_for_code(&self) -> bool {
+        self.core.is_waiting_for_code()
+    }
+
+    /// Lets what waits for the DBML text go on with the text as it is and returns the messages.
+    #[wasm_bindgen(js_name = stopWaitingForCode)]
+    pub fn stop_waiting_for_code(&mut self) -> OutgoingMessages {
+        OutgoingMessages::from_messages(self.core.stop_waiting_for_code(&mut self.environment))
+    }
+
     /// The next DBML text the worker must have read in `dbml.wasm`, each given out once; undefined
     /// when there is none. Ask after every `handleMessage` and every `runPendingWork`.
     #[wasm_bindgen(js_name = takeCodeReading)]

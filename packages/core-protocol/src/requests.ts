@@ -133,6 +133,7 @@ export type RequestMap = {
   // Code mode (Phase 2)
   "dbml.get": { payload: Empty; result: DbmlGetResult };
   "dbml.edit": { payload: DbmlEditPayload; result: DbmlEditResult };
+  "dbml.close": { payload: Empty; result: Empty };
 };
 
 export type RequestType = keyof RequestMap;
@@ -173,6 +174,7 @@ export const requestTypes = [
   "sql.format",
   "dbml.get",
   "dbml.edit",
+  "dbml.close",
 ] as const;
 
 export const requestListIsExact: Exact<(typeof requestTypes)[number], RequestType> = true;

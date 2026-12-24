@@ -106,6 +106,24 @@ describe("code mode in the WebAssembly core's workers", () => {
     expect(rewritten).toEqual([]);
   }, 60_000);
 
+  test("CM-03.7 a save after a change on the canvas has the text with that change, also when no editor shows it", async () => {
+    const { client } = await shopClient();
+    await client.request("dbml.close", {});
+    const textEdits: unknown[] = [];
+    client.on("dbml.edits", (payload) => textEdits.push(payload));
+    const { matches } = await client.request("search", { query: "customers", limit: 1 });
+    await client.request("apply", {
+      label: "Rename table",
+      merge_key: null,
+      ops: [{ op: "table.update", id: matches[0]!.id, set: { name: "clients" } }],
+    });
+    const { bytes } = await client.request("serialize", { format: "dbtablesketch" });
+    client.close();
+    const saved = JSON.parse(new TextDecoder().decode(bytes)) as { dbml_text: string };
+    expect(saved.dbml_text).toBe(shopText.replaceAll("customers", "clients"));
+    expect(textEdits).toEqual([]);
+  }, 60_000);
+
   test("CM-05.5 a text with an error leaves the diagram and tells where it is", async () => {
     const { client, textRevision } = await shopClient();
     const heard: DbmlDiagnostic[][] = [];

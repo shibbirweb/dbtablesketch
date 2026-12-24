@@ -50,7 +50,7 @@ pub struct MappedText {
 }
 
 /// What a `Project` block says about the whole diagram, as written.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ProjectDetails {
     /// The project's name.
     pub name: Option<String>,

@@ -20,13 +20,15 @@ mod text_edit;
 mod text_sync;
 
 #[cfg(all(test, feature = "dbml-import"))]
+mod following_tests;
+#[cfg(all(test, feature = "dbml-import"))]
 mod tests;
 
 #[cfg(feature = "dbml-import")]
 pub use code_reader::CodeReader;
 pub use code_reading::{
-    CodeReading, CodeReadingAnswer, CodeReadingRequest, CodeWriting, OutsideCodeReading,
-    WrittenCode,
+    CodeReading, CodeReadingAnswer, CodeReadingRequest, CodeWriting, DiagramChange,
+    OutsideCodeReading, WrittenCode,
 };
 pub use code_requests::CODE_REQUESTS;
 pub(crate) use code_requests::finish_code_reading;

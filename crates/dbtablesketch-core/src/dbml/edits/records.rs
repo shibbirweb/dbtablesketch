@@ -4,13 +4,14 @@ use std::collections::HashSet;
 use std::ops::Range;
 
 use super::super::syntax_view::{
-    NameSyntax, RecordsSyntax, SyntaxView, TableSyntax, visible_range,
+    NameSyntax, RecordRowSyntax, RecordsSyntax, SyntaxView, TableSyntax, visible_range,
 };
-use super::super::write_dbml::{records_columns, records_lines};
+use super::super::write_dbml::{record_row, record_value, records_columns, records_lines};
 use super::Editing;
-use super::tables::BodyPlace;
+use super::table_parts::block_place;
+use super::tables::{BodyPlace, ObjectLine, arrange_lines};
 use super::text_changes::bytes;
-use crate::model::{Id, Records, Table};
+use crate::model::{Id, RecordValue, Records, Table};
 
 /// Whether `after` is `before` without the values of some columns.
 fn is_without_columns(before: &Records, after: &Records) -> bool {
@@ -32,6 +33,20 @@ fn is_without_columns(before: &Records, after: &Records) -> bool {
         })
 }
 
+/// Whether the rows can be changed one by one: they stand in one block, over the same columns.
+fn can_edit_rows(
+    in_body: &[RecordsSyntax],
+    top_records: &[RecordsSyntax],
+    before: &Records,
+    after: &Records,
+) -> bool {
+    let mut blocks = in_body.iter().chain(top_records);
+    let first_block = blocks.next();
+    before.columns == after.columns
+        && blocks.next().is_none()
+        && first_block.is_some_and(|block| block.rows().count() == before.rows.len())
+}
+
 impl Editing<'_> {
     pub(super) fn edit_records(
         &mut self,
@@ -51,6 +66,12 @@ impl Editing<'_> {
             (Some(old), Some(new)) if is_without_columns(old, new) => {
                 for records in blocks() {
                     self.edit_records_columns(records, before, after, new);
+                }
+            }
+            (Some(old), Some(new)) if can_edit_rows(&in_body, top_records, old, new) => {
+                for records in blocks() {
+                    self.edit_records_columns(records, before, after, new);
+                    self.edit_rows(records, old, new);
                 }
             }
             (None, None) => {}
@@ -134,17 +155,97 @@ impl Editing<'_> {
             return;
         }
         for row in syntax.rows() {
-            // A value that is left out has no place of its own; such a row is written anew with the
-            // table when it does not say what it should.
-            let values: Option<Vec<Range<usize>>> = row
-                .values()
+            let values = row.values();
+            let places: Option<Vec<Range<usize>>> = values
                 .iter()
                 .map(|value| Some(bytes(value.as_ref()?.range())))
                 .collect();
-            if let Some(values) = values {
-                let is_gone: Vec<bool> = is_gone.iter().copied().take(values.len()).collect();
-                self.changes.remove_items(&values, &is_gone);
+            let is_gone_in_row: Vec<bool> = is_gone.iter().copied().take(values.len()).collect();
+            if let Some(places) = places.filter(|_| is_gone_in_row.contains(&false)) {
+                self.changes.remove_items(&places, &is_gone_in_row);
+                continue;
             }
+            // A value that is left out has no place of its own, and a row needs one value.
+            let kept = is_gone.iter().enumerate().filter(|(_, is_gone)| !**is_gone);
+            let kept: Vec<&str> = kept
+                .map(|(place, _)| match values.get(place) {
+                    Some(Some(value)) => &self.changes.text[bytes(value.range())],
+                    _ => "null",
+                })
+                .collect();
+            let row_text = kept.join(", ");
+            self.changes.replace(bytes(row.range()), row_text);
+        }
+    }
+
+    /// Changes the values that differ. Rows have no ids: those that are the same at the start and
+    /// at the end stay, and the ones between are the same rows with other values, in their order.
+    fn edit_rows(&mut self, syntax: &RecordsSyntax, before: &Records, after: &Records) {
+        let Some(mut place) = block_place(syntax.syntax()) else {
+            return;
+        };
+        let (old_rows, new_rows) = (&before.rows, &after.rows);
+        let pairs = old_rows.iter().zip(new_rows);
+        let same_at_start = pairs.take_while(|(old, new)| old == new).count();
+        let old_rest = old_rows[same_at_start..].iter().rev();
+        let pairs = old_rest.zip(new_rows[same_at_start..].iter().rev());
+        let same_at_end = pairs.take_while(|(old, new)| old == new).count();
+        let old_end = old_rows.len() - same_at_end;
+        let new_end = new_rows.len() - same_at_end;
+        let mut lines: Vec<ObjectLine> = Vec::new();
+        for (number, row) in syntax.rows().enumerate() {
+            lines.push((number.to_string(), bytes(row.syntax().text_range())));
+            if (same_at_start..old_end.min(new_end)).contains(&number) {
+                self.edit_row(&row, &old_rows[number], &new_rows[number], after);
+            }
+        }
+        let ids: Vec<Id> = (0..new_rows.len())
+            .map(|number| {
+                if number >= new_end {
+                    (number - new_end + old_end).to_string()
+                } else if number < old_end {
+                    number.to_string()
+                } else {
+                    format!("new {number}")
+                }
+            })
+            .collect();
+        let new_line = |id: &Id| {
+            let number = id.strip_prefix("new ").and_then(|text| text.parse().ok());
+            let row = number.and_then(|number: usize| new_rows.get(number));
+            row.map_or_else(String::new, |row| record_row(after, row))
+        };
+        let ids: Vec<&Id> = ids.iter().collect();
+        let empty_place = place.first_line_end();
+        arrange_lines(
+            &mut self.changes,
+            &mut place,
+            &lines,
+            &ids,
+            empty_place,
+            &new_line,
+        );
+    }
+
+    fn edit_row(
+        &mut self,
+        syntax: &RecordRowSyntax,
+        before: &[RecordValue],
+        after: &[RecordValue],
+        records: &Records,
+    ) {
+        let values = syntax.values();
+        let differing = (0..records.columns.len()).filter(|at| before.get(*at) != after.get(*at));
+        let edits: Option<Vec<(Range<usize>, String)>> = differing
+            .map(|at| {
+                let value = values.get(at)?.as_ref()?;
+                Some((bytes(value.range()), record_value(after.get(at)?)))
+            })
+            .collect();
+        // A value that is left out has no place of its own.
+        let whole_row = || vec![(bytes(syntax.range()), record_row(records, after))];
+        for (range, value) in edits.unwrap_or_else(whole_row) {
+            self.changes.replace(range, value);
         }
     }
 }

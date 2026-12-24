@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use super::schema_change::{OrderHashes, order_hashes};
 use super::text_sync::PendingText;
-use super::{CodeReadingAnswer, SchemaChange, TextEdit};
+use super::{CodeReadingAnswer, DiagramChange, SchemaChange, TextEdit};
 use crate::model::{Diagram, Dialect, Id, Note, SchemaSection};
 use crate::protocol::{CoreFailure, DbmlDiagnostic};
 
@@ -75,8 +75,13 @@ pub(crate) enum StepDirection {
 pub struct CodeSession {
     /// One more with each change of the text; `0` until it is first asked for.
     pub(super) text_revision: u64,
+    /// Whether an editor shows the text: from a `dbml.get` to `dbml.close`. Then the text follows
+    /// every change at once, else before it is next needed (D3 of the code-mode plan).
+    pub(super) is_followed: bool,
     /// The writer's text while the document keeps none.
     pub(super) written_text: Option<String>,
+    /// Whether the document changed since `written_text` was written, and an editor shows that.
+    pub(super) is_written_text_due: bool,
     /// What the last reading of this very text told; `None` when it was not read.
     pub(super) diagnostics: Option<Vec<DbmlDiagnostic>>,
     /// Whether the text was compared with the document it was opened with.
@@ -87,13 +92,19 @@ pub struct CodeSession {
     pub(super) is_paused: bool,
     /// The reading whose schema, with `known_changes`, is the document's before `pending`.
     pub(super) known_reading: Option<u64>,
-    pub(super) known_changes: Vec<SchemaChange>,
+    pub(super) known_changes: Vec<DiagramChange>,
     /// The document's schema before `pending`, kept when there is no reading of it.
     pub(super) base_schema: Option<Box<SchemaSection>>,
     /// The edits made since `pending` was last empty, by number.
     pub(super) new_steps: Vec<(u64, TextStep)>,
     pub(super) started_reading: Option<StartedReading>,
     pub(super) waiting: Vec<WaitingRequest>,
+    /// Requests, as they came, that go on once the text and the diagram say the same.
+    pub(super) waiting_for_text: Vec<Value>,
+    /// Whether the request being handled goes to `waiting_for_text`.
+    is_request_held: bool,
+    /// Whether requests go on with a text that is behind.
+    is_waiting_over: bool,
     /// Requests of a session that ended, to fail as cancelled.
     pub(super) cancelled: Vec<Value>,
     /// The grid of the last edit, for the places of new objects.
@@ -111,6 +122,8 @@ pub struct CodeSession {
     last_step_number: u64,
     known_notes: Vec<Note>,
     known_dialect: Option<Dialect>,
+    known_name: String,
+    known_description: String,
     known_orders: OrderHashes,
 }
 
@@ -132,6 +145,10 @@ impl CodeSession {
         let mut ended = std::mem::take(self);
         let waiting = ended.waiting.drain(..).map(|request| request.request_id);
         ended.cancelled.extend(waiting);
+        let held = ended.waiting_for_text.iter();
+        ended
+            .cancelled
+            .extend(held.map(|message| message["id"].clone()));
         Self {
             cancelled: ended.cancelled,
             next_reading_id: ended.next_reading_id,
@@ -145,8 +162,45 @@ impl CodeSession {
         self.started_request = Some(kind);
     }
 
+    /// Whether the text says something else than the diagram, and that can still change: a change
+    /// or something typed was not taken in yet.
+    pub(crate) fn is_text_behind(&self) -> bool {
+        let mut waiting = self.waiting.iter();
+        let is_edit_read = !waiting.any(|request| request.kind == CodeRequestKind::Edit);
+        !self.is_waiting_over && !(is_edit_read && (self.pending.is_empty() || self.is_paused))
+    }
+
+    /// Lets the request being handled wait while the text is behind; false when it is not. The
+    /// handler is called again once the wait is over.
+    pub(crate) fn wait_for_text(&mut self) -> bool {
+        self.is_request_held = self.is_text_behind();
+        self.is_request_held
+    }
+
+    /// Whether a request waits for the text.
+    pub(crate) fn has_request_waiting_for_text(&self) -> bool {
+        !self.waiting_for_text.is_empty()
+    }
+
+    /// Lets requests go on while the text is behind, or not any more.
+    pub(crate) fn stop_waiting(&mut self, is_waiting_over: bool) {
+        self.is_waiting_over = is_waiting_over;
+    }
+
+    /// The requests that waited for the text and can go on.
+    pub(crate) fn take_requests_to_go_on(&mut self) -> Vec<Value> {
+        if self.is_text_behind() {
+            return Vec::new();
+        }
+        std::mem::take(&mut self.waiting_for_text)
+    }
+
     /// Lets the request being handled wait when it started to; false when it did not.
-    pub(crate) fn hold_started_request(&mut self, request_id: &Value) -> bool {
+    pub(crate) fn hold_started_request(&mut self, request_id: &Value, message: &Value) -> bool {
+        if std::mem::take(&mut self.is_request_held) {
+            self.waiting_for_text.push(message.clone());
+            return true;
+        }
         let Some(kind) = self.started_request.take() else {
             return false;
         };
@@ -160,12 +214,18 @@ impl CodeSession {
 
     /// Whether the text has to be read or to follow the diagram, and no reading is under way.
     pub(crate) fn needs_reading(&self) -> bool {
-        self.started_reading.is_none() && (!self.waiting.is_empty() || self.needs_writing())
+        // An editor hears what there is to tell about every text it shows.
+        let is_untold = self.is_followed && self.diagnostics.is_none() && !self.is_paused;
+        self.started_reading.is_none()
+            && !self.is_written_text_due
+            && (!self.waiting.is_empty() || self.needs_writing() || is_untold)
     }
 
-    /// Whether changes wait that become edits now: once the text was asked for.
+    /// Whether changes wait that become edits now: when somebody can see or keep the text.
     pub(super) fn needs_writing(&self) -> bool {
-        self.text_revision > 0 && !self.pending.is_empty() && !self.is_paused
+        let is_needed =
+            self.is_followed || !self.waiting.is_empty() || !self.waiting_for_text.is_empty();
+        is_needed && !self.pending.is_empty() && !self.is_paused
     }
 
     /// Whether there is something to answer.
@@ -203,6 +263,13 @@ impl CodeSession {
         is_awaited
     }
 
+    /// Drops the reading under way and its answer.
+    pub(super) fn abandon_reading(&mut self) {
+        self.started_reading = None;
+        self.answer = None;
+        self.forget_reading();
+    }
+
     /// The answer that came in, with the reading it belongs to.
     pub(super) fn take_answer(
         &mut self,
@@ -221,6 +288,8 @@ impl CodeSession {
     fn see_document(&mut self, diagram: &Diagram) {
         self.known_notes.clone_from(&diagram.schema.notes);
         self.known_dialect = Some(diagram.dialect);
+        self.known_name.clone_from(&diagram.name);
+        self.known_description.clone_from(&diagram.description);
         self.known_orders = order_hashes(&diagram.schema);
     }
 
@@ -236,15 +305,22 @@ impl CodeSession {
         diagram: &Diagram,
         touched: &[Id],
         is_schema_changed: bool,
-    ) -> Option<SchemaChange> {
+    ) -> Option<DiagramChange> {
         // A change of notes alone is not told as one of the schema.
         let is_changed = is_schema_changed
             || self.known_dialect != Some(diagram.dialect)
             || self.known_notes != diagram.schema.notes;
-        if !is_changed {
+        let is_other = |known: &str, text: &String| (known != text).then(|| text.clone());
+        let mut change = DiagramChange {
+            schema: SchemaChange::default(),
+            name: is_other(&self.known_name, &diagram.name),
+            description: is_other(&self.known_description, &diagram.description),
+        };
+        if is_changed {
+            change.schema = SchemaChange::of_touched(&diagram.schema, touched, &self.known_orders);
+        } else if change.name.is_none() && change.description.is_none() {
             return None;
         }
-        let change = SchemaChange::of_touched(&diagram.schema, touched, &self.known_orders);
         self.see_document(diagram);
         Some(change)
     }
@@ -295,9 +371,9 @@ impl CodeSession {
         (step, behind_unread)
     }
 
-    /// Counts a change of the text.
+    /// Counts a change of the text, once somebody asked for it.
     pub(super) fn text_changed(&mut self) {
-        self.text_revision += 1;
+        self.text_revision += u64::from(self.text_revision > 0);
         self.diagnostics = None;
     }
 
@@ -327,6 +403,12 @@ impl CodeSession {
             edit_before: std::mem::take(&mut self.settled_edit),
             edit,
         }
+    }
+
+    /// Makes an undo step of an edit made from outside, when nothing else was edited since.
+    pub(super) fn step_of(&mut self, edit: TextEdit) -> TextStep {
+        self.later_edits = vec![edit];
+        self.take_step(1)
     }
 
     fn start_from_new_text(&mut self) {

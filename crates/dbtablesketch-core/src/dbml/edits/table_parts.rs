@@ -19,7 +19,7 @@ use super::text_changes::bytes;
 use crate::model::{Check, Id, Index, IndexKind, IndexPart, SortOrder, Table};
 
 /// The end of the `{` line of a block in a table's body.
-fn block_place<'tree>(
+pub(super) fn block_place<'tree>(
     block: super::super::syntax_tree::NodeView<'tree>,
 ) -> Option<BodyPlace<'tree>> {
     body_of(block)?;

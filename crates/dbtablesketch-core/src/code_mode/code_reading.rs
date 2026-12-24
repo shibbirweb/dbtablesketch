@@ -18,7 +18,7 @@ pub struct CodeReadingRequest {
     /// The reading whose schema the document has now. `None` sends the schema itself.
     pub previous_reading_id: Option<u64>,
     /// What changed in the document since that reading, and in the text already (an undo).
-    pub known_changes: Vec<SchemaChange>,
+    pub known_changes: Vec<DiagramChange>,
     /// The changes the text does not have yet; `None` only reads it.
     pub writing: Option<CodeWriting>,
     /// The diagram's dialect.
@@ -29,11 +29,22 @@ pub struct CodeReadingRequest {
     pub description: String,
 }
 
+/// A change of what a text says of a diagram.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct DiagramChange {
+    /// The database objects.
+    pub schema: SchemaChange,
+    /// The diagram's new name.
+    pub name: Option<String>,
+    /// The diagram's new description.
+    pub description: Option<String>,
+}
+
 /// Changes of the diagram that become edits of the text.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CodeWriting {
     /// The changes, oldest first: each gets an edit of its own, since each is an undo step.
-    pub changes: Vec<SchemaChange>,
+    pub changes: Vec<DiagramChange>,
     /// Whether the text was never compared with its diagram (CM-03.7).
     pub is_first_look: bool,
 }

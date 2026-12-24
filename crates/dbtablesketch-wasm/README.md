@@ -86,6 +86,8 @@ requestJson, text, schemaJson)` returns JSON text, and
 `deliverCodeReadingFailure(readingId, failureJson)` hands it back. Ask for the
 next text after every `handleMessage` and every `runPendingWork`. The reader
 is one instance for the worker's life, since it keeps its last good reading.
+While `isWaitingForCode()` a save or an export waits for that text; the worker
+ends a wait that takes too long with `stopWaitingForCode()`.
 
 ## Build
 

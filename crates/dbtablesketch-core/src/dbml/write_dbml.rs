@@ -8,9 +8,9 @@ use std::collections::{HashMap, HashSet};
 use super::dbml_text::{dbml_expression, dbml_name, dbml_string, in_double_quotes, is_plain_name};
 use crate::file_format::javascript_number_text;
 use crate::model::{
-    Check, Column, ColumnDefault, ColumnType, Enum, Group, Id, Index, IndexKind, IndexPart, Note,
-    RecordValue, Records, ReferentialAction, Relationship, RelationshipEnd, RelationshipKind,
-    SchemaSection, SortOrder, Table,
+    Check, Column, ColumnDefault, ColumnType, Enum, EnumValue, Group, Id, Index, IndexKind,
+    IndexPart, Note, RecordValue, Records, ReferentialAction, Relationship, RelationshipEnd,
+    RelationshipKind, SchemaSection, SortOrder, Table,
 };
 use crate::rendering::format_column_type;
 
@@ -83,7 +83,7 @@ pub(super) fn default_value(default: &ColumnDefault) -> String {
 }
 
 /// A value of a record's row.
-fn record_value(value: &RecordValue) -> String {
+pub(super) fn record_value(value: &RecordValue) -> String {
     match value {
         RecordValue::Null => "null".to_owned(),
         RecordValue::Boolean(value) => value.to_string(),
@@ -102,7 +102,7 @@ fn settings(parts: &[String]) -> String {
 }
 
 /// A referential action as DBML writes it, with spaces for underscores (`set null`).
-fn referential_action_text(action: ReferentialAction) -> &'static str {
+pub(super) fn referential_action_text(action: ReferentialAction) -> &'static str {
     match action {
         ReferentialAction::Cascade => "cascade",
         ReferentialAction::Restrict => "restrict",
@@ -118,6 +118,19 @@ fn relationship_sign(kind: RelationshipKind) -> &'static str {
         RelationshipKind::ManyToOne => ">",
         RelationshipKind::OneToOne => "-",
         RelationshipKind::ManyToMany => "<>",
+    }
+}
+
+/// The signs between the sides of a relationship. `is_turned` writes the side with the foreign key
+/// last, which only many to one can.
+pub(super) fn relationship_operator(relationship: &Relationship, is_turned: bool) -> String {
+    let mark = |is_optional: bool| if is_optional { "?" } else { "" };
+    let from = mark(relationship.from_optional);
+    let to = mark(relationship.to_optional);
+    if is_turned {
+        format!("{to}<{from}")
+    } else {
+        format!("{from}{}{to}", relationship_sign(relationship.kind))
     }
 }
 
@@ -327,13 +340,17 @@ impl<'schema> DbmlWriter<'schema> {
     }
 
     /// `table.column` or `table.(a, b)`; `None` when the table is missing.
-    fn endpoint(&self, end: &RelationshipEnd) -> Option<String> {
+    pub(super) fn endpoint(&self, end: &RelationshipEnd) -> Option<String> {
         let table = self.tables.get(end.table_id.as_str())?;
-        Some(format!(
-            "{}.{}",
-            self.member_name(table),
-            column_list(&column_names(table, &end.column_ids))
-        ))
+        let columns = self.endpoint_columns(end)?;
+        Some(format!("{}{columns}", self.member_name(table)))
+    }
+
+    /// What stands behind the table in an endpoint: `.column` or `.(a, b)`.
+    pub(super) fn endpoint_columns(&self, end: &RelationshipEnd) -> Option<String> {
+        let table = self.tables.get(end.table_id.as_str())?;
+        let columns = column_list(&column_names(table, &end.column_ids));
+        Some(format!(".{columns}"))
     }
 
     /// `Ref: a.b > c.d`; `None` when one of its tables is missing.
@@ -354,13 +371,7 @@ impl<'schema> DbmlWriter<'schema> {
         let name = present(relationship.name.as_ref())
             .map(|name| format!(" {}", dbml_name(name)))
             .unwrap_or_default();
-        let mark = |is_optional: bool| if is_optional { "?" } else { "" };
-        let operator = format!(
-            "{}{}{}",
-            mark(relationship.from_optional),
-            relationship_sign(relationship.kind),
-            mark(relationship.to_optional)
-        );
+        let operator = relationship_operator(relationship, false);
         Some(format!(
             "Ref{name}: {from} {operator} {to}{}",
             settings(&options)
@@ -371,14 +382,8 @@ impl<'schema> DbmlWriter<'schema> {
         let name = self.qualified(named_enum.schema_id.as_ref(), &named_enum.name);
         let options: Vec<String> = note_setting(&named_enum.comment).into_iter().collect();
         let mut lines = vec![format!("Enum {name}{} {{", settings(&options))];
-        for value in &named_enum.values {
-            let options: Vec<String> = note_setting(&value.comment).into_iter().collect();
-            lines.push(format!(
-                "  {}{}",
-                dbml_name(&value.name),
-                settings(&options)
-            ));
-        }
+        let values = named_enum.values.iter();
+        lines.extend(values.map(|value| format!("  {}", enum_value_line(value))));
         lines.push("}".to_owned());
         lines
     }
@@ -426,6 +431,12 @@ impl<'schema> DbmlWriter<'schema> {
             .chain(notes.map(|(position, note)| note_lines(position, note)))
             .collect()
     }
+}
+
+/// An enum value's line without its indentation.
+pub(super) fn enum_value_line(value: &EnumValue) -> String {
+    let options: Vec<String> = note_setting(&value.comment).into_iter().collect();
+    format!("{}{}", dbml_name(&value.name), settings(&options))
 }
 
 /// Makes the columns of a table's keys not null, as every text reads them, so a table can be
@@ -526,23 +537,29 @@ pub(super) fn records_columns(table: &Table, column_ids: &[Id]) -> String {
     format!("({})", column_names(table, column_ids).join(", "))
 }
 
+/// A row's line without its indentation.
+pub(super) fn record_row(records: &Records, row: &[RecordValue]) -> String {
+    let values: Vec<String> = (0..records.columns.len())
+        .map(|position| record_value(row.get(position).unwrap_or(&RecordValue::Null)))
+        .collect();
+    values.join(", ")
+}
+
 pub(super) fn records_lines(table: &Table, records: &Records) -> Vec<String> {
-    let rows = records.rows.iter().map(|row| {
-        let values: Vec<String> = (0..records.columns.len())
-            .map(|position| record_value(row.get(position).unwrap_or(&RecordValue::Null)))
-            .collect();
-        values.join(", ")
-    });
+    let rows = records.rows.iter().map(|row| record_row(records, row));
     let keyword = format!("Records {}", records_columns(table, &records.columns));
     block_in_table(&keyword, rows.collect())
 }
 
-/// A sticky note's block; one without a name gets one by its place.
+/// The name a sticky note is written with; one without a name gets one by its place.
+pub(super) fn note_name(position: usize, note: &Note) -> String {
+    present(note.name.as_ref()).map_or_else(|| format!("note_{}", position + 1), str::to_owned)
+}
+
+/// A sticky note's block.
 pub(super) fn note_lines(position: usize, note: &Note) -> Vec<String> {
-    let name =
-        present(note.name.as_ref()).map_or_else(|| format!("note_{}", position + 1), str::to_owned);
     vec![
-        format!("Note {} {{", dbml_name(&name)),
+        format!("Note {} {{", dbml_name(&note_name(position, note))),
         format!("  {}", dbml_string(&note.content)),
         "}".to_owned(),
     ]

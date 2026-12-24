@@ -5,8 +5,8 @@ use std::fmt;
 use serde_json::json;
 
 use super::{
-    CodeReading, CodeReadingAnswer, CodeReadingRequest, CodeWriting, SchemaChange, TextEdit,
-    WrittenCode,
+    CodeReading, CodeReadingAnswer, CodeReadingRequest, CodeWriting, DiagramChange, SchemaChange,
+    TextEdit, WrittenCode,
 };
 use crate::dbml::{
     Diagnostic, FollowedText, ParsedText, ProjectDetails, ReadText, Severity, diagnose,
@@ -23,6 +23,24 @@ struct LastReading {
     description: String,
     /// Whether the text's `Project` had a `Note`, so leaving it out empties the description.
     has_project_note: bool,
+}
+
+impl LastReading {
+    /// Notes a change of the diagram, and gives the parts of it a `Project` can say.
+    fn take_in(&mut self, change: DiagramChange) -> ProjectDetails {
+        change.schema.apply(&mut self.schema);
+        if let Some(name) = &change.name {
+            self.name.clone_from(name);
+        }
+        if let Some(description) = &change.description {
+            self.description.clone_from(description);
+        }
+        ProjectDetails {
+            name: change.name,
+            note: change.description,
+            database_type: None,
+        }
+    }
 }
 
 /// Reads one diagram's text again and again.
@@ -118,7 +136,7 @@ impl CodeReader {
             }
         };
         for change in known_changes {
-            change.apply(&mut previous.schema);
+            previous.take_in(change);
         }
         if let Some(writing) = writing {
             return Ok(self.write(text, writing, dialect, previous, reading_id, new_id));
@@ -185,7 +203,7 @@ impl CodeReader {
         text: &str,
         writing: CodeWriting,
         dialect: Dialect,
-        previous: LastReading,
+        mut previous: LastReading,
         reading_id: u64,
         new_id: &mut dyn FnMut() -> Id,
     ) -> CodeReadingAnswer {
@@ -204,11 +222,11 @@ impl CodeReader {
             rewritten_objects: 0,
             is_written_again: false,
         };
-        let mut schema = previous.schema;
         for change in writing.changes {
-            change.apply(&mut schema);
+            let project = previous.take_in(change);
             let mut text = read.text.clone();
-            let Some(followed) = follow_schema(read, &schema, dialect, new_id) else {
+            let Some(followed) = follow_schema(read, &previous.schema, &project, dialect, new_id)
+            else {
                 return CodeReadingAnswer::CannotWrite;
             };
             let FollowedText {
@@ -230,6 +248,8 @@ impl CodeReader {
         self.last = Some(LastReading {
             reading_id,
             schema: read.schema,
+            has_project_note: (read.project.and_then(|project| project.note))
+                .is_some_and(|note| !note.is_empty()),
             ..previous
         });
         let diagnostics = read.diagnostics.into_iter();
