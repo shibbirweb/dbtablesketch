@@ -168,6 +168,13 @@ const failedPrefix = '{"failed":';
 export const dbmlLoadFailureMessage =
   "The part of the app that reads DBML could not be loaded. Check your connection, then read the text again.";
 
+/**
+ * What an export is refused with when `export.wasm` did not load: before it was fetched at idle, or
+ * under Save-Data, a person without a connection meets this one.
+ */
+export const exportLoadFailureMessage =
+  "The part of the app that writes exports could not be loaded. Check your connection, then download again.";
+
 /** A failure as `core.wasm` reads it (`CoreFailure`), as JSON text. */
 export function failureJson(code: string, message: string): string {
   return JSON.stringify({ code, message });
@@ -413,7 +420,7 @@ export function inWorkerImportModuleHost(
         onAnswer(answer);
       };
       whenLoaded(
-        (problem) => `The export module could not load: ${problem}`,
+        () => exportLoadFailureMessage,
         loadExport(),
         (module) => scheduleTurn(() => writeInOneTurn(module)),
         (loadFailureJson) => {

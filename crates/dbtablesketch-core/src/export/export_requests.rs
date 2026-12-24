@@ -16,7 +16,7 @@ use super::{
 };
 use crate::core::{CoreEnvironment, RequestHandler};
 #[cfg(not(feature = "file-exports"))]
-use crate::file_format::write_document;
+use crate::file_format::write_compact_json;
 use crate::model::Diagram;
 use crate::protocol::{Bytes, CoreFailure, ErrorCode, javascript_text};
 use crate::session::CoreState;
@@ -113,7 +113,8 @@ fn export_request(
             "options": options,
             "exported_at": exported_at,
         });
-        let document_bytes = write_document(document).into_bytes();
+        // Compact, not the file's indented text: it is written and read once more for every export.
+        let document_bytes = write_compact_json(document).into_bytes();
         start_outside_export(state, request, document_bytes, environment);
         Ok(Value::Null)
     }

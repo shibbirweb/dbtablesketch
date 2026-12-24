@@ -62,7 +62,7 @@ and `export`:
    the scope, sends one `progress` event and waits.
 2. `takeExportRequest()` gives the export to write, once: `requestJson`
    (`{ job_id, request_id, format, scope, options, exported_at }`) and
-   `documentBytes`, the open document as its file's JSON.
+   `documentBytes`, the open document as its file's JSON, compact.
 3. In the import worker, `WasmExportWriter.write(requestJson,
    documentBytes)` writes it in one call and returns `filename`, `mime` and
    `bytes`, or `failureJson`.

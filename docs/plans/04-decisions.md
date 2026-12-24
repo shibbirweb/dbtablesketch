@@ -316,9 +316,12 @@ Approach (recommended, open)
   core in WASM for all heavy logic
 - WASM runs in a Web Worker so imports, layout and validation never freeze
   the UI
-- WASM is split into two modules (decided 2026-11-29): `core.wasm` (model,
-  validation, layout, export, search) loads at startup; `import.wasm`
-  (SQL, DBML and Rails parsers) is prefetched in the background right after
+- WASM is split into four modules (two until 2026-12-23): `core.wasm`
+  (model, validation, layout, search, and the export of our own file and
+  DBML), `import.wasm` (the SQL and Rails parsers), `dbml.wasm` (the DBML
+  parser) and `export.wasm` (every other export the core writes). The first
+  split (decided 2026-11-29): `core.wasm` loads at startup; `import.wasm`
+  is prefetched in the background right after
   the page loads, so first load is fast and the first import has no delay.
   Confirmed by spike #307 (2026-12-12, branch `spike/wasm-bundle-size`,
   never merged; plan and findings in `archive/wasm-bundle-size/`):
@@ -338,11 +341,18 @@ Approach (recommended, open)
   (D15) will load the same reader when it opens. So a first DBML import
   needs the network. `core.wasm` only recognizes a DBML text. Its budget,
   `dbmlGzipBytes`, is its size on CI plus 5%
-- `import.wasm` also writes the framework exports (Laravel migrations, later
-  Blueprint and AdonisJS; decided 2026-12-23, #137): like the parsers they
-  are used after the first moments and only now and then, while `core.wasm`
-  loads before anything shows. The other exports stay in `core.wasm`. The
-  file keeps its name
+- The exports are a fourth module, `export.wasm` (decided 2026-12-24, #964;
+  for a day before that `import.wasm` wrote the framework exports, #137):
+  SQL, Markdown for AI, Laravel migrations and Laravel Blueprint, and every
+  export that comes after them. They are asked for in the export dialog
+  alone, while `core.wasm` loads before anything shows and has to keep room
+  for what is used there. `core.wasm` keeps our own file and DBML, which
+  copying writes too, lists every format and checks each request. The import
+  worker runs `export.wasm` beside `import.wasm`, on the open document as
+  compact JSON, and makes the instance at the first export. It is fetched at
+  idle after `import.wasm`, so exports work offline; under Save-Data it is
+  fetched when the export dialog opens. Its budget, `exportGzipBytes`, is its
+  size on CI plus 5%
 - The full diagram model lives in WASM memory; the UI receives only what is
   on screen, so the model is not duplicated in JS
 - Viewport culling: only tables in view are rendered (CV-03)
@@ -365,11 +375,11 @@ Performance targets (confirmed by SPIKE-01 for the canvas, 2026-11-30)
 - 60 fps pan, zoom and drag at 500 tables; usable (30 fps or more) at 2,000
 - 1 MB SQL dump imports in under 1 second without blocking the UI
 - Auto layout of 200 tables in under 500 ms
-- WASM under 2 MB gzip for `core.wasm` and `import.wasm` together; spike #307 estimates
-  760 KB to 1.22 MB (38% to 61%). CI budgets in a `wasm` block of
-  `performance-budgets.json` (`coreGzipBytes`, `importGzipBytes`,
-  `totalGzipBytes`, PF-03.2), set from the first real build plus about
-  10%
+- WASM under 2 MB gzip for all four modules together; spike #307 estimated
+  760 KB to 1.22 MB (38% to 61%) for `core.wasm` and `import.wasm`. CI budgets in a `wasm` block of
+  `performance-budgets.json` (`coreGzipBytes`, `importGzipBytes` and
+  `totalGzipBytes` for the two, set from the first real build plus about
+  10%; `dbmlGzipBytes` and `exportGzipBytes`, size plus 5%; PF-03.2)
 
 SPIKE-01 results (2026-11-30, branch `spike/svelte-flow-scale`, numbers
 and how to reproduce them in its `docs/plans/progress/canvas-spike.md`;

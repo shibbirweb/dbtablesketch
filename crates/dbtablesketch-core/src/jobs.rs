@@ -87,7 +87,7 @@ pub enum OutsideStep {
 }
 
 /// An export the host must have written outside the core: the request, and the open document as
-/// its file's JSON.
+/// its file's JSON, compact.
 #[derive(Debug, Clone, PartialEq)]
 pub struct OutsideExportRequest {
     /// `{ format, scope, options, exported_at }`, to which the core adds `job_id` and `request_id`.

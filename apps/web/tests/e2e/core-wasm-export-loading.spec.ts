@@ -1,7 +1,7 @@
 // When `export.wasm`, which writes SQL, Markdown for AI and the framework exports, loads (D4 of the
-// export module plan): at idle after `import.wasm`, only when such an export starts under
+// export module plan): at idle after `import.wasm`, only when the export dialog opens under
 // Save-Data, again after a failed load, and without an import and an export waiting for each
-// other's module.
+// other's module. While an export waits for it, Download says so.
 import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
@@ -18,6 +18,7 @@ import {
   turnOnSaveData,
   type WasmModuleName,
 } from "./core-wasm-pages";
+import { downloadEveryFormat } from "./export-every-format-pages";
 import { showReview } from "./import-dialog-pages";
 import { goOfflineAfterPrefetch } from "./offline-pages";
 
@@ -109,7 +110,7 @@ test.describe("loading export.wasm", () => {
     expect(exportModule.requests()).toBe(1);
   });
 
-  test("with Save-Data on, export.wasm is fetched only when an export it writes starts", async ({
+  test("with Save-Data on, export.wasm is fetched only when the export dialog opens, before Download", async ({
     page,
   }) => {
     await turnOnSaveData(page);
@@ -118,13 +119,14 @@ test.describe("loading export.wasm", () => {
     await expect(page.locator("html")).toHaveAttribute("data-app-code-prefetched", "true");
     expect(exportResponses.count()).toBe(0);
 
-    await chooseBlueprint(page);
-    await downloadDraft(page);
+    await page.keyboard.press("ControlOrMeta+e");
     await expectModuleLoaded(exportResponses.wasmResponses, "export");
+    await exportDialog(page).getByText("Laravel Blueprint", { exact: true }).click();
+    await downloadDraft(page);
     expect(exportResponses.count()).toBe(1);
   });
 
-  test("with Save-Data on, a SQL export fetches export.wasm and a Markdown export after it does not", async ({
+  test("with Save-Data on, SQL and Markdown exports after each other fetch export.wasm once", async ({
     page,
   }) => {
     await turnOnSaveData(page);
@@ -159,16 +161,33 @@ test.describe("loading export.wasm", () => {
     importModule.release();
   });
 
-  test("an export whose module cannot load says so, and the next one loads it again", async ({
+  test("while export.wasm still loads, Download says it prepares the file and keeps the focus", async ({
+    page,
+  }) => {
+    const exportModule = await holdModule(page, "export");
+    await openOnlineShopOnWasmCore(page);
+    await chooseBlueprint(page);
+    const downloadPromise = page.waitForEvent("download");
+    await clickDownload(page);
+    const preparingButton = exportDialog(page).getByRole("button", { name: "Preparing the file…" });
+    await expect(preparingButton).toBeDisabled();
+    await expect(preparingButton).toBeFocused();
+    await expect(exportDialog(page).getByRole("status")).toHaveText("Preparing the file…");
+
+    exportModule.release();
+    expect((await downloadPromise).suggestedFilename()).toBe("draft.yaml");
+    await expect(exportDialog(page)).toBeHidden();
+  });
+
+  test("an export whose module cannot load says what to do, and Download again loads it", async ({
     page,
   }) => {
     await turnOnSaveData(page);
-    let moduleRequests = 0;
+    let isConnected = false;
     await page.route(
       (url) => moduleUrlPattern("export").test(url.pathname),
       async (route) => {
-        moduleRequests += 1;
-        if (moduleRequests === 1) {
+        if (!isConnected) {
           await route.abort("internetdisconnected");
           return;
         }
@@ -178,29 +197,23 @@ test.describe("loading export.wasm", () => {
     await openOnlineShopOnWasmCore(page);
     await chooseBlueprint(page);
     await clickDownload(page);
-    await expect(page.getByText(/^The export module could not load: /)).toBeVisible();
+    await expect(
+      page.getByText(
+        "The part of the app that writes exports could not be loaded. Check your connection, then download again.",
+      ),
+    ).toBeVisible();
     await expect(exportDialog(page)).toBeVisible();
 
+    isConnected = true;
     await downloadDraft(page);
-    expect(moduleRequests).toBe(2);
   });
 
-  test("PG-10.2 with the network gone after load, a framework export still downloads", async ({
+  test("PG-10.2 with the network gone after load, every format still downloads", async ({
     page,
   }) => {
     await openOnlineShopOnWasmCore(page);
     const failedRequestUrls = await goOfflineAfterPrefetch(page);
-    await chooseBlueprint(page);
-    await downloadDraft(page);
-    expect(failedRequestUrls).toEqual([]);
-  });
-
-  test("PG-10.2 with the network gone after load, SQL and Markdown for AI still download", async ({
-    page,
-  }) => {
-    await openOnlineShopOnWasmCore(page);
-    const failedRequestUrls = await goOfflineAfterPrefetch(page);
-    await downloadSqlAndMarkdown(page);
+    await downloadEveryFormat(page);
     expect(failedRequestUrls).toEqual([]);
   });
 });

@@ -122,7 +122,7 @@ impl OutsideExport {
         self.export.request.to_string()
     }
 
-    /// The open document as its file's JSON.
+    /// The open document as its file's JSON, compact.
     #[wasm_bindgen(getter, js_name = documentBytes)]
     pub fn document_bytes(&self) -> Vec<u8> {
         self.export.document_bytes.clone()

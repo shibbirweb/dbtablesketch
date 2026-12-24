@@ -52,6 +52,14 @@
     "dbmlMilliseconds": 1500,
     "attempts": 2
   },
+  "export": {
+    "millisecondsByTableCount": {
+      "100": 1000,
+      "2000": 2000
+    },
+    "exportsPerFormat": 5,
+    "attempts": 2
+  },
   "bundle": {
     "firstLoadGzipBytes": 210000,
     "totalGzipBytes": 580000

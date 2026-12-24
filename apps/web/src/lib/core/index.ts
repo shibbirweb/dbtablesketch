@@ -7,6 +7,7 @@ export {
   prefetchCoreModule,
   prefetchExportModule,
   prefetchImportModule,
+  prepareExportModule,
   reportFailureOnce,
   startCoreWorker,
 } from "./start-core-worker";

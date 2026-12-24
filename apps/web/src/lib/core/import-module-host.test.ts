@@ -7,6 +7,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   exportFailureAfterWorkerStop,
+  exportLoadFailureMessage,
   exportTimedOutFailureJson,
   importParseStepFrom,
   importWorkerHost,
@@ -887,7 +888,7 @@ describe("exports in the import worker", () => {
     await settle();
     expect(JSON.parse((answers[0] as { failureJson: string }).failureJson)).toEqual({
       code: "internal",
-      message: "The export module could not load: offline",
+      message: exportLoadFailureMessage,
     });
     host.writeExport(exportRequest, documentBytes, (answer) => answers.push(answer));
     await settle();

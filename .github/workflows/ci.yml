@@ -562,6 +562,9 @@ jobs:
   # Playwright tracing off.
   performance:
     needs: [changes, wasm]
+    permissions:
+      contents: read
+      actions: read
     # ubuntu-24.04, not ubuntu-latest (26.04): Playwright's --with-deps fonts are missing there (#548).
     runs-on: ubuntu-24.04
     steps:
@@ -589,6 +592,31 @@ jobs:
         name: Install Chromium for Playwright
         working-directory: apps/web
         run: bunx playwright install --with-deps chromium
+      # Temporary (#964): the same exports on the build the branch started from, on this runner.
+      - if: needs.changes.outputs.canvas == 'true'
+        name: The app before export.wasm
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 7983bc1a6e70bd915588e169b2e443fd955b353a
+          path: app-before
+      - if: needs.changes.outputs.canvas == 'true'
+        name: Its WebAssembly modules
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-modules
+          run-id: 51445592350
+          github-token: ${{ github.token }}
+          path: app-before/apps/web/src/lib/core/wasm-modules
+      - if: needs.changes.outputs.canvas == 'true'
+        name: Export speed before and after
+        run: |
+          cp performance-budgets.json app-before/
+          cp apps/web/tests/performance/export-speed.spec.ts app-before/apps/web/tests/performance/
+          (cd app-before && bun install --frozen-lockfile)
+          for app_folder in app-before . app-before .; do
+            echo "== ${app_folder}"
+            (cd "${app_folder}/apps/web" && bun run test:performance export-speed)
+          done
       - if: needs.changes.outputs.canvas == 'true'
         name: Canvas speed within the budgets
         working-directory: apps/web

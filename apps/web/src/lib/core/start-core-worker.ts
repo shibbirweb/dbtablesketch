@@ -7,7 +7,7 @@
 // `.wasm` file (D22): `core.wasm` once per page when the app prefetches its code or the first
 // core worker starts (core-module-loading.ts), `import.wasm` at low priority when the app is
 // idle (`prefetchImportModule`, CR-04.5) or when an import asks for it first, `export.wasm` after it
-// (`prefetchExportModule`) or when an export asks for it first, `dbml.wasm` only when a DBML text
+// (`prefetchExportModule`) or when the export dialog opens first (`prepareExportModule`), `dbml.wasm` only when a DBML text
 // is read. Both workers start
 // from the scripts kept in memory once the app has fetched them (PG-10.2,
 // `core-worker-script.ts`), so a session started with the network gone still starts. Until then
@@ -81,6 +81,14 @@ export async function prefetchExportModule(): Promise<void> {
   if (isSaveDataOn()) {
     return;
   }
+  await prepareExportModule();
+}
+
+/**
+ * Fetches and compiles `export.wasm` when it has not been yet, called when the export dialog opens:
+ * an export is about to be asked for, so the browser's wish to save data does not hold it back.
+ */
+export async function prepareExportModule(): Promise<void> {
   await exportModule.load().catch(() => {
     // An export tries again and reports the failure.
   });

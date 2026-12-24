@@ -132,6 +132,12 @@
     }
   });
 
+  $effect(() => {
+    if (isOpen) {
+      source.prepare();
+    }
+  });
+
   function chooseFormat(formatId: string) {
     if (isExportFormatId(formatId)) {
       onChooseFormat(formatId);
@@ -438,6 +444,8 @@
           {/if}
         </p>
       </div>
+      <!-- The button keeps the focus while a file is written, and its new name is not read out. -->
+      <p class="sr-only" role="status">{isWriting ? labels.preparingFile : ""}</p>
       <div class="flex shrink-0 justify-end gap-2">
         <Dialog.Close>
           {#snippet child({ props })}
@@ -445,11 +453,13 @@
           {/snippet}
         </Dialog.Close>
         <Button
-          disabled={!canDownload || isWriting}
+          class="aria-disabled:cursor-default aria-disabled:opacity-50"
+          disabled={!canDownload}
+          aria-disabled={isWriting}
           aria-describedby="export-download-note"
           onclick={download}
         >
-          {labels.download}
+          {isWriting ? labels.preparingFile : labels.download}
         </Button>
       </div>
     </div>

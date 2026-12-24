@@ -554,7 +554,7 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   request (format, options, scope), then starts a job: it announces
   `progress` with a `job_id`, as an import does, and gives the host
   `{ job_id, request_id, format, scope, options, exported_at }` with the
-  open document as its file's JSON. What a format asks of its own options
+  open document as its file's JSON, without indentation. What a format asks of its own options
   is checked where it is written. The import worker writes the export in one call, between the
   slices of a parse that is running, and the job answers with it. The answer
   and the failures are those of a core that has the exporter; `cancel`, or
