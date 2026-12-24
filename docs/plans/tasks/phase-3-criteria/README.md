@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/phase-3-criteria` | 2026-12-25 |
 | Branch | `docs/phase-3-criteria` from `origin/develop` at `28e258ba`; each part pulls it first | 2026-12-25 |
 | Commits | `<type>:[#1024] summary` | 2026-12-25 |
-| Pull request | PULL_REQUEST (draft; part 5 marks it ready) | 2026-12-25 |
+| Pull request | #1030 (draft; part 5 marks it ready) | 2026-12-25 |
 | CI | every part | 2026-12-25 |
 | Issues | #1024 (planning); part sub-issues #1025 to #1029 (label `part`) | 2026-12-25 |
 | Criteria | none ticked: this task writes criteria (tests name them; the adviser ticks them at the fold) | 2026-12-25 |
