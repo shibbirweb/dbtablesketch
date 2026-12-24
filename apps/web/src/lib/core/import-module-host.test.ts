@@ -20,6 +20,7 @@ import {
   serveImportModuleWork,
   timedOutFailureJson,
   type ExportAnswer,
+  type DbmlModuleClasses,
   type ExportModuleClasses,
   type ImportModuleClasses,
   type ImportModuleCrash,
@@ -100,12 +101,17 @@ function fakeParserModule(advanceTexts: (string | Error | CrashOnStatement)[]) {
   const exportsWritten: { request: ImportModuleExportRequest; documentText: string }[] = [];
   const exportAnswers: (Partial<WasmExportAnswer> | Error)[] = [];
   let freedAnswers = 0;
-  const classes: ImportModuleClasses & ExportModuleClasses = {
+  const classes: ImportModuleClasses & DbmlModuleClasses & ExportModuleClasses = {
     WasmImportParser: Parser,
     WasmSqlFormatter: {
       format() {
         throw new Error("import-module-host-sql-format.test.ts has the formatter's tests");
       },
+    },
+    WasmCodeReader: class {
+      read(): string {
+        throw new Error("import-module-host-code-reading.test.ts has the reader's tests");
+      }
     },
     WasmExportWriter: {
       write(requestJson, documentBytes) {

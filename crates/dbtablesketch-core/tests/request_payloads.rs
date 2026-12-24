@@ -127,10 +127,6 @@ fn request_readers(request_type: &str) -> (Reader, Reader) {
     }
 }
 
-/// The requests the Rust core does not answer yet: code mode's two (Phase 2). Their
-/// payloads are still read; their answers are `unsupported`.
-const UNANSWERED_REQUESTS: [&str; 2] = ["dbml.get", "dbml.edit"];
-
 /// The core with its environment, sending typed examples and keeping the answers.
 struct Session {
     core: Core,
@@ -498,23 +494,23 @@ fn every_request_payload_and_answer_reads_as_its_type() {
         json!({ "bytes": sql_bytes(), "format": "sql", "name": "Invoices" }),
     );
 
-    // Requests this core does not answer yet: their payloads still read as their types.
-    let unanswered_payloads = [
-        ("dbml.get", json!({})),
-        (
-            "dbml.edit",
-            json!({ "changes": [{ "from": 0, "to": 0, "insert": "Table a {}" }], "editor_revision": 3 }),
-        ),
-    ];
-    for (request_type, payload) in unanswered_payloads {
-        assert!(UNANSWERED_REQUESTS.contains(&request_type));
-        let messages = session.send(request_type, payload);
-        assert_eq!(
-            messages.last().expect("a response")["error"]["code"],
-            json!("unsupported"),
-            "{request_type} is not answered yet"
-        );
-    }
+    // Code mode.
+    let code = session.call("dbml.get", json!({}));
+    let edited = session.call(
+        "dbml.edit",
+        json!({
+            "changes": [{ "from": 0, "to": 0, "insert": "Table a {\n  id int\n}\n" }],
+            "editor_revision": code["text_revision"],
+            "snap_step": 20,
+        }),
+    );
+    session.call(
+        "dbml.edit",
+        json!({
+            "changes": [{ "from": 0, "to": 5, "insert": "Tabel" }],
+            "editor_revision": edited["text_revision"],
+        }),
+    );
     session.call("close", json!({}));
 
     let every_request: BTreeSet<String> =

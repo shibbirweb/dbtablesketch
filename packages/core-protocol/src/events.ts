@@ -5,12 +5,14 @@ import type { Exact } from "./exact";
 import type { ChangedEvent } from "./generated/ChangedEvent";
 import type { DbmlDiagnosticsEvent } from "./generated/DbmlDiagnosticsEvent";
 import type { DbmlEditsEvent } from "./generated/DbmlEditsEvent";
+import type { DbmlRewrittenEvent } from "./generated/DbmlRewrittenEvent";
 import type { DirtyStatus } from "./generated/DirtyStatus";
 import type { HistoryStatus } from "./generated/HistoryStatus";
 import type { IssueList } from "./generated/IssueList";
 import type { LogEvent } from "./generated/LogEvent";
 import type { ProgressEvent } from "./generated/ProgressEvent";
 
+export type { DbmlDiagnostic } from "./generated/DbmlDiagnostic";
 export type { Issue } from "./generated/Issue";
 export type { SuggestedLink } from "./generated/SuggestedLink";
 export type { IssueList };
@@ -25,6 +27,7 @@ export type EventMap = {
   // Code mode (Phase 2)
   "dbml.edits": DbmlEditsEvent;
   "dbml.diagnostics": DbmlDiagnosticsEvent;
+  "dbml.rewritten": DbmlRewrittenEvent;
 };
 
 export type EventType = keyof EventMap;
@@ -40,6 +43,7 @@ export const eventTypes = [
   "log",
   "dbml.edits",
   "dbml.diagnostics",
+  "dbml.rewritten",
 ] as const;
 
 export const eventListIsExact: Exact<(typeof eventTypes)[number], EventType> = true;

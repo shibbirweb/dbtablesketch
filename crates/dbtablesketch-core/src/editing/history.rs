@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use serde_json::Value;
 
 use super::change_recorder::UndoStep;
+use crate::code_mode::CodeStep;
 use crate::model::Id;
 use crate::session::HistoryStatus;
 
@@ -28,6 +29,8 @@ pub struct HistoryEntry {
     pub touched: Vec<Id>,
     /// Whether the entry changed the schema, not only the layout.
     pub schema_changed: bool,
+    /// An edit of the DBML text, which has no operations and no undo steps.
+    pub code_step: Option<CodeStep>,
 }
 
 /// The most undo steps kept; the oldest goes first.
@@ -88,6 +91,17 @@ impl History {
         self.redo_entries.last()
     }
 
+    /// Takes the entry to redo off the redo stack when it is a step of code mode; the caller makes
+    /// it again, then hands it to `redone_code_step`.
+    pub fn take_next_code_redo(&mut self) -> Option<HistoryEntry> {
+        self.redo_entries.pop_if(|entry| entry.code_step.is_some())
+    }
+
+    /// The step of code mode that was made again.
+    pub fn redone_code_step(&mut self, entry: HistoryEntry) {
+        self.undo_entries.push(entry);
+    }
+
     /// The redo replayed the operations; its fresh undo steps replace the old ones.
     pub fn redone(&mut self, undo_steps: Vec<UndoStep>) {
         if let Some(mut entry) = self.redo_entries.pop() {
@@ -130,6 +144,7 @@ mod tests {
             created_ids: Vec::new(),
             touched: touched.iter().map(|id| id.to_string()).collect(),
             schema_changed: false,
+            code_step: None,
         }
     }
 

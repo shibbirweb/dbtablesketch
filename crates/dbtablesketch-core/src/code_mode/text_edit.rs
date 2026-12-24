@@ -1,0 +1,384 @@
+//! Edits of the DBML text. The protocol counts places in UTF-16 units, as editors do; the core
+//! counts bytes. [`TextEdit::from_changes`] and [`TextEdit::to_changes`] alone convert.
+//!
+//! An undo step keeps its edits, not two whole texts. The text may have changed since without a
+//! step of its own (a comment), so [`TextEdit::after`] finds where the step's edit belongs now.
+
+use crate::protocol::TextChange;
+
+/// Text replaced by other text, at a byte of the text before the edit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Replacement {
+    from: usize,
+    removed: String,
+    insert: String,
+}
+
+impl Replacement {
+    /// The byte after the last one replaced.
+    fn to(&self) -> usize {
+        self.from + self.removed.len()
+    }
+
+    /// Without the text that stays at its start and end.
+    fn trimmed(mut self) -> Self {
+        let same_start: usize = self
+            .removed
+            .chars()
+            .zip(self.insert.chars())
+            .take_while(|(removed, insert)| removed == insert)
+            .map(|(character, _)| character.len_utf8())
+            .sum();
+        self.from += same_start;
+        self.removed.drain(..same_start);
+        self.insert.drain(..same_start);
+        let same_end: usize = self
+            .removed
+            .chars()
+            .rev()
+            .zip(self.insert.chars().rev())
+            .take_while(|(removed, insert)| removed == insert)
+            .map(|(character, _)| character.len_utf8())
+            .sum();
+        self.removed.truncate(self.removed.len() - same_end);
+        self.insert.truncate(self.insert.len() - same_end);
+        self
+    }
+
+    /// Whether all of this stands before `other`. Two inserts at one place have no order.
+    fn is_before(&self, other: &Self) -> bool {
+        self.to() < other.from
+            || (self.to() == other.from && !(self.removed.is_empty() && other.removed.is_empty()))
+    }
+}
+
+/// One edit of the text: replacements in text order, all placed in the text before the edit.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TextEdit {
+    replacements: Vec<Replacement>,
+}
+
+/// The byte of each of `units`, places in UTF-16 units in rising order. `None` when they are not,
+/// go past the end or cut a character in two.
+fn byte_offsets(text: &str, units: impl Iterator<Item = u32>) -> Option<Vec<usize>> {
+    let mut offsets = Vec::new();
+    let mut units = units.peekable();
+    if text.is_ascii() {
+        let mut last = 0;
+        for unit in units {
+            let offset = usize::try_from(unit).ok()?;
+            if offset < last || offset > text.len() {
+                return None;
+            }
+            last = offset;
+            offsets.push(offset);
+        }
+        return Some(offsets);
+    }
+    let mut units_before = 0;
+    let characters = text
+        .char_indices()
+        .map(|(offset, character)| (offset, character.len_utf16() as u32));
+    for (offset, unit_count) in characters.chain(std::iter::once((text.len(), 0))) {
+        while units.next_if_eq(&units_before).is_some() {
+            offsets.push(offset);
+        }
+        if units.peek().is_none() {
+            return Some(offsets);
+        }
+        units_before += unit_count;
+    }
+    None
+}
+
+/// How many UTF-16 units `text` has.
+fn unit_count(text: &str) -> u32 {
+    text.chars()
+        .map(|character| character.len_utf16() as u32)
+        .sum()
+}
+
+impl TextEdit {
+    /// The edit `changes` describe in `text`. `None` when they are not in text order, overlap, go
+    /// past the end or cut a character in two.
+    pub fn from_changes(text: &str, changes: &[TextChange]) -> Option<Self> {
+        let units = changes.iter().flat_map(|change| [change.from, change.to]);
+        let offsets = byte_offsets(text, units)?;
+        let replacements = changes
+            .iter()
+            .zip(offsets.as_chunks().0)
+            .map(|(change, [from, to])| {
+                Some(Replacement {
+                    from: *from,
+                    removed: text.get(*from..*to)?.to_owned(),
+                    insert: change.insert.clone(),
+                })
+            })
+            .collect::<Option<_>>()?;
+        Some(Self { replacements })
+    }
+
+    /// The edit as the protocol has it; `text` is the text before it.
+    pub fn to_changes(&self, text: &str) -> Vec<TextChange> {
+        let mut counted_to = 0;
+        let mut units = 0;
+        self.replacements
+            .iter()
+            .map(|replacement| {
+                units += unit_count(&text[counted_to..replacement.from]);
+                counted_to = replacement.from;
+                TextChange {
+                    from: units,
+                    to: units + unit_count(&replacement.removed),
+                    insert: replacement.insert.clone(),
+                }
+            })
+            .collect()
+    }
+
+    /// Whether the edit leaves the text as it is.
+    pub fn is_empty(&self) -> bool {
+        self.replacements
+            .iter()
+            .all(|replacement| replacement.removed == replacement.insert)
+    }
+
+    /// `text` with the edit made.
+    pub fn apply(&self, text: &str) -> String {
+        let inserted: usize = self.replacements.iter().map(|one| one.insert.len()).sum();
+        let mut changed = String::with_capacity(text.len() + inserted);
+        let mut copied_to = 0;
+        for replacement in &self.replacements {
+            changed.push_str(&text[copied_to..replacement.from]);
+            changed.push_str(&replacement.insert);
+            copied_to = replacement.to();
+        }
+        changed.push_str(&text[copied_to..]);
+        changed
+    }
+
+    /// The edit that takes this one back.
+    pub fn taken_back(&self) -> Self {
+        let (mut inserted, mut removed) = (0, 0);
+        let turn = |replacement: &Replacement| {
+            let from = replacement.from + inserted - removed;
+            inserted += replacement.insert.len();
+            removed += replacement.removed.len();
+            Replacement {
+                from,
+                removed: replacement.insert.clone(),
+                insert: replacement.removed.clone(),
+            }
+        };
+        Self {
+            replacements: self.replacements.iter().map(turn).collect(),
+        }
+    }
+
+    /// This edit and then `next`, an edit of the text after it, as one that changes as little as it
+    /// can: what was typed and taken away again is not in it.
+    pub fn then(&self, next: &Self) -> Self {
+        let mut replacements = Vec::new();
+        let mut first = self.taken_back().replacements.into_iter().peekable();
+        let mut second = next.replacements.iter().cloned().peekable();
+        // The bytes this edit added in front of the place reached, less those it took away.
+        let (mut inserted, mut removed) = (0, 0);
+        loop {
+            // What touches each other in the text between the two edits becomes one replacement.
+            let starts = [first.peek(), second.peek()].into_iter().flatten();
+            let Some(start) = starts.map(|part| part.from).min() else {
+                break;
+            };
+            let (mut firsts, mut seconds) = (Vec::new(), Vec::new());
+            let mut end = start;
+            loop {
+                if let Some(part) = first.next_if(|part| part.from <= end) {
+                    end = end.max(part.to());
+                    firsts.push(part);
+                } else if let Some(part) = second.next_if(|part| part.from <= end) {
+                    end = end.max(part.to());
+                    seconds.push(part);
+                } else {
+                    break;
+                }
+            }
+            // Each byte between is in a part of one of them.
+            let mut between = vec![0; end - start];
+            for part in firsts.iter().chain(&seconds) {
+                let place = part.from - start;
+                between[place..place + part.removed.len()].copy_from_slice(part.removed.as_bytes());
+            }
+            let from = start + removed - inserted;
+            for part in &firsts {
+                inserted += part.removed.len();
+                removed += part.insert.len();
+            }
+            let replacement = Replacement {
+                from,
+                removed: replaced_in(&between, start, &firsts),
+                insert: replaced_in(&between, start, &seconds),
+            };
+            let replacement = replacement.trimmed();
+            if !(replacement.removed.is_empty() && replacement.insert.is_empty()) {
+                replacements.push(replacement);
+            }
+        }
+        Self { replacements }
+    }
+
+    /// This edit as it is once `other`, an edit of the same text, was made. `None` when both
+    /// change the same place.
+    pub fn after(&self, other: &Self) -> Option<Self> {
+        let mut moved = Vec::with_capacity(self.replacements.len());
+        let mut others = other.replacements.iter().peekable();
+        let (mut inserted, mut removed) = (0, 0);
+        for replacement in &self.replacements {
+            while let Some(before) = others.next_if(|next| next.is_before(replacement)) {
+                inserted += before.insert.len();
+                removed += before.removed.len();
+            }
+            if others
+                .peek()
+                .is_some_and(|next| !replacement.is_before(next))
+            {
+                return None;
+            }
+            moved.push(Replacement {
+                from: replacement.from + inserted - removed,
+                ..replacement.clone()
+            });
+        }
+        Some(Self {
+            replacements: moved,
+        })
+    }
+}
+
+/// The text `bytes`, which starts at `start`, with `parts` replaced.
+fn replaced_in(bytes: &[u8], start: usize, parts: &[Replacement]) -> String {
+    let mut replaced = Vec::with_capacity(bytes.len());
+    let mut copied_to = 0;
+    for part in parts {
+        replaced.extend_from_slice(&bytes[copied_to..part.from - start]);
+        replaced.extend_from_slice(part.insert.as_bytes());
+        copied_to = part.to() - start;
+    }
+    replaced.extend_from_slice(&bytes[copied_to..]);
+    String::from_utf8(replaced).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn change(from: u32, to: u32, insert: &str) -> TextChange {
+        TextChange {
+            from,
+            to,
+            insert: insert.to_string(),
+        }
+    }
+
+    fn edited(text: &str, changes: &[TextChange]) -> Option<String> {
+        let edit = TextEdit::from_changes(text, changes)?;
+        assert_eq!(edit.to_changes(text), changes, "the places come back");
+        Some(edit.apply(text))
+    }
+
+    #[test]
+    fn places_count_utf16_units_also_behind_emoji_and_other_letters() {
+        // One unit and two bytes, two units and four bytes, one unit and three bytes.
+        let text = "é😀漢 id int";
+        assert_eq!(
+            edited(text, &[change(0, 1, "e"), change(5, 7, "key")]).as_deref(),
+            Some("e😀漢 key int")
+        );
+        assert_eq!(
+            edited(text, &[change(11, 11, " [pk]")]).as_deref(),
+            Some("é😀漢 id int [pk]")
+        );
+    }
+
+    #[test]
+    fn places_that_make_no_sense_are_refused() {
+        for text in ["é😀 abc", "abcdefg"] {
+            assert_eq!(edited(text, &[change(7, 9, "")]), None, "past the end");
+            assert_eq!(edited(text, &[change(3, 1, "")]), None, "backwards");
+            let unordered = [change(4, 5, ""), change(0, 1, "")];
+            assert_eq!(edited(text, &unordered), None, "not in order");
+            let overlapping = [change(0, 4, ""), change(3, 5, "")];
+            assert_eq!(edited(text, &overlapping), None, "overlapping");
+        }
+        assert_eq!(edited("é😀", &[change(2, 2, "x")]), None, "inside an emoji");
+    }
+
+    #[test]
+    fn an_edit_is_taken_back_exactly() {
+        let before = "Table a {\r\n  id int // é\r\n}\n";
+        let edit = TextEdit::from_changes(before, &[change(6, 7, "users"), change(13, 13, "x")])
+            .expect("an edit");
+        let after = edit.apply(before);
+        assert_eq!(after, "Table users {\r\n  xid int // é\r\n}\n");
+        let taken_back = edit.taken_back();
+        assert_eq!(taken_back.apply(&after), before);
+        assert_eq!(taken_back.taken_back(), edit);
+    }
+
+    #[test]
+    fn edits_of_different_places_end_at_the_same_text_in_both_orders() {
+        let text = "one two three";
+        let edit = |changes: &[TextChange]| TextEdit::from_changes(text, changes).expect("an edit");
+        let first = edit(&[change(0, 3, "> 1"), change(7, 7, "nd")]);
+        let second = edit(&[change(3, 3, ","), change(4, 7, "seco"), change(8, 13, "3")]);
+        let first_after = first.after(&second).expect("nothing in common");
+        let second_after = second.after(&first).expect("nothing in common");
+        assert_eq!(second_after.apply(&first.apply(text)), "> 1, second 3");
+        assert_eq!(first_after.apply(&second.apply(text)), "> 1, second 3");
+    }
+
+    #[test]
+    fn two_edits_become_one_that_changes_as_little_as_it_can() {
+        let text = "a é b 😀 c d";
+        let units = unit_count(text);
+        let mut count = 0;
+        for from in 0..units {
+            for to in from..=units {
+                let Some(first) = TextEdit::from_changes(text, &[change(from, to, "é1😀")])
+                else {
+                    continue;
+                };
+                let between = first.apply(text);
+                for place in 0..=unit_count(&between) {
+                    let end = unit_count(&between);
+                    let changes = [change(place, place, "x"), change(end, end, "é")];
+                    let Some(second) = TextEdit::from_changes(&between, &changes) else {
+                        continue;
+                    };
+                    let both = first.then(&second);
+                    let after = second.apply(&between);
+                    assert_eq!(both.apply(text), after);
+                    assert_eq!(both.taken_back().apply(&after), text);
+                    count += 1;
+                }
+                assert_eq!(first.then(&first.taken_back()), TextEdit::default());
+            }
+        }
+        assert!(count > 500);
+    }
+
+    #[test]
+    fn edits_of_the_same_place_have_no_order() {
+        let edit = |from, to, insert| {
+            TextEdit::from_changes("abcdef", &[change(from, to, insert)]).expect("an edit")
+        };
+        for (first, second) in [
+            (edit(0, 3, ""), edit(1, 2, "x")),
+            (edit(2, 2, "x"), edit(2, 2, "y")),
+            (edit(1, 4, "x"), edit(3, 6, "")),
+        ] {
+            assert_eq!(first.after(&second), None);
+            assert_eq!(second.after(&first), None);
+        }
+        assert!(edit(1, 3, "x").after(&edit(3, 3, "y")).is_some());
+    }
+}

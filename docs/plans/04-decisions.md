@@ -338,7 +338,7 @@ Approach (recommended, open)
   before that it was planned in `core.wasm`, spike #308): it fits neither
   budget. The import worker runs it beside `import.wasm`; it is fetched when
   the first DBML text is read, never at startup or at idle, and code mode
-  (D15) will load the same reader when it opens. So a first DBML import
+  (D15) reads the open diagram's text with it, in the same worker. So a first DBML import
   needs the network. `core.wasm` only recognizes a DBML text. Its budget,
   `dbmlGzipBytes`, is its size on CI plus 5%
 - The exports are a fourth module, `export.wasm` (decided 2026-12-24, #964;
@@ -543,7 +543,8 @@ phase-2-criteria part 8, criteria CM-01 to CM-12 in
   Issues panel (CM-05.3). A `Project` block's `database_type` is read on
   open and import only, never applied while typing (CM-03.8)
 - Budgets: the parser is in `dbml.wasm`, with a budget of its own (D11,
-  2026-12-23), so `coreGzipBytes` stays; CodeMirror and the Lezer grammar are a lazily loaded chunk
+  2026-12-23), so `core.wasm` grows only by what code mode does to the
+  document (31,000 bytes, 2026-12-24); CodeMirror and the Lezer grammar are a lazily loaded chunk
   with its own `codeEditor` budget, so the canvas's startup bundle does not
   grow (CM-01.4); a new `dbmlSync` budget times a full re-parse and
   mapping of 2,000 generated tables in Chrome, never above the 300 ms

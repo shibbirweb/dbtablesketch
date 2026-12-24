@@ -11,6 +11,7 @@ use std::collections::HashSet;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::code_mode::CodeSession;
 use crate::core::CoreEnvironment;
 use crate::document_lookup::collect_object_ids;
 use crate::editing::History;
@@ -76,6 +77,8 @@ pub struct CoreState {
     pub(crate) started_job: Option<RunningJob>,
     /// Parsed imports waiting for `import.apply` or `import.discard`, by import id.
     pub imports: BTreeMap<Id, ParsedImport>,
+    /// The DBML text's side of the session (code mode).
+    pub code: CodeSession,
     last_dirty: DirtyStatus,
     pending_events: Vec<Value>,
 }
@@ -96,6 +99,7 @@ impl CoreState {
             jobs: Vec::new(),
             started_job: None,
             imports: BTreeMap::new(),
+            code: CodeSession::default(),
             last_dirty: DirtyStatus {
                 dirty: false,
                 since_revision: 0,
@@ -152,6 +156,7 @@ impl CoreState {
         self.open = open;
         self.session_number += 1;
         self.imports.clear();
+        self.code = self.code.next_session();
         self.revision = 0;
         self.saved_revision = 0;
         self.viewport = None;
@@ -177,6 +182,19 @@ impl CoreState {
         schema_changed: bool,
         environment: &mut dyn CoreEnvironment,
     ) -> bool {
+        if let Some(open) = &self.open {
+            self.code.document_changed(&open.diagram, schema_changed);
+        }
+        self.commit_code_change(touched, schema_changed, environment)
+    }
+
+    /// `commit_change` for a change the DBML text has already.
+    pub(crate) fn commit_code_change(
+        &mut self,
+        touched: &[Id],
+        schema_changed: bool,
+        environment: &mut dyn CoreEnvironment,
+    ) -> bool {
         let Some(open) = self.open.as_mut() else {
             return false;
         };
@@ -188,6 +206,17 @@ impl CoreState {
         self.emit("history", &history_status);
         self.announce_dirty(false);
         self.announce_issues()
+    }
+
+    /// Counts a change of the DBML text alone: a new revision to save, with nothing to draw.
+    pub(crate) fn commit_text(&mut self, environment: &mut dyn CoreEnvironment) {
+        let Some(open) = self.open.as_mut() else {
+            return;
+        };
+        self.revision += 1;
+        open.diagram.meta.updated_at = environment.now_text();
+        open.diagram.meta.app_version.clone_from(&self.app_version);
+        self.announce_dirty(false);
     }
 
     /// Validates the open document and announces `issues` when they differ from the last ones;

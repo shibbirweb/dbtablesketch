@@ -11,10 +11,10 @@
 //! `diff`) are `ArrayBuffer`s in TypeScript and the `{ "$bytes": [...] }` marker in the core's
 //! JSON (`Bytes`).
 
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
-use super::{Bytes, TextChange};
+use super::{Bytes, DbmlDiagnostic, TextChange};
 use crate::dialect_conversion::DialectChangeReport;
 use crate::geometry::IndexEntry;
 use crate::model::{Dialect, Enum, Group, Id, Note, Relationship, RelationshipStyle, Table};
@@ -862,35 +862,50 @@ pub struct DiffResult {
     pub removed: Vec<DiffObject>,
 }
 
-// Code mode (Phase 2: the types are fixed now, nothing answers these requests yet).
+// Code mode.
 
 /// `dbml.get`'s answer: the diagram as DBML text.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct DbmlGetResult {
     /// The DBML text.
     pub text: String,
+    /// The revision of the text, which `dbml.edit` names.
+    #[cfg_attr(feature = "typescript", ts(type = "number"))]
+    pub text_revision: u64,
+    /// The errors and notices, in text order; null when the text could not be read (the reader
+    /// did not load, for example).
+    pub diagnostics: Option<Vec<DbmlDiagnostic>>,
 }
 
 /// `dbml.edit`: edits to the DBML text, applied to the diagram.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct DbmlEditPayload {
-    /// The edits, in order.
+    /// The edits, in text order and not overlapping, all placed in the text before them.
     pub changes: Vec<TextChange>,
-    /// The editor's revision of the text the edits apply to.
+    /// The revision of the text the edits apply to (`text_revision` of the last answer).
     #[cfg_attr(feature = "typescript", ts(type = "number"))]
     pub editor_revision: u64,
+    /// The canvas grid new objects are placed on, null or left out for none.
+    #[serde(default)]
+    #[cfg_attr(feature = "typescript", ts(optional = nullable))]
+    pub snap_step: Option<f64>,
 }
 
 /// `dbml.edit`'s answer.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
 #[serde(deny_unknown_fields)]
 pub struct DbmlEditResult {
     /// The document revision after the edits.
     #[cfg_attr(feature = "typescript", ts(type = "number"))]
     pub revision: u64,
+    /// The revision of the text after the edits.
+    #[cfg_attr(feature = "typescript", ts(type = "number"))]
+    pub text_revision: u64,
+    /// The errors of the text. With any, the diagram stays as it was.
+    pub errors: Vec<DbmlDiagnostic>,
 }

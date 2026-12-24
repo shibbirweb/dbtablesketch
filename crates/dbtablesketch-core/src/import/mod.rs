@@ -18,12 +18,10 @@ mod convert_import;
 mod dbml_importer;
 #[cfg(all(test, feature = "import", feature = "dbml-import"))]
 mod dbml_importer_tests;
-#[cfg(feature = "dbml-import")]
 mod dbml_layout;
 #[cfg(feature = "dbml-import")]
 mod dbml_parse;
 mod foreign_key_columns;
-#[cfg(feature = "import-parsers")]
 mod import_layout;
 mod import_placement;
 #[cfg(all(test, feature = "import"))]
@@ -58,6 +56,7 @@ use crate::model::{Dialect, Id, Layout, ReferentialAction, SchemaSection};
 use crate::protocol::CoreFailure;
 
 pub use dbml_importer::DbmlImporter;
+pub(crate) use dbml_layout::dbml_layout;
 pub(crate) use import_placement::{ImportPlacement, import_position};
 use import_requests::prepared_paste;
 pub use import_requests::{IMPORT_REQUESTS, paste_operation};

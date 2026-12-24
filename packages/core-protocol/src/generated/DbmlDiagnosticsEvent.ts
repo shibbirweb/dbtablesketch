@@ -2,10 +2,15 @@
 import type { DbmlDiagnostic } from "./DbmlDiagnostic";
 
 /**
- * The `dbml.diagnostics` event: the errors in the DBML text, an empty list when it reads.
+ * The `dbml.diagnostics` event: what to tell about the DBML text once it was read, an empty list
+ * when it is fine.
  */
 export type DbmlDiagnosticsEvent = { 
 /**
- * The errors, in text order.
+ * The errors and notices, in text order.
  */
-errors: Array<DbmlDiagnostic>, };
+diagnostics: Array<DbmlDiagnostic>, 
+/**
+ * The revision of the text they are about.
+ */
+text_revision: number, };

@@ -108,7 +108,7 @@ start small and the UI hides what it cannot do yet (settled 2026-11-30):
 every supported request by its name (`apply`, `viewport.set`), `op:<name>`
 for every supported operation (`op:table.add`), and `open:<format>`,
 `serialize:<format>`, `import:<format>` and `export:<format>` per format
-(`import:dbml`); feature flags such as `code_mode` are added as they come. A
+(`import:dbml`); code mode is there when `dbml.edit` is. A
 known request or operation the core does not support fails with
 `unsupported`; an unknown one with `invalid_request` (request) or
 `invalid_op` (operation).
@@ -760,10 +760,49 @@ Types are pasted as they were copied.
 
 | Request / event | Payload |
 | --- | --- |
-| `dbml.get` | returns the current DBML text |
-| `dbml.edit` | `{ changes: [{ from, to, insert }], editor_revision }`: text edits from CodeMirror; the core re-parses and applies the schema change as one change |
-| event `dbml.edits` | `{ changes, revision }`: minimal text edits caused by canvas changes, applied to the editor |
-| event `dbml.diagnostics` | `{ errors: [{ from, to, message }] }` |
+| `dbml.get` | returns `{ text, text_revision, diagnostics }`: the diagram's DBML text (the kept `dbml_text`, or the writer's while there is none), its revision and what to tell about it; `diagnostics` is null when the text could not be read (`dbml.wasm` did not load) |
+| `dbml.edit` | `{ changes: [{ from, to, insert }], editor_revision, snap_step? }`: text edits from CodeMirror on the text at `editor_revision` (a `text_revision`); returns `{ revision, text_revision, errors }` once the whole text was read again. New objects go on the `snap_step` grid |
+| event `dbml.edits` | `{ changes, text_revision }`: edits of the text made outside the editor (an undo or redo now, canvas changes later), one event for each step of `text_revision` |
+| event `dbml.diagnostics` | `{ diagnostics: [{ from, to, severity, message }], text_revision }`, `severity` being `error` or `notice` |
+| event `dbml.rewritten` | `{ message, text_revision }`: the kept text did not say what the diagram has and was written again (CM-03.7) |
+
+Details (settled 2026-12-24, #291):
+
+- `from` and `to` count UTF-16 code units, as CodeMirror does. The changes of
+  one list are in text order, do not overlap and are all placed in the text
+  before the list, as in a CodeMirror change set. Anything else fails with
+  `invalid_request`.
+- Another `editor_revision` than the text's fails with `conflict`
+  (`details.text_revision`). Edits may be sent without waiting for the answer
+  of the one before, each with a revision one higher; those that wait
+  together are read together and are one undo step. An edit that changes
+  nothing leaves the revision.
+- The document keeps the text at once, before it is read, and counts it as a
+  change to save (`dirty`). So a failed reading loses nothing: `dbml.edit`
+  fails, the text stays, and the next `dbml.get` or `dbml.edit` reads it.
+- A text without errors changes the diagram as one undo step ("Edit code"),
+  with the ids and places of what is still there. One that reads to the same
+  diagram (a comment) makes no step. One with errors leaves the diagram as it
+  is; the step that follows once it reads holds everything typed meanwhile.
+- Undo and redo change the text with the diagram and leave what was typed
+  since without a step. When both changed the same place, the text is left as
+  it is and is behind the diagram.
+- A change of the schema outside the text leaves a kept text behind the
+  diagram, until canvas changes become text edits (parts 3 and 4 of the
+  code-mode plan). `dbml.edit` fails with `conflict` meanwhile, so it cannot
+  take the change back.
+- `Project`: its name and `Note` set the diagram's name and description when
+  they change in the text; its `database_type` only gives a notice (CM-03.8).
+- The first `dbml.get` after `open` compares the kept text with the diagram,
+  by name and in any order. A text with errors stays as it is.
+- A session that ends fails waiting requests with `cancelled`.
+
+Where the text is read: the core holds the text and the schema; the reader in
+`dbml.wasm` keeps only its last reading, in the import worker. The schema of
+2,000 tables is 9.3 MB as compact JSON and adds about 70 ms to an edit, so it is
+sent only when the reader does not have it (after an undo, a change on the
+canvas, or a new worker), and the reader answers with the objects that changed.
+A worker replaced by a crash or an import's time limit costs one such message.
 
 ## Persistence
 

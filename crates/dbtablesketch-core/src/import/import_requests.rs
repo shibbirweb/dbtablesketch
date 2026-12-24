@@ -314,13 +314,14 @@ fn import_apply_request(
     let leave_out: HashSet<&str> = overridden.iter().map(Id::as_str).collect();
     // Found again: the diagram may have changed since the input was parsed.
     let links = links_to_diagram(document, parsed, &leave_out).links;
+    let beside_table_ids = links.iter().map(|link| link.to.table_id.as_str()).collect();
     let position = match require_position(payload.get("position"), "import.apply")? {
         Some(position) => position,
         None => import_position(&ImportPlacement {
             document,
             schema: &parsed.schema,
             layout: &layout,
-            links: &links,
+            beside_table_ids: &beside_table_ids,
             leave_out: &leave_out,
             view: state.view,
             snap_step,

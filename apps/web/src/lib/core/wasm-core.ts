@@ -5,7 +5,8 @@
 // the buffers go one after another in one byte array, and their lengths in another. A running
 // job (an import) advances one slice per event loop turn, so a `cancel` sent meanwhile reaches
 // the core between slices. Parses run in `import.wasm` and the
-// exports it does not write in `export.wasm`; `import.wasm` formats SQL too, all through an ImportModuleHost.
+// exports it does not write in `export.wasm`; `import.wasm` formats SQL too, and `dbml.wasm` reads
+// the DBML text of code mode, all through an ImportModuleHost.
 import {
   PROTOCOL_VERSION,
   type CoreMessage,
@@ -15,6 +16,7 @@ import type { CoreHandler } from "@dbtablesketch/core-protocol/conformance";
 
 import {
   failureJson,
+  type CodeReadingAnswer,
   type ExportAnswer,
   type ImportModuleExportRequest,
   type ImportParseRequest,
@@ -42,6 +44,15 @@ export type WasmOutsideExport = {
   free(): void;
 };
 
+/** A DBML text to read in `dbml.wasm`, as `core.wasm` returns it (`OutsideCode`). */
+export type WasmOutsideCode = {
+  readonly readingId: number;
+  readonly requestJson: string;
+  readonly text: string;
+  readonly schemaJson: string | undefined;
+  free(): void;
+};
+
 /** What the adapter uses of `core.wasm`'s `WasmCore` (crates/dbtablesketch-wasm/src/lib.rs). */
 export type WasmCoreInstance = {
   handleMessage(
@@ -61,6 +72,9 @@ export type WasmCoreInstance = {
   takeSqlFormatRequest(): string | undefined;
   deliverSqlFormatResult(jobId: string, text: string): boolean;
   deliverSqlFormatFailure(jobId: string, failureJson: string): boolean;
+  takeCodeReading(): WasmOutsideCode | undefined;
+  deliverCodeReading(readingId: number, answerJson: string): boolean;
+  deliverCodeReadingFailure(readingId: number, failureJson: string): boolean;
 };
 
 /** A message with its ArrayBuffers taken out, as `handleMessage` takes it. */
@@ -190,6 +204,7 @@ export function createWasmCore({
       return;
     }
     postAll(readOutgoing(core.runPendingWork()));
+    startCodeReading();
     scheduleWork();
   };
 
@@ -293,6 +308,29 @@ export function createWasmCore({
     }
   };
 
+  const deliverCodeReading = (readingId: number, answer: CodeReadingAnswer) => {
+    // The core drops the answer when it awaits another reading by now.
+    if (answer.kind === "read") {
+      core.deliverCodeReading(readingId, answer.answerJson);
+    } else {
+      core.deliverCodeReadingFailure(readingId, answer.failureJson);
+    }
+    scheduleWork();
+  };
+
+  /** Starts the reading the core needs next for code mode: one runs at a time. */
+  function startCodeReading() {
+    const outsideCode = core.takeCodeReading();
+    if (!outsideCode) {
+      return;
+    }
+    const { readingId, requestJson, text, schemaJson } = outsideCode;
+    outsideCode.free();
+    importModuleHost.readCode({ readingId, requestJson, text, schemaJson }, (answer) =>
+      deliverCodeReading(readingId, answer),
+    );
+  }
+
   return (message: RequestMessage, postMessage) => {
     post = postMessage;
     const incoming = takeIncomingBytes(message);
@@ -314,6 +352,7 @@ export function createWasmCore({
     startParses(typeof requestId === "number" ? requestId : -1, incoming.bytes);
     startExports();
     startSqlFormats();
+    startCodeReading();
     scheduleWork();
   };
 }

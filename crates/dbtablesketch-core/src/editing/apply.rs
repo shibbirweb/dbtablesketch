@@ -8,6 +8,7 @@ use super::change_recorder::{ChangeRecorder, UndoStep, undo_all};
 use super::history::HistoryEntry;
 use super::link_patch::patch_apply_request;
 use crate::clipboard::ClipboardPayload;
+use crate::code_mode::{redo_code_step, undo_code_step};
 use crate::core::{CoreEnvironment, RequestHandler};
 use crate::dialect_conversion::DialectChangeReport;
 use crate::model::{Diagram, Id};
@@ -248,6 +249,7 @@ fn apply_batch_as_one_step(
         created_ids: batch.created_ids,
         touched: touched.clone(),
         schema_changed,
+        code_step: None,
     });
     let issues_changed = state.commit_change(&touched, schema_changed, environment);
     Ok(AppliedStep {
@@ -308,6 +310,14 @@ fn undo_request(
             "Nothing to undo",
         ));
     };
+    if let Some(step) = &mut entry.code_step {
+        undo_code_step(state, step);
+        let touched = entry.touched.clone();
+        let schema_changed = entry.schema_changed;
+        state.history.undone(entry);
+        state.commit_code_change(&touched, schema_changed, environment);
+        return Ok(json!({ "revision": state.revision }));
+    }
     let document = state.require_editable_document_mut("undo")?;
     undo_all(std::mem::take(&mut entry.undo_steps), document);
     let touched = entry.touched.clone();
@@ -323,6 +333,16 @@ fn redo_request(
     environment: &mut dyn CoreEnvironment,
 ) -> Result<Value, CoreFailure> {
     state.require_editable_document("redo")?;
+    if let Some(mut entry) = state.history.take_next_code_redo() {
+        if let Some(step) = &mut entry.code_step {
+            redo_code_step(state, step);
+        }
+        let touched = entry.touched.clone();
+        let schema_changed = entry.schema_changed;
+        state.history.redone_code_step(entry);
+        state.commit_code_change(&touched, schema_changed, environment);
+        return Ok(json!({ "revision": state.revision }));
+    }
     let Some(entry) = state.history.next_redo() else {
         return Err(CoreFailure::new(
             ErrorCode::InvalidRequest,

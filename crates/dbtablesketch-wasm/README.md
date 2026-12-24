@@ -78,6 +78,15 @@ text, dialect, options }`), `WasmSqlFormatter.format(requestJson)` returns
 `text` or `failureJson`, and `deliverSqlFormatResult(jobId, text)` or
 `deliverSqlFormatFailure(jobId, failureJson)` hands it back.
 
+The DBML text of code mode (`dbml.get`, `dbml.edit`) is read in `dbml`:
+`takeCodeReading()` gives a text once (`readingId`, `requestJson`, `text`,
+and `schemaJson` when the reader needs the schema), `WasmCodeReader.read(
+requestJson, text, schemaJson)` returns JSON text, and
+`deliverCodeReading(readingId, answerJson)` or
+`deliverCodeReadingFailure(readingId, failureJson)` hands it back. Ask for the
+next text after every `handleMessage` and every `runPendingWork`. The reader
+is one instance for the worker's life, since it keeps its last good reading.
+
 ## Build
 
 From the repository root, with the `wasm-bindgen` CLI at the version the

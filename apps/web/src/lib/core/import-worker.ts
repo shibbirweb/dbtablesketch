@@ -1,5 +1,5 @@
 // The import worker (D1, D16 of the rust-core-wasm plan): holds the `import.wasm` instance, one of
-// `dbml.wasm` once a DBML text is read and one of `export.wasm` once an export it writes
+// `dbml.wasm` once a DBML text is read (an import's, or code mode's) and one of `export.wasm` once an export it writes
 // is asked for, and runs the parses, the exports and the SQL formatting the core
 // worker sends over a MessagePort, a parse one slice per event loop turn, so one that never
 // returns can be stopped by terminating this worker without touching the core worker (part 6). The
@@ -13,6 +13,7 @@ import {
   inWorkerImportModuleHost,
   messageChannelTurns,
   serveImportModuleWork,
+  type DbmlModuleClasses,
   type ExportModuleClasses,
   type ImportModuleClasses,
   type ImportWorkerReport,
@@ -27,6 +28,7 @@ import {
 } from "./import-module-loading";
 import {
   initSync as instantiateDbmlModule,
+  WasmCodeReader,
   WasmImportParser as WasmDbmlParser,
 } from "./wasm-modules/dbml/dbml.js";
 import {
@@ -62,15 +64,16 @@ function instantiateImport(module: WebAssembly.Module) {
 }
 
 function loadModule(moduleName: "import"): Promise<ImportModuleClasses>;
+function loadModule(moduleName: "dbml"): Promise<DbmlModuleClasses>;
 function loadModule(moduleName: ParserModuleName): Promise<ParserModuleClasses>;
 function loadModule(moduleName: "export"): Promise<ExportModuleClasses>;
 async function loadModule(
   moduleName: ImportModuleName,
-): Promise<ParserModuleClasses | ImportModuleClasses | ExportModuleClasses> {
+): Promise<ParserModuleClasses | DbmlModuleClasses | ImportModuleClasses | ExportModuleClasses> {
   const module = await receivers[moduleName].wait();
   if (moduleName === "dbml") {
     memories.dbml = instantiateDbmlModule({ module }).memory;
-    return { WasmImportParser: WasmDbmlParser };
+    return { WasmImportParser: WasmDbmlParser, WasmCodeReader };
   }
   if (moduleName === "export") {
     memories.export = instantiateExportModule({ module }).memory;

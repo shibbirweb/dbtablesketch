@@ -22,6 +22,11 @@
 //
 // SQL to format (`sql.format`, TL-01) goes to `import.wasm` the same way as an export goes to
 // `export.wasm`: one call in a turn of its own, one answer.
+//
+// The DBML text of code mode (`dbml.get`, `dbml.edit`) is read in `dbml.wasm`, also in one turn. The
+// import worker keeps one reader, which keeps its last reading, so an edit sends no schema.
+// `core.wasm` keeps the text and the schema, so a replaced worker loses neither: its new reader
+// asks for the schema.
 
 import type { ImportModuleName } from "./import-module-loading";
 
@@ -77,7 +82,20 @@ export type ImportModuleSqlFormatRequest = {
 export type SqlFormatAnswer =
   { kind: "formatted"; text: string } | { kind: "failed"; failureJson: string };
 
-/** A running parse, export or formatting. */
+/** A DBML text `core.wasm` asks to have read (`takeCodeReading`), as it gives it. */
+export type ImportModuleCodeReading = {
+  readingId: number;
+  requestJson: string;
+  text: string;
+  /** The document's schema as JSON text, when the reader needs it. */
+  schemaJson: string | undefined;
+};
+
+/** What a reading ended with, as JSON text for `core.wasm`. */
+export type CodeReadingAnswer =
+  { kind: "read"; answerJson: string } | { kind: "failed"; failureJson: string };
+
+/** A running parse, export, formatting or reading. */
 export type RunningModuleWork = {
   /** Stops the work; no step or answer is reported after it. */
   stop(): void;
@@ -106,6 +124,11 @@ export type ImportModuleHost = {
   formatSql(
     sqlFormatRequest: ImportModuleSqlFormatRequest,
     onAnswer: (answer: SqlFormatAnswer) => void,
+  ): RunningModuleWork;
+  /** Reads the DBML text of code mode. `onAnswer` hears the one answer, and nothing after `stop`. */
+  readCode(
+    codeReading: ImportModuleCodeReading,
+    onAnswer: (answer: CodeReadingAnswer) => void,
   ): RunningModuleWork;
 };
 
@@ -142,6 +165,15 @@ export type ParserModuleClasses = {
   WasmImportParser: WasmImportParserConstructor;
 };
 
+/** What the host uses of code mode's reader (`WasmCodeReader`). */
+export type WasmCodeReader = {
+  /** Reads the text and returns the answer as JSON text, `{ "failed": ... }` when it cannot. */
+  read(requestJson: string, text: string, schemaJson?: string): string;
+};
+
+/** What the host uses of `dbml.wasm`'s glue: a parser, and the reader it has alone. */
+export type DbmlModuleClasses = ParserModuleClasses & { WasmCodeReader: new () => WasmCodeReader };
+
 /** What `WasmSqlFormatter.format` returns: the SQL, or `failureJson` with an empty text. */
 export type WasmSqlFormatAnswer = {
   readonly text: string;
@@ -165,6 +197,7 @@ export type ParserModuleName = Exclude<ImportModuleName, "export">;
 /** Loads a module and instantiates it. Only `export.wasm` writes exports. */
 export type LoadImportModule = {
   (moduleName: "import"): Promise<ImportModuleClasses>;
+  (moduleName: "dbml"): Promise<DbmlModuleClasses>;
   (moduleName: ParserModuleName): Promise<ParserModuleClasses>;
   (moduleName: "export"): Promise<ExportModuleClasses>;
 };
@@ -278,10 +311,15 @@ export type InWorkerImportModuleHost = {
     sqlFormatRequest: ImportModuleSqlFormatRequest,
     onAnswer: (answer: SqlFormatAnswer | ImportModuleCrash) => void,
   ): RunningModuleWork;
+  /** As ImportModuleHost's `readCode`; a crash ends the reading with a `crashed` answer. */
+  readCode(
+    codeReading: ImportModuleCodeReading,
+    onAnswer: (answer: CodeReadingAnswer | ImportModuleCrash) => void,
+  ): RunningModuleWork;
 };
 
 /** What the import worker was doing when a slice started. */
-export type ImportModuleWorkKind = "parse" | "export" | "sql-format";
+export type ImportModuleWorkKind = "parse" | "export" | "sql-format" | "code-reading";
 
 /** Why a statement stopped `import.wasm`, as its warning shows it. */
 export function crashReasonOf(error: unknown): string {
@@ -305,6 +343,14 @@ export function sqlFormatCrashReasonOf(error: unknown): string {
     return "it needs more memory than there is";
   }
   return `the formatter stopped: ${problemOf(error)}`;
+}
+
+/** Why a DBML text stopped code mode's reader, as its failure shows it. */
+export function codeReadingCrashReasonOf(error: unknown): string {
+  if (error instanceof RangeError) {
+    return "it is nested too deeply or needs more memory than there is";
+  }
+  return `the reader stopped: ${problemOf(error)}`;
 }
 
 function problemOf(error: unknown): string {
@@ -356,6 +402,7 @@ export function inWorkerImportModuleHost(
   onSliceStarts: (workKind: ImportModuleWorkKind) => void = () => {},
 ): InWorkerImportModuleHost {
   let hasCrashed = false;
+  let codeReader: WasmCodeReader | null = null;
 
   /** Keeps one module's load for all the work that needs it, until the load fails. */
   const loadOnce = <Classes>(load: () => Promise<Classes>) => {
@@ -530,7 +577,51 @@ export function inWorkerImportModuleHost(
         },
       };
     },
+    readCode({ requestJson, text, schemaJson }, onAnswer) {
+      let isStopped = false;
+      const readInOneTurn = ({ WasmCodeReader: Reader }: DbmlModuleClasses) => {
+        if (isStopped || hasCrashed) {
+          return;
+        }
+        onSliceStarts("code-reading");
+        let answer: CodeReadingAnswer | ImportModuleCrash;
+        try {
+          codeReader ??= new Reader();
+          answer = codeReadingAnswerFrom(codeReader.read(requestJson, text, schemaJson));
+        } catch (error) {
+          hasCrashed = true;
+          answer = {
+            kind: "crashed",
+            statementIndex: null,
+            reason: codeReadingCrashReasonOf(error),
+          };
+        }
+        onAnswer(answer);
+      };
+      whenLoaded(
+        () => dbmlLoadFailureMessage,
+        loadDbml(),
+        (module) => scheduleTurn(() => readInOneTurn(module)),
+        (loadFailureJson) => {
+          if (!isStopped) {
+            onAnswer({ kind: "failed", failureJson: loadFailureJson });
+          }
+        },
+      );
+      return {
+        stop() {
+          isStopped = true;
+        },
+      };
+    },
   };
+}
+
+/** The answer in `WasmCodeReader.read()`'s text, which stays JSON text for `core.wasm`. */
+function codeReadingAnswerFrom(answerJson: string): CodeReadingAnswer {
+  return answerJson.startsWith(failedPrefix)
+    ? { kind: "failed", failureJson: answerJson.slice(failedPrefix.length, -1) }
+    : { kind: "read", answerJson };
 }
 
 /** What the core worker sends the import worker over their MessagePort. */
@@ -548,6 +639,7 @@ export type ImportWorkerRequest =
       documentBytes: Uint8Array;
     }
   | { kind: "sql-format"; workId: number; sqlFormatRequest: ImportModuleSqlFormatRequest }
+  | { kind: "code-reading"; workId: number; codeReading: ImportModuleCodeReading }
   | { kind: "stop"; workId: number };
 
 /**
@@ -574,6 +666,14 @@ export type ImportWorkerSqlFormatAnswer = {
   kind: "sql-format-answer";
   workId: number;
   answer: SqlFormatAnswer;
+  memoryBytes: number;
+};
+
+/** What the import worker sends back for a text of code mode: its one answer, with the same memory. */
+export type ImportWorkerCodeReadingAnswer = {
+  kind: "code-reading-answer";
+  workId: number;
+  answer: CodeReadingAnswer;
   memoryBytes: number;
 };
 
@@ -642,6 +742,12 @@ export const sqlFormatTimedOutFailureJson = failureJson(
   "Formatting took too long and was stopped. Try a shorter text.",
 );
 
+/** The failure of a reading the page stopped for running past the time limit. */
+export const codeReadingTimedOutFailureJson = failureJson(
+  "internal",
+  "Reading the code took too long and was stopped. Your code is kept; the diagram stays as it was.",
+);
+
 export type ImportWorkerHost = ImportModuleHost & {
   /**
    * Connects the host to an import worker's port. Parses and exports started before the first port wait for
@@ -675,6 +781,12 @@ type SentExport = {
 type SentSqlFormat = {
   sqlFormatRequest: ImportModuleSqlFormatRequest;
   onAnswer: (answer: SqlFormatAnswer) => void;
+};
+
+/** A text the host has sent to be read and not yet heard the answer of. */
+type SentCodeReading = {
+  codeReading: ImportModuleCodeReading;
+  onAnswer: (answer: CodeReadingAnswer) => void;
 };
 
 /**
@@ -761,6 +873,25 @@ export function sqlFormatFailureAfterWorkerStop(
 }
 
 /**
+ * The failure of a reading of code mode the stopped import worker held, or null when other work
+ * stopped the worker and the text is sent again.
+ */
+export function codeReadingFailureAfterWorkerStop(
+  workId: number,
+  workerStop: ImportWorkerStop,
+): string | null {
+  if (workerStop.kind === "timed-out") {
+    return workerStop.workKind === "code-reading" ? codeReadingTimedOutFailureJson : null;
+  }
+  return workerStop.workId === workId
+    ? failureJson(
+        "internal",
+        `This code could not be read (${workerStop.reason}). It is kept; the diagram stays as it was.`,
+      )
+    : null;
+}
+
+/**
  * The host in the core worker: each parse goes to the import worker as a message and each step
  * comes back as the worker sent it. `stop` tells the import worker to stop and drops any step
  * still on its way. The host keeps each parse's request and bytes until it ends, so it can send
@@ -774,6 +905,7 @@ export function importWorkerHost(): ImportWorkerHost {
   const sentParses = new Map<number, SentParse>();
   const sentExports = new Map<number, SentExport>();
   const sentSqlFormats = new Map<number, SentSqlFormat>();
+  const sentCodeReadings = new Map<number, SentCodeReading>();
   const waitingRequests: ImportWorkerRequest[] = [];
 
   const send = (request: ImportWorkerRequest) => {
@@ -785,7 +917,12 @@ export function importWorkerHost(): ImportWorkerHost {
   };
 
   const hearWorker = (
-    event: MessageEvent<ImportWorkerStep | ImportWorkerExportAnswer | ImportWorkerSqlFormatAnswer>,
+    event: MessageEvent<
+      | ImportWorkerStep
+      | ImportWorkerExportAnswer
+      | ImportWorkerSqlFormatAnswer
+      | ImportWorkerCodeReadingAnswer
+    >,
   ) => {
     const { workId, memoryBytes } = event.data;
     if (typeof memoryBytes === "number") {
@@ -801,6 +938,12 @@ export function importWorkerHost(): ImportWorkerHost {
       const sentSqlFormat = sentSqlFormats.get(workId);
       sentSqlFormats.delete(workId);
       sentSqlFormat?.onAnswer(event.data.answer);
+      return;
+    }
+    if (event.data.kind === "code-reading-answer") {
+      const sentCodeReading = sentCodeReadings.get(workId);
+      sentCodeReadings.delete(workId);
+      sentCodeReading?.onAnswer(event.data.answer);
       return;
     }
     const { step } = event.data;
@@ -842,6 +985,15 @@ export function importWorkerHost(): ImportWorkerHost {
       } else {
         sentSqlFormats.delete(workId);
         onAnswer({ kind: "failed", failureJson: sqlFormatFailureJson });
+      }
+    }
+    for (const [workId, { codeReading, onAnswer }] of [...sentCodeReadings]) {
+      const codeReadingFailureJson = codeReadingFailureAfterWorkerStop(workId, workerStop);
+      if (codeReadingFailureJson === null) {
+        send({ kind: "code-reading", workId, codeReading });
+      } else {
+        sentCodeReadings.delete(workId);
+        onAnswer({ kind: "failed", failureJson: codeReadingFailureJson });
       }
     }
   };
@@ -900,6 +1052,19 @@ export function importWorkerHost(): ImportWorkerHost {
       return {
         stop() {
           if (sentSqlFormats.delete(workId)) {
+            send({ kind: "stop", workId });
+          }
+        },
+      };
+    },
+    readCode(codeReading, onAnswer) {
+      const workId = nextWorkId;
+      nextWorkId += 1;
+      sentCodeReadings.set(workId, { codeReading, onAnswer });
+      send({ kind: "code-reading", workId, codeReading });
+      return {
+        stop() {
+          if (sentCodeReadings.delete(workId)) {
             send({ kind: "stop", workId });
           }
         },
@@ -985,6 +1150,27 @@ export function serveImportModuleWork(
       });
       if (!hasEnded) {
         runningWork.set(workId, runningSqlFormat);
+      }
+      return;
+    }
+    if (request.kind === "code-reading") {
+      const runningReading = host.readCode(request.codeReading, (answer) => {
+        hasEnded = true;
+        if (answer.kind === "crashed") {
+          const { statementIndex, reason } = answer;
+          report({ kind: "crashed", workId, statementIndex, reason });
+          return;
+        }
+        port.postMessage({
+          kind: "code-reading-answer",
+          workId,
+          answer,
+          memoryBytes: readMemoryBytes(),
+        } satisfies ImportWorkerCodeReadingAnswer);
+        forget(workId);
+      });
+      if (!hasEnded) {
+        runningWork.set(workId, runningReading);
       }
       return;
     }
