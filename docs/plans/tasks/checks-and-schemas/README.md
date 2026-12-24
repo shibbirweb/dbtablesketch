@@ -70,7 +70,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 Checks in the core (2026-12-24)
 - [x] Part 2 Checks on both pages (2026-12-24)
 - [x] Part 3 Schemas in the core (2026-12-24)
-- [ ] Part 4 Schemas on both pages (written; its CI, the merge of develop and the pull request's description are left)
+- [x] Part 4 Schemas on both pages (2026-12-24)
 
 ## Decisions
 
@@ -95,7 +95,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - Screens: `inspector/schema-field.svelte` (both pages, through `schema-field-editor.svelte` and the preview's `preview-schema-field.svelte`), `canvas-ui/schema-prefixed-name.svelte` in the lists, the prefix in `table-card.svelte` and `svg-tables.ts`, `canvas-ui/name-with-schema.ts` where a name is text (popup, palette, menus, tooltips, labels).
   - The rules about schema names moved to `packages/file-format/src/schema-names.ts`: compare mode reads them too, and the app build may hold no module of the TypeScript core (CR-04.12).
   - A table can be renamed to a name used in another schema only (`hasTableNamed`).
-- Sizes (gzip, built on the laptop): first load 209,055 of 210,000, all JavaScript 591,719 of 600,000, `core.wasm` 386,415 of 400,000, `import.wasm` 755,611 of 820,000, `export.wasm` 243,875 of 250,360.
+- Sizes in CI (gzip): first load 209,042 of 210,000, all JavaScript 591,708 of 600,000, `core.wasm` 386,490 of 400,000, `import.wasm` 755,696 of 820,000, `dbml.wasm` 175,750 of 177,955, `export.wasm` 243,921 of 250,360.
 - SE-05.4, SE-05.1 and SE-05.3 in the browser tests click `order_items`, which the open Issues panel covers at 100%: they passed only when a click came before the canvas took back the browser's scroll, and SE-05.4 failed twice on `93d5b893`. They close the panel first now.
 - Left: nothing for a part; the adviser merges and folds.
 - Not changed: undo labels name a table without its schema, as they name it everywhere else; DBML with `Core` and `core` in a SQL Server diagram still makes two schemas, since the text names both.
