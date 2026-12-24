@@ -77,7 +77,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 2 Drawing (2026-12-25; CI on its commit still open when it ended)
 - [x] Part 3 Saving and versions (2026-12-25; CI on its commit still open when it ended)
 - [x] Part 4 Import and export (2026-12-25; CI on its commit still open when it ended)
-- [ ] Part 5 Code mode and a diagram's docs
+- [x] Part 5 Code mode and a diagram's docs (2026-12-25; CI on its commit still open when it ended)
 - [ ] Part 6 Self-hosting
 - [ ] Part 7 The whole
 
@@ -90,30 +90,32 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D5 (2026-12-25, part 1): no docs page links to `/download/`; the text names Self-host on the home page. Reason: WS-07.9 checks that a site built without a release has no such link.
 - D6 (2026-12-25, part 2): docs pages link to the app as `https://shibbir.me/dbtablesketch/app/`, not `/app/`. Reason: the CI link check refuses `/app/`, and the full address also works on GitHub.
 - D7 (2026-12-25, part 2): the shortcuts page has the app's own list, compared by the test, and a table More shortcuts with the eight the app's list leaves out, which no test compares. Reason: NV-11.1 keeps the app's list as it is.
+- D8 (2026-12-25, part 5): `website/lib/source.ts` gives the highlighter a fallback language, one setting outside this plan's "docs and tests only". Reason: it has no DBML and refuses a page with a `dbml` code block, so the site's build would fail; the blocks show in one color. The adviser may ask for a DBML grammar instead.
 
 ## Handoff
 
-- Done: part 4. `import.md`, `export.md` and `links-and-tools.md` in `docs/wiki/editor/` are new, after `versions` in `meta.json`. `saving.md`, `databases.md` and `getting-started.md` link to them.
-- Checked in the engine: with the WebAssembly modules of `worktrees/docs-save-steps` (no difference in `crates/`), a temporary Vitest file, deleted again, read SQL of MySQL, PostgreSQL and SQL Server (UTF-16 too), DBML and a `schema.rb`, exported SQL, DBML, Markdown and Blueprint, imported twice with Keep both and Override, formatted the page's SQL, and opened the page's `#ddl=` and `#patch=` links, a `#dbml=` link and `#gh=` with Mastodon. The log's words on the page come from there or from the importer's code. Not run: the dump commands themselves, the Laravel zip, the PDF and the images (read in the code, criteria and changelog). Nothing was clicked through in a browser. The bold names were looked up in `i18n/` by a script.
-- Sources of the dump commands: MySQL 8.4 manual (`dev.mysql.com/doc/refman/8.4/en/mysqldump.html`, `--no-data`, `-u`, `-p`), MariaDB (`mariadb.com/docs`, mariadb-dump, `--no-data`), PostgreSQL (`postgresql.org/docs/current/app-pgdump.html`, `--schema-only`), SQLite (`sqlite.org/cli.html`, `.schema`), Laravel 13 (`laravel.com/docs/13.x/migrations`, Squashing Migrations), Rails (`guides.rubyonrails.org/active_record_migrations.html`, Types of Schema Dumps), SQL Server (`learn.microsoft.com/en-us/ssms/scripting/generate-and-publish-scripts-wizard`). `SHOW CREATE TABLE` was not looked up, its page did not load; the app's help and a fixture have it. The page leaves Prisma out.
-- CI on the starting commit (`af96790d`): no failure when read, but most jobs were still queued or running, and this push may cancel them. Nothing had to be fixed first.
-- Local checks: `cd website && bun run test`, `bun test scripts/ci`, `bun scripts/ci/links.ts`, `bun scripts/ci/no-em-dash.ts` and the whole `bun run check` pass. The last one passes now because the built modules were copied to `apps/web/src/lib/core/wasm-modules/` (ignored by Git).
-- CI: open on part 4's commit. Part 5 reads the check runs first.
-- Checked by the adviser on Part 4 checked by the adviser: Status, Handoff and its three pages read in full (2026-12-25).
-- Left: parts 5 to 7.
-- For part 5: `import.md` (DBML) and `export.md` (DBML) are short; link `reference/dbml.md` from both, `code-mode.md` from `export.md` and from Copy DBML link in `links-and-tools.md`, and `docs-view.md` from the PDF section of `export.md`. `selecting-and-editing.md` speaks of DBML and `columns.md` (Links) of the diagram's docs, still without links. A DBML text imported into an empty diagram is kept as its code, so its DBML export still has the skipped `TablePartial` and `DiagramView` blocks.
+- Done: part 5. New: `docs/wiki/editor/code-mode.md`, `docs/wiki/editor/docs-view.md` (both before `saving` in `meta.json`) and `docs/wiki/reference/dbml.md` with its folder's `meta.json`. `index.md`, `import.md`, `export.md`, `links-and-tools.md`, `selecting-and-editing.md` and `columns.md` link to them.
+- The test: `apps/web/src/lib/core/user-docs-dbml-examples.test.ts` (Vitest, `WS-03.4`) reads every `dbml` block of every page in `docs/wiki/` through the app's own core and expects no error, no notice and all of the block's tables. A wrong name put into the page for a moment made it fail. It is in `apps/web` because the built modules and the core's client are there; CI's `acceptance` job runs it on every change, also one of docs only. So each `dbml` block has to be whole: a `Ref` needs its tables in the same block.
+- Checked in the engine with a temporary test, deleted again: the relationship signs and `?` sides, the same columns linked twice, names in upper and lower case, what gives the notice "Not shown on the diagram yet", several checks on a column, `ref` in a column taking no settings, and that errors leave the diagram as it was. Read in the code only: the views, suggestions, jumps between code and canvas, the docs view and the PDF's letters (from its fonts). Nothing was clicked through in a browser. The bold names were looked up in `i18n/` by a script.
+- Every page in `docs/wiki/` was compiled once with the site's own Markdown settings (a temporary test, deleted); the site itself was not built. See D8.
+- CI on the starting commit (`8c6bddf3`): no failure when read, but its CI run was still queued, and this push may cancel it. Nothing had to be fixed first.
+- Local checks: `cd website && bun run test`, `bun test scripts/ci`, `bun scripts/ci/links.ts`, `bun scripts/ci/no-em-dash.ts`, the new Vitest file and the whole `bun run check` pass.
+- CI: open on part 5's commit. Part 6 reads the check runs first.
+- Left: parts 6 and 7.
+- For part 6: `docs-view.md` says that a public diagram's shared page has its own **Docs**; link the sharing page from there, and describe the docs embed (Share > Embed offers Docs beside Canvas) on the embeds page.
+- For part 7: the reference folder exists; add `file-format` to its `meta.json`. When relationships written in the column by a setting are on `develop`, change Relationships in `dbml.md` ("the app always writes a `Ref` line").
 - For part 6: `links-and-tools.md` names the playground at `/draw` and signing in for links and tools; link the page on accounts and the playground from there.
 - For part 7: when AdonisJS export and snapshot links are on `develop`, add them to `export.md` (a section and a row in Which format to choose) and to the sharing pages. The export dialog lists AdonisJS migrations already and says that it is not available yet.
 - For part 6: `saving.md` has the server's saving (autosave, conflicts, a failed save, the 64 MiB limit without its setting's name) and Save to account; `large-diagrams.md` names the playground's table limit. Link the configuration and accounts pages from there.
 - For part 6: when `docker.md` and `binaries.md` exist, link them from Run your own server. The 0.1.0-beta.1 release has files for Linux and Windows and none for macOS yet.
-- Sidebar order: Getting started, `editor`, then `sharing`, `self-hosting` and `reference`, then Changelog. Add each folder to the root `meta.json` between `editor` and Changelog with its first page (a folder that does not exist fails the test), titled Sharing, Self-hosting and Reference.
+- Sidebar order: Getting started, `editor`, then `sharing`, `self-hosting` and `reference`, then Changelog. `reference` is there; add `sharing` and `self-hosting` to the root `meta.json` between `editor` and `reference` with their first page (a folder that does not exist fails the test), titled Sharing and Self-hosting.
 - Keep "sun and moon" on the getting started page: `site.spec.ts` searches the docs for it.
 - For part 7: the beta image is older than `develop` (no public links, `/draw`, code mode, docs view, schemas or tools pages). `index.md` says that a server may get a feature only with the next release; check that it still holds.
 - Findings of part 4, in the app: (1) a MySQL table with `PARTITION BY`, also in the `/*!50100 ... */` comment a dump writes it in, is skipped as a whole ("This statement could not be read"), so a real dump with partitioned tables loses them; `import.md` says how to get around it. (2) An index's `INCLUDE (...)` columns on PostgreSQL are dropped without a line in the log. (3) Importing DBML with a group name that is taken makes a second group of that name and does not list the clash; a diagram file does.
 - Findings of part 3: with autosave, a linked file that changed on disk is left alone without a message; only `unsaved changes` in the top bar shows it until Save asks. A linked diagram opened from the list shows the browser's copy and does not say that the file is newer. Memory and performance warns only while it is shown.
 - Earlier findings: `CHANGELOG.md` on `develop` has no 0.1.0-beta.1 section, everything is still under Unreleased, so a reader cannot tell from it what the beta has. The app's list of shortcuts leaves out Ctrl/Cmd+K, F, Ctrl/Cmd+Alt+N, O, I, Shift+S, the comma and F11. The prefix length of an index can be imported and exported but not edited.
-- Decisions: D1 to D7, none new.
-- Files: `docs/wiki/editor/import.md`, `export.md`, `links-and-tools.md`, `meta.json`, `saving.md`, `databases.md`, `docs/wiki/getting-started.md`.
+- Decisions: D8 is new.
+- Files: the pages named under Done, `docs/wiki/meta.json`, `docs/wiki/editor/meta.json`, `apps/web/src/lib/core/user-docs-dbml-examples.test.ts`, `website/lib/source.ts`.
 - Open questions: none.
 
 ### Every feature in the changelog and its page
@@ -138,9 +140,9 @@ Pages in `docs/wiki/`; "new" does not exist yet. Part 7 reads the docs beside th
 | `editor/import.md` (new) | 4 | the three steps, SQL of five databases, hosted dumps, DBML, `schema.rb`, `.dbts.json`, GitHub, How to get your schema, name clashes, links to tables already there, the import log, `.sql`, `.dbml` and `schema.rb` files as new diagrams |
 | `editor/export.md` (new) | 4 | the scope, SQL with its options, DBML, JSON, Laravel migrations, Laravel Blueprint, Markdown for AI, the data dictionary PDF, WebP, PNG, JPG and SVG |
 | `editor/links-and-tools.md` (new) | 4 | `?driver=`, `#ddl=`, `#dbml=`, `#gh=`, `#patch=`, SQL to diagram, DBML to diagram, the SQL formatter |
-| `editor/code-mode.md` (new) | 5 | Code and Split, errors, format, download, Copy DBML link |
-| `editor/docs-view.md` (new) | 5 | a diagram's docs, search, Copy link to column, Show on canvas, Download PDF |
-| `reference/dbml.md` (new) | 5 | what DBML is read and written |
+| `editor/code-mode.md` | 5 | Code and Split, errors, format, download, Copy DBML link |
+| `editor/docs-view.md` | 5 | a diagram's docs, search, Copy link to column, Show on canvas, Download PDF |
+| `reference/dbml.md` | 5 | what DBML is read and written |
 | `self-hosting/docker.md`, `binaries.md` (new) | 6 | the image and its tags, the volume, the health check, the files, checksums and attestations, first-run setup |
 | `self-hosting/configuration.md`, `database.md`, `https-and-proxy.md`, `backup-and-upgrade.md` (new) | 6 | every setting, the largest diagram, `DBTABLESKETCH_SOURCE_URL`, SQLite or PostgreSQL, migrations at startup |
 | `self-hosting/accounts-and-settings.md` (new) | 6 | sign-in and its limits, Public sign-up, account settings, Sign out everywhere, Delete account, `reset-password`, the playground, its table limit and Save to account, the update check, the dashboard (cards, favorites, sort, New diagram) |

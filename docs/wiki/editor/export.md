@@ -74,7 +74,8 @@ The file is a copy. Later saves do not change it, and it has no
 
 Writes tables, columns, relationships, enums, indexes, checks, comments,
 groups with their colors, sticky notes and sample rows. If you wrote the
-diagram as code, you get your own text back, with your comments and spacing.
+diagram [as code](./code-mode.md), you get your own text back, with your
+comments and spacing. [DBML](../reference/dbml.md) explains the language.
 
 **Not in the file**: positions, sizes and how lines are bent.
 
@@ -115,7 +116,11 @@ Moving tables or changing colors does not change the text.
 Writes a PDF with a cover, a table of contents and a page for each table: its
 columns with types and comments, indexes, checks and foreign keys. The table
 names are links. Comments make it useful, so
-[write them](./columns.md) first.
+[write them](./columns.md#comments) first.
+
+The same content is on the screen in the
+[documentation of a diagram](./docs-view.md), which also names the letters
+that the PDF cannot show.
 
 ## Images
 

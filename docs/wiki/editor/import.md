@@ -173,7 +173,8 @@ note keeps its text. `database_type` in the `Project` block names the
 database.
 
 Blocks that a diagram cannot show, such as `TablePartial` and `DiagramView`,
-are skipped and listed in the log.
+are skipped and listed in the log. [DBML](../reference/dbml.md) shows how to
+write each part, and what is not supported.
 
 ## Rails schema.rb
 

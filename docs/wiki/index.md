@@ -5,9 +5,9 @@ description: What DBTableSketch is, what differs between this site and your own 
 
 DBTableSketch is an open source tool for database diagrams (ER diagrams).
 You draw tables, columns and relationships on a canvas, or write them as
-code in DBML, and each side follows the other. You can also start from a
-schema you already have, and export the result as SQL, code, images or
-documentation.
+code in [DBML](./editor/code-mode.md), and each side follows the other. You
+can also start from a schema you already have, and export the result as SQL,
+code, images or documentation.
 
 It works with MySQL, MariaDB, PostgreSQL, SQL Server and SQLite.
 

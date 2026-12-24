@@ -113,9 +113,9 @@ Exports use the same order.
 
 - **Link to** in the `...` menu makes the column a foreign key. See
   [Relationships](./relationships.md).
-- **Copy link to column** copies an address that opens the diagram's docs at
-  this column. For a diagram kept in your browser, it works only in that
-  browser.
+- **Copy link to column** copies an address that opens the
+  [diagram's docs](./docs-view.md) at this column. For a diagram kept in your
+  browser, it works only in that browser.
 
 ## Delete
 

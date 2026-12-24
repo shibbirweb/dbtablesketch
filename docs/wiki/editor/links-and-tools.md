@@ -45,7 +45,8 @@ turned on.
 - **Keep links short.** Some programs cut long addresses. For a large schema,
   put the file on GitHub and use `#gh=`.
 
-For a diagram you wrote as code, **Copy DBML link** makes such a link for you.
+In [code mode](./code-mode.md#format-download-and-share), **Copy DBML link**
+makes such a link for you.
 
 ### Name the database
 

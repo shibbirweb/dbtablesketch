@@ -41,7 +41,7 @@ copy come along; those to other tables do not. A pasted table gets a new
 name when its own is taken: `users_copy`, then `users_copy_2`.
 
 You can paste into another diagram in the same browser. In a text editor or
-a chat, the same copy pastes as DBML text.
+a chat, the same copy pastes as [DBML](../reference/dbml.md) text.
 
 ## Undo and redo
 
