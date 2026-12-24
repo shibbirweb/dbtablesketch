@@ -487,6 +487,7 @@
         columnDisplay: source.columnDisplay,
         lineLabels: source.lineLabels,
         dialect: source.dialect,
+        tableChanges: canvas.changeMarks?.table,
         groups: groupSources(),
         rect: renderCache.rect,
         localBoxes,
@@ -505,7 +506,14 @@
 
   /** Every group with its tables, from the light index (GR-01). */
   function groupSources(): GroupSource[] {
-    return index.groups.map((group) => ({ group, tables: index.tablesOf(group.id) }));
+    return index.groups.map((group) => ({
+      group,
+      tables: index.tablesOf(group.id),
+      // A removed group whose tables are all in other groups now has only its old place left.
+      ...(canvas.changeOf("group", group.id) === "removed" && group.w > 0
+        ? { emptyRegion: group }
+        : {}),
+    }));
   }
 
   /**

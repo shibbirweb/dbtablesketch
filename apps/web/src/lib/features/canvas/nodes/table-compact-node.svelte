@@ -10,12 +10,12 @@
   import { tableHeight } from "../canvas-geometry.ts";
   import { useCanvasState } from "../canvas-state.svelte.ts";
   import { tableAccessibleLabel, type TableNode } from "../flow-elements.ts";
-  import { tableColorStyle } from "../table-colors.ts";
 
   let { data, selected, width }: NodeProps<TableNode> = $props();
 
   const canvas = useCanvasState();
   const table = $derived(data.table);
+  const change = $derived(canvas.changeOf("table", table.id));
   // Selected, or touched by the lasso while it is drawn (SE-01.2).
   const isDrawnSelected = $derived(selected || canvas.isInLasso(table.id));
 </script>
@@ -26,13 +26,17 @@
     : ''} {canvas.isDimmed(table.id) ? 'opacity-25' : table.stub ? 'opacity-70' : ''}"
   style="width: {width ?? table.w}px; height: {tableHeight(
     table,
-  )}px; --table-color: {tableColorStyle(table.color)};"
+  )}px; --table-color: {canvas.colorOf('table', table.id, table.color)};"
   data-table-node={table.id}
+  data-change={change}
 >
-  <span class="sr-only">{tableAccessibleLabel(table)}</span>
+  <span class="sr-only">{tableAccessibleLabel(table, change)}</span>
   <div
     aria-hidden="true"
-    class="truncate px-3 pt-2 font-mono text-[28px] font-semibold text-foreground"
+    class="truncate px-3 pt-2 font-mono text-[28px] font-semibold text-foreground {change ===
+    'removed'
+      ? 'line-through'
+      : ''}"
   >
     {table.name}
   </div>

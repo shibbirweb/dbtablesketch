@@ -1,0 +1,283 @@
+{
+  "added": [],
+  "changed": [
+    {
+      "kind": "enum",
+      "id": "e-status",
+      "name": "post_status",
+      "changes": [
+        {
+          "field": "values",
+          "before": [
+            {
+              "name": "draft",
+              "comment": ""
+            },
+            {
+              "name": "published",
+              "comment": ""
+            }
+          ],
+          "after": [
+            {
+              "name": "draft",
+              "comment": ""
+            },
+            {
+              "name": "in_review",
+              "comment": ""
+            },
+            {
+              "name": "published",
+              "comment": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "t-users",
+      "name": "users",
+      "changes": [
+        {
+          "field": "comment",
+          "before": "",
+          "after": "People who can sign in"
+        },
+        {
+          "field": "records",
+          "before": {
+            "columns": [
+              "c-users-id",
+              "c-users-email"
+            ],
+            "rows": [
+              [
+                1,
+                "ada@example.com"
+              ],
+              [
+                2,
+                "grace@example.com"
+              ]
+            ]
+          },
+          "after": {
+            "columns": [
+              "c-users-id",
+              "c-users-email"
+            ],
+            "rows": [
+              [
+                1,
+                "ada@example.com"
+              ],
+              [
+                2,
+                "hopper@example.com"
+              ]
+            ]
+          }
+        },
+        {
+          "field": "schema_id",
+          "before": "s-auth",
+          "after": null
+        }
+      ]
+    },
+    {
+      "kind": "column",
+      "id": "c-users-email",
+      "name": "email",
+      "table_id": "t-users",
+      "changes": [
+        {
+          "field": "default",
+          "before": null,
+          "after": {
+            "kind": "string",
+            "value": ""
+          }
+        },
+        {
+          "field": "nullable",
+          "before": false,
+          "after": true
+        },
+        {
+          "field": "type",
+          "before": {
+            "name": "varchar",
+            "params": [
+              255
+            ],
+            "array_dims": 0
+          },
+          "after": {
+            "name": "varchar",
+            "params": [
+              320
+            ],
+            "array_dims": 0
+          }
+        },
+        {
+          "field": "unique",
+          "before": true,
+          "after": false
+        }
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "k-users-email",
+      "name": "email_has_at",
+      "table_id": "t-users",
+      "changes": [
+        {
+          "field": "expression",
+          "before": "email like '%@%'",
+          "after": "position('@' in email) > 1"
+        }
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "k-users-id",
+      "name": null,
+      "table_id": "t-users",
+      "changes": [
+        {
+          "field": "expression",
+          "before": "id > 0",
+          "after": "id >= 1"
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "t-posts",
+      "name": "posts",
+      "changes": []
+    },
+    {
+      "kind": "column",
+      "id": "c-posts-status",
+      "name": "status",
+      "table_id": "t-posts",
+      "changes": [
+        {
+          "field": "default",
+          "before": {
+            "kind": "string",
+            "value": "draft"
+          },
+          "after": null
+        }
+      ]
+    },
+    {
+      "kind": "index",
+      "id": "i-posts-user",
+      "name": null,
+      "table_id": "t-posts",
+      "changes": [
+        {
+          "field": "kind",
+          "before": "index",
+          "after": "unique"
+        },
+        {
+          "field": "method",
+          "before": null,
+          "after": "btree"
+        }
+      ]
+    },
+    {
+      "kind": "index",
+      "id": "i-posts-pair",
+      "name": "posts_pair",
+      "table_id": "t-posts",
+      "changes": [
+        {
+          "field": "parts",
+          "before": [
+            {
+              "column_id": "c-posts-id",
+              "order": "asc"
+            },
+            {
+              "column_id": "c-posts-status",
+              "order": "desc"
+            }
+          ],
+          "after": [
+            {
+              "column_id": "c-posts-status",
+              "order": "desc"
+            },
+            {
+              "column_id": "c-posts-id",
+              "order": "asc"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "relationship",
+      "id": "r-user-posts",
+      "name": "user_posts",
+      "changes": [
+        {
+          "field": "from_optional",
+          "before": true,
+          "after": false
+        },
+        {
+          "field": "kind",
+          "before": "many_to_one",
+          "after": "one_to_one"
+        },
+        {
+          "field": "on_delete",
+          "before": "cascade",
+          "after": "set_null"
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "id": "g-content",
+      "name": "Content",
+      "changes": [
+        {
+          "field": "comment",
+          "before": "",
+          "after": "What people read"
+        }
+      ]
+    },
+    {
+      "kind": "note",
+      "id": "n-todo",
+      "name": null,
+      "changes": [
+        {
+          "field": "content",
+          "before": "Remember to add tags to posts before the launch next week\nSecond line",
+          "after": "Tags are added"
+        },
+        {
+          "field": "group_id",
+          "before": null,
+          "after": "g-content"
+        }
+      ]
+    }
+  ],
+  "removed": []
+}

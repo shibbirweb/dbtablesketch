@@ -16,7 +16,7 @@
 
   import { useCanvasState } from "../canvas-state.svelte.ts";
   import type { GroupNodeData } from "../flow-elements.ts";
-  import { tableColorName, tableColorStyle } from "../table-colors.ts";
+  import { tableColorName } from "../table-colors.ts";
 
   let {
     data,
@@ -50,7 +50,8 @@
 <GroupRegion
   id={group.id}
   name={group.name}
-  color={tableColorStyle(group.color)}
+  color={canvas.colorOf("group", group.id, group.color)}
+  change={canvas.changeOf("group", group.id)}
   colorName={tableColorName(group.color)}
   colors={groupColorChoices}
   width={width ?? data.width}

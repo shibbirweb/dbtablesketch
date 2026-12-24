@@ -1,3 +1,13 @@
+<script lang="ts" module>
+  /** Where an object is on the canvas: what to bring into view and what to select. */
+  export type CanvasPlace = {
+    /** The tables, group or note in view; the first is selected when no line is. */
+    objectIds: readonly string[];
+    columnId?: string;
+    relationshipId?: string;
+  };
+</script>
+
 <script lang="ts">
   // A diagram that is only looked at (VH-03.1, SH-01.5): the editor's canvas with pan, zoom, fit,
   // the minimap and selection, and nothing that edits it. The caller starts the session, opens the
@@ -24,6 +34,7 @@
   } from "#lib/commands/relationship-actions.svelte.ts";
   import { matchesShortcut } from "#lib/commands/shortcuts.ts";
   import { TableActions, provideTableActions } from "#lib/commands/table-actions.svelte.ts";
+  import type { ChangeMarks } from "#lib/features/canvas-ui/change-marks.ts";
   import { CanvasState, provideCanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
   import DiagramCanvas from "#lib/features/canvas/diagram-canvas.svelte";
   import { ViewPreferences } from "#lib/features/diagrams/view-preferences.svelte.ts";
@@ -33,10 +44,24 @@
   import { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { SelectionState, provideSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { TableSearch, provideTableSearch } from "#lib/state/table-search.svelte.ts";
-  import { ViewportState, provideViewportState } from "#lib/state/viewport-state.svelte.ts";
+  import {
+    ViewportState,
+    provideViewportState,
+    type Viewport,
+  } from "#lib/state/viewport-state.svelte.ts";
 
-  /** The session has the document open and stays the same while this is on the page. */
-  let { session }: { session: CoreSession } = $props();
+  type Props = {
+    /** The session has the document open and stays the same while this is on the page. */
+    session: CoreSession;
+    /** What to mark as added, changed or removed (VH-05.2), the same while this is on the page. */
+    changeMarks?: ChangeMarks;
+    /** Whether something is over it: its shortcuts then do nothing but move between the regions. */
+    isCovered?: boolean;
+    /** Where to look at first; without it the whole diagram is fitted. */
+    startView?: Viewport | null;
+  };
+
+  let { session, changeMarks, isCovered = false, startView = null }: Props = $props();
 
   // svelte-ignore state_referenced_locally
   const openedSession = session;
@@ -45,7 +70,8 @@
   const index = provideDiagramIndex(new DiagramIndex());
   const renderCache = new RenderCache();
   const selection = provideSelectionState(new SelectionState());
-  const viewport = provideViewportState(new ViewportState(null));
+  // svelte-ignore state_referenced_locally
+  const viewport = provideViewportState(new ViewportState(null, startView));
   const viewPreferences = new ViewPreferences();
   // The canvas reads its actions from context; each refuses to edit through `isEditable`.
   const editing = { session: openedSession, index, selection, layout, isEditable };
@@ -84,7 +110,8 @@
         stopScrollAtEdge: doNothing,
         diagramPointAt: (pointer) => ({ x: pointer.clientX, y: pointer.clientY }),
       },
-      { isViewOnly: true },
+      // svelte-ignore state_referenced_locally
+      { isViewOnly: true, changeMarks },
     ),
   );
 
@@ -121,6 +148,12 @@
     void loadIndex().then(() => {
       if (!isClosed) {
         documentVersion = 1;
+        // After the canvas has its first view, which it takes in the frame it is drawn in.
+        requestAnimationFrame(() => {
+          if (placeToLocate && !isClosed) {
+            locate(placeToLocate);
+          }
+        });
       }
     });
   });
@@ -129,13 +162,42 @@
     isClosed = true;
   });
 
+  /** Where the canvas looks; null before it has a view. */
+  export function currentView(): Viewport | null {
+    return documentVersion === 0 ? null : { x: viewport.x, y: viewport.y, zoom: viewport.zoom };
+  }
+
+  /** What to locate once the document is drawn. */
+  let placeToLocate: CanvasPlace | null = null;
+
+  /** Brings a place into view and selects it, as the editor locates a table (CV-08.1). */
+  export function locate(place: CanvasPlace): void {
+    if (documentVersion === 0) {
+      placeToLocate = place;
+      return;
+    }
+    const { objectIds, columnId, relationshipId } = place;
+    const [firstId] = objectIds;
+    if (relationshipId !== undefined) {
+      selection.selectRelationship(relationshipId);
+    } else if (firstId !== undefined) {
+      selection.selectColumn(firstId, columnId ?? null);
+    }
+    const box = index.boundsOf(objectIds);
+    if (box) {
+      viewport.centerOn(box);
+    }
+  }
+
   function handleShortcut(event: KeyboardEvent) {
     if (matchesShortcut(event, "Mod+S")) {
       // The browser would offer to save the web page, which looks like saving the diagram.
       event.preventDefault();
       return;
     }
-    commands.runShortcut(event);
+    if (!isCovered || event.key === "F6") {
+      commands.runShortcut(event);
+    }
   }
 </script>
 

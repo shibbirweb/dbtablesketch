@@ -59,7 +59,9 @@ test("VH-03.1 Open preview shows the version read-only in a new tab, under its b
     "href",
     `${basePath}/d/${blogId}?restore=${stored?.id}`,
   );
-  await expect(versionBar(versionPage)).not.toContainText("Compare");
+  await expect(
+    versionBar(versionPage).getByRole("link", { name: "Compare with current" }),
+  ).toHaveAttribute("href", `${basePath}/d/${blogId}?compare=${stored?.id}`);
   await expectVersionCanBeLookedAt(versionPage, usersTable);
   await expectVersionCannotBeEdited(versionPage, [usersTable, postsTable]);
 
@@ -132,7 +134,7 @@ test("VH-04.4 a version of a newer app opens read-only and Restore is disabled",
   const versionPage = await openVersionPreview(page, "First draft");
   await expect(versionBar(versionPage)).toContainText("This version was tagged by a newer app.");
   await expect(versionBar(versionPage).getByRole("button", { name: "Restore" })).toBeDisabled();
-  await expect(versionBar(versionPage).getByRole("link")).toHaveCount(0);
+  await expect(versionBar(versionPage).getByRole("link")).toHaveText(["Compare with current"]);
   await versionPage.close();
   expect((await readStoredVersions(page))[0]?.documentText).toBe(newerText);
 });

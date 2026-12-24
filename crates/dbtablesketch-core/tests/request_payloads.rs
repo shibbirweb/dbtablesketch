@@ -124,9 +124,9 @@ fn request_readers(request_type: &str) -> (Reader, Reader) {
     }
 }
 
-/// The requests the Rust core does not answer yet: `diff`, and code mode's two (Phase 2). Their
+/// The requests the Rust core does not answer yet: code mode's two (Phase 2). Their
 /// payloads are still read; their answers are `unsupported`.
-const UNANSWERED_REQUESTS: [&str; 3] = ["diff", "dbml.get", "dbml.edit"];
+const UNANSWERED_REQUESTS: [&str; 2] = ["dbml.get", "dbml.edit"];
 
 /// The core with its environment, sending typed examples and keeping the answers.
 struct Session {
@@ -448,6 +448,10 @@ fn every_request_payload_and_answer_reads_as_its_type() {
         json!({ "format": "dbtablesketch", "mark_saved": false }),
     );
     session.call("serialize", json!({ "format": "dbtablesketch" }));
+    session.call(
+        "diff",
+        json!({ "base": saved["bytes"], "other": saved["bytes"] }),
+    );
     session.call("open", json!({ "bytes": saved["bytes"] }));
     session.call(
         "open",
@@ -456,14 +460,6 @@ fn every_request_payload_and_answer_reads_as_its_type() {
 
     // Requests this core does not answer yet: their payloads still read as their types.
     let unanswered_payloads = [
-        (
-            "diff",
-            json!({ "base": saved["bytes"], "other": saved["bytes"] }),
-        ),
-        (
-            "diff",
-            json!({ "base_version": USERS_TABLE, "other_version": ORDERS_TABLE }),
-        ),
         ("dbml.get", json!({})),
         (
             "dbml.edit",

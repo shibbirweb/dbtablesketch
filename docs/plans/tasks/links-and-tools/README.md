@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 Links with text (2026-12-24)
-- [ ] Part 2 The tools pages (built and pushed 2026-12-24; blocked: the branch conflicts with `develop`, so CI has not run)
+- [x] Part 2 The tools pages (2026-12-24)
 - [ ] Part 3 The SQL formatter in the core
 - [ ] Part 4 The formatter's page
 - [ ] Part 5 Links with changes
@@ -86,8 +86,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Blocked (2026-12-24): since `23f99f6b` (comparing versions) `develop` conflicts with this branch in `CHANGELOG.md`, `apps/web/src/lib/app-prefetch.ts`, `apps/web/src/lib/features/shell/diagram-editor.svelte` (part 1's lines) and `apps/web/tests/e2e/axe-every-screen.spec.ts`. CI does not run until `develop` is merged in. Then: measure the sizes again (both sides add to the first load), run the local checks, push, wait for CI, fix what part 2 broke and tick it. None of part 2's browser tests has run yet.
-- Done: part 1. Part 2 is built, and its local checks pass (format, lint, types, Vitest, the server's Rust tests and clippy, the sizes): `/tools`, `/tools/sql-to-diagram` and `/tools/dbml-to-diagram` in both builds, and the same components at `/design-preview/tools` (and `/sql-to-diagram`, `/dbml-to-diagram` below it) for the owner's look; a build without the preview answers not found there. The Tools link is a button beside Open file on the start page, since the header has no room at 360 px.
+- Done: parts 1 and 2. Part 2: `/tools`, `/tools/sql-to-diagram` and `/tools/dbml-to-diagram` in both builds, and the same components at `/design-preview/tools` (and `/sql-to-diagram`, `/dbml-to-diagram` below it) for the owner's look; a build without the preview answers not found there. The Tools link is a button beside Open file on the start page, since the header has no room at 360 px.
 - Left: parts 3 to 5.
 - For part 4: `tools-page-frame.svelte` is the frame of a tools page (title, line, description, way back); `tools-page.svelte` lists `textToDiagramPages` of `tool-pages.ts`, so the formatter needs its line there, in `i18n/tools-messages.ts`, in `app-prefetch.ts` and in the preview's route (`routes/design-preview/tools/[[toolName]]/+page.ts`). Turn this into a diagram (TL-01.6): call `keepToolText("sql-to-diagram", { text, dialect })` (`kept-tool-text.ts`) and go to the page; today `app-text-to-diagram.svelte` takes a kept text only in server mode, and session storage refuses over about 5 MB, so a hand-over in memory may suit it better. `TextToDiagramState` is the pattern for reading while typing: one core session, the newest text only.
 - The server lets `/tools` and everything below it through signed out (`is_tools_page` in `routes.rs`), so the formatter's page needs no Rust there.
@@ -97,6 +96,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Files: `apps/web/src/lib/features/tools/`, `i18n/tools-messages.ts`, `routes/tools/`, `routes/design-preview/tools/`, `features/design-preview/preview-tools.svelte`. Tests: Vitest beside the files, `tests/e2e/tools-text-to-diagram.spec.ts`, `tests/server/tools-text-to-diagram.spec.ts`, shared steps in `tests/e2e/tools-pages.ts`, the tools pages in `axe-every-screen.spec.ts`, `guards.rs`, and `website/tests/e2e/pages-app-deploy.spec.ts`.
 - Not tested in a browser: This device's folder and Replace questions on a tools page (Vitest covers the choice of place), and a text too long for session storage.
 - Not covered: a visitor who goes from `/login` to `/sign-up` loses a link (D3); a tools page's text stays in the tab until that page is opened again.
-- Sizes (local build, gzip): first load 207,425 of 210,000; all JavaScript 550,157 of 580,000; `core.wasm` 397,106 of 400,000; `import.wasm` 818,263 of 820,000 (no core Rust changed).
+- `develop` was merged in on 2026-12-24 with comparing versions (`23f99f6b`), by hand in `diagram-editor.svelte`: a diagram from a link ignores `?compare=`, since it is new and has no versions, and the link's log waits while compare mode is open or asked for. No browser test covers the two together, since the app never makes such an address.
+- After a merge that changes the core, build the local modules again before Vitest (`bun run build:wasm` in `apps/web`, with `WASM_BINDGEN` set to the pinned CLI, `~/prefetch/dbtablesketch/wasm-bindgen/`), or the compare tests fail on the old ones.
+- Sizes (local build after the merge, gzip): first load 207,953 of 210,000; all JavaScript 567,886 of 580,000; `core.wasm` 399,243 of 400,000 (757 left, for part 5's `#patch=`); `import.wasm` 818,305 of 820,000 (1,695 left, for part 3's formatter). No budget was raised.
 - Decisions: D1 to D8.
 - Open questions: none.

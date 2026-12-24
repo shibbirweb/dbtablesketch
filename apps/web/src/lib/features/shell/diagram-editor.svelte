@@ -7,7 +7,7 @@
   // and leaving with unsaved changes asks first (PG-08.4, PG-08.7).
   import type { Dialect } from "@dbtablesketch/core-protocol";
   import PresentationIcon from "@lucide/svelte/icons/presentation";
-  import { onDestroy, onMount, untrack } from "svelte";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
 
   import { beforeNavigate, goto, replaceState } from "$app/navigation";
   import { resolve } from "$app/paths";
@@ -115,12 +115,15 @@
     provideExpandedTables,
   } from "#lib/features/tables-panel/expanded-tables.svelte.ts";
   import TablesPanel from "#lib/features/tables-panel/tables-panel.svelte";
+  import type { CompareSide } from "#lib/features/version-history/compare/compare-side.ts";
+  import { loadCompareMode } from "#lib/features/version-history/compare/load-compare-mode.ts";
   import {
     loadHistoryPanel,
     loadVersionDialogs,
     loadVersionHistoryState,
   } from "#lib/features/version-history/load-history-panel.ts";
   import {
+    compareSearchParameter,
     openVersionPage,
     restoreSearchParameter,
   } from "#lib/features/version-history/version-addresses.ts";
@@ -637,18 +640,132 @@
     }
   }
 
-  /** Takes `?restore=` off the address, so a reload asks nothing, and returns the version's id. */
-  function takeVersionIdToRestore(): string | null {
-    const versionId = page.url.searchParams.get(restoreSearchParameter);
-    if (versionId === null) {
-      return null;
-    }
+  /**
+   * Takes `?restore=` and `?compare=` off the address, so a reload asks for nothing, and returns
+   * the versions' ids.
+   */
+  function takeRequestedVersionIds(): { toRestore: string | null; toCompare: string | null } {
     const address = new URL(page.url.href);
-    address.searchParams.delete(restoreSearchParameter);
-    // eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address, already resolved
-    replaceState(address, page.state);
-    return versionId;
+    const toRestore = address.searchParams.get(restoreSearchParameter);
+    const toCompare = address.searchParams.get(compareSearchParameter);
+    if (toRestore !== null || toCompare !== null) {
+      address.searchParams.delete(restoreSearchParameter);
+      address.searchParams.delete(compareSearchParameter);
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address, already resolved
+      replaceState(address, page.state);
+    }
+    return { toRestore, toCompare };
   }
+
+  /**
+   * The version compare mode was opened with (VH-05), over the editor, which stays as it was behind
+   * it, out of reach. It starts against the open diagram; other sides are chosen in it (VH-08.2).
+   */
+  type ComparedVersion = {
+    summary: VersionSummary;
+    CompareMode: Awaited<ReturnType<typeof loadCompareMode>>["default"];
+    history: VersionHistoryState;
+    readSide: (side: CompareSide) => Promise<ArrayBuffer | string>;
+  };
+  let comparedVersion = $state.raw<ComparedVersion | null>(null);
+  /** Whether the open diagram is a side: compare mode closes when it is opened again or taken over. */
+  let isCurrentCompared = $state(true);
+  const openDiagramNow = () => ({
+    openCount: session.openCount,
+    wasEditingHere: tabLock.isEditingHere,
+  });
+  /** What the open diagram was when compare mode read it last. */
+  let comparedDiagram = $state.raw({ openCount: 0, wasEditingHere: false });
+  /** From a version's page: the first visit's question waits until compare mode is left. */
+  let isCompareRequested = $state(page.url.searchParams.has(compareSearchParameter));
+  let lastCompareRequest = 0;
+
+  /** Compare with current (VH-02.3, VH-03.1), also where the diagram cannot be changed. */
+  async function compareWithCurrent(versionId: string): Promise<void> {
+    lastCompareRequest += 1;
+    const compareRequest = lastCompareRequest;
+    const isDropped = () => isEditorClosed || compareRequest !== lastCompareRequest;
+    try {
+      const [history, { default: CompareMode }] = await Promise.all([
+        openVersionHistory(),
+        loadCompareMode(),
+      ]);
+      const version = await history.readForComparison(versionId);
+      if (isDropped()) {
+        return;
+      }
+      if (typeof version === "string") {
+        toast.error(version);
+        return;
+      }
+      // From a version's page the list was never asked for.
+      void history.load();
+      const readSide = async (side: CompareSide) => {
+        try {
+          if (side.kind === "current") {
+            comparedDiagram = openDiagramNow();
+            return await controller.readOpenDocument();
+          }
+          if (side.versionId === version.summary.id) {
+            return version.bytes;
+          }
+          const otherVersion = await history.readForComparison(side.versionId);
+          return typeof otherVersion === "string" ? otherVersion : otherVersion.bytes;
+        } catch {
+          return editorMessages.versionHistory.compare.failed;
+        }
+      };
+      isCurrentCompared = true;
+      comparedDiagram = openDiagramNow();
+      comparedVersion = { summary: version.summary, CompareMode, history, readSide };
+    } catch {
+      if (!isDropped()) {
+        toast.error(editorMessages.versionHistory.compare.failed);
+      }
+    } finally {
+      isCompareRequested = false;
+    }
+  }
+
+  async function exitCompare(): Promise<void> {
+    const versionId = comparedVersion?.summary.id;
+    comparedVersion = null;
+    await tick();
+    document.getElementById(`version-row-${versionId}`)?.focus();
+  }
+
+  // The diagram behind compare mode was opened again (a core restart, a conflict's Reload) or
+  // another tab took the editing over: the comparison is no longer with what is open here. Two
+  // versions stay as they are.
+  $effect(() => {
+    if (comparedVersion === null || !isCurrentCompared) {
+      return;
+    }
+    const labels = editorMessages.versionHistory.compare;
+    let reason: string;
+    if (controller.status !== "ready" || session.openCount !== comparedDiagram.openCount) {
+      reason = labels.closedByReopening;
+    } else if (comparedDiagram.wasEditingHere && !tabLock.isEditingHere) {
+      reason = labels.closedByTakeOver;
+    } else {
+      return;
+    }
+    untrack(() => {
+      void exitCompare();
+      toast(reason);
+    });
+  });
+
+  /** What compare mode offers; the version it was opened with also before the list has come. */
+  const versionsToCompare = $derived.by(() => {
+    if (comparedVersion === null) {
+      return [];
+    }
+    const { history, summary } = comparedVersion;
+    return history.versions.some(({ id }) => id === summary.id)
+      ? history.versions
+      : [summary, ...history.versions];
+  });
 
   /** File > Import (IM-01): read and applied by the editor's own core session. */
   const importFlow = new ImportFlow(createEditorImportSource({ session, layout, index, viewport }));
@@ -1035,22 +1152,29 @@
         } else {
           await controller.openSaved(diagramId);
         }
-        return file?.openedLink?.reading ?? null;
+        return file?.openedLink ?? null;
       })
-      .then(async (linkReading) => {
-        const requestedVersionId = takeVersionIdToRestore();
+      .then(async (openedLink) => {
+        const requested = takeRequestedVersionIds();
         if (controller.status === "ready") {
           rememberLastDiagram(diagramId);
           await tabLock.start();
           if (pendingImport) {
             openPendingImport(pendingImport);
           }
-          if (linkReading) {
-            reportLinkReading(linkReading);
+          if (openedLink?.reading) {
+            reportLinkReading(openedLink.reading);
           }
         }
         // Not before the tab lock has said whether another tab edits the diagram.
-        versionIdToRestore = requestedVersionId;
+        versionIdToRestore = requested.toRestore;
+        // A diagram from a link is new and has no versions: its log or Import dialog opens alone.
+        const canCompare = controller.status === "ready" && openedLink === null;
+        if (requested.toCompare !== null && canCompare) {
+          void compareWithCurrent(requested.toCompare);
+        } else {
+          isCompareRequested = false;
+        }
       });
     return () => clearInterval(clock);
   });
@@ -1447,6 +1571,10 @@
   // and Backspace on a focused button in a panel do not delete the selected table. While
   // presenting, only the presentation keys work (CV-20.1, CV-20.2), as in the design preview.
   function handleShortcut(event: KeyboardEvent) {
+    // Compare mode has its own keys, and nothing behind it changes (VH-05.4).
+    if (comparedVersion !== null) {
+      return;
+    }
     if (layout.isPresenting) {
       handlePresentationShortcut(event);
       return;
@@ -1478,7 +1606,12 @@
   // Ctrl/Cmd+V on the canvas (SE-03.3): the browser's paste event carries the clipboard's text
   // without asking for permission. Our own copy pastes exactly; fields keep their own paste.
   function handlePaste(event: ClipboardEvent) {
-    if (isTyping(event.target) || isInMenuOrDialog(event.target) || !isEditable()) {
+    if (
+      comparedVersion !== null ||
+      isTyping(event.target) ||
+      isInMenuOrDialog(event.target) ||
+      !isEditable()
+    ) {
       return;
     }
     event.preventDefault();
@@ -1497,24 +1630,50 @@
 />
 <svelte:document onvisibilitychange={flushDraftWhenHidden} />
 
-<FileDropTarget onFile={importDroppedFile} dropMessage={editorMessages.importDialog.dropToImport} />
+<FileDropTarget
+  onFile={importDroppedFile}
+  dropMessage={editorMessages.importDialog.dropToImport}
+  isIgnored={comparedVersion !== null}
+/>
+
+<!-- Before the editor on the page, so what looks for the canvas finds this one first. -->
+{#if comparedVersion}
+  <comparedVersion.CompareMode
+    class="fixed inset-0 z-50"
+    versions={versionsToCompare}
+    startSides={{
+      base: { kind: "version", versionId: comparedVersion.summary.id },
+      other: { kind: "current" },
+    }}
+    readSide={comparedVersion.readSide}
+    onCurrentCompared={(isCompared) => (isCurrentCompared = isCompared)}
+    onExit={() => void exitCompare()}
+  />
+{/if}
 
 {#if controller.status !== "ready"}
-  <EditorStatePage problem={openingProblem}>
-    {#if controller.recoveryDraft}
-      <p class="max-w-md text-sm" data-testid="recovery-offer">
-        {messages.recovery.foundWithoutSave}
-      </p>
-      <div class="flex gap-2">
-        <Button onclick={restoreRecoveredChanges}>{messages.recovery.restore}</Button>
-        <Button variant="outline" onclick={() => controller.discardRecoveryDraft()}>
-          {messages.recovery.discard}
-        </Button>
-      </div>
-    {/if}
-  </EditorStatePage>
+  <!-- Two compared versions stay in front of it. -->
+  <div class="contents" inert={comparedVersion !== null}>
+    <EditorStatePage problem={openingProblem}>
+      {#if controller.recoveryDraft}
+        <p class="max-w-md text-sm" data-testid="recovery-offer">
+          {messages.recovery.foundWithoutSave}
+        </p>
+        <div class="flex gap-2">
+          <Button onclick={restoreRecoveredChanges}>{messages.recovery.restore}</Button>
+          <Button variant="outline" onclick={() => controller.discardRecoveryDraft()}>
+            {messages.recovery.discard}
+          </Button>
+        </div>
+      {/if}
+    </EditorStatePage>
+  </div>
 {:else}
-  <div class="flex h-dvh flex-col overflow-hidden">
+  <!-- Svelte Flow sets its nodes visible itself, so only `inert` keeps them out of reach. -->
+  <div
+    class="flex h-dvh flex-col overflow-hidden {comparedVersion ? 'invisible' : ''}"
+    inert={comparedVersion !== null}
+  >
     {#if !layout.isPresenting}
       <EditorTopBar
         {diagramName}
@@ -1623,6 +1782,7 @@
                   )}
                 newerVersionIds={versionHistory?.newerVersionIds}
                 onRestore={(version) => openVersionDialog({ kind: "restore", version })}
+                onCompare={(version) => void compareWithCurrent(version.id)}
                 onDelete={(version) => openVersionDialog({ kind: "delete", version })}
               />
             {/await}
@@ -1752,7 +1912,7 @@
         onCancel={() => diagramCommands.cancelReplace()}
       />
       <FirstVisitDialog
-        isOpen={isFirstVisitOpen}
+        isOpen={isFirstVisitOpen && comparedVersion === null && !isCompareRequested}
         canWriteFiles={storage.files.canChooseFolders}
         onAnswer={(answer) => {
           savingPreferences.answerFirstVisit(answer);
@@ -1815,7 +1975,9 @@
 {#if isOpenedLinkLogNeeded}
   {#await loadOpenedLinkLog() then { default: OpenedLinkLog }}
     <OpenedLinkLog
-      reading={isFirstVisitOpen ? null : openedLinkReading}
+      reading={isFirstVisitOpen || comparedVersion !== null || isCompareRequested
+        ? null
+        : openedLinkReading}
       onClose={() => (openedLinkReading = null)}
     />
   {/await}

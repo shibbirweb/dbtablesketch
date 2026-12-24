@@ -1,0 +1,18 @@
+{
+  "added": [],
+  "changed": [
+    {
+      "kind": "table",
+      "id": "t-posts",
+      "name": "posts",
+      "changes": [
+        {
+          "field": "comment",
+          "before": "",
+          "after": "Written by people"
+        }
+      ]
+    }
+  ],
+  "removed": []
+}

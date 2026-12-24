@@ -27,6 +27,7 @@
     isFromNewerApp?: boolean;
     onOpenPreview?: (version: VersionSummary) => void;
     onRestore?: (version: VersionSummary) => void;
+    onCompare?: (version: VersionSummary) => void;
     onDelete?: (version: VersionSummary) => void;
   };
 
@@ -41,6 +42,7 @@
     isFromNewerApp = false,
     onOpenPreview,
     onRestore,
+    onCompare,
     onDelete,
   }: Props = $props();
   const labels = editorMessages.versionHistory;
@@ -191,8 +193,13 @@
             {/if}
           </DropdownMenu.Item>
         {/if}
+        {#if onCompare}
+          <DropdownMenu.Item onSelect={() => onCompare(version)}>
+            {labels.compareWithCurrent}
+          </DropdownMenu.Item>
+        {/if}
         {#if onDelete}
-          {#if onOpenPreview || onRestore}
+          {#if onOpenPreview || onRestore || onCompare}
             <DropdownMenu.Separator />
           {/if}
           <DropdownMenu.Item

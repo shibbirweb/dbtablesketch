@@ -34,9 +34,13 @@ export interface CanvasKeyboardContext {
 
 /**
  * The page's keydown (capture): Tab, Enter and Space on and between tables, and Tab into the
- * tables from any stop before or after them. A region itself keeps its own Tab (TH-04.5).
+ * tables from any stop before or after them. A region itself keeps its own Tab (TH-04.5). A canvas
+ * behind compare mode (VH-05.4) leaves every key to the one in front.
  */
 export function handleCanvasKeyboard(event: KeyboardEvent, context: CanvasKeyboardContext): void {
+  if (context.root.closest("[inert]") !== null) {
+    return;
+  }
   if (event.target instanceof Element && event.target.matches(`[${editorRegionAttribute}]`)) {
     return;
   }

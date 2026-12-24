@@ -8,6 +8,8 @@
 
   import { messages } from "#lib/i18n/en.ts";
 
+  import type { ChangeMark } from "./change-marks.ts";
+
   type Props = {
     id: string;
     text: string;
@@ -15,6 +17,8 @@
     color: string;
     fontSize: number;
     isSelected: boolean;
+    /** What compare mode says of the note (VH-05.2). */
+    change?: ChangeMark;
     class?: string;
     style?: string;
     attributes?: HTMLAttributes<HTMLDivElement>;
@@ -28,6 +32,7 @@
     color,
     fontSize,
     isSelected,
+    change,
     class: extraClass = "",
     style: extraStyle = "",
     attributes = {},
@@ -38,6 +43,7 @@
 <div
   {...attributes}
   data-note-node={id}
+  data-change={change}
   class="flex cursor-grab flex-col rounded-md border border-note-border p-3 leading-snug text-note-foreground shadow-sm select-none {isSelected
     ? 'ring-2 ring-blueprint/50'
     : ''} {extraClass}"

@@ -383,6 +383,11 @@ export class CoreSession {
     return json;
   }
 
+  /** What differs from the older file to the newer one (`diff`, VH-05.1); needs no open document. */
+  async diff(base: ArrayBuffer, other: ArrayBuffer): Promise<RequestResult<"diff">> {
+    return this.#client.request("diff", { base: base.slice(0), other: other.slice(0) });
+  }
+
   /**
    * The document's bytes as a `.dbts.json` file. By default the core marks them saved (dirty
    * clears); a recovery draft passes `markSaved: false`, so the changes stay unsaved.

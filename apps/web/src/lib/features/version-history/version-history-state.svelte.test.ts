@@ -270,6 +270,34 @@ describe("VersionHistoryState", () => {
     expect(replaceDocument).not.toHaveBeenCalled();
   });
 
+  test("VH-05.2 a version is read to compare, also where nothing can be changed", async () => {
+    const { history, storage } = setUp({ readOnlyReason: "Open elsewhere" });
+    const read = await history.readForComparison("id-First");
+    expect(read).toEqual({ summary: versionNamed("First"), bytes: expect.anything() });
+    expect(storage.load).toHaveBeenCalledWith("blog", "id-First");
+    for (const documentText of [olderBlogText, newerBlogText]) {
+      const other = setUp({ documentText });
+      expect(await other.history.readForComparison("id-First")).toBeTypeOf("object");
+    }
+  });
+
+  test("VH-05.2 a version that is gone or cannot be read says why, and one that is gone leaves the list", async () => {
+    const { history, names, storage } = setUp();
+    await history.load();
+    storage.load.mockRejectedValueOnce(new StorageError("offline", "No answer."));
+    expect(await history.readForComparison("id-First")).toBe(problems.offline);
+    storage.load.mockRejectedValueOnce(new StorageError("not_found", "No such version."));
+    storage.list.mockResolvedValueOnce([versionNamed("Second")]);
+    expect(await history.readForComparison("id-First")).toBe(
+      editorMessages.versionHistory.versionGone,
+    );
+    await vi.waitFor(() => expect(names()).toEqual(["Second"]));
+    const broken = setUp({ documentText: "{" });
+    expect(await broken.history.readForComparison("id-First")).toBe("The file is not valid JSON.");
+    const unreadable = setUp({ documentText: unreadableNewerText });
+    expect(await unreadable.history.readForComparison("id-First")).toBeTypeOf("string");
+  });
+
   test("VH-04.4 a newer app's version is not restored, tags nothing and is remembered", async () => {
     for (const documentText of [newerBlogText, unreadableNewerText]) {
       const { history, storage, saveDiagram, replaceDocument } = setUp({ documentText });

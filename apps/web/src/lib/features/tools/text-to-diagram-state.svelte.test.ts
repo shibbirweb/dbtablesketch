@@ -82,10 +82,23 @@ describe("reading a tools page's text", () => {
   });
 
   test("IM-12.2 only the newest text's answer is shown", async () => {
-    const toolState = openState("sql", { text: postgresqlSql, dialect: null });
-    // The first text is on its way to the core when the second comes.
-    await vi.waitFor(() => expect(sessions).toHaveLength(1));
+    // The core starts only once the second text is in, so the first is still being read then.
+    let startCore = () => {};
+    const coreMayStart = new Promise<void>((resolve) => (startCore = resolve));
+    let hasAskedForCore = false;
+    const toolState = new TextToDiagramState({
+      format: "sql",
+      startSession: async () => {
+        hasAskedForCore = true;
+        await coreMayStart;
+        return startSession();
+      },
+      initialText: { text: postgresqlSql, dialect: null },
+    });
+    openStates.push(toolState);
+    await vi.waitFor(() => expect(hasAskedForCore).toBe(true));
     toolState.changeText("CREATE TABLE only_one (id int PRIMARY KEY);");
+    startCore();
     const shownTableCounts: number[] = [];
     await vi.waitFor(
       () => {

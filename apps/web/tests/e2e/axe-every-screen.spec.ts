@@ -16,7 +16,14 @@ import {
 import { expectStep, importDialog, pasteAndGoNext, showReview } from "./import-dialog-pages";
 import { answerGithub, enterGithubAddress } from "./import-github-pages";
 import { createDiagramButton, toolProblem, toolText } from "./tools-pages";
-import { expectVersionPage } from "./version-pages";
+import {
+  changeList,
+  compareView,
+  compareWithCurrent,
+  expectComparison,
+  showUnchanged,
+} from "./version-compare-pages";
+import { expectVersionPage, openHistoryTab, tagVersion } from "./version-pages";
 
 /** DBML with a `[` that is never closed, so it cannot be read. */
 const dbmlWithAnError = `Table gift_cards {
@@ -322,6 +329,31 @@ test.describe("axe on every screen", () => {
     await page.goto(`${basePath}/d/online-shop/versions/no-such-version`);
     await expect(page.getByTestId("editor-problem")).toBeVisible();
     await inBothThemes(page, () => expectNoAxeViolations(page, "a version that is not there"));
+  });
+
+  test("TH-04.4 compare mode on the design preview", async ({ page }) => {
+    await page.goto(`${basePath}/d/online-shop?compare=first-draft`);
+    await expectComparison(page, "First draft");
+    await inBothThemes(page, () => expectNoAxeViolations(page, "compare mode"));
+    await page.getByRole("button", { name: "Next change" }).click();
+    await inBothThemes(page, () => expectNoAxeViolations(page, "compare mode at a change"));
+    await compareView(page, "List").click();
+    await expect(changeList(page)).toBeVisible();
+    await inBothThemes(page, () => expectNoAxeViolations(page, "the list of changes"));
+    await showUnchanged(page).check();
+    await inBothThemes(page, () => expectNoAxeViolations(page, "the list with unchanged tables"));
+  });
+
+  test("TH-04.4 compare mode on the real editor, over the editor behind it", async ({ page }) => {
+    await withoutFileSystemAccess(page);
+    await openBlogFromTheList(page);
+    await saveInBrowser(page);
+    await tagVersion(page, "First draft");
+    await openHistoryTab(page);
+    await compareWithCurrent(page, "First draft");
+    await inBothThemes(page, () => expectNoAxeViolations(page, "compare mode, nothing changed"));
+    await compareView(page, "List").click();
+    await inBothThemes(page, () => expectNoAxeViolations(page, "an empty list of changes"));
   });
 
   // The preview links columns inline in the Tables list.

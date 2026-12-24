@@ -11,6 +11,7 @@ mod javascript_text;
 mod palette;
 pub mod request_types;
 
+pub(crate) use bytes::require_bytes;
 pub use bytes::{BYTES_MARKER, Bytes};
 pub use capabilities::{SERIALIZE_FORMATS, core_capabilities, open_formats};
 pub use envelope::{

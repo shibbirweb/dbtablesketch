@@ -51,7 +51,6 @@
     type BendOffset,
     type Box,
   } from "../relationship-route.ts";
-  import { tableColorStyle } from "../table-colors.ts";
 
   let {
     id,
@@ -160,9 +159,13 @@
           canvas.isDimmed(data.relationship.to.table_id)
       : false,
   );
+  /** What compare mode says of the line (VH-05.2). */
+  const change = $derived(canvas.changeOf("relationship", id));
   /** A colored line's CSS color (RL-13.2): its theme token, or the stored hex from elsewhere. */
   const lineColor = $derived(
-    data?.relationship.color ? tableColorStyle(data.relationship.color) : undefined,
+    change || (data?.relationship.color && !canvas.changeMarks)
+      ? canvas.colorOf("relationship", id, data?.relationship.color ?? null)
+      : undefined,
   );
   const ends = $derived(
     data
@@ -448,6 +451,7 @@
     {isHighlighted}
     {isDimmed}
     isFlowReversed={data.relationship.flow_reversed}
+    {change}
     color={lineColor}
     class="relationship-edge {isHighlighted ? 'is-highlighted' : ''} {data.isSelected
       ? 'is-selected'
@@ -511,14 +515,16 @@
       </ViewportPortal>
     {/if}
   </RelationshipLine>
-  {#if data.label !== null}
+  <!-- A marked line shows its sign there, with or without a label. -->
+  {#if data.label !== null || (change && data.showsEnds)}
     <ViewportPortal target="front">
       <LineLabel
         relationshipId={id}
-        text={data.label}
+        text={data.label ?? ""}
         x={route.middle.x}
         y={route.middle.y}
         {isDimmed}
+        {change}
         color={lineColor}
       />
     </ViewportPortal>

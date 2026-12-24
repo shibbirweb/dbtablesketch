@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The bar above a version's canvas (VH-03.1): which version it is and Restore, which goes to the
-  // editor, since only the editor holds the open diagram and saves it (D5 of the version history
-  // plan). A version of a newer app cannot be restored and says so (VH-04.4).
+  // The bar above a version's canvas (VH-03.1): which version it is, Restore and Compare with
+  // current, which go to the editor, since only the editor holds the open diagram and saves it (D5
+  // of the version history plan). A version of a newer app cannot be restored and says so (VH-04.4).
   import HistoryIcon from "@lucide/svelte/icons/history";
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
@@ -15,10 +15,12 @@
     version: VersionSummary;
     /** The editor's address that asks whether to restore the version. */
     restoreAddress: string;
+    /** The editor's address that compares the version with the open diagram. */
+    compareAddress: string;
     isFromNewerApp: boolean;
   };
 
-  let { version, restoreAddress, isFromNewerApp }: Props = $props();
+  let { version, restoreAddress, compareAddress, isFromNewerApp }: Props = $props();
   const labels = editorMessages.versionHistory;
 </script>
 
@@ -31,6 +33,7 @@
   <h1 class="min-w-0 flex-1 text-sm font-medium wrap-anywhere" data-testid="version-title">
     {labels.versionTitle(version.name, describeTaggedTime(version.taggedAt))}
   </h1>
+  <Button variant="outline" size="sm" href={compareAddress}>{labels.compareWithCurrent}</Button>
   {#if isFromNewerApp}
     <p id="newer-version-reason" class="text-sm text-muted-foreground">{labels.newerVersion}</p>
     <Button size="sm" disabled aria-describedby="newer-version-reason">{labels.restore}</Button>

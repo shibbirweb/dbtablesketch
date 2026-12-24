@@ -39,6 +39,8 @@ deleting an enum that columns still use fails with conflict and changes nothing
 diagram.summary gives the name, dialect, read-only state and object counts, and follows renames
 diagram.update refuses a name that is empty after trimming spaces with invalid_op and changes nothing
 diagram.update renames the diagram; undo restores the diagram and redo applies it again
+diff leaves the open document, its undo history and its revision as they are and announces nothing
+diff lists what was added, changed and removed between two files, a newer app's too, without an open document
 enum.add adds an enum with its values; undo restores the diagram and redo applies it again
 enum.delete deletes an unused enum; undo restores the diagram and redo applies it again
 enum.update changes an enum's values; undo restores the diagram and redo applies it again

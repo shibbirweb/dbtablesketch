@@ -1,0 +1,114 @@
+{
+  "added": [],
+  "changed": [
+    {
+      "kind": "table",
+      "id": "t-users",
+      "name": "users",
+      "changes": [
+        {
+          "field": "records",
+          "before": {
+            "columns": [
+              "c-users-id",
+              "c-users-email"
+            ],
+            "rows": [
+              [
+                1,
+                "ada@example.com"
+              ],
+              [
+                2,
+                "grace@example.com"
+              ]
+            ]
+          },
+          "after": null
+        }
+      ]
+    },
+    {
+      "kind": "column",
+      "id": "c-users-email",
+      "name": "email",
+      "table_id": "t-users",
+      "changes": []
+    },
+    {
+      "kind": "table",
+      "id": "t-posts",
+      "name": "posts",
+      "changes": [
+        {
+          "field": "group_id",
+          "before": "g-content",
+          "after": null
+        }
+      ]
+    }
+  ],
+  "removed": [
+    {
+      "kind": "enum",
+      "id": "e-status",
+      "name": "post_status"
+    },
+    {
+      "kind": "check",
+      "id": "k-users-email",
+      "name": "email_has_at",
+      "table_id": "t-users"
+    },
+    {
+      "kind": "check",
+      "id": "k-users-id",
+      "name": null,
+      "table_id": "t-users"
+    },
+    {
+      "kind": "column",
+      "id": "c-posts-status",
+      "name": "status",
+      "table_id": "t-posts"
+    },
+    {
+      "kind": "index",
+      "id": "i-posts-pair",
+      "name": "posts_pair",
+      "table_id": "t-posts"
+    },
+    {
+      "kind": "table",
+      "id": "t-drafts",
+      "name": "drafts"
+    },
+    {
+      "kind": "column",
+      "id": "c-drafts-id",
+      "name": "id",
+      "table_id": "t-drafts"
+    },
+    {
+      "kind": "check",
+      "id": "k-drafts",
+      "name": null,
+      "table_id": "t-drafts"
+    },
+    {
+      "kind": "relationship",
+      "id": "r-user-posts",
+      "name": "user_posts"
+    },
+    {
+      "kind": "group",
+      "id": "g-content",
+      "name": "Content"
+    },
+    {
+      "kind": "note",
+      "id": "n-todo",
+      "name": null
+    }
+  ]
+}

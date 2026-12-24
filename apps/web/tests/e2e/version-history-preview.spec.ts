@@ -137,6 +137,7 @@ test.describe("version history on the design preview", () => {
     await expect(page.getByRole("menuitem")).toHaveText([
       "Open preview",
       "Restore",
+      "Compare with current",
       "Delete version",
     ]);
     await page.keyboard.press("Escape");

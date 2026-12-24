@@ -539,6 +539,25 @@ describe("DiagramStorageController", () => {
     expect(thisBrowser.files.downloads).toEqual([]);
   });
 
+  test("VH-05.4 the open document is read with its unsaved changes, which stay unsaved", async () => {
+    const { controller, session } = await browser().openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await saveInBrowser(controller);
+    await controller.rename("Company blog");
+    const { revision, history } = session;
+    const bytes = await controller.readOpenDocument();
+    expect(JSON.parse(new TextDecoder().decode(bytes)).name).toBe("Company blog");
+    expect(controller.hasUnsavedChanges).toBe(true);
+    expect(session.revision).toBe(revision);
+    expect(session.history).toEqual(history);
+  });
+
+  test("VH-05.4 a newer app's file, which cannot be serialized, is read as it was opened", async () => {
+    const { controller } = await browser().openPage();
+    await controller.openFile(openedFile("blog.dbts.json", newerBlogFileText));
+    expect(new TextDecoder().decode(await controller.readOpenDocument())).toBe(newerBlogFileText);
+  });
+
   test("PG-08.8 the first browser save asks the browser to keep the app's storage once per page", async () => {
     let persistCalls = 0;
     const persistence = new StoragePersistence({

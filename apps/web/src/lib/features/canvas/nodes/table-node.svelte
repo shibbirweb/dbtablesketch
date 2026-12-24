@@ -123,8 +123,10 @@
 {/snippet}
 
 <TableCard
-  accessibleLabel={tableAccessibleLabel(table)}
-  table={cardTableOf(table, width ?? table.w)}
+  accessibleLabel={tableAccessibleLabel(table, canvas.changeOf("table", table.id))}
+  table={cardTableOf(table, width ?? table.w, canvas.colorOf("table", table.id, table.color))}
+  change={canvas.changeOf("table", table.id)}
+  columnChanges={canvas.changeMarks?.column}
   columns={cardColumns}
   isSelected={isDrawnSelected}
   isDimmed={canvas.isDimmed(table.id)}

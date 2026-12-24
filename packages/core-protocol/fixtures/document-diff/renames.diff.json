@@ -1,0 +1,124 @@
+{
+  "added": [],
+  "changed": [
+    {
+      "kind": "enum",
+      "id": "e-status",
+      "name": "publication_status",
+      "changes": [
+        {
+          "field": "name",
+          "before": "post_status",
+          "after": "publication_status"
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "t-users",
+      "name": "accounts",
+      "changes": [
+        {
+          "field": "name",
+          "before": "users",
+          "after": "accounts"
+        }
+      ]
+    },
+    {
+      "kind": "column",
+      "id": "c-users-email",
+      "name": "email_address",
+      "table_id": "t-users",
+      "changes": [
+        {
+          "field": "name",
+          "before": "email",
+          "after": "email_address"
+        }
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "k-users-email",
+      "name": null,
+      "table_id": "t-users",
+      "changes": [
+        {
+          "field": "name",
+          "before": "email_has_at",
+          "after": null
+        }
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "k-users-id",
+      "name": "users_id_positive",
+      "table_id": "t-users",
+      "changes": [
+        {
+          "field": "name",
+          "before": null,
+          "after": "users_id_positive"
+        }
+      ]
+    },
+    {
+      "kind": "table",
+      "id": "t-posts",
+      "name": "posts",
+      "changes": []
+    },
+    {
+      "kind": "index",
+      "id": "i-posts-user",
+      "name": "posts_by_user",
+      "table_id": "t-posts",
+      "changes": [
+        {
+          "field": "name",
+          "before": null,
+          "after": "posts_by_user"
+        }
+      ]
+    },
+    {
+      "kind": "relationship",
+      "id": "r-user-posts",
+      "name": "author",
+      "changes": [
+        {
+          "field": "name",
+          "before": "user_posts",
+          "after": "author"
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "id": "g-content",
+      "name": "Articles",
+      "changes": [
+        {
+          "field": "name",
+          "before": "Content",
+          "after": "Articles"
+        }
+      ]
+    },
+    {
+      "kind": "note",
+      "id": "n-todo",
+      "name": "launch",
+      "changes": [
+        {
+          "field": "name",
+          "before": null,
+          "after": "launch"
+        }
+      ]
+    }
+  ],
+  "removed": []
+}

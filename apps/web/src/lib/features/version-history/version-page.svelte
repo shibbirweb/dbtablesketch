@@ -17,7 +17,7 @@
   import { storageProblemOf } from "#lib/storage/storage-adapter.ts";
   import type { LoadedVersion, VersionSummary } from "#lib/storage/version-storage.ts";
 
-  import { restoreVersionAddress } from "./version-addresses.ts";
+  import { compareVersionAddress, restoreVersionAddress } from "./version-addresses.ts";
   import VersionBar from "./version-bar.svelte";
 
   type Props = {
@@ -78,6 +78,7 @@
     <VersionBar
       {version}
       restoreAddress={restoreVersionAddress(resolve("/d/[id]", { id: diagramId }), version.id)}
+      compareAddress={compareVersionAddress(resolve("/d/[id]", { id: diagramId }), version.id)}
       isFromNewerApp={session.isReadOnly}
     />
     <main class="flex min-h-0 min-w-0 flex-1">

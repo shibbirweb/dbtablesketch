@@ -7,6 +7,8 @@
   "description": "Reads, upgrades, validates and writes DBTableSketch diagram files (.dbts.json), with the format's JSON Schema and fixtures",
   "exports": {
     ".": "./src/index.ts",
+    "./both-sides": "./src/both-sides.ts",
+    "./known-parts": "./src/known-parts.ts",
     "./schema": "./schema/dbtablesketch.schema.json"
   },
   "scripts": {

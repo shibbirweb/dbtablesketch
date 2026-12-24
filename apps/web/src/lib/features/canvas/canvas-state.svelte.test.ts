@@ -35,3 +35,30 @@ describe("the lasso's tables", () => {
     expect(canvas.isInLasso("orders")).toBe(true);
   });
 });
+
+describe("compare mode's marks", () => {
+  const noMarks = {
+    table: new Map(),
+    column: new Map(),
+    relationship: new Map(),
+    group: new Map(),
+    note: new Map(),
+  };
+
+  test("VH-05.2 a marked object has its mark's color, and the others lose their own", () => {
+    const canvas = new CanvasState({} as CanvasCallbacks, {
+      isViewOnly: true,
+      changeMarks: { ...noMarks, table: new Map([["orders", "removed"]]) },
+    });
+    expect(canvas.changeOf("table", "orders")).toBe("removed");
+    expect(canvas.changeOf("group", "orders")).toBeUndefined();
+    expect(canvas.colorOf("table", "orders", "#2563eb")).toBe("var(--change-removed)");
+    expect(canvas.colorOf("table", "users", "#2563eb")).toBe("var(--muted-foreground)");
+  });
+
+  test("VH-05.2 outside compare mode every object keeps its color", () => {
+    const canvas = new CanvasState({} as CanvasCallbacks);
+    expect(canvas.changeOf("table", "users")).toBeUndefined();
+    expect(canvas.colorOf("table", "users", "#2563eb")).toBe("var(--table-blue)");
+  });
+});
