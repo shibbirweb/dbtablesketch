@@ -145,6 +145,21 @@ export function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && textInputTypes.has(target.type);
 }
 
+/** Marks the code editor, whose keys are its own while it has the focus (CM-06.4). */
+export const codeEditorAttribute = "data-code-editor";
+
+/** Formats the code (CM-08.2), in the editor and beside it. */
+export const formatCodeShortcut = "Shift+Alt+F";
+
+/** Whether the code editor has used this key press already, so no shortcut runs on it. */
+export function isUsedByCodeEditor(event: KeyboardEvent): boolean {
+  return (
+    event.defaultPrevented &&
+    event.target instanceof HTMLElement &&
+    event.target.closest(`[${codeEditorAttribute}]`) !== null
+  );
+}
+
 /**
  * Whether a key press belongs to a menu or dialog: it happens inside one, or a menu is open but
  * has not taken the focus yet (a right-click menu takes it a frame after it opens), so Escape

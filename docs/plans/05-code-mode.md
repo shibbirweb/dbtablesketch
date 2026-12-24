@@ -87,7 +87,8 @@ Phase 5 (advanced)
 - The user's DBML text is stored in the document (`dbml_text`, null until
   the first edit in the code editor), so comments and formatting survive a
   save and reload; the schema stays the source of truth, and a text that
-  disagrees with it is written again by the writer on open.
+  disagrees with it is written again by the writer when the text is first
+  asked for after an open.
 - Canvas-only data (positions, sizes, colors not in DBML, collapsed state)
   is stored in the diagram document, not in the DBML text. DBML `headercolor`
   and TableGroup colors map to table and group colors both ways.

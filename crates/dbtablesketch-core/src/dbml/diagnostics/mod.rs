@@ -109,6 +109,15 @@ pub fn diagnose(
     with_utf16_places(source, findings)
 }
 
+/// What to tell about some blocks of a text by themselves: their settings, names and expressions,
+/// and what the diagram does not show yet. They have no mistake in their grammar and no project.
+pub(super) fn diagnose_alone(source: &str, parsed: &ParsedText) -> Vec<Diagnostic> {
+    let mut findings = Vec::new();
+    check_tree(&parsed.tree, &mut findings);
+    sort_by_place(&mut findings);
+    with_utf16_places(source, findings)
+}
+
 /// The sentence for a mistake of the grammar in `source`.
 fn syntax_problem_message(source: &str, problem: &SyntaxProblem) -> String {
     let written = source.get(std::ops::Range::<usize>::from(problem.range));

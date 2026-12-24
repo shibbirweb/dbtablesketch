@@ -1,6 +1,6 @@
 {
   "format": "dbtablesketch",
-  "format_version": 6,
+  "format_version": 7,
   "id": "0193b8a0-0000-7000-8000-000000000701",
   "name": "Library",
   "description": "Books, members and loans across the city's branches.",
@@ -543,6 +543,7 @@
     "notes": {},
     "relationships": {}
   },
+  "dbml_text": null,
   "meta": {
     "created_at": "2026-12-16T00:00:00Z",
     "updated_at": "2026-12-16T00:00:00Z",

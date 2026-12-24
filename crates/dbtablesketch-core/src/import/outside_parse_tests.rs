@@ -113,6 +113,7 @@ fn parsed_blog() -> ParsedImport {
             statement: "CREATE VIEW titles".to_string(),
         }],
         outside_foreign_keys: Vec::new(),
+        dbml_text: None,
     }
 }
 

@@ -10,9 +10,9 @@ output, so reading it and writing it again must give the same bytes.
 
 | Folder | What every file must do |
 | --- | --- |
-| `valid/` | Follow `../schema/dbtablesketch.schema.json` (format version 6), read without warnings and write back byte for byte |
+| `valid/` | Follow `../schema/dbtablesketch.schema.json` (format version 7), read without warnings and write back byte for byte |
 | `upgrade/` | Upgrade to the matching `valid/` file (see below) |
-| `newer/` | Come from a newer format version: `blog-version-7` opens read-only with a warning; `tables-as-map-version-7` changed a known part's shape and cannot be opened |
+| `newer/` | Come from a newer format version: `blog-version-8` opens read-only with a warning; `tables-as-map-version-8` changed a known part's shape and cannot be opened |
 | `invalid/` | Be refused; the tests list the problem code expected for each file |
 
 ## Files
@@ -24,6 +24,9 @@ output, so reading it and writing it again must give the same bytes.
   expression index parts, composite keys, checks, records, all three
   relationship kinds, groups, notes, every layout map, a line with a bend
   and one shaped by hand, an index part with a MySQL prefix length)
+- `valid/dbml-text.dbts.json`: the blog with a code mode text (`dbml_text`)
+  that reads to its schema, with comments, tabs, blank lines, CRLF and LF
+  line ends, emoji and trailing spaces, all kept
 
 - `upgrade/blog-version-1.dbts.json`: `valid/blog.dbts.json` as format
   version 1 saved it; the shipped steps to version 2 (a relationship layout may
@@ -44,7 +47,11 @@ output, so reading it and writing it again must give the same bytes.
 - `upgrade/blog-version-5.dbts.json`: `valid/blog.dbts.json` as format
   version 5 saved it, with `autosave_seconds: null`; the shipped step to
   version 6 (`null` means autosave off, so an older `null`, which no app
-  could set, becomes 20; a number is kept, DM-03.5) must give
+  could set, becomes 20; a number is kept, DM-03.5) and on to the current
+  version must give `valid/blog.dbts.json` byte for byte
+- `upgrade/blog-version-6.dbts.json`: `valid/blog.dbts.json` as format
+  version 6 saved it; the shipped step to version 7 (`dbml_text`, the code
+  mode text, null in every older file, CM-03.7) must give
   `valid/blog.dbts.json` byte for byte
 
 ## The synthetic version 0

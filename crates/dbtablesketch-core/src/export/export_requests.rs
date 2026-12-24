@@ -69,8 +69,14 @@ fn export_request(
     state: &mut CoreState,
     environment: &mut dyn CoreEnvironment,
 ) -> Result<Value, CoreFailure> {
-    let document = &state.require_document()?.diagram;
+    state.require_document()?;
     let format = payload.get("format");
+    // Our own file has the DBML text in it, and a DBML file is that text (CM-10.1).
+    if matches!(format.and_then(Value::as_str), Some("json" | "dbml")) && state.code.wait_for_text()
+    {
+        return Ok(Value::Null);
+    }
+    let document = &state.require_document()?.diagram;
     let Some(format_name) = format
         .and_then(Value::as_str)
         .filter(|name| EXPORT_FORMATS.contains(name))

@@ -5,6 +5,7 @@
 //! browser APIs, so the same code runs in the server and as WASM.
 
 pub mod clipboard;
+pub mod code_mode;
 pub mod column_type_text;
 pub mod core;
 pub mod dbml;

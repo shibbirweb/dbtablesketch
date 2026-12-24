@@ -73,6 +73,14 @@
   --change-added: #146c38;
   --change-changed: #854d0e;
   --change-removed: #991b1b;
+  /* The code editor (CM-06.1): what each part of a DBML text is. */
+  --code-keyword: #1d4ed8;
+  --code-name: #0b1324;
+  --code-type: #0f6674;
+  --code-string: #146c38;
+  --code-number: #92480a;
+  --code-setting: #6d28d9;
+  --code-comment: #46546b;
 }
 
 /* Dark: a neutral near-black canvas with no blue cast, dark grey cards with clearly visible
@@ -134,6 +142,13 @@
   --change-added: #4ade80;
   --change-changed: #fbbf24;
   --change-removed: #fca5a5;
+  --code-keyword: #6ea8ff;
+  --code-name: #e8e8eb;
+  --code-type: #5cc8d8;
+  --code-string: #7bd88f;
+  --code-number: #fbbf24;
+  --code-setting: #c4a7fa;
+  --code-comment: #a2a3aa;
 }
 
 @theme inline {

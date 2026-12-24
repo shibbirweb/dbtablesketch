@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/shibbirweb/dbtablesketch/develop/packages/file-format/schema/dbtablesketch.schema.json",
   "title": "DBTableSketch diagram file (.dbts.json)",
-  "description": "One database diagram, format_version 6 (docs/plans/06-data-model.md). Property order is the key order of saved files.",
+  "description": "One database diagram, format_version 7 (docs/plans/06-data-model.md). Property order is the key order of saved files.",
   "type": "object",
   "properties": {
     "format": {
       "const": "dbtablesketch"
     },
     "format_version": {
-      "const": 6
+      "const": 7
     },
     "id": {
       "$ref": "#/$defs/id"
@@ -33,6 +33,10 @@
     "layout": {
       "$ref": "#/$defs/layout"
     },
+    "dbml_text": {
+      "description": "The code mode text as the person wrote it; null until the diagram is first edited as code (from format_version 7).",
+      "type": ["string", "null"]
+    },
     "meta": {
       "$ref": "#/$defs/meta"
     }
@@ -47,6 +51,7 @@
     "settings",
     "schema",
     "layout",
+    "dbml_text",
     "meta"
   ],
   "additionalProperties": false,

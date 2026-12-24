@@ -38,6 +38,8 @@
     /** The Schema field (DB-09.1), which sets the schema of them all. */
     schemaField?: Snippet;
     isEditable?: boolean;
+    /** Whether the tables can be moved, also while the schema waits (CM-04.7). */
+    canArrange?: boolean;
     onAlign: (alignment: Alignment) => void;
     onDistribute: (axis: DistributeAxis) => void;
     onLocate: (tableId: string) => void;
@@ -49,6 +51,7 @@
     groupField,
     schemaField,
     isEditable = true,
+    canArrange = isEditable,
     onAlign,
     onDistribute,
     onLocate,
@@ -86,7 +89,7 @@
             class={arrangeButton}
             aria-label={messages.arrange.align[alignment]}
             title={messages.arrange.align[alignment]}
-            disabled={!isEditable}
+            disabled={!canArrange}
             onclick={() => onAlign(alignment)}
           >
             <AlignIcon aria-hidden="true" class="size-4" />
@@ -101,7 +104,7 @@
             title={tables.length < 3
               ? messages.arrange.distributeNeedsThree
               : messages.arrange.distribute[axis]}
-            disabled={tables.length < 3 || !isEditable}
+            disabled={tables.length < 3 || !canArrange}
             onclick={() => onDistribute(axis)}
           >
             <DistributeIcon aria-hidden="true" class="size-4" />

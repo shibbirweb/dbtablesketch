@@ -41,3 +41,6 @@ test-reports/
 
 # Git worktrees for parallel work (git worktree add worktrees/<name> ...).
 /worktrees/
+
+# Reports of Vitest
+.vitest/

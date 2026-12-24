@@ -10,7 +10,7 @@
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
-  import { flushSync, tick, untrack } from "svelte";
+  import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
 
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
@@ -24,6 +24,7 @@
   import type {
     GroupColorName,
     ManualRoute,
+    RelationshipKind,
     SampleTable,
   } from "#lib/features/design-preview/sample-schema.ts";
   import {
@@ -47,6 +48,7 @@
     minimapViewFrame,
   } from "#lib/features/canvas-ui/minimap-geometry.ts";
   import { resizedNoteBounds, type NoteResizeHandle } from "#lib/features/canvas-ui/note-styles.ts";
+  import SchemaPauseNotice from "#lib/features/canvas-ui/schema-pause-notice.svelte";
   import StickyNote from "#lib/features/canvas-ui/sticky-note.svelte";
   import {
     type CornerHandle,
@@ -180,16 +182,18 @@
   type Props = {
     /** Optimized view (CV-25.3): tables lose rows when zoomed out, as the real canvas's levels. */
     isOptimizedViewOn?: boolean;
+    /** The table menu's Show in code (CM-07.1). */
+    onShowInCode: (tableId: string) => void;
   };
 
-  let { isOptimizedViewOn = false }: Props = $props();
+  let { isOptimizedViewOn = false, onShowInCode }: Props = $props();
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
 
   /** Empty board around the diagram, so it can be panned past its edges. */
   /** The zoom that is drawn; `editor.zoom` is the zoom asked for (see the Zoom section below). */
-  let renderZoom = $state(1);
+  let renderZoom = $state(editor.leftCanvasView?.zoom ?? 1);
   /** The view's size in screen pixels, kept up to date by a resize observer. */
   let viewportSize = $state({ width: 800, height: 600 });
   /**
@@ -201,6 +205,29 @@
     Math.max(1200, Math.ceil(Math.max(viewportSize.width, viewportSize.height) / renderZoom)),
   );
   const dragThreshold = 3;
+
+  // Back from Code (CM-02.2) the canvas looks where it did, and what was asked of it before, or
+  // while it was not on the page, is not done again.
+  const viewToRestore = editor.leftCanvasView;
+  if (viewToRestore) {
+    editor.zoom = viewToRestore.zoom;
+  }
+  const requestsBefore = {
+    locate: viewToRestore && editor.locateRequest,
+    locateGroup: viewToRestore && editor.locateGroupRequest,
+    zoomToSelection: viewToRestore ? editor.zoomToSelectionRequest : 0,
+    fitToView: viewToRestore ? editor.fitToViewRequest : 0,
+  };
+  onMount(() => {
+    if (viewToRestore && viewport) {
+      viewport.scrollLeft = (viewToRestore.x - boardOrigin.x) * renderZoom;
+      viewport.scrollTop = (viewToRestore.y - boardOrigin.y) * renderZoom;
+      updateViewRectangle();
+    }
+  });
+  onDestroy(() => {
+    editor.leftCanvasView = { x: viewRectangle.x, y: viewRectangle.y, zoom: renderZoom };
+  });
 
   let viewport = $state<HTMLDivElement | null>(null);
   let diagramLayer = $state<HTMLDivElement | null>(null);
@@ -296,7 +323,8 @@
 
   /** A line's label (feature 32): its kind, or its foreign key's constraint name (line-label.ts). */
   function lineLabelOf(relationship: {
-    kind: "many_to_one" | "one_to_one";
+    kind: RelationshipKind;
+    constraintName?: string;
     fromTableId: string;
     fromColumnId: string;
   }) {
@@ -305,7 +333,7 @@
         editor.lineLabels,
         {
           kind: relationship.kind,
-          constraintName: null,
+          constraintName: relationship.constraintName ?? null,
           fromTableName: diagram.table(relationship.fromTableId)?.name ?? "",
           fromColumnName:
             diagram.column(relationship.fromTableId, relationship.fromColumnId)?.name ?? "",
@@ -317,7 +345,8 @@
 
   /** A colored line's theme token (RL-13.2); a line with no color is muted. */
   function lineColorOf(relationship: { color?: string }) {
-    return relationship.color ? `var(--table-${relationship.color})` : undefined;
+    const { color } = relationship;
+    return color?.startsWith("#") ? color : color && `var(--table-${color})`;
   }
 
   const groupRegions = $derived(
@@ -919,6 +948,7 @@
       width: viewport.clientWidth / renderZoom,
       height: viewport.clientHeight / renderZoom,
     };
+    editor.viewRectangle = viewRectangle;
     editor.viewCenter = {
       x: viewRectangle.x + viewRectangle.width / 2,
       y: viewRectangle.y + viewRectangle.height / 2,
@@ -1054,7 +1084,8 @@
   // Locate (NV-02, CV-08): scroll the requested table to the middle of the view.
   $effect(() => {
     const request = editor.locateRequest;
-    const table = request ? tablesById.get(request.tableId) : undefined;
+    const table =
+      request && request !== requestsBefore.locate ? tablesById.get(request.tableId) : undefined;
     if (!table) {
       return;
     }
@@ -1070,9 +1101,10 @@
   // Locate a group from the Tables list: its region in the middle of the view.
   $effect(() => {
     const request = editor.locateGroupRequest;
-    const region = request
-      ? groupRegions.find((groupRegionItem) => groupRegionItem.id === request.groupId)?.region
-      : undefined;
+    const region =
+      request && request !== requestsBefore.locateGroup
+        ? groupRegions.find((groupRegionItem) => groupRegionItem.id === request.groupId)?.region
+        : undefined;
     if (!region) {
       return;
     }
@@ -1082,7 +1114,7 @@
   // Fit to view (CV-17): the zoom that shows everything with a margin, then the diagram in the
   // middle. Runs when the editor opens and on every request.
   $effect(() => {
-    if (editor.fitToViewRequest === 0 || !viewport) {
+    if (editor.fitToViewRequest === requestsBefore.fitToView || !viewport) {
       return;
     }
     untrack(() => void fitBounds(contentBounds));
@@ -1091,7 +1123,7 @@
   // Zoom to selection (feature 22, Shift+2): the selected tables, group, note or line fill the
   // view the way fit to view fills it with the whole diagram.
   $effect(() => {
-    if (editor.zoomToSelectionRequest === 0 || !viewport) {
+    if (editor.zoomToSelectionRequest === requestsBefore.zoomToSelection || !viewport) {
       return;
     }
     untrack(() => {
@@ -1999,7 +2031,7 @@
   }
 
   const toolbarButton =
-    "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none";
+    "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
 </script>
 
 <svelte:document onkeydowncapture={handleTableKeys} />
@@ -2093,6 +2125,7 @@
               isSelected={editor.isSelected("group", groupRegionItem.id)}
               zoom={renderZoom}
               startRenaming={editor.groupToRename === groupRegionItem.id}
+              isEditable={diagram.isSchemaEditable}
               isToolbarShown={editor.isGroupToolbarShown}
               onHeaderPointerDown={handleGroupPointerDown}
               onRename={(groupId, name) => diagram.renameGroup(groupId, name)}
@@ -2236,6 +2269,7 @@
               style="left: {note.x}px; top: {note.y}px; width: {note.width}px; height: {note.height}px;"
               isSelected={editor.isSelected("note", note.id)}
               startEditing={editor.noteToEdit === note.id}
+              isSchemaEditable={diagram.isSchemaEditable}
               zoom={renderZoom}
               isToolbarShown={editor.isNoteToolbarShown}
               onToggleToolbar={() => editor.toggleNoteToolbar()}
@@ -2328,6 +2362,7 @@
 
   <CanvasContextMenu
     target={contextMenuTarget}
+    {onShowInCode}
     onClose={() => (contextMenuTarget = null)}
     onTidyLine={(relationshipId) => {
       editor.select({ kind: "relationship", id: relationshipId });
@@ -2357,6 +2392,7 @@
         type="button"
         class={toolbarButton}
         title="{messages.addTable} (T)"
+        disabled={!diagram.isSchemaEditable}
         onclick={() => addTableAtViewCenter(editor, diagram)}
       >
         <Table2Icon aria-hidden="true" class="size-3.5" />{messages.addTable}
@@ -2365,6 +2401,7 @@
         type="button"
         class={toolbarButton}
         title="{messages.addNote} (N)"
+        disabled={!diagram.isSchemaEditable}
         onclick={() => addNoteAtViewCenter(editor, diagram)}
       >
         <StickyNoteIcon aria-hidden="true" class="size-3.5" />{messages.addNote}
@@ -2373,13 +2410,19 @@
         type="button"
         class={toolbarButton}
         title={messages.groupSelectedTablesHint}
+        disabled={!diagram.isSchemaEditable}
         onclick={() => groupSelection(editor, diagram)}
       >
         <FolderPlusIcon aria-hidden="true" class="size-3.5" />{messages.addGroup}
       </button>
     </div>
+    {#if diagram.schemaPauseReason !== null}
+      <SchemaPauseNotice reason={diagram.schemaPauseReason} />
+    {/if}
 
-    <div class="pointer-events-none absolute right-3 bottom-3 flex flex-col items-end gap-2">
+    <div
+      class="pointer-events-none absolute right-3 bottom-3 flex flex-col items-end gap-2 group-data-[split=true]/canvas-side:left-3"
+    >
       {#if editor.isMinimapOpen}
         <div class="pointer-events-auto max-lg:hidden">
           <CanvasMinimap

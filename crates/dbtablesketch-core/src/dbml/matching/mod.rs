@@ -119,6 +119,24 @@ pub fn keep_known_objects(
     mapped
 }
 
+/// A table that was read alone, with the ids of `known`, the table it was before, and ids from
+/// `new_id` for what is new in it. Its types name enums by the ids in `enum_ids`.
+pub(super) fn keep_known_table(
+    mut table: Table,
+    known: &Table,
+    enum_ids: HashMap<Id, Id>,
+    new_id: &mut dyn FnMut() -> Id,
+) -> Table {
+    let mut ids = FinalIds {
+        by_mapped_id: enum_ids,
+        new_id,
+    };
+    keep_table(&mut table, Some(known), &mut ids);
+    table.schema_id.clone_from(&known.schema_id);
+    table.group_id.clone_from(&known.group_id);
+    table
+}
+
 /// Gives a table and all it holds their ids. `known` is the table it was before.
 fn keep_table(table: &mut Table, known: Option<&Table>, ids: &mut FinalIds) {
     ids.give(&mut table.id, known.map(|known| &known.id));

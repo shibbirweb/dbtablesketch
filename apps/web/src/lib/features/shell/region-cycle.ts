@@ -17,6 +17,9 @@ export const canvasRegionName = "canvas";
 const selectedTableSelector =
   ".svelte-flow__node.selected[tabindex='0'], [data-table-node][aria-pressed='true']";
 
+/** The text of the code editor, which takes the focus in place of its region (CM-06.4). */
+const codeEditorTextSelector = "[data-code-editor] .cm-content";
+
 type RegionLike = { contains(node: Node | null): boolean };
 
 /**
@@ -47,8 +50,8 @@ export function editorRegions(root: ParentNode = document): HTMLElement[] {
 }
 
 /**
- * Focuses a region: in the canvas the selected table when there is one, otherwise the region
- * itself, which takes focus for as long as it keeps it.
+ * Focuses a region: in the canvas the selected table when there is one, in the code region the
+ * editor's text, otherwise the region itself, which takes focus for as long as it keeps it.
  */
 export function focusRegion(region: HTMLElement): void {
   if (region.getAttribute(editorRegionAttribute) === canvasRegionName) {
@@ -57,6 +60,11 @@ export function focusRegion(region: HTMLElement): void {
       selectedTable.focus();
       return;
     }
+  }
+  const codeEditorText = region.querySelector<HTMLElement>(codeEditorTextSelector);
+  if (codeEditorText) {
+    codeEditorText.focus();
+    return;
   }
   focusRegionItself(region);
 }

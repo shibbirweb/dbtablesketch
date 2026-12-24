@@ -78,6 +78,18 @@ text, dialect, options }`), `WasmSqlFormatter.format(requestJson)` returns
 `text` or `failureJson`, and `deliverSqlFormatResult(jobId, text)` or
 `deliverSqlFormatFailure(jobId, failureJson)` hands it back.
 
+The DBML text of code mode (`dbml.get`, `dbml.edit`) is read in `dbml`, and
+laid out there for `dbml.format`:
+`takeCodeReading()` gives a text once (`readingId`, `requestJson`, `text`,
+and `schemaJson` when the reader needs the schema), `WasmCodeReader.read(
+requestJson, text, schemaJson)` returns JSON text, and
+`deliverCodeReading(readingId, answerJson)` or
+`deliverCodeReadingFailure(readingId, failureJson)` hands it back. Ask for the
+next text after every `handleMessage` and every `runPendingWork`. The reader
+is one instance for the worker's life, since it keeps its last good reading.
+While `isWaitingForCode()` a save or an export waits for that text; the worker
+ends a wait that takes too long with `stopWaitingForCode()`.
+
 ## Build
 
 From the repository root, with the `wasm-bindgen` CLI at the version the
@@ -193,6 +205,7 @@ stopped the worker.
 
 The `wasm-release` profile (root `Cargo.toml`) inherits `release` with
 `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"` and
-`strip = true`. `wasm-bindgen` warns that `strip` removes the
+`strip = true`; `scripts/build-wasm.ts` builds `dbml` with `opt-level = 2`,
+since code mode waits for it. `wasm-bindgen` warns that `strip` removes the
 `target_features` section; it then uses its defaults, and the modules work
 (the module test runs them).

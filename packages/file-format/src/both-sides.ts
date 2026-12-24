@@ -75,6 +75,8 @@ export function documentOfBothSides(
   const older = knownDiagramParts(base);
   const document = structuredClone(knownDiagramParts(other));
   document.format_version = currentFormatVersion;
+  // The code mode text is of the newer side alone, not of what is drawn.
+  document.dbml_text = null;
   const { schema, layout } = document;
 
   const takenIds = idsIn(document);

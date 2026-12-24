@@ -34,6 +34,11 @@ test("each module is one cargo build of the wasm crate, import with its feature"
     "--features",
     "import",
   ]);
+  const fastModule = { name: "dbml", features: ["dbml-import"], optimizationLevel: 2 };
+  expect(cargoBuildArguments(fastModule).slice(-2)).toEqual([
+    "--config",
+    "profile.wasm-release.opt-level=2",
+  ]);
 });
 
 test("panic messages name a crate's file without cargo's folder, for the WebAssembly target alone", () => {

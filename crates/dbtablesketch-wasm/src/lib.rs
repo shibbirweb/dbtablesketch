@@ -4,7 +4,8 @@
 //! - `core.wasm` without features (the document and every request) exports `WasmCore`;
 //! - `import.wasm` with `import` (the import parsers and the SQL formatter) exports only
 //!   `WasmImportParser` (`import_parser.rs`) and `WasmSqlFormatter` (`sql_formatter.rs`);
-//! - `dbml.wasm` with `dbml-import` (the DBML parser) exports only `WasmImportParser`;
+//! - `dbml.wasm` with `dbml-import` (the DBML parser) exports only `WasmImportParser` and
+//!   `WasmCodeReader` (`code_reader.rs`);
 //! - `export.wasm` with `export` (SQL, Markdown for AI, Laravel, Blueprint) exports only `WasmExportWriter`
 //!   (`export_writer.rs`).
 //!
@@ -34,11 +35,17 @@
 //!   (`{ job_id, request_id, text, dialect, options }`), or undefined.
 //! - `deliverSqlFormatResult(jobId, text)` and `deliverSqlFormatFailure(jobId, failureJson)`:
 //!   its answer, which the next `runPendingWork` call sends.
+//! - `takeCodeReading()`: the next DBML text to read or to lay out in `dbml.wasm` for code mode, an
+//!   `OutsideCode` with `readingId`, `requestJson`, `text` and `schemaJson`, or undefined.
+//! - `deliverCodeReading(readingId, answerJson)` and `deliverCodeReadingFailure(readingId,
+//!   failureJson)`: its answer, which the next `runPendingWork` call takes in.
 //!
 //! `handleMessage` and `runPendingWork` return `OutgoingMessages`: `messagesJson`, a JSON array
 //! of the messages in order, with their bytes the same way in `bytes` and `byteLengths`.
 
 pub mod bytes;
+#[cfg(feature = "dbml-import")]
+pub mod code_reader;
 pub mod environment;
 #[cfg(feature = "export")]
 pub mod export_writer;
@@ -49,6 +56,8 @@ pub mod sql_formatter;
 
 #[cfg(not(feature = "outside-module"))]
 use dbtablesketch_core::Core;
+#[cfg(not(feature = "outside-module"))]
+use dbtablesketch_core::code_mode::OutsideCodeReading;
 #[cfg(not(feature = "outside-module"))]
 use dbtablesketch_core::export::WrittenExport;
 #[cfg(not(feature = "outside-module"))]
@@ -132,6 +141,42 @@ impl OutsideExport {
     #[wasm_bindgen(getter, js_name = documentBytes)]
     pub fn document_bytes(&self) -> Vec<u8> {
         self.export.document_bytes.clone()
+    }
+}
+
+/// A DBML text for the worker to have read in `dbml.wasm`.
+#[cfg(not(feature = "outside-module"))]
+#[wasm_bindgen]
+#[derive(Debug)]
+pub struct OutsideCode {
+    reading: OutsideCodeReading,
+}
+
+#[cfg(not(feature = "outside-module"))]
+#[wasm_bindgen]
+impl OutsideCode {
+    /// The name of the reading, which its answer gives back.
+    #[wasm_bindgen(getter, js_name = readingId)]
+    pub fn reading_id(&self) -> f64 {
+        self.reading.request.reading_id as f64
+    }
+
+    /// The request as JSON text.
+    #[wasm_bindgen(getter, js_name = requestJson)]
+    pub fn request_json(&self) -> String {
+        serde_json::to_string(&self.reading.request).unwrap_or_default()
+    }
+
+    /// The whole text.
+    #[wasm_bindgen(getter)]
+    pub fn text(&self) -> String {
+        self.reading.text.clone()
+    }
+
+    /// The document's schema as JSON text, when the reader needs it.
+    #[wasm_bindgen(getter, js_name = schemaJson)]
+    pub fn schema_json(&self) -> Option<String> {
+        self.reading.schema_json.clone()
     }
 }
 
@@ -284,6 +329,43 @@ impl WasmCore {
     pub fn deliver_sql_format_failure(&mut self, job_id: &str, failure_json: &str) -> bool {
         self.core
             .deliver_sql_format_failure(job_id, failure_from(failure_json))
+    }
+
+    /// Whether a save or an export waits for the DBML text to follow the diagram. The worker limits
+    /// how long, then calls `stopWaitingForCode`.
+    #[wasm_bindgen(js_name = isWaitingForCode)]
+    pub fn is_waiting_for_code(&self) -> bool {
+        self.core.is_waiting_for_code()
+    }
+
+    /// Lets what waits for the DBML text go on with the text as it is and returns the messages.
+    #[wasm_bindgen(js_name = stopWaitingForCode)]
+    pub fn stop_waiting_for_code(&mut self) -> OutgoingMessages {
+        OutgoingMessages::from_messages(self.core.stop_waiting_for_code(&mut self.environment))
+    }
+
+    /// The next DBML text the worker must have read in `dbml.wasm`, each given out once; undefined
+    /// when there is none. Ask after every `handleMessage` and every `runPendingWork`.
+    #[wasm_bindgen(js_name = takeCodeReading)]
+    pub fn take_code_reading(&mut self) -> Option<OutsideCode> {
+        let reading = self.core.take_code_reading()?;
+        Some(OutsideCode { reading })
+    }
+
+    /// What the reader answered, as JSON text; false when that reading is not awaited any more
+    /// (another diagram was opened, for example), and the answer is dropped.
+    #[wasm_bindgen(js_name = deliverCodeReading)]
+    pub fn deliver_code_reading(&mut self, reading_id: f64, answer_json: &str) -> bool {
+        self.core
+            .deliver_code_reading(reading_id.max(0.0) as u64, answer_json)
+    }
+
+    /// The failure a reading ended with, as JSON text, read as a parse's is. False when that
+    /// reading is not awaited any more.
+    #[wasm_bindgen(js_name = deliverCodeReadingFailure)]
+    pub fn deliver_code_reading_failure(&mut self, reading_id: f64, failure_json: &str) -> bool {
+        self.core
+            .deliver_code_reading_failure(reading_id.max(0.0) as u64, failure_from(failure_json))
     }
 
     /// The module's linear memory in bytes (for the memory panel, CR-04.11); 0 outside

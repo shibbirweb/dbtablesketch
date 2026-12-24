@@ -190,6 +190,10 @@ fn serialize_request(
             "mark_saved must be true or false",
         ));
     }
+    state.require_editable_document("serialize")?;
+    if state.code.wait_for_text() {
+        return Ok(Value::Null);
+    }
     let text = write_document(state.require_editable_document("serialize")?);
     if mark_saved != Some(&Value::Bool(false)) {
         state.mark_saved();

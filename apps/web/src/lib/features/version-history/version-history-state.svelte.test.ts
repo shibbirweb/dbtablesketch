@@ -3,8 +3,8 @@
 import { describe, expect, test, vi } from "vitest";
 
 import blogText from "../../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
-import newerBlogText from "../../../../../../packages/file-format/fixtures/newer/blog-version-7.dbts.json?raw";
-import unreadableNewerText from "../../../../../../packages/file-format/fixtures/newer/tables-as-map-version-7.dbts.json?raw";
+import newerBlogText from "../../../../../../packages/file-format/fixtures/newer/blog-version-8.dbts.json?raw";
+import unreadableNewerText from "../../../../../../packages/file-format/fixtures/newer/tables-as-map-version-8.dbts.json?raw";
 import olderBlogText from "../../../../../../packages/file-format/fixtures/upgrade/blog-version-1.dbts.json?raw";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";

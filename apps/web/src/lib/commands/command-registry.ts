@@ -4,6 +4,8 @@
 // `isAvailable` and getter labels read runes, so menus built from them stay current.
 import { getContext, setContext } from "svelte";
 
+import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
+
 import { isInMenuOrDialog, isTyping, shortcutMatch, type ShortcutMatch } from "./shortcuts.ts";
 
 export type CommandId =
@@ -53,6 +55,11 @@ export type CommandId =
   | "canvas.narrowTable"
   | "canvas.widenTable"
   | "canvas.fitTableWidth"
+  | "code.format"
+  | "code.copyLink"
+  | "view.canvas"
+  | "view.code"
+  | "view.split"
   | "view.zoomIn"
   | "view.zoomOut"
   | "view.resetZoom"
@@ -100,6 +107,8 @@ export type EditorCommand = {
   isBrowserClipboardKey?: boolean;
   /** Whether the action can run now (a table is selected, the diagram can be saved). */
   isAvailable?: () => boolean;
+  /** Why it cannot run now, told when its key is pressed; null when there is nothing to say. */
+  unavailableReason?: () => string | null;
   /**
    * Whether menus enable the item, when that is stricter than `isAvailable`: the key still runs
    * and says why.
@@ -107,6 +116,8 @@ export type EditorCommand = {
   isEnabledInMenus?: () => boolean;
   /** Shown with a check mark in menus (Autosave). */
   isChecked?: () => boolean;
+  /** Whether choosing a checked item closes the menu: one of several choices, not a switch. */
+  closesMenu?: boolean;
   /** Left out for an action the editor does not run yet; menus then say so. */
   run?: () => void;
 };
@@ -163,6 +174,11 @@ export class CommandRegistry {
     event.preventDefault();
     if (command.run && (command.isAvailable?.() ?? true)) {
       command.run();
+      return true;
+    }
+    const reason = command.unavailableReason?.() ?? null;
+    if (reason !== null) {
+      toast(reason);
     }
     return true;
   }

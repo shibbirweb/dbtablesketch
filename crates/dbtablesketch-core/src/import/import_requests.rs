@@ -18,7 +18,7 @@ use super::parse_import::sort_warnings;
 use super::{ImportWarning, ParsedImport, check_import_request, start_import_parse};
 use crate::clipboard::{ClipboardLayout, ClipboardPayload, ClipboardSchema};
 use crate::core::{CoreEnvironment, RequestHandler};
-use crate::editing::apply_as_one_step_with_paste;
+use crate::editing::apply_import_as_one_step;
 use crate::model::{Diagram, Dialect, Id, Layout, SchemaSection};
 use crate::operations::require_position;
 use crate::protocol::{CoreFailure, ErrorCode, javascript_text};
@@ -291,6 +291,21 @@ fn finish_import_parse(
     Ok(result)
 }
 
+/// The text a diagram without objects takes from the import as its code (CM-09.2). A diagram that
+/// has some, or comments in its code, gets the objects alone, as from any other format; so does one
+/// of another dialect, since its text would name other types.
+fn text_to_keep(document: &Diagram, parsed: &ParsedImport) -> Option<String> {
+    let schema = &document.schema;
+    let is_empty = schema.tables.is_empty()
+        && schema.enums.is_empty()
+        && schema.schemas.is_empty()
+        && schema.groups.is_empty()
+        && schema.notes.is_empty();
+    let kept_text = document.dbml_text.as_deref().unwrap_or_default();
+    let takes_text = is_empty && kept_text.trim().is_empty() && parsed.dialect == document.dialect;
+    parsed.dbml_text.clone().filter(|_| takes_text)
+}
+
 fn import_apply_request(
     payload: &Map<String, Value>,
     state: &mut CoreState,
@@ -322,13 +337,14 @@ fn import_apply_request(
     let leave_out: HashSet<&str> = overridden.iter().map(Id::as_str).collect();
     // Found again: the diagram may have changed since the input was parsed.
     let links = links_to_diagram(document, parsed, &leave_out).links;
+    let beside_table_ids = links.iter().map(|link| link.to.table_id.as_str()).collect();
     let position = match require_position(payload.get("position"), "import.apply")? {
         Some(position) => position,
         None => import_position(&ImportPlacement {
             document,
             schema: &parsed.schema,
             layout: &layout,
-            links: &links,
+            beside_table_ids: &beside_table_ids,
             leave_out: &leave_out,
             view: state.view,
             snap_step,
@@ -351,8 +367,9 @@ fn import_apply_request(
     // The paste takes the parsed objects as they are, typed; the history keeps the operation's
     // text, which gives the same paste on redo.
     let prepared_paste = prepared_paste(parsed, &layout)?;
+    let dbml_text = text_to_keep(document, parsed);
     let applied =
-        apply_as_one_step_with_paste(state, environment, "Import", &operations, &prepared_paste)?;
+        apply_import_as_one_step(state, environment, &operations, &prepared_paste, dbml_text)?;
     if let Some(import_id) = import_id.and_then(Value::as_str) {
         state.imports.remove(import_id);
     }

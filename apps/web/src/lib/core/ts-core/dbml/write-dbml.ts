@@ -202,6 +202,7 @@ class DbmlWriter {
     const alias = table.alias ? ` as ${dbmlName(table.alias)}` : "";
     const options = table.color ? settings([`headercolor: ${table.color}`]) : "";
     this.lines.push(`Table ${this.qualified(table.schema_id, table.name)}${alias}${options} {`);
+    const bodyStart = this.lines.length;
     for (const column of table.columns) {
       this.writeColumn(table, column);
     }
@@ -224,6 +225,10 @@ class DbmlWriter {
     }
     if (table.records && table.records.columns.length > 0) {
       this.writeRecords(table, table.records);
+    }
+    // Without a column nothing stands above the first of these (CM-08.1).
+    if (this.lines[bodyStart] === "") {
+      this.lines.splice(bodyStart, 1);
     }
     this.lines.push("}", "");
   }

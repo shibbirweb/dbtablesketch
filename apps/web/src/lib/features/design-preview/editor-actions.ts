@@ -24,6 +24,9 @@ export function addTableAt(
   x: number,
   y: number,
 ) {
+  if (diagram.isSchemaPaused()) {
+    return;
+  }
   const tableId = diagram.addTable(editor.snap(x), editor.snap(y));
   editor.selectTable(tableId);
   editor.tableToRename = tableId;
@@ -41,12 +44,18 @@ export function addNoteAt(
   x: number,
   y: number,
 ) {
+  if (diagram.isSchemaPaused()) {
+    return;
+  }
   const noteId = diagram.addNote(editor.snap(x), editor.snap(y));
   editor.select({ kind: "note", id: noteId });
   editor.noteToEdit = noteId;
 }
 
 export function addNoteAtViewCenter(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  if (diagram.isSchemaPaused()) {
+    return;
+  }
   const noteId = diagram.addNote(
     editor.snap(editor.viewCenter.x - 100),
     editor.snap(editor.viewCenter.y - 60),
@@ -57,6 +66,9 @@ export function addNoteAtViewCenter(editor: EditorPreviewState, diagram: Preview
 
 /** Puts the selected tables in a new group (GR-01.2, GR-07), moving them out of other groups. */
 export function groupSelection(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  if (diagram.isSchemaPaused()) {
+    return;
+  }
   const tableIds = editor.selectedTableIds;
   if (tableIds.length === 0) {
     toast(messages.selectTableToGroup);
@@ -72,6 +84,9 @@ export function selectAllTables(editor: EditorPreviewState, diagram: PreviewDiag
 }
 
 export function deleteSelection(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  if (diagram.isSchemaPaused()) {
+    return;
+  }
   if (editor.hasMultipleTablesSelected) {
     diagram.deleteTables(editor.selectedTableIds);
     editor.select(null);
@@ -97,6 +112,9 @@ export function deleteSelection(editor: EditorPreviewState, diagram: PreviewDiag
 
 /** Ctrl/Cmd+Enter (CO-01): a column at the bottom of the selected table, ready to type. */
 export function addColumnToSelectedTable(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  if (diagram.isSchemaPaused()) {
+    return;
+  }
   const tableId = editor.selectedTableId;
   if (!tableId) {
     toast(messages.selectTableFirst);
@@ -110,6 +128,9 @@ export function addColumnToSelectedTable(editor: EditorPreviewState, diagram: Pr
 
 /** Ctrl/Cmd+' (IX-04): an index on the selected table, starting with its first plain column. */
 export function addIndexToSelectedTable(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  if (diagram.isSchemaPaused()) {
+    return;
+  }
   const table = editor.selectedTableId ? diagram.table(editor.selectedTableId) : undefined;
   if (!table) {
     toast(messages.selectTableFirst);
@@ -201,6 +222,9 @@ export function copySelection(editor: EditorPreviewState, diagram: PreviewDiagra
 
 /** Ctrl/Cmd+X: copies, then deletes what was copied. */
 export function cutSelection(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  if (diagram.isSchemaPaused()) {
+    return;
+  }
   if (copySelection(editor, diagram)) {
     deleteSelection(editor, diagram);
   }
@@ -208,6 +232,9 @@ export function cutSelection(editor: EditorPreviewState, diagram: PreviewDiagram
 
 /** Ctrl/Cmd+V: the copies, a little further each time, selected. */
 export function pasteClipboard(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  if (diagram.isSchemaPaused()) {
+    return;
+  }
   const copies = editor.clipboard;
   if (!copies) {
     toast(messages.clipboard.empty);
@@ -224,6 +251,9 @@ export function pasteClipboard(editor: EditorPreviewState, diagram: PreviewDiagr
 
 /** Ctrl/Cmd+D: copies of the selection next to it, without touching what was copied. */
 export function duplicateSelection(editor: EditorPreviewState, diagram: PreviewDiagram) {
+  if (diagram.isSchemaPaused()) {
+    return;
+  }
   const copies = selectedCopies(editor, diagram);
   if (!copies) {
     toast(messages.selectTableFirst);

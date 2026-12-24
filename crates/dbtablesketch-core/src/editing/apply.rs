@@ -8,6 +8,7 @@ use super::change_recorder::{ChangeRecorder, UndoStep, undo_all};
 use super::history::HistoryEntry;
 use super::link_patch::patch_apply_request;
 use crate::clipboard::ClipboardPayload;
+use crate::code_mode::{ChangeSource, StepDirection};
 use crate::core::{CoreEnvironment, RequestHandler};
 use crate::dialect_conversion::DialectChangeReport;
 use crate::model::{Diagram, Id};
@@ -197,45 +198,81 @@ pub fn apply_as_one_step(
     merge_key: Option<String>,
     operations: &[Value],
 ) -> Result<AppliedStep, CoreFailure> {
-    apply_batch_as_one_step(state, environment, label, merge_key, operations, None)
+    let batch = Batch {
+        label,
+        merge_key,
+        operations,
+        prepared_paste: None,
+        dbml_text: None,
+    };
+    apply_batch_as_one_step(state, environment, batch)
 }
 
-/// `apply_as_one_step` whose `objects.paste` uses `prepared_paste` (see
-/// `OperationContext::prepared_paste`); the history keeps `operations` for redo.
-pub fn apply_as_one_step_with_paste(
+/// `apply_as_one_step` for an import, whose `objects.paste` uses `prepared_paste` (see
+/// `OperationContext::prepared_paste`); the history keeps `operations` for redo. `dbml_text` is the
+/// imported text when an empty diagram takes it as its code.
+pub fn apply_import_as_one_step(
     state: &mut CoreState,
     environment: &mut dyn CoreEnvironment,
-    label: &str,
     operations: &[Value],
     prepared_paste: &ClipboardPayload,
+    dbml_text: Option<String>,
 ) -> Result<AppliedStep, CoreFailure> {
-    apply_batch_as_one_step(
-        state,
-        environment,
-        label,
-        None,
+    let batch = Batch {
+        label: "Import",
+        merge_key: None,
         operations,
-        Some(prepared_paste),
-    )
+        prepared_paste: Some(prepared_paste),
+        dbml_text,
+    };
+    apply_batch_as_one_step(state, environment, batch)
+}
+
+/// Operations that become one undo step.
+struct Batch<'request> {
+    label: &'request str,
+    merge_key: Option<String>,
+    operations: &'request [Value],
+    prepared_paste: Option<&'request ClipboardPayload>,
+    dbml_text: Option<String>,
+}
+
+/// Changes the document without its DBML text, which code mode alone changes. Gives the text that a
+/// document brought along when it took the place of this one.
+fn apart_from_text<Outcome>(
+    document: &mut Diagram,
+    change: impl FnOnce(&mut Diagram) -> Outcome,
+) -> (Outcome, Option<String>) {
+    let text = document.dbml_text.take();
+    let outcome = change(document);
+    (outcome, std::mem::replace(&mut document.dbml_text, text))
 }
 
 fn apply_batch_as_one_step(
     state: &mut CoreState,
     environment: &mut dyn CoreEnvironment,
-    label: &str,
-    merge_key: Option<String>,
-    operations: &[Value],
-    prepared_paste: Option<&ClipboardPayload>,
+    batch: Batch<'_>,
 ) -> Result<AppliedStep, CoreFailure> {
-    let document = state.require_editable_document_mut("apply")?;
-    let batch = run_operations_with(
-        OPERATIONS,
-        document,
+    let Batch {
+        label,
+        merge_key,
         operations,
-        &mut || environment.new_id(),
-        &[],
         prepared_paste,
-    )?;
+        dbml_text,
+    } = batch;
+    state.prepare_text_for_change();
+    let document = state.require_editable_document_mut("apply")?;
+    let (batch, new_text) = apart_from_text(document, |document| {
+        run_operations_with(
+            OPERATIONS,
+            document,
+            operations,
+            &mut || environment.new_id(),
+            &[],
+            prepared_paste,
+        )
+    });
+    let batch = batch?;
     let touched = batch.change.touched().to_vec();
     let schema_changed = batch.change.is_schema_changed();
     let dialect_change = batch.change.dialect_change().cloned();
@@ -248,8 +285,14 @@ fn apply_batch_as_one_step(
         created_ids: batch.created_ids,
         touched: touched.clone(),
         schema_changed,
+        code_change: None,
+        texts: Vec::new(),
     });
-    let issues_changed = state.commit_change(&touched, schema_changed, environment);
+    let source = match dbml_text {
+        Some(text) => ChangeSource::ImportedText(text),
+        None => ChangeSource::NewStep(new_text),
+    };
+    let issues_changed = state.commit_change(&touched, schema_changed, source, environment);
     Ok(AppliedStep {
         created_ids,
         issues_changed,
@@ -308,12 +351,21 @@ fn undo_request(
             "Nothing to undo",
         ));
     };
-    let document = state.require_editable_document_mut("undo")?;
-    undo_all(std::mem::take(&mut entry.undo_steps), document);
+    state.prepare_text_for_change();
     let touched = entry.touched.clone();
     let schema_changed = entry.schema_changed;
-    state.history.undone(entry);
-    state.commit_change(&touched, schema_changed, environment);
+    let source = ChangeSource::History(entry.texts.clone(), StepDirection::Undo);
+    let document = state.require_editable_document_mut("undo")?;
+    if let Some(change) = entry.code_change.take() {
+        entry.code_change = Some(change.apply(document));
+        state.history.undone(entry);
+        state.commit_code_turn(&touched, schema_changed, source, environment);
+    } else {
+        let undo_steps = std::mem::take(&mut entry.undo_steps);
+        apart_from_text(document, |document| undo_all(undo_steps, document));
+        state.history.undone(entry);
+        state.commit_change(&touched, schema_changed, source, environment);
+    }
     Ok(json!({ "revision": state.revision }))
 }
 
@@ -323,6 +375,17 @@ fn redo_request(
     environment: &mut dyn CoreEnvironment,
 ) -> Result<Value, CoreFailure> {
     state.require_editable_document("redo")?;
+    state.prepare_text_for_change();
+    if let Some(mut entry) = state.history.take_next_code_redo() {
+        let touched = entry.touched.clone();
+        let schema_changed = entry.schema_changed;
+        let source = ChangeSource::History(entry.texts.clone(), StepDirection::Redo);
+        let document = state.require_editable_document_mut("redo")?;
+        entry.code_change = entry.code_change.map(|change| change.apply(document));
+        state.history.redone_code_change(entry);
+        state.commit_code_turn(&touched, schema_changed, source, environment);
+        return Ok(json!({ "revision": state.revision }));
+    }
     let Some(entry) = state.history.next_redo() else {
         return Err(CoreFailure::new(
             ErrorCode::InvalidRequest,
@@ -333,14 +396,18 @@ fn redo_request(
     let created_ids = entry.created_ids.clone();
     let touched = entry.touched.clone();
     let schema_changed = entry.schema_changed;
+    let source = ChangeSource::History(entry.texts.clone(), StepDirection::Redo);
     let document = state.require_editable_document_mut("redo")?;
-    let batch = run_operations(
-        document,
-        &operations,
-        &mut || environment.new_id(),
-        &created_ids,
-    )?;
+    let (batch, _) = apart_from_text(document, |document| {
+        run_operations(
+            document,
+            &operations,
+            &mut || environment.new_id(),
+            &created_ids,
+        )
+    });
+    let batch = batch?;
     state.history.redone(batch.undo_steps);
-    state.commit_change(&touched, schema_changed, environment);
+    state.commit_change(&touched, schema_changed, source, environment);
     Ok(json!({ "revision": state.revision }))
 }

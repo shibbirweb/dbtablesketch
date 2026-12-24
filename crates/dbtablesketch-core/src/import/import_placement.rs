@@ -8,7 +8,7 @@ use std::collections::HashSet;
 
 use super::{FIRST_IMPORT_POSITION, ParsedImport};
 use crate::geometry::{IndexEntries, ViewOptions};
-use crate::model::{Diagram, Layout, Relationship, SchemaSection};
+use crate::model::{Diagram, Layout, SchemaSection};
 use crate::tools::tidy_layout::javascript_round;
 use crate::tools::tidy_positions;
 
@@ -98,8 +98,9 @@ pub(crate) struct ImportPlacement<'request> {
     pub schema: &'request SchemaSection,
     /// Their layout, already laid out.
     pub layout: &'request Layout,
-    /// The relationships to tables on the canvas (`links_to_diagram`).
-    pub links: &'request [Relationship],
+    /// The tables on the canvas to go beside: those an import links to (`links_to_diagram`), or
+    /// those the new objects of a text belong to.
+    pub beside_table_ids: &'request HashSet<&'request str>,
     /// What Override deletes.
     pub leave_out: &'request HashSet<&'request str>,
     pub view: ViewOptions,
@@ -132,12 +133,7 @@ pub(crate) fn import_position(placement: &ImportPlacement<'_>) -> (f64, f64) {
         let (x, y) = FIRST_IMPORT_POSITION;
         return (across(x, javascript_round), down(y, javascript_round));
     };
-    let linked_ids: HashSet<&str> = placement
-        .links
-        .iter()
-        .map(|link| link.to.table_id.as_str())
-        .collect();
-    let is_linked = |(id, _): &&(&str, Edges)| linked_ids.contains(id);
+    let is_linked = |(id, _): &&(&str, Edges)| placement.beside_table_ids.contains(id);
     if let Some(linked) = edges_around(canvas.iter().filter(is_linked).map(|(_, edges)| *edges)) {
         let (width, height) = (block.right - block.left, block.bottom - block.top);
         let level_top = down(linked.top, javascript_round);

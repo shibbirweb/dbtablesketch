@@ -6,10 +6,14 @@ import type { TextChange } from "./TextChange";
  */
 export type DbmlEditPayload = { 
 /**
- * The edits, in order.
+ * The edits, in text order and not overlapping, all placed in the text before them.
  */
 changes: Array<TextChange>, 
 /**
- * The editor's revision of the text the edits apply to.
+ * The revision of the text the edits apply to (`text_revision` of the last answer).
  */
-editor_revision: number, };
+editor_revision: number, 
+/**
+ * The canvas grid new objects are placed on, null or left out for none.
+ */
+snap_step?: number | null, };

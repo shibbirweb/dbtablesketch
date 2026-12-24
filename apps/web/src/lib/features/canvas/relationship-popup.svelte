@@ -187,6 +187,7 @@
     {canTidyLine}
     {canResetLine}
     isEditable={actions.isEditable}
+    canArrange={actions.canArrange}
     {left}
     {top}
     {bottom}
