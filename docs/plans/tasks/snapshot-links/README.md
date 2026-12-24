@@ -35,7 +35,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Pull request | #1035 (draft; part 4 marks it ready) | 2026-12-25 |
 | CI | every part | 2026-12-25 |
 | Issues | #120 (PG-07), with #118 (PG-05); part sub-issues #1031 to #1034 (label `part`) | 2026-12-25 |
-| Criteria | PG-05.1 to PG-05.4, PG-07.1 to PG-07.6, and what is left of PG-01.5, PG-02.3 and SH-01.9; code mode's CM-11.2 when it is merged (tests name them; the adviser ticks them at the fold) | 2026-12-25 |
+| Criteria | PG-05.1 to PG-05.4, PG-07.1 to PG-07.6, and what is left of PG-01.5, PG-02.3 and SH-01.9; code mode's CM-11.2 (code mode is merged, #1005) (tests name them; the adviser ticks them at the fold) | 2026-12-25 |
 
 ## Rules for every part
 
@@ -49,6 +49,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - A link that holds a diagram never sends it anywhere: the hash is read in the browser and taken off the address.
 - Every Rust server test runs on SQLite and PostgreSQL (`databaseTestFiles` in `scripts/ci/server-tests-on-both-databases.ts`), with a clock the test moves.
 - The design preview gets each screen as the real app does, from shared components. New screens load when first shown; write the sizes in Handoff after every part.
+- Do not wait for CI at the end of a part (owner, 2026-12-25). This goes before what the rules above and the part files say about waiting: run the local checks, push, tick the part, write in Handoff that CI on the commit is still open, and end. A part begins with the check runs of the commit it starts from: it fixes what failed there first, in a commit of its own, and says so in Handoff. The last part waits until every check on the head commit has passed before `gh pr ready`.
 
 ## Shared result files
 
