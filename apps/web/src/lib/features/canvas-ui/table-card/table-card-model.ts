@@ -23,6 +23,8 @@ export type TableCardColumn = {
   isAutoIncrement?: boolean;
   /** The `=` badge with the default in its tooltip (CO-04.3). */
   defaultValue?: string;
+  /** The CK badge with the expressions of the column's checks in its tooltip (CO-20.3). */
+  checks?: readonly string[];
 };
 
 export type TableCardTable = {

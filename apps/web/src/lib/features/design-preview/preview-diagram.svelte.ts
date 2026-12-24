@@ -7,6 +7,7 @@ import { getContext, setContext } from "svelte";
 import type { TableColorName as PaletteColorName } from "#lib/features/canvas/table-colors.ts";
 import type { DiagramSettingsValues } from "#lib/features/canvas-ui/diagram-settings.ts";
 import { noteMinimumSize } from "#lib/features/canvas-ui/note-styles.ts";
+import { checkMessages } from "#lib/i18n/check-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 import {
   isAddedAtTop,
@@ -37,6 +38,7 @@ import {
   type ManualRoute,
   type NoteColorName,
   type NoteFontSize,
+  type SampleCheck,
   type SampleColumn,
   type SampleEnum,
   type SampleGroup,
@@ -475,7 +477,9 @@ export class PreviewDiagram {
         columns: table.columns.map((column) => ({
           ...($state.snapshot(column) as SampleColumn),
           id: columnIdOf(column.id),
+          checks: column.checks?.map((check) => ({ ...check, id: newId("check") })),
         })),
+        checks: table.checks?.map((check) => ({ ...check, id: newId("check") })),
         indexes: table.indexes.map((index) => ({
           ...index,
           id: newId("index"),
@@ -1376,6 +1380,58 @@ export class PreviewDiagram {
     }
     this.change(`Index deleted from ${table.name}`, () => {
       table.indexes = table.indexes.filter((tableIndex) => tableIndex.id !== indexId);
+    });
+  }
+
+  // Checks (CO-20): of a column, or of the table when no column is given
+
+  /** The object whose checks change, with the name its undo steps say. */
+  private checkOwner(tableId: string, columnId: string | undefined) {
+    const table = this.table(tableId);
+    const column = columnId === undefined ? undefined : this.column(tableId, columnId);
+    if (!table || (columnId !== undefined && !column)) {
+      return undefined;
+    }
+    return column
+      ? { owner: column, path: `${table.name}.${column.name}` }
+      : { owner: table, path: table.name };
+  }
+
+  addCheck(tableId: string, columnId: string | undefined, check: Omit<SampleCheck, "id">) {
+    const found = this.checkOwner(tableId, columnId);
+    if (!found) {
+      return;
+    }
+    this.change(checkMessages.labels.added(found.path), () => {
+      found.owner.checks = [...(found.owner.checks ?? []), { id: newId("check"), ...check }];
+    });
+  }
+
+  updateCheck(
+    tableId: string,
+    columnId: string | undefined,
+    checkId: string,
+    change: Partial<Omit<SampleCheck, "id">>,
+  ) {
+    const found = this.checkOwner(tableId, columnId);
+    if (!found) {
+      return;
+    }
+    this.change(checkMessages.labels.changed(found.path), () => {
+      found.owner.checks = found.owner.checks?.map((check) =>
+        check.id === checkId ? { ...check, ...change } : check,
+      );
+    });
+  }
+
+  deleteCheck(tableId: string, columnId: string | undefined, checkId: string) {
+    const found = this.checkOwner(tableId, columnId);
+    if (!found) {
+      return;
+    }
+    this.change(checkMessages.labels.deleted(found.path), () => {
+      const checks = (found.owner.checks ?? []).filter((check) => check.id !== checkId);
+      found.owner.checks = checks.length > 0 ? checks : undefined;
     });
   }
 

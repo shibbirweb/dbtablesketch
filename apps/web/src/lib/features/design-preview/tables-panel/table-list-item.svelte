@@ -14,6 +14,7 @@
   import ListTreeIcon from "@lucide/svelte/icons/list-tree";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import PlusIcon from "@lucide/svelte/icons/plus";
+  import ShieldCheckIcon from "@lucide/svelte/icons/shield-check";
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import XIcon from "@lucide/svelte/icons/x";
@@ -31,6 +32,7 @@
   import { duplicateSelection } from "../editor-actions.ts";
   import { RowReorderDrag } from "./row-reorder-drag.svelte.ts";
   import ColumnRowEditor from "./column-row-editor.svelte";
+  import PreviewChecks from "./preview-checks.svelte";
 
   let {
     table,
@@ -55,6 +57,8 @@
   let itemElement = $state<HTMLLIElement | null>(null);
   let nameField = $state<HTMLInputElement | null>(null);
   let isRenaming = $state(false);
+  /** Add check in the `...` menu opens a new check under the table's indexes (CO-20.2). */
+  let isCheckDraftOpen = $state(false);
   /** The column last focused, where Add index starts. */
   let activeColumnId = $state<string | null>(null);
   let columnList = $state<HTMLUListElement | null>(null);
@@ -230,10 +234,22 @@
           <CrosshairIcon aria-hidden="true" class="size-3.5" />
         </button>
         <DropdownMenu.Root>
-          <DropdownMenu.Trigger class={iconButton} aria-label={messages.tableMoreOf(table.name)}>
+          <DropdownMenu.Trigger
+            class={iconButton}
+            aria-label={messages.tableMoreOf(table.name)}
+            data-table-menu
+          >
             <EllipsisVerticalIcon aria-hidden="true" class="size-4" />
           </DropdownMenu.Trigger>
-          <DropdownMenu.Content class="w-56" align="end">
+          <DropdownMenu.Content
+            class="w-56"
+            align="end"
+            onCloseAutoFocus={(event) => {
+              if (isCheckDraftOpen) {
+                event.preventDefault();
+              }
+            }}
+          >
             <DropdownMenu.Item onSelect={() => editor.showLeftPanelTab("inspector")}>
               <SlidersHorizontalIcon aria-hidden="true" />{messages.tableSettings}
             </DropdownMenu.Item>
@@ -267,6 +283,9 @@
               <DropdownMenu.Shortcut class="font-mono tracking-normal">
                 {formatShortcut("Mod+D")}
               </DropdownMenu.Shortcut>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item onSelect={() => (isCheckDraftOpen = true)}>
+              <ShieldCheckIcon aria-hidden="true" />{messages.addCheck}
             </DropdownMenu.Item>
             <DropdownMenu.Separator />
             <DropdownMenu.Item variant="destructive" onSelect={() => diagram.deleteTable(table.id)}>
@@ -383,6 +402,10 @@
             {/each}
           </ul>
         </div>
+      {/if}
+
+      {#if table.checks?.length || isCheckDraftOpen}
+        <PreviewChecks {table} bind:isDraftOpen={isCheckDraftOpen} />
       {/if}
 
       <div class="mt-3 flex flex-wrap items-center justify-end gap-2 pr-2 pl-4">

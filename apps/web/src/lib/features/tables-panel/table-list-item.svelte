@@ -14,6 +14,7 @@
   import LinkIcon from "@lucide/svelte/icons/link";
   import MessageSquareTextIcon from "@lucide/svelte/icons/message-square-text";
   import PencilIcon from "@lucide/svelte/icons/pencil";
+  import ShieldCheckIcon from "@lucide/svelte/icons/shield-check";
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import type { Id, IndexEntry, RelationshipRender } from "@dbtablesketch/core-protocol";
@@ -72,6 +73,8 @@
   let nameField = $state<HTMLInputElement | null>(null);
   let isRenaming = $state(false);
   let isRenameCancelled = false;
+  /** Add check in the `...` menu opens a new check under the table's indexes (CO-20.2). */
+  let isCheckDraftOpen = $state(false);
   /** Every relationship's ends, read while the table is open. */
   let relationships = $state.raw<RelationshipRender[]>([]);
   /** Relationships that touch the open table, for its Show link details button (RL-08.2). */
@@ -280,10 +283,22 @@
           <CrosshairIcon aria-hidden="true" class="size-3.5" />
         </button>
         <DropdownMenu.Root>
-          <DropdownMenu.Trigger class={iconButton} aria-label={messages.tableMoreOf(tableName)}>
+          <DropdownMenu.Trigger
+            class={iconButton}
+            aria-label={messages.tableMoreOf(tableName)}
+            data-table-menu
+          >
             <EllipsisVerticalIcon aria-hidden="true" class="size-4" />
           </DropdownMenu.Trigger>
-          <DropdownMenu.Content class="w-56" align="end">
+          <DropdownMenu.Content
+            class="w-56"
+            align="end"
+            onCloseAutoFocus={(event) => {
+              if (isCheckDraftOpen) {
+                event.preventDefault();
+              }
+            }}
+          >
             <DropdownMenu.Item
               onSelect={() => {
                 selection.select(tableId);
@@ -298,6 +313,12 @@
             >
               <CopyIcon aria-hidden="true" />{messages.tableEditing.duplicate}
             </DropdownMenu.Item>
+            <DropdownMenu.Item
+              disabled={!actions.isEditable}
+              onSelect={() => (isCheckDraftOpen = true)}
+            >
+              <ShieldCheckIcon aria-hidden="true" />{messages.addCheck}
+            </DropdownMenu.Item>
             <DropdownMenu.Separator />
             <DropdownMenu.Item
               variant="destructive"
@@ -311,7 +332,7 @@
       </div>
 
       {#if table}
-        <ColumnList {table} {foreignKeyColumnIds} />
+        <ColumnList {table} {foreignKeyColumnIds} bind:isCheckDraftOpen />
       {/if}
     </section>
   {/if}

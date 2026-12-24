@@ -22,6 +22,7 @@ function columnRender(overrides: Partial<ColumnRender>): ColumnRender {
     enum_values: null,
     auto_increment: false,
     default: null,
+    checks: [],
     ...overrides,
   };
 }
@@ -104,5 +105,15 @@ describe("enum columns on the real canvas", () => {
     expect(withDefault).toBeGreaterThanOrEqual(plainWidth + 20);
     expect(withAutoIncrement).toBeGreaterThanOrEqual(plainWidth + 24);
     expect(withBoth).toBeGreaterThanOrEqual(withAutoIncrement + 20);
+  });
+
+  test("CO-20.3 a column with checks has their expressions for its badge, and a fitted table counts the badge", () => {
+    const checked = columnRender({ checks: ["price > 0", "price < 100"] });
+    expect(cardColumnOf(checked).checks).toEqual(["price > 0", "price < 100"]);
+    const name = "a_column_name_that_sets_the_width";
+    const widthOf = (checks: string[]) =>
+      tableContentWidth(widthTableOf(tableRender([columnRender({ name, checks })])));
+    expect(widthOf(["price > 0"])).toBeGreaterThanOrEqual(widthOf([]) + 28);
+    expect(widthOf(["price > 0", "price < 100"])).toBe(widthOf(["price > 0"]));
   });
 });

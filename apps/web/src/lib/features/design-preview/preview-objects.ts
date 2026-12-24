@@ -26,6 +26,7 @@ import {
   type GroupColorName,
   type NoteColorName,
   type NoteFontSize,
+  type SampleCheck,
   type SampleColumn,
   type SampleEnum,
   type SampleGroup,
@@ -152,6 +153,11 @@ function previewIndexes(table: Table): SampleIndex[] {
     }));
 }
 
+/** The checks of a column or a table, left out when it has none. */
+function previewChecks(checks: readonly SampleCheck[]): { checks?: SampleCheck[] } {
+  return checks.length === 0 ? {} : { checks: checks.map((check) => ({ ...check })) };
+}
+
 function previewColumn(column: Column, table: Table, document: Diagram): SampleColumn {
   const comment = column.comment === "" ? {} : { comment: column.comment };
   const defaultValue = defaultText(column.default);
@@ -159,6 +165,7 @@ function previewColumn(column: Column, table: Table, document: Diagram): SampleC
     ...(column.unsigned ? { isUnsigned: true } : {}),
     ...(column.auto_increment || column.identity !== null ? { isAutoIncrement: true } : {}),
     ...(defaultValue === undefined ? {} : { defaultValue }),
+    ...previewChecks(column.checks),
   };
   const base = {
     id: column.id,
@@ -201,6 +208,7 @@ function previewTable(table: Table, layout: Layout, document: Diagram): SampleTa
     ...(position.locked ? { isLocked: true } : {}),
     columns: table.columns.map((column) => previewColumn(column, table, document)),
     indexes: previewIndexes(table),
+    ...previewChecks(table.checks),
   };
 }
 

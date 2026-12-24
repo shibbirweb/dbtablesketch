@@ -22,6 +22,7 @@ function columnNamed(id: string): ColumnRender {
     enum_values: null,
     auto_increment: false,
     default: null,
+    checks: [],
   };
 }
 

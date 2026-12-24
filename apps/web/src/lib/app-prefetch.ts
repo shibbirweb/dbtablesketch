@@ -18,6 +18,7 @@ import {
   loadPreviewEditor,
   loadPreviewVersionPages,
 } from "#lib/features/diagrams/sample-diagrams.ts";
+import { loadCheckEditor } from "#lib/features/tables-panel/load-check-editor.ts";
 import { loadCompareMode } from "#lib/features/version-history/compare/load-compare-mode.ts";
 import {
   loadHistoryPanel,
@@ -52,6 +53,8 @@ export async function prefetchAppCode(): Promise<void> {
     loadDiagramLinkOpening(),
     loadLinkProblemDialog(),
     loadOpenedLinkLog(),
+    // The check editors in the Tables list (CO-20).
+    loadCheckEditor(),
     // Compare mode (VH-05).
     loadCompareMode(),
     isServerMode ? loadServerVersions() : loadBrowserVersions(),

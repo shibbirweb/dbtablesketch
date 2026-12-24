@@ -124,6 +124,24 @@ pub fn name_key(name: &str) -> String {
     name.trim().to_lowercase()
 }
 
+/// The checks of a table's columns, each with its column's id, then the table's own (`checksOf`).
+fn checks_of(table: &Table) -> impl Iterator<Item = (Option<&Id>, &Check)> {
+    let on_columns = table
+        .columns
+        .iter()
+        .flat_map(|column| column.checks.iter().map(|check| (Some(&column.id), check)));
+    on_columns.chain(table.checks.iter().map(|check| (None, check)))
+}
+
+/// The objects an issue of a check names: the table, the column when the check is on one, and
+/// the check (`checkObjectIds`).
+fn check_object_ids(table: &Table, column_id: Option<&Id>, check: &Check) -> Vec<Id> {
+    let mut object_ids = vec![table.id.clone()];
+    object_ids.extend(column_id.cloned());
+    object_ids.push(check.id.clone());
+    object_ids
+}
+
 /// What messages call a check: by its name when it has one (`checkLabel`).
 fn check_label(table: &Table, check: &Check) -> String {
     match check.name.as_deref().map(str::trim) {

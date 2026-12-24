@@ -19,6 +19,11 @@
   "warnings": [
     {
       "code": "check_unknown_column",
+      "message": "A check of table users names nickname, which is no column of the table",
+      "object_ids": ["t-users", "c-users-email", "k-users-6"]
+    },
+    {
+      "code": "check_unknown_column",
       "message": "Check Users_Check of table users names nickname, which is no column of the table",
       "object_ids": ["t-users", "k-users-1"]
     },

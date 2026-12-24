@@ -112,6 +112,7 @@
         enumTypeName: column.type,
         isAutoIncrement: column.isAutoIncrement,
         defaultValue: column.defaultValue,
+        checks: column.checks?.map((check) => check.expression),
       };
     }),
   );

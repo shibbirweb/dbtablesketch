@@ -13,7 +13,7 @@ import { columnTypeText } from "../column-type-text";
 import { unknownColumnNames } from "../operations/check-expressions";
 import { findCatalogType, isKnownType, takesAnyTypeName } from "../type-catalog";
 import { sqliteAffinity } from "../type-catalog/sqlite-affinity";
-import { checkLabel, nameKey, type ValidationRule } from "./validation-rule";
+import { checkLabel, checksOf, nameKey, type ValidationRule } from "./validation-rule";
 
 /** The longest identifier each dialect accepts; SQLite has no limit. */
 const identifierLimits: Record<Dialect, number | null> = {
@@ -351,16 +351,16 @@ function oneToOneNotUnique(document: Diagram): Issue[] {
 }
 
 /**
- * Table checks that name a column the table does not have, each name once (CO-20.6). Only a name
- * where nothing but a column can stand is listed.
+ * Checks that name a column their table does not have, on the table or on one of its columns, each
+ * name once (CO-20.6). Only a name where nothing but a column can stand is listed.
  */
 function checkUnknownColumn(document: Diagram): Issue[] {
   return document.schema.tables.flatMap((table) =>
-    table.checks.flatMap((check) =>
+    checksOf(table).flatMap(({ columnIds, check }) =>
       unknownColumnNames(document.dialect, table, check.expression).map((name) => ({
         code: "check_unknown_column",
         message: `${checkLabel(table, check)} names ${name}, which is no column of the table`,
-        object_ids: [table.id, check.id],
+        object_ids: [table.id, ...columnIds, check.id],
       })),
     ),
   );

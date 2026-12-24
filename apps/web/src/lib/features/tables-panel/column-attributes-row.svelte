@@ -6,6 +6,7 @@
   // one undo step. The default saves when the field is left or on Enter.
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import XIcon from "@lucide/svelte/icons/x";
+  import type { Snippet } from "svelte";
 
   import { messages } from "#lib/i18n/en.ts";
 
@@ -25,6 +26,8 @@
     onAutoIncrementChange: (isAutoIncrement: boolean) => void;
     onUnsignedChange: (isUnsigned: boolean) => void;
     onClose: () => void;
+    /** The column's checks (CO-20.1), on a line of their own. */
+    children?: Snippet;
   };
 
   let {
@@ -41,6 +44,7 @@
     onAutoIncrementChange,
     onUnsignedChange,
     onClose,
+    children,
   }: Props = $props();
   const labels = messages.columnAttributes;
 
@@ -103,4 +107,5 @@
   >
     <XIcon aria-hidden="true" class="size-3.5" />
   </button>
+  {@render children?.()}
 </div>

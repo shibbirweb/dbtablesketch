@@ -1,5 +1,6 @@
 // The text the attributes toggle's tooltip lists (CO-04.2), shared by the editor and the design
-// preview: "default now(), auto increment, unsigned", empty when the column has none.
+// preview: "default now(), auto increment, unsigned, check price > 0",
+// empty when the column has none.
 
 export type ColumnAttributeValues = {
   /** The default as its field shows it; empty for none. */
@@ -7,6 +8,8 @@ export type ColumnAttributeValues = {
   isAutoIncrement: boolean;
   /** Only counted where the dialect has unsigned columns (MySQL). */
   isUnsigned: boolean;
+  /** The expressions of the column's checks (CO-20.1). */
+  checks: readonly string[];
 };
 
 export function columnAttributeSummary(attributes: ColumnAttributeValues): string {
@@ -14,6 +17,7 @@ export function columnAttributeSummary(attributes: ColumnAttributeValues): strin
     attributes.defaultValue ? `default ${attributes.defaultValue}` : "",
     attributes.isAutoIncrement ? "auto increment" : "",
     attributes.isUnsigned ? "unsigned" : "",
+    ...attributes.checks.map((expression) => `check ${expression}`),
   ]
     .filter((part) => part !== "")
     .join(", ");

@@ -35,6 +35,11 @@ pub fn table_render(
         enum_values: context.enum_values_of(&column.column_type),
         auto_increment: column.auto_increment,
         default: column.default.clone(),
+        checks: column
+            .checks
+            .iter()
+            .map(|check| check.expression.clone())
+            .collect(),
     });
     let shown_columns = match detail {
         Detail::Full => columns.collect(),

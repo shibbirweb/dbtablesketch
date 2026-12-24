@@ -73,7 +73,9 @@
             "identity": null,
             "unsigned": false,
             "default": null,
-            "checks": [],
+            "checks": [
+              { "id": "k-users-6", "name": null, "expression": "email <> nickname AND id > 0" }
+            ],
             "comment": ""
           }
         ],

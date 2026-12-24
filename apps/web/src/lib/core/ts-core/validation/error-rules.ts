@@ -3,7 +3,7 @@ import type { Check, Column, Diagram, Id, Issue, Table } from "@dbtablesketch/co
 
 import { collectObjectIds } from "../document-lookup";
 import { CascadeTree, refusesCascadePaths } from "./cascade-tree";
-import { checkLabel, nameKey, type ValidationRule } from "./validation-rule";
+import { checkLabel, checksOf, nameKey, type ValidationRule } from "./validation-rule";
 
 function missingReferences(document: Diagram): Issue[] {
   const ids = collectObjectIds(document);
@@ -187,16 +187,6 @@ function multipleCascadePaths(document: Diagram): Issue[] {
     });
   }
   return issues;
-}
-
-/** The checks of a table's columns, each with its column's id, then the table's own. */
-function checksOf(table: Table): { columnIds: Id[]; check: Check }[] {
-  return [
-    ...table.columns.flatMap((column) =>
-      column.checks.map((check) => ({ columnIds: [column.id], check })),
-    ),
-    ...table.checks.map((check) => ({ columnIds: [], check })),
-  ];
 }
 
 /** Checks without an expression (CO-20.7). */

@@ -57,7 +57,12 @@ export type SampleColumn = {
   isUnsigned?: boolean;
   isAutoIncrement?: boolean;
   defaultValue?: string;
+  /** The column's checks (CO-20.1). */
+  checks?: SampleCheck[];
 };
+
+/** A check constraint of a column or a table (CO-20), without a name when it is null. */
+export type SampleCheck = { id: string; name: string | null; expression: string };
 
 /** A PostgreSQL named enum type (`CREATE TYPE ... AS ENUM`), shared by the columns using it. */
 export type SampleEnum = {
@@ -88,6 +93,8 @@ export type SampleTable = {
   isLocked?: boolean;
   columns: SampleColumn[];
   indexes: SampleIndex[];
+  /** The table's own checks (CO-20.2); a column's are on the column. */
+  checks?: SampleCheck[];
 };
 
 export type SampleGroup = {

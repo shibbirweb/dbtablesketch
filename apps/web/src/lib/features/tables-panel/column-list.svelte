@@ -19,15 +19,19 @@
   import ColumnTemplatesMenu from "./column-templates-menu.svelte";
   import IndexList from "./index-list.svelte";
   import { suggestedLinksByColumn } from "./link-suggestions.ts";
+  import { loadCheckEditor } from "./load-check-editor.ts";
   import { RowReorderDrag } from "./row-reorder-drag.svelte.ts";
 
   let {
     table,
     foreignKeyColumnIds = new Set(),
+    isCheckDraftOpen = $bindable(),
   }: {
     table: Table;
     /** The columns that are a line's foreign key end, marked in their name fields. */
     foreignKeyColumnIds?: ReadonlySet<Id>;
+    /** Whether Add check in the table's menu opened a new check (CO-20.2). */
+    isCheckDraftOpen: boolean;
   } = $props();
 
   const actions = useColumnActions();
@@ -85,6 +89,13 @@
 </ul>
 
 <IndexList {table} />
+
+<!-- The table's checks (CO-20.2), hidden while there are none. -->
+{#if table.checks.length > 0 || isCheckDraftOpen}
+  {#await loadCheckEditor() then { default: CheckEditor }}
+    <CheckEditor {table} bind:isDraftOpen={isCheckDraftOpen} />
+  {/await}
+{/if}
 
 <div class="mt-3 flex flex-wrap items-center justify-end gap-2 pr-2 pl-4">
   <ColumnTemplatesMenu

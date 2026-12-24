@@ -395,7 +395,7 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
   type, so the canvas shows its icon (added 2026-12-01, IX-01.1). It also carries
   `enum_values`: an enum or set column's values (its own on MySQL, its named enum's on
   PostgreSQL), null for any other type, and its `type` writes inline values without spaces
-  (`enum('draft','paid')`, `enum()` with no values yet), as the design preview draws them (added 2026-12-02, CV-19). It also carries `auto_increment` and `default` for the canvas's AI and `=` badges, and on MySQL and MariaDB `type` ends in `unsigned` for an unsigned column (added 2026-12-02, CO-04.3, the preview's). Relationship render data
+  (`enum('draft','paid')`, `enum()` with no values yet), as the design preview draws them (added 2026-12-02, CV-19). It also carries `auto_increment` and `default` for the canvas's AI and `=` badges, `checks` (the expressions of the column's own checks) for its check badge (added 2026-12-24, CO-20.3), and on MySQL and MariaDB `type` ends in `unsigned` for an unsigned column (added 2026-12-02, CO-04.3, the preview's). Relationship render data
   carries `bend` (`{ dx, dy }` or null), the bend point from `layout.relationships`, so the
   canvas routes the line through it (added 2026-12-01, RL-09.2), and `route` (the hand-shaped
   route as stored, or null; added 2026-12-04, RL-12)
@@ -733,8 +733,9 @@ the table and the column; `suggested_link: { table_id, column_id }` names
 the primary key column the "Link to" fix links it to, a field no other code
 sets), `foreign_key_without_index` (the table and the column) and
 `one_to_one_not_unique` (the `from` table, its column and the
-relationship), and `check_unknown_column` (a table check names a column the
-table does not have; the table and the check; added 2026-12-24, CO-20.6). Every issue's object ids start with or include the table it
+relationship), and `check_unknown_column` (a check names a column its
+table does not have; object ids as for `empty_check`; added 2026-12-24,
+CO-20.6). Every issue's object ids start with or include the table it
 belongs to (a relationship issue names its `from` table, the `to` table for
 `relationship_target_not_unique`; `optional_mismatch` names no table yet,
 since the design preview draws no badge for it), so the Issues panel locates it and the

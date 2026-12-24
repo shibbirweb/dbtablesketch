@@ -56,4 +56,8 @@ auto_increment: boolean,
 /**
  * The default value, if any.
  */
-default: ColumnDefault | null, };
+default: ColumnDefault | null, 
+/**
+ * The expressions of the column's own checks, in order (CO-20.3).
+ */
+checks: Array<string>, };

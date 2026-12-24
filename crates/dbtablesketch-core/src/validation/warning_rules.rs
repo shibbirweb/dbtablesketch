@@ -13,7 +13,10 @@ use crate::type_catalog::{
     TypeAttribute, find_catalog_type, is_known_type_name, sqlite_affinity, takes_any_type_name,
 };
 
-use super::{Issue, Severity, SuggestedLink, ValidationRule, check_label, name_key};
+use super::{
+    Issue, Severity, SuggestedLink, ValidationRule, check_label, check_object_ids, checks_of,
+    name_key,
+};
 
 /// The longest identifier each dialect accepts; SQLite has no limit.
 fn identifier_limit(dialect: Dialect) -> Option<usize> {
@@ -638,7 +641,8 @@ impl ValidationRule for OneToOneNotUnique {
     }
 }
 
-/// A table's check that names a column the table does not have, listed once per name (CO-20.6).
+/// A check that names a column its table does not have, on the table or on one of its columns,
+/// listed once per name (CO-20.6).
 /// Only a name where nothing but a column can stand is listed.
 pub struct CheckUnknownColumn;
 
@@ -654,7 +658,7 @@ impl ValidationRule for CheckUnknownColumn {
     fn check(&self, document: &Diagram) -> Vec<Issue> {
         let mut issues = Vec::new();
         for table in &document.schema.tables {
-            for check in &table.checks {
+            for (column_id, check) in checks_of(table) {
                 for name in unknown_column_names(document.dialect, table, &check.expression) {
                     issues.push(Issue::new(
                         self.code(),
@@ -662,7 +666,7 @@ impl ValidationRule for CheckUnknownColumn {
                             "{} names {name}, which is no column of the table",
                             check_label(table, check)
                         ),
-                        vec![table.id.clone(), check.id.clone()],
+                        check_object_ids(table, column_id, check),
                     ));
                 }
             }

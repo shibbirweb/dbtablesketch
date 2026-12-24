@@ -80,17 +80,20 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D4 (2026-12-24, part 1): a check's expression is never empty: `check.add`, `check.update` and an import refuse or leave out `""`, and CO-20.7's `empty_check` lists one of blanks. Reason: the file format asks for at least one character, so a diagram saved with an empty check did not open again; allowing it needs a new format version, and version 7 is code mode's.
 - D5 (2026-12-24, part 1): a rename changes nothing while another column has the old name too, since the name then still means that one. Reason: a rename to a taken name and back would otherwise rewrite the other column's checks.
 - D6 (2026-12-24, adviser): `check_unknown_column` lists a column's own check too, with the column among its objects; part 2 does it. Reason: a database refuses such a table either way, so the answer to part 1's open question is yes.
+- D7 (2026-12-24, part 2): the budget for all JavaScript is 590,000 instead of 580,000 (582,758 measured; first load keeps 210,000). Reason: the check editors load when first shown and are about 3,000 bytes, the rest is the badge, the design preview's side and the split chunks.
+- D8 (2026-12-24, part 2): Add check is in the table's `...` menu on both pages, not beside the Add index button, and the samples have no check. Reason: a new button or a sample's check would change how the design preview looks (D3).
 
 ## Handoff
 
-- Done: part 1, CO-20.4 to CO-20.7 in both cores. All 62 check runs passed on `d94ca892`; each `sql` job refused the six broken rows.
-  - `operations/check_expressions.rs` and `check-expressions.ts` read a check's names in each dialect; `column.update` with a new name writes it in the checks of the table and its columns, in one undo step.
-  - Rules `empty_check` and `duplicate_check_name` (errors) and `check_unknown_column` (a warning, table checks only). Object ids: the table, the column when the check is on one, then the check.
-  - `fixtures/check-constraints/`: rename and unknown name cases, a script with its checks and exported SQL for each dialect, and rows each check refuses, which the `sql` job runs. Import and export needed no change but D4.
-- Sizes in CI on `d94ca892` (gzip): `core.wasm` 383,587 of 400,000 (the reader, its word lists and the rules, about 11,000 more), `export.wasm` 243,759 of 250,360, first load 208,138 of 210,000, all JavaScript 575,959 of 580,000. Part 2's screens have under 2,000 bytes of first load, so load them later or make room.
-- Checked by the adviser on 2026-12-24: every check on `730f2525` (part 1) passed. `develop` is merged in after it: the app's end-to-end tests run in six jobs.
-- Left: parts 2 to 4.
-- For part 2: the Check field must not send `""` (`invalid_op`): leaving it empty removes a draft or keeps the old text. MariaDB takes no name on a column's check, so the export writes a named one as the table's, and importing that gives a table check.
-- Decisions: D1 to D5.
-- Files: the two readers above, `mysql_reserved_words.rs` and `mysql-reserved-words.ts` (new lists), `validation/`, `fixtures/check-constraints/`, `fixtures/issues/checks.*`.
-- Open questions: none (D6 answers part 1's).
+- Done: part 1 (CO-20.4 to CO-20.7 in both cores) and part 2 (CO-20.1 to CO-20.3 on both pages, D6 in both cores).
+  - `tables-panel/check-list.svelte` draws a column's checks in its attributes row and a table's Checks section; `check-editor.svelte` applies them in the editor (loaded by `load-check-editor.ts`, also in the idle prefetch) and `preview-checks.svelte` in the preview. `check-section.ts` has the field rules, `i18n/check-messages.ts` the words.
+  - `ColumnRender` has `checks` (the expressions) in both cores, with a conformance check. The CK badge is in the shared card, the fitted width and the exported images.
+  - `check_unknown_column` lists a column's checks too; `checks_of` / `checksOf` and `check_object_ids` are shared by the three rules.
+  - The preview lists the three issues itself (`preview-issues.ts`). Its unknown-name reader is a simple one: only a name before a comparison. Renaming a column in the preview does not rewrite its checks; the editor's core does.
+- Sizes, local build (gzip): `core.wasm` 383,581 of 400,000, `import.wasm` 755,588 of 820,000, `export.wasm` 243,684 of 250,360, first load 208,856 of 210,000, all JavaScript 582,758 of 590,000 (D7). Part 4's screens have about 1,100 bytes of first load: load them later, as the check editors.
+- Left: parts 3 and 4.
+- For the next parts: a fresh worktree has no WebAssembly modules, and about 240 unit tests time out without them. Build them once with `bun run build:wasm` in `apps/web`, with `~/prefetch/dbtablesketch/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin` in `PATH`, then `cargo clean`.
+- From part 1: MariaDB takes no name on a column's check, so the export writes a named one as the table's, and importing that gives a table check.
+- Decisions: D1 to D8.
+- Files: the ones above, `columns-checks.spec.ts`, `columns-checks-pages.ts`, `design-parity-checks.spec.ts`, `fixtures/issues/checks.*`, `performance-budgets.json`.
+- Open questions: none.

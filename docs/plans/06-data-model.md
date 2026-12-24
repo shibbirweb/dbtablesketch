@@ -463,7 +463,7 @@ Warnings (valid, but probably a mistake)
 - A one-to-one relationship whose first `from` column is not unique: not a
   primary key or a part of the primary index, not flagged unique, and not
   the only column of a unique index (added 2026-12-12, EX-12.4)
-- A table check that names a column the table does not have, once for each
+- A check of a table or a column that names a column the table does not have, once for each
   name, and only where nothing but a column can stand: a word that could be
   a function, a keyword or a type is not listed (added 2026-12-24, CO-20.6)
 

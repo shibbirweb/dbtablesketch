@@ -14,6 +14,8 @@ export type WidthTable = {
     isAutoIncrement?: boolean;
     /** Whether the row shows the `=` badge (CO-04.3). */
     hasDefault?: boolean;
+    /** Whether the row shows the CK badge (CO-20.3). */
+    hasCheck?: boolean;
   }[];
 };
 
@@ -36,6 +38,8 @@ export function tableMinimumWidthFor(table: Pick<WidthTable, "name" | "comment">
 const autoIncrementBadgeAndGap = 26;
 /** The `=` badge and the row's 8px gap before it. */
 const defaultBadgeAndGap = 22;
+/** The CK badge and the row's 8px gap before it. */
+const checkBadgeAndGap = 30;
 
 /**
  * The width that fits the name and every column's name, badges and type on one line (TB-11.4),
@@ -55,6 +59,7 @@ export function tableContentWidth(table: WidthTable): number {
         (column.comment ? 20 : 0) +
         (column.isAutoIncrement ? autoIncrementBadgeAndGap : 0) +
         (column.hasDefault ? defaultBadgeAndGap : 0) +
+        (column.hasCheck ? checkBadgeAndGap : 0) +
         gapBeforeType +
         (column.type.length + (column.isNullable ? 1 : 0)) * characterWidth,
     ),

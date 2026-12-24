@@ -98,7 +98,7 @@ function fixtureColumn(column: SampleColumn, isCompositeKeyPart: boolean): Colum
     identity: null,
     unsigned: column.isUnsigned ?? false,
     default: columnDefault(column.defaultValue),
-    checks: [],
+    checks: (column.checks ?? []).map((check) => ({ ...check })),
     comment: column.comment ?? "",
   };
 }
@@ -158,7 +158,7 @@ function fixtureTable(table: SampleTable, tables: readonly SampleTable[]): Table
     group_id: table.groupId ? fixtureGroupId(tables, table.groupId) : null,
     columns: table.columns.map((column) => fixtureColumn(column, hasCompositePrimaryKey(table))),
     indexes: fixtureIndexes(table),
-    checks: [],
+    checks: (table.checks ?? []).map((check) => ({ ...check })),
     records: null,
   };
 }

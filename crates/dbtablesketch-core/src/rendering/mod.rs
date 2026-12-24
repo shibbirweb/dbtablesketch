@@ -68,6 +68,8 @@ pub struct ColumnRender {
     pub auto_increment: bool,
     /// The default value, if any.
     pub default: Option<ColumnDefault>,
+    /// The expressions of the column's own checks, in order (CO-20.3).
+    pub checks: Vec<String>,
 }
 
 /// One index as the canvas lists it.

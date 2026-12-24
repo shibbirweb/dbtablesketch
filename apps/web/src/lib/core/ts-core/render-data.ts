@@ -139,6 +139,7 @@ export function tableRender(
     enum_values: context.enumValuesOf(column.type),
     auto_increment: column.auto_increment,
     default: structuredClone(column.default),
+    checks: column.checks.map((check) => check.expression),
   }));
   const shownColumns =
     detail === "full"

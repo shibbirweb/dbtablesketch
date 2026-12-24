@@ -25,6 +25,34 @@ const usersOnly = { x: -50, y: -50, w: 300, h: 200 };
 
 export const viewingChecks: ConformanceCheck[] = [
   {
+    name: "render data carries the expressions of a column's own checks, in order, and none of the table's",
+    requires: [...opening, "viewport.set", "apply", "op:check.add"],
+    covers: { requests: ["viewport.set"], operations: ["check.add"] },
+    async run(session) {
+      await open(session);
+      const checkOf = (id: string, expression: string) => ({ id, name: null, expression });
+      await session.call("apply", {
+        label: "Checks",
+        merge_key: null,
+        ops: [
+          { op: "check.add", parent_id: "c-users-email", check: checkOf("k-1", "email <> ''") },
+          { op: "check.add", parent_id: "c-users-email", check: checkOf("k-2", "id > 0") },
+          { op: "check.add", parent_id: "t-users", check: checkOf("k-3", "id > 1") },
+        ],
+      });
+      const { render } = await session.call("viewport.set", {
+        rect: usersOnly,
+        zoom: 1,
+        detail: "full",
+      });
+      const checks = tableIn(render, "t-users")!.columns.map((column) => column.checks);
+      expect(
+        JSON.stringify(checks) === JSON.stringify([[], ["email <> ''", "id > 0"]]),
+        `the columns' checks are ${JSON.stringify(checks)}`,
+      );
+    },
+  },
+  {
     name: "render data carries comment text; view.set with show_comments adds a comment line to the height of tables with comments",
     requires: [
       ...opening,

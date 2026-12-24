@@ -59,6 +59,63 @@ function isIndexed(table: SampleTable, column: SampleColumn): boolean {
   );
 }
 
+/** Names compared with a value that are none of the table's columns, strings left out. */
+function unknownCheckNames(table: SampleTable, expression: string): string[] {
+  const comparedNames = expression
+    .replace(/'[^']*'/g, "''")
+    .matchAll(/(?<![\w."])([a-z_]\w*)(?=\s*(?:[<>=]|!=))/gi);
+  const names = [...comparedNames].map((match) => match[1]!);
+  return [...new Set(names)].filter(
+    (name) => !table.columns.some((column) => column.name.toLowerCase() === name.toLowerCase()),
+  );
+}
+
+/** The issues of a table's checks and its columns' (CO-20.6, CO-20.7), worded as the core's. */
+function checkIssues(table: SampleTable): PreviewIssue[] {
+  const checks = [
+    ...table.columns.flatMap((column) => column.checks ?? []),
+    ...(table.checks ?? []),
+  ];
+  const base = { tableId: table.id, tableName: table.name };
+  const issues: PreviewIssue[] = [];
+  const namesSeen = new Map<string, { name: string; count: number }>();
+  for (const check of checks) {
+    const name = check.name?.trim();
+    const label = name ? `Check ${name} of table ${table.name}` : `A check of table ${table.name}`;
+    if (name) {
+      const seen = namesSeen.get(name.toLowerCase()) ?? { name, count: 0 };
+      namesSeen.set(name.toLowerCase(), { ...seen, count: seen.count + 1 });
+    }
+    if (check.expression.trim() === "") {
+      issues.push({
+        ...base,
+        id: `${check.id}:empty-check`,
+        severity: "error",
+        message: `${label} has no expression`,
+      });
+    }
+    for (const unknownName of unknownCheckNames(table, check.expression)) {
+      issues.push({
+        ...base,
+        id: `${check.id}:unknown-column:${unknownName}`,
+        severity: "warning",
+        message: `${label} names ${unknownName}, which is no column of the table`,
+      });
+    }
+  }
+  for (const [key, { name, count }] of namesSeen) {
+    if (count > 1) {
+      issues.push({
+        ...base,
+        id: `${table.id}:duplicate-check-name:${key}`,
+        severity: "error",
+        message: `Table ${table.name} has ${count} checks named ${name}`,
+      });
+    }
+  }
+  return issues;
+}
+
 export function diagramIssues(diagram: PreviewDiagram): PreviewIssue[] {
   // The last dialect switch's columns without an exact match come first (DB-14.2).
   const issues: PreviewIssue[] = dialectChangeIssues(
@@ -128,6 +185,7 @@ export function diagramIssues(diagram: PreviewDiagram): PreviewIssue[] {
         });
       }
     }
+    issues.push(...checkIssues(table));
   }
   for (const relationship of diagram.relationships) {
     const table = diagram.table(relationship.fromTableId);

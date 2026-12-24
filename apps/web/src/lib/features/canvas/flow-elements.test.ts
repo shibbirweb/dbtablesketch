@@ -47,6 +47,7 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
         enum_values: null,
         auto_increment: false,
         default: null,
+        checks: [],
       },
       {
         id: `${id}-ref`,
@@ -62,6 +63,7 @@ function table(id: string, x: number, extra: Partial<TableRender> = {}): TableRe
         enum_values: null,
         auto_increment: false,
         default: null,
+        checks: [],
       },
     ],
     indexes: [],

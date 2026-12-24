@@ -94,6 +94,7 @@
       defaultValue: column.defaultValue ?? "",
       isAutoIncrement: Boolean(column.isAutoIncrement),
       isUnsigned: Boolean(column.isUnsigned) && diagram.dialect === "mysql",
+      checks: (column.checks ?? []).map((check) => check.expression),
     }),
   );
 

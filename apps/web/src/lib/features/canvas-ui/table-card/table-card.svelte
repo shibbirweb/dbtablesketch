@@ -505,6 +505,14 @@
             title={messages.columnAttributes.defaultBadge(column.defaultValue)}>=</span
           >
         {/if}
+        {#if column.checks?.length}
+          <span
+            aria-hidden="true"
+            data-check-badge
+            class="shrink-0 rounded-[3px] bg-muted px-1 font-sans text-[9px] leading-[14px] font-semibold text-muted-foreground"
+            title={messages.columnAttributes.checkBadge(column.checks)}>CK</span
+          >
+        {/if}
         {#if column.enumValues}
           <!-- An enum's type can be long: it is cut short, with every value in the tooltip. -->
           <span

@@ -273,6 +273,7 @@ function rowSvg(
   const badges = [
     ...(cardColumn.isAutoIncrement ? ["AI"] : []),
     ...(cardColumn.defaultValue ? ["="] : []),
+    ...(cardColumn.checks?.length ? ["CK"] : []),
   ];
   const trailingWidth =
     (cardColumn.hasComment ? smallIconSize + itemGap : 0) +

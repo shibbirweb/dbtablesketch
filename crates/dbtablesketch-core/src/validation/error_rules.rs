@@ -4,10 +4,10 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::document_lookup::{ObjectKind, collect_object_ids};
-use crate::model::{Check, ColumnType, Diagram, Id, IndexKind, IndexPart, RelationshipKind, Table};
+use crate::model::{ColumnType, Diagram, Id, IndexKind, IndexPart, RelationshipKind, Table};
 
 use super::cascade_tree::{CascadeConflict, CascadeTree, refuses_cascade_paths};
-use super::{Issue, Severity, ValidationRule, check_label, name_key};
+use super::{Issue, Severity, ValidationRule, check_label, check_object_ids, checks_of, name_key};
 
 /// Groups items by a key, keeping the order in which each key first appears (a JavaScript `Map`).
 fn group_in_first_seen_order<'item, Item>(
@@ -409,15 +409,6 @@ impl ValidationRule for MultipleCascadePaths {
     }
 }
 
-/// The checks of a table's columns, each with its column's id, then the table's own.
-fn checks_of(table: &Table) -> impl Iterator<Item = (Option<&Id>, &Check)> {
-    let on_columns = table
-        .columns
-        .iter()
-        .flat_map(|column| column.checks.iter().map(|check| (Some(&column.id), check)));
-    on_columns.chain(table.checks.iter().map(|check| (None, check)))
-}
-
 /// A check without an expression (CO-20.7).
 pub struct EmptyCheck;
 
@@ -437,13 +428,10 @@ impl ValidationRule for EmptyCheck {
                 if !check.expression.trim().is_empty() {
                     continue;
                 }
-                let mut object_ids = vec![table.id.clone()];
-                object_ids.extend(column_id.cloned());
-                object_ids.push(check.id.clone());
                 issues.push(Issue::new(
                     self.code(),
                     format!("{} has no expression", check_label(table, check)),
-                    object_ids,
+                    check_object_ids(table, column_id, check),
                 ));
             }
         }
