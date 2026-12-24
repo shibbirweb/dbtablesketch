@@ -8,7 +8,7 @@ import { startCoreWorker } from "#lib/core";
 import { cardColumnOf } from "#lib/features/canvas/table-card-values.ts";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 
-import { describeDocs, shownDocsName, type DocsTable } from "./docs-description.ts";
+import { describeDocs, findDocsTable, shownDocsName, type DocsTable } from "./docs-description.ts";
 
 const packagesFolder = new URL("../../../../../../packages/", import.meta.url);
 
@@ -176,9 +176,28 @@ describe("the docs' description", () => {
     const attributesIn = (dialect: Diagram["dialect"]) =>
       tableNamed(describeDocs({ ...document, dialect }).tables, "orders").columns[0]!.attributes;
     expect(attributesIn("mysql")).toEqual(["Auto increment", "Unsigned"]);
+    expect(attributesIn("mariadb")).toEqual(["Auto increment", "Unsigned"]);
+    expect(attributesIn("sqlite")).toEqual(["Auto increment"]);
     expect(attributesIn("postgresql")).toEqual(["Identity (auto increment)"]);
+    expect(attributesIn("sqlserver")).toEqual(["Identity (auto increment)"]);
     orderId.identity = { seed: 100, increment: 5 };
     expect(attributesIn("sqlserver")).toEqual(["Identity (from 100, step 5)"]);
+  });
+
+  test("DC-02.1 a table is found by its name and schema, the first of two with one name", () => {
+    const document = everyField();
+    const description = describeDocs(document);
+    expect(findDocsTable(description, { schemaName: "core", name: "orders" })?.name).toBe("orders");
+    expect(findDocsTable(description, { schemaName: null, name: "orders" })).toBeNull();
+    expect(findDocsTable(description, { schemaName: "core", name: "Orders" })).toBeNull();
+
+    const [firstTable, secondTable] = document.schema.tables;
+    secondTable!.name = firstTable!.name;
+    const found = findDocsTable(describeDocs(document), {
+      schemaName: "core",
+      name: firstTable!.name,
+    });
+    expect(found?.id).toBe(firstTable!.id);
   });
 
   test("DC-01.1 a table's line is the first line of its comment", () => {

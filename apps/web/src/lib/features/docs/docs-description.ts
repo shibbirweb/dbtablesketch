@@ -132,6 +132,17 @@ export function shownDocsName({ schemaName, name }: DocsTableName): string {
   return schemaName === null ? name : `${schemaName}.${name}`;
 }
 
+/**
+ * The table of a name, or null when the diagram has none. A diagram with an issue can have two of
+ * one name: the first is taken.
+ */
+export function findDocsTable(
+  { tables }: DocsDescription,
+  { schemaName, name }: DocsTableName,
+): DocsTable | null {
+  return tables.find((table) => table.schemaName === schemaName && table.name === name) ?? null;
+}
+
 /** Dialects whose counting columns are called identity columns, as in the Tables list. */
 const identityDialects: readonly Dialect[] = ["postgresql", "sqlserver"];
 /** Dialects with unsigned numbers. */

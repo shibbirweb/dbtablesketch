@@ -12,25 +12,27 @@
   import { messages } from "#lib/i18n/en.ts";
 
   import { docsTableAddress } from "./docs-addresses.ts";
-  import { shownDocsName, type DocsDescription } from "./docs-description.ts";
+  import { shownDocsName, type DocsDescription, type DocsTable } from "./docs-description.ts";
 
   type Props = {
     description: DocsDescription;
     docsAddress: string;
     diagramAddress: string;
+    /** The table whose page is shown; null on the overview. */
+    shownTable: DocsTable | null;
     /** The search's button, in the bar. */
     search?: Snippet;
     children: Snippet;
   };
 
-  let { description, docsAddress, diagramAddress, search, children }: Props = $props();
+  let { description, docsAddress, diagramAddress, shownTable, search, children }: Props = $props();
 
   /** Only a narrow screen hides the list. */
   let isTableListOpen = $state(false);
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- the addresses are given resolved -->
-<div class="flex min-h-dvh flex-col">
+<div class="flex min-h-dvh flex-col" data-docs-frame>
   <header
     aria-label={docsMessages.bar}
     class="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-4"
@@ -76,8 +78,9 @@
             <li>
               <a
                 href={docsTableAddress(docsAddress, table)}
+                aria-current={table.id === shownTable?.id ? "page" : undefined}
                 onclick={() => (isTableListOpen = false)}
-                class="block truncate rounded-md px-2 py-1 font-mono text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none focus-visible:ring-inset"
+                class="block truncate rounded-md px-2 py-1 font-mono text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none focus-visible:ring-inset aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
                 >{shownDocsName(table)}</a
               >
             </li>
@@ -92,4 +95,12 @@
     </main>
   </div>
 </div>
+
 <!-- eslint-enable svelte/no-navigation-without-resolve -->
+
+<style>
+  /* What is scrolled to, by a column's link or by the keyboard, stops below the bar. */
+  :global(html:has([data-docs-frame])) {
+    scroll-padding-top: 5rem;
+  }
+</style>

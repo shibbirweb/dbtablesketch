@@ -72,7 +72,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 The overview (2026-12-24)
-- [ ] Part 2 A page per table
+- [x] Part 2 A page per table (2026-12-24)
 - [ ] Part 3 Search and speed
 - [ ] Part 4 From the editor
 - [ ] Part 5 Public docs
@@ -89,18 +89,17 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D6 (2026-12-24, part 1): the overview's Enums are the diagram's named enums. An inline `enum('a', 'b')` of MySQL has no name and no other column can use it, so its values belong to its column's row (DC-02.4).
 - D7 (2026-12-24, part 1): `totalGzipBytes` goes from 620,000 to 630,000 (627,059 measured). Reason: `develop` had 656 bytes left and the docs' pages are 7.7 kB.
 - D8 (2026-12-24, part 1): a table named `.` or `..` is encoded twice in its address (`%252E`), since a browser takes a dot segment for a step in the path even when it is percent-encoded.
+- D9 (2026-12-24, part 2): `totalGzipBytes` goes from 630,000 to 640,000 (631,667 measured). Reason: the table pages are 4.6 kB and part 1 left 2.9 kB.
 
 ## Handoff
 
-- Done: part 1. `/d/<id>/docs` and `/draw/d/<id>/docs` open the overview from the saved diagram (or the design preview's sample), with the frame, the list of tables and the "not in this browser" page. Everything DC-02 shows is already in the description: `DocsTable` has columns, indexes, checks, `references` and `referencedBy`.
-- Checked by the adviser on 2026-12-24: every check on `640d8071` (part 1) passed; D7's budget is accepted.
-- Left: parts 2 to 7.
-- For part 2: only the overview has a route, so the table links lead to the app's not found page until the table pages exist. Make the routes `docs/[...tablePath]` (one page component, so the frame and the document stay while the table changes) and read the table with `readDocsTableName(docsAddress, page.url.pathname)`: the path is still encoded there, while SvelteKit's rest parameter is decoded and loses a slash in a name. `readDocsColumnName(hash)` reads the column. An index or check without a name has `name: null`; the attributes are words already, `kind` and the actions are not. The prefetch names the routes too (`app-prefetch.ts`).
-- For part 3: `docs-frame.svelte` has a `search` snippet in its bar, empty now. The frame's list and the overview put every table on the page at once, so 2,000 tables are about 4,000 rows in one task: expect to draw them in steps for DC-01.6.
-- For parts 4 and 5: `docs-page.svelte` takes `readDocument`, `docsAddress`, `diagramAddress` and what to show until it opens, and reads the document once; showing a later save needs it to read again. `serialize` refuses a file of a newer app, so `read-saved-document.ts` shows those from their own bytes; the editor's session needs the same.
-- Decisions: D5 to D8.
-- Files: `apps/web/src/lib/features/docs/`, `apps/web/src/lib/i18n/docs-messages.ts`, `docsPath` in `storage/diagram-place.ts`, `loadPreviewDocument` in `features/diagrams/sample-diagrams.ts`, `apps/web/tests/e2e/docs-pages.ts` and `docs-overview.spec.ts`.
-- Base: `develop` at `28e258ba` (the sharing fold, plan docs only) is merged in; every check passed on `e964241e`, the part's commit before the merge.
-- Sizes (gzip): first load 165,265 of 190,000, all JavaScript 627,059 of 630,000.
+- Done: parts 1 and 2. Every table has its page at `<docs>/<table>` or `<docs>/<schema>/<table>`: schema, group, comment, columns, indexes, checks, References and Referenced by. Keys and relationships link to the column they join, a column's link brings its row into view and marks it (`data-docs-linked`) until the next click, and Copy link is beside each column and the table's name.
+- Left: parts 3 to 7.
+- For part 3: a table that is not in the diagram says so with a link to the overview, but DC-02.5 also asks for the search to be open there, which needs the search; add it and its assertion to the DC-02.5 test in `docs-table.spec.ts`. The page is in `docs-page.svelte` (`table === null`). `docs-frame.svelte` has a `search` snippet in its bar, empty now. The frame's list and the overview put every table on the page at once, so 2,000 tables are about 4,000 rows in one task: expect to draw them in steps for DC-01.6. DC-03.3's links from key cells work already (tested under DC-02.3); its history and scroll position on Back have no test yet. The frame stays while the table changes.
+- For part 4: `copyText` in `features/sharing/copy-text.ts` copies and says so; `copy-link-button.svelte` has the docs' words for it, and `docsColumnAddress` makes the address CO-16.1 copies. Show on canvas belongs in `docs-column-row.svelte` and beside the heading in `docs-table.svelte`.
+- For parts 4 and 5: `docs-page.svelte` takes `readDocument`, `docsAddress`, `diagramAddress` and what to show until it opens, and reads the document once; showing a later save needs it to read again. `serialize` refuses a file of a newer app, so `read-saved-document.ts` shows those from their own bytes; the editor's session needs the same. The shared and embed routes need `docs/[...tablePath]` too, and `resolve` takes it with `tablePath: ""` for the overview.
+- Decisions: D5 to D9.
+- Files: `apps/web/src/lib/features/docs/`, `apps/web/src/lib/features/sharing/copy-text.ts`, `apps/web/src/lib/i18n/docs-messages.ts`, `docsPath` in `storage/diagram-place.ts`, the routes `d/[id]/docs/[...tablePath]` and `draw/d/[id]/docs/[...tablePath]`, `apps/web/tests/e2e/docs-pages.ts`, `docs-overview.spec.ts` and `docs-table.spec.ts`.
+- Sizes (gzip): first load 165,414 of 190,000, all JavaScript 631,667 of 640,000.
 - Local: a new worktree has no `apps/web/src/lib/core/wasm-modules`; it is copied from the sharing worktree, whose `crates/` was the same.
 - Open questions: none.

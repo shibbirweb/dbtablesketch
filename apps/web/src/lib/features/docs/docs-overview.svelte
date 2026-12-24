@@ -7,6 +7,8 @@
 
   import { docsColumnAddress, docsTableAddress } from "./docs-addresses.ts";
   import { shownDocsName, type DocsDescription } from "./docs-description.ts";
+  import DocsEnumValues from "./docs-enum-values.svelte";
+  import { docsLinkClass as linkClass } from "./docs-link-class.ts";
 
   type Props = { description: DocsDescription; docsAddress: string };
 
@@ -18,8 +20,6 @@
     docsMessages.columnCount(description.counts.columns),
     docsMessages.relationshipCount(description.counts.relationships),
   ]);
-  const linkClass =
-    "rounded-sm font-mono text-sm text-blueprint underline-offset-4 wrap-anywhere hover:underline focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none";
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- the addresses are given resolved -->
@@ -96,20 +96,11 @@
               {namedEnum.comment}
             </p>
           {/if}
-          {#if namedEnum.values.length > 0}
-            <ol
-              aria-label={docsMessages.valuesOf(namedEnum.name)}
-              class="mt-2 flex flex-wrap gap-1.5"
-            >
-              {#each namedEnum.values as value, position (position)}
-                <li class="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs wrap-anywhere">
-                  {value}
-                </li>
-              {/each}
-            </ol>
-          {:else}
-            <p class="mt-2 text-sm text-muted-foreground">{docsMessages.noValues}</p>
-          {/if}
+          <DocsEnumValues
+            values={namedEnum.values}
+            label={docsMessages.valuesOf(namedEnum.name)}
+            class="mt-2"
+          />
           {#if namedEnum.usedBy.length > 0}
             <p class="mt-2 text-sm text-muted-foreground">{docsMessages.usedBy}</p>
             <ul class="flex flex-wrap gap-x-4 gap-y-1" data-docs-used-by>

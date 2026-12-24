@@ -4,14 +4,24 @@
   // the design preview. It reads only: nothing here changes the diagram.
   import { onMount, type Snippet } from "svelte";
 
+  import { page } from "$app/state";
+
   import type { Diagram } from "@dbtablesketch/core-protocol";
+  import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
 
   import { docsMessages } from "#lib/i18n/docs-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
 
-  import { describeDocs, type DocsDescription } from "./docs-description.ts";
+  import { readDocsTableName } from "./docs-addresses.ts";
+  import {
+    describeDocs,
+    findDocsTable,
+    shownDocsName,
+    type DocsDescription,
+  } from "./docs-description.ts";
   import DocsFrame from "./docs-frame.svelte";
   import DocsOverview from "./docs-overview.svelte";
+  import DocsTablePage from "./docs-table.svelte";
 
   type Props = {
     readDocument: () => Promise<Diagram>;
@@ -28,6 +38,19 @@
   let description = $state.raw<DocsDescription | null>(null);
   let problem = $state.raw<Error | null>(null);
 
+  /** The table the address names; null on the overview. */
+  const tableName = $derived(readDocsTableName(docsAddress, page.url.pathname));
+  const table = $derived(
+    description === null || tableName === null ? null : findDocsTable(description, tableName),
+  );
+  const title = $derived.by(() => {
+    if (description === null) {
+      return docsMessages.bar;
+    }
+    const docsTitle = docsMessages.pageTitle(description.name);
+    return tableName === null ? docsTitle : `${shownDocsName(tableName)} | ${docsTitle}`;
+  });
+
   onMount(() => {
     readDocument().then(
       (document) => (description = describeDocs(document)),
@@ -37,15 +60,26 @@
 </script>
 
 <svelte:head>
-  <title>
-    {description === null ? docsMessages.bar : docsMessages.pageTitle(description.name)} | {messages.appName}
-  </title>
+  <title>{title} | {messages.appName}</title>
 </svelte:head>
 
 {#if description === null}
   {@render unopened(problem)}
 {:else}
-  <DocsFrame {description} {docsAddress} {diagramAddress}>
-    <DocsOverview {description} {docsAddress} />
+  <DocsFrame {description} {docsAddress} {diagramAddress} shownTable={table}>
+    {#if tableName === null}
+      <DocsOverview {description} {docsAddress} />
+    {:else if table === null}
+      <h1 class="text-2xl font-semibold tracking-tight wrap-anywhere">
+        {docsMessages.noTableNamed(shownDocsName(tableName))}
+      </h1>
+      <p class="mt-3 text-muted-foreground">{docsMessages.noTableNamedText}</p>
+      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- given resolved -->
+      <Button href={docsAddress} class="mt-6">{docsMessages.toOverview}</Button>
+    {:else}
+      {#key table.id}
+        <DocsTablePage {table} {docsAddress} />
+      {/key}
+    {/if}
   </DocsFrame>
 {/if}

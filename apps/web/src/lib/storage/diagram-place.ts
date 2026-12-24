@@ -42,7 +42,8 @@ export function createDiagramPlace(kind: DiagramPlace["kind"]): DiagramPlace {
     diagramPath: (diagramId) => resolve("/d/[id]", { id: diagramId }),
     versionPath: (diagramId, versionId) =>
       resolve("/d/[id]/versions/[versionId]", { id: diagramId, versionId }),
-    docsPath: (diagramId) => resolve("/d/[id]/docs", { id: diagramId }),
+    docsPath: (diagramId) =>
+      resolve("/d/[id]/docs/[...tablePath]", { id: diagramId, tablePath: "" }),
     rememberedName: (name) => name,
   };
 }
@@ -61,7 +62,8 @@ export function createPlaygroundPlace(readTableCap: () => Promise<number | null>
     diagramPath: (diagramId) => resolve("/draw/d/[id]", { id: diagramId }),
     versionPath: (diagramId, versionId) =>
       resolve("/draw/d/[id]/versions/[versionId]", { id: diagramId, versionId }),
-    docsPath: (diagramId) => resolve("/draw/d/[id]/docs", { id: diagramId }),
+    docsPath: (diagramId) =>
+      resolve("/draw/d/[id]/docs/[...tablePath]", { id: diagramId, tablePath: "" }),
     rememberedName: (name) => `playground.${name}`,
   };
 }

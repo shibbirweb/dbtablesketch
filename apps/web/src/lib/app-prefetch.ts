@@ -42,7 +42,7 @@ export async function prefetchAppCode(): Promise<void> {
     // A version's page (VH-03).
     preloadCode("/d/[id]/versions/[versionId]"),
     // A diagram's docs (DC-01).
-    preloadCode("/d/[id]/docs"),
+    preloadCode("/d/[id]/docs/[...tablePath]"),
     // The tools pages (IM-12, TL-01).
     preloadCode("/tools"),
     preloadCode("/tools/sql-to-diagram"),
@@ -80,7 +80,7 @@ export async function prefetchAppCode(): Promise<void> {
           preloadCode("/draw"),
           preloadCode("/draw/d/[id]"),
           preloadCode("/draw/d/[id]/versions/[versionId]"),
-          preloadCode("/draw/d/[id]/docs"),
+          preloadCode("/draw/d/[id]/docs/[...tablePath]"),
         ]
       : []),
     // Moving a playground diagram to an account (PG-03).
