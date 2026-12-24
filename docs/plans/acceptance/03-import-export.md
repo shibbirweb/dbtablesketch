@@ -215,9 +215,9 @@ Phase 2, static and server mode: the core writes the zip in the browser. Plan: [
 
 Phase 2, static and server mode: the browser renders the PDF ([04-decisions.md](../04-decisions.md#d3-rust-backend-building-blocks), Image and PDF export). Plan: [02-feature-inventory.md](../02-feature-inventory.md#15-export). The PDF's pages and look are DC-05's; this feature is its place in the export dialog.
 
-- [ ] EX-09.1 Data dictionary (PDF), under the dialog's docs formats, downloads `<diagram>-data-dictionary.pdf` as `application/pdf` (the file starts with `%PDF-`) with the pages DC-05 defines; the format has no options and the dialog says "This format has no options."
-- [ ] EX-09.2 The scope applies (EX-01.2): with a selection or a group, a test extracts the PDF's text and finds every table in the scope and no other table.
-- [ ] EX-09.3 The PDF is written in the browser in both modes: no request leaves the page while it is written (a test checks the hosts the page requests), in server mode as in static mode.
+- [x] EX-09.1 Data dictionary (PDF), under the dialog's docs formats, downloads `<diagram>-data-dictionary.pdf` as `application/pdf` (the file starts with `%PDF-`) with the pages DC-05 defines; the format has no options and the dialog says "This format has no options." (#1023)
+- [x] EX-09.2 The scope applies (EX-01.2): with a selection or a group, a test extracts the PDF's text and finds every table in the scope and no other table. (#1023)
+- [x] EX-09.3 The PDF is written in the browser in both modes: no request leaves the page while it is written (a test checks the hosts the page requests), in server mode as in static mode. (#1023)
 
 ## EX-10 Markdown for AI
 
@@ -256,56 +256,56 @@ Phase 1.
 
 Phase 2, static and server mode: static mode has the local docs view only, server mode's docs follow the diagram's visibility (DC-06). Plan: [02-feature-inventory.md](../02-feature-inventory.md#16-docs-data-dictionary), routes: [11-ui-architecture.md](../11-ui-architecture.md#routes). A new screen: the design preview gets the docs view first for the owner's look.
 
-- [ ] DC-01.1 `/d/<id>/docs` opens a read-only docs view of the diagram in both builds: its name, dialect, and table, column and relationship counts, then every table by group (tables without a group last; by schema first when the diagram has schemas, DB-09) with the first line of its comment, each linking to its page (DC-02); a test finds no input, no editable field and no Save in the view.
-- [ ] DC-01.2 The overview lists each enum with its values in order and the columns that use it, each column linking to its row on its table's page (DC-04.2); the section is left out when the diagram has no enum.
-- [ ] DC-01.3 Opened from the editor (DC-07), the docs view shows the open document with its unsaved changes, in the same tab and the same core session: a test renames a column, opens the docs before saving and finds the new name; Back to diagram returns to the editor at the same viewport with the change still unsaved.
-- [ ] DC-01.4 Opened on its own (a new tab or a pasted link), the docs view shows the saved document: in static mode the diagram in browser storage, without the read-only banner or tab takeover of PG-08.6 in either tab; in server mode the document as last saved, and an open docs page shows a save made in the editor without a reload, as SH-03's embeds update.
-- [ ] DC-01.5 In static mode, a docs link to a diagram this browser does not hold says "This diagram is not in this browser." with Open file (PG-09) and a link to the diagram list.
-- [ ] DC-01.6 With the 2,000-table fixture, the overview opens and a search (DC-03.1) answers within the `docs` budgets of `performance-budgets.json` in the CI performance job, with no main-thread task over 50 ms (CR-02.2's rule).
+- [x] DC-01.1 `/d/<id>/docs` opens a read-only docs view of the diagram in both builds: its name, dialect, and table, column and relationship counts, then every table by group (tables without a group last; by schema first when the diagram has schemas, DB-09) with the first line of its comment, each linking to its page (DC-02); a test finds no input, no editable field and no Save in the view. (#1023)
+- [x] DC-01.2 The overview lists each enum with its values in order and the columns that use it, each column linking to its row on its table's page (DC-04.2); the section is left out when the diagram has no enum. (#1023)
+- [x] DC-01.3 Opened from the editor (DC-07), the docs view shows the open document with its unsaved changes, in the same tab and the same core session: a test renames a column, opens the docs before saving and finds the new name; Back to diagram returns to the editor at the same viewport with the change still unsaved. (#1023)
+- [x] DC-01.4 Opened on its own (a new tab or a pasted link), the docs view shows the saved document: in static mode the diagram in browser storage, without the read-only banner or tab takeover of PG-08.6 in either tab; in server mode the document as last saved, and an open docs page shows a save made in the editor without a reload, as SH-03's embeds update. (#1023)
+- [x] DC-01.5 In static mode, a docs link to a diagram this browser does not hold says "This diagram is not in this browser." with Open file (PG-09) and a link to the diagram list. (#1023)
+- [x] DC-01.6 With the 2,000-table fixture, the overview opens and a search (DC-03.1) answers within the `docs` budgets of `performance-budgets.json` in the CI performance job, with no main-thread task over 50 ms (CR-02.2's rule). (#1023)
 
 ## DC-02 One page per table
 
 Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#16-docs-data-dictionary).
 
-- [ ] DC-02.1 A table's page is `/d/<id>/docs/<table>`, or `/d/<id>/docs/<schema>/<table>` for a table in a schema (DB-09), names percent-encoded; it shows the table's name, schema, group and comment, then a columns table in the table's column order: name, type with its params, nullable, default, key (`PK`, `UK`, `FK`), attributes (auto increment, unsigned, identity and the others the dialect has) and comment.
-- [ ] DC-02.2 Under the columns come Indexes (name, columns in order with expression parts as text, unique, method) and Checks (name, expression, and the column for a column check, CO-20), each left out when the table has none.
-- [ ] DC-02.3 Relationships come in two lists: References (this table's foreign keys as `columns -> table.columns`, with the kind, its name and on delete and on update) and Referenced by (the other tables' foreign keys to this one); every entry links to the other table's page at its column (DC-04.2).
-- [ ] DC-02.4 An enum column's row lists the enum's values; comments keep their line breaks and show as plain text, so a comment holding `<script>` or Markdown shows those characters and nothing runs or renders.
-- [ ] DC-02.5 A table page whose table is not in the diagram (renamed or deleted since the link was made) says "No table named `<table>` in this diagram." with the search open (DC-03.1) and a link to the overview.
+- [x] DC-02.1 A table's page is `/d/<id>/docs/<table>`, or `/d/<id>/docs/<schema>/<table>` for a table in a schema (DB-09), names percent-encoded; it shows the table's name, schema, group and comment, then a columns table in the table's column order: name, type with its params, nullable, default, key (`PK`, `UK`, `FK`), attributes (auto increment, unsigned, identity and the others the dialect has) and comment. (#1023)
+- [x] DC-02.2 Under the columns come Indexes (name, columns in order with expression parts as text, unique, method) and Checks (name, expression, and the column for a column check, CO-20), each left out when the table has none. (#1023)
+- [x] DC-02.3 Relationships come in two lists: References (this table's foreign keys as `columns -> table.columns`, with the kind, its name and on delete and on update) and Referenced by (the other tables' foreign keys to this one); every entry links to the other table's page at its column (DC-04.2). (#1023)
+- [x] DC-02.4 An enum column's row lists the enum's values; comments keep their line breaks and show as plain text, so a comment holding `<script>` or Markdown shows those characters and nothing runs or renders. (#1023)
+- [x] DC-02.5 A table page whose table is not in the diagram (renamed or deleted since the link was made) says "No table named `<table>` in this diagram." with the search open (DC-03.1) and a link to the overview. (#1023)
 
 ## DC-03 Search and follow foreign keys
 
 Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#16-docs-data-dictionary).
 
-- [ ] DC-03.1 In the docs view, Ctrl/Cmd+K and the search button in its header open a search over table and column names, results grouped Tables and Columns with each column's table beside it; Enter on a table opens its page, on a column its table page at the column (DC-04.2). The editor's command palette is not on the docs routes.
-- [ ] DC-03.2 Matching ignores case and finds the text anywhere in a name; exact names come first, then names that start with the text, then the rest by name; a query that matches nothing says "Nothing matches."
-- [ ] DC-03.3 A foreign key column's key cell links to the referenced column on its table's page; each page and column visit is a browser history entry, so Back returns to the page before and its scroll position.
+- [x] DC-03.1 In the docs view, Ctrl/Cmd+K and the search button in its header open a search over table and column names, results grouped Tables and Columns with each column's table beside it; Enter on a table opens its page, on a column its table page at the column (DC-04.2). The editor's command palette is not on the docs routes. (#1023)
+- [x] DC-03.2 Matching ignores case and finds the text anywhere in a name; exact names come first, then names that start with the text, then the rest by name; a query that matches nothing says "Nothing matches." (#1023)
+- [x] DC-03.3 A foreign key column's key cell links to the referenced column on its table's page; each page and column visit is a browser history entry, so Back returns to the page before and its scroll position. (#1023)
 
 ## DC-04 Copy a link to a column
 
 Phase 2, static and server mode; in static mode the link opens in the browser that holds the diagram (DC-01.5), in server mode for anyone who can view it (DC-06). Plan: [02-feature-inventory.md](../02-feature-inventory.md#16-docs-data-dictionary). CO-16 copies the same link from the editor.
 
-- [ ] DC-04.1 Each column row in the docs view has a Copy link button, shown on hover and on keyboard focus, that copies `<app url>/d/<id>/docs/<table path>#column-<column>` (the column name percent-encoded) to the clipboard and says "Link copied"; a table's heading has the same button for its page's link.
-- [ ] DC-04.2 Opening a column link scrolls that column's row into view and highlights it until the next click (a test checks the row's highlight attribute and that the row is in the viewport); a column name the table does not have opens the page at the top with "No column named `<column>` in `<table>`."
+- [x] DC-04.1 Each column row in the docs view has a Copy link button, shown on hover and on keyboard focus, that copies `<app url>/d/<id>/docs/<table path>#column-<column>` (the column name percent-encoded) to the clipboard and says "Link copied"; a table's heading has the same button for its page's link. (#1023)
+- [x] DC-04.2 Opening a column link scrolls that column's row into view and highlights it until the next click (a test checks the row's highlight attribute and that the row is in the viewport); a column name the table does not have opens the page at the top with "No column named `<column>` in `<table>`." (#1023)
 
 ## DC-05 Data dictionary PDF
 
 Phase 2, static and server mode: the browser writes the PDF ([04-decisions.md](../04-decisions.md#d3-rust-backend-building-blocks), Image and PDF export). Plan: [02-feature-inventory.md](../02-feature-inventory.md#16-docs-data-dictionary). This feature owns the PDF's pages and look; its place in the export dialog, file name and scope are EX-09's.
 
-- [ ] DC-05.1 Download PDF in the docs view's header gives the file EX-09.1 gives for the whole diagram: A4 portrait, a cover page (diagram name, dialect, export date, table, column and relationship counts), a contents page listing each table with its page number, then each table starting on a new page; for the online shop fixture the page count is the table count plus two.
-- [ ] DC-05.2 Each table's pages have what its docs page shows (DC-02): comment, columns table, indexes, checks, references and referenced by; a columns table that runs onto the next page repeats its header row; a test extracts the text of the online shop fixture's PDF and finds each column's name, type and comment on its table's pages.
-- [ ] DC-05.3 Text stays text with its fonts embedded: names and comments with accented letters (`café`, `ñandú`) extract unchanged, and every font in the file is embedded (a test reads the font dictionaries); contents entries and foreign key cells are links to the target table's page (a test reads the link annotations).
-- [ ] DC-05.4 The PDF writer is its own chunk, loaded only when a PDF is asked for: the app's bundle stays within PF-03.1's budget, and a test finds no request for the chunk before Download PDF.
-- [ ] DC-05.5 Writing the 500-table fixture's PDF finishes within the `pdf` budget of `performance-budgets.json` in the CI performance job, with no main-thread task over 50 ms (CR-02.2's rule).
+- [x] DC-05.1 Download PDF in the docs view's header gives the file EX-09.1 gives for the whole diagram: A4 portrait, a cover page (diagram name, dialect, export date, table, column and relationship counts), a contents page listing each table with its page number, then each table starting on a new page; for the online shop fixture the page count is the table count plus two. (#1023)
+- [x] DC-05.2 Each table's pages have what its docs page shows (DC-02): comment, columns table, indexes, checks, references and referenced by; a columns table that runs onto the next page repeats its header row; a test extracts the text of the online shop fixture's PDF and finds each column's name, type and comment on its table's pages. (#1023)
+- [x] DC-05.3 Text stays text with its fonts embedded: names and comments with accented letters (`café`, `ñandú`) extract unchanged, and every font in the file is embedded (a test reads the font dictionaries); contents entries and foreign key cells are links to the target table's page (a test reads the link annotations). (#1023)
+- [x] DC-05.4 The PDF writer is its own chunk, loaded only when a PDF is asked for: the app's bundle stays within PF-03.1's budget, and a test finds no request for the chunk before Download PDF. (#1023)
+- [x] DC-05.5 Writing the 500-table fixture's PDF finishes within the `pdf` budget of `performance-budgets.json` in the CI performance job, with no main-thread task over 50 ms (CR-02.2's rule). (#1023)
 
 ## DC-06 Public and private docs
 
 Phase 2, server mode; static mode has no visibility and no embeds (DC-06.4). Plan: [02-feature-inventory.md](../02-feature-inventory.md#16-docs-data-dictionary), visibility: SH-01, embeds: SH-03. The embed route and its headers are SH-03's; this feature adds the docs form.
 
-- [ ] DC-06.1 A public diagram's docs (SH-01) open signed out at `/s/<share id>/docs` and its table pages (`/s/<share id>/docs/<table path>`), read-only; Back to diagram goes to the shared view (SH-01.5), and Copy link (DC-04.1) there copies the `/s/<share id>/docs/` form of the link.
-- [ ] DC-06.2 `/d/<id>/docs` answers as the editor does, public or private (D21 in `04-decisions.md`): signed out, the docs link goes to sign in and back to the same docs page afterwards; a signed-in user without access gets the 404 page, and the API the docs view reads answers 404, as for another user's private diagram (SV-06).
-- [ ] DC-06.3 For a public diagram, Share > Embed (SH-03) offers Docs beside Canvas, giving an iframe snippet for `/embed/<share id>/docs`: the docs view without the app's top bar, sent with SH-03's embed headers, so a test loads it in an iframe on another origin and opens a table page and the search inside it.
-- [ ] DC-06.4 A private diagram's docs embed answers 404 and the Docs choice in Share > Embed is disabled with "Only public diagrams can be embedded."; in static mode the docs view has no Share and no Embed.
+- [x] DC-06.1 A public diagram's docs (SH-01) open signed out at `/s/<share id>/docs` and its table pages (`/s/<share id>/docs/<table path>`), read-only; Back to diagram goes to the shared view (SH-01.5), and Copy link (DC-04.1) there copies the `/s/<share id>/docs/` form of the link. (#1023)
+- [x] DC-06.2 `/d/<id>/docs` answers as the editor does, public or private (D21 in `04-decisions.md`): signed out, the docs link goes to sign in and back to the same docs page afterwards; a signed-in user without access gets the 404 page, and the API the docs view reads answers 404, as for another user's private diagram (SV-06). (#1023)
+- [x] DC-06.3 For a public diagram, Share > Embed (SH-03) offers Docs beside Canvas, giving an iframe snippet for `/embed/<share id>/docs`: the docs view without the app's top bar, sent with SH-03's embed headers, so a test loads it in an iframe on another origin and opens a table page and the search inside it. (#1023)
+- [x] DC-06.4 A private diagram's docs embed says "This diagram is not shared." and its API answers 404, and Share > Embed is disabled with SH-02.1's "Make the diagram public to share it."; in static mode the docs view has no Share and no Embed. (#1023)
 
 Later: per-diagram roles (view, comment, edit, admin) and user groups deciding who reads private docs (Phase 3, TM-03 and TM-04); docs that update live while another person edits (Phase 3, RT-01).
 
@@ -313,9 +313,9 @@ Later: per-diagram roles (view, comment, edit, admin) and user groups deciding w
 
 Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#16-docs-data-dictionary). The design preview gets the Docs button and the menu items first for the owner's look.
 
-- [ ] DC-07.1 A Docs button in the top bar, beside the view switch, and View > Docs in the menu bar open `/d/<id>/docs` in the same tab (DC-01.3); the docs view's Back to diagram returns to the editor.
-- [ ] DC-07.2 Right-clicking a table on the canvas shows View docs in its menu, which opens that table's page (DC-02.1).
-- [ ] DC-07.3 A table page's Show on canvas opens the editor with the table selected and located (CV-08's highlight).
+- [x] DC-07.1 A Docs button in the top bar, beside the view switch, and View > Docs in the menu bar open `/d/<id>/docs` in the same tab (DC-01.3); the docs view's Back to diagram returns to the editor. (#1023)
+- [x] DC-07.2 Right-clicking a table on the canvas shows View docs in its menu, which opens that table's page (DC-02.1). (#1023)
+- [x] DC-07.3 A table page's Show on canvas opens the editor with the table selected and located (CV-08's highlight). (#1023)
 
 ## TL-01 SQL formatter
 
