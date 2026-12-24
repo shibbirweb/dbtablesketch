@@ -35,7 +35,8 @@ export async function rasterizeSvg(
 
 /**
  * SVGs of one size painted over each other (`diagramSvgLayers`), as a PNG. `pause` is waited for
- * before each one, so the page stays quick while a large diagram is drawn. Null for no layers.
+ * before each one and the file is written in a worker, so the page stays quick while a large diagram
+ * is drawn. Null for no layers.
  */
 export async function rasterizeSvgLayers(
   layers: Iterable<DiagramSvg>,
@@ -51,7 +52,7 @@ export async function rasterizeSvgLayers(
     painting.context.getImageData(0, 0, 1, 1);
     await pause();
   }
-  return painting === null ? null : writeFile(painting.canvas, "image/png", undefined);
+  return painting === null ? null : writePngInWorker(painting.canvas.transferToImageBitmap());
 }
 
 async function decodeSvg(drawn: DiagramSvg): Promise<HTMLImageElement> {
@@ -89,4 +90,21 @@ async function writeFile(
     throw new Error(editorMessages.exportDialog.imageFormatNotSupported(formatLabels[mediaType]));
   }
   return blob;
+}
+
+async function writePngInWorker(picture: ImageBitmap): Promise<Blob> {
+  const worker = new Worker(new URL("./png-writer-worker.ts", import.meta.url), { type: "module" });
+  try {
+    const file = await new Promise<Blob | null>((resolve) => {
+      worker.onmessage = ({ data }: MessageEvent<Blob | null>) => resolve(data);
+      worker.onerror = () => resolve(null);
+      worker.postMessage(picture, [picture]);
+    });
+    if (file === null) {
+      throw new Error(editorMessages.exportDialog.imageTooLargeToWrite);
+    }
+    return file;
+  } finally {
+    worker.terminate();
+  }
 }
