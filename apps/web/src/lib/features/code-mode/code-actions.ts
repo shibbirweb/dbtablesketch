@@ -28,6 +28,10 @@ export type CodeActionsPage = {
   appAddress: () => string;
   /** Save to file, offered in place of a link that would be too long. */
   saveToFile: () => void;
+  /**
+   * Opens Snapshot link (PG-07), offered beside Save to file; null where Share has none (PG-07.6).
+   */
+  snapshotLink: () => (() => void) | null;
 };
 
 type ActedOnSync = Pick<CodeSync, "errorCount" | "hasEditor" | "whenSent" | "format" | "wholeText">;
@@ -89,9 +93,18 @@ export class CodeActions {
       }
       const link = dbmlLinkOf(code, dialect, this.#page.appAddress());
       if (link === null) {
-        toast.error(labels.tooLargeForLink, {
-          action: { label: labels.saveToFile, onClick: () => this.#page.saveToFile() },
-        });
+        const saveToFile = { label: labels.saveToFile, onClick: () => this.#page.saveToFile() };
+        const openSnapshotLink = this.#page.snapshotLink();
+        toast.error(
+          labels.tooLargeForLink,
+          openSnapshotLink === null
+            ? { action: saveToFile }
+            : {
+                // The toast's second button.
+                cancel: saveToFile,
+                action: { label: labels.snapshotLink, onClick: () => openSnapshotLink() },
+              },
+        );
         return;
       }
       await copyText(link, labels.link);

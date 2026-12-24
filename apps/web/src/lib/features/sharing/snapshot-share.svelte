@@ -28,7 +28,8 @@
   let linkMaker = $state.raw<SnapshotLinkMaker | null>(null);
   let isDialogOpen = $state(false);
 
-  async function openDialog() {
+  /** Also for a DBML link that would be too long (CM-11.2). */
+  export async function openDialog(): Promise<void> {
     try {
       const [{ default: LoadedDialog }, loadedMaker] = await Promise.all([
         loadSnapshotDialog(),

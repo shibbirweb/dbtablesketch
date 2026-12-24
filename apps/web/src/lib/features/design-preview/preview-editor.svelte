@@ -222,12 +222,15 @@
   onDestroy(() => codeSource.stop());
   /** File > Export (EX-01): the preview writes JSON itself, and DBML is its code (CM-10.1). */
   const exportSource = createPreviewExportSource(diagram, codeSource);
+  /** Share where it gives a snapshot link; a DBML link that is too long offers that (CM-11.2). */
+  let snapshotShare = $state.raw<{ openDialog: () => Promise<void> } | null>(null);
   const codeActions = new CodeActions(codePaneState.sync, {
     diagramName: () => diagram.settings.name,
     dialect: () => diagram.dialect,
     isEditable: () => !editor.isPresenting,
     appAddress: () => new URL(resolve("/"), location.origin).href,
     saveToFile: () => saving.openSaveAs(),
+    snapshotLink: () => snapshotShare?.openDialog ?? null,
   });
   const codeJump = new CodeJump(codePaneState.sync, previewJumpCanvas(editor, diagram));
   codeJump.followCanvas();
@@ -1180,6 +1183,7 @@
         {/if}
         {#if access === null}
           {#await loadSnapshotShare() then SnapshotShare}<SnapshotShare
+              bind:this={snapshotShare}
               readDocument={async () => documentBytes(previewDocument(diagram))}
               saveToFile={() => saving.openSaveAs()}
               loadLinkMaker={canSaveToAccount ? async () => previewPlaygroundLinkMaker : undefined}

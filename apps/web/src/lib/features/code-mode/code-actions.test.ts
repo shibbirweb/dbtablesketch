@@ -29,6 +29,7 @@ function actionsOn(
       isEditable: () => true,
       appAddress: () => "https://example.com/app/",
       saveToFile,
+      snapshotLink: () => null,
       ...page,
     },
   );
@@ -90,6 +91,27 @@ describe("what can be done with the code", () => {
     const action = options!.action as { label: string; onClick: (event: MouseEvent) => void };
     expect(action.label).toBe("Save to file");
     action.onClick({} as MouseEvent);
+    expect(saveToFile).toHaveBeenCalledTimes(1);
+  });
+
+  test("CM-11.2 where a snapshot link can be made, it is offered beside Save to file", async () => {
+    const error = vi.spyOn(toast, "error").mockReturnValue(1);
+    const openSnapshotLink = vi.fn();
+    const { actions, saveToFile } = actionsOn(
+      { text: "a".repeat(longestLinkLength) },
+      { snapshotLink: () => openSnapshotLink },
+    );
+    await actions.copyLink();
+    expect(writeText).not.toHaveBeenCalled();
+    type ToastButton = { label: string; onClick: (event: MouseEvent) => void };
+    const options = error.mock.calls[0]![1]!;
+    const [snapshotButton, fileButton] = [options.action, options.cancel] as ToastButton[];
+    expect(snapshotButton!.label).toBe("Snapshot link");
+    snapshotButton!.onClick({} as MouseEvent);
+    expect(openSnapshotLink).toHaveBeenCalledTimes(1);
+    expect(saveToFile).not.toHaveBeenCalled();
+    expect(fileButton!.label).toBe("Save to file");
+    fileButton!.onClick({} as MouseEvent);
     expect(saveToFile).toHaveBeenCalledTimes(1);
   });
 

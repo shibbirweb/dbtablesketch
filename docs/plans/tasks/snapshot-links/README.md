@@ -90,20 +90,15 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D14 (2026-12-25, part 3): a snapshot's page asks the server once and never checks again. Reason: a snapshot never changes, and each request counts as an opening, which moves its expiry (PG-05.2).
 - D15 (2026-12-25, part 3): signed out with the playground closed, Open a copy leads to signing in and back to the snapshot's page. Reason: a closed playground still opens snapshots (D6), and `/draw` would only redirect.
 - D16 (2026-12-25, part 3): a refusal is said in the server's own words, but for too many links, which says how many minutes to wait, and one too large (any 413), which offers Save as. Reason: the server's messages are written for people already.
+- D17 (2026-12-25, part 4): the message for a DBML link that is too long has two buttons, Save to file and Snapshot link, where Share gives a snapshot link (the static build, `/draw` and the preview); on `/d/<id>` it has Save to file alone. Reason: PG-07.6 gives a diagram on a server no snapshot link.
 
 ## Handoff
 
-- Done: parts 1 to 3. Part 3: Share on `/draw` opens Snapshot link with Create snapshot link, the link and Copy; `/snapshot/<snapshot id>` shows the copy read-only with the date it was taken and Open a copy (a draft on the server signed in, an unsaved playground diagram signed out, with the table cap); expired and unknown ids say so; `/settings/instance` has Snapshot links expire, and the playground's hint says the server keeps those copies.
-- The design preview has all of it: `/d/online-shop?show=playground` (Create snapshot link, which only pretends), `/design-preview/shared-view/snapshot` and `/snapshot-expired`.
-- CI on part 2's commit (`d2cfc048`): every check passed but e2e (app 6/6), with four failing tests, all in what the tests expected. Part 3 fixed them first in a commit of its own (`0fc44d67`): the preview without `?show=sharing` has Share now; axe ran while the pointer was on Copy, whose hovered color is lighter (4.44 to 1, every primary button in the app); and the link of 1000 tables does not fit once it holds the code's text, so the test takes 700.
-- `develop` with the docs view (#1023) is merged in (`e381de1e`); conflicts were the CHANGELOG and `preview-shared-view.svelte`, both sides kept.
-- Checked locally after the merge: all app unit tests (2997), types, lint, format and the sizes. No Rust changed. The new end-to-end tests have never run: `tests/server/playground-snapshots.spec.ts`, `tests/e2e/snapshot-view-preview.spec.ts`, and the changed test DM-09.1 in `tests/server/sharing-manage-access.spec.ts`.
-- CI: still open on part 3's commit; part 4 reads its check runs first.
-- PG-05.3 in Playwright: the server's clock cannot be moved from a browser test, so the test makes the snapshot older in the server's SQLite file (`node:sqlite`) and turns the expiry on in the settings page. The Rust tests move the clock.
-- Checked by the adviser on Part 3 checked by the adviser from its files, commits and Handoff (2026-12-25); its diff is reviewed while part 4 runs.
-- Left: part 4 (code mode's DBML link, one test from end to end, the pull request ready).
-- For part 4: `snapshot-dialog.svelte` takes a `SnapshotLinkMaker` (`snapshot-link-maker.ts`): `diagram-link-maker.ts` in the static build, `playground-link-maker.ts` on a server, `preview-snapshots.ts` in the preview; `loadSnapshotLinkMaker` picks one per build. `copyDocument` (`diagram-links/document-copy.ts`) makes the unsaved copy for `#snapshot=` and Open a copy alike. The static build holds none of the server's snapshot requests (looked for in the built files).
-- Decisions: D1 to D16.
-- Files: `apps/web/src/lib/features/sharing/` (`snapshot-view.svelte`, `snapshot-page.svelte`, `open-snapshot-copy.ts`, the makers above), `lib/server-api/snapshot-client.ts`, `routes/snapshot/[snapshotId]/`, `tests/e2e/snapshot-view-pages.ts`.
+- Done: parts 1 to 3, and the code and tests of part 4. A DBML link that is too long offers Save to file and Snapshot link, which opens Share's dialog (CM-11.2, D17). One test per build goes from a drawn diagram to its link, the copy, changes of both, and the snapshot as it was.
+- Left: CI. Part 3's commits never had a full run (each push cancelled the one before, while the runners were busy), so the run of part 4's commit is the first of part 3's new end-to-end tests too. Then the pull request's description and `gh pr ready 1035`.
+- Checked locally: all app unit tests (2998), types, lint, format and the sizes. No Rust changed.
+- Every criterion of Base has a test naming its ID: PG-05.2 and PG-05.4 in Rust, PG-07.2, PG-07.6 and SH-01.9 in Playwright, the others in both or with unit tests, CM-11.2 in Vitest and Playwright on both builds.
+- Decisions: D1 to D17.
+- Files: `features/code-mode/code-actions.ts` (`snapshotLink` of the page), `features/sharing/snapshot-share.svelte` (`openDialog`), `tests/e2e/snapshot-whole.spec.ts` with `snapshot-whole-steps.ts`, `tests/server/snapshot-whole.spec.ts`, `tests/e2e/code-mode-files.spec.ts`.
 - Open questions: none.
-- Sizes (local build, with the docs view): first load 167,040 of 190,000 bytes, code editor 136,120 of 150,000, total 818,186 of 820,000. No budget was raised, but 1,814 bytes are left: part 4 may need the total raised.
+- Sizes (local build): first load 167,058 of 190,000 bytes, code editor 136,119 of 150,000, total 818,369 of 820,000. No budget was raised; the next feature has 1,631 bytes.

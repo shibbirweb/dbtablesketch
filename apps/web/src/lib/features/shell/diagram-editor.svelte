@@ -278,12 +278,15 @@
     codePaneState.sync.errorCount > 0 ? codeModeMessages.schemaPaused : null;
   // Server mode has no Save as (D2 of the server-saving plan): Export writes the file.
   const openSaveToFile = () => (isOnServer ? layout.openExport() : layout.openSaveAs());
+  /** Share where it gives a snapshot link; a DBML link that is too long offers that (CM-11.2). */
+  let snapshotShare = $state.raw<{ openDialog: () => Promise<void> } | null>(null);
   const codeActions = new CodeActions(codePaneState.sync, {
     diagramName: () => session.diagramName,
     dialect: () => session.dialect,
     isEditable,
     appAddress: () => new URL(resolve("/"), location.origin).href,
     saveToFile: openSaveToFile,
+    snapshotLink: () => snapshotShare?.openDialog ?? null,
   });
   const isSchemaEditable = () => isEditable() && schemaPause() === null;
   const index = provideDiagramIndex(new DiagramIndex());
@@ -1964,6 +1967,7 @@
           {/if}
           {#if place.kind === "browser" && session.documentId !== null}
             {#await loadSnapshotShare() then SnapshotShare}<SnapshotShare
+                bind:this={snapshotShare}
                 readDocument={() => session.serialize({ markSaved: false })}
                 saveToFile={openSaveToFile}
               />{/await}
