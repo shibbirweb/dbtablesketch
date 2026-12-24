@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { fixtureReleaseSource, readShownRelease } from "../../scripts/fetch-shown-release";
@@ -26,6 +27,15 @@ async function betaRelease(): Promise<ShownRelease> {
 }
 
 describe("download commands", () => {
+  test("WS-03.4 the getting started page gives the Docker command and address the site shows", async () => {
+    const gettingStartedPage = readFileSync(
+      join(import.meta.dir, "..", "..", "..", "docs", "wiki", "getting-started.md"),
+      "utf8",
+    );
+    expect(gettingStartedPage).toContain(`${dockerRunCommand(await betaRelease())}\n`);
+    expect(gettingStartedPage).toContain(serverAddress);
+  });
+
   test("WS-07.3 the Docker command runs the manifest's image tag with the data in a volume", async () => {
     const release = await betaRelease();
     expect(dockerRunCommand(release)).toBe(

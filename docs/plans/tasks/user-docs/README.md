@@ -73,7 +73,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-25.
-- [ ] Part 1 The start and the frame
+- [x] Part 1 The start and the frame (2026-12-25; CI on its commit still open when it ended)
 - [ ] Part 2 Drawing
 - [ ] Part 3 Saving and versions
 - [ ] Part 4 Import and export
@@ -86,12 +86,54 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D1 (2026-12-25, adviser): standing approvals apply (owner, 2026-12-03, 2026-12-05): parts commit and push to `docs/user-docs`, CI on every part, a draft pull request and part issues; the adviser merges on green. Reason: delivery mode.
 - D2 (2026-12-25, adviser): screenshots are left out for now. Reason: 07-site.md wants them made by Playwright from the real app, and screens still change.
 - D3 (2026-12-25, adviser): feature tasks still leave `docs/wiki/` alone; the docs are brought up to date after a milestone. Reason: one place at a time changes, and the branches do not conflict (the owner may change it).
+- D4 (2026-12-25, part 1): the site's unit tests run with `cd website && bun run test`, and `bun test scripts/ci` from the root, in place of the part files' `bun test website scripts/ci`. Reason: the latter also loads the seven Playwright specs in `website/tests/e2e/`, which `bun test` cannot run, so it always fails.
+- D5 (2026-12-25, part 1): no docs page links to `/download/`; the text names Self-host on the home page. Reason: WS-07.9 checks that a site built without a release has no such link.
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 7.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D3.
-- Files: none yet.
+- Done: part 1. `index.md` and `getting-started.md` are written again, the root `meta.json` has a Getting started heading, and `download-commands.test.ts` checks that the page has the site's Docker command and address (WS-03.4).
+- Checked: the Docker command ran with the published `beta` image (0.1.0-beta.1), on another port, container name and volume, all removed after: `/api/health` answered ok, `/` went to `/setup`, and Docker reported healthy. The SQL example went through the TypeScript core's importer (PostgreSQL detected, 2 tables, 5 columns, 1 relationship, no warnings), not the Rust one. The steps on the two pages were read in the code and `i18n/`, not clicked through in a browser.
+- Local checks: `cd website && bun run test` and `bun test scripts/ci` pass. `bun run check` passes but for four type errors in `apps/web/src/lib/core/`: the WASM modules are not built in this worktree (`build:wasm` needs a Rust build, which this plan rules out). CI builds them.
+- CI: open on part 1's commit, and it was still queued on `b03187cd`, the commit part 1 started from. Part 2 reads the check runs first.
+- Left: parts 2 to 7.
+- Sidebar order: Getting started, `editor`, then `sharing`, `self-hosting` and `reference`, then Changelog. Add each folder to the root `meta.json` between `editor` and Changelog with its first page (a folder that does not exist fails the test), titled Sharing, Self-hosting and Reference.
+- Keep "sun and moon" on the getting started page: `site.spec.ts` searches the docs for it.
+- For part 6: when `docker.md` and `binaries.md` exist, link them from Run your own server. The 0.1.0-beta.1 release has files for Linux and Windows and none for macOS yet.
+- For part 7: the beta image is older than `develop` (no public links, `/draw`, code mode, docs view, schemas or tools pages). `index.md` says that a server may get a feature only with the next release; check that it still holds.
+- Findings: `CHANGELOG.md` on `develop` has no 0.1.0-beta.1 section, everything is still under Unreleased, so a reader cannot tell from it what the beta has. `index.md` points to the release notes for that.
+- Decisions: D1 to D5.
+- Files: `docs/wiki/index.md`, `docs/wiki/getting-started.md`, `docs/wiki/meta.json`, `website/lib/download/download-commands.test.ts`.
 - Open questions: none.
+
+### Every feature in the changelog and its page
+
+Pages in `docs/wiki/`; "new" does not exist yet. Part 7 reads the docs beside this list. Entries that only fix a bug or change the design preview are left out.
+
+| Page | Part | Features |
+|---|---|---|
+| `editor/canvas.md` | 2 | pan and zoom, zoom menu, Fit to view, minimap, grid lines or dots, snap to grid, fullscreen, column display, Focus mode, Reset all positions, collapse all, comments on the canvas, Present with its drawing tools, command palette, the empty diagram's tips |
+| `editor/tables.md` | 2 | add, rename, colors, comment, resize and fit the width, collapse, lock in place, Locate, duplicate, delete, schemas, a table's own checks, search in the Tables list, badge with a table's issues |
+| `editor/columns.md` | 2 | types and custom types, keys, nullable, default, auto increment and identity, unsigned, enum and set values, a column's checks, comments and comment fields, Templates, reorder |
+| `editor/indexes.md` | 2 | add, type, columns and order, name, prefix length |
+| `editor/relationships.md` | 2 | drag, Link to and the suggested link, kind, optional ends, on delete and update, swap, Line color, shaping a line, flow arrow, line labels, line notation, highlight on hover, links listed in the Tables list |
+| `editor/selecting-and-editing.md` | 2 | select several, lasso, Arrange, nudge, copy, cut, paste, duplicate, undo and redo |
+| `editor/groups-and-notes.md` (new) | 2 | groups with color, rename, move and lock, group folders in the list, sticky notes |
+| `editor/databases.md` (new) | 2 | the five databases, choosing one, switching and what changes with it, Diagram settings' default column type and table color |
+| `editor/issues.md` (new) | 2 | the Issues tab, its warnings and errors, one-click fixes, SQL Server's refused cascades, schemas a database cannot keep |
+| `editor/keyboard-shortcuts.md` (new) | 2 | every shortcut, working with the keyboard alone, screen readers |
+| `editor/saving.md` | 3 | the list of diagrams, New diagram, first-visit question, Save, Save as and its three places, linked files, a file changed outside, Autosave, Open, Make a copy, recovery, restart after a crash, two tabs, files from a newer version, reopening the last diagram, name and description, saving on a server (autosave interval, conflicts, size limit) |
+| `editor/versions.md` (new) | 3 | Tag a version, History tab, preview, Compare, Restore, delete |
+| `editor/large-diagrams.md` (new) | 3 | Optimized view, Memory and performance, working offline |
+| `editor/import.md` (new) | 4 | the three steps, SQL of five databases, hosted dumps, DBML, `schema.rb`, `.dbts.json`, GitHub, How to get your schema, name clashes, links to tables already there, the import log, `.sql`, `.dbml` and `schema.rb` files as new diagrams |
+| `editor/export.md` (new) | 4 | the scope, SQL with its options, DBML, JSON, Laravel migrations, Laravel Blueprint, Markdown for AI, the data dictionary PDF, WebP, PNG, JPG and SVG |
+| `editor/links-and-tools.md` (new) | 4 | `?driver=`, `#ddl=`, `#dbml=`, `#gh=`, `#patch=` (not named in part 4's Code), SQL to diagram, DBML to diagram, the SQL formatter |
+| `editor/code-mode.md` (new) | 5 | Code and Split, errors, format, download, Copy DBML link |
+| `editor/docs-view.md` (new) | 5 | a diagram's docs, search, Copy link to column, Show on canvas, Download PDF |
+| `reference/dbml.md` (new) | 5 | what DBML is read and written |
+| `self-hosting/docker.md`, `binaries.md` (new) | 6 | the image and its tags, the volume, the health check, the files, checksums and attestations, first-run setup |
+| `self-hosting/configuration.md`, `database.md`, `https-and-proxy.md`, `backup-and-upgrade.md` (new) | 6 | every setting, the largest diagram, `DBTABLESKETCH_SOURCE_URL`, SQLite or PostgreSQL, migrations at startup |
+| `self-hosting/accounts-and-settings.md` (new) | 6 | sign-in and its limits, Public sign-up, account settings, Sign out everywhere, Delete account, `reset-password`, the playground, its table limit and Save to account, the update check, the dashboard (cards, favorites, sort, New diagram) |
+| `sharing/public-link.md`, `embeds.md` (new) | 6 | Manage access, Copy link, New link, history on a public diagram, Embed, Copy as Markdown and its image |
+| `reference/file-format.md` (new) | 7 | `.dbts.json`, format versions |
+| `getting-started.md` | 1 | themes, Install with AI, the Download page |
+| No page | | the landing page, the changelog page, `/llms.txt`, Help > About and the Source code link (mention the last with `DBTABLESKETCH_SOURCE_URL`) |
