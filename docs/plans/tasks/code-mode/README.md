@@ -129,7 +129,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Handoff
 
 - Done: part 5. `dbml.format` lays a text out, an import of any format adds its blocks and leaves the code byte for byte, DBML that becomes a new diagram is its code exactly, every fixture comes back from its export, and an edit of one table is read alone. The contract is in `docs/plans/09-core-interface.md`, Code mode.
-- Files, in `crates/dbtablesketch-core/src/`:
+- Files: in `crates/dbtablesketch-core/src/`:
   - `dbml/format_dbml.rs` (`format_dbml` gives the changes, all white space), `dbml/reread.rs` (`KnownText`, `reread`), `dbml/mapping/one_table.rs` (`map_table_alone`, `table_links`), `keep_known_table` in `dbml/matching/mod.rs`.
   - `code_mode/code_formatting.rs`: the request as a job. It leaves the core as a reading (`takeCodeReading`, `is_formatting`), so the workers needed nothing new but a loop in `wasm-core.ts`.
   - `import/`: `ParsedImport.dbml_text` and `text_to_keep` in `import_requests.rs`; `ChangeSource::ImportedText` in `code_mode/text_sync.rs`.
