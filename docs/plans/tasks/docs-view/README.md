@@ -71,7 +71,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-24.
-- [ ] Part 1 The overview
+- [x] Part 1 The overview (2026-12-24)
 - [ ] Part 2 A page per table
 - [ ] Part 3 Search and speed
 - [ ] Part 4 From the editor
@@ -85,12 +85,20 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D2 (2026-12-24, adviser): new screens go into the design preview and the app in one task, without waiting for a look (owner, 2026-12-24; the owner may change what they look like). Reason: the owner's answer.
 - D3 (2026-12-24, adviser): one description of the docs is made from the document (tables in order, their columns, keys, links, checks), and the pages, the search and the PDF all read it. Reason: DC-05.2 asks the PDF for what the pages show, and three readers of the model would drift apart.
 - D4 (2026-12-24, adviser): CO-16 is part of this task. Reason: its link is the docs' link (D27 of phase-2-criteria).
+- D5 (2026-12-24, part 1): the page makes the description, from the document the core writes (`serialize` without marking it saved), and the core gets no new request. Measured on 2,000 tables (3.7 MB): 4 to 5 ms to parse and 4 to 9 ms to describe on the laptop. Reason: a description made in the core would cost core.wasm, a second implementation and its fixtures, and save a few milliseconds.
+- D6 (2026-12-24, part 1): the overview's Enums are the diagram's named enums. An inline `enum('a', 'b')` of MySQL has no name and no other column can use it, so its values belong to its column's row (DC-02.4).
+- D7 (2026-12-24, part 1): `totalGzipBytes` goes from 620,000 to 630,000 (627,059 measured). Reason: `develop` had 656 bytes left and the docs' pages are 7.7 kB.
+- D8 (2026-12-24, part 1): a table named `.` or `..` is encoded twice in its address (`%252E`), since a browser takes a dot segment for a step in the path even when it is percent-encoded.
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 7.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D4.
-- Files: none yet.
+- Done: part 1. `/d/<id>/docs` and `/draw/d/<id>/docs` open the overview from the saved diagram (or the design preview's sample), with the frame, the list of tables and the "not in this browser" page. Everything DC-02 shows is already in the description: `DocsTable` has columns, indexes, checks, `references` and `referencedBy`.
+- Left: parts 2 to 7.
+- For part 2: only the overview has a route, so the table links lead to the app's not found page until the table pages exist. Make the routes `docs/[...tablePath]` (one page component, so the frame and the document stay while the table changes) and read the table with `readDocsTableName(docsAddress, page.url.pathname)`: the path is still encoded there, while SvelteKit's rest parameter is decoded and loses a slash in a name. `readDocsColumnName(hash)` reads the column. An index or check without a name has `name: null`; the attributes are words already, `kind` and the actions are not. The prefetch names the routes too (`app-prefetch.ts`).
+- For part 3: `docs-frame.svelte` has a `search` snippet in its bar, empty now. The frame's list and the overview put every table on the page at once, so 2,000 tables are about 4,000 rows in one task: expect to draw them in steps for DC-01.6.
+- For parts 4 and 5: `docs-page.svelte` takes `readDocument`, `docsAddress`, `diagramAddress` and what to show until it opens, and reads the document once; showing a later save needs it to read again. `serialize` refuses a file of a newer app, so `read-saved-document.ts` shows those from their own bytes; the editor's session needs the same.
+- Decisions: D5 to D8.
+- Files: `apps/web/src/lib/features/docs/`, `apps/web/src/lib/i18n/docs-messages.ts`, `docsPath` in `storage/diagram-place.ts`, `loadPreviewDocument` in `features/diagrams/sample-diagrams.ts`, `apps/web/tests/e2e/docs-pages.ts` and `docs-overview.spec.ts`.
+- Sizes (gzip): first load 165,265 of 190,000, all JavaScript 627,059 of 630,000.
+- Local: a new worktree has no `apps/web/src/lib/core/wasm-modules`; it is copied from the sharing worktree, whose `crates/` was the same.
 - Open questions: none.

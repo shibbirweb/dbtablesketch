@@ -16,6 +16,7 @@ import {
   loadOpenedLinkLog,
 } from "#lib/features/diagram-links/load-diagram-links.ts";
 import {
+  loadPreviewDocument,
   loadPreviewEditor,
   loadPreviewVersionPages,
 } from "#lib/features/diagrams/sample-diagrams.ts";
@@ -40,6 +41,8 @@ export async function prefetchAppCode(): Promise<void> {
     preloadCode("/d/[id]"),
     // A version's page (VH-03).
     preloadCode("/d/[id]/versions/[versionId]"),
+    // A diagram's docs (DC-01).
+    preloadCode("/d/[id]/docs"),
     // The tools pages (IM-12, TL-01).
     preloadCode("/tools"),
     preloadCode("/tools/sql-to-diagram"),
@@ -52,6 +55,7 @@ export async function prefetchAppCode(): Promise<void> {
     prefetchImportModule().then(prefetchExportModule),
     loadPreviewEditor?.(),
     loadPreviewVersionPages?.(),
+    loadPreviewDocument?.(),
     // What reads a diagram file that is opened (PG-09.1).
     import("#lib/storage/diagram-summary.ts"),
     // The right panel's History tab (NV-04), its dialogs and its versions (VH-01, VH-02).
@@ -76,6 +80,7 @@ export async function prefetchAppCode(): Promise<void> {
           preloadCode("/draw"),
           preloadCode("/draw/d/[id]"),
           preloadCode("/draw/d/[id]/versions/[versionId]"),
+          preloadCode("/draw/d/[id]/docs"),
         ]
       : []),
     // Moving a playground diagram to an account (PG-03).

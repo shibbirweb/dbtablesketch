@@ -72,3 +72,8 @@ export const loadPreviewEditor = __HAS_DESIGN_PREVIEW__
 export const loadPreviewVersionPages = __HAS_DESIGN_PREVIEW__
   ? () => import("#lib/features/design-preview/preview-version-pages.ts")
   : undefined;
+
+/** Loads the documents the samples' docs show (DC-01); undefined in a build without the preview. */
+export const loadPreviewDocument = __HAS_DESIGN_PREVIEW__
+  ? () => import("#lib/features/design-preview/preview-document.ts")
+  : undefined;
