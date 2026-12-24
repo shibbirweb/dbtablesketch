@@ -12,9 +12,12 @@ A playground diagram is moved into an account from the top bar or the File menu,
 
 ## Known facts
 
-- `ServerStorage.create` posts a diagram, and `createServerDiagramFromFile` tries a new id after `diagram_exists`.
-- `/login?next=` takes a path on this server only, and `/sign-up` is linked from it while sign-up is open.
-- The document sent is the editor's own (`controller.readOpenDocument`), with its unsaved changes.
+- `ServerStorage.create(diagramId, bytes)` posts a diagram and never saves over one; `createServerDiagramFromFile` (`create-new-diagram.ts`) tries a new id after `exists`, by reading and writing the document again. PG-03.2 wants the bytes the same apart from the id: change the id in the text's place, or compare what the server stores with what `writeDiagramFile` gives for the same document, and say in Handoff which.
+- `controller.readOpenDocument()` gives the open document with its unsaved changes, without marking it saved.
+- The playground's storage is `createBrowserAppStorage(playgroundDatabaseName)`: the diagram, its recovery draft, its file link and its tagged versions are each kept by diagram id. Versions of a playground diagram are lost with it unless they are moved: `ServerVersions` cannot store one with its old date, so say before the move that they stay behind, and keep the browser's copy when there are any (the owner may change this).
+- `/login` takes `next` and asks whether the playground is open; `/sign-up` ignores `next` and always opens `/`, and its link on `/login` does not carry it.
+- A server refuses a large document with 413 `diagram_too_large` and its limit in the message.
+- The first load is at 207,331 of 210,000 bytes: the move and its words load on demand.
 
 ## Code
 
@@ -22,7 +25,7 @@ Files: `features/diagrams/save-to-account.ts` (new), `diagram-editor.svelte`, `c
 
 1. **The button and the menu entry** on `/draw/d/<id>` only; signed out they go to `/login?next=/draw/d/<id>?move=1`, and `/sign-up` keeps `next`.
 2. **Unsaved changes survive** the way to `/login`: they are in the recovery draft before the page is left, and the diagram opened again with `move=1` is moved from them.
-3. **The move**: post under its own id, then under a new one when it exists; only after the server has answered is the browser's copy removed, with its draft and file link; then `/d/<id>` with "Saved to your account". `move=1` leaves the address once read, so a reload moves nothing twice.
+3. **The move**: post under its own id, then under a new one when it exists; only after the server has answered is the browser's copy removed, with its draft and file link; then `/d/<id>` with "Saved to your account". `move=1` leaves the address once read, so a reload moves nothing twice, and counts only with the tab's own mark (D6).
 4. **A failure** (PG-03.3) keeps everything and says why; a diagram over the server's limit says its size.
 5. **The design preview** shows the button and the sign-in step (D3).
 6. **Tests**: Vitest for the order of the steps and each failure; `playground-save-to-account.spec.ts` signing in and signing up, the bytes compared (PG-03.2), a failing request, unsaved changes, a linked file.
