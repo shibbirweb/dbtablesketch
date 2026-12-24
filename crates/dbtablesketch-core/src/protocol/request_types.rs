@@ -18,7 +18,7 @@ use super::{Bytes, DbmlDiagnostic, TextChange};
 use crate::dialect_conversion::DialectChangeReport;
 use crate::geometry::IndexEntry;
 use crate::model::{
-    ColumnType, Dialect, Enum, Group, Id, Note, Relationship, RelationshipStyle, Schema, Table,
+    Dialect, Enum, Group, Id, Note, Relationship, RelationshipStyle, Schema, Table,
 };
 use crate::operations::{OperationPayload, Position, SettingsChanges};
 use crate::rendering::{Detail, Rect, RenderData, Scope};
@@ -245,8 +245,6 @@ pub struct DiagramSummaryResult {
     pub dialect: Dialect,
     /// The diagram's line notation (RL-10), so the canvas draws the ends the same for all.
     pub relationship_style: RelationshipStyle,
-    /// The type of a new column given without one (DM-05.4), which a new table's `id` follows.
-    pub default_column_type: ColumnType,
     /// The most an autosave waits in server mode while editing goes on, in seconds; `null` is
     /// autosave off (DM-03.4), so the editor follows a change at once (DM-05.6).
     pub autosave_seconds: Option<f64>,

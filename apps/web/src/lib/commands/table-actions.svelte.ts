@@ -21,7 +21,6 @@ import {
   type DistributeAxis,
   type TablePosition,
 } from "#lib/features/canvas-ui/arrange-tables.ts";
-import { newKeyTypeFields } from "#lib/features/tables-panel/column-templates.ts";
 
 import { applyEdit, isSchemaEditable } from "./apply-edit.ts";
 import type { SchemaPause } from "./schema-pause.ts";
@@ -66,12 +65,11 @@ export class TableActions {
 
   /**
    * Adds a table at a diagram point (TB-01.1): a unique `table_N` name and an `id` primary key of
-   * the diagram's default column type, `int unsigned` on MySQL and MariaDB until another default
-   * is chosen in Diagram settings (TB-02.1, DM-05.4). It is selected, opened in the Tables list
+   * the diagram's default column type (TB-02.1). It is selected, opened in the Tables list
    * (TB-01.2) and its name field takes focus with the name selected (TB-02.2).
    */
   async addTableAt(position: { x: number; y: number }): Promise<Id | null> {
-    const { session, index, selection, layout } = this.#dependencies;
+    const { index, selection, layout } = this.#dependencies;
     const tableId = newObjectId();
     const tableName = index.nextTableName();
     const isAdded = await this.#apply(labels.add(tableName), [
@@ -80,14 +78,7 @@ export class TableActions {
         table: {
           id: tableId,
           name: tableName,
-          columns: [
-            {
-              id: newObjectId(),
-              name: "id",
-              primary_key: true,
-              ...newKeyTypeFields(session.dialect, session.defaultColumnType),
-            },
-          ],
+          columns: [{ id: newObjectId(), name: "id", primary_key: true }],
         },
         position: { x: Math.round(position.x), y: Math.round(position.y) },
       },

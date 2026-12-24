@@ -13,21 +13,7 @@ function blogDiagram(): PreviewDiagram {
   return new PreviewDiagram(previewSampleFor("blog"));
 }
 
-describe("preview id keys", () => {
-  test("TB-02.1 a new table's id is int unsigned on MySQL and uuid on PostgreSQL", () => {
-    const keyOfNewTable = (diagram: PreviewDiagram) =>
-      diagram.table(diagram.addTable(0, 0))!.columns[0]!;
-    expect(keyOfNewTable(blogDiagram())).toMatchObject({
-      name: "id",
-      type: "int",
-      keyType: "primary",
-      isUnsigned: true,
-    });
-    const shopKey = keyOfNewTable(new PreviewDiagram(previewSampleFor("online-shop")));
-    expect(shopKey).toMatchObject({ name: "id", type: "uuid", keyType: "primary" });
-    expect(shopKey.isUnsigned).toBeUndefined();
-  });
-
+describe("preview Add an id primary key", () => {
   test("EX-12.5 Add an id primary key adds an int unsigned id that counts up on MySQL", () => {
     const diagram = blogDiagram();
     diagram.addPrimaryKey("users");

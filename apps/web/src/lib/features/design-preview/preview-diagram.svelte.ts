@@ -335,17 +335,6 @@ export class PreviewDiagram {
 
   // Tables
 
-  /** A primary key column: `int unsigned` on MySQL, `uuid` on PostgreSQL. */
-  private newKeyColumn(name: string): SampleColumn {
-    return {
-      id: newId("column"),
-      name,
-      ...(this.dialect === "mysql" ? { type: "int", isUnsigned: true } : { type: "uuid" }),
-      keyType: "primary",
-      isNullable: false,
-    };
-  }
-
   addTable(x: number, y: number): string {
     const tableId = newId("table");
     let number = this.tables.length + 1;
@@ -361,7 +350,9 @@ export class PreviewDiagram {
         x: Math.round(x),
         y: Math.round(y),
         width: 240,
-        columns: [this.newKeyColumn("id")],
+        columns: [
+          { id: newId("column"), name: "id", type: "uuid", keyType: "primary", isNullable: false },
+        ],
         indexes: [],
       });
     });
@@ -766,8 +757,14 @@ export class PreviewDiagram {
         }
       }
       table.columns.unshift({
-        ...this.newKeyColumn(name),
-        ...(this.dialect === "mysql" ? { isAutoIncrement: true } : {}),
+        id: newId("column"),
+        name,
+        // MySQL has no `uuid`: there it is the id template's key (owner, 2026-12-24).
+        ...(this.dialect === "mysql"
+          ? { type: "int", isUnsigned: true, isAutoIncrement: true }
+          : { type: "uuid" }),
+        keyType: "primary",
+        isNullable: false,
       });
     });
   }

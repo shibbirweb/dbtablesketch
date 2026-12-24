@@ -3,7 +3,6 @@
 // (through CoreClient, CR-02.3) and opens documents in it. Created per editor page and provided
 // through context; the canvas, panels and storage controller build on it.
 import type {
-  ColumnType,
   Dialect,
   EnumDetail,
   EventPayload,
@@ -93,8 +92,6 @@ export class CoreSession {
   dialect = $state<Dialect | "">("");
   /** The diagram's line notation (RL-10), kept in step like the name. */
   relationshipStyle = $state<RelationshipStyle>("crows_foot");
-  /** The type a new column takes (DM-05.4), or null while no diagram is open. */
-  defaultColumnType = $state.raw<ColumnType | null>(null);
   /**
    * The diagram's `autosave_seconds` (DM-03.4), kept in step like the name, so server mode's
    * autosave follows Diagram settings and undo at once (DM-05.6); null is autosave off, and so is
@@ -686,7 +683,6 @@ export class CoreSession {
       this.diagramName = summary.name;
       this.dialect = summary.dialect;
       this.relationshipStyle = summary.relationship_style;
-      this.defaultColumnType = summary.default_column_type;
       this.autosaveSeconds = summary.autosave_seconds;
       this.areCommentsCollapsed = summary.comments_collapsed;
     } catch {

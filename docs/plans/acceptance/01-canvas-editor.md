@@ -218,7 +218,7 @@ Phase 1.
 
 Phase 1.
 
-- [x] TB-02.1 A new table gets a unique name (`table_1`, `table_2`, ...) and one `id` column of the diagram's default column type set as primary key; on MySQL and MariaDB it is `int unsigned` until another default type is chosen in Diagram settings (DM-05.4; reworded, owner 2026-12-24: it was `bigint`). (#364)
+- [x] TB-02.1 A new table gets a unique name (`table_1`, `table_2`, ...) and one `id` column of the diagram's default column type set as primary key. (#364)
 - [x] TB-02.2 Focus moves to the table name input with the name selected. (#364)
 
 ## TB-03 Rename a table

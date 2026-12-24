@@ -5,29 +5,10 @@ import { describe, expect, test } from "vitest";
 import {
   isAddedAtTop,
   missingTemplateColumns,
-  newKeyTypeFields,
   templateColumns,
   templateRulesOf,
   templateUndoLabel,
 } from "./column-templates.ts";
-
-const bigint = { name: "bigint", params: [], array_dims: 0 };
-
-describe("a new table's id", () => {
-  test("TB-02.1 is int unsigned on MySQL and MariaDB while the default column type is unchanged", () => {
-    const unsignedInt = { type: { name: "int", params: [], array_dims: 0 }, unsigned: true };
-    expect(newKeyTypeFields("mysql", bigint)).toEqual(unsignedInt);
-    expect(newKeyTypeFields("mariadb", bigint)).toEqual(unsignedInt);
-    for (const dialect of ["postgresql", "sqlserver", "sqlite", ""] as const) {
-      expect(newKeyTypeFields(dialect, bigint), dialect).toEqual({});
-    }
-  });
-
-  test("DM-05.4 takes a default column type chosen in Diagram settings", () => {
-    expect(newKeyTypeFields("mysql", { ...bigint, name: "varchar", params: [100] })).toEqual({});
-    expect(newKeyTypeFields("mysql", null)).toEqual({});
-  });
-});
 
 describe("column templates", () => {
   test("CO-21.1 the id key is an unsigned auto-increment int on MySQL and a uuid with gen_random_uuid() on PostgreSQL", () => {

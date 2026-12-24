@@ -92,7 +92,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Changed
 
-- The `id` of a new table is `int unsigned` in MySQL and MariaDB diagrams, unless you chose another default column type in File > Diagram settings, and Add an id primary key in the Issues panel adds an `int unsigned` that counts up there, not a `uuid`.
+- Add an id primary key in the Issues panel adds an `int unsigned` that counts up in MySQL and MariaDB diagrams, not a `uuid`, a type MySQL does not have.
 - The message after an undo or redo stands above the canvas controls, so it no longer covers their Undo and Redo buttons.
 - Diagram files have format version 7, which has room for a diagram's DBML text as you wrote it. Files of earlier versions open as before and are saved in version 7. An older app, 0.1.0-beta.1 among them, opens a version 7 file read-only and asks you to update it; a self-hosted server has to be updated before it takes such a file.
 - Editing, undoing and redoing on a diagram with thousands of tables and relationships takes about half the time it did.

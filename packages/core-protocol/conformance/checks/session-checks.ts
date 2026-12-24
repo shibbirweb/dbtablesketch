@@ -214,7 +214,6 @@ export const sessionChecks: ConformanceCheck[] = [
           name: "Blog",
           dialect: "postgresql",
           relationship_style: "labels",
-          default_column_type: { name: "bigint", params: [], array_dims: 0 },
           autosave_seconds: null,
           comments_collapsed: false,
           read_only: false,

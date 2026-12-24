@@ -171,7 +171,6 @@ export const sessionRequests: RequestHandlers = {
       name: document.name,
       dialect: document.dialect,
       relationship_style: document.settings.relationship_style,
-      default_column_type: document.settings.default_column_type,
       autosave_seconds: document.settings.autosave_seconds,
       comments_collapsed: document.settings.comments_collapsed,
       read_only: readOnly,

@@ -1,8 +1,8 @@
 // Arrange on the real actions (SE-10.1), against the temporary TypeScript core in a real Web
 // Worker: every align and spread is one undo step named for the tables, undo puts every table
 // back, a locked table keeps its place, and spreading needs three or more tables.
-import type { Column, Id } from "@dbtablesketch/core-protocol";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import type { Id } from "@dbtablesketch/core-protocol";
+import { afterEach, describe, expect, test } from "vitest";
 
 import blogFileText from "../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
 import { startCoreWorker } from "#lib/core";
@@ -25,15 +25,11 @@ afterEach(() => {
 type Box = { x: number; y: number; w: number; h: number };
 
 /** The blog with a third table added, scattered so no edge, center or gap is already equal. */
-async function openThreeTables(dialect = "postgresql") {
+async function openThreeTables() {
   const session = new CoreSession(startCoreWorker());
   sessions.push(session);
   await session.start("test");
-  await session.open(
-    new TextEncoder().encode(
-      blogFileText.replace('"dialect": "postgresql"', `"dialect": "${dialect}"`),
-    ).buffer as ArrayBuffer,
-  );
+  await session.open(new TextEncoder().encode(blogFileText).buffer as ArrayBuffer);
   const index = new DiagramIndex();
   await index.load(session);
   session.onChange((change) => index.applyChange(change));
@@ -75,40 +71,6 @@ const alignmentEdges: Record<Alignment, (box: Box) => number> = {
   middle: (box) => box.y + box.h / 2,
   bottom: (box) => box.y + box.h,
 };
-
-/** A table's columns as the core holds them. */
-async function columnsOf(session: CoreSession, tableId: Id): Promise<Column[]> {
-  const detail = await session.objectDetail(tableId);
-  return detail.kind === "table" ? detail.table.columns : [];
-}
-
-describe("add a table on the real actions", () => {
-  for (const [dialect, type, isUnsigned] of [
-    ["mysql", "int", true],
-    ["mariadb", "int", true],
-    ["postgresql", "bigint", false],
-  ] as const) {
-    test(`TB-02.1 a new ${dialect} table's id is ${type}${isUnsigned ? " unsigned" : ""}`, async () => {
-      const { session, thirdId } = await openThreeTables(dialect);
-      expect(await columnsOf(session, thirdId)).toMatchObject([
-        { name: "id", type: { name: type }, unsigned: isUnsigned, primary_key: true },
-      ]);
-    });
-  }
-
-  test("DM-05.4 a new MySQL table's id takes the default column type once one is chosen", async () => {
-    const { session, actions } = await openThreeTables("mysql");
-    const varchar = { name: "varchar", params: [100], array_dims: 0 };
-    await session.apply("Settings changed", [
-      { op: "settings.update", set: { default_column_type: varchar } },
-    ]);
-    await vi.waitFor(() => expect(session.defaultColumnType).toEqual(varchar));
-    const tableId = (await actions.addTableAt({ x: 0, y: 900 }))!;
-    expect(await columnsOf(session, tableId)).toMatchObject([
-      { name: "id", type: varchar, unsigned: false },
-    ]);
-  });
-});
 
 describe("arrange tables on the real actions", () => {
   test("SE-10.1 each align is one undo step named N tables aligned, and undo puts every table back", async () => {
