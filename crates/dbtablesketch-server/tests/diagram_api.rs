@@ -469,6 +469,30 @@ async fn a_deleted_diagram_answers_not_found_to_read_save_and_delete() {
     assert_eq!(server.diagram_count().await, 0);
 }
 
+// AC: CM-03.7
+#[tokio::test]
+async fn a_code_mode_text_is_stored_and_returned_byte_for_byte() {
+    let server = TestServer::start("code-mode-text").await;
+    let dbml_text = "// Bücher 📝\r\n\r\nTable users {\r\n\tid bigint [pk]  \r\n}\n\n  ";
+    let with_text = online_shop_with("dbml_text", json!(dbml_text));
+    let response = server.create(&with_text, &server.admin_token).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    assert_eq!(server.stored_document(ONLINE_SHOP_ID).await, with_text);
+    let response = server.read(ONLINE_SHOP_ID, &server.admin_token).await;
+    assert_eq!(
+        body_json(response).await["document"]["dbml_text"],
+        json!(dbml_text)
+    );
+
+    let changed_text = format!("{dbml_text}// one more line");
+    let changed = online_shop_with("dbml_text", json!(changed_text));
+    let response = server
+        .save(ONLINE_SHOP_ID, 1, &changed, &server.admin_token)
+        .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(server.stored_document(ONLINE_SHOP_ID).await, changed);
+}
+
 // AC: SV-06.7
 #[tokio::test]
 async fn a_body_that_is_not_a_document_or_is_too_new_is_refused_and_not_stored() {

@@ -23,7 +23,7 @@ pub(crate) use upgrade::format_version_of;
 pub use upgrade::{MissingUpgradeStep, UpgradeStep, upgrade_document, upgrade_step_problems};
 pub use upgrade_steps::{
     DEFAULT_AUTOSAVE_SECONDS, FromVersion1To2, FromVersion2To3, FromVersion3To4, FromVersion4To5,
-    FromVersion5To6, SHIPPED_UPGRADE_STEPS,
+    FromVersion5To6, FromVersion6To7, SHIPPED_UPGRADE_STEPS,
 };
 pub use write::{javascript_number_text, write_compact_json, write_document};
 
@@ -31,7 +31,7 @@ pub use write::{javascript_number_text, write_compact_json, write_document};
 pub const FORMAT_NAME: &str = "dbtablesketch";
 
 /// The `format_version` this crate reads and writes.
-pub const CURRENT_FORMAT_VERSION: u32 = 6;
+pub const CURRENT_FORMAT_VERSION: u32 = 7;
 
 /// The extension of saved files; any extension opens, files are recognised by `format`.
 pub const FILE_EXTENSION: &str = ".dbts.json";

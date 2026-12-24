@@ -33,7 +33,7 @@ schemas, check constraints).
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 6,
+  "format_version": 7,
   "id": "0193b2c4-...",
   "name": "Blog",
   "description": "",
@@ -41,6 +41,7 @@ schemas, check constraints).
   "settings": { },
   "schema": { },
   "layout": { },
+  "dbml_text": null,
   "meta": { }
 }
 ```
@@ -56,16 +57,8 @@ schemas, check constraints).
 | `settings` | object | Editor defaults, see below |
 | `schema` | object | Tables, relationships, enums and more |
 | `layout` | object | Positions and sizes |
+| `dbml_text` | string or null | From format version 7 (code mode, D15, CM-03.7): the code mode text as the user wrote it, comments and formatting included. Null until the first edit in the code editor, then kept in step with `schema` by every change. It is not a second source of truth: a text that reads to another schema is written again on open. Compare, the schema checks, the clipboard and an export of a part of the diagram leave it out |
 | `meta` | object | `created_at`, `updated_at` (ISO 8601), `app_version` |
-
-Planned for format version 7 (code mode, D15, decided 2026-12-19; the
-code mode building task adds it to the schema with its upgrade step and
-then moves this note into the table above, between `layout` and `meta`):
-`dbml_text`, string or null, the code mode text as the user wrote it,
-comments and formatting included (CM-03.7). Null until the first edit in
-the code editor, then kept in step with `schema` by every change. It is
-not a second source of truth: a text that reads to another schema is
-written again on open. Compare and the schema checks ignore it.
 
 ### IDs
 
@@ -541,7 +534,7 @@ compresses about 10x for saving and transfer.
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 6,
+  "format_version": 7,
   "id": "d1",
   "name": "Blog",
   "description": "",
@@ -617,6 +610,7 @@ compresses about 10x for saving and transfer.
     "notes": {},
     "relationships": {}
   },
+  "dbml_text": null,
   "meta": {
     "created_at": "2026-11-29T10:00:00Z",
     "updated_at": "2026-11-29T10:05:00Z",

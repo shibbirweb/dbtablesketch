@@ -11,7 +11,7 @@ import { withoutFileSystemAccess } from "./diagram-files";
 
 const newerFileText = readFileSync(
   new URL(
-    "../../../../packages/file-format/fixtures/newer/blog-version-7.dbts.json",
+    "../../../../packages/file-format/fixtures/newer/blog-version-8.dbts.json",
     import.meta.url,
   ),
   "utf8",

@@ -239,7 +239,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
   }
   return {
     format: "dbtablesketch",
-    format_version: 6,
+    format_version: 7,
     id: identity.id,
     name: identity.name,
     description: identity.description ?? "",
@@ -264,6 +264,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
       notes,
     },
     layout,
+    dbml_text: null,
     meta: {
       created_at: "2026-12-02T00:00:00Z",
       updated_at: "2026-12-02T00:00:00Z",

@@ -67,6 +67,9 @@ pub struct Diagram {
     pub schema: SchemaSection,
     /// Positions and sizes on the canvas.
     pub layout: Layout,
+    /// The code mode text as the person wrote it, comments and formatting included; null until
+    /// the diagram is first edited as code (CM-03.7). The schema stays the source of truth.
+    pub dbml_text: Option<String>,
     /// When the file was created and saved, and by which app version.
     pub meta: Meta,
 }

@@ -11,7 +11,8 @@ use crate::model::{Diagram, Layout};
 use crate::protocol::{CoreFailure, ErrorCode};
 
 /// The diagram cut to `scope` (`scopedDocument`): `"all"` is the diagram as it is; `{ ids }` keeps
-/// every other field of the diagram with the cut's schema and layout.
+/// every other field of the diagram with the cut's schema and layout, but not its code mode text,
+/// which describes the whole diagram.
 pub fn scoped_document<'document>(
     document: &'document Diagram,
     scope: Option<&Value>,
@@ -40,6 +41,7 @@ pub fn scoped_document<'document>(
     Ok(Cow::Owned(Diagram {
         schema,
         layout,
+        dbml_text: None,
         ..document.clone()
     }))
 }

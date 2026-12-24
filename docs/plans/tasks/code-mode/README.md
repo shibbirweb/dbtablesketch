@@ -75,7 +75,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-24.
-- [ ] Part 1 The text in the file
+- [x] Part 1 The text in the file (2026-12-24)
 - [ ] Part 2 From text to diagram
 - [ ] Part 3 Edits of tables and columns
 - [ ] Part 4 Edits of everything else
@@ -94,12 +94,17 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D4 (2026-12-24, adviser): when `dbml.wasm` cannot load (offline, first use) a diagram with a kept text still opens, edits and saves; its text is brought up to date at the next chance, and it is never dropped for this. Reason: a person's comments may not be lost to a missing network.
 - D5 (2026-12-24, adviser): new screens go into the design preview and the app in one task, without waiting for a look (owner, 2026-12-24; the owner may change what they look like). Reason: the owner's answer.
 - D6 (2026-12-24, adviser): ten parts, core first. Reason: the screens need a sync that already keeps every byte.
+- D7 (2026-12-24, part 1): a JSON export of a part of the diagram (`{ ids }`) and the document compare mode draws have `dbml_text: null`; a JSON export of the whole diagram is the file itself and keeps it. Reason: the text describes the whole diagram, so on a part it would read to another schema and be written again with a warning.
+- D8 (2026-12-24, part 1): Make a copy puts the text into the copy's saved bytes (`giveDocumentDbmlText`), since pasting brings objects only; no operation sets `dbml_text`. Reason: only `dbml.edit`, an import and an open may tie the text to the schema.
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 10.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D6.
-- Files: none yet.
+- Done: part 1. Format version 7 with `dbml_text` (string or null, between `layout` and `meta`) in both cores: `Diagram.dbml_text: Option<String>` (`model/diagram.rs`), the steps `from_6_to_7.rs` and `from-6-to-7.ts`, the JSON schema, the generated `Diagram.ts`, `06-data-model.md` and the CHANGELOG. The text comes back byte for byte through open, edits, undo, redo, `document.replace`, serialize, Make a copy and the server; `new` gives null.
+- Tests: two shared conformance checks named CM-03.7 (`document-checks.ts`, `diff-checks.ts`, listed in `passing-checks.txt`), the format tests in both languages, the copy, the compare document and `a_code_mode_text_is_stored_and_returned_byte_for_byte` (server). `packages/file-format/fixtures/valid/dbml-text.dbts.json` holds a text that reads to its own schema (the blog), with comments, tabs, CRLF, LF and emoji: use it for the open check. `blogDbmlText` in `conformance/documents.ts` does not read to the blog's schema (it has one table and no `email`), so the CM-03.7 check in `document-checks.ts` needs a matching text once `open` compares the two.
+- Files: `file_format/` in both cores, `packages/file-format/`, `packages/core-protocol/` (conformance, fixtures), `make-diagram-copy.ts`, `diagram-document.ts`. Every fixture at 6 is now 7, `upgrade/blog-version-6.dbts.json` is new, and the `newer/` ones are version 8.
+- Left: parts 2 to 10.
+- For part 2: nothing reads or changes the text yet. An edit leaves it as it was, so it can be behind the schema until parts 2 to 4 are in; adding objects into a saved diagram (`copyIntoDiagram`) leaves the target's text behind too. The server stores the document's bytes as sent.
+- Decisions: D1 to D8.
+- Sizes (gzip): `core.wasm` 377,204 of 400,000 (without #994), `dbml.wasm` 175,650 of 177,955: only about 2,300 bytes are left for part 2. The JavaScript sizes are checked by CI.
+- Setup: a new worktree needs `bunx --bun svelte-kit sync` in `apps/web`, and `bun run build:wasm` there with `WASM_BINDGEN` set to the binary under `~/prefetch/dbtablesketch/wasm-bindgen/`; without them the web tests time out.
 - Open questions: none.

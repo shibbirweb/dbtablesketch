@@ -4,9 +4,11 @@
 import type { Diagram, Operation } from "../../src/index";
 import { expect, type ConformanceSession } from "../conformance-session";
 import {
+  blogDbmlText,
   blogDiagram,
   blogDiagramFromNewerVersion,
   blogDiagramWithEverything,
+  decodeDocument,
   encodeDocument,
   sameJson,
   withoutMeta,
@@ -56,6 +58,43 @@ function versionDiagram(): Diagram {
 }
 
 export const documentChecks: ConformanceCheck[] = [
+  {
+    name: "CM-03.7 a diagram keeps its code mode text through edits, undo, redo and saving, a new one has none, and a part exported as JSON goes without it",
+    requires: [...requires, "new", "export", "export:json", "op:table.update"],
+    covers: { requests: ["open", "serialize", "new", "export"] },
+    async run(session) {
+      const expectText = async (expected: string | null, when: string) => {
+        const { dbml_text: text } = await session.document();
+        expect(text === expected, `${when} the text is ${JSON.stringify(text)}`);
+      };
+      const exportedText = async (scope: "all" | { ids: string[] }) => {
+        const file = await session.call("export", { format: "json", scope, options: {} });
+        return decodeDocument(file.bytes).dbml_text;
+      };
+      await session.call("open", {
+        bytes: encodeDocument({ ...blogDiagram(), dbml_text: blogDbmlText }),
+      });
+      await expectText(blogDbmlText, "after opening");
+      expect((await exportedText("all")) === blogDbmlText, "the whole export lost the text");
+      expect((await exportedText({ ids: ["t-users"] })) === null, "a part was exported with it");
+      await session.call("apply", {
+        label: "Comment table",
+        merge_key: null,
+        ops: [{ op: "table.update", id: "t-users", set: { comment: "People" } }],
+      });
+      await expectText(blogDbmlText, "after an edit");
+      await session.call("undo", {});
+      await expectText(blogDbmlText, "after undo");
+      await session.call("redo", {});
+      await expectText(blogDbmlText, "after redo");
+      await restore(session, versionDiagram());
+      await expectText(null, "after restoring a version without one");
+      await session.call("undo", {});
+      await expectText(blogDbmlText, "after undoing the restore");
+      await session.call("new", { name: "Empty", dialect: "mysql" });
+      await expectText(null, "in a new diagram");
+    },
+  },
   {
     name: "VH-04.2 document.replace takes everything but the diagram's id from the other document as one undo step",
     requires,

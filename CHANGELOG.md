@@ -81,6 +81,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Changed
 
+- Diagram files have format version 7, which has room for a diagram's DBML text as you wrote it. Files of earlier versions open as before and are saved in version 7. An older app, 0.1.0-beta.1 among them, opens a version 7 file read-only and asks you to update it; a self-hosted server has to be updated before it takes such a file.
 - Imported SQL tables are laid out by their relationships, as Reset all positions does, and stand as one block beside the tables they link to, on a side with free space, or to the right of the diagram; the first import into an empty diagram is shown whole.
 - The DBML export and copied DBML now hold everything DBML can say about your tables: checks, sample rows, the optional sides of relationships, descending index columns, unsigned types, and the comments of relationships, enums and groups with the groups' colors. Notes and comments over several lines keep their indentation and blank lines.
 - SQL export writes the diagram's own database only: switch a MySQL diagram to MariaDB in the status bar before you export it for MariaDB, and the other way round, so its types are converted too.

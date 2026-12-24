@@ -14,6 +14,11 @@ export function giveDocumentNewId(bytes: ArrayBuffer, diagramId: string): ArrayB
   return changeDocumentFields(bytes, { id: diagramId });
 }
 
+/** The document with another code mode text, everything else unchanged (CM-03.7). */
+export function giveDocumentDbmlText(bytes: ArrayBuffer, dbmlText: string): ArrayBuffer {
+  return changeDocumentFields(bytes, { dbml_text: dbmlText });
+}
+
 /** Puts new values in the place of the document's own top-level fields. */
 function changeDocumentFields(
   bytes: ArrayBuffer,

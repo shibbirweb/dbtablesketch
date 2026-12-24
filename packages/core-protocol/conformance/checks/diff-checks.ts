@@ -1,10 +1,29 @@
 // The difference of two files (VH-05.1, 09-core-interface.md, Tools). The pairs with their whole
 // answers are in fixtures/document-diff/; here only what the request promises around them.
 import { expect } from "../conformance-session";
-import { blogDiagram, blogDiagramFromNewerVersion, encodeDocument, sameJson } from "../documents";
+import {
+  blogDbmlText,
+  blogDiagram,
+  blogDiagramFromNewerVersion,
+  encodeDocument,
+  sameJson,
+} from "../documents";
 import type { ConformanceCheck } from "./conformance-check";
 
 export const diffChecks: ConformanceCheck[] = [
+  {
+    name: "CM-03.7 diff does not compare the code mode texts",
+    requires: ["diff"],
+    covers: { requests: ["diff"] },
+    async run(session) {
+      const answer = await session.call("diff", {
+        base: encodeDocument(blogDiagram()),
+        other: encodeDocument({ ...blogDiagram(), dbml_text: blogDbmlText }),
+      });
+      const count = answer.added.length + answer.changed.length + answer.removed.length;
+      expect(count === 0, `the answer is ${JSON.stringify(answer)}`);
+    },
+  },
   {
     name: "diff lists what was added, changed and removed between two files, a newer app's too, without an open document",
     requires: ["diff"],
