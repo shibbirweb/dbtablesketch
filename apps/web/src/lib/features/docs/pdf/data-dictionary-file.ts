@@ -1,8 +1,9 @@
 // The page's side of the data dictionary's PDF (DC-05): its content goes to the worker that writes
 // it. This module and what it imports load only when a PDF is asked for (DC-05.4).
-import { dataDictionaryMessages } from "#lib/i18n/data-dictionary-messages.ts";
+import { downloadPdfMessages } from "#lib/i18n/download-pdf-messages.ts";
 
 import type { DocsDescription } from "../docs-description.ts";
+import { nextTask } from "../draw-in-steps.ts";
 import { dataDictionaryContent } from "./data-dictionary-content.ts";
 import type { DataDictionaryAnswer, DataDictionaryRequest } from "./data-dictionary-worker.ts";
 import type { DataDictionaryProgress, WrittenDataDictionary } from "./write-data-dictionary.ts";
@@ -17,8 +18,6 @@ export type DataDictionaryOptions = {
   /** The day the cover says; now when left out. */
   exportedAt?: Date;
 };
-
-const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve));
 
 /**
  * Writes the PDF of what `description` says: for some of the tables, describe the document of
@@ -38,7 +37,7 @@ export async function writeDataDictionaryFile(
   let isOver = false;
   try {
     const written = new Promise<WrittenDataDictionary>((resolve, reject) => {
-      const fail = () => reject(new Error(dataDictionaryMessages.couldNotWrite));
+      const fail = () => reject(new Error(downloadPdfMessages.couldNotWrite));
       cancel = () => reject(signal?.reason);
       signal?.addEventListener("abort", cancel);
       worker.onerror = fail;

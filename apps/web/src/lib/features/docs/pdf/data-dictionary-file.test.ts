@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import type { Diagram } from "@dbtablesketch/core-protocol";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { downloadPdfMessages } from "#lib/i18n/download-pdf-messages.ts";
+
 import { describeDocs } from "../docs-description.ts";
 import { writeDataDictionaryFile } from "./data-dictionary-file.ts";
 import type { DataDictionaryAnswer, DataDictionaryRequest } from "./data-dictionary-worker.ts";
@@ -109,7 +111,7 @@ describe("writing the data dictionary in its worker", () => {
       const writing = writeDataDictionaryFile(manyTables(1));
       await isAsked();
       fail(FakeWorker.latest);
-      await expect(writing).rejects.toThrow("The PDF could not be written.");
+      await expect(writing).rejects.toThrow(downloadPdfMessages.couldNotWrite);
       expect(FakeWorker.latest.isStopped).toBe(true);
     }
   });

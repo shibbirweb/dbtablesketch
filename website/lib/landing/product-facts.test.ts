@@ -8,6 +8,7 @@ import { flavorOfDialect } from "../../../apps/web/src/lib/core/ts-core/import/s
 import { importSourceKinds } from "../../../apps/web/src/lib/features/canvas-ui/import-dialog/import-source";
 import {
   coreWrittenFormats,
+  pageWrittenFormats,
   sqlFormatDialects,
 } from "../../../apps/web/src/lib/features/import-export/editor-written-formats";
 import { exportFormats as exportRegistry } from "../../../apps/web/src/lib/features/import-export/export-formats";
@@ -89,7 +90,10 @@ test("WS-02.3 the export formats are what the real editor writes, SQL counted on
     ...(hasSql ? ["sql"] : []),
     ...exportRegistry
       .filter(
-        (format) => coreWrittenFormats[format.id] !== undefined || format.category === "image",
+        (format) =>
+          coreWrittenFormats[format.id] !== undefined ||
+          pageWrittenFormats.includes(format.id) ||
+          format.category === "image",
       )
       .map((format) => format.id),
   ];

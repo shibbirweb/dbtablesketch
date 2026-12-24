@@ -14,6 +14,7 @@
 
   import { docsTableAddress } from "./docs-addresses.ts";
   import { shownDocsName, type DocsDescription, type DocsTable } from "./docs-description.ts";
+  import DownloadPdfButton from "./download-pdf-button.svelte";
   import DocsSteppedList from "./docs-stepped-list.svelte";
 
   type Props = {
@@ -71,6 +72,10 @@
     >
     <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
       {@render search()}
+      <!-- Not in an embed: the page around it may not let a frame download, and Open in the app has it. -->
+      {#if description.tables.length > 0 && inAppDocsAddress === undefined}
+        <DownloadPdfButton {description} />
+      {/if}
       {#if description.tables.length > 0}
         <Button
           variant="outline"

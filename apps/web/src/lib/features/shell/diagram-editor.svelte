@@ -5,7 +5,7 @@
   // and the selection follow its events, and every edit is a `session.apply` (D14). Its storage
   // controller opens and saves it (PG-08, PG-09); one tab edits a diagram at a time (PG-08.6),
   // and leaving with unsaved changes asks first (PG-08.4, PG-08.7).
-  import type { Dialect } from "@dbtablesketch/core-protocol";
+  import type { Diagram, Dialect } from "@dbtablesketch/core-protocol";
   import PresentationIcon from "@lucide/svelte/icons/presentation";
   import { onDestroy, onMount, tick, untrack } from "svelte";
 
@@ -884,11 +884,15 @@
 
   /** File > Import (IM-01): read and applied by the editor's own core session. */
   const importFlow = new ImportFlow(createEditorImportSource({ session, layout, index, viewport }));
+  /** The open diagram with its unsaved changes, for the docs and the data dictionary. */
+  const readOpenDiagram = async (): Promise<Diagram> =>
+    JSON.parse(new TextDecoder().decode(await controller.readOpenDocument()));
   /** File > Export (EX-01): written by the editor's own core session. */
   const exportSource = createEditorExportSource({
     session,
     index,
     canvasLook: () => ({ gridStyle: layout.gridStyle, lineLabels: layout.lineLabels }),
+    readDocument: readOpenDiagram,
   });
   const exportGroups = $derived(
     index.groups.map((group) => ({
@@ -1231,8 +1235,7 @@
             get documentVersion() {
               return `${session.openCount}.${session.revision}`;
             },
-            readDocument: async () =>
-              JSON.parse(new TextDecoder().decode(await controller.readOpenDocument())),
+            readDocument: readOpenDiagram,
           }
         : null;
   });

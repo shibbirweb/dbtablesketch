@@ -108,8 +108,15 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D24 (2026-12-25, part 6): in the PDF, References and Referenced by are tables with a column each for the columns, the kind, the name and the actions, where the docs' page has a line with an arrow; the contents have the overview's schema and group headings; enums are in their columns' type cells and have no page of their own. Reason: DC-05.1 fixes the page count at the tables plus two, and a table needs no sign the fonts lack.
 - D25 (2026-12-25, part 6): a scope is a smaller document (`documentInScope`), described as the whole one is. Relationships that leave it are left out, so the counts are the scope's and no other table is named by a key. A comment that mentions another table is kept as written. Reason: EX-09.2 and EX-01.2.
 - D26 (2026-12-25, part 6): the limit for a save that redraws the open docs of 2,000 tables is 50 ms, no longer 200. Reason: the first CI run had no task over 50 ms, and it is the limit of the other `docs` budget.
+- D27 (2026-12-25, part 7): `totalGzipBytes` goes from 650,000 to 660,000 (657,156 measured), and the PDF's writer has no budget of its own. Reason: 11.7 kB of it is the writer, which loads with the first PDF, and one number by the known rule is enough for it.
+- D28 (2026-12-25, part 7): the idle prefetch does not load the PDF's writer or fonts, so a first PDF needs a connection; without one the app says "The PDF could not be written. If you are offline, connect and try again." Reason: DC-05.4 wants no request before a PDF is asked for, and PG-10.2 is about Phase 1's features.
+- D29 (2026-12-25, part 7): Download PDF is in the shared docs too, but not in an embed. Reason: it is the same bar and costs nothing, while the page around an embed may forbid a frame's downloads; Open in DBTableSketch leads to docs that have it.
+- D30 (2026-12-25, part 7): the design preview writes the data dictionary as the editor does. Reason: its docs already have the document to write from.
+- D31 (2026-12-25, part 7): the fonts' license and copyright lines ship as `licenses/pdf-fonts.txt` in both builds, from `apps/web/static/`, and a unit test compares the file with the packages. Reason: the OFL asks for them beside the font files, and no other notice shipped with the app before.
 
 ## Handoff
+
+- Part 7 is under way: the code and its tests are pushed, and CI on that commit is awaited. Left: the `pdf` budget from CI's first measurement (2,000 ms is a placeholder), the pull request's description and `gh pr ready`.
 
 - Done: parts 1 to 6. Part 6 is the PDF of the data dictionary, written in a worker (DC-05.1 to DC-05.3, EX-09.2). Nothing in the app calls it yet: that is part 7.
 - CI: when part 6 began, every check on `416c6308` (part 5) had passed but `acceptance`, which was still running when part 6 pushed; `docs-public.spec.ts` passed on both builds, so nothing was to be fixed. The save of 2,000 tables had no task over 50 ms (D26). CI on part 6's commit is still open: part 7 reads its check runs first.
