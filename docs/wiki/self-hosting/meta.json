@@ -1,5 +1,6 @@
 {
   "title": "Self-hosting",
+  "defaultOpen": true,
   "pages": [
     "docker",
     "binaries",

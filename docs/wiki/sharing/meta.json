@@ -1,4 +1,5 @@
 {
   "title": "Sharing",
+  "defaultOpen": true,
   "pages": ["public-link", "embeds", "snapshot-links"]
 }
