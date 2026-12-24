@@ -3,7 +3,7 @@
 // server's playground and a server's own diagrams run the same steps.
 import { expect, type Page } from "@playwright/test";
 
-import { emptyCanvasPoint, tableCount } from "./canvas-behavior-pages";
+import { emptyCanvasPoint, tableCount, waitUntilStill } from "./canvas-behavior-pages";
 import { tableNode } from "./canvas-diagrams";
 import {
   codeErrorCount,
@@ -83,7 +83,8 @@ export async function writeDiagramInCode(
   await leaveCode(page);
   await page.keyboard.press("Shift+Digit1");
 
-  // Changed on the canvas: only its own lines follow.
+  // Changed on the canvas: only its own lines follow. A click while the view glides selects nothing.
+  await waitUntilStill(tableNode(page, "books"));
   await tableNode(page, "books").locator(".table-header").click();
   const columnName = page
     .getByRole("tabpanel", { name: "Tables" })

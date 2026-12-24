@@ -8,13 +8,7 @@ import {
   indentWithTab,
   isolateHistory,
 } from "@codemirror/commands";
-import {
-  bracketMatching,
-  foldGutter,
-  foldKeymap,
-  indentOnInput,
-  indentUnit,
-} from "@codemirror/language";
+import { bracketMatching, foldGutter, foldKeymap, indentUnit } from "@codemirror/language";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
 import {
   Annotation,
@@ -42,6 +36,7 @@ import { codeEditorDiagnostics } from "./code-editor-diagnostics.ts";
 import { codeEditorTheme } from "./code-editor-theme.ts";
 import { dbmlCompletionSource, type OfferedType } from "./dbml-completions.ts";
 import { dbml } from "./dbml-language.ts";
+import { indentClosingBracket } from "./indent-closing-bracket.ts";
 
 /** Whether the text can be typed in, changed while the editor stays on the page. */
 const readOnly = new Compartment();
@@ -139,7 +134,7 @@ export function codeEditorExtensions(options: {
     highlightActiveLineGutter(),
     history(),
     indentUnit.of("  "),
-    indentOnInput(),
+    indentClosingBracket,
     bracketMatching(),
     search({ top: true }),
     highlightSelectionMatches(),

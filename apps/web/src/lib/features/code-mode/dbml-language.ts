@@ -38,7 +38,6 @@ const dbmlLanguage = LRLanguage.define({
   }),
   languageData: {
     commentTokens: { line: "//", block: { open: "/*", close: "*/" } },
-    indentOnInput: /^\s*[}\])]$/,
   },
 });
 

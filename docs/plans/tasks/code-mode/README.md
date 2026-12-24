@@ -85,7 +85,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 7 Both ways on screen (2026-12-25; CI on its last commits still open, see Handoff)
 - [x] Part 8 Help while writing (2026-12-25; CI on its commits still open, see Handoff)
 - [x] Part 9 Format, files and links (2026-12-25; CI on its commits still open, see Handoff)
-- [ ] Part 10 Lines and the whole
+- [x] Part 10 Lines and the whole (2026-12-25; see Handoff for CI)
 
 ## Decisions
 
@@ -155,29 +155,26 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D64 (2026-12-25, part 9): the design preview's Export writes DBML too, by the core that has its code. Reason: CM-10.1 runs the same steps on both pages. Its other formats but JSON still come with the editor.
 - D65 (2026-12-25, part 10): the design preview holds many to many relationships, a relationship's name and any line color, and draws them as the real canvas does. Reason: CM-12 runs on both pages, and until now the preview drew no `<>` line, no name and only the 12 colors of the palette. Its sample has none of them, so it looks as before.
 - D66 (2026-12-25, part 10): the shortcuts dialog has a section Code editor. Reason: several of its keys do something else on the canvas (Mod+F, Mod+/).
+- D67 (2026-12-25, part 10): a closing bracket typed at the start of a line is indented by `indent-closing-bracket.ts` in place of CodeMirror's `indentOnInput`, which wrote the tabs of a line that stood right as spaces. Reason: the text stays as the person wrote it.
 
 ## Handoff
 
-- Part 10 is under way: the tests of CM-12 (`code-mode-relationships.spec.ts`), the long test (`code-mode-whole.spec.ts` on the static build, on a server and on `/draw`), the shortcuts and the CHANGELOG are in; CI on them is open. What follows is part 9's handoff.
-
-- Done: part 9. Format (CM-08.2), Download (CM-10.2) and Copy DBML link (CM-11.1, and CM-11.2 but for snapshot links) are in the code editor's header, Format and the link in the command palette too, on both pages. Export > DBML of the whole diagram is the code as written (CM-10.1). An import in Split needed no change and has its tests (CM-09.3).
-- CI is still open on part 9's commits, and its end-to-end tests have not run anywhere yet. Part 10 begins with the check runs of the head commit. Local and passing: every Vitest and script test, `cargo test` of the core and its harness, the conformance suite against the native core, both clippy runs, the type check, lint of the changed files, the build within its budgets.
-  - On `8d2ed0c4`, part 8's head, only `e2e (app 2/6)` failed (and `passed`, which sums up); its three tests are the ones below.
-  - Look first at: `code-mode-format.spec.ts` and `code-mode-files.spec.ts` (new), the last test of `tests/server/diagram-links.spec.ts` (CM-11.1 and CM-11.3 on the server build), CM-06.4 in `code-mode-keys.spec.ts` and CM-07.1 in `code-mode-jump.spec.ts` (mended).
-- Part 9 began with the check runs of `8d2ed0c4` and fixed what part 8 broke: Undo stayed enabled on the real editor after a comment was typed, since what is on its way was not reactive (CM-06.4), and the test of a second click on a table (CM-07.1) expected the cursor's line to leave the page, which CodeMirror always keeps there.
-- Files: in `apps/web/src/lib/`, `features/code-mode/code-actions.ts` (`CodeActions`, `createCodeCommands`) and `code-action-buttons.svelte`, `features/diagram-links/dbml-link.ts` (`dbmlLinkOf`), `features/sharing/copy-text.ts` (the same file as on `feat/docs-view`, so the merge is clean). `CodeSync` has `format` and `wholeText`, `CodeSource` `format` and `wholeText`, `CoreSession` `formatCode` and `wholeCode`, `AttachedEditor` `replace`, `PreviewCodeSource` `dbmlFile`. In the core: `export/dbml_exporter.rs`, `export/export_requests.rs`, `dbml/write_dbml.rs`.
-- A version's page and a shared diagram have no jumps and none of the new buttons: `CodePane` gets no `jump` and no `actions` there.
-- Checked by the adviser on 2026-12-25: every check on the head commits of parts 1 to 6 passed; parts 7 and 8 are reviewed, the red tests of `8d2ed0c4` are fixed in `f1e89083`; part 9 is reviewed while part 10 runs, and what is found comes to its session.
-- Left: part 10. The snapshot links' plan adds the snapshot link to the message of CM-11.2 (`CodeActions.copyLink`); until then it offers Save to file alone, so CM-11.2 stays unticked.
+- Done: part 10, the last. CM-12.1 to CM-12.3 (`code-mode-relationships.spec.ts`, both pages); the whole of code mode from an empty diagram (`code-mode-whole-steps.ts`, run on the static build, a server and `/draw`); a Code editor section in the shortcuts dialog; the CHANGELOG in two lines, beside the one on version 7. #1005 has its description, and is marked ready only once every check on its head commit has passed; while it is a draft, they have not.
+- What the new tests found: the design preview drew no `<>` line, no name and only palette colors (D65), and a `}` typed in a text indented with tabs turned its tab into spaces (D67).
+- CI on `2684a9cf`: everything passed but the new whole test, on all three builds, for D67; part 9's end-to-end tests passed there. Its first try on the static build also clicked a table while the view still glided; the test now waits.
+- For the fold: every criterion of CM-01 to CM-12 has a test naming it. Tick them all but CM-11.2, whose message offers Save to file and gets the snapshot link with PG-07 (`CodeActions.copyLink`).
+- What the owner may change: how the screens look (D5), the first showing of the editor needing the network (D41), the limits raised (D13, D36, D39, D57, D63), the words of the messages in `code-mode-messages.ts`, and the popup of a many to many line, which marks N:1 or 1:N since it offers no N:M (RL-11).
+- Not done: Enter in the editor always indents by two spaces a level, also in a text indented with tabs or four spaces.
+- The docs view (#1023) is still open, and `develop` had nothing new on 2026-12-25. Whichever merges second adds up the budgets of all JavaScript.
+- Speed on CI, 2,000 tables: the slowest edit of one table 93 ms of 250, the slowest that takes the whole text 195 ms of 300. Typing passed at its second attempt: the first had tasks up to 249 ms, the second none over 50 ms.
+- Sizes on CI (gzip): the code editor 136,114 of 150,000, all JavaScript 771,441 of 780,000, `core.wasm` 446,809 of 450,000 (nearly full), `dbml.wasm` 390,885 of 406,600, `core.wasm` and `import.wasm` together 1,202,702 of 1,290,000.
+- Decisions: D1 to D67.
 - Not covered: a file whose code has a mistake, or is of another schema, and whose code was never shown (D10): its export and its link are the kept text, without a word about the mistake. An undo of an import on the design preview can leave a blank line in the code (D51); the real editor gives the text back byte for byte.
 - In end-to-end tests: `recordCodeMessages` keeps the `dbml.*` messages of the page and its core; the canvas region takes no `.focus()`, so click empty canvas to leave the editor; `wholeCode`, `putCursorBehind` and `textAroundCursor` in `code-mode-pages.ts` read the editor's own state, since the page holds only the lines in view.
 - Good to know: the generator shares equal repeats between rules, also between ones that skip line ends and ones that do not; `dbml.grammar` says how it is avoided. In an end-to-end test type into the find field with `pressSequentially`: CodeMirror takes its text at a key, not at a `fill`. Never run Prettier from `apps/web`: it then reads no `.prettierignore` and rewrites the glue of the WebAssembly modules, which the build refuses.
 - Still true: no operation changes a relationship's optional sides or its ends; the text follows them when a restored version or an undo does. A member that moves to another group, and a relationship that moves to a `Ref` of its own, lose the comment on their old line. When a save had to go on without its text (D25) and the tab closes before the next one, the next open writes the text again with the warning of CM-03.7. A text with records at the top, or with a notice that names a line, is always read whole.
 - A diagram opened with a mistake in its code follows the canvas only once the code is shown: nobody reads the text before (D10), so until then the canvas can change what the mended text later says otherwise.
-- Decisions: D1 to D64.
 - In the code editor Mod+I selects more of the text (CodeMirror), so it opens Import only from outside of it.
-- Speed on CI before part 8, 2,000 tables: no task over 50 ms while typing beside the canvas; the slowest edit of one table 64 ms of 250, the slowest that takes the whole text 153 ms of 300.
-- Sizes (gzip, on the laptop): the code editor 136,092 of 150,000, all JavaScript 771,235 of 780,000, `core.wasm` 446,771 of 450,000 (nearly full), `dbml.wasm` 390,886 of 406,600, `core.wasm` and `import.wasm` together 1,202,713 of 1,290,000. Measure with nothing else running: the script tests write to the same build folder.
 - A conformance check that is new or renamed goes into `crates/dbtablesketch-core-harness/passing-checks.txt` too; only the Ubuntu Rust job reads that list. A timing test that fails beside others belongs in `.config/nextest.toml`.
 - Before pushing Rust, run `cargo clippy -p dbtablesketch-core --all-targets --no-default-features --locked -- -D warnings` too: CI builds the core without the parser. The tests in `crates/dbtablesketch-wasm/tests` need the modules in `target/wasm-modules`.
 - Setup: a new worktree needs `bunx --bun svelte-kit sync` in `apps/web`, and `bun run build:wasm` there with `WASM_BINDGEN` set to the binary under `~/prefetch/dbtablesketch/wasm-bindgen/`; without them the web tests time out.
