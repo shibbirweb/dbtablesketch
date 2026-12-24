@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/sqlserver-on-a-server` | 2026-12-24 |
 | Branch | `feat/sqlserver-on-a-server` from `origin/develop` at `ac497938`; each part pulls it first | 2026-12-24 |
 | Commits | `<type>:[#856] summary` | 2026-12-24 |
-| Pull request | PULL_REQUEST (draft; part 4 marks it ready) | 2026-12-24 |
+| Pull request | #982 (draft; part 4 marks it ready) | 2026-12-24 |
 | CI | every part | 2026-12-24 |
 | Issues | #856 (DB-15), with #137 (EX-03), #138 (EX-04) and #461; part sub-issues #978 to #981 (label `part`) | 2026-12-24 |
 | Criteria | DB-15.7, EX-03.4, EX-04.4 (tests name them; the adviser ticks them at the fold) | 2026-12-24 |
