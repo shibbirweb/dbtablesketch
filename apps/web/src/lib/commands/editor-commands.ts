@@ -10,6 +10,7 @@ import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 
 import { createCanvasViewCommands, type CanvasViewDependencies } from "./canvas-view-commands.ts";
+import { createCodeViewCommands } from "./code-view-commands.ts";
 import type { ClipboardActions } from "./clipboard-actions.svelte.ts";
 import type { ColumnActions } from "./column-actions.svelte.ts";
 import type { NoteAndGroupActions } from "./note-and-group-actions.ts";
@@ -427,6 +428,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
         }
       },
     },
+    ...createCodeViewCommands(layout),
     canvasViewCommand("view.zoomIn"),
     canvasViewCommand("view.zoomOut"),
     canvasViewCommand("view.resetZoom"),

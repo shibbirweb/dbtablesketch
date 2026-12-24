@@ -1,0 +1,112 @@
+<script lang="ts">
+  // The code side of an open diagram (CM-01, CM-02): a header with Read only (CM-02.4) and the
+  // button that goes back to the canvas (CM-01.3), and the editor, whose chunk loads with the first
+  // pane (CM-01.4). The editor, the design preview and a version's page show this same pane.
+  import ChevronsLeftIcon from "@lucide/svelte/icons/chevrons-left";
+  import { onDestroy, untrack, type Snippet } from "svelte";
+
+  import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
+
+  import { leaveRegionOnTab } from "#lib/features/shell/focus-outside-region.ts";
+  import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
+
+  import type { CodePaneState } from "./code-pane-state.svelte.ts";
+  import { loadCodeEditor } from "./load-code-editor.ts";
+
+  type Props = {
+    code: CodePaneState;
+    /** Counts the opened documents; the text is read for each, and not before the first. */
+    documentVersion: number;
+    /** Whether the diagram cannot be changed here, which the header says. */
+    isReadOnly: boolean;
+    /** Whether typing does something yet; without it nobody can type, and nothing says so. */
+    isTypingOn: boolean;
+    onCollapse: () => void;
+    /** The divider of Split (code-split.svelte), empty in Code. */
+    divider: Snippet;
+  };
+
+  let { code, documentVersion, isReadOnly, isTypingOn, onCollapse, divider }: Props = $props();
+
+  /** The failure is shown once the text is there too, so until then nobody hears of it. */
+  function startLoading() {
+    const loading = loadCodeEditor();
+    loading.catch(() => undefined);
+    return loading;
+  }
+
+  let editorLoading = $state.raw(startLoading());
+
+  $effect(() => {
+    if (documentVersion > 0) {
+      untrack(() => void code.show());
+    }
+  });
+  onDestroy(() => code.hide());
+
+  function tryAgain() {
+    editorLoading = startLoading();
+    void code.show();
+  }
+</script>
+
+{#snippet failure(reason: string)}
+  <div role="alert" class="flex flex-col items-start gap-3 p-4 text-sm">
+    <p>{codeModeMessages.notLoaded}</p>
+    <p class="text-muted-foreground">{reason}</p>
+    <Button size="sm" variant="outline" onclick={tryAgain}>{codeModeMessages.tryAgain}</Button>
+  </div>
+{/snippet}
+
+{#snippet loading()}
+  <p role="status" class="p-4 text-sm text-muted-foreground">{codeModeMessages.loading}</p>
+{/snippet}
+
+<!-- The region takes Tab only while F6 or Escape has focused it (TH-04.5). -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<section
+  aria-label={codeModeMessages.region}
+  data-editor-region="code"
+  class="flex h-full min-w-0 flex-1 flex-col bg-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+  onkeydown={leaveRegionOnTab}
+>
+  <div class="flex h-10 shrink-0 items-center gap-2 border-b px-3">
+    <h2 class="text-sm font-medium">{codeModeMessages.region}</h2>
+    {#if isReadOnly}
+      <span
+        class="rounded border px-1.5 text-xs text-muted-foreground"
+        data-testid="code-read-only"
+      >
+        {codeModeMessages.readOnly}
+      </span>
+    {/if}
+    <button
+      type="button"
+      class="ml-auto rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+      aria-label={codeModeMessages.hideEditor}
+      title={codeModeMessages.hideEditor}
+      onclick={onCollapse}
+    >
+      <ChevronsLeftIcon aria-hidden="true" class="size-4" />
+    </button>
+  </div>
+  {#if code.problem !== null}
+    {@render failure(code.problem)}
+  {:else if code.text === null}
+    {@render loading()}
+  {:else}
+    {#await editorLoading}
+      {@render loading()}
+    {:then { default: CodeEditor }}
+      <CodeEditor
+        text={code.text}
+        isReadOnly={isReadOnly || !isTypingOn}
+        place={code.place}
+        onLeave={code.placeKeeper()}
+      />
+    {:catch error}
+      {@render failure((error as Error).message)}
+    {/await}
+  {/if}
+  {@render divider()}
+</section>

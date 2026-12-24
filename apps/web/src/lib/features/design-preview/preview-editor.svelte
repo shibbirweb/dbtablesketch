@@ -3,7 +3,7 @@
   // never saved and with no core. It keeps the preview's canvas, panels and history until
   // relationships, groups and notes have their real slices (owner, 2026-11-30); real diagrams
   // open in DiagramEditor (features/shell/diagram-editor.svelte).
-  import { onMount, tick, untrack } from "svelte";
+  import { onMount, tick, untrack, type Snippet } from "svelte";
 
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
@@ -16,7 +16,11 @@
     provideCommandRegistry,
     type EditorCommand,
   } from "#lib/commands/command-registry.ts";
-  import { isInMenuOrDialog, isTyping } from "#lib/commands/shortcuts.ts";
+  import { createCodeViewCommands } from "#lib/commands/code-view-commands.ts";
+  import { isInMenuOrDialog, isTyping, isUsedByCodeEditor } from "#lib/commands/shortcuts.ts";
+  import CodePane from "#lib/features/code-mode/code-pane.svelte";
+  import { CodePaneState } from "#lib/features/code-mode/code-pane-state.svelte.ts";
+  import CodeSplit from "#lib/features/code-mode/code-split.svelte";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import FileChangedDialog from "#lib/features/diagrams/file-changed-dialog.svelte";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
@@ -93,6 +97,7 @@
 
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
   import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
+  import { createPreviewCodeSource } from "./preview-code-source.ts";
   import { createPreviewExportSource } from "./preview-export-source.ts";
   import { createPreviewImportSource } from "./preview-import-source.ts";
   import DiagramSettingsDialog from "./diagram-settings-dialog.svelte";
@@ -152,6 +157,8 @@
     })),
   );
   const importFlow = new ImportFlow(createPreviewImportSource(diagram, startShortSession, editor));
+  /** Code and Split (CM-01): the preview's diagram, written as DBML by a real core. */
+  const codePaneState = new CodePaneState(createPreviewCodeSource(diagram, startShortSession));
   const issues = $derived(diagramIssues(diagram));
 
   /**
@@ -614,6 +621,7 @@
       isAvailable: () => hasSelection,
       run: () => deleteSelection(editor, diagram),
     },
+    ...createCodeViewCommands(editor),
     { id: "view.zoomIn", label: messages.zoomIn, shortcut: "=", run: () => editor.zoomIn() },
     { id: "view.zoomOut", label: messages.zoomOut, shortcut: "-", run: () => editor.zoomOut() },
     {
@@ -739,7 +747,7 @@
 
   function handleShortcut(event: KeyboardEvent) {
     // Compare mode has its own keys, and nothing behind it changes (VH-05.4).
-    if (comparedVersion !== null || isSignInStepShown) {
+    if (comparedVersion !== null || isSignInStepShown || isUsedByCodeEditor(event)) {
       return;
     }
     if (editor.isPresenting) {
@@ -1064,7 +1072,21 @@
     {/if}
 
     <main class="flex min-w-0 flex-1">
-      <PreviewCanvas isOptimizedViewOn={viewPreferences.isOptimizedViewOn} />
+      <CodeSplit layout={editor}>
+        {#snippet codePane(divider: Snippet)}
+          <CodePane
+            {divider}
+            code={codePaneState}
+            documentVersion={1}
+            isReadOnly={false}
+            isTypingOn
+            onCollapse={() => editor.setView("canvas")}
+          />
+        {/snippet}
+        {#snippet canvas()}
+          <PreviewCanvas isOptimizedViewOn={viewPreferences.isOptimizedViewOn} />
+        {/snippet}
+      </CodeSplit>
     </main>
 
     {#if editor.isRightPanelOpen && !editor.isPresenting}

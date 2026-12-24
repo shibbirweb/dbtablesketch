@@ -32,6 +32,10 @@ const sideEffectChunk = "globalThis.loaded=true;";
 const layoutNode = "export const layout=1;";
 const startPageNode = 'import{a}from"../chunks/shared.js";export const page=a;';
 const otherPageNode = 'import{lazy}from"../chunks/lazy.js";export const other=lazy;';
+const editorHostChunk = 'import("./code-editor.js");export const host=1;';
+const codeEditorChunk =
+  'import{a}from"./shared.js";import{g}from"./grammar.js";export const editor="cm-lineNumbers"+a+g;';
+const grammarChunk = "export const g=" + "2,".repeat(100) + "2;";
 const lazyChunk = "export const lazy=" + "1,".repeat(200) + "1;";
 
 const fakeBuild = {
@@ -47,6 +51,9 @@ const fakeBuild = {
   "_app/immutable/chunks/shared.js": sharedChunk,
   "_app/immutable/chunks/side-effect.js": sideEffectChunk,
   "_app/immutable/chunks/lazy.js": lazyChunk,
+  "_app/immutable/chunks/editor-host.js": editorHostChunk,
+  "_app/immutable/chunks/code-editor.js": codeEditorChunk,
+  "_app/immutable/chunks/grammar.js": grammarChunk,
   "_app/immutable/nodes/0.layout.js": layoutNode,
   "_app/immutable/nodes/1.page.js": startPageNode,
   "_app/immutable/nodes/2.page.js": otherPageNode,
@@ -81,6 +88,25 @@ describe("bundleSizes", () => {
     );
   });
 
+  test("CM-01.4 the code editor is the scripts only it loads, not what a page has loaded", () => {
+    expect(bundleSizes(writeBuild("code-editor", fakeBuild)).codeEditorGzipBytes).toBe(
+      gzipBytesOf(codeEditorChunk) + gzipBytesOf(grammarChunk),
+    );
+  });
+
+  test("CM-01.4 a build that loads the code editor with a page, or has none, fails loudly", () => {
+    const withPage = writeBuild("code-editor-with-page", {
+      ...fakeBuild,
+      "_app/immutable/chunks/lazy.js": 'import"./code-editor.js";export const lazy=1;',
+    });
+    expect(() => bundleSizes(withPage)).toThrow("is loaded with a page");
+    const withoutEditor = writeBuild("no-code-editor", {
+      ...fakeBuild,
+      "_app/immutable/chunks/code-editor.js": "export const editor=1;",
+    });
+    expect(() => bundleSizes(withoutEditor)).toThrow("No script of the build has the code editor");
+  });
+
   test("PF-03.1 a build with source maps measures the same scripts, never a map", () => {
     const withMaps = Object.fromEntries(
       Object.entries(fakeBuild).flatMap(([builtPath, text]) =>
@@ -106,25 +132,38 @@ describe("bundleSizes", () => {
 });
 
 describe("bundleProblems", () => {
-  const sizes = { firstLoadGzipBytes: 1000, totalGzipBytes: 5000, firstLoadFiles: [] };
+  const sizes = {
+    firstLoadGzipBytes: 1000,
+    codeEditorGzipBytes: 2000,
+    totalGzipBytes: 5000,
+    firstLoadFiles: [],
+  };
 
   test("PF-03.1 sizes within budget are no problem", () => {
-    expect(bundleProblems(sizes, { firstLoadGzipBytes: 1000, totalGzipBytes: 5000 })).toEqual([]);
+    const budget = {
+      firstLoadGzipBytes: 1000,
+      codeEditorGzipBytes: 2000,
+      totalGzipBytes: 5000,
+    };
+    expect(bundleProblems(sizes, budget)).toEqual([]);
   });
 
   test("PF-03.1 each budget exceeded is one problem with the measured and budget bytes", () => {
-    expect(bundleProblems(sizes, { firstLoadGzipBytes: 999, totalGzipBytes: 4000 })).toEqual([
+    const budget = { firstLoadGzipBytes: 999, codeEditorGzipBytes: 1999, totalGzipBytes: 4000 };
+    expect(bundleProblems(sizes, budget)).toEqual([
       "First load: 1000 bytes gzip, over its budget of 999 bytes",
+      "Code editor: 2000 bytes gzip, over its budget of 1999 bytes",
       "Total: 5000 bytes gzip, over its budget of 4000 bytes",
     ]);
   });
 });
 
-test("PF-03.1 performance-budgets.json has both bundle budgets", () => {
+test("PF-03.1 CM-01.4 performance-budgets.json has every bundle budget", () => {
   const budgets = JSON.parse(
     readFileSync(join(import.meta.dir, "..", "performance-budgets.json"), "utf8"),
   ) as { bundle: Record<string, unknown> };
   expect(budgets.bundle.firstLoadGzipBytes).toBeNumber();
+  expect(budgets.bundle.codeEditorGzipBytes).toBeNumber();
   expect(budgets.bundle.totalGzipBytes).toBeNumber();
 });
 

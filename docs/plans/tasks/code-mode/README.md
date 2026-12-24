@@ -126,33 +126,43 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D36 (2026-12-24, part 5): `dbmlGzipBytes` 406,600, its size plus 5% (owner, 2026-12-24). Reason: `dbml.wasm` has the formatter (about 2,200 bytes) and the reading of one table (about 9,000). Keeping shared functions in one copy did not make it smaller.
 - D37 (2026-12-24, part 5): the `dbmlSync` test times the edit of one table against its budget, and reports an edit that takes the whole text beside it. Reason: the first is what typing in a table costs now; the second shows what is left.
 - D38 (2026-12-24, adviser): CM-03.6 stays as it is worded, so the reading of the whole text is held to 300 ms, the most it allows, beside the 250 ms of one table. Reason: a criterion is not reworded to fit a test, and the whole reading is what an import, a paste or a renamed table costs.
+- D39 (2026-12-24, part 6): `codeEditorGzipBytes` 130,000, its size plus 10% rounded up to 10 kB, and `totalGzipBytes` more by the same 130,000 (owner, 2026-12-24). Reason: CodeMirror with the grammar is 117,404 bytes, in a chunk of its own; the first load did not grow.
+- D40 (2026-12-24, part 6): the parser lezer-generator writes from `dbml.grammar` is committed, and a test compares it with the grammar. Reason: neither the build, the type check nor the tests then need a step before them.
+- D41 (2026-12-24, part 6): the idle prefetch leaves the code editor out, so its first showing needs the network and says so with Try again. Reason: CM-01.4 wants it loaded only when Code or Split is first chosen.
+- D42 (2026-12-24, part 6): the chosen view is remembered also where it cannot show: a phone and presenting show the canvas (`LayoutState.shownView`), and the choice comes back after. Reason: the choice is the person's, the room is not.
+- D43 (2026-12-24, part 6): nothing can be typed in the real editor yet, without the words Read only, while the design preview's text can be typed in and changes nothing. Reason: the edits come with part 7, and `develop` gets both at once.
+- D44 (2026-12-24, part 6): a version's page has the switch too, starts with the remembered view and remembers nothing. Reason: CM-02.4 names a version preview, and VH-03.2 lets its page write nothing.
 
 ## Handoff
 
-- Done: part 5. `dbml.format` lays a text out, an import of any format adds its blocks and leaves the code byte for byte, DBML that becomes a new diagram is its code exactly, every fixture comes back from its export, and an edit of one table is read alone. The contract is in `docs/plans/09-core-interface.md`, Code mode.
-- Files: in `crates/dbtablesketch-core/src/`:
-  - `dbml/format_dbml.rs` (`format_dbml` gives the changes, all white space), `dbml/reread.rs` (`KnownText`, `reread`), `dbml/mapping/one_table.rs` (`map_table_alone`, `table_links`), `keep_known_table` in `dbml/matching/mod.rs`.
-  - `code_mode/code_formatting.rs`: the request as a job. It leaves the core as a reading (`takeCodeReading`, `is_formatting`), so the workers needed nothing new but a loop in `wasm-core.ts`.
-  - `import/`: `ParsedImport.dbml_text` and `text_to_keep` in `import_requests.rs`; `ChangeSource::ImportedText` in `code_mode/text_sync.rs`.
-- Tests: `dbml/format_dbml_tests.rs`, `dbml/reread_tests.rs` (random edits against whole readings; `DBML_REREAD_STEPS=800` tries more in about a minute, about 50,000 edits agreed), `code_mode/import_tests.rs` (CM-08.1, CM-09.1, CM-09.2, CM-10.3), and both through the real workers in `code-mode-worker.test.ts`.
-- Checked: all 62 check runs of `ee24ceb4` passed.
-- Speed on CI, 2,000 tables: the slowest edit of a table took 98 ms, where part 4's took 250 on `f550e2cb`; the SQL import took 1,148 and 1,164 ms in the same runs, so that is 0.09 of it after 0.21. An edit that takes the whole text took 208 to 217 ms. `dbmlSync` stays 250. On the laptop, through the whole core, 20 ms and 79 ms.
-- For the adviser: CM-03.6 says "a full re-parse and mapping". The budget now holds for the edit of one table, and the whole reading is only reported (D37). Reword the criterion, or let the test hold the whole reading to a budget too; on a slow runner that one can pass 250 ms, as in part 4.
-- Checked by the adviser on 2026-12-24: every check on `17db464a` (part 1), `88c93b32` (part 2), `8318697a` (part 3), `f550e2cb` (part 4) and `e77d7bc3` (part 5) passed; the budgets of D13, D23 and D36 are accepted.
-- Left: parts 6 to 10. CM-08.1, CM-09.1, CM-09.2 and CM-10.3 have their tests.
-- For parts 6 and 7:
+- Done: part 6. Canvas, Code and Split on both pages and on a version's page: the DBML in CodeMirror with colors, folding, brackets, find and replace, comments and indentation, in a chunk of its own that loads when it is first shown.
+- Files: in `apps/web/src/lib/`:
+  - `features/code-mode/`: `code-split.svelte` (canvas, editor and divider), `code-pane.svelte` (header, loading and failure), `code-editor.svelte` with `code-editor-extensions.ts` and `code-editor-theme.ts` (the lazy chunk, through `load-code-editor.ts`), `code-pane-state.svelte.ts` (`CodePaneState`: the text, and the editor's place while it is hidden), `code-text-change.ts`, `session-code-source.ts`, `dbml-language.ts`.
+  - `features/code-mode/grammar/`: `dbml.grammar`, `dbml-tokens.ts`, `dbml-highlighting.ts` and the written `dbml-parser*.ts`; after a change of the first run `bun run build:grammar` in `apps/web`.
+  - `shell/view-switch.svelte`, `commands/code-view-commands.ts`, `i18n/code-mode-messages.ts`, `design-preview/preview-code-source.ts`; `CoreSession.openCode` and `closeCode`; `LayoutState.setView`, `shownView`, `codeEditorWidth`; the `--code-*` tokens in `packages/ui/src/theme.css`.
+- Tests: `grammar/dbml-parser.test.ts` (every valid fixture), `dbml-language.test.ts`, `code-pane-state.svelte.test.ts`, `theme-contrast.test.ts`; end to end `code-mode-views.spec.ts`, `code-mode-editor.spec.ts`, `code-mode-read-only.spec.ts`, `design-parity-code-mode.spec.ts` and the editor in `axe-every-screen.spec.ts`. The `dbmlSync` test holds an edit that takes the whole text to 300 ms (D38).
+- Left: parts 7 to 10.
+- For part 7:
+  - Take `isTypingOn` out of `code-pane.svelte` (D43) and run the last test of `code-mode-editor.spec.ts` on both pages. `isReadOnly` follows `isEditable()`.
+  - `CodePaneState` reads the text each time the pane shows and drops it when it hides. Nothing listens to `dbml.edits` or `dbml.diagnostics` yet, so a change on the canvas shows after the pane was hidden and shown. What is typed on the preview is gone when its pane hides.
+  - `code-editor.svelte` follows `text` with one smallest change that is not in the editor's history. It splits lines at `\n` alone, so Windows line ends stay and positions are the core's; keep that.
+  - A key the editor has used runs no shortcut (`isUsedByCodeEditor`), on both pages and a version's page.
+  - `forgetPlace` runs for every opened document (`openCount`); a restored version is a change of the open one, so the editor keeps its place.
+- For part 8: Escape goes to the region around the editor, F6 comes into its text; the grammar's node names (`TableBody`, `ColumnType`, `Settings`) say where the cursor is. `@codemirror/autocomplete` is not installed.
+- Good to know: the generator shares equal repeats between rules, also between ones that skip line ends and ones that do not; `dbml.grammar` says how it is avoided. Never run Prettier from `apps/web`: it then reads no `.prettierignore` and rewrites the glue of the WebAssembly modules, which the build refuses.
+- Carried over from part 5, for parts 7 and 9:
   - Send `dbml.get` when Code or Split opens and after every `open` or `new`, and `dbml.close` when it closes.
   - Send one `dbml.edit` at a time and collect what is typed meanwhile (D29). On `conflict` map the refused changes over the `dbml.edits` that came before the answer and send them with the new `text_revision`. An edit that changes nothing leaves the revision, so do not send one.
   - `dbml.diagnostics` comes after every change of a shown text, also after an undo and for a text that is not kept. `dirty` follows a comment at once; `changed` comes only when the diagram changed.
   - A text opened with a mistake does not follow the canvas, which CM-04.7 disables; once it is mended, the text wins.
-- For part 9:
-  - Send what was typed first, then `dbml.format` with the `text_revision` of that answer; make `changes` as one CodeMirror transaction (map them over what was typed since) and send them with `dbml.edit`. With errors it fails with `parse_error` and the sentence of CM-08.2.
-  - `export` of `dbml` still writes the text anew from the diagram; CM-10.1 wants the code as the editor shows it.
-  - An import into an empty diagram that has an editor open sends its whole text as one `dbml.edits`. The `Project` of an imported text does not name the diagram.
-- Good to know: no operation changes a relationship's optional sides or its ends; the text follows them when a restored version or an undo does. A member that moves to another group, and a relationship that moves to a `Ref` of its own, lose the comment on their old line. When a save had to go on without its text (D25) and the tab closes before the next one, the next open writes the text again with the warning of CM-03.7. A text with records at the top, or with a notice that names a line, is always read whole.
-- Decisions: D1 to D37.
-- Sizes (gzip, on CI): `core.wasm` 438,324 of 450,000 (434,113 before), `dbml.wasm` 387,193 of 406,600 (373,895 before), `core.wasm` and `import.wasm` together 1,194,236 of 1,290,000, all four 1,825,921 of 2,000,000; first load 209,194 of 210,000, all JavaScript 592,926 of 600,000. JSON types read or written in both the core crate and the wasm crate are compiled twice: keep it in the core (`CodeReader::read_json`).
+  - Part 9: Send what was typed first, then `dbml.format` with the `text_revision` of that answer; make `changes` as one CodeMirror transaction (map them over what was typed since) and send them with `dbml.edit`. With errors it fails with `parse_error` and the sentence of CM-08.2.
+  - Part 9: `export` of `dbml` still writes the text anew from the diagram; CM-10.1 wants the code as the editor shows it.
+  - Part 9: An import into an empty diagram that has an editor open sends its whole text as one `dbml.edits`. The `Project` of an imported text does not name the diagram.
+- Still true: no operation changes a relationship's optional sides or its ends; the text follows them when a restored version or an undo does. A member that moves to another group, and a relationship that moves to a `Ref` of its own, lose the comment on their old line. When a save had to go on without its text (D25) and the tab closes before the next one, the next open writes the text again with the warning of CM-03.7. A text with records at the top, or with a notice that names a line, is always read whole.
+- Checked by the adviser on 2026-12-24: parts 1 to 5, every check on their head commits passed.
+- Decisions: D1 to D44.
+- Sizes: SIZES
 - A conformance check that is new or renamed goes into `crates/dbtablesketch-core-harness/passing-checks.txt` too; only the Ubuntu Rust job reads that list. A timing test that fails beside others belongs in `.config/nextest.toml`.
-- Before pushing Rust, run `cargo clippy -p dbtablesketch-core --all-targets --no-default-features --locked -- -D warnings` too: CI builds the core without the parser, where a helper used only by code mode's tests is unused. The tests in `crates/dbtablesketch-wasm/tests` need the modules in `target/wasm-modules`.
+- Before pushing Rust, run `cargo clippy -p dbtablesketch-core --all-targets --no-default-features --locked -- -D warnings` too: CI builds the core without the parser. The tests in `crates/dbtablesketch-wasm/tests` need the modules in `target/wasm-modules`.
 - Setup: a new worktree needs `bunx --bun svelte-kit sync` in `apps/web`, and `bun run build:wasm` there with `WASM_BINDGEN` set to the binary under `~/prefetch/dbtablesketch/wasm-bindgen/`; without them the web tests time out.
 - Open questions: none.

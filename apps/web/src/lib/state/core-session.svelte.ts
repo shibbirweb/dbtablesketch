@@ -438,6 +438,16 @@ export class CoreSession {
     return entries;
   }
 
+  /** The diagram as DBML for an editor that shows it from now on (`dbml.get`, CM-01.1). */
+  async openCode(): Promise<RequestResult<"dbml.get">> {
+    return this.#client.request("dbml.get", {});
+  }
+
+  /** No editor shows the DBML text any more (`dbml.close`). */
+  async closeCode(): Promise<void> {
+    await this.#client.request("dbml.close", {});
+  }
+
   /** Our JSON and its DBML text for tables, groups and notes (`clipboard.copy`, SE-03). */
   async copyToClipboard(ids: Id[]): Promise<{ json: string; dbml: string }> {
     const { json, dbml } = await this.#client.request("clipboard.copy", { ids });

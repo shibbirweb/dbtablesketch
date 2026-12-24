@@ -2,6 +2,7 @@
 // per user in browser storage (NV-01). Shared by the editor and the design preview, so the shell
 // (top bar, menu bar, left panel) reads one class whichever of the two runs.
 import { getContext, setContext } from "svelte";
+import { MediaQuery } from "svelte/reactivity";
 
 import {
   defaultExportFormatId,
@@ -20,6 +21,8 @@ export type GridStyle = "lines" | "dots";
 export type ColumnDisplay = "all" | "keys" | "names";
 
 type RememberedLayout = {
+  view: EditorView;
+  codeEditorWidth: number;
   leftPanelTab: LeftPanelTab;
   leftPanelWidth: number;
   isLeftPanelOpen: boolean;
@@ -40,6 +43,11 @@ type RememberedLayout = {
 
 export const leftPanelMinimumWidth = 300;
 export const leftPanelMaximumWidth = 560;
+/** What the code editor and the canvas each keep at least in Split (CM-01.2). */
+export const splitSideMinimumWidth = 280;
+/** In the order of the top bar's switch (CM-02.1). */
+export const editorViews: readonly EditorView[] = ["canvas", "code", "split"];
+const codeEditorDefaultWidth = 480;
 /** Moves snap to half a grid cell (CV-14). */
 export const snapStep = 12;
 const leftPanelDefaultWidth = 360;
@@ -65,7 +73,10 @@ function clampPanelWidth(width: number): number {
 }
 
 export class LayoutState {
+  /** The view that was chosen (CM-02.3); `shownView` is the one on the page. */
   view = $state<EditorView>("canvas");
+  /** The code editor's width in Split (CM-01.2), kept also where the window has less room. */
+  codeEditorWidth = $state(codeEditorDefaultWidth);
   leftPanelTab = $state<LeftPanelTab>("tables");
   leftPanelWidth = $state(leftPanelDefaultWidth);
   isLeftPanelOpen = $state(true);
@@ -137,6 +148,9 @@ export class LayoutState {
   presentation = new PresentationDrawing();
 
   readonly #isRemembered: boolean;
+  /** Whether the editor and the canvas fit beside each other: not on a phone. */
+  readonly #hasRoomForSplit =
+    typeof window === "undefined" ? { current: true } : new MediaQuery("min-width: 768px", true);
 
   /**
    * `isRemembered: false` starts with the layout this browser remembers and leaves it as it is,
@@ -145,6 +159,11 @@ export class LayoutState {
   constructor({ isRemembered = true }: { isRemembered?: boolean } = {}) {
     this.#isRemembered = isRemembered;
     const rememberedLayout = readRememberedLayout();
+    this.view = editorViews.find((view) => view === rememberedLayout.view) ?? "canvas";
+    this.codeEditorWidth = Math.max(
+      splitSideMinimumWidth,
+      rememberedLayout.codeEditorWidth ?? codeEditorDefaultWidth,
+    );
     this.leftPanelTab = rememberedLayout.leftPanelTab ?? "tables";
     this.leftPanelWidth = clampPanelWidth(rememberedLayout.leftPanelWidth ?? leftPanelDefaultWidth);
     this.isLeftPanelOpen = isScreenAtLeast(768) && (rememberedLayout.isLeftPanelOpen ?? true);
@@ -164,6 +183,32 @@ export class LayoutState {
     this.exportFormat = isExportFormatId(rememberedLayout.exportFormat)
       ? rememberedLayout.exportFormat
       : defaultExportFormatId;
+  }
+
+  /** Whether Split is offered: a phone has no room for it. */
+  get isSplitOffered(): boolean {
+    return this.#hasRoomForSplit.current;
+  }
+
+  /**
+   * The view on the page: the chosen one, but the canvas while presenting (CV-20.1) and for Split
+   * where there is no room for it.
+   */
+  get shownView(): EditorView {
+    if (this.isPresenting || (this.view === "split" && !this.isSplitOffered)) {
+      return "canvas";
+    }
+    return this.view;
+  }
+
+  setView(view: EditorView) {
+    this.view = view;
+    this.rememberLayout();
+  }
+
+  setCodeEditorWidth(width: number) {
+    this.codeEditorWidth = Math.max(splitSideMinimumWidth, Math.round(width));
+    this.rememberLayout();
   }
 
   /** Opens the export dialog on a format, or on the last format used (File > Export..., Mod+E). */
@@ -349,6 +394,8 @@ export class LayoutState {
       return;
     }
     const layout: RememberedLayout = {
+      view: this.view,
+      codeEditorWidth: this.codeEditorWidth,
       leftPanelTab: this.leftPanelTab,
       leftPanelWidth: this.leftPanelWidth,
       isLeftPanelOpen: this.isLeftPanelOpen,

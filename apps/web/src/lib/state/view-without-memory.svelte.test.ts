@@ -48,5 +48,10 @@ describe("a view that is not remembered", () => {
     remembered.update({ x: 10, y: 20, zoom: 0.5 });
     vi.runAllTimers();
     expect(remembered.restore()).toEqual({ x: 10, y: 20, zoom: 0.5 });
+
+    // A canvas that leaves the page for Code saves it at once, so it comes back there (CM-02.2).
+    remembered.update({ x: 30, y: 40, zoom: 1 });
+    remembered.attach(null);
+    expect(remembered.restore()).toEqual({ x: 30, y: 40, zoom: 1 });
   });
 });

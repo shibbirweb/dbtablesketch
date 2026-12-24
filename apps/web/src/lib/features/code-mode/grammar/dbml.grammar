@@ -1,0 +1,158 @@
+// The DBML grammar of the code editor, for colors and folding only (CM-06.1): what the text means
+// is read by the core (crates/dbtablesketch-core/src/dbml/parser/), which this follows in what it
+// takes. It is more lenient, since a mistake is told by the core and should cost no colors.
+//
+// `bun run build:grammar` in apps/web writes dbml-parser.ts and dbml-parser.terms.ts from it.
+
+@top DbmlText { FrontMatter? block* }
+
+// Spaces, line ends and comments stand anywhere, but where a line end ends a line (below).
+@skip { space | newline | LineComment | BlockComment }
+
+block {
+  Project | Table | TablePartial | Enum | TableGroup | Relationship | StickyNote | TableRecords |
+  LaterBlock
+}
+
+Project { ProjectKeyword BlockName? Settings? ProjectBody }
+Table { TableKeyword BlockName Alias? Settings? TableBody }
+TablePartial { TablePartialKeyword BlockName Settings? TableBody }
+Enum { EnumKeyword BlockName Settings? EnumBody }
+TableGroup { TableGroupKeyword BlockName Settings? TableGroupBody }
+Relationship { RefKeyword BlockName? Settings? (":" relationshipLine | RelationshipBody) }
+StickyNote { NoteKeyword BlockName Settings? (":" noteText | NoteBody) }
+TableRecords[@name=Records] {
+  RecordsKeyword BlockName RecordColumns? Settings? RecordsBody
+}
+
+BlockName { dottedName }
+Alias { AsKeyword name }
+
+// What the app does not read yet (`DiagramView`, `Dep`, `use`): its line, and its braces when it
+// opens some, also on the next line.
+LaterBlock { LaterKeyword laterPart* laterBlockEnd }
+LaterBody { "{" laterPart* "}" }
+laterPart {
+  name | Number | String | Expression | HexColor | Settings | LaterBody | Operator | Arrow |
+  "." | "," | ":" | "*" | "~" | "+" | "(" | ")"
+}
+
+@skip { space | LineComment | BlockComment } {
+  ProjectBody { "{" lines<Note | Property> "}" }
+  TableBody { "{" lines<tableLine> "}" }
+  EnumBody { "{" lines<EnumValue> "}" }
+  TableGroupBody { "{" lines<Note | Property | GroupMember> "}" }
+  RelationshipBody { "{" lines<oneLineRelationship> "}" }
+  IndexesBody { "{" lines<Index> "}" }
+  ChecksBody { "{" lines<Check> "}" }
+  RecordsBody { "{" (newline | "," | value)* "}" }
+
+  lines<line> { (line? newline)* line? }
+  tableLine { Note | Property | Column | PartialInjection | Indexes | Checks | Records }
+
+  Indexes { IndexesKeyword newline* IndexesBody }
+  Checks { ChecksKeyword newline* ChecksBody }
+  Records { RecordsKeyword RecordColumns? Settings? newline* RecordsBody }
+  Note[@dynamicPrecedence=1] { NoteKeyword (":" newline* noteText | newline* NoteBody) }
+  Property { SettingName { name } ":" newline* (value | oneLineWords) }
+
+  Column { ColumnName { name } ColumnType? Settings? }
+  ColumnType { oneLineName TypeArguments? ArraySuffix* }
+  EnumValue { name Settings? }
+  GroupMember { oneLineName }
+  PartialInjection { "~" oneLineName }
+  Index { (ColumnName { oneLineName } | Expression | IndexParts) Settings? }
+  Check { Expression Settings? }
+
+  // The same as below, but over at the line's end. Their repeated parts are rules of their own,
+  // since the generator shares equal repeats, with the skipping of the first one.
+  oneLinePart { "." name }
+  oneLineWord { name }
+  oneLineName { name oneLinePart* }
+  oneLineWords { Word { name (oneLineWord+ | oneLinePart+) } }
+  oneLineRelationship { OneLineEndpoint Operator OneLineEndpoint Settings? }
+  OneLineEndpoint[@name=Endpoint] { name oneLinePart* ("." EndpointColumns)? }
+}
+
+NoteBody { "{" noteText "}" }
+noteText { String | QuotedIdentifier }
+
+IndexParts { "(" list<indexPart Settings?> ")" }
+indexPart { ColumnName { dottedName } | Expression }
+RecordColumns { "(" list<ColumnName { name }> ")" }
+TypeArguments { "(" typeArgument* ")" }
+typeArgument {
+  name | Number | String | Expression | Operator | "." | "," | "+" | "(" typeArgument* ")"
+}
+
+relationshipLine { Endpoint Operator Endpoint Settings? }
+Endpoint { name ("." name)* ("." EndpointColumns)? }
+EndpointColumns { "(" list<name> ")" }
+
+Settings { "[" list<Setting> "]" }
+Setting { SettingName { name+ } (":" settingValue)? }
+settingValue { value | wordValue | (Operator | Arrow) Endpoint }
+
+value { String | Expression | HexColor | ("+" | Operator)* Number | valueName }
+valueName[@inline] { !word name }
+wordValue { Word { name (name+ | ("." name)+) } }
+
+name { Identifier | QuotedIdentifier }
+dottedName { name ("." name)* }
+
+list<item> { ","* item ("," item?)* }
+@precedence { word @left }
+
+@external tokens frontMatter from "./dbml-tokens.ts" { FrontMatter }
+@external tokens laterBlockEnds from "./dbml-tokens.ts" { laterBlockEnd }
+@external tokens words from "./dbml-tokens.ts" { Identifier, Number }
+
+@external extend { Identifier } keywordOf from "./dbml-tokens.ts" {
+  ProjectKeyword[@name=Keyword],
+  TableKeyword[@name=Keyword],
+  TablePartialKeyword[@name=Keyword],
+  EnumKeyword[@name=Keyword],
+  TableGroupKeyword[@name=Keyword],
+  RefKeyword[@name=Keyword],
+  NoteKeyword[@name=Keyword],
+  RecordsKeyword[@name=Keyword],
+  IndexesKeyword[@name=Keyword],
+  ChecksKeyword[@name=Keyword],
+  AsKeyword[@name=Keyword],
+  LaterKeyword[@name=Keyword]
+}
+
+@tokens {
+  space { $[ \t\r\u{feff}]+ }
+  newline { "\n" }
+  LineComment { "//" ![\n]* }
+  BlockComment { "/*" (![*] | "*"+ ![*/])* "*"+ "/" }
+
+  // A quoted form without its end reaches to the line's end, so what follows keeps its colors.
+  QuotedIdentifier { '"' (![\\\n"] | "\\" _)* '"'? }
+  SingleLineString[@name=String] { "'" (![\\\n'] | "\\" _)* "'"? }
+  MultiLineString[@name=String] {
+    "'''" (![\\'] | "\\" _ | "'" (![\\'] | "\\" _) | "''" (![\\'] | "\\" _))* "'''"
+  }
+  Expression { "`" (![\\`] | "\\" _)* "`" }
+  HexColor { "#" $[0-9a-fA-F]+ }
+  ArraySuffix { "[" $[ \t]* $[0-9]* $[ \t]* "]" }
+
+  "{" "}" "[" "]" "(" ")"
+  "," ":" "." "~" "*" "+"
+
+  // A relationship's sign, which is also the minus of a number.
+  Operator { "?"? ("<" | ">" | "-" | "<>") "?"? }
+  Arrow { "->" | "<-" }
+
+  @precedence { LineComment, BlockComment }
+  @precedence { MultiLineString, SingleLineString }
+  @precedence { Arrow, Operator }
+  @precedence { ArraySuffix, "[" }
+}
+
+String { SingleLineString | MultiLineString }
+
+@external propSource dbmlHighlighting from "./dbml-highlighting.ts"
+
+@detectDelim

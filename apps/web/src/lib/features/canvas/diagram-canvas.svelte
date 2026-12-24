@@ -242,7 +242,9 @@
       />
     {/if}
 
-    <div class="pointer-events-none absolute right-3 bottom-3 z-20 flex flex-col items-end gap-2">
+    <div
+      class="pointer-events-none absolute right-3 bottom-3 z-20 flex flex-col items-end gap-2 group-data-[split=true]/canvas-side:left-3"
+    >
       {#if layout.isMinimapOpen}
         <div class="pointer-events-auto max-lg:hidden">
           <CanvasMinimap

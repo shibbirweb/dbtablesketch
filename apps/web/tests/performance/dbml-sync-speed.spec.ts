@@ -5,7 +5,7 @@
 // again in `dbml.wasm`, compared with the diagram and applied as one undo step. The requests go to the
 // app's own core worker, as the code editor sends them. The slowest edit counts; it may be measured
 // once more when it misses. Edits of a sticky note, for which the whole text is read again, are timed
-// beside them and reported.
+// beside them against a budget of their own (`wholeTextMilliseconds`).
 import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
@@ -16,6 +16,8 @@ import { generateLargeDbml } from "./large-dbml";
 type DbmlSyncBudget = {
   tableCount: number;
   milliseconds: number;
+  /** For an edit that takes a reading of the whole text. */
+  wholeTextMilliseconds: number;
   editsPerAttempt: number;
   attempts: number;
 };
@@ -122,27 +124,37 @@ test(`CM-03.6 an edit of a DBML text of ${budget.tableCount} tables is on the di
       break;
     }
   }
-  // An edit that takes a reading of the whole text, to tell the two apart in the log.
+  // Edits that take a reading of the whole text: what an import, a paste or a renamed table costs.
   const noteAt = largeText.indexOf("'", largeText.indexOf("\nNote ")) + 1;
-  const wholeReadings: number[] = [];
-  for (const letter of "BCDEF") {
-    const { result, milliseconds } = await askCore(page, "dbml.edit", {
-      changes: [{ from: noteAt, to: noteAt + 1, insert: letter }],
-      editor_revision: textRevision,
-    });
-    expect(result.errors).toEqual([]);
-    textRevision = result.text_revision;
-    wholeReadings.push(milliseconds);
+  const wholeReadings: number[][] = [];
+  for (const letters of ["BCDEF", "GHIJK"].slice(0, budget.attempts)) {
+    const times: number[] = [];
+    for (const letter of letters) {
+      const { result, milliseconds } = await askCore(page, "dbml.edit", {
+        changes: [{ from: noteAt, to: noteAt + 1, insert: letter }],
+        editor_revision: textRevision,
+      });
+      expect(result.errors).toEqual([]);
+      textRevision = result.text_revision;
+      times.push(milliseconds);
+    }
+    wholeReadings.push(times);
+    if (Math.max(...times) <= budget.wholeTextMilliseconds) {
+      break;
+    }
   }
   const history = await askCore(page, "undo", {});
   expect(history.result.revision).toBeGreaterThan(0);
 
   const timesText = (times: number[]) => times.map((time) => time.toFixed(0)).join(", ");
-  const line = `${largeText.length} characters of DBML (${budget.tableCount} tables): first ${typed.milliseconds.toFixed(0)} ms, then edits in ${attempts.map(timesText).join("; ")} ms, and with the whole text read ${timesText(wholeReadings)} ms`;
+  const line = `${largeText.length} characters of DBML (${budget.tableCount} tables): first ${typed.milliseconds.toFixed(0)} ms, then edits in ${attempts.map(timesText).join("; ")} ms, and with the whole text read ${wholeReadings.map(timesText).join("; ")} ms`;
   console.log(line);
   await testInfo.attach("dbml-sync-milliseconds", {
     body: JSON.stringify({ first: typed.milliseconds, attempts, wholeReadings }, null, 2),
     contentType: "application/json",
   });
   expect(Math.max(...attempts.at(-1)!), line).toBeLessThanOrEqual(budget.milliseconds);
+  expect(Math.max(...wholeReadings.at(-1)!), line).toBeLessThanOrEqual(
+    budget.wholeTextMilliseconds,
+  );
 });

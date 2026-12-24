@@ -76,6 +76,11 @@ export class EditorPreviewState extends LayoutState {
   isGroupToolbarShown = $state(false);
   /** Set when a keyboard action opens the relationship popup, so focus moves into it. */
   isRelationshipPopupFocusWanted = $state(false);
+  /**
+   * Where the canvas looked when it left the page for Code (CM-02.2): the zoom and the diagram
+   * point at its top left, as the real canvas comes back to its saved view.
+   */
+  leftCanvasView: { x: number; y: number; zoom: number } | null = null;
   /** The diagram point in the middle of the view, where toolbar and shortcut adds go. */
   viewCenter = $state({ x: 400, y: 300 });
 

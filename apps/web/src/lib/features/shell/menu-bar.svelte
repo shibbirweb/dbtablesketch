@@ -89,6 +89,10 @@
       "edit.delete",
     ],
     view: [
+      "view.canvas",
+      "view.code",
+      "view.split",
+      "|",
       "view.zoomIn",
       "view.zoomOut",
       "view.resetZoom",

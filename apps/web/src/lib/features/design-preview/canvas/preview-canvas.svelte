@@ -10,7 +10,7 @@
   import FolderPlusIcon from "@lucide/svelte/icons/folder-plus";
   import StickyNoteIcon from "@lucide/svelte/icons/sticky-note";
   import Table2Icon from "@lucide/svelte/icons/table-2";
-  import { flushSync, tick, untrack } from "svelte";
+  import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
 
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
@@ -189,7 +189,7 @@
 
   /** Empty board around the diagram, so it can be panned past its edges. */
   /** The zoom that is drawn; `editor.zoom` is the zoom asked for (see the Zoom section below). */
-  let renderZoom = $state(1);
+  let renderZoom = $state(editor.leftCanvasView?.zoom ?? 1);
   /** The view's size in screen pixels, kept up to date by a resize observer. */
   let viewportSize = $state({ width: 800, height: 600 });
   /**
@@ -201,6 +201,29 @@
     Math.max(1200, Math.ceil(Math.max(viewportSize.width, viewportSize.height) / renderZoom)),
   );
   const dragThreshold = 3;
+
+  // Back from Code (CM-02.2) the canvas looks where it did, and what was asked of it before, or
+  // while it was not on the page, is not done again.
+  const viewToRestore = editor.leftCanvasView;
+  if (viewToRestore) {
+    editor.zoom = viewToRestore.zoom;
+  }
+  const requestsBefore = {
+    locate: viewToRestore && editor.locateRequest,
+    locateGroup: viewToRestore && editor.locateGroupRequest,
+    zoomToSelection: viewToRestore ? editor.zoomToSelectionRequest : 0,
+    fitToView: viewToRestore ? editor.fitToViewRequest : 0,
+  };
+  onMount(() => {
+    if (viewToRestore && viewport) {
+      viewport.scrollLeft = (viewToRestore.x - boardOrigin.x) * renderZoom;
+      viewport.scrollTop = (viewToRestore.y - boardOrigin.y) * renderZoom;
+      updateViewRectangle();
+    }
+  });
+  onDestroy(() => {
+    editor.leftCanvasView = { x: viewRectangle.x, y: viewRectangle.y, zoom: renderZoom };
+  });
 
   let viewport = $state<HTMLDivElement | null>(null);
   let diagramLayer = $state<HTMLDivElement | null>(null);
@@ -1054,7 +1077,8 @@
   // Locate (NV-02, CV-08): scroll the requested table to the middle of the view.
   $effect(() => {
     const request = editor.locateRequest;
-    const table = request ? tablesById.get(request.tableId) : undefined;
+    const table =
+      request && request !== requestsBefore.locate ? tablesById.get(request.tableId) : undefined;
     if (!table) {
       return;
     }
@@ -1070,9 +1094,10 @@
   // Locate a group from the Tables list: its region in the middle of the view.
   $effect(() => {
     const request = editor.locateGroupRequest;
-    const region = request
-      ? groupRegions.find((groupRegionItem) => groupRegionItem.id === request.groupId)?.region
-      : undefined;
+    const region =
+      request && request !== requestsBefore.locateGroup
+        ? groupRegions.find((groupRegionItem) => groupRegionItem.id === request.groupId)?.region
+        : undefined;
     if (!region) {
       return;
     }
@@ -1082,7 +1107,7 @@
   // Fit to view (CV-17): the zoom that shows everything with a margin, then the diagram in the
   // middle. Runs when the editor opens and on every request.
   $effect(() => {
-    if (editor.fitToViewRequest === 0 || !viewport) {
+    if (editor.fitToViewRequest === requestsBefore.fitToView || !viewport) {
       return;
     }
     untrack(() => void fitBounds(contentBounds));
@@ -1091,7 +1116,7 @@
   // Zoom to selection (feature 22, Shift+2): the selected tables, group, note or line fill the
   // view the way fit to view fills it with the whole diagram.
   $effect(() => {
-    if (editor.zoomToSelectionRequest === 0 || !viewport) {
+    if (editor.zoomToSelectionRequest === requestsBefore.zoomToSelection || !viewport) {
       return;
     }
     untrack(() => {
@@ -2379,7 +2404,9 @@
       </button>
     </div>
 
-    <div class="pointer-events-none absolute right-3 bottom-3 flex flex-col items-end gap-2">
+    <div
+      class="pointer-events-none absolute right-3 bottom-3 flex flex-col items-end gap-2 group-data-[split=true]/canvas-side:left-3"
+    >
       {#if editor.isMinimapOpen}
         <div class="pointer-events-auto max-lg:hidden">
           <CanvasMinimap

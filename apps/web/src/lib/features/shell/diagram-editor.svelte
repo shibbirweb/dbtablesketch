@@ -7,7 +7,7 @@
   // and leaving with unsaved changes asks first (PG-08.4, PG-08.7).
   import type { Dialect } from "@dbtablesketch/core-protocol";
   import PresentationIcon from "@lucide/svelte/icons/presentation";
-  import { onDestroy, onMount, tick, untrack } from "svelte";
+  import { onDestroy, onMount, tick, untrack, type Snippet } from "svelte";
 
   import { beforeNavigate, goto, replaceState } from "$app/navigation";
   import { page } from "$app/state";
@@ -33,7 +33,12 @@
   } from "#lib/commands/command-registry.ts";
   import { DialectActions } from "#lib/commands/dialect-actions.svelte.ts";
   import { createEditorCommands } from "#lib/commands/editor-commands.ts";
-  import { isInMenuOrDialog, isTyping, matchesShortcut } from "#lib/commands/shortcuts.ts";
+  import {
+    isInMenuOrDialog,
+    isTyping,
+    isUsedByCodeEditor,
+    matchesShortcut,
+  } from "#lib/commands/shortcuts.ts";
   import { IndexActions, provideIndexActions } from "#lib/commands/index-actions.svelte.ts";
   import {
     RelationshipActions,
@@ -43,6 +48,10 @@
   import { newObjectId, startCoreWorker } from "#lib/core";
   import { CanvasState, provideCanvasState } from "#lib/features/canvas/canvas-state.svelte.ts";
   import DiagramCanvas from "#lib/features/canvas/diagram-canvas.svelte";
+  import CodePane from "#lib/features/code-mode/code-pane.svelte";
+  import { CodePaneState } from "#lib/features/code-mode/code-pane-state.svelte.ts";
+  import { sessionCodeSource } from "#lib/features/code-mode/session-code-source.ts";
+  import CodeSplit from "#lib/features/code-mode/code-split.svelte";
   import {
     commandActions,
     type PaletteAction,
@@ -220,6 +229,7 @@
   const readOnlyFileWarning = $derived(newerFileWarning(session.isReadOnly, session.warnings));
 
   const layout = provideLayoutState(new LayoutState());
+  const codePaneState = new CodePaneState(sessionCodeSource(session));
   const index = provideDiagramIndex(new DiagramIndex());
   const renderCache = new RenderCache();
   // The memory panel (PF-02, D12) measures only while it is shown and a diagram is open.
@@ -1048,6 +1058,7 @@
     }
     untrack(() => {
       details.clear();
+      codePaneState.forgetPlace();
       dialectActions.switchReport = null;
       void namedEnums.load();
       selection.clear();
@@ -1630,7 +1641,7 @@
   // presenting, only the presentation keys work (CV-20.1, CV-20.2), as in the design preview.
   function handleShortcut(event: KeyboardEvent) {
     // Compare mode has its own keys, and nothing behind it changes (VH-05.4).
-    if (comparedVersion !== null) {
+    if (comparedVersion !== null || isUsedByCodeEditor(event)) {
       return;
     }
     if (layout.isPresenting) {
@@ -1816,13 +1827,27 @@
       {/if}
 
       <main class="flex min-w-0 flex-1">
-        <DiagramCanvas
-          {session}
-          {index}
-          {renderCache}
-          {documentVersion}
-          isOptimizedViewOn={viewPreferences.isOptimizedViewOn}
-        />
+        <CodeSplit {layout}>
+          {#snippet codePane(divider: Snippet)}
+            <CodePane
+              {divider}
+              code={codePaneState}
+              {documentVersion}
+              isReadOnly={!isEditable()}
+              isTypingOn={false}
+              onCollapse={() => layout.setView("canvas")}
+            />
+          {/snippet}
+          {#snippet canvas()}
+            <DiagramCanvas
+              {session}
+              {index}
+              {renderCache}
+              {documentVersion}
+              isOptimizedViewOn={viewPreferences.isOptimizedViewOn}
+            />
+          {/snippet}
+        </CodeSplit>
       </main>
 
       {#if layout.isRightPanelOpen && !layout.isPresenting}

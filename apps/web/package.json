@@ -14,6 +14,7 @@
     "build": "bunx --bun vite build",
     "build:server": "PUBLIC_APP_MODE=server bunx --bun vite build",
     "build:wasm": "bun ../../scripts/build-wasm.ts --out src/lib/core/wasm-modules",
+    "build:grammar": "bunx --bun lezer-generator --typeScript src/lib/features/code-mode/grammar/dbml.grammar -o src/lib/features/code-mode/grammar/dbml-parser.ts",
     "preview": "bunx --bun vite preview",
     "typecheck": "bunx --bun svelte-kit sync && bunx --bun svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test:e2e": "bun ../../scripts/run-exclusive.ts bunx playwright test",
@@ -23,14 +24,23 @@
     "test": "bunx --bun svelte-kit sync && bunx --bun vitest run"
   },
   "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
     "@dbtablesketch/core-protocol": "workspace:*",
     "@dbtablesketch/file-format": "workspace:*",
     "@dbtablesketch/ui": "workspace:*",
+    "@lezer/common": "1.5.7",
+    "@lezer/highlight": "1.2.5",
+    "@lezer/lr": "1.4.14",
     "@lucide/svelte": "1.73.0",
     "@xyflow/svelte": "2.0.3"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
+    "@lezer/generator": "1.8.1",
     "@playwright/test": "1.65.1",
     "@sveltejs/adapter-static": "4.0.1",
     "@sveltejs/kit": "3.2.0",

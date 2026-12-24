@@ -455,7 +455,6 @@ export const messages = {
   notBuiltYet: "Not built yet: this is a design preview of the editor.",
   viewSwitch: "Editor view",
   views: { canvas: "Canvas", code: "Code", split: "Split" },
-  codeViewLater: "Code view comes with code mode",
   toggleLeftPanel: "Toggle the left panel",
   toggleRightPanel: "Toggle the right panel",
   rightPanelTabs: "Right panel",

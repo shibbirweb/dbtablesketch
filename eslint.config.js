@@ -31,6 +31,9 @@ export default tseslint.config(
       ".claude/skills/",
       // Written by ts-rs from the Rust core's types (CR-03.13).
       "packages/core-protocol/src/generated/",
+      // Written by lezer-generator from dbml.grammar (CM-06.1).
+      "apps/web/src/lib/features/code-mode/grammar/dbml-parser.ts",
+      "apps/web/src/lib/features/code-mode/grammar/dbml-parser.terms.ts",
     ],
   },
   js.configs.recommended,

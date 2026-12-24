@@ -1,6 +1,8 @@
 // Code mode through the real modules (`core.wasm` and `dbml.wasm`) in their workers, started as the
 // app starts them: the text is read, edits change the diagram, and a reader that is stopped loses
 // neither. The rules themselves are tested in the core (`code_mode/tests.rs`).
+import { readFileSync } from "node:fs";
+
 import { describe, expect, test } from "vitest";
 
 import type { DbmlDiagnostic } from "@dbtablesketch/core-protocol";
@@ -183,6 +185,26 @@ describe("code mode in the WebAssembly core's workers", () => {
     client.close();
     expect(text).toBe(linkText);
     expect(rewritten).toEqual([]);
+  }, 60_000);
+
+  test("CM-02.4 a file of a newer app shows its text, and no edit is taken", async () => {
+    const client = startCoreWorker();
+    const file = new URL(
+      "../../../../../packages/file-format/fixtures/newer/blog-version-8.dbts.json",
+      import.meta.url,
+    );
+    const bytes = new Uint8Array(readFileSync(file)).buffer;
+    expect(await client.request("open", { bytes })).toMatchObject({ read_only: true });
+    const { text, text_revision: textRevision } = await client.request("dbml.get", {});
+    expect(text).toContain("Table ");
+    await expect(
+      client.request("dbml.edit", {
+        changes: [{ from: 0, to: 0, insert: "// Mine\n" }],
+        editor_revision: textRevision,
+      }),
+    ).rejects.toThrow();
+    expect((await client.request("dbml.get", {})).text).toBe(text);
+    client.close();
   }, 60_000);
 
   test("CR-04.8 a reader that is stopped loses neither the text nor the diagram, and the next edit is read", async () => {

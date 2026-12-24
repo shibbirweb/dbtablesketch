@@ -239,6 +239,19 @@ describe.each(themeNames)("theme contrast in the %s theme", (themeName) => {
     expect(failingPairs(pairs)).toEqual([]);
   });
 
+  test("CM-06.1 every color of the code editor passes 4.5:1 on its text, its line and a selection", () => {
+    const pairs = ["keyword", "name", "type", "string", "number", "setting", "comment"].flatMap(
+      (part) =>
+        ["card", "row-alternate", "blueprint-soft"].map((surface) => ({
+          name: `--code-${part} on --${surface}`,
+          text: token(`code-${part}`),
+          surface: token(surface),
+          minimum: textContrast,
+        })),
+    );
+    expect(failingPairs(pairs)).toEqual([]);
+  });
+
   test("VH-05.2 compare mode's signs and the text beside them pass 4.5:1 where they are drawn", () => {
     // `change-marks.css` and `compare-bar.svelte`: the mark's color over the card at 12% on a row,
     // a header and the legend; a group's header as every group color; a note's paper is gray.
