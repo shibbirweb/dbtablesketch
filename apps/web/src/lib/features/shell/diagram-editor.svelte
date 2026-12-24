@@ -2111,6 +2111,7 @@
       {controller}
       {isOnServer}
       {access}
+      codeRelationshipsProblem={schemaPause()}
       isOpen={isSettingsOpen}
       onClose={() => (isSettingsOpen = false)}
     />

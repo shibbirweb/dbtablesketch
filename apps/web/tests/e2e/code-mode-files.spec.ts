@@ -96,9 +96,7 @@ for (const side of sides) {
       await page.keyboard.press("ControlOrMeta+z");
       await expectTablesInStatusBar(page, 17);
       await expect.poll(() => wholeCode(page)).not.toContain("gift_");
-      // An undo on the preview is a change of its diagram, which can leave a blank line.
-      const comparable = (text: string) => (side === "real" ? text : text.replace(/\n{2,}/g, "\n"));
-      expect(comparable(await wholeCode(page))).toBe(comparable(textBefore));
+      expect(await wholeCode(page)).toBe(textBefore);
     });
 
     test(`CM-10.1 Export > DBML gives the code as the editor shows it (${side})`, async ({

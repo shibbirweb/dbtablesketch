@@ -84,22 +84,16 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D11 (2026-12-25, part 2): DBML imported into an empty diagram while the editor shows the comment takes its place, and undo gives the comment back as the kept text. Reason: undo gives back what stood there.
 - D12 (2026-12-25, part 3): a view preference is written together with the others as they are stored at that moment, not as this tab read them. Reason: a tab opened earlier would put back the side another tab changed.
 - D13 (2026-12-25, part 3): on the right the divider is the first thing in the editor's region, not the last. Reason: it is at the editor's left edge, and Tab goes from left to right (CM-01.6).
+- D14 (2026-12-25, part 4): the preview's undo of its newest change is the undo of its core. Reason: sent as a new change, it gave the relationships back in another order, and CM-13.4 wants every line as it was.
+- D15 (2026-12-25, part 4): lines with only a `//` comment that stand below each other fold at the first one, anywhere in the code. Reason: CM-14.3 calls the syntax ordinary code, so any comment folds as it does.
 
 ## Handoff
 
-- Done: part 3. Preferences > View has "Code editor in Split" (Left, Right), kept as `codeEditorSide` in `ViewPreferences`. `code-split.svelte` shows the editor before or after the canvas in the document; the canvas's element is never made again. The editor, the design preview and a version's page follow it; the shared view, the docs and presenting have no Split, so nothing changed there.
-- Tests: CM-01.5 and CM-01.6 in `apps/web/tests/e2e/code-mode-side.spec.ts` (both pages, and a version's page), CM-01.5 in `view-preferences.svelte.test.ts` and in the server build's `preferences-view.spec.ts`. Local checks pass: the web unit tests and `bun run check`. The e2e tests were not run locally. That the old editor lets go before the new one reads its text was tried in a small Svelte 5.57.3 page outside the repository.
-- `tests/e2e/preferences-pages.ts` is new: `openPreferences` and `closePreferences`, which `canvas-optimized-view.spec.ts` uses now too.
-- CI: open for parts 2 and 3. The run of `d61c598c` was cancelled by the push after it, and the checks of `679a2842` were queued when part 3 read them, so no e2e result of part 2 has been seen. Part 4 begins with the check runs of part 3's newest commit, which cover both: besides `code-mode-side.spec.ts` look at the three files part 2 changed without running them (`code-mode-editor.spec.ts`, `code-mode-files.spec.ts`, `code-mode-whole-steps.ts`) and at the size budgets in the `js` job.
-- From part 2: the syntax comment is `SYNTAX_COMMENT` in `crates/dbtablesketch-core/src/code_mode/syntax_comment.rs`, the one place of its text. `sql_format::tests::the_time_grows_with_the_text_and_not_with_its_square` measures time and can fail on the busy laptop; alone it passes.
-- Checked by the adviser on Part 3 checked by the adviser: Status, Handoff and its whole diff read; nothing to correct (2026-12-25).
-- Left: part 4.
-- For part 4:
-  - The refusal is `invalid_op` with "Fix the errors in the code to change where relationships are written."; the dialog should disable the choice with CM-04.7's message before it comes to that.
-  - The comment cannot be folded yet: the editor folds only blocks in braces (`foldNodeProp` in `apps/web/src/lib/features/code-mode/dbml-language.ts`). CM-14.3 says it can be folded, so part 4 adds folding for a run of `//` lines. Then `code-mode-editor.spec.ts` (CM-06.3, "a block folds from the gutter") must fold the enum and not the first line that folds.
-  - The changelog has the comment; the line for the setting comes with the dialog.
-  - Code that was opened from a file with errors and never shown in the editor has not been read, so the choice is not refused there; the setting changes and the text stays as it is.
-- Sizes, gzip, of the budget: `core.wasm` 449,962 of 452,000 bytes, `dbml.wasm` 399,537 of 406,600, `export.wasm` 244,433 of 250,360.
-- Decisions: D1 to D13.
-- Files: part 3 `apps/web/src/lib/features/code-mode/` (`code-split.svelte`, `code-pane.svelte`), `features/diagrams/` (`view-preferences.svelte.ts`, `preferences-dialog.svelte`); part 2 `crates/dbtablesketch-core/src/code_mode/` (`syntax_comment.rs`, `text_sync.rs`, `code_requests.rs`, `code_reader.rs`, `code_session.rs`), `dbml/edits/` (`mod.rs`, `relationships.rs`, `text_changes.rs`), `editing/apply.rs`, `docs/plans/09-core-interface.md`, `performance-budgets.json`.
-- Open questions: none.
+- Done: part 4, but for CI. Diagram settings has "Relationships in code" (Separate, In the column) with an example each, the hint and, while the code has errors, CM-04.7's message with the choice disabled. The dialog is shared: `codeRelationships` in `DiagramSettingsValues`, the words in `editor-messages.ts`. The preview keeps the setting in its own settings and sends it with its document (`preview-code-document.ts`, `preview-code-source.ts`). A run of `//` lines folds (`dbml-language.ts`).
+- Tests: CM-13.1, CM-13.4, CM-14.1 and CM-14.3 in `apps/web/tests/e2e/code-mode-syntax.spec.ts` on both pages, with a save and a reload in the real editor; the code they use is in `relationship-places.ts`, which `preview-code-source.test.ts` reads too. The Diagram settings steps, on a server too, know the new field. The web unit tests, the format, the linter and the types pass locally; the e2e tests were not run locally.
+- CI: no e2e result of parts 1 to 3 was seen before this part's first push, whose run covers them all.
+- Left: read the checks of the newest commit, fix what fails, write the pull request description and run `gh pr ready 1070`. The adviser then merges.
+- Open question of part 2, kept for the adviser: code opened from a file with errors and never shown in the editor has not been read, so the choice is not refused there; the setting changes and the text stays as it is.
+- Sizes, gzip, of the budget (no Rust changed in part 4): `core.wasm` 449,962 of 452,000 bytes, `dbml.wasm` 399,537 of 406,600, `export.wasm` 244,433 of 250,360.
+- Decisions: D1 to D15.
+- Files: part 4 `apps/web/src/lib/features/canvas-ui/diagram-settings*`, `features/diagrams/diagram-settings*`, `features/design-preview/` (`diagram-settings-dialog.svelte`, `preview-code-document.ts`, `preview-code-source.ts`), `features/code-mode/dbml-language.ts`, `i18n/editor-messages.ts`.

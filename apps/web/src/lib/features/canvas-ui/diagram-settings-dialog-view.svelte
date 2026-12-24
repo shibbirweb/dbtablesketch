@@ -1,16 +1,17 @@
 <script lang="ts">
   // Diagram settings (DM-05, 11-ui-architecture.md, Dialogs and flows), on both canvases: the
   // diagram's name, description, line notation (RL-10.1), default table color (TB-04.3), default
-  // column type (CO-18.2), table comments collapsed and, in server mode only, autosave with its
+  // column type (CO-18.2), table comments collapsed, where the code has relationships (CM-13.1) and, in server mode only, autosave with its
   // interval (DM-05.6), and View access where the diagram can be shared (SH-02.5). It renders props only: it keeps its own form from `values` each time it
   // opens and hands every field to `onApply`, which the canvas writes as one undo step, but for
   // View access, which is no part of the document.
-  import type { RelationshipStyle } from "@dbtablesketch/core-protocol";
+  import type { CodeRelationships, RelationshipStyle } from "@dbtablesketch/core-protocol";
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
 
   import { tableColors, type TableColorName } from "#lib/features/canvas/table-colors.ts";
   import VisibilityChoice from "#lib/features/sharing/visibility-choice.svelte";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { shareMessages } from "#lib/i18n/share-messages.ts";
 
@@ -33,6 +34,8 @@
     columnTypes: DiagramSettingsColumnType[];
     /** Server mode: autosave is a setting of the diagram, shown here (DM-05.6). */
     isOnServer: boolean;
+    /** Why the place of relationships in the code cannot change now (CM-13.4), else null. */
+    codeRelationshipsProblem?: string | null;
     onApply: (values: DiagramSettingsValues) => void;
     isApplying?: boolean;
     /** Why the last Apply failed, shown above the buttons. */
@@ -45,6 +48,7 @@
     values,
     columnTypes,
     isOnServer,
+    codeRelationshipsProblem = null,
     onApply,
     isApplying = false,
     problem = null,
@@ -52,6 +56,8 @@
 
   const labels = messages.diagramSettings;
   const notations: RelationshipStyle[] = ["labels", "crows_foot"];
+  const codeRelationshipsLabels = editorMessages.codeRelationships;
+  const codeRelationshipsChoices: CodeRelationships[] = ["separate", "in_column"];
   /** The autosave intervals offered, in seconds (DM-05.6); 20 is a new diagram's. */
   const autosaveIntervals = [20, 60, 300];
 
@@ -69,6 +75,9 @@
     isOpen ? columnTypeTextParts(values.defaultColumnType).params : "",
   );
   let areCommentsCollapsed = $derived(isOpen && values.areCommentsCollapsed);
+  let codeRelationships = $derived<CodeRelationships>(
+    isOpen ? values.codeRelationships : "separate",
+  );
   let isAutosaveOn = $derived(isOpen && values.autosaveSeconds !== null);
   let autosaveInterval = $derived(isOpen ? (values.autosaveSeconds ?? 20) : 20);
   let visibility = $derived(values.visibility);
@@ -97,6 +106,7 @@
     defaultTableColor,
     defaultColumnType: columnTypeText(columnTypeName, columnTypeParams),
     areCommentsCollapsed,
+    codeRelationships,
     autosaveSeconds: isOnServer ? (isAutosaveOn ? autosaveInterval : null) : values.autosaveSeconds,
     visibility,
   });
@@ -297,6 +307,48 @@
           {labels.commentsCollapsedHint}
         </p>
       </div>
+
+      <fieldset
+        class="grid min-w-0 gap-1.5"
+        disabled={codeRelationshipsProblem !== null}
+        aria-describedby={codeRelationshipsProblem !== null
+          ? "diagram-settings-code-problem diagram-settings-code-hint"
+          : "diagram-settings-code-hint"}
+      >
+        <legend class="mb-1.5 text-sm font-medium">{codeRelationshipsLabels.label}</legend>
+        <p id="diagram-settings-code-hint" class="-mt-1 mb-1 text-xs text-muted-foreground">
+          {codeRelationshipsLabels.hint}
+        </p>
+        {#each codeRelationshipsChoices as choice (choice)}
+          <label class="flex items-start gap-2 text-sm">
+            <input
+              type="radio"
+              name="code-relationships"
+              value={choice}
+              bind:group={codeRelationships}
+              aria-labelledby="code-relationships-{choice}"
+              aria-describedby="code-relationships-{choice}-example"
+              class="mt-1 shrink-0 accent-(--blueprint)"
+            />
+            <span class="grid min-w-0 gap-0.5">
+              <span id="code-relationships-{choice}">
+                {codeRelationshipsLabels.choices[choice].name}
+              </span>
+              <code
+                id="code-relationships-{choice}-example"
+                class="font-mono text-xs wrap-anywhere text-muted-foreground"
+              >
+                {codeRelationshipsLabels.choices[choice].example}
+              </code>
+            </span>
+          </label>
+        {/each}
+        {#if codeRelationshipsProblem !== null}
+          <p id="diagram-settings-code-problem" class="text-sm" data-code-relationships-problem>
+            {codeRelationshipsProblem}
+          </p>
+        {/if}
+      </fieldset>
 
       {#if isOnServer}
         <div class="grid gap-1.5">

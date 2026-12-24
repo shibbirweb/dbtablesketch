@@ -17,6 +17,7 @@ const shopSettings: DiagramSettingsValues = {
   defaultTableColor: "auto",
   defaultColumnType: "bigint",
   areCommentsCollapsed: false,
+  codeRelationships: "separate",
   autosaveSeconds: null,
 };
 
@@ -45,6 +46,9 @@ describe("DM-05.1 the Diagram settings form", () => {
     ).toBe(false);
     expect(
       areSettingsValuesEqual(shopSettings, { ...shopSettings, areCommentsCollapsed: true }),
+    ).toBe(false);
+    expect(
+      areSettingsValuesEqual(shopSettings, { ...shopSettings, codeRelationships: "in_column" }),
     ).toBe(false);
     expect(areSettingsValuesEqual(shopSettings, { ...shopSettings, autosaveSeconds: 60 })).toBe(
       false,

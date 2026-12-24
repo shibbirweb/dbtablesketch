@@ -119,6 +119,7 @@ export class PreviewDiagram {
     defaultTableColor: "auto",
     defaultColumnType: "bigint",
     areCommentsCollapsed: false,
+    codeRelationships: "separate",
   });
   /**
    * The last dialect switch's columns without an exact match (DB-14.2), listed in Issues while

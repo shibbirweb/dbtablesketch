@@ -41,6 +41,7 @@ export function settingsValuesOf(
         : (tableColorName(settings.default_table_color) ?? "auto"),
     defaultColumnType: columnTypeTextOf(settings.default_column_type),
     areCommentsCollapsed: settings.comments_collapsed,
+    codeRelationships: settings.code_relationships,
     autosaveSeconds: settings.autosave_seconds,
   };
 }
@@ -81,6 +82,9 @@ export function settingsChangesOf(
   }
   if (after.areCommentsCollapsed !== before.areCommentsCollapsed) {
     changes.settings.comments_collapsed = after.areCommentsCollapsed;
+  }
+  if (after.codeRelationships !== before.codeRelationships) {
+    changes.settings.code_relationships = after.codeRelationships;
   }
   if (isOnServer && after.autosaveSeconds !== before.autosaveSeconds) {
     changes.settings.autosave_seconds = after.autosaveSeconds;

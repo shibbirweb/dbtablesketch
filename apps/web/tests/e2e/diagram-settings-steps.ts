@@ -58,6 +58,7 @@ export type ShownSettings = {
   tableColor: string;
   columnType: string;
   areCommentsCollapsed: boolean;
+  codeRelationships: "Separate" | "In the column";
   autosave: string | null;
 };
 
@@ -99,6 +100,12 @@ export async function readShownSettings(dialog: Locator): Promise<ShownSettings>
     areCommentsCollapsed: await dialog
       .getByRole("switch", { name: "Table comments collapsed" })
       .isChecked(),
+    codeRelationships: (await dialog
+      .getByRole("group", { name: "Relationships in code" })
+      .getByRole("radio", { name: "In the column" })
+      .isChecked())
+      ? "In the column"
+      : "Separate",
     autosave: shownAutosave,
   };
 }
@@ -134,6 +141,10 @@ export async function applySettings(
   await dialog
     .getByRole("switch", { name: "Table comments collapsed" })
     .setChecked(settings.areCommentsCollapsed);
+  await dialog
+    .getByRole("group", { name: "Relationships in code" })
+    .getByRole("radio", { name: settings.codeRelationships })
+    .check();
   if (settings.autosave !== null) {
     const autosave = dialog.getByRole("checkbox", { name: "Autosave" });
     await autosave.setChecked(settings.autosave !== "off");

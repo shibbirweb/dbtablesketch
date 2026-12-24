@@ -19,7 +19,8 @@ for (const side of sides) {
       await openSample(page, side);
       await showView(page, "Code");
       await expect(codeText(page)).toContainText("shipped");
-      await codeRegion(page).getByTitle("Fold line", { exact: true }).first().click();
+      // The first one is the comment with the syntax, and the next the enum below it.
+      await codeRegion(page).getByTitle("Fold line", { exact: true }).nth(1).click();
       await expect(codeRegion(page).locator(".cm-foldPlaceholder")).toHaveCount(1);
       await expect(codeText(page)).not.toContainText("packed");
       await codeRegion(page).locator(".cm-foldPlaceholder").click();

@@ -23,9 +23,18 @@
     isOnServer?: boolean;
     /** Who can look at the diagram, null where it cannot be shared. */
     access?: DiagramAccess | null;
+    /** Why the place of relationships in the code cannot change now (CM-13.4), else null. */
+    codeRelationshipsProblem?: string | null;
   };
 
-  let { controller, isOpen, onClose, isOnServer = false, access = null }: Props = $props();
+  let {
+    controller,
+    isOpen,
+    onClose,
+    isOnServer = false,
+    access = null,
+    codeRelationshipsProblem = null,
+  }: Props = $props();
   const labels = messages.diagramSettings;
   const typeCatalog = useTypeCatalog();
 
@@ -99,6 +108,7 @@
     {values}
     {columnTypes}
     {isOnServer}
+    {codeRelationshipsProblem}
     onApply={apply}
     {isApplying}
     {problem}
