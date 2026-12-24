@@ -98,9 +98,9 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 187 / 241 features, 733 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 187 / 252 features, 733 / 914 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
-Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get theirs before they start.
+Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams and access of Phase 3; later phases get theirs before they start.
 
 | Feature | Name | Phase | Criteria | Status |
 | --- | --- | --- | --- | --- |
@@ -231,9 +231,11 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [NV-09](01-canvas-editor.md#nv-09-shortcut-scopes) | Shortcut scopes | Phase 1 | 2 | Accepted 2026-12-24 |
 | [NV-11](01-canvas-editor.md#nv-11-keyboard-shortcuts-sheet) | Keyboard shortcuts sheet | Phase 1 | 1 | Accepted 2026-12-24 |
 | [DM-01](02-diagrams-and-storage.md#dm-01-dashboard-listing-diagrams) | Dashboard listing diagrams | Phase 1b | 8 | Accepted 2026-12-24 |
+| [DM-02](02-diagrams-and-storage.md#dm-02-folders) | Folders | Phase 3 | 6 | Not started |
 | [DM-03](02-diagrams-and-storage.md#dm-03-save-button-and-autosave) | Save button and autosave | Phase 1b | 7 | Accepted 2026-12-24 |
 | [DM-04](02-diagrams-and-storage.md#dm-04-make-a-copy) | Make a copy | Phase 1 | 2 | Accepted 2026-12-24 |
 | [DM-05](02-diagrams-and-storage.md#dm-05-diagram-settings-dialog) | Diagram settings dialog | Phase 1b | 7 | Accepted 2026-12-24 |
+| [DM-06](02-diagrams-and-storage.md#dm-06-several-teams) | Several teams | Phase 3 | 7 | Not started |
 | [DM-07](02-diagrams-and-storage.md#dm-07-launchpad) | Launchpad | Phase 1b | 6 | Accepted 2026-12-24 |
 | [DM-08](02-diagrams-and-storage.md#dm-08-diagram-name-and-description) | Diagram name and description | Phase 1b | 5 | Accepted 2026-12-24 |
 | [DM-09](02-diagrams-and-storage.md#dm-09-visibility-badge) | Visibility badge | Phase 2 | 4 | In progress |
@@ -311,6 +313,14 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [SH-02](05-sharing-teams.md#sh-02-manage-access-dialog) | Manage access dialog | Phase 2 | 6 | In progress |
 | [SH-03](05-sharing-teams.md#sh-03-embeds) | Embeds | Phase 2 | 7 | In progress |
 | [SH-04](05-sharing-teams.md#sh-04-links-for-pull-requests-and-readmes) | Links for pull requests and READMEs | Phase 2 | 5 | In progress |
+| [SH-05](05-sharing-teams.md#sh-05-embeds-of-private-diagrams-for-signed-in-viewers) | Embeds of private diagrams for signed-in viewers | Phase 3 | 6 | Not started |
+| [TM-01](05-sharing-teams.md#tm-01-teams-members-and-invitations) | Teams, members and invitations | Phase 3 | 9 | Not started |
+| [TM-02](05-sharing-teams.md#tm-02-team-roles) | Team roles | Phase 3 | 6 | Not started |
+| [TM-03](05-sharing-teams.md#tm-03-access-levels-on-a-diagram) | Access levels on a diagram | Phase 3 | 8 | Not started |
+| [TM-04](05-sharing-teams.md#tm-04-grants-to-members-and-user-groups) | Grants to members and user groups | Phase 3 | 7 | Not started |
+| [TM-05](05-sharing-teams.md#tm-05-user-groups) | User groups | Phase 3 | 6 | Not started |
+| [TM-06](05-sharing-teams.md#tm-06-guests) | Guests | Phase 3 | 6 | Not started |
+| [TM-07](05-sharing-teams.md#tm-07-who-manages-access) | Who manages access | Phase 3 | 4 | Not started |
 | [CR-01](07-platform.md#cr-01-core-protocol-package) | Core protocol package | Phase 0 | 2 | Accepted 2026-12-24 |
 | [CR-02](07-platform.md#cr-02-temporary-typescript-core) | Temporary TypeScript core | Phase 1 | 4 | Accepted 2026-12-24 |
 | [CR-03](07-platform.md#cr-03-rust-core-crate) | Rust core crate | Phase 1b | 13 | Accepted 2026-12-24 |
@@ -331,6 +341,7 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [SV-07](07-platform.md#sv-07-sqlite-by-default-postgresql-optional) | SQLite by default, PostgreSQL optional | Phase 1b | 8 | Accepted 2026-12-24 |
 | [SV-08](07-platform.md#sv-08-update-check) | Update check | Phase 1b | 8 | Accepted 2026-12-24 |
 | [SV-09](07-platform.md#sv-09-source-code-link) | Source code link | Phase 1b | 3 | Accepted 2026-12-24 |
+| [SV-10](07-platform.md#sv-10-user-management) | User management | Phase 3 | 6 | Not started |
 | [DR-01](08-distribution-website.md#dr-01-repository-setup) | Repository setup | Phase 0 | 4 | Accepted 2026-12-24 |
 | [DR-02](08-distribution-website.md#dr-02-ci-with-gate-jobs) | CI with gate jobs | Phase 0 | 6 | Accepted 2026-12-24 |
 | [DR-03](08-distribution-website.md#dr-03-version-script-and-changelog) | Version script and changelog | Phase 0 | 4 | Accepted 2026-12-24 |

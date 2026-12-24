@@ -20,6 +20,17 @@ Phase 1b (server mode). Plan: [11-ui-architecture.md](../11-ui-architecture.md#r
 
 Later: folders and the "All team diagrams" view (Phase 3, DM-02).
 
+## DM-02 Folders
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), decision: [D24](../04-decisions.md#d24-teams-and-access). Folders sort the diagrams of one place, Personal or a team (DM-06). They are one level deep and give no rights: who opens a diagram is TM-03. The design preview gets the dashboard with folders first for the owner's look.
+
+- [ ] DM-02.1 New folder on the dashboard makes a folder in the place shown; a name has 1 to 100 characters after trimming, and one the place already has, without regard to case, answers 409 `folder_name_taken`; two places can each have a folder with the same name (a Rust test).
+- [ ] DM-02.2 Any member of the team creates, renames and deletes its folders (row B2); an outsider and a guest get 404 on each, as does anybody else on a person's own folders (a Rust test).
+- [ ] DM-02.3 Move to folder in a card's menu lists the place's folders and No folder, and is not shown while the place has none; `PUT /api/diagrams/{diagram_id}/folder` needs edit (row A3: 403 below it, 404 with none), answers 422 `folder_not_found` for a folder of another place, and leaves the diagram's `revision` and `updated_at` as they are.
+- [ ] DM-02.4 A folder opens at its own URL (`/?team=<team id>&folder=<folder id>`), which a reload keeps, with DM-01.2's sort inside; All diagrams ("All team diagrams" in a team) lists the diagrams of every folder and of none.
+- [ ] DM-02.5 A folder shows and counts only the diagrams the person can open: a member without access to two of five diagrams sees "3 diagrams", and no answer holds the names of the other two (a Rust test).
+- [ ] DM-02.6 Deleting a folder asks "Delete <name>? Its 5 diagrams stay, without a folder." and deletes no diagram; the count is DM-02.5's, with "Diagrams you cannot open stay too." when there are some.
+
 ## DM-03 Save button and autosave
 
 Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), settings: [06-data-model.md](../06-data-model.md#settings). The editor's side of saving to the server, timed as static mode's autosave (PG-17.1) so both modes feel the same. What a save request does, conflicts and failed saves are SV-06.9 to SV-06.11; the autosave switch and interval are set in Diagram settings (DM-05.6).
@@ -54,6 +65,18 @@ Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#dialogs-and-flo
 - [x] DM-05.7 Renaming never changes the diagram's URL: it stays `/d/<id>`, so a link copied before the rename still opens the diagram afterwards (Playwright on the server build). (#801)
 
 Later: Generate with AI for the description (Phase 4, with the AI features). Later: view access, public or private (Phase 2, DM-09 and SH-01). Later: choosing the team (Phase 3, DM-06).
+
+## DM-06 Several teams
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), decision: [D24](../04-decisions.md#d24-teams-and-access). A person can be in any number of teams. The dashboard shows one place at a time: Personal, a team, or Shared with me (TM-06.4). The design preview gets the place switcher and the dialogs first for the owner's look.
+
+- [ ] DM-06.1 A switcher on the dashboard lists Personal, each of the person's teams, Shared with me when there is something in it, and New team; the place is in the URL (`/?team=<team id>`), a reload keeps it, and `/` opens the place used last in that browser, or Personal when it is gone (Playwright with two teams).
+- [ ] DM-06.2 `GET /api/diagrams` answers the person's own diagrams as before (SV-06.6), with `?team_id=<id>` the team's diagrams they can open and with `?shared=true` those they are a guest on; a team they are not in answers 404, and no list holds a diagram whose level is none (a Rust test with three users and two teams).
+- [ ] DM-06.3 New diagram (DM-07.1), Make a copy (DM-11.4) and Save to account (PG-03.1) ask where to save, with the place shown on the dashboard chosen first, and no question while the person is in no team; `POST /api/diagrams?team_id=<id>` for a team they are not in answers 404 and stores nothing.
+- [ ] DM-06.4 Move to in a card's menu and in Diagram settings sends `PUT /api/diagrams/{diagram_id}/place` with a `team_id`, or null for the mover's own Personal: a personal diagram needs its owner, one in a team an owner or admin of that team (rows A4 and A5, 403 otherwise), and a target team the person is not in answers 404; nothing moves on a refusal.
+- [ ] DM-06.5 A moved diagram keeps its id, document, revision, versions, visibility and share id, and loses its folder, grants, guests and pending invitations; in a team it then has the groups' default grants (TM-05.4) and an admin grant for the mover. The dialog says first how many people lose access ("4 people lose access."), and the public link when there is one (a Rust test, Playwright for the dialog).
+- [ ] DM-06.6 A move is all or nothing: a transaction made to fail halfway leaves the place, folder and every grant as they were, and somebody saving at that moment gets either their save stored or a 404 or 403, never a save into the wrong place (a Rust test).
+- [ ] DM-06.7 In static mode, and on `/draw`, the diagram list shows no places, teams, folders, invitations or sharing of access, and the static build requests none of their routes (Playwright on the static build).
 
 ## DM-07 Launchpad
 
@@ -314,7 +337,7 @@ Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.
 - [x] AC-01.7 A wrong `current_password` on `/settings/account` counts as a failed sign-in for SV-04.11, so 5 wrong tries answer 429 there as on `/login`. (#757)
 - [x] AC-01.8 `/settings/account` has Sign out (SV-04.9's sign-out) and Sign out everywhere (SV-04.9's request, after a confirmation); both end on `/login` (Playwright on the server build). (#757)
 
-Later: email checks on sign-up and password reset by email (Phase 3, with SMTP, TM-01). Later: user management by the instance admin (Phase 3, TM-01 to TM-07).
+Later: email checks on sign-up and password reset by email (Phase 3, with SMTP, TM-01). Later: user management by the instance admin (Phase 3, SV-10).
 
 ## AC-02 Delete account
 
@@ -326,4 +349,4 @@ Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.
 - [x] AC-02.4 After the deletion the user's cookies from every browser answer 401, signing in with the old email answers SV-04.3's `invalid_credentials`, and the user's diagram ids answer 404 `not_found` to anyone. (#785)
 - [x] AC-02.5 The instance admin cannot delete their account: `/settings/account` shows "The instance admin cannot delete their account." in place of the Delete account button, and `DELETE /api/account` for the admin answers 409 with the code `last_admin` and deletes nothing. (#785)
 
-Later: deleting the teams the user owns (Phase 3, TM-01).
+Later: the teams of a deleted account (Phase 3, TM-01.9), and the admin's own account once there is a second admin (Phase 3, SV-10.4).

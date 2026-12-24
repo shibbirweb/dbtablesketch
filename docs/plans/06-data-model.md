@@ -391,6 +391,28 @@ Stored next to the document, not inside it (server mode):
   renames, and show "Deleted table" when the id disappears (DS-05)
 - Proposals: a schema patch plus the base version (PR-01)
 
+Teams and access (Phase 3, D24 in `04-decisions.md`), as tables of the
+server's database; ids are UUIDv7:
+
+| Table | Holds | Goes with |
+| --- | --- | --- |
+| `teams` | `id`, `name` | |
+| `team_members` | `team_id`, `user_id`, `role` (`owner`, `admin`, `member`) | the team, the user |
+| `user_groups` | `id`, `team_id`, `name`, `default_level` (null for none), `is_everyone` | the team |
+| `user_group_members` | `group_id`, `user_id`; none for Everyone, which is read from `team_members` | the group, the membership |
+| `folders` | `id`, `name` and either `team_id` or `owner_user_id` | the team or the user |
+| `diagram_user_grants` | `diagram_id`, `user_id`, `level`; whether it is a guest's is worked out from `team_members`, not stored | the diagram, the user |
+| `diagram_group_grants` | `diagram_id`, `group_id`, `level` | the diagram, the group |
+| `invitations` | `id`, `token_hash`, `email`, `invited_by`, `expires_at` and either `team_id` with a role, `diagram_id` with a level, or neither (SV-10.2) | the team, the diagram, the inviter |
+| `embed_tokens` | `token_hash`, `diagram_id`, `session_id`, `expires_at` (SH-05) | the diagram, the session |
+
+`diagrams` gains `team_id`, `folder_id` (null when the folder is deleted)
+and `creator_user_id` (null when that account is deleted). `owner_user_id`
+becomes null for a team's diagram, and a check holds exactly one of
+`team_id` and `owner_user_id`, so deleting an account no longer deletes a
+diagram it made for a team. `users` gains `suspended_at` and
+`last_sign_in_at`.
+
 Static mode keeps versions in IndexedDB the same way, beside the diagram
 and without an author; a `.dbts.json` file never holds versions.
 

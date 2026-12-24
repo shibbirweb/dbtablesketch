@@ -191,7 +191,7 @@ Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#routes) (`/sett
 - [x] SV-05.7 `GET /api/instance/public` needs no session and answers only what the signed-out pages need (`sign_up_open` and the source link of SV-09.3), never another setting. (#757)
 - [x] SV-05.8 A request body larger than `DBTABLESKETCH_MAX_DIAGRAM_BYTES` (default 64 MiB, a safety bound well above the largest supported diagram, not a feature limit) answers 413 with the code `diagram_too_large`; the editor shows that message and keeps the unsaved changes. (#757)
 
-Later: SMTP settings and email: invites, notifications and password reset by email (Phase 3, TM-01). Later: user management by the admin (Phase 3, the instance admin role planned with TM-01 to TM-07).
+Later: SMTP settings and email: invites, notifications and password reset by email (Phase 3, TM-01). Later: user management by the admin (Phase 3, SV-10).
 
 ## SV-06 Server storage with autosave
 
@@ -212,7 +212,7 @@ Phase 1b. Plan: [06-data-model.md](../06-data-model.md#meta-and-things-outside-t
 - [x] SV-06.13 `PUT /api/diagrams/{diagram_id}/thumbnail?revision=<n>` with an `image/webp` body of at most 256 KiB stores it as the thumbnail of revision `n` and answers 204; another content type answers 415, a larger body 413, and a revision older than the stored thumbnail's answers 409 `thumbnail_outdated` and keeps the stored one, so a slow upload never replaces a newer thumbnail. (#747)
 - [x] SV-06.14 `GET /api/diagrams/{diagram_id}/thumbnail` answers the stored image with `Content-Type: image/webp`, and 404 `not_found` when the diagram has none; another user's diagram id answers 404 to both thumbnail requests, and deleting the diagram (SV-06.5) deletes its thumbnail. (#747)
 
-Later: sharing and visibility (Phase 2, SH-01 and DM-09). Later: version history snapshots (Phase 2, VH-01). Later: folders (Phase 3, DM-02). Later: real-time editing in place of revision conflicts (Phase 3, RT-01).
+Later: sharing and visibility (Phase 2, SH-01 and DM-09). Later: version history snapshots (Phase 2, VH-01). Later: folders (Phase 3, DM-02) and diagrams shared inside a team (Phase 3, TM-03). Later: real-time editing in place of revision conflicts (Phase 3, RT-01).
 
 ## SV-07 SQLite by default, PostgreSQL optional
 
@@ -247,3 +247,16 @@ Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#editor-layout) 
 - [x] SV-09.1 The source link points to the running version's source: `https://github.com/shibbirweb/dbtablesketch/tree/v<version>` for a release build and `https://github.com/shibbirweb/dbtablesketch/tree/<commit>` (the full commit hash the build was made from) for any other build; a unit test covers a stable, a beta and a development build. (#795)
 - [x] SV-09.2 Help > About shows the source link in static mode and in server mode, and in server mode the dashboard, `/login` and `/setup` show it in their footer, so a visitor who has not signed in sees it too (Playwright on both builds checks the link's `href`). (#795)
 - [x] SV-09.3 When `DBTABLESKETCH_SOURCE_URL` is set (for a modified build), every source link in server mode points there instead, and `GET /api/instance/public` answers it as `source_url`. (#795)
+
+## SV-10 User management
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#30-our-additions), decision: [D24](../04-decisions.md#d24-teams-and-access) (row C2). The instance admin manages accounts at `/settings/users`. It gives no access to anybody's diagrams or teams (TM-03.7). The design preview gets the page first for the owner's look.
+
+- [ ] SV-10.1 `GET /api/instance/users` answers the accounts by name, 50 at a time with a cursor and a search over name and email: id, name, email, role, `suspended`, created and last sign-in, and never a password hash, a diagram's name or a team's; every request of this feature answers 403 `forbidden` to a user who is not an instance admin and changes nothing, and 401 without a session (a Rust test).
+- [ ] SV-10.2 Invite a person makes a link as TM-01.2 does, without a team; its Create account works whatever sign-up (SV-05.5) and `invitations_create_accounts` say, and gives the role `member`. `invitations_create_accounts` is on `/settings/instance`, on by default.
+- [ ] SV-10.3 Suspend ends the person's sessions at once, so their next request answers 401; signing in with the right password answers 403 `account_suspended` and with a wrong one SV-04.3's 401; their diagrams, grants and teams stay as they are, and Unsuspend lets them sign in again (a Rust test).
+- [ ] SV-10.4 An admin makes another user an instance admin and takes it back; the last admin who is not suspended cannot be demoted, suspended or deleted (409 `last_admin`), also when two admins demote each other at the same moment. With a second such admin, an admin can delete their own account as AC-02.2, and AC-02.5 holds for the last one.
+- [ ] SV-10.5 Delete account by the admin asks for the user's email typed out, says how many personal diagrams go, and follows AC-02.2 and TM-01.9; where the person is the only owner of a team with other members the dialog asks for a new owner among those members, and without one it answers 409 `last_owner` and deletes nothing. The admin can name themself only when they are already in that team.
+- [ ] SV-10.6 `/settings/users` works by keyboard, keeps fewer than 60 rows in the DOM with 500 accounts, and axe finds no violations; Users shows in the settings navigation only to an instance admin, and another user opening the page is sent to `/settings/account` (Playwright, as SV-05.1).
+
+Later: accounts from an identity provider (TM-08).

@@ -139,7 +139,9 @@ Goal: the same editor, self-hosted, with accounts and server storage.
 
 ## Phase 3: teams and real-time
 
-- Teams and permissions: TM-01 to TM-07, plus instance admin role
+- Teams and permissions: TM-01 to TM-07, plus the instance admin's user
+  management (SV-10); the rights matrix is D24
+- Private embeds: SH-05 (moved from Phase 5 on 2026-12-25, D24)
 - Folders: DM-02; multiple teams: DM-06
 - Real-time: RT-01 to RT-03; autosave rules from DM-03
 - Discussions: DS-01 to DS-08
@@ -183,7 +185,7 @@ feature before 1.0 exists.
 - Native many-to-many with auto join table (RL-11)
 - Views (DB-13), Oracle (DB-12)
 - Localization (TH-02) and touch support (TH-03)
-- Private embeds (SH-05), AI chat history sync (AI-12)
+- AI chat history sync (AI-12)
 - Versioned docs (WS-04) if not done earlier
 - Credential-free import via one query on the user's database (IM-15)
 - More dialects: Oracle; more framework exports: Prisma, Django, Rails,

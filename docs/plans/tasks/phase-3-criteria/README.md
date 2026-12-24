@@ -72,7 +72,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-25.
-- [ ] Part 1 Teams and access
+- [x] Part 1 Teams and access (2026-12-25)
 - [ ] Part 2 Email and single sign-on
 - [ ] Part 3 Real-time
 - [ ] Part 4 Discussions
@@ -83,12 +83,20 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D1 (2026-12-25, adviser): standing approvals apply (owner, 2026-12-03, 2026-12-05): parts commit and push to `docs/phase-3-criteria`, CI on every part, a draft pull request and part issues; the adviser merges on green. Reason: delivery mode.
 - D2 (2026-12-25, adviser): the milestone keeps the order people need it in: accounts and teams, then access to a diagram, then email, then real-time, then discussions, then single sign-on. Reason: each stands on the one before.
 - D3 (2026-12-25, adviser): a server without email must stay fully usable: every invitation is also a link the inviter can copy. Reason: many self-hosted servers have no SMTP.
+- D4 (2026-12-25, part 1): the rights matrix, the rule that the highest level wins, places, invitations, guests and moving are D24 in `04-decisions.md`. Reason: every later part names its rows.
+- D5 (2026-12-25, part 1): SH-05 moved from Phase 5 to Phase 3 in `03-feature-scope.md`. Reason: this plan names it, and it needs only the levels of TM-03.
+- D6 (2026-12-25, part 1): new feature SV-10, user management by the instance admin. Reason: Phase 3's scope and the Later lines of SV-05 and AC-01 promise it, and no ID held it.
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 5.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D3.
-- Files: none yet.
-- Open questions: none.
+- Done: part 1. D24 in `04-decisions.md` holds the rights matrix (rows A1 to A5 diagrams, B1 to B6 teams, C1 and C2 instance) and its reasons. 71 new criteria: TM-01 (9), TM-02 (6), TM-03 (8), TM-04 (7), TM-05 (6), TM-06 (6), TM-07 (4), SH-05 (6), DM-02 (6), DM-06 (7), SV-10 (6). The status table counts 252 features and 914 criteria.
+- Checks: `acceptance.ts`, `plan.ts --check`, `no-em-dash.ts`, `links.ts` and Prettier on `docs/plans` pass. `bun run check` stops at the typecheck and 4 tests of `bun test scripts` fail in this worktree only because the WASM modules are not built here (`bun run build:wasm`); this part changes docs only.
+- CI: on the starting commit `0c1ae8c5` nothing had failed, with the e2e, sql, js and performance jobs still queued. CI on part 1's commit is open: part 2 reads both first.
+- Left: parts 2 to 5.
+- For part 2: an invitation is a link `/invite#<token>` answered once when it is made (TM-01.2, TM-06.1, SV-10.2), so the mail is sent in that request. An email on an account is not proven (sign-up checks nothing): D24 never matches a person by email alone, and linking an outside identity must not either. TM-08 may fill teams from a claim: TM-02.4 (a team keeps an owner) and `invitations_create_accounts` (SV-10.2) hold there too. Password reset must not let a suspended account in (SV-10.3). Audit events to cover: rows A4, A5, B5, B6 and C2.
+- For part 3: the level is asked on every request (TM-03), so a live connection has to end or drop to read-only when it changes; TM-03.5 has the two messages. View receives changes, edit sends them. SH-05's Later line waits for RT-01.
+- For part 4: view reads discussions (A1), comment writes (A2), edit deletes anybody's (A3). A guest sees nothing of the team (TM-06.3), so mentions must not offer a guest the member list.
+- For part 5, what the owner may want to change: invitations make accounts while sign-up is closed (on by default); the group Everyone starts at edit; guests never edit, so a personal diagram has no second editor; the instance admin sees nobody's diagrams; moving a diagram drops its grants, and only a team owner or admin moves one out; the only owner cannot delete their account while the team has others; folders are one level deep.
+- Decisions: D1 to D6.
+- Files: `04-decisions.md` (D24), `acceptance/05-sharing-teams.md`, `acceptance/02-diagrams-and-storage.md`, `acceptance/07-platform.md`, `acceptance/README.md`, `02-feature-inventory.md`, `03-feature-scope.md`, `06-data-model.md` (the tables), `11-ui-architecture.md` (routes).
+- Open questions: none. For the adviser: SV-10 has no roadmap issue yet and SH-05 changed milestone, so the roadmap sync at the fold has both to do.

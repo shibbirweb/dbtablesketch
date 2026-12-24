@@ -871,3 +871,137 @@ VH-08 in `acceptance/02-diagrams-and-storage.md`, NV-04 and NV-08 in
   NV-08 in Phase 2 is switching between diagrams (File > Switch diagram
   and the command palette); its help docs search waits for the user docs
   of 1.0.0 (Phase 4b)
+
+## D24. Teams and access
+
+Decided 2026-12-25 (phase-3-criteria part 1), server mode only. Criteria:
+TM-01 to TM-07 and SH-05 in `acceptance/05-sharing-teams.md`, DM-02 and
+DM-06 in `acceptance/02-diagrams-and-storage.md`, SV-10 in
+`acceptance/07-platform.md`. The tables are in `06-data-model.md`.
+
+**Where a diagram lives.** A diagram is in exactly one place: one person's
+own diagrams (Personal) or one team. A personal diagram belongs to that
+person; a team's diagram belongs to the team, and its creator is only a
+name on it, so it stays when they leave.
+
+**Levels.** A person has one level on a diagram: none, view, comment, edit
+or admin, each including the ones before it. It is the highest one that any
+of these gives:
+
+| Source | Level |
+| --- | --- |
+| Being the owner of a personal diagram | admin |
+| Being an owner or admin of the diagram's team | admin |
+| A grant to a user group the person is in (TM-05) | view, comment, edit or admin |
+| A direct grant to a team member (TM-04), also the one its creator gets | view, comment, edit or admin |
+| A guest's grant (TM-06) | view or comment |
+| The instance admin role, a public link, or a team membership by itself | none |
+
+- The highest wins, and nothing takes a level away, so there is no "deny".
+  Reason: one rule a person can work out by reading the list, where the
+  order of the entries never matters
+- A public link gives no level: it opens the shared view under the share id
+  (D21) and nothing under the diagram id
+- The instance admin manages accounts (SV-10) and gets no access to
+  anybody's diagrams or teams by it. Reason: whoever runs the server can
+  read its database, but the app should not make reading other people's
+  work a click
+
+**The rights matrix, diagrams.** "404" is `not_found`, the same body as an
+id that does not exist; "403" is `forbidden`. A person who may not know the
+diagram exists gets 404, one who can open it but not do this gets 403.
+Without a session every row answers 401 (SV-04.14).
+
+| Row | Action | none | view | comment | edit | admin |
+| --- | --- | --- | --- | --- | --- | --- |
+| A1 | Open the diagram, its docs, thumbnail and versions; star it; export it; copy it into a place of one's own; read its discussions | 404 | yes | yes | yes | yes |
+| A2 | Start a thread, reply, resolve (DS-06) | 404 | 403 | yes | yes | yes |
+| A3 | Save, rename, restore a version, tag one and delete one's own, upload the thumbnail and the share image, put it in a folder, delete anybody's thread or message (DS-06) | 404 | 403 | 403 | yes | yes |
+| A4 | Read and change who has access, invite guests, public or private, new link, delete another person's version, move a personal diagram to a team, delete the diagram | 404 | 403 | 403 | 403 | yes |
+| A5 | Move a team's diagram out of the team | 404 | 403 | 403 | 403 | only an owner or admin of the team, else 403 |
+
+**The rights matrix, teams.** There are three roles. The inventory's two
+kinds of admin differ only in billing, which this app does not have. A
+guest is not in the team and counts as "not a member" in every row.
+
+| Row | Action | not a member | member | admin | owner |
+| --- | --- | --- | --- | --- | --- |
+| B1 | See the team, its members, groups and folders | 404 | yes | yes | yes |
+| B2 | Create diagrams in the team; create, rename and delete folders | 404 | yes | yes | yes |
+| B3 | Leave the team | 404 | yes | yes | yes, except the last owner (409 `last_owner`) |
+| B4 | Have the level admin on every diagram of the team | no | no | yes | yes |
+| B5 | Rename the team; invite, and revoke invitations; remove members; change a role between member and admin; manage user groups | 404 | 403 | yes | yes |
+| B6 | Make or unmake an owner, remove an owner, delete the team | 404 | 403 | 403 | yes |
+
+**The rights matrix, instance.**
+
+| Row | Action | signed-in user | instance admin |
+| --- | --- | --- | --- |
+| C1 | Create a team | yes | yes |
+| C2 | List, invite, suspend and delete accounts, give and take the admin role (SV-10), change instance settings (SV-05) | 403 | yes |
+
+- Every team starts with a user group **Everyone** that always holds all
+  its members and gives edit on each new diagram. Reason: a new team can
+  work together at once, and a team that wants less lowers one setting
+- Default levels are copied to a diagram as grants when it is created or
+  moved into the team. Changing a default later changes no existing diagram.
+  Reason: a setting never opens old diagrams to people by surprise
+- **Invitations are links.** An invitation to a team or a diagram names an
+  email and gives a link the inviter can copy, so a server without email is
+  fully usable (D3 of the phase-3-criteria plan); part 2's email sends the
+  same link. The link holds 32 random bytes after a `#`, so no server or
+  proxy log sees them; the server stores only the hash. It works once, for
+  7 days, only for an account with that email, and only while the person who
+  made it could still make it, so a removed admin keeps no way back in
+- The app never offers an invitation because an account's email matches it:
+  sign-up does not prove that an email is one's own, so only the link
+  counts. For the same reason inviting answers the same whether or not the
+  email has an account
+- **Sign-up through an invitation** works while public sign-up is closed
+  (SV-05.6), since an invited person is no stranger. The instance setting
+  `invitations_create_accounts` (on by default) turns it off; then only the
+  instance admin's invitations (SV-10) make accounts
+- **Guests** are people with a grant on one diagram who are not in its team.
+  They get view or comment, never more. Everybody invited to a personal
+  diagram is a guest, so editing together takes a team; teams are free and
+  unlimited. Reason: one rule for who may change a team's work
+- **Leaving or being removed** ends every right the membership gave, direct
+  grants included, and the invitations that person made stop working. The
+  diagrams they created stay in the team
+- **Moving a diagram** to another place drops its grants, guests, pending
+  invitations and folder, and it then gets what a new diagram there gets.
+  Its id, versions and public link stay. Taking one out of a team needs a
+  team owner or admin (A5). Reason: what is made in a team is the team's
+- **Deleting a team** deletes its diagrams, in one transaction, after its
+  name is typed. **Deleting an account** deletes the teams where that person
+  is alone; a team with other members and no other owner refuses it with 409
+  `last_owner` until somebody else is an owner. This replaces the
+  inventory's "deletes owned teams", which would delete other people's work
+- Folders are one level deep, belong to a place and give no rights; deleting
+  one leaves its diagrams in the place without a folder
+- Existing diagrams stay personal after the upgrade, so nobody gains access
+  by it
+- **Private embeds** (SH-05, moved here from Phase 5, since they need only
+  these levels) are a page of their own, `/embed/d/<diagram id>`. The
+  session cookie is `SameSite=Lax` (SV-04.4), which a browser does not send
+  for a page inside another site's frame, and it stays that way: a
+  `SameSite=None` cookie would weaken every other page, and browsers
+  increasingly block or partition such cookies anyway. Instead the frame
+  opens a small window on the instance (`/connect-embed`, which no site may
+  frame), where the cookie works; that window hands the frame a token that
+  only reads this one diagram, for 8 hours, and ends with the session it
+  came from
+
+Sources (read 2026-12-25)
+- `Set-Cookie`, `SameSite`: cross-site, `Lax` is sent only with top-level
+  navigations, "navigations inside `<iframe>` elements" excluded
+  (developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)
+- Storage Access API: gives a frame its unpartitioned third-party cookies
+  after a prompt, with rules that differ by browser
+  (developer.mozilla.org/en-US/docs/Web/API/Storage_Access_API)
+- `window.opener` is lost when the opened page sends a
+  `Cross-Origin-Opener-Policy` that puts it in another group
+  (developer.mozilla.org/en-US/docs/Web/API/Window/open); the server sends
+  none today. That a window opened from a cross-site frame keeps its opener
+  in Firefox and Safari too: (verify), SH-05.3's test proves it for the
+  browsers CI runs

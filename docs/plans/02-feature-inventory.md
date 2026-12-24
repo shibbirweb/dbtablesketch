@@ -272,7 +272,7 @@ palette.
   sort by updated (default), created or name
 - DM-02 Folders: create folder, rename folder, "Move to folder" from a
   diagram's menu, "All team diagrams" view; option hidden when a team has no
-  folders
+  folders. Personal diagrams have folders too (D24)
 - DM-10 Favorite diagrams (add and remove)
 - DM-11 Diagram cards show Public or Private, created and edited dates; a
   read-only state when access lapses
@@ -294,7 +294,8 @@ palette.
   (changed from the status bar badge, DB-14), editor config: default table
   color (a chosen color or auto assign), default column datatype with
   params, table comments collapsed, autosave on or off and its interval
-- DM-06 Multiple teams per user; choose team when saving
+- DM-06 Multiple teams per user; choose team when saving; move a diagram
+  between a person and a team (D24)
 
 ## 13. No-account playground (static mode)
 
@@ -419,8 +420,8 @@ instance settings.
 
 - TM-01 Teams; invite members by email with a role; remove members
 - TM-02 Team roles: Member (create diagrams and folders, per-diagram
-  access), Admin non-billing (all diagrams, manage members), Admin (plus
-  billing), Owner (plus delete team)
+  access), Admin (all diagrams, manage members), Owner (plus owners and
+  delete team); no billing, so one admin role (D24)
 - TM-03 Per-diagram access levels: view, comment, edit, admin
 - TM-04 Grant access to members or user groups; change or revoke
 - TM-05 User groups: users in many groups; default groups granted to every
@@ -430,8 +431,8 @@ instance settings.
 - TM-07 Owners, team admins and diagram admins manage access
 - TM-08 Enterprise: SSO (SAML), audit trail
 
-Self-host note: add an instance admin role (manage users, settings, SMTP,
-SSO) above teams.
+Self-host note: an instance admin role (manage users, settings, SMTP,
+SSO) beside teams, without access to their diagrams (SV-10, D24).
 
 ## 20. Real-time collaboration
 
@@ -561,7 +562,8 @@ Anthropic, local).
 ## 29. Accounts
 
 - AC-01 Sign up, log in, profile, manage account
-- AC-02 Delete account (deletes owned teams and data)
+- AC-02 Delete account (deletes the user's data and the teams they are
+  alone in; a team with other members needs another owner first, D24)
 - AC-03 Not used (no billing in a free app)
 - AC-04 Not used (no discounts needed)
 
@@ -667,6 +669,8 @@ Server mode
 - SV-07 SQLite by default, PostgreSQL optional for the app database
 - SV-08 Update check (off, manual, daily)
 - SV-09 Source code link in the app footer (AGPL)
+- SV-10 User management by the instance admin: list, invite, suspend and
+  delete accounts, more than one admin
 
 Distribution and releases (`08-releases.md`)
 - DR-01 Repository setup: `develop` and `main`, rulesets with every check
