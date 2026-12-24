@@ -7,6 +7,7 @@ use super::options::{SqlFormatLogicalOperators, SqlFormatOptions, SqlFormatStyle
 use super::spacing::spaces_before;
 use super::tokens::{BatchStatement, FormatToken, TokenKind};
 use super::word_kinds::opens_table_body;
+use crate::import::sql::SqlFlavor;
 use crate::sqlite_reserved_words::holds_word;
 
 /// The column a clause's content starts at in the tabular style.
@@ -52,22 +53,22 @@ pub enum Gap {
 }
 
 /// The gap before each token of a statement, the first one's left out by the caller. The
-/// statement's delimiter is not in `tokens`. `has_batches` is for SQL Server, where a word at the
-/// start of a line can start a statement or end the batch.
+/// statement's delimiter is not in `tokens`. In SQL Server a word at the start of a
+/// line can start a statement or end the batch.
 pub fn lay_out(
     tokens: &[FormatToken<'_>],
     options: &SqlFormatOptions,
-    has_batches: bool,
+    flavor: SqlFlavor,
 ) -> Vec<Gap> {
     let code: Vec<usize> = (0..tokens.len())
         .filter(|index| tokens[*index].kind.is_code())
         .collect();
-    let spaces = spaces_before(tokens, &code, options.spaces_around_operators);
+    let spaces = spaces_before(tokens, &code, options.spaces_around_operators, flavor);
     let mut layout = StatementLayout::new(tokens, &code, &spaces, options);
     layout.place_code();
     let wanted = layout.wanted;
     let mut gaps = place_comments(tokens, &spaces, &wanted);
-    if has_batches {
+    if flavor == SqlFlavor::SqlServer {
         keep_statement_whole(tokens, &mut gaps);
     }
     gaps

@@ -452,16 +452,29 @@ fn starts_a_sign(operator: &str, next: &str, flavor: SqlFlavor) -> bool {
         ["=", "<", ">", "<=", ">=", "<>", "*", "/", "+"].contains(&operator)
             && ["-", "+"].contains(&next)
     } else {
-        is_binary_operator(operator) && ["-", "+", "~", "!", "@", "@@"].contains(&next)
+        is_binary_operator(operator, flavor) && ["-", "+", "~", "!", "@", "@@"].contains(&next)
     }
 }
 
+/// PostgreSQL's operators that compare two values. Its arrows into JSON (`->`, `->>`, `#>`, `#>>`)
+/// are not among them: they stay as written.
+const POSTGRESQL_COMPARISONS: [&str; 11] = [
+    "@>", "<@", "&&", "?|", "?&", "@@", "~", "~*", "!~", "!~*", "<->",
+];
+
 /// Whether the text is an operator between two values that the option for spaces is about.
-pub fn is_binary_operator(operator: &str) -> bool {
+pub fn is_binary_operator(operator: &str, flavor: SqlFlavor) -> bool {
     [
         "=", "<", ">", "<=", ">=", "<>", "!=", "<=>", ":=", "||", "+", "-", "*", "/", "%",
     ]
     .contains(&operator)
+        || is_postgresql_comparison(operator, flavor)
+}
+
+/// Whether the text is one of [`POSTGRESQL_COMPARISONS`], in PostgreSQL: elsewhere `@@` starts a
+/// variable's name. Some also stand before a single value (`~ 1`).
+pub fn is_postgresql_comparison(operator: &str, flavor: SqlFlavor) -> bool {
+    flavor == SqlFlavor::PostgreSql && POSTGRESQL_COMPARISONS.contains(&operator)
 }
 
 /// A place in a text, moved forward by sqlparser's locations.

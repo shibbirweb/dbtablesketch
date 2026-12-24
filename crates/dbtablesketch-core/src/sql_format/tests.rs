@@ -272,6 +272,11 @@ const PIECES: &[&str] = &[
     "$$ d ; $$",
 ];
 
+/// Operators only PostgreSQL has; a lone `@` is nothing in the other dialects.
+const POSTGRESQL_PIECES: &[&str] = &[
+    "@>", "<@", "&&", "@@", "?|", "!~*", "~", "<->", "->", "->>", "#>>",
+];
+
 /// A small generator of numbers, the same ones every run.
 struct Numbers(u64);
 
@@ -299,10 +304,14 @@ fn texts_put_together_at_random_keep_their_tokens_and_format_the_same_twice() {
             scope.spawn(move || {
                 let mut numbers = Numbers(0x9e37_79b9_7f4a_7c15 + number as u64);
                 let mut checked = 0;
+                let mut pieces = PIECES.to_vec();
+                if dialect == Dialect::Postgresql {
+                    pieces.extend(POSTGRESQL_PIECES);
+                }
                 for _ in 0..TEXTS_PER_DIALECT {
                     let mut text = String::new();
                     for _ in 0..2 + numbers.next_below(24) {
-                        text.push_str(PIECES[numbers.next_below(PIECES.len())]);
+                        text.push_str(pieces[numbers.next_below(pieces.len())]);
                         text.push_str([" ", " ", " ", "\n", "\n  ", ""][numbers.next_below(6)]);
                     }
                     let request = SqlToFormat {
@@ -370,16 +379,71 @@ fn every_sql_file_of_the_importer_keeps_its_tokens_and_formats_the_same_twice() 
     });
 }
 
-#[test]
-fn a_large_file_is_formatted_in_time() {
-    let text = "INSERT INTO t (a, b) VALUES (1, 'x'), (2, 'y');\n".repeat(20_000);
-    let start = Instant::now();
-    format(&text, Dialect::Mysql, SqlFormatOptions::default());
-    assert!(
-        start.elapsed() < Duration::from_secs(20),
-        "{:?}",
+/// The shortest of a few runs, so that one pause of the machine does not decide.
+fn shortest_time_to_format(text: &str) -> Duration {
+    let run = || {
+        let start = Instant::now();
+        format(text, Dialect::Mysql, SqlFormatOptions::default());
         start.elapsed()
-    );
+    };
+    (0..5).map(|_| run()).min().expect("a run")
+}
+
+#[test]
+fn the_time_grows_with_the_text_and_not_with_its_square() {
+    let statements =
+        |count: usize| "INSERT INTO t (a, b) VALUES (1, 'x'), (2, 'y');\n".repeat(count);
+    let rows = |count: usize| {
+        let more_rows = ", (1, CASE WHEN 2 > 1 THEN 'x' END)".repeat(count);
+        format!("INSERT INTO t (a, b) VALUES (0, ''){more_rows};")
+    };
+    for (name, short, long) in [
+        ("statements", statements(500), statements(2000)),
+        ("one statement", rows(500), rows(2000)),
+    ] {
+        let (short_time, long_time) = (
+            shortest_time_to_format(&short),
+            shortest_time_to_format(&long),
+        );
+        // Four times the text takes about 4 times as long, and 16 with a quadratic formatter.
+        assert!(
+            long_time < short_time * 10,
+            "{name}: {short_time:?}, then {long_time:?}"
+        );
+    }
+}
+
+// AC: TL-01.2
+#[test]
+fn postgresql_comparisons_are_spaced_between_two_values_and_json_arrows_stay() {
+    let formatted = |text: &str, spaces_around_operators: bool| {
+        let options = SqlFormatOptions {
+            spaces_around_operators,
+            ..SqlFormatOptions::default()
+        };
+        format(text, Dialect::Postgresql, options)
+    };
+    for operator in [
+        "@>", "<@", "&&", "?|", "?&", "@@", "~", "~*", "!~", "!~*", "<->",
+    ] {
+        let (tight, spaced) = (
+            format!("CALL f(a{operator}b);\n"),
+            format!("CALL f(a {operator} b);\n"),
+        );
+        assert_eq!(formatted(&tight, true), spaced);
+        assert_eq!(formatted(&spaced, true), spaced);
+        assert_eq!(formatted(&spaced, false), tight);
+    }
+    for as_written in [
+        "a->b", "a->>'b'", "a#>b", "a#>>b", "a::int", "~1", "a@>-1", "@@b",
+    ] {
+        let text = format!("CALL f({as_written});\n");
+        assert_eq!(formatted(&text, true), text);
+    }
+    // MySQL's `@@` starts a variable's name.
+    let variable = "SET a = @@b;\n";
+    let options = SqlFormatOptions::default();
+    assert_eq!(format(variable, Dialect::Mysql, options), variable);
 }
 
 fn failure_of(text: &str, dialect: Dialect) -> CoreFailure {

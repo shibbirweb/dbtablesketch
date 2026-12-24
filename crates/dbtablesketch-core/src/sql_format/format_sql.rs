@@ -174,7 +174,7 @@ impl ScriptWriter<'_> {
         if is_routine {
             self.write_as_laid_out(tokens);
         } else {
-            let gaps = lay_out(tokens, self.options, self.flavor == SqlFlavor::SqlServer);
+            let gaps = lay_out(tokens, self.options, self.flavor);
             for (index, (token, gap)) in tokens.iter().zip(gaps).enumerate() {
                 if index > 0 {
                     self.write_gap(gap);

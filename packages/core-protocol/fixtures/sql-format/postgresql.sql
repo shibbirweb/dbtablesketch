@@ -22,8 +22,12 @@ SELECT
 FROM
   notes
 WHERE
-  tags@>ARRAY['a', 'b']
-  AND id > -1;
+  tags @> ARRAY['a', 'b']
+  AND id > -1
+  AND kind !~* 'x'
+  AND tags && ARRAY['c']
+  AND data#>>'{a,b}' ~ '^d'
+  AND ~id < 0;
 
 COPY notes (id, kind) FROM stdin;
 1	draft;  not SQL

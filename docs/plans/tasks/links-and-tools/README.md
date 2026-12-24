@@ -86,6 +86,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D9 (2026-12-24, part 3): a routine or trigger keeps its own line breaks and indentation; only the case of its words, the delimiter and the blank lines around it follow the options. Reason: its body holds statements the layout has no rules for.
 - D10 (2026-12-24, part 3): comments come from the importer's scan and not from sqlparser, which gets only the code between them. Reason: sqlparser reads PostgreSQL's `~-- note` as an operator and a name, and a formatter that joined the lines would put code into the comment. The scan now lets PostgreSQL comments hold others, as the server does, in both cores.
 - D11 (2026-12-24, part 3): defaults are `indent` 2, `style` standard, every case as written, `logical_operators` after (at the start of the next line), `width` 50, `blank_lines` 1, spaces around operators, the semicolon on the same line. `width` takes 0 to 1000 and `blank_lines` 0 to 5.
+- D12 (2026-12-24, adviser): PostgreSQL's comparing operators (`@>`, `<@`, `&&`, `?|`, `?&`, `@@`, `~`, `~*`, `!~`, `!~*`, `<->`) follow the option for spaces like `=`, between two values only; `::` and the arrows into JSON stay as written. Speed is tested by how the time grows with the text, not by a fixed time. Reason: a slow runner failed the fixed one.
 
 ## Handoff
 
@@ -108,6 +109,6 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Not covered: a visitor who goes from `/login` to `/sign-up` loses a link (D3); a tools page's text stays in the tab until that page is opened again.
 - `develop` was merged in on 2026-12-24 with comparing versions (`23f99f6b`), by hand in `diagram-editor.svelte`: a diagram from a link ignores `?compare=`, since it is new and has no versions, and the link's log waits while compare mode is open or asked for. No browser test covers the two together, since the app never makes such an address.
 - After a merge that changes the core, build the local modules again before Vitest (`bun run build:wasm` in `apps/web`, with `WASM_BINDGEN` set to the pinned CLI, `~/prefetch/dbtablesketch/wasm-bindgen/`), or the compare tests fail on the old ones.
-- Sizes after part 3 (local build, gzip): first load 208,028 of 210,000; all JavaScript 568,947 of 580,000; `core.wasm` 370,297 of 400,000; `import.wasm` 754,424 of 820,000 (the formatter about 24,000). No budget was raised. Speed: 1 MB of a PostgreSQL dump is formatted in about 0.2 s by the built modules on the laptop.
-- Decisions: D1 to D11.
+- Sizes after part 3 (local build, gzip): first load 208,028 of 210,000; all JavaScript 568,947 of 580,000; `core.wasm` 370,297 of 400,000; `import.wasm` 754,568 of 820,000 (the formatter about 24,000). No budget was raised. Speed: 1 MB of a PostgreSQL dump is formatted in about 0.2 s by the built modules on the laptop.
+- Decisions: D1 to D12.
 - Open questions: none.

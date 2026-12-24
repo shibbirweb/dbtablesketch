@@ -2,8 +2,9 @@
 //! rules say nothing the text's own spaces decide, so tokens that must touch (`t.id`, `N'x'`,
 //! `@name`) still do and tokens that must not never start to.
 
-use super::tokens::{FormatToken, TokenKind, is_binary_operator};
+use super::tokens::{FormatToken, TokenKind, is_binary_operator, is_postgresql_comparison};
 use super::word_kinds::opens_table_body;
+use crate::import::sql::SqlFlavor;
 use crate::sqlite_reserved_words::holds_word;
 
 /// Keywords with a space before a bracket; after any other word it can be a call.
@@ -15,8 +16,9 @@ pub fn spaces_before(
     tokens: &[FormatToken<'_>],
     code: &[usize],
     has_spaces_around_operators: bool,
+    flavor: SqlFlavor,
 ) -> Vec<bool> {
-    let binary_operators = binary_operators(tokens, code);
+    let binary_operators = binary_operators(tokens, code, flavor);
     let table_body = code
         .iter()
         .position(|index| tokens[*index].kind == TokenKind::OpenBracket)
@@ -65,18 +67,23 @@ pub fn spaces_before(
 }
 
 /// For each token, whether it is an operator between two values.
-fn binary_operators(tokens: &[FormatToken<'_>], code: &[usize]) -> Vec<bool> {
+fn binary_operators(tokens: &[FormatToken<'_>], code: &[usize], flavor: SqlFlavor) -> Vec<bool> {
     let mut are_binary = vec![false; tokens.len()];
     for (place, index) in code.iter().enumerate() {
         let token = &tokens[*index];
-        if token.kind != TokenKind::Operator || !is_binary_operator(token.text) || place == 0 {
+        if token.kind != TokenKind::Operator
+            || !is_binary_operator(token.text, flavor)
+            || place == 0
+        {
             continue;
         }
         let before = &tokens[code[place - 1]];
         let Some(after) = code.get(place + 1).map(|after| &tokens[*after]) else {
             continue;
         };
-        are_binary[*index] = if matches!(token.text, "+" | "-" | "*" | "/" | "%") {
+        are_binary[*index] = if matches!(token.text, "+" | "-" | "*" | "/" | "%")
+            || is_postgresql_comparison(token.text, flavor)
+        {
             ends_a_value(before)
                 && (token.text != "*"
                     || !matches!(

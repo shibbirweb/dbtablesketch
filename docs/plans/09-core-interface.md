@@ -638,6 +638,9 @@ the case of words, and nothing else:
   announces `progress` and gives the host `{ job_id, request_id, text, dialect,
   options }`, `import.wasm` formats it in one call, and the job answers. So it
   runs beside an import, `cancel` stops it, and opening another diagram does too
+- `spaces_around_operators` is about operators between two values, PostgreSQL's
+  comparisons (`@>`, `&&`, `~*`) too; `::` and its arrows into JSON (`->>`) stay
+  as written
 - Lines for the client program (`GO`, `DELIMITER`, `\connect`) and the rows of
   `COPY ... FROM stdin` are kept, and a routine or trigger keeps its own line
   breaks and indentation. A word is only told to be a keyword, type or function

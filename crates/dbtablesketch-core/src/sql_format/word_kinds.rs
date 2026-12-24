@@ -2,7 +2,8 @@
 //! the dialect's lists (TL-01.2, TL-01.4). When in doubt it is a name: a keyword left as written
 //! is harmless, while a name in another case can be another name to the database.
 
-use super::tokens::{FormatToken, TokenKind};
+use super::tokens::{FormatToken, TokenKind, is_postgresql_comparison};
+use crate::import::sql::flavor_of_dialect;
 use crate::model::Dialect;
 use crate::sqlite_reserved_words::holds_word;
 use crate::type_catalog::{catalog_functions, catalog_types};
@@ -365,7 +366,11 @@ impl<'text> WordClassifier<'_, 'text> {
                 before.kind == TokenKind::Number
                     || (matches!(before.kind, TokenKind::Symbol | TokenKind::Operator)
                         && (matches!(before.text, ":" | "{" | "\\")
-                            || before.text.ends_with(['@', '#'])))
+                            || (before.text.ends_with(['@', '#'])
+                                && !is_postgresql_comparison(
+                                    before.text,
+                                    flavor_of_dialect(self.dialect),
+                                ))))
             });
         let is_prefix = self
             .token(place + 1)
