@@ -13,7 +13,7 @@ use crate::editing::EDITING_REQUESTS;
 use crate::export::{EXPORT_REQUESTS, WrittenExport};
 use crate::ids::new_uuid_v7;
 use crate::import::IMPORT_REQUESTS;
-use crate::jobs::{OutsideExportRequest, OutsideStep, SliceOutcome};
+use crate::jobs::{OutsideExportRequest, OutsideStep, RunningJob, SliceOutcome};
 use crate::protocol::{
     CoreFailure, ErrorCode, LogEvent, LogLevel, PROTOCOL_VERSION, REQUEST_TYPES, core_capabilities,
     event_message, failure_message, javascript_text, success_message,
@@ -366,19 +366,26 @@ impl Core {
         }
     }
 
-    /// The DBML text the host must have read outside the core for `dbml.get` and `dbml.edit`, given
+    /// The DBML text the host must have read outside the core for `dbml.get` and `dbml.edit`, or laid
+    /// out for `dbml.format`, given
     /// out once: in a core without the `dbml-import` feature (`core.wasm`) they wait for it. Always
     /// `None` with the feature. Ask after every message and every slice of pending work.
     pub fn take_code_reading(&mut self) -> Option<OutsideCodeReading> {
         if cfg!(feature = "dbml-import") {
             return None;
         }
-        self.state.next_code_reading()
+        self.state.next_code_reading().or_else(|| {
+            let mut jobs = self.state.jobs.iter_mut();
+            jobs.find_map(RunningJob::take_outside_code_reading)
+        })
     }
 
     /// Hands in the answer of the reading `reading_id`, a [`CodeReadingAnswer`] as JSON text; the
     /// next slice takes it in. Returns false, and drops it, when that reading is not awaited.
     pub fn deliver_code_reading(&mut self, reading_id: u64, answer_text: &str) -> bool {
+        if let Some(job) = self.job_awaiting_code(reading_id) {
+            return job.receive_outside_step(OutsideStep::FinishedText(answer_text.to_owned()));
+        }
         let answer = serde_json::from_str::<CodeReadingAnswer>(answer_text).map_err(|error| {
             CoreFailure::new(
                 ErrorCode::Internal,
@@ -391,7 +398,15 @@ impl Core {
     /// Hands in the failure the reading `reading_id` ended with. The text stays as it was edited.
     /// Returns false, and drops it, when that reading is not awaited.
     pub fn deliver_code_reading_failure(&mut self, reading_id: u64, failure: CoreFailure) -> bool {
+        if let Some(job) = self.job_awaiting_code(reading_id) {
+            return job.receive_outside_step(OutsideStep::Failed(failure));
+        }
         self.state.code.receive_answer(reading_id, Err(failure))
+    }
+
+    fn job_awaiting_code(&mut self, reading_id: u64) -> Option<&mut RunningJob> {
+        let mut jobs = self.state.jobs.iter_mut();
+        jobs.find(|job| job.awaits_code_reading(reading_id))
     }
 
     fn deliver_outside_step(&mut self, job_id: &str, step: OutsideStep) -> bool {

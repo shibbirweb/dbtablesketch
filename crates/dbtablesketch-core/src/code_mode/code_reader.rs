@@ -9,8 +9,8 @@ use super::{
     TextEdit, WrittenCode,
 };
 use crate::dbml::{
-    Diagnostic, FollowedText, ParsedText, ProjectDetails, ReadText, Severity, diagnose,
-    differing_ids, follow_schema, keep_known_objects, map_to_schema, parse,
+    Diagnostic, FollowedText, KnownText, ParsedText, ProjectDetails, ReadText, Severity, diagnose,
+    differing_ids, follow_schema, format_dbml, keep_known_objects, map_to_schema, parse,
 };
 use crate::model::{Dialect, Id, SchemaSection};
 use crate::protocol::{CoreFailure, DbmlDiagnostic, DbmlSeverity, ErrorCode};
@@ -23,11 +23,37 @@ struct LastReading {
     description: String,
     /// Whether the text's `Project` had a `Note`, so leaving it out empties the description.
     has_project_note: bool,
+    /// The text that says this schema, when an edit of it can be read alone.
+    known_text: Option<KnownText>,
 }
 
 impl LastReading {
+    /// Reads `text` when only one table or a comment differs in it, or gives `None`.
+    fn reread(
+        &mut self,
+        text: &str,
+        dialect: Dialect,
+        new_id: &mut dyn FnMut() -> Id,
+    ) -> Option<CodeReading> {
+        let known_text = self.known_text.as_mut()?;
+        let reread = known_text.reread(text, dialect, &self.schema, new_id)?;
+        let mut change = SchemaChange::default();
+        if let Some((place, table)) = reread.changed_table {
+            change = SchemaChange::of_table(table.clone());
+            self.schema.tables[place] = table;
+        }
+        let diagnostics = reread.diagnostics.into_iter();
+        Some(CodeReading {
+            diagnostics: diagnostics.map(diagnostic_for_editors).collect(),
+            change,
+            name: None,
+            description: None,
+        })
+    }
+
     /// Notes a change of the diagram, and gives the parts of it a `Project` can say.
     fn take_in(&mut self, change: DiagramChange) -> ProjectDetails {
+        self.known_text = None;
         change.schema.apply(&mut self.schema);
         if let Some(name) = &change.name {
             self.name.clone_from(name);
@@ -110,10 +136,14 @@ impl CodeReader {
             previous_reading_id,
             known_changes,
             writing,
+            is_formatting,
             dialect,
             name,
             description,
         } = request;
+        if is_formatting {
+            return Ok(format_code(text, dialect));
+        }
         let mut previous = match schema_json {
             Some(schema_json) => LastReading {
                 reading_id,
@@ -126,6 +156,7 @@ impl CodeReader {
                 name,
                 description,
                 has_project_note: false,
+                known_text: None,
             },
             None => {
                 let known = self.last.take();
@@ -141,9 +172,16 @@ impl CodeReader {
         if let Some(writing) = writing {
             return Ok(self.write(text, writing, dialect, previous, reading_id, new_id));
         }
+        if let Some(reading) = previous.reread(text, dialect, new_id) {
+            previous.reading_id = reading_id;
+            self.last = Some(previous);
+            return Ok(CodeReadingAnswer::Read(Box::new(reading)));
+        }
         let parsed = parse(text);
         let mapped = map_to_schema(&parsed, dialect);
         let found = diagnose(text, &parsed, &mapped, dialect);
+        let known_text =
+            KnownText::new(text, dialect, &parsed, !mapped.problems.is_empty(), &found);
         let has_errors = found.iter().any(|one| one.severity == Severity::Error);
         let mut reading = CodeReading {
             diagnostics: found.into_iter().map(diagnostic_for_editors).collect(),
@@ -192,6 +230,7 @@ impl CodeReader {
             name,
             description,
             has_project_note: has_note,
+            known_text,
         });
         self.leftovers = Some((parsed, previous_schema));
         Ok(CodeReadingAnswer::Read(Box::new(reading)))
@@ -247,6 +286,7 @@ impl CodeReader {
         }
         self.last = Some(LastReading {
             reading_id,
+            known_text: read.known_text(dialect),
             schema: read.schema,
             has_project_note: (read.project.and_then(|project| project.note))
                 .is_some_and(|note| !note.is_empty()),
@@ -256,6 +296,18 @@ impl CodeReader {
         written.diagnostics = diagnostics.map(diagnostic_for_editors).collect();
         CodeReadingAnswer::Written(Box::new(written))
     }
+}
+
+/// The changes that lay a text without errors out.
+pub(super) fn format_code(text: &str, dialect: Dialect) -> CodeReadingAnswer {
+    let parsed = parse(text);
+    let mapped = map_to_schema(&parsed, dialect);
+    let found = diagnose(text, &parsed, &mapped, dialect);
+    if found.iter().any(|one| one.severity == Severity::Error) {
+        return CodeReadingAnswer::HasErrors;
+    }
+    let edit = TextEdit::from_replacements(text, &format_dbml(text, &parsed));
+    CodeReadingAnswer::Formatted(edit.to_changes(text))
 }
 
 fn diagnostic_for_editors(found: Diagnostic) -> DbmlDiagnostic {

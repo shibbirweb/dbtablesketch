@@ -1,10 +1,11 @@
 // An edit of a large DBML text reaches the diagram within its budget (CM-03.6; `dbmlSync` in
 // performance-budgets.json, PF-03.2). A generated text of 2,000 tables, about 1.4 MB, is typed into
 // a diagram of the built app; then a column's type changes again and again. Each edit is timed in
-// the page from sending `dbml.edit` to the core worker until its answer: the text is read again as a
-// whole in `dbml.wasm`, mapped, compared with the diagram and applied as one undo step. The requests
-// go to the app's own core worker, as the code editor sends them. The slowest edit counts; it may be
-// measured once more when it misses.
+// the page from sending `dbml.edit` to the core worker until its answer: the changed table is read
+// again in `dbml.wasm`, compared with the diagram and applied as one undo step. The requests go to the
+// app's own core worker, as the code editor sends them. The slowest edit counts; it may be measured
+// once more when it misses. Edits of a sticky note, for which the whole text is read again, are timed
+// beside them and reported.
 import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
@@ -121,14 +122,26 @@ test(`CM-03.6 an edit of a DBML text of ${budget.tableCount} tables is on the di
       break;
     }
   }
+  // An edit that takes a reading of the whole text, to tell the two apart in the log.
+  const noteAt = largeText.indexOf("'", largeText.indexOf("\nNote ")) + 1;
+  const wholeReadings: number[] = [];
+  for (const letter of "BCDEF") {
+    const { result, milliseconds } = await askCore(page, "dbml.edit", {
+      changes: [{ from: noteAt, to: noteAt + 1, insert: letter }],
+      editor_revision: textRevision,
+    });
+    expect(result.errors).toEqual([]);
+    textRevision = result.text_revision;
+    wholeReadings.push(milliseconds);
+  }
   const history = await askCore(page, "undo", {});
   expect(history.result.revision).toBeGreaterThan(0);
 
   const timesText = (times: number[]) => times.map((time) => time.toFixed(0)).join(", ");
-  const line = `${largeText.length} characters of DBML (${budget.tableCount} tables): first ${typed.milliseconds.toFixed(0)} ms, then edits in ${attempts.map(timesText).join("; ")} ms`;
+  const line = `${largeText.length} characters of DBML (${budget.tableCount} tables): first ${typed.milliseconds.toFixed(0)} ms, then edits in ${attempts.map(timesText).join("; ")} ms, and with the whole text read ${timesText(wholeReadings)} ms`;
   console.log(line);
   await testInfo.attach("dbml-sync-milliseconds", {
-    body: JSON.stringify({ first: typed.milliseconds, attempts }, null, 2),
+    body: JSON.stringify({ first: typed.milliseconds, attempts, wholeReadings }, null, 2),
     contentType: "application/json",
   });
   expect(Math.max(...attempts.at(-1)!), line).toBeLessThanOrEqual(budget.milliseconds);

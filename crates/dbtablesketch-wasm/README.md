@@ -78,7 +78,8 @@ text, dialect, options }`), `WasmSqlFormatter.format(requestJson)` returns
 `text` or `failureJson`, and `deliverSqlFormatResult(jobId, text)` or
 `deliverSqlFormatFailure(jobId, failureJson)` hands it back.
 
-The DBML text of code mode (`dbml.get`, `dbml.edit`) is read in `dbml`:
+The DBML text of code mode (`dbml.get`, `dbml.edit`) is read in `dbml`, and
+laid out there for `dbml.format`:
 `takeCodeReading()` gives a text once (`readingId`, `requestJson`, `text`,
 and `schemaJson` when the reader needs the schema), `WasmCodeReader.read(
 requestJson, text, schemaJson)` returns JSON text, and

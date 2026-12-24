@@ -198,26 +198,43 @@ pub fn apply_as_one_step(
     merge_key: Option<String>,
     operations: &[Value],
 ) -> Result<AppliedStep, CoreFailure> {
-    apply_batch_as_one_step(state, environment, label, merge_key, operations, None)
+    let batch = Batch {
+        label,
+        merge_key,
+        operations,
+        prepared_paste: None,
+        dbml_text: None,
+    };
+    apply_batch_as_one_step(state, environment, batch)
 }
 
-/// `apply_as_one_step` whose `objects.paste` uses `prepared_paste` (see
-/// `OperationContext::prepared_paste`); the history keeps `operations` for redo.
-pub fn apply_as_one_step_with_paste(
+/// `apply_as_one_step` for an import, whose `objects.paste` uses `prepared_paste` (see
+/// `OperationContext::prepared_paste`); the history keeps `operations` for redo. `dbml_text` is the
+/// imported text when an empty diagram takes it as its code.
+pub fn apply_import_as_one_step(
     state: &mut CoreState,
     environment: &mut dyn CoreEnvironment,
-    label: &str,
     operations: &[Value],
     prepared_paste: &ClipboardPayload,
+    dbml_text: Option<String>,
 ) -> Result<AppliedStep, CoreFailure> {
-    apply_batch_as_one_step(
-        state,
-        environment,
-        label,
-        None,
+    let batch = Batch {
+        label: "Import",
+        merge_key: None,
         operations,
-        Some(prepared_paste),
-    )
+        prepared_paste: Some(prepared_paste),
+        dbml_text,
+    };
+    apply_batch_as_one_step(state, environment, batch)
+}
+
+/// Operations that become one undo step.
+struct Batch<'request> {
+    label: &'request str,
+    merge_key: Option<String>,
+    operations: &'request [Value],
+    prepared_paste: Option<&'request ClipboardPayload>,
+    dbml_text: Option<String>,
 }
 
 /// Changes the document without its DBML text, which code mode alone changes. Gives the text that a
@@ -234,11 +251,15 @@ fn apart_from_text<Outcome>(
 fn apply_batch_as_one_step(
     state: &mut CoreState,
     environment: &mut dyn CoreEnvironment,
-    label: &str,
-    merge_key: Option<String>,
-    operations: &[Value],
-    prepared_paste: Option<&ClipboardPayload>,
+    batch: Batch<'_>,
 ) -> Result<AppliedStep, CoreFailure> {
+    let Batch {
+        label,
+        merge_key,
+        operations,
+        prepared_paste,
+        dbml_text,
+    } = batch;
     state.prepare_text_for_change();
     let document = state.require_editable_document_mut("apply")?;
     let (batch, new_text) = apart_from_text(document, |document| {
@@ -267,7 +288,10 @@ fn apply_batch_as_one_step(
         code_change: None,
         texts: Vec::new(),
     });
-    let source = ChangeSource::NewStep(new_text);
+    let source = match dbml_text {
+        Some(text) => ChangeSource::ImportedText(text),
+        None => ChangeSource::NewStep(new_text),
+    };
     let issues_changed = state.commit_change(&touched, schema_changed, source, environment);
     Ok(AppliedStep {
         created_ids,

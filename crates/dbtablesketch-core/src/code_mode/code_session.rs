@@ -111,7 +111,7 @@ pub struct CodeSession {
     pub(super) snap_step: Option<f64>,
     answer: Option<Result<CodeReadingAnswer, CoreFailure>>,
     started_request: Option<CodeRequestKind>,
-    next_reading_id: u64,
+    last_reading_id: u64,
     /// The text after the last undo step, by number.
     base_text: u64,
     last_text: u64,
@@ -151,7 +151,7 @@ impl CodeSession {
             .extend(held.map(|message| message["id"].clone()));
         Self {
             cancelled: ended.cancelled,
-            next_reading_id: ended.next_reading_id,
+            last_reading_id: ended.last_reading_id,
             ..Self::default()
         }
     }
@@ -236,16 +236,22 @@ impl CodeSession {
     /// Starts a reading of the text as it is now, or the edits for `written_count` changes, and
     /// gives its id.
     pub(super) fn start_reading(&mut self, written_count: usize) -> u64 {
-        self.next_reading_id += 1;
+        let reading_id = self.next_reading_id();
         self.started_reading = Some(StartedReading {
-            reading_id: self.next_reading_id,
+            reading_id,
             text_revision: self.text_revision,
             edit_count: self.later_edits.len(),
             has_schema: self.known_reading.is_none(),
             is_stale: false,
             written_count,
         });
-        self.next_reading_id
+        reading_id
+    }
+
+    /// A name for what the reader is asked to do.
+    pub(super) fn next_reading_id(&mut self) -> u64 {
+        self.last_reading_id += 1;
+        self.last_reading_id
     }
 
     /// Takes the answer of the reading under way; false, and dropped, for any other.

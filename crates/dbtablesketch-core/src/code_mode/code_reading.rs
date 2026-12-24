@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{SchemaChange, TextEdit};
 use crate::model::Dialect;
-use crate::protocol::DbmlDiagnostic;
+use crate::protocol::{DbmlDiagnostic, TextChange};
 
 /// A text to read, or to change as the diagram did.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -21,12 +21,30 @@ pub struct CodeReadingRequest {
     pub known_changes: Vec<DiagramChange>,
     /// The changes the text does not have yet; `None` only reads it.
     pub writing: Option<CodeWriting>,
+    /// Whether to lay the text out in place of reading it (CM-08). The reader keeps what it read.
+    pub is_formatting: bool,
     /// The diagram's dialect.
     pub dialect: Dialect,
     /// The diagram's name.
     pub name: String,
     /// The diagram's description.
     pub description: String,
+}
+
+impl CodeReadingRequest {
+    /// The request to lay a text out.
+    pub fn to_format(reading_id: u64, dialect: Dialect) -> Self {
+        Self {
+            reading_id,
+            previous_reading_id: None,
+            known_changes: Vec::new(),
+            writing: None,
+            is_formatting: true,
+            dialect,
+            name: String::new(),
+            description: String::new(),
+        }
+    }
 }
 
 /// A change of what a text says of a diagram.
@@ -74,6 +92,10 @@ pub enum CodeReadingAnswer {
     DoesNotMatch,
     /// The text has a mistake that hides what is where, so it stays as it is.
     CannotWrite,
+    /// The changes that lay the text out.
+    Formatted(Vec<TextChange>),
+    /// The text has a mistake, so it is not laid out.
+    HasErrors,
 }
 
 /// What a text says, next to what the document had.

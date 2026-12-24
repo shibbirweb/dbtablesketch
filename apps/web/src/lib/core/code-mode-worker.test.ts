@@ -140,6 +140,51 @@ describe("code mode in the WebAssembly core's workers", () => {
     expect(summary).toMatchObject({ tables: 2, relationships: 1 });
   }, 60_000);
 
+  test("CM-08.1 a layout is asked for beside a reading and comes back as changes of white space", async () => {
+    const { client, textRevision } = await shopClient();
+    const insert = "Table   paid{id int[pk] // 🛒\n}\n";
+    const edited = await client.request("dbml.edit", {
+      changes: [{ from: shopText.length, to: shopText.length, insert }],
+      editor_revision: textRevision,
+    });
+    const layout = client.request("dbml.format", { editor_revision: edited.text_revision });
+    const { matches } = await client.request("search", { query: "customers", limit: 1 });
+    const { changes, text_revision } = await layout;
+    expect(matches).toHaveLength(1);
+    expect(text_revision).toBe(edited.text_revision);
+    const formatted = await client.request("dbml.edit", {
+      changes,
+      editor_revision: text_revision,
+    });
+    expect(formatted.errors).toEqual([]);
+    const { text } = await client.request("dbml.get", {});
+    expect(text).toBe(`${shopText}Table paid {\n  id int [pk] // 🛒\n}\n`);
+
+    const broken = await client.request("dbml.edit", {
+      changes: [{ from: 0, to: 0, insert: "Tabel x {}\n" }],
+      editor_revision: formatted.text_revision,
+    });
+    await expect(
+      client.request("dbml.format", { editor_revision: broken.text_revision }),
+    ).rejects.toThrow("Fix the errors to format the code.");
+    client.close();
+  }, 60_000);
+
+  test("CM-09.2 a DBML text read into a new diagram is its code, comments and all", async () => {
+    const client = startCoreWorker();
+    await client.request("new", { name: "Link", dialect: "postgresql" });
+    const rewritten: unknown[] = [];
+    client.on("dbml.rewritten", (payload) => rewritten.push(payload));
+    const linkText = `${shopText}\nTablePartial base {\n  created_at   timestamp\n}\n`;
+    const bytes = new TextEncoder().encode(linkText).buffer as ArrayBuffer;
+    const { import_id } = await client.request("import.parse", { bytes, format: "dbml" });
+    await client.request("import.apply", { import_id, on_conflict: "keep_both" });
+    const { text } = await client.request("dbml.get", {});
+    client.close();
+    expect(text).toBe(linkText);
+    expect(rewritten).toEqual([]);
+  }, 60_000);
+
   test("CR-04.8 a reader that is stopped loses neither the text nor the diagram, and the next edit is read", async () => {
     const { client, textRevision } = await shopClient();
     const pageGlobal = globalThis as { importTimeLimitForTests?: number };

@@ -6,6 +6,7 @@
 //! columns, then what refers to tables and columns.
 
 mod groups_and_notes;
+mod one_table;
 mod outside_relationships;
 mod problems;
 mod records;
@@ -26,6 +27,7 @@ use super::syntax_view::{
 use super::type_text::TypeNames;
 use crate::model::{Dialect, Enum, EnumValue, Id, Schema, SchemaSection, Table};
 
+pub(super) use one_table::{known_enum_id, map_table_alone, table_links};
 pub use outside_relationships::OutsideRelationship;
 pub use problems::{DefinedKind, MappingProblem, MappingProblemKind, similar_name};
 use relationships::ColumnRelationship;
@@ -378,7 +380,12 @@ impl Mapping {
             values,
             comment: setting_text(&syntax.settings(), "note").unwrap_or_default(),
         });
-        // Of two enums with the same name and schema, the first one is meant.
+        self.name_enum(qualified_name, enum_id);
+    }
+
+    /// Lets the types of columns name an enum. Of two with the same name and schema, the first one
+    /// is meant.
+    fn name_enum(&mut self, qualified_name: QualifiedName, enum_id: Id) {
         if self.enum_ids.contains_key(&qualified_name) {
             return;
         }

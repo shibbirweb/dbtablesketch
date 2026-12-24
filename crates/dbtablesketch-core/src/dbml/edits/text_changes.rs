@@ -15,7 +15,7 @@ pub struct TextReplacement {
     pub insert: String,
 }
 
-pub(super) fn bytes(range: TextRange) -> Range<usize> {
+pub(in crate::dbml) fn bytes(range: TextRange) -> Range<usize> {
     range.into()
 }
 
@@ -36,15 +36,23 @@ fn is_blank(text: &str) -> bool {
         .all(|character| matches!(character, ' ' | '\t' | '\r'))
 }
 
+/// How the lines of `text` end, as its first one does.
+pub(in crate::dbml) fn line_end_of(text: &str) -> &'static str {
+    let first_line = text.split_once('\n').map(|(line, _)| line);
+    if first_line.is_some_and(|line| line.ends_with('\r')) {
+        "\r\n"
+    } else {
+        "\n"
+    }
+}
+
 impl<'text> TextChanges<'text> {
     pub(super) fn new(text: &'text str, indentation_unit: String) -> Self {
-        let first_line_end = text.find('\n');
-        let has_carriage_returns = first_line_end.is_some_and(|at| text[..at].ends_with('\r'));
         Self {
             text,
             replacements: Vec::new(),
             line_ends: Vec::new(),
-            line_end: if has_carriage_returns { "\r\n" } else { "\n" },
+            line_end: line_end_of(text),
             indentation_unit,
         }
     }
@@ -332,7 +340,11 @@ fn comma_in(text: &str, gap: &Range<usize>) -> Option<usize> {
 }
 
 /// The part `range` of `text` with `changes` made, which are in order and inside it.
-pub(super) fn replaced(text: &str, range: Range<usize>, changes: &[TextReplacement]) -> String {
+pub(in crate::dbml) fn replaced(
+    text: &str,
+    range: Range<usize>,
+    changes: &[TextReplacement],
+) -> String {
     let mut changed = String::with_capacity(range.len());
     let mut copied_to = range.start;
     for change in changes {

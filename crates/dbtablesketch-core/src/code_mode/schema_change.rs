@@ -263,6 +263,14 @@ impl SchemaChange {
         ids
     }
 
+    /// The change that puts `table` in the place of the one with its id.
+    #[cfg(feature = "dbml-import")]
+    pub fn of_table(table: Table) -> Self {
+        let mut change = Self::default();
+        change.set.tables.push(table);
+        change
+    }
+
     /// The change that makes `before` into `after`.
     #[cfg(feature = "dbml-import")]
     pub fn between(before: &SchemaSection, after: &SchemaSection) -> Self {

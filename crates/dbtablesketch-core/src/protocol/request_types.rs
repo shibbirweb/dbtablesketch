@@ -919,6 +919,29 @@ pub struct DbmlEditPayload {
     pub snap_step: Option<f64>,
 }
 
+/// `dbml.format`: how the DBML text is laid out as the app writes it (CM-08).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct DbmlFormatPayload {
+    /// The revision of the text to lay out (`text_revision` of the last answer).
+    #[cfg_attr(feature = "typescript", ts(type = "number"))]
+    pub editor_revision: u64,
+}
+
+/// `dbml.format`'s answer. The text itself stays as it is until the editor sends the changes.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct DbmlFormatResult {
+    /// The changes, all of white space, in text order and placed in the text before them; none for
+    /// a text that is laid out already.
+    pub changes: Vec<TextChange>,
+    /// The revision of the text they are for.
+    #[cfg_attr(feature = "typescript", ts(type = "number"))]
+    pub text_revision: u64,
+}
+
 /// `dbml.edit`'s answer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]

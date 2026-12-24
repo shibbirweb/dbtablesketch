@@ -212,7 +212,7 @@ export function createWasmCore({
       return;
     }
     postAll(readOutgoing(core.runPendingWork()));
-    startCodeReading();
+    startCodeReadings();
     limitWaitForCode();
     scheduleWork();
   };
@@ -345,17 +345,22 @@ export function createWasmCore({
     scheduleWork();
   };
 
-  /** Starts the reading the core needs next for code mode: one runs at a time. */
-  function startCodeReading() {
-    const outsideCode = core.takeCodeReading();
-    if (!outsideCode) {
-      return;
+  /**
+   * Starts what the core needs next for code mode: one reading at a time, and each text it wants
+   * laid out (`dbml.format`).
+   */
+  function startCodeReadings() {
+    for (
+      let outsideCode = core.takeCodeReading();
+      outsideCode;
+      outsideCode = core.takeCodeReading()
+    ) {
+      const { readingId, requestJson, text, schemaJson } = outsideCode;
+      outsideCode.free();
+      importModuleHost.readCode({ readingId, requestJson, text, schemaJson }, (answer) =>
+        deliverCodeReading(readingId, answer),
+      );
     }
-    const { readingId, requestJson, text, schemaJson } = outsideCode;
-    outsideCode.free();
-    importModuleHost.readCode({ readingId, requestJson, text, schemaJson }, (answer) =>
-      deliverCodeReading(readingId, answer),
-    );
   }
 
   return (message: RequestMessage, postMessage) => {
@@ -379,7 +384,7 @@ export function createWasmCore({
     startParses(typeof requestId === "number" ? requestId : -1, incoming.bytes);
     startExports();
     startSqlFormats();
-    startCodeReading();
+    startCodeReadings();
     limitWaitForCode();
     scheduleWork();
   };

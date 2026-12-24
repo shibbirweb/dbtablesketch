@@ -14,6 +14,8 @@ import type { ColumnWithoutExactMatch } from "./generated/ColumnWithoutExactMatc
 import type { CoreKind } from "./generated/CoreKind";
 import type { DbmlEditPayload } from "./generated/DbmlEditPayload";
 import type { DbmlEditResult } from "./generated/DbmlEditResult";
+import type { DbmlFormatPayload } from "./generated/DbmlFormatPayload";
+import type { DbmlFormatResult } from "./generated/DbmlFormatResult";
 import type { DbmlGetResult } from "./generated/DbmlGetResult";
 import type { DiagramSummaryResult } from "./generated/DiagramSummaryResult";
 import type { DialectChangeReport } from "./generated/DialectChangeReport";
@@ -134,6 +136,7 @@ export type RequestMap = {
   "dbml.get": { payload: Empty; result: DbmlGetResult };
   "dbml.edit": { payload: DbmlEditPayload; result: DbmlEditResult };
   "dbml.close": { payload: Empty; result: Empty };
+  "dbml.format": { payload: DbmlFormatPayload; result: DbmlFormatResult };
 };
 
 export type RequestType = keyof RequestMap;
@@ -175,6 +178,7 @@ export const requestTypes = [
   "dbml.get",
   "dbml.edit",
   "dbml.close",
+  "dbml.format",
 ] as const;
 
 export const requestListIsExact: Exact<(typeof requestTypes)[number], RequestType> = true;

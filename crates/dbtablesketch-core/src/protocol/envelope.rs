@@ -12,7 +12,7 @@ pub const PROTOCOL_VERSION: u32 = 1;
 /// Every request name, in the order of `09-core-interface.md` (`requestTypes` in
 /// `requests.ts`). A name here that the core has no handler for is `unsupported`; any other name
 /// is `invalid_request`.
-pub const REQUEST_TYPES: [&str; 33] = [
+pub const REQUEST_TYPES: [&str; 34] = [
     "hello",
     "new",
     "open",
@@ -46,6 +46,7 @@ pub const REQUEST_TYPES: [&str; 33] = [
     "dbml.get",
     "dbml.edit",
     "dbml.close",
+    "dbml.format",
 ];
 
 /// A successful response to request `request_id`.

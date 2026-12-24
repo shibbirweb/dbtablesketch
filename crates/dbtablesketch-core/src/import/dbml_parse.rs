@@ -140,6 +140,7 @@ fn parsed_import(
         warnings: log.warnings.into_iter().map(warning_of).collect(),
         skipped: log.left_out_blocks.into_iter().map(skipped_of).collect(),
         outside_foreign_keys,
+        dbml_text: Some(text.to_owned()),
     }
 }
 

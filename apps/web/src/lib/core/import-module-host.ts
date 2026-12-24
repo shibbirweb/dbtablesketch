@@ -23,7 +23,8 @@
 // SQL to format (`sql.format`, TL-01) goes to `import.wasm` the same way as an export goes to
 // `export.wasm`: one call in a turn of its own, one answer.
 //
-// The DBML text of code mode (`dbml.get`, `dbml.edit`) is read in `dbml.wasm`, also in one turn. The
+// The DBML text of code mode (`dbml.get`, `dbml.edit`) is read in `dbml.wasm`, also in one turn, and
+// laid out there the same way (`dbml.format`). The
 // import worker keeps one reader, which keeps its last reading, so an edit sends no schema.
 // `core.wasm` keeps the text and the schema, so a replaced worker loses neither: its new reader
 // asks for the schema.

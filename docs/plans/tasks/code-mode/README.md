@@ -119,6 +119,12 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D29 (2026-12-24, part 4): the editor sends one `dbml.edit` at a time. Reason: one sent on top of an edit that is refused can name the revision the text got from the canvas, and would be made in a text the editor has not seen.
 - D30 (2026-12-24, part 4): a sticky note without a name is renamed in the text (`note_2`) when its place changes. Reason: the place is all it is known by.
 - D31 (2026-12-24, part 4): the shared conformance check of CM-03.7 moves a table where it changed a comment. Reason: it expected the text to stay behind after a change of the schema, which the TypeScript core still does, since it has no parser.
+- D32 (2026-12-24, part 5): `dbml.format` names a revision and answers with changes of white space; the editor makes them and sends them as any edit. Reason: it is then one undo step of the editor (CM-08.2), and a formatting touches neither the text nor the diagram by itself.
+- D33 (2026-12-24, part 5): the formatter keeps the lines as they are but for a block's braces, which get lines of their own; a block the app does not read yet keeps the spaces inside its lines and a front matter all of its text. When a line of its own would make a block's header of what was none (`Table a { ref: x }`), it changes nothing. Reason: a formatted text has to read as the same diagram.
+- D34 (2026-12-24, part 5): a DBML import carries its text, and `open` or an `import.apply` into a diagram without objects or code keeps it, in the diagram's dialect. Reason: links and the tools pages make a new diagram with `import.apply` (CM-09.2). A text with a mistake stays as it is, as an opened one does.
+- D35 (2026-12-24, part 5): an edit inside one table, or of a comment between blocks, is read alone; anything another block could depend on takes the whole text. Reason: it gives the same as a whole reading (a test compares both over random edits), and the reader keeps only the text and where its blocks stand, no tree (D22).
+- D36 (2026-12-24, part 5): `dbmlGzipBytes` 406,600, its size plus 5% (owner, 2026-12-24). Reason: `dbml.wasm` has the formatter (about 2,200 bytes) and the reading of one table (about 9,000). Keeping shared functions in one copy did not make it smaller.
+- D37 (2026-12-24, part 5): the `dbmlSync` test times the edit of one table against its budget, and reports an edit that takes the whole text beside it. Reason: the first is what typing in a table costs now; the second shows what is left.
 
 ## Handoff
 

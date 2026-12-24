@@ -29,6 +29,7 @@ use super::diagnostics::{Diagnostic, Severity, diagnose};
 use super::mapping::{ProjectDetails, map_to_schema};
 use super::matching::keep_known_objects;
 use super::parser::{ParsedText, parse};
+use super::reread::KnownText;
 use super::syntax_tree::NodeView;
 use super::syntax_view::{
     EnumSyntax, RelationshipSyntax, StickyNoteSyntax, TableGroupSyntax, TableSyntax,
@@ -37,9 +38,10 @@ use super::syntax_view::{
 use super::write_dbml::{DbmlWriter, settle_key_columns, write_dbml};
 use crate::model::{Dialect, Id, SchemaSection, Table};
 use names::Names;
-use text_changes::{TextChanges, bytes, replaced};
+use text_changes::TextChanges;
 
 pub use text_changes::TextReplacement;
+pub(super) use text_changes::{bytes, line_end_of, replaced};
 
 /// A text with what it says.
 #[derive(Debug)]
@@ -47,6 +49,8 @@ pub struct ReadText {
     /// The text itself.
     pub text: String,
     parsed: ParsedText,
+    /// Whether the mapping left something out or changed it.
+    has_problems: bool,
     /// The schema it says, with the ids of the diagram it was compared with.
     pub schema: SchemaSection,
     /// What its first `Project` says.
@@ -69,6 +73,7 @@ impl ReadText {
         Self {
             schema: keep_known_objects(mapped.schema, known, new_id),
             project: mapped.project,
+            has_problems: !mapped.problems.is_empty(),
             text,
             parsed,
             diagnostics,
@@ -79,6 +84,17 @@ impl ReadText {
     pub fn has_errors(&self) -> bool {
         let mut diagnostics = self.diagnostics.iter();
         diagnostics.any(|found| found.severity == Severity::Error)
+    }
+
+    /// What an edit of this text is read with; `None` when that takes the whole text.
+    pub fn known_text(&self, dialect: Dialect) -> Option<KnownText> {
+        KnownText::new(
+            &self.text,
+            dialect,
+            &self.parsed,
+            self.has_problems,
+            &self.diagnostics,
+        )
     }
 
     /// The same text compared with another schema.

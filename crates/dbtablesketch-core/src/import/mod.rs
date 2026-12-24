@@ -157,6 +157,9 @@ pub struct ParsedImport {
     pub skipped: Vec<SkippedStatement>,
     /// Foreign keys to tables that are not in the input; they can be on the canvas (IM-13).
     pub outside_foreign_keys: Vec<ImportedForeignKey>,
+    /// The text itself when it is DBML: a new diagram keeps it as its code (CM-09.2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dbml_text: Option<String>,
 }
 
 /// A parsed import as a clipboard payload, written straight to text (no JSON value in between:

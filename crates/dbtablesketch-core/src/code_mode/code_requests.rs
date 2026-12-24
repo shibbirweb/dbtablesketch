@@ -3,6 +3,7 @@
 
 use serde_json::{Map, Value, json};
 
+use super::code_formatting::dbml_format_request;
 use super::code_session::{CodeRequestKind, StartedReading};
 use super::document_change::touched_ids;
 use super::new_object_places::place_new_objects;
@@ -23,10 +24,11 @@ use crate::session::CoreState;
 use crate::tools::require_snap_step;
 
 /// The code mode requests by name, for the core's request registry.
-pub const CODE_REQUESTS: [(&str, RequestHandler); 3] = [
+pub const CODE_REQUESTS: [(&str, RequestHandler); 4] = [
     ("dbml.get", dbml_get_request),
     ("dbml.edit", dbml_edit_request),
     ("dbml.close", dbml_close_request),
+    ("dbml.format", dbml_format_request),
 ];
 
 /// The name of an undo step of code mode.
@@ -75,13 +77,7 @@ fn dbml_edit_request(
                 format!("dbml.edit cannot be read: {error}"),
             )
         })?;
-    if edit.editor_revision != state.code.text_revision {
-        return Err(CoreFailure::with_details(
-            ErrorCode::Conflict,
-            "The code changed since this edit was made. Get it again with dbml.get",
-            Map::from_iter([("text_revision".to_string(), json!(state.code.text_revision))]),
-        ));
-    }
+    require_text_revision(state, edit.editor_revision)?;
     let text = current_text(state);
     let Some(text_edit) = TextEdit::from_changes(text, &edit.changes) else {
         return Err(CoreFailure::new(
@@ -99,6 +95,22 @@ fn dbml_edit_request(
     state.code.snap_step = snap_step;
     state.code.start_request(CodeRequestKind::Edit);
     Ok(Value::Null)
+}
+
+/// Refuses a request for another text than the one there is.
+pub(super) fn require_text_revision(
+    state: &CoreState,
+    editor_revision: u64,
+) -> Result<(), CoreFailure> {
+    let text_revision = state.code.text_revision;
+    if editor_revision == text_revision {
+        return Ok(());
+    }
+    Err(CoreFailure::with_details(
+        ErrorCode::Conflict,
+        "The code changed since this edit was made. Get it again with dbml.get",
+        Map::from_iter([("text_revision".to_string(), json!(text_revision))]),
+    ))
 }
 
 /// Writes the document's text when it keeps none and none was written since its last change.

@@ -47,6 +47,8 @@ pub(crate) enum ChangeSource {
     /// A new step, the last one of the history. A document that took the place of the open one can
     /// have brought its own text.
     NewStep(Option<String>),
+    /// An import into an empty diagram, which takes its text as the code.
+    ImportedText(String),
     /// A step of the history that has these texts.
     History(Vec<StepText>, StepDirection),
 }
@@ -80,10 +82,17 @@ impl CoreState {
         is_schema_changed: bool,
         source: ChangeSource,
     ) {
-        if let ChangeSource::NewStep(Some(text)) = source {
-            self.take_other_text(text);
-            return;
-        }
+        let source = match source {
+            ChangeSource::NewStep(Some(text)) => {
+                self.take_other_text(text);
+                return;
+            }
+            ChangeSource::ImportedText(text) => {
+                self.take_imported_text(text);
+                return;
+            }
+            source => source,
+        };
         let Some(open) = &self.open else {
             return;
         };
@@ -125,7 +134,7 @@ impl CoreState {
             return;
         }
         let pending = match source {
-            ChangeSource::NewStep(_) => {
+            ChangeSource::NewStep(_) | ChangeSource::ImportedText(_) => {
                 let number = self.code.next_step_number();
                 self.history.add_text(number);
                 PendingText::Write {
@@ -167,9 +176,33 @@ impl CoreState {
         }
     }
 
+    /// Takes the DBML text that was imported into a diagram without objects, exactly as it is
+    /// (CM-09.2). It is compared with the diagram as the text of an opened file is, so one with a
+    /// mistake stays too.
+    fn take_imported_text(&mut self, text: String) {
+        if let Some(open) = &mut self.open {
+            // Nothing says as much as no text: an undo gives that back.
+            open.diagram.dbml_text.get_or_insert_default();
+        }
+        self.replace_text(text);
+        self.code.is_checked = false;
+    }
+
     /// Takes the text of the document that took the place of the open one (a restored version),
-    /// with its comments. It belongs to the undo step of that change.
+    /// with its comments.
     fn take_other_text(&mut self, text: String) {
+        self.replace_text(text);
+        // A saved text can be behind its own diagram, so the reader looks at both.
+        self.code.is_checked = true;
+        self.code.pending = vec![PendingText::Write {
+            change: DiagramChange::default(),
+            number: None,
+        }];
+    }
+
+    /// Puts `text` in the place of the kept one. It belongs to the undo step of the change that
+    /// brought it.
+    fn replace_text(&mut self, text: String) {
         let Some(open) = &self.open else {
             return;
         };
@@ -193,13 +226,8 @@ impl CoreState {
         if let Some(open) = &self.open {
             self.code.remember_document(&open.diagram);
         }
-        // A saved text can be behind its own diagram, so the reader looks at both.
-        self.code.is_checked = true;
         self.code.is_paused = false;
-        self.code.pending = vec![PendingText::Write {
-            change: DiagramChange::default(),
-            number: None,
-        }];
+        self.code.pending.clear();
     }
 
     /// Makes the undos and redos at the front of the queue in the text. One that cannot be made,
@@ -301,6 +329,7 @@ impl CoreState {
             previous_reading_id,
             known_changes: self.code.known_changes.clone(),
             writing,
+            is_formatting: false,
             dialect: diagram.dialect,
             name: diagram.name.clone(),
             description: diagram.description.clone(),

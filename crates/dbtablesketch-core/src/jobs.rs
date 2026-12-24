@@ -14,7 +14,8 @@
 //! so an import's parse runs in `import.wasm` in another worker, and every export but our own file
 //! and DBML in `export.wasm` beside it, D11). Such a job hands the host a request once ([`JobWork::take_outside_request`] for a parse,
 //! [`JobWork::take_outside_export`] for an export,
-//! [`JobWork::take_outside_sql_format`] for `sql.format`, which `import.wasm` formats), has nothing to do while it waits, and turns
+//! [`JobWork::take_outside_sql_format`] for `sql.format`, which `import.wasm` formats, and
+//! [`JobWork::take_outside_code_reading`] for `dbml.format`, which `dbml.wasm` does), has nothing to do while it waits, and turns
 //! each [`OutsideStep`] the host hands back into the same `progress` events and answer as work
 //! done in the core.
 
@@ -22,6 +23,7 @@ use std::fmt::Debug;
 
 use serde_json::{Map, Value, json};
 
+use crate::code_mode::OutsideCodeReading;
 use crate::core::CoreEnvironment;
 use crate::model::Id;
 use crate::protocol::{CoreFailure, ErrorCode, ProgressEvent};
@@ -120,6 +122,17 @@ pub trait JobWork: Debug {
         None
     }
 
+    /// The DBML text the host must have laid out outside the core for this job (`dbml.format`), given
+    /// out once.
+    fn take_outside_code_reading(&mut self) -> Option<OutsideCodeReading> {
+        None
+    }
+
+    /// The `reading_id` of the reading of code mode the work waits for.
+    fn awaited_code_reading(&self) -> Option<u64> {
+        None
+    }
+
     /// Whether the work waits for a step from outside, so a slice would have nothing to do.
     fn is_waiting_outside(&self) -> bool {
         false
@@ -188,6 +201,16 @@ impl RunningJob {
     /// The SQL the host must have formatted outside the core for this job, given out once.
     pub fn take_outside_sql_format(&mut self) -> Option<Value> {
         self.work.take_outside_sql_format()
+    }
+
+    /// The DBML text the host must have laid out outside the core for this job, given out once.
+    pub fn take_outside_code_reading(&mut self) -> Option<OutsideCodeReading> {
+        self.work.take_outside_code_reading()
+    }
+
+    /// Whether the job waits for the reading of code mode `reading_id`.
+    pub fn awaits_code_reading(&self, reading_id: u64) -> bool {
+        self.work.awaited_code_reading() == Some(reading_id)
     }
 
     /// Hands the job a step done outside the core; false when the job takes none.

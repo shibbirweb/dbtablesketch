@@ -35,7 +35,7 @@
 //!   (`{ job_id, request_id, text, dialect, options }`), or undefined.
 //! - `deliverSqlFormatResult(jobId, text)` and `deliverSqlFormatFailure(jobId, failureJson)`:
 //!   its answer, which the next `runPendingWork` call sends.
-//! - `takeCodeReading()`: the next DBML text to read in `dbml.wasm` for code mode, an
+//! - `takeCodeReading()`: the next DBML text to read or to lay out in `dbml.wasm` for code mode, an
 //!   `OutsideCode` with `readingId`, `requestJson`, `text` and `schemaJson`, or undefined.
 //! - `deliverCodeReading(readingId, answerJson)` and `deliverCodeReadingFailure(readingId,
 //!   failureJson)`: its answer, which the next `runPendingWork` call takes in.

@@ -8,6 +8,9 @@ mod diagnostics;
 #[cfg(test)]
 mod diagnostics_tests;
 mod edits;
+mod format_dbml;
+#[cfg(test)]
+mod format_dbml_tests;
 mod lexer;
 #[cfg(test)]
 mod literal_tests;
@@ -23,6 +26,9 @@ mod matching_tests;
 mod parser;
 #[cfg(test)]
 mod parser_tests;
+mod reread;
+#[cfg(test)]
+mod reread_tests;
 #[cfg(test)]
 pub(crate) mod round_trip_tests;
 mod syntax_kind;
@@ -43,7 +49,9 @@ pub use diagnostics::{
 #[cfg(all(test, feature = "dbml-import"))]
 pub(crate) use edits::every_operation_tests::{Operations, whole_text};
 pub use edits::{FollowedText, ReadText, TextReplacement, differing_ids, follow_schema};
+pub use format_dbml::format_dbml;
 pub use mapping::{MappedText, OutsideRelationship, ProjectDetails, map_to_schema};
 pub use matching::keep_known_objects;
 pub use parser::{ParsedText, parse};
+pub use reread::{KnownText, Reread};
 pub use write_dbml::{settle_key_columns, write_dbml};
