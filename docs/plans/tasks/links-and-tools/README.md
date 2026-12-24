@@ -70,7 +70,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 2 The tools pages (2026-12-24)
 - [x] Part 3 The SQL formatter in the core (2026-12-24)
 - [x] Part 4 The formatter's page (2026-12-24)
-- [ ] Part 5 Links with changes (built and tested locally on 2026-12-24, waiting for CI)
+- [x] Part 5 Links with changes (2026-12-24)
 
 ## Decisions
 
@@ -95,8 +95,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 to 4, and part 5 but for its CI (see Status). Part 5: `patch.apply` in the core and `#patch=` in the app, with its words in the CHANGELOG line on links.
-- Files of part 5, core: `crates/dbtablesketch-core/src/editing/link_patch.rs` (the request), `link_ids.rs` (new ids for the link's), `link_layout.rs` (tables and notes without a position; `import_position` places the block); `09-core-interface.md`, Editing. App, in `features/diagram-links/`: `link-changes.ts` (the text's shape and the words for a failure), `open-diagram-link.ts`; `CoreSession.applyPatch`.
+- Done: parts 1 to 5. Every check on `f0a92fa8` (part 5) passed. Part 5: `patch.apply` in the core and `#patch=` in the app, with its words in the CHANGELOG line on links.
+- Files: part 5, core: `crates/dbtablesketch-core/src/editing/link_patch.rs` (the request), `link_ids.rs` (new ids for the link's), `link_layout.rs` (tables and notes without a position; `import_position` places the block); `09-core-interface.md`, Editing. App, in `features/diagram-links/`: `link-changes.ts` (the text's shape and the words for a failure), `open-diagram-link.ts`; `CoreSession.applyPatch`.
 - Tests of part 5: `editing/link_patch_tests.rs`, `tests/link_patch_fixtures.rs` with `fixtures/link-patch/` (the same files on the built module in `open-diagram-link.test.ts`), a conformance check the TypeScript core skips, `link-changes.test.ts`, and `#patch=` in `tests/e2e/diagram-links.spec.ts` and `tests/server/diagram-links.spec.ts`.
 - Known limits of part 5: a group with placed and unplaced tables is drawn around both, so it can cover a table between them. The layout a group stores is the one `group.add` gave it, as after Reset all positions; the canvas draws it around its members. A link whose changes add nothing opens an empty diagram.
 - Parts 1 to 4: links in `features/diagram-links/`, reading a text into a new diagram in `features/diagrams/new-diagram-from-text.ts`; the tools pages in `features/tools/`, `routes/tools/` and, for the owner's look, `/design-preview/tools`; the formatter in `crates/dbtablesketch-core/src/sql_format/`, run by `import.wasm`.
