@@ -14,6 +14,11 @@ The description becomes an A4 file with a cover, contents and a page or more for
 
 - The library is this part's choice (D28 of phase-2-criteria): its license must fit AGPL-3.0, it runs in a browser and a worker without a network, embeds and subsets fonts and writes links. Compare its size with a small writer of our own.
 - The font must have the letters of DC-05.3 and a license that allows embedding; characters it does not have are said, not dropped without a word.
+- The description (`describeDocs`) is plain data, so it can cross into a worker as it is; `shownDocsName` and the words in `docs-messages.ts` are what the pages say, and the PDF says the same.
+- All JavaScript is at 643,723 of 650,000 bytes: the writer and its font are a chunk of their own with a budget of their own, as the code editor's (`codeEditorGzipBytes` on code mode's branch), and a font file is no JavaScript.
+- DC-06.4 is reworded by the adviser at the fold: a private diagram's whole Embed entry is disabled with the sentence of SH-02.1, so its own sentence cannot show.
+- The speed limit of a save that redraws open docs of 2,000 tables (200 ms) is a guess of part 5: set it from the first CI run by the rule the other budgets have, or make the redraw shorter when it is far from 50 ms.
+- Begin with the check runs of the branch's newest commit (the handover after `831f7067`; its push cancels the run of the one before).
 
 ## Code
 
