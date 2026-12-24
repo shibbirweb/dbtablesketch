@@ -13,6 +13,12 @@ The person finds the setting and reads the syntax.
 ## Known facts
 
 - `canvas-ui/diagram-settings-dialog-view.svelte` is shared by both pages; line notation is the nearest pattern.
+- This is the last part: it waits for every check on the head commit, CodeQL too, before `gh pr ready`. No e2e result of parts 1 to 3 has been seen yet: read them first, and expect tests that count lines or read the whole code to meet the comment.
+- DC-01.4 ("a save of 2,000 tables redraws the open docs in short steps") fails on slow runners until #1049 is on `develop`: merge develop in when it is, do not look for a cause here.
+- The branch holds the commits of `docs/code-syntax-plan` and `docs/fold-code-and-docs` (the adviser's docs): leave them as they are, the adviser merges those first or with this.
+- The setting's label is "Relationships in code", the choices "Separate" and "In the column", each with its example in the code font, and the hint names what stays a `Ref` line: a name, a color, a note, an action, more than one column, or a comment of its own.
+- The dialog shows it for every dialect, on a server too, and a read-only diagram cannot change it.
+- Begin with the check runs of the branch's newest commit (the handover after `81b7824e`; its push cancels the run of the one before).
 
 ## Code
 

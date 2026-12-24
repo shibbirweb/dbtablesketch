@@ -92,6 +92,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - `tests/e2e/preferences-pages.ts` is new: `openPreferences` and `closePreferences`, which `canvas-optimized-view.spec.ts` uses now too.
 - CI: open for parts 2 and 3. The run of `d61c598c` was cancelled by the push after it, and the checks of `679a2842` were queued when part 3 read them, so no e2e result of part 2 has been seen. Part 4 begins with the check runs of part 3's newest commit, which cover both: besides `code-mode-side.spec.ts` look at the three files part 2 changed without running them (`code-mode-editor.spec.ts`, `code-mode-files.spec.ts`, `code-mode-whole-steps.ts`) and at the size budgets in the `js` job.
 - From part 2: the syntax comment is `SYNTAX_COMMENT` in `crates/dbtablesketch-core/src/code_mode/syntax_comment.rs`, the one place of its text. `sql_format::tests::the_time_grows_with_the_text_and_not_with_its_square` measures time and can fail on the busy laptop; alone it passes.
+- Checked by the adviser on Part 3 checked by the adviser: Status, Handoff and its whole diff read; nothing to correct (2026-12-25).
 - Left: part 4.
 - For part 4:
   - The refusal is `invalid_op` with "Fix the errors in the code to change where relationships are written."; the dialog should disable the choice with CM-04.7's message before it comes to that.
