@@ -777,9 +777,9 @@ Types are pasted as they were copied.
 | --- | --- |
 | `dbml.get` | returns `{ text, text_revision, diagnostics }`: the diagram's DBML text (the kept `dbml_text`, or the writer's while there is none), its revision and what to tell about it; `diagnostics` is null when the text could not be read (`dbml.wasm` did not load) |
 | `dbml.edit` | `{ changes: [{ from, to, insert }], editor_revision, snap_step? }`: text edits from CodeMirror on the text at `editor_revision` (a `text_revision`); returns `{ revision, text_revision, errors }` once the whole text was read again. New objects go on the `snap_step` grid |
-| event `dbml.edits` | `{ changes, text_revision }`: edits of the text made outside the editor (an undo or redo now, canvas changes later), one event for each step of `text_revision` |
+| event `dbml.edits` | `{ changes, text_revision }`: edits of the text made outside the editor (a change on the canvas, an undo or a redo), one event for each step of `text_revision` |
 | event `dbml.diagnostics` | `{ diagnostics: [{ from, to, severity, message }], text_revision }`, `severity` being `error` or `notice` |
-| event `dbml.rewritten` | `{ message, text_revision }`: the kept text did not say what the diagram has and was written again (CM-03.7) |
+| event `dbml.rewritten` | `{ message, text_revision }`: the whole text was written again: the kept one did not say what the diagram has (CM-03.7), or it could not follow a change by its lines |
 
 Details (settled 2026-12-24, #291):
 
@@ -800,12 +800,23 @@ Details (settled 2026-12-24, #291):
   diagram (a comment) makes no step. One with errors leaves the diagram as it
   is; the step that follows once it reads holds everything typed meanwhile.
 - Undo and redo change the text with the diagram and leave what was typed
-  since without a step. When both changed the same place, the text is left as
-  it is and is behind the diagram.
-- A change of the schema outside the text leaves a kept text behind the
-  diagram, until canvas changes become text edits (parts 3 and 4 of the
-  code-mode plan). `dbml.edit` fails with `conflict` meanwhile, so it cannot
-  take the change back.
+  since without a step. When both changed the same place, the text follows
+  the diagram as after a change on the canvas.
+- A change of the schema outside the text (`apply`, `import.apply`, undo) is
+  answered at once. A kept text follows after the answer: the reader finds the
+  smallest edits, `dbml.edits` sends them, and they belong to the undo step of
+  the change, so undoing a deleted table brings its comments back. Changes made
+  meanwhile come together in the next event, each still in its own step. Layout
+  commands send nothing.
+- What was typed while the text follows is moved behind the edits, so neither
+  is lost; where both change the same place, what was typed stays and is read
+  as an edit of the diagram after the change. `dbml.edits` raises
+  `text_revision`, so an edit the editor sends before it saw that event fails
+  with `conflict`: send it again on the new text.
+- Nothing is read before the first `dbml.get`. Changes made before it wait
+  with the schema they started from, and the text follows then.
+- When the reader fails, the changes wait for the next change or the next
+  `dbml.get`, and the text stays as it is.
 - `Project`: its name and `Note` set the diagram's name and description when
   they change in the text; its `database_type` only gives a notice (CM-03.8).
 - The first `dbml.get` after `open` compares the kept text with the diagram,
@@ -818,8 +829,9 @@ Details (settled 2026-12-24, #291):
 Where the text is read: the core holds the text and the schema; the reader in
 `dbml.wasm` keeps only its last reading, in the import worker. The schema of
 2,000 tables is 9.3 MB as compact JSON and adds a fifth to half of an edit's time, so it is
-sent only when the reader does not have it (after an undo, a change on the
-canvas, or a new worker), and the reader answers with the objects that changed.
+sent only when the reader does not have it (at first, after a failure, or to a
+new worker). Changes of the diagram go to it as the objects that changed, and it
+answers with the edits, or with the objects a typed text changed.
 A worker replaced by a crash or an import's time limit costs one such message.
 
 ## Persistence

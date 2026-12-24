@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use serde_json::{Value, json};
 
 use super::{CodeReader, OutsideCodeReading};
-use crate::dbml::{map_to_schema, parse, write_dbml};
+use crate::dbml::{ReadText, differing_ids, map_to_schema, parse, write_dbml};
 use crate::file_format::read_document;
 use crate::geometry::{IndexEntries, ViewOptions};
 use crate::model::Diagram;
@@ -120,6 +120,13 @@ impl Editor {
     fn read_outside(&mut self) {
         // One at a time: the next reading starts once this one is taken in.
         if let Some(reading) = self.take_reading() {
+            self.answer_reading(&reading);
+        }
+    }
+
+    /// Reads as the host does and hands the answer in.
+    fn answer_reading(&mut self, reading: &OutsideCodeReading) {
+        {
             let reader = self.outside_reader.as_mut().expect("a host's reader");
             let request_text = serde_json::to_string(&reading.request).expect("JSON");
             let request = serde_json::from_str(&request_text).expect("the same request");
@@ -199,11 +206,9 @@ impl Editor {
         answer
     }
 
-    /// `undo` or `redo`, with the text's edits made in the editor.
-    fn step(&mut self, request_type: &str) {
-        let messages = self.send(request_type, json!({}));
-        result_of(answer_in(&messages));
-        for event in events_of(&messages, "dbml.edits") {
+    /// Makes the edits that came from outside the editor.
+    fn take_edits(&mut self, messages: &[Value]) {
+        for event in events_of(messages, "dbml.edits") {
             let mut units: Vec<u16> = self.text.encode_utf16().collect();
             for change in event["changes"].as_array().expect("changes").iter().rev() {
                 let place = |name: &str| change[name].as_u64().expect("a place") as usize;
@@ -214,6 +219,54 @@ impl Editor {
             self.text_revision += 1;
             assert_eq!(event["text_revision"], json!(self.text_revision));
         }
+    }
+
+    /// Runs operations on the canvas as one step, and takes the edits they make in the text.
+    fn change(&mut self, operations: Value) -> Vec<Value> {
+        let payload = json!({ "label": "Change", "merge_key": null, "ops": operations });
+        let messages = self.send("apply", payload);
+        result_of(answer_in(&messages));
+        self.take_edits(&messages);
+        assert_eq!(self.diagram().dbml_text.as_ref(), Some(&self.text));
+        messages
+    }
+
+    /// Starts operations on the canvas; their edits come with `finish`.
+    fn start_change(&mut self, operations: Value) {
+        let payload = json!({ "label": "Change", "merge_key": null, "ops": operations });
+        let messages = self.start("apply", payload);
+        result_of(answer_in(&messages));
+        assert!(events_of(&messages, "dbml.edits").is_empty());
+    }
+
+    /// Fails when the text says something else than the diagram.
+    fn assert_text_is_the_diagram(&mut self, context: &str) {
+        let diagram = self.diagram();
+        let text = diagram.dbml_text.clone().expect("a text");
+        let mut id_count = 0;
+        let read = ReadText::new(text, diagram.dialect, &diagram.schema, &mut || {
+            id_count += 1;
+            format!("other-{id_count}")
+        });
+        let differing = differing_ids(&read.schema, &diagram.schema);
+        assert!(
+            !read.has_errors(),
+            "{context}: {:?}\n{}",
+            read.diagnostics,
+            read.text
+        );
+        assert!(
+            differing.is_empty(),
+            "{context}: {differing:?}\n{}",
+            read.text
+        );
+    }
+
+    /// `undo` or `redo`, with the text's edits made in the editor.
+    fn step(&mut self, request_type: &str) {
+        let messages = self.send(request_type, json!({}));
+        result_of(answer_in(&messages));
+        self.take_edits(&messages);
         assert_eq!(self.diagram().dbml_text.as_ref(), Some(&self.text));
     }
 
@@ -944,10 +997,6 @@ fn any_row_of_edits_undone_and_redone_ends_where_it_was() {
                     editor.step("redo");
                 }
             }
-            if editor.core.state_for_tests().code.is_behind {
-                // Both changed the same place, and the text waits for its lines to follow.
-                break;
-            }
         }
         let last = editor.drawn();
         let mut steps = 0;
@@ -958,6 +1007,388 @@ fn any_row_of_edits_undone_and_redone_ends_where_it_was() {
         assert_eq!(editor.drawn(), first, "seed {seed}");
         for _ in 0..steps {
             editor.step("redo");
+        }
+        assert_eq!(editor.drawn(), last, "seed {seed}");
+        step_count += steps;
+    }
+    assert!(step_count > 300, "only {step_count} steps");
+}
+
+fn rename_table(editor: &mut Editor, old: &str, new: &str) -> Value {
+    let id = table_id(&editor.diagram(), old);
+    json!([{ "op": "table.update", "id": id, "set": { "name": new } }])
+}
+
+fn delete_table(editor: &mut Editor, name: &str) -> Value {
+    json!([{ "op": "table.delete", "id": table_id(&editor.diagram(), name) }])
+}
+
+/// An editor whose diagram was opened from a file with a kept text.
+fn opened_shop(is_outside: bool) -> Editor {
+    let mut editor = Editor::with_text(is_outside, SHOP);
+    let saved = editor.save();
+    editor.open_file(&saved);
+    editor
+}
+
+// AC: CM-04.1
+#[test]
+fn a_change_on_the_canvas_is_answered_first_and_then_changes_its_lines() {
+    for is_outside in [false, true] {
+        let mut editor = Editor::with_text(is_outside, SHOP);
+        let operations = rename_table(&mut editor, "customers", "clients");
+        let messages = editor.change(operations);
+        let answered_at = messages.iter().position(|message| message["ok"] == true);
+        let edited_at = messages
+            .iter()
+            .position(|message| message["event"] == "dbml.edits");
+        assert!(answered_at < edited_at, "{messages:?}");
+        assert_eq!(events_of(&messages, "dbml.diagnostics").len(), 1);
+        assert_eq!(
+            editor.text,
+            SHOP.replace("Table customers", "Table clients")
+                .replace("customers.id", "clients.id")
+        );
+        assert_eq!(
+            editor.sent_schemas,
+            usize::from(is_outside),
+            "an edit sends no schema"
+        );
+
+        // The editor goes on from there.
+        let answer = editor.replace("  name text", "  full_name text");
+        assert_eq!(answer["errors"], json!([]));
+        assert_eq!(editor.diagram().schema.tables[0].name, "clients");
+        editor.assert_text_is_the_diagram("typed after a change");
+    }
+}
+
+// AC: CM-04.2
+#[test]
+fn undo_brings_a_deleted_table_back_with_its_comments() {
+    for is_outside in [false, true] {
+        let mut editor = Editor::with_text(is_outside, SHOP);
+        let before = editor.drawn();
+        let operations = delete_table(&mut editor, "customers");
+        editor.change(operations);
+        let (text_after, after) = (editor.text.clone(), editor.drawn());
+        assert_eq!(
+            text_after,
+            "\nTable orders {\n  id int [pk]\n  customer_id int\n}\n\n"
+        );
+        for _ in 0..2 {
+            editor.step("undo");
+            assert_eq!(editor.text, SHOP);
+            assert_eq!(editor.drawn(), before);
+            editor.step("redo");
+            assert_eq!(editor.text, text_after);
+            assert_eq!(editor.drawn(), after);
+        }
+        // The step before it, made by typing, follows too.
+        editor.step("undo");
+        editor.step("undo");
+        assert_eq!(editor.text, "");
+        assert_eq!(editor.diagram().schema.tables.len(), 0);
+        assert_eq!(editor.sent_schemas, usize::from(is_outside));
+    }
+}
+
+// AC: CM-04.4
+#[test]
+fn moving_and_collapsing_change_no_byte_of_the_text() {
+    let mut editor = Editor::with_text(true, SHOP);
+    let id = table_id(&editor.diagram(), "orders");
+    let revision = editor.text_revision;
+    for operation in [
+        json!({ "op": "layout.move", "moves": [{ "id": id, "x": 900, "y": 40 }] }),
+        json!({ "op": "layout.collapse", "ids": [id], "collapsed": true }),
+    ] {
+        let payload = json!({ "label": "Move", "merge_key": null, "ops": [operation] });
+        let messages = editor.start("apply", payload);
+        result_of(answer_in(&messages));
+        assert_eq!(editor.take_reading(), None, "nothing to read or write");
+        assert!(events_of(&messages, "dbml.edits").is_empty());
+        editor.finish();
+        editor.step("undo");
+        editor.step("redo");
+    }
+    assert_eq!(editor.text, SHOP);
+    assert_eq!(editor.core.state_for_tests().code.text_revision, revision);
+}
+
+#[test]
+fn changes_made_while_the_text_follows_keep_steps_of_their_own() {
+    let mut editor = Editor::with_text(true, SHOP);
+    let operations = rename_table(&mut editor, "customers", "clients");
+    editor.start_change(operations);
+    let reading = editor.take_reading().expect("the first change");
+    for (old, new) in [("orders", "sales"), ("clients", "buyers")] {
+        let operations = rename_table(&mut editor, old, new);
+        editor.start_change(operations);
+        assert_eq!(editor.take_reading(), None, "one at a time");
+    }
+    editor.answer_reading(&reading);
+    let messages = editor.finish();
+    // The two that waited come as one event.
+    assert_eq!(events_of(&messages, "dbml.edits").len(), 2);
+    editor.take_edits(&messages);
+    let renamed = |customers: &str, orders: &str| {
+        SHOP.replace("customers", customers)
+            .replace("orders", orders)
+    };
+    assert_eq!(editor.text, renamed("buyers", "sales"));
+    editor.step("undo");
+    assert_eq!(editor.text, renamed("clients", "sales"));
+    editor.step("undo");
+    assert_eq!(editor.text, renamed("clients", "orders"));
+    editor.step("undo");
+    assert_eq!(editor.text, SHOP);
+    assert_eq!(editor.sent_schemas, 1);
+}
+
+#[test]
+fn an_undo_that_comes_before_the_edits_still_brings_every_comment_back() {
+    for taken_first in [false, true] {
+        let mut editor = Editor::with_text(true, SHOP);
+        let before = editor.drawn();
+        let operations = delete_table(&mut editor, "customers");
+        editor.start_change(operations);
+        let reading = taken_first.then(|| editor.take_reading().expect("the change"));
+        let messages = editor.start("undo", json!({}));
+        result_of(answer_in(&messages));
+        // A new step drops the undone one from the history before its edits are there.
+        let operations = rename_table(&mut editor, "orders", "sales");
+        editor.start_change(operations);
+        if let Some(reading) = reading {
+            editor.answer_reading(&reading);
+        }
+        let messages = editor.finish();
+        editor.take_edits(&messages);
+        assert_eq!(editor.text, SHOP.replace("orders", "sales"));
+        editor.step("undo");
+        assert_eq!(editor.text, SHOP);
+        assert_eq!(editor.drawn(), before);
+    }
+}
+
+// The core's side of CM-04.6.
+#[test]
+fn typing_while_the_text_follows_loses_neither() {
+    let mut editor = Editor::with_text(true, SHOP);
+    let operations = rename_table(&mut editor, "customers", "clients");
+    editor.start_change(operations);
+    let reading = editor.take_reading().expect("the change");
+    let payload = editor.edit_payload("  customer_id int\n", "  customer_id int\n  total int\n");
+    editor.start("dbml.edit", payload);
+    editor.answer_reading(&reading);
+    let messages = editor.finish();
+    editor.take_edits(&messages);
+    assert_eq!(answer_in(&messages)["ok"], true);
+    let expected = SHOP
+        .replace("customers", "clients")
+        .replace("  customer_id int\n", "  customer_id int\n  total int\n");
+    assert_eq!(editor.text, expected);
+    let tables = editor.diagram().schema.tables;
+    assert_eq!(
+        (tables[0].name.as_str(), tables[1].columns.len()),
+        ("clients", 3)
+    );
+
+    // The other way round: the change comes while the typed text is read.
+    let payload = editor.edit_payload("  total int\n", "  total int\n  paid int\n");
+    editor.start("dbml.edit", payload);
+    let reading = editor.take_reading().expect("the typed text");
+    let operations = rename_table(&mut editor, "orders", "sales");
+    editor.start_change(operations);
+    editor.answer_reading(&reading);
+    let messages = editor.finish();
+    editor.take_edits(&messages);
+    let tables = editor.diagram().schema.tables;
+    assert_eq!(
+        (tables[1].name.as_str(), tables[1].columns.len()),
+        ("sales", 4)
+    );
+    editor.assert_text_is_the_diagram("typed and changed");
+    // Typed last, so it is the last step.
+    editor.step("undo");
+    assert_eq!(editor.diagram().schema.tables[1].columns.len(), 3);
+    editor.step("undo");
+    assert_eq!(editor.text, expected);
+}
+
+#[test]
+fn what_was_typed_wins_where_both_change_one_place() {
+    let mut editor = Editor::with_text(true, SHOP);
+    let payload = editor.edit_payload(
+        "Table orders {\n  id int [pk]",
+        "Table bills {\n  id int [pk]",
+    );
+    editor.start("dbml.edit", payload);
+    let payload = editor.edit_payload("Ref: orders.", "Ref: bills.");
+    editor.start("dbml.edit", payload);
+    let operations = rename_table(&mut editor, "orders", "sales");
+    editor.start_change(operations);
+    let messages = editor.finish();
+    editor.take_edits(&messages);
+    assert_eq!(editor.text, SHOP.replace("orders", "bills"));
+    assert_eq!(editor.diagram().schema.tables[1].name, "bills");
+    editor.assert_text_is_the_diagram("both renamed");
+}
+
+#[test]
+fn a_change_before_the_code_is_opened_keeps_the_comments() {
+    for is_outside in [false, true] {
+        let mut editor = opened_shop(is_outside);
+        let sent_schemas = editor.sent_schemas;
+        for (old, new) in [("customers", "clients"), ("orders", "sales")] {
+            let operations = rename_table(&mut editor, old, new);
+            let payload = json!({ "label": "Change", "merge_key": null, "ops": operations });
+            let messages = editor.send("apply", payload);
+            result_of(answer_in(&messages));
+        }
+        assert_eq!(
+            editor.sent_schemas, sent_schemas,
+            "nothing is read before it is asked for"
+        );
+        let messages = editor.get();
+        assert!(events_of(&messages, "dbml.rewritten").is_empty());
+        let expected = SHOP
+            .replace("customers", "clients")
+            .replace("orders", "sales");
+        assert_eq!(editor.text, expected);
+        editor.step("undo");
+        editor.step("undo");
+        assert_eq!(editor.text, SHOP);
+
+        // A text that never was the diagram's is still written again (CM-03.7).
+        let mut diagram = editor.diagram();
+        diagram.schema.tables[0].name = "elsewhere".to_string();
+        editor.open_file(&serde_json::to_string(&diagram).expect("a file"));
+        let operations = rename_table(&mut editor, "orders", "sales");
+        editor.call(
+            "apply",
+            json!({ "label": "Change", "merge_key": null, "ops": operations }),
+        );
+        let messages = editor.get();
+        assert_eq!(events_of(&messages, "dbml.rewritten").len(), 1);
+        let diagram = editor.diagram();
+        assert_eq!(editor.text, write_dbml(&diagram.schema));
+    }
+}
+
+#[test]
+fn a_new_reader_or_one_that_fails_leaves_the_change_to_the_next_chance() {
+    let mut editor = Editor::with_text(true, SHOP);
+    editor.outside_reader = Some(CodeReader::new());
+    let operations = rename_table(&mut editor, "customers", "clients");
+    editor.change(operations);
+    let expected = SHOP.replace("customers", "clients");
+    assert_eq!(editor.text, expected);
+
+    let operations = rename_table(&mut editor, "orders", "sales");
+    editor.start_change(operations);
+    let reading = editor.take_reading().expect("the change");
+    let failure = CoreFailure::new(ErrorCode::Internal, "not loaded");
+    let reading_id = reading.request.reading_id;
+    assert!(
+        editor
+            .core
+            .deliver_code_reading_failure(reading_id, failure)
+    );
+    editor.core.run_pending_work(&mut editor.environment);
+    assert_eq!(
+        editor.take_reading(),
+        None,
+        "it does not try again by itself"
+    );
+    assert_eq!(editor.diagram().dbml_text.as_ref(), Some(&expected));
+    let messages = editor.send("dbml.get", json!({}));
+    let answer = result_of(answer_in(&messages));
+    assert_eq!(answer["text"], json!(expected.replace("orders", "sales")));
+}
+
+#[test]
+fn any_row_of_changes_and_typing_leaves_a_text_that_says_the_diagram() {
+    let mut step_count = 0;
+    for seed in 0..60 {
+        let mut numbers = Numbers(seed);
+        let mut editor = opened_shop(seed % 2 == 0);
+        editor.get();
+        let first = editor.drawn();
+        for number in 0..25 {
+            let tables = editor.diagram().schema.tables;
+            let table = tables.get(numbers.below(tables.len().max(1))).cloned();
+            let column = table.as_ref().and_then(|table| {
+                table
+                    .columns
+                    .get(numbers.below(table.columns.len().max(1)))
+                    .cloned()
+            });
+            let column_type = json!({ "name": "int", "params": [], "array_dims": 0 });
+            let new_table = json!({ "op": "table.add", "table": { "id": format!("table-{number}"), "name": format!("table_{number}") } });
+            let operation = match (numbers.below(8), &table, &column) {
+                (0, Some(table), _) => {
+                    json!({ "op": "table.update", "id": table.id, "set": { "name": format!("name_{number}") } })
+                }
+                (1, Some(table), _) => json!({ "op": "table.delete", "id": table.id }),
+                (2, Some(table), _) => {
+                    json!({ "op": "column.add", "table_id": table.id, "column": { "id": format!("column-{number}"), "name": format!("column_{number}"), "type": column_type } })
+                }
+                (3, _, Some(column)) => json!({ "op": "column.delete", "id": column.id }),
+                (4, _, Some(column)) => {
+                    json!({ "op": "column.update", "id": column.id, "set": { "name": format!("name_{number}"), "unique": true } })
+                }
+                _ => new_table,
+            };
+            match numbers.below(4) {
+                0 => {
+                    let comment = format!("// typed {number} é😀\n");
+                    let line_ends: Vec<usize> = editor
+                        .text
+                        .match_indices('\n')
+                        .map(|(at, _)| at + 1)
+                        .collect();
+                    let at = line_ends
+                        .get(numbers.below(line_ends.len().max(1)))
+                        .copied()
+                        .unwrap_or(0);
+                    let from = editor.text[..at].encode_utf16().count();
+                    editor.text.insert_str(at, &comment);
+                    let payload = json!({ "changes": [{ "from": from, "to": from, "insert": comment }], "editor_revision": editor.text_revision });
+                    editor.text_revision += 1;
+                    // Some of them while a change waits.
+                    if numbers.below(2) == 0 {
+                        editor.start("dbml.edit", payload);
+                        editor.start_change(json!([operation]));
+                        let messages = editor.finish();
+                        editor.take_edits(&messages);
+                    } else {
+                        editor.call("dbml.edit", payload);
+                    }
+                }
+                1 if editor.undo_label().is_some() => {
+                    editor.step("undo");
+                    if numbers.below(2) == 0 {
+                        editor.step("redo");
+                    }
+                }
+                _ => {
+                    editor.change(json!([operation]));
+                }
+            }
+            editor.assert_text_is_the_diagram(&format!("seed {seed}, {number}"));
+        }
+        let last = editor.drawn();
+        let mut steps = 0;
+        while editor.undo_label().is_some() {
+            editor.step("undo");
+            editor.assert_text_is_the_diagram(&format!("seed {seed}, undone"));
+            steps += 1;
+        }
+        assert_eq!(editor.drawn(), first, "seed {seed}");
+        for _ in 0..steps {
+            editor.step("redo");
+            editor.assert_text_is_the_diagram(&format!("seed {seed}, redone"));
         }
         assert_eq!(editor.drawn(), last, "seed {seed}");
         step_count += steps;

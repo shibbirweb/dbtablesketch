@@ -6,17 +6,21 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::SchemaChange;
+use super::{SchemaChange, TextEdit};
 use crate::model::Dialect;
 use crate::protocol::DbmlDiagnostic;
 
-/// A text to read.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// A text to read, or to change as the diagram did.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CodeReadingRequest {
     /// The name of this reading.
     pub reading_id: u64,
     /// The reading whose schema the document has now. `None` sends the schema itself.
     pub previous_reading_id: Option<u64>,
+    /// What changed in the document since that reading, and in the text already (an undo).
+    pub known_changes: Vec<SchemaChange>,
+    /// The changes the text does not have yet; `None` only reads it.
+    pub writing: Option<CodeWriting>,
     /// The diagram's dialect.
     pub dialect: Dialect,
     /// The diagram's name.
@@ -25,8 +29,17 @@ pub struct CodeReadingRequest {
     pub description: String,
 }
 
+/// Changes of the diagram that become edits of the text.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CodeWriting {
+    /// The changes, oldest first: each gets an edit of its own, since each is an undo step.
+    pub changes: Vec<SchemaChange>,
+    /// Whether the text was never compared with its diagram (CM-03.7).
+    pub is_first_look: bool,
+}
+
 /// A reading for the host to have done outside the core.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct OutsideCodeReading {
     /// The request.
     pub request: CodeReadingRequest,
@@ -44,6 +57,12 @@ pub enum CodeReadingAnswer {
     NeedsSchema,
     /// The text was read.
     Read(Box<CodeReading>),
+    /// The text follows the diagram.
+    Written(Box<WrittenCode>),
+    /// The text said something else than the diagram before the change.
+    DoesNotMatch,
+    /// The text has a mistake that hides what is where, so it stays as it is.
+    CannotWrite,
 }
 
 /// What a text says, next to what the document had.
@@ -57,4 +76,17 @@ pub struct CodeReading {
     pub name: Option<String>,
     /// The diagram's new description, when the `Note` of the text's `Project` changed.
     pub description: Option<String>,
+}
+
+/// The edits that make a text follow its diagram.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WrittenCode {
+    /// One for each change, each an edit of the text the one before it made.
+    pub edits: Vec<TextEdit>,
+    /// What to tell about the text with all of them.
+    pub diagnostics: Vec<DbmlDiagnostic>,
+    /// How many objects were written anew because smaller edits did not say what they should.
+    pub rewritten_objects: usize,
+    /// Whether the whole text was written anew, so its comments are gone.
+    pub is_written_again: bool,
 }

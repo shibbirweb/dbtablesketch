@@ -3,22 +3,21 @@
 
 use serde_json::{Map, Value, json};
 
-use super::code_session::{CodeRequestKind, StartedReading, StepDirection};
+use super::code_session::{CodeRequestKind, StartedReading};
 use super::document_change::touched_ids;
 use super::new_object_places::place_new_objects;
+use super::text_sync::take_in_edits;
 use super::{
-    CodeReading, CodeReadingAnswer, CodeReadingRequest, CodeStep, DocumentChange, LayoutChange,
-    OutsideCodeReading, SchemaChange, TextEdit,
+    CodeReading, CodeReadingAnswer, DocumentChange, LayoutChange, SchemaChange, StepText, TextEdit,
 };
 use crate::core::{CoreEnvironment, RequestHandler};
-use crate::dbml::write_dbml;
+use crate::dbml::{settle_key_columns, write_dbml};
 use crate::editing::HistoryEntry;
-use crate::file_format::write_compact_json;
 use crate::model::{Diagram, SchemaSection};
 use crate::protocol::request_types::{DbmlEditPayload, DbmlEditResult, DbmlGetResult};
 use crate::protocol::{
-    CoreFailure, DbmlDiagnostic, DbmlDiagnosticsEvent, DbmlEditsEvent, DbmlRewrittenEvent,
-    DbmlSeverity, ErrorCode, failure_message, success_message,
+    CoreFailure, DbmlDiagnostic, DbmlDiagnosticsEvent, DbmlRewrittenEvent, DbmlSeverity, ErrorCode,
+    failure_message, success_message,
 };
 use crate::session::CoreState;
 use crate::tools::require_snap_step;
@@ -42,7 +41,7 @@ fn dbml_get_request(
 ) -> Result<Value, CoreFailure> {
     state.require_document()?;
     write_text_if_needed(state);
-    if state.code.diagnostics.is_some() || state.code.is_behind {
+    if state.code.diagnostics.is_some() && state.code.pending.is_empty() {
         return get_answer(state);
     }
     state.code.start_request(CodeRequestKind::Get);
@@ -63,7 +62,7 @@ fn dbml_edit_request(
                 format!("dbml.edit cannot be read: {error}"),
             )
         })?;
-    if edit.editor_revision != state.code.text_revision || state.code.is_behind {
+    if edit.editor_revision != state.code.text_revision {
         return Err(CoreFailure::with_details(
             ErrorCode::Conflict,
             "The code changed since this edit was made. Get it again with dbml.get",
@@ -90,13 +89,15 @@ fn dbml_edit_request(
 }
 
 /// Writes the document's text when it keeps none and none was written since its last change.
-fn write_text_if_needed(state: &mut CoreState) {
+pub(super) fn write_text_if_needed(state: &mut CoreState) {
     let Some(open) = &state.open else {
         return;
     };
     if state.code.text_revision == 0 {
         state.code.text_revision = 1;
-        state.code.remember_document(&open.diagram);
+        if !state.code.knows_document() {
+            state.code.remember_document(&open.diagram);
+        }
     }
     if open.diagram.dbml_text.is_none() && state.code.written_text.is_none() {
         state.code.written_text = Some(write_dbml(&open.diagram.schema));
@@ -104,14 +105,14 @@ fn write_text_if_needed(state: &mut CoreState) {
 }
 
 /// The text the document keeps, else the writer's.
-fn current_text(state: &CoreState) -> &str {
+pub(super) fn current_text(state: &CoreState) -> &str {
     let kept = state.open.as_ref();
     kept.and_then(|open| open.diagram.dbml_text.as_deref())
         .or(state.code.written_text.as_deref())
         .unwrap_or_default()
 }
 
-fn keep_text(state: &mut CoreState, text: String) {
+pub(super) fn keep_text(state: &mut CoreState, text: String) {
     state.code.written_text = None;
     if let Some(open) = &mut state.open {
         open.diagram.dbml_text = Some(text);
@@ -133,36 +134,6 @@ fn answer_as_json(answer: &impl serde::Serialize) -> Result<Value, CoreFailure> 
             format!("The answer could not be written: {error}"),
         )
     })
-}
-
-impl CoreState {
-    /// The reading that waiting requests need, given out once. One runs at a time: the next one
-    /// reads the text with every edit made meanwhile.
-    pub(crate) fn next_code_reading(&mut self) -> Option<OutsideCodeReading> {
-        if !self.code.needs_reading() {
-            return None;
-        }
-        write_text_if_needed(self);
-        let text = current_text(self).to_string();
-        let diagram = &self.open.as_ref()?.diagram;
-        let previous_reading_id = self.code.known_reading;
-        let schema_json = match previous_reading_id {
-            Some(_) => None,
-            None => Some(write_compact_json(&diagram.schema)),
-        };
-        let request = CodeReadingRequest {
-            reading_id: self.code.start_reading(),
-            previous_reading_id,
-            dialect: diagram.dialect,
-            name: diagram.name.clone(),
-            description: diagram.description.clone(),
-        };
-        Some(OutsideCodeReading {
-            request,
-            text,
-            schema_json,
-        })
-    }
 }
 
 /// Takes in the reading that came back and gives the messages it caused: events, then the answers
@@ -191,10 +162,28 @@ pub(crate) fn finish_code_reading(
                 take_in_reading(state, environment, started, *reading, errors.is_empty());
                 answers.extend(answer_waiting(state, started.text_revision, &Ok(errors)));
             }
+            Ok(CodeReadingAnswer::Written(written)) => {
+                if let Some(errors) = take_in_edits(state, environment, started, *written) {
+                    let revision = state.code.text_revision;
+                    answers.extend(answer_waiting(state, revision, &Ok(errors)));
+                }
+            }
+            Ok(CodeReadingAnswer::DoesNotMatch) => {
+                state.code.pending.clear();
+                state.code.is_checked = true;
+                write_text_again(state, environment);
+            }
+            // The text wins once its mistakes are mended.
+            Ok(CodeReadingAnswer::CannotWrite) => {
+                state.code.pending.clear();
+                state.code.is_checked = true;
+                state.code.forget_reading();
+            }
             // Read again, now with the schema.
-            Ok(_) => state.code.known_reading = None,
+            Ok(_) => state.code.forget_reading(),
             Err(failure) => {
-                state.code.known_reading = None;
+                state.code.forget_reading();
+                state.code.is_paused = true;
                 answers.extend(answer_waiting(state, started.text_revision, &Err(failure)));
             }
         }
@@ -252,7 +241,12 @@ fn take_in_reading(
         name,
         description,
     } = reading;
-    state.code.known_reading = Some(started.reading_id);
+    state.code.know_reading(started.reading_id);
+    // The reader can know an older name than the one an undo brought back.
+    let diagram = state.open.as_ref().map(|open| &open.diagram);
+    let name = name.filter(|name| diagram.is_none_or(|diagram| diagram.name != *name));
+    let description =
+        description.filter(|text| diagram.is_none_or(|diagram| diagram.description != *text));
     if is_good {
         let is_edited = started.edit_count > 0;
         let is_first_look = !std::mem::replace(&mut state.code.is_checked, true);
@@ -301,7 +295,10 @@ fn says_the_same(schema: &SchemaSection, change: &SchemaChange, is_any_order: bo
     }
     let mut after = schema.clone();
     change.apply(&mut after);
-    write_dbml(schema) == write_dbml(&after)
+    let mut before = schema.clone();
+    let tables = before.tables.iter_mut().chain(&mut after.tables);
+    tables.for_each(settle_key_columns);
+    write_dbml(&before) == write_dbml(&after)
 }
 
 /// Makes `change` as one undo step, with the edits of the text that led to it.
@@ -328,6 +325,7 @@ fn make_step(
     taken_back.layout = layout.apply(&mut diagram.layout);
     state.code.remember_document(diagram);
     let text = state.code.take_step(edit_count);
+    let number = state.code.next_step_number();
     state.history.record(HistoryEntry {
         label: STEP_LABEL.to_string(),
         merge_key: None,
@@ -336,17 +334,18 @@ fn make_step(
         created_ids: Vec::new(),
         touched: touched.clone(),
         schema_changed: is_schema_changed,
-        code_step: Some(CodeStep {
-            change: taken_back,
-            text,
-        }),
+        code_change: Some(taken_back),
+        texts: vec![StepText {
+            number,
+            step: Some(text),
+        }],
     });
     state.commit_code_change(&touched, is_schema_changed, environment);
 }
 
 /// Writes the kept text again from the diagram and warns about it. A file from a newer version
 /// is never changed.
-fn write_text_again(state: &mut CoreState, environment: &mut dyn CoreEnvironment) {
+pub(super) fn write_text_again(state: &mut CoreState, environment: &mut dyn CoreEnvironment) {
     let Some(open) = state.open.as_ref().filter(|open| !open.is_read_only) else {
         return;
     };
@@ -355,40 +354,14 @@ fn write_text_again(state: &mut CoreState, environment: &mut dyn CoreEnvironment
     state.code.forget_edits();
     state.code.text_changed();
     state.commit_text(environment);
+    tell_rewritten(state, REWRITTEN_MESSAGE);
+}
+
+/// Warns that the whole text was written again.
+pub(super) fn tell_rewritten(state: &mut CoreState, message: &str) {
     let event = DbmlRewrittenEvent {
-        message: REWRITTEN_MESSAGE.to_string(),
+        message: message.to_string(),
         text_revision: state.code.text_revision,
     };
     state.emit("dbml.rewritten", &event);
-}
-
-/// Takes a step of code mode back.
-pub(crate) fn undo_code_step(state: &mut CoreState, step: &mut CodeStep) {
-    turn_code_step(state, step, StepDirection::Undo);
-}
-
-/// Makes an undone step of code mode again.
-pub(crate) fn redo_code_step(state: &mut CoreState, step: &mut CodeStep) {
-    turn_code_step(state, step, StepDirection::Redo);
-}
-
-/// Turns the document and the text one step, and tells the editor its edits.
-fn turn_code_step(state: &mut CoreState, step: &mut CodeStep, direction: StepDirection) {
-    let Some(open) = &mut state.open else {
-        return;
-    };
-    step.change = std::mem::take(&mut step.change).apply(&mut open.diagram);
-    state.code.remember_document(&open.diagram);
-    if let Some(edit) = state.code.turn_step(&step.text, direction) {
-        let text = current_text(state);
-        let changes = edit.to_changes(text);
-        let edited_text = edit.apply(text);
-        keep_text(state, edited_text);
-        state.code.text_changed();
-        let event = DbmlEditsEvent {
-            changes,
-            text_revision: state.code.text_revision,
-        };
-        state.emit("dbml.edits", &event);
-    }
 }

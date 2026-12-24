@@ -2,12 +2,17 @@
 
 use std::fmt;
 
-use super::{CodeReading, CodeReadingAnswer, CodeReadingRequest, SchemaChange};
-use crate::dbml::{
-    Diagnostic, ParsedText, ProjectDetails, Severity, diagnose, keep_known_objects, map_to_schema,
-    parse,
+use serde_json::json;
+
+use super::{
+    CodeReading, CodeReadingAnswer, CodeReadingRequest, CodeWriting, SchemaChange, TextEdit,
+    WrittenCode,
 };
-use crate::model::{Id, SchemaSection};
+use crate::dbml::{
+    Diagnostic, FollowedText, ParsedText, ProjectDetails, ReadText, Severity, diagnose,
+    differing_ids, follow_schema, keep_known_objects, map_to_schema, parse,
+};
+use crate::model::{Dialect, Id, SchemaSection};
 use crate::protocol::{CoreFailure, DbmlDiagnostic, DbmlSeverity, ErrorCode};
 
 /// The last good reading, with the ids the document has.
@@ -47,6 +52,32 @@ impl CodeReader {
         self.leftovers = None;
     }
 
+    /// `read` for a request in JSON text, with the answer as JSON text: a [`CodeReadingAnswer`], or
+    /// `{ "failed": <CoreFailure> }`. The JSON is read and written here and not in the crate of the
+    /// module, which would compile all of the model's readers a second time.
+    pub fn read_json(
+        &mut self,
+        request_json: &str,
+        text: &str,
+        schema_json: Option<&str>,
+        new_id: &mut dyn FnMut() -> Id,
+    ) -> String {
+        serde_json::from_str(request_json)
+            .and_then(
+                |request| match self.read(request, text, schema_json, new_id) {
+                    Ok(answer) => serde_json::to_string(&answer),
+                    Err(failure) => Ok(json!({ "failed": failure }).to_string()),
+                },
+            )
+            .unwrap_or_else(|error| {
+                let failure = CoreFailure::new(
+                    ErrorCode::Internal,
+                    format!("The code could not be read: {error}"),
+                );
+                json!({ "failed": failure }).to_string()
+            })
+    }
+
     /// Reads `text`. A text with errors changes nothing, and the reading before it stays the one
     /// the next text is compared with.
     pub fn read(
@@ -59,11 +90,13 @@ impl CodeReader {
         let CodeReadingRequest {
             reading_id,
             previous_reading_id,
+            known_changes,
+            writing,
             dialect,
             name,
             description,
         } = request;
-        let previous = match schema_json {
+        let mut previous = match schema_json {
             Some(schema_json) => LastReading {
                 reading_id,
                 schema: serde_json::from_str(schema_json).map_err(|error| {
@@ -84,6 +117,12 @@ impl CodeReader {
                 }
             }
         };
+        for change in known_changes {
+            change.apply(&mut previous.schema);
+        }
+        if let Some(writing) = writing {
+            return Ok(self.write(text, writing, dialect, previous, reading_id, new_id));
+        }
         let parsed = parse(text);
         let mapped = map_to_schema(&parsed, dialect);
         let found = diagnose(text, &parsed, &mapped, dialect);
@@ -138,6 +177,64 @@ impl CodeReader {
         });
         self.leftovers = Some((parsed, previous_schema));
         Ok(CodeReadingAnswer::Read(Box::new(reading)))
+    }
+
+    /// Makes `text`, which says the schema of `previous`, follow each change after it.
+    fn write(
+        &mut self,
+        text: &str,
+        writing: CodeWriting,
+        dialect: Dialect,
+        previous: LastReading,
+        reading_id: u64,
+        new_id: &mut dyn FnMut() -> Id,
+    ) -> CodeReadingAnswer {
+        let mut read = ReadText::new(text.to_owned(), dialect, &previous.schema, new_id);
+        if writing.is_first_look {
+            if read.has_errors() {
+                return CodeReadingAnswer::CannotWrite;
+            }
+            if !differing_ids(&read.schema, &previous.schema).is_empty() {
+                return CodeReadingAnswer::DoesNotMatch;
+            }
+        }
+        let mut written = WrittenCode {
+            edits: Vec::with_capacity(writing.changes.len()),
+            diagnostics: Vec::new(),
+            rewritten_objects: 0,
+            is_written_again: false,
+        };
+        let mut schema = previous.schema;
+        for change in writing.changes {
+            change.apply(&mut schema);
+            let mut text = read.text.clone();
+            let Some(followed) = follow_schema(read, &schema, dialect, new_id) else {
+                return CodeReadingAnswer::CannotWrite;
+            };
+            let FollowedText {
+                read: new_read,
+                edits,
+                rewritten_objects,
+                is_written_again,
+            } = followed;
+            let edit = edits.iter().fold(TextEdit::default(), |all, replacements| {
+                let edit = TextEdit::from_replacements(&text, replacements);
+                text = edit.apply(&text);
+                all.then(&edit)
+            });
+            written.edits.push(edit);
+            written.rewritten_objects += rewritten_objects;
+            written.is_written_again |= is_written_again;
+            read = new_read;
+        }
+        self.last = Some(LastReading {
+            reading_id,
+            schema: read.schema,
+            ..previous
+        });
+        let diagnostics = read.diagnostics.into_iter();
+        written.diagnostics = diagnostics.map(diagnostic_for_editors).collect();
+        CodeReadingAnswer::Written(Box::new(written))
     }
 }
 

@@ -11,7 +11,7 @@ use std::collections::HashSet;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::code_mode::CodeSession;
+use crate::code_mode::{ChangeSource, CodeSession};
 use crate::core::CoreEnvironment;
 use crate::document_lookup::collect_object_ids;
 use crate::editing::History;
@@ -179,18 +179,28 @@ impl CoreState {
 
     /// Counts one applied change (`commitChange`): a new revision, `meta` stamped, and
     /// `changed`, `history`, `dirty` and, when they changed, `issues` announced. Returns whether
-    /// the issues changed (the `apply` result's `issues_changed`).
-    pub fn commit_change(
+    /// the issues changed (the `apply` result's `issues_changed`). A kept DBML text follows.
+    pub(crate) fn commit_change(
         &mut self,
         touched: &[Id],
         schema_changed: bool,
+        source: ChangeSource,
         environment: &mut dyn CoreEnvironment,
     ) -> bool {
-        if let Some(open) = &self.open {
-            self.code.document_changed(&open.diagram, schema_changed);
-        }
-        self.commit_code_change(touched, schema_changed, environment);
+        self.commit_code_turn(touched, schema_changed, source, environment);
         self.announce_issues()
+    }
+
+    /// `commit_change` for an undo or redo of an edit of the DBML text, whose issues are due.
+    pub(crate) fn commit_code_turn(
+        &mut self,
+        touched: &[Id],
+        schema_changed: bool,
+        source: ChangeSource,
+        environment: &mut dyn CoreEnvironment,
+    ) {
+        self.document_changed(touched, schema_changed, source);
+        self.commit_code_change(touched, schema_changed, environment);
     }
 
     /// `commit_change` for a change the DBML text has already. Its issues are due: finding them

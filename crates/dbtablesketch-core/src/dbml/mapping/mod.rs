@@ -29,8 +29,8 @@ use crate::model::{Dialect, Enum, EnumValue, Id, Schema, SchemaSection, Table};
 pub use outside_relationships::OutsideRelationship;
 pub use problems::{DefinedKind, MappingProblem, MappingProblemKind, similar_name};
 use relationships::ColumnRelationship;
-pub(super) use relationships::linked_columns;
-use table_lookup::TableLookup;
+pub(super) use relationships::{linked_columns, linked_ends};
+pub(super) use table_lookup::TableLookup;
 
 /// DBML's default schema, which is the diagram's own in every dialect (D15 of the dbml-parser
 /// plan).
@@ -130,14 +130,14 @@ struct NamedColumn {
 
 /// The name of a table or an enum with its schema, `None` for the diagram's own.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-struct QualifiedName {
-    schema_name: Option<String>,
-    name: String,
+pub(super) struct QualifiedName {
+    pub(super) schema_name: Option<String>,
+    pub(super) name: String,
 }
 
 impl QualifiedName {
     /// The last two parts of a name; `None` when the name itself is empty.
-    fn from_parts(mut parts: Vec<String>) -> Option<Self> {
+    pub(super) fn from_parts(mut parts: Vec<String>) -> Option<Self> {
         let name = parts.pop().filter(|name| !name.is_empty())?;
         let schema_name = parts.pop().filter(|schema_name| {
             !schema_name.is_empty() && schema_name.as_str() != DEFAULT_SCHEMA_NAME

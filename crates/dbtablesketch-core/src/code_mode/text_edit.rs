@@ -4,10 +4,14 @@
 //! An undo step keeps its edits, not two whole texts. The text may have changed since without a
 //! step of its own (a comment), so [`TextEdit::after`] finds where the step's edit belongs now.
 
+use serde::{Deserialize, Serialize};
+
+#[cfg(feature = "dbml-import")]
+use crate::dbml::TextReplacement;
 use crate::protocol::TextChange;
 
 /// Text replaced by other text, at a byte of the text before the edit.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Replacement {
     from: usize,
     removed: String,
@@ -53,7 +57,7 @@ impl Replacement {
 }
 
 /// One edit of the text: replacements in text order, all placed in the text before the edit.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TextEdit {
     replacements: Vec<Replacement>,
 }
@@ -116,6 +120,19 @@ impl TextEdit {
             })
             .collect::<Option<_>>()?;
         Some(Self { replacements })
+    }
+
+    /// The edit that makes these replacements, which are in text order and apart from each other.
+    #[cfg(feature = "dbml-import")]
+    pub fn from_replacements(text: &str, replacements: &[TextReplacement]) -> Self {
+        let replacements = replacements.iter().map(|one| Replacement {
+            from: one.range.start,
+            removed: text[one.range.clone()].to_owned(),
+            insert: one.insert.clone(),
+        });
+        Self {
+            replacements: replacements.collect(),
+        }
     }
 
     /// The edit as the protocol has it; `text` is the text before it.
@@ -252,6 +269,34 @@ impl TextEdit {
             replacements: moved,
         })
     }
+
+    /// This edit as it is once `other`, an edit of the same text, was made. What both change stays
+    /// as `other` has it, and of two inserts at one place this one goes behind.
+    pub fn after_where_free(&self, other: &Self) -> Self {
+        let mut moved = Vec::with_capacity(self.replacements.len());
+        let mut others = other.replacements.iter().peekable();
+        let (mut inserted, mut removed) = (0, 0);
+        for replacement in &self.replacements {
+            let is_passed = |next: &&Replacement| {
+                let is_same_place = next.from == replacement.from && next.removed.is_empty();
+                next.is_before(replacement) || (is_same_place && replacement.removed.is_empty())
+            };
+            while let Some(before) = others.next_if(is_passed) {
+                inserted += before.insert.len();
+                removed += before.removed.len();
+            }
+            let is_free = others.peek().is_none_or(|next| replacement.is_before(next));
+            if is_free {
+                moved.push(Replacement {
+                    from: replacement.from + inserted - removed,
+                    ..replacement.clone()
+                });
+            }
+        }
+        Self {
+            replacements: moved,
+        }
+    }
 }
 
 /// The text `bytes`, which starts at `start`, with `parts` replaced.
@@ -380,5 +425,13 @@ mod tests {
             assert_eq!(second.after(&first), None);
         }
         assert!(edit(1, 3, "x").after(&edit(3, 3, "y")).is_some());
+
+        // Where an edit has to go on, the other one keeps what both change.
+        let both = |first: &TextEdit, second: &TextEdit| {
+            second.after_where_free(first).apply(&first.apply("abcdef"))
+        };
+        assert_eq!(both(&edit(2, 2, "x"), &edit(2, 2, "y")), "abxycdef");
+        assert_eq!(both(&edit(1, 4, "x"), &edit(3, 6, "")), "axef");
+        assert_eq!(both(&edit(0, 1, "é"), &edit(3, 4, "D")), "ébcDef");
     }
 }

@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use super::{SchemaChange, TextStep};
+use super::SchemaChange;
 use crate::model::{
     Check, Column, ColumnType, Diagram, GroupLayout, Id, Index, Layout, NoteLayout, Relationship,
     RelationshipLayout, SchemaSection, Table, TableLayout,
@@ -93,7 +93,8 @@ fn turned_line(mut line: RelationshipLayout) -> RelationshipLayout {
     line
 }
 
-/// A change of the document.
+/// A change of the document. In an undo step of code mode it is ready for its next turn: undo
+/// while the step is on the undo stack, redo while it is on the other.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DocumentChange {
     /// The database objects.
@@ -118,16 +119,6 @@ impl DocumentChange {
             description: replace(self.description, &mut document.description),
         }
     }
-}
-
-/// An undo step of code mode, ready for its next turn: undo while it is on the undo stack, redo
-/// while it is on the other.
-#[derive(Debug)]
-pub struct CodeStep {
-    /// What the turn does to the document.
-    pub change: DocumentChange,
-    /// The step's edits of the text.
-    pub text: TextStep,
 }
 
 /// The ids `change` touches, for the `changed` event: every object that is new, changed or gone,

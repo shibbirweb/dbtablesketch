@@ -6,6 +6,7 @@
 //! objects are a [`SchemaSection`], which the module reads and writes already, and nothing sorts.
 
 use std::collections::{HashMap, HashSet};
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 use serde::{Deserialize, Serialize};
 
@@ -27,6 +28,40 @@ macro_rules! listed_objects {
 }
 
 listed_objects!(Schema, Enum, Table, Relationship, Group, Note);
+
+/// A number for the order of each kind of object, to see that it changed without keeping it.
+pub(super) type OrderHashes = [u64; 6];
+
+fn hash_of_order<Object: ListedObject>(objects: &[Object]) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    for object in objects {
+        object.id().hash(&mut hasher);
+    }
+    hasher.finish()
+}
+
+/// The orders of the objects of `schema`.
+pub(super) fn order_hashes(schema: &SchemaSection) -> OrderHashes {
+    [
+        hash_of_order(&schema.schemas),
+        hash_of_order(&schema.enums),
+        hash_of_order(&schema.tables),
+        hash_of_order(&schema.relationships),
+        hash_of_order(&schema.groups),
+        hash_of_order(&schema.notes),
+    ]
+}
+
+/// Adds the touched ones of `objects` to `set` and gives their order when `has_other_order`.
+fn take_touched<Object: ListedObject + Clone>(
+    objects: &[Object],
+    is_touched: impl Fn(&Object) -> bool,
+    set: &mut Vec<Object>,
+    has_other_order: bool,
+) -> NewOrder {
+    set.extend(objects.iter().filter(|one| is_touched(one)).cloned());
+    has_other_order.then(|| objects.iter().map(|one| one.id().clone()).collect())
+}
 
 /// Every id of a list in its new order, when objects came, went or moved.
 type NewOrder = Option<Vec<Id>>;
@@ -146,6 +181,67 @@ impl SchemaChange {
     /// the schema, as in the operations on notes.
     pub fn is_more_than_notes(&self) -> bool {
         self.set_ids().len() > self.set.notes.len() || self.orders[..5].iter().any(Option::is_some)
+    }
+
+    /// The change that made `schema`, told by the ids it touched and the orders before it. An id
+    /// that names no object there is gone, or is a part of a table, which changes nothing.
+    pub(super) fn of_touched(
+        schema: &SchemaSection,
+        touched: &[Id],
+        orders_before: &OrderHashes,
+    ) -> Self {
+        let mut change = Self::default();
+        let ids: HashSet<&Id> = touched.iter().collect();
+        let orders = order_hashes(schema);
+        let is_other = |kind: usize| orders[kind] != orders_before[kind];
+        let has_touched_part = |table: &Table| {
+            ids.contains(&table.id)
+                || table.columns.iter().any(|column| ids.contains(&column.id))
+                || table.indexes.iter().any(|index| ids.contains(&index.id))
+        };
+        let set = &mut change.set;
+        change.orders = [
+            take_touched(
+                &schema.schemas,
+                |one| ids.contains(&one.id),
+                &mut set.schemas,
+                is_other(0),
+            ),
+            take_touched(
+                &schema.enums,
+                |one| ids.contains(&one.id),
+                &mut set.enums,
+                is_other(1),
+            ),
+            take_touched(
+                &schema.tables,
+                has_touched_part,
+                &mut set.tables,
+                is_other(2),
+            ),
+            take_touched(
+                &schema.relationships,
+                |one| ids.contains(&one.id),
+                &mut set.relationships,
+                is_other(3),
+            ),
+            take_touched(
+                &schema.groups,
+                |one| ids.contains(&one.id),
+                &mut set.groups,
+                is_other(4),
+            ),
+            take_touched(
+                &schema.notes,
+                |one| ids.contains(&one.id),
+                &mut set.notes,
+                is_other(5),
+            ),
+        ];
+        let set_ids: HashSet<Id> = change.set_ids().into_iter().cloned().collect();
+        let gone = touched.iter().filter(|id| !set_ids.contains(*id));
+        change.removed = gone.cloned().collect();
+        change
     }
 
     /// The same change with every object left in its place.

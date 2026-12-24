@@ -4,8 +4,9 @@
 //! The document holds the text (`dbml_text`) and the schema, and the schema is the only source of
 //! truth. An edit changes the text at once, so nothing that happens later can lose it; then the
 //! text is read, in process or in `dbml.wasm` (`code_reading`), and a text without errors changes
-//! the schema as one undo step (`code_requests`). `code_session` knows how far the text was read
-//! and moves the text through undo and redo.
+//! the schema as one undo step (`code_requests`). A change of the diagram from anywhere else waits
+//! in a queue until the same reader has made it edits of the text (`text_sync`). `code_session`
+//! knows how far the text was read and moves it through undo and redo.
 
 #[cfg(feature = "dbml-import")]
 mod code_reader;
@@ -16,16 +17,22 @@ mod document_change;
 mod new_object_places;
 mod schema_change;
 mod text_edit;
+mod text_sync;
 
 #[cfg(all(test, feature = "dbml-import"))]
 mod tests;
 
 #[cfg(feature = "dbml-import")]
 pub use code_reader::CodeReader;
-pub use code_reading::{CodeReading, CodeReadingAnswer, CodeReadingRequest, OutsideCodeReading};
+pub use code_reading::{
+    CodeReading, CodeReadingAnswer, CodeReadingRequest, CodeWriting, OutsideCodeReading,
+    WrittenCode,
+};
 pub use code_requests::CODE_REQUESTS;
-pub(crate) use code_requests::{finish_code_reading, redo_code_step, undo_code_step};
-pub use code_session::{CodeSession, TextStep};
-pub use document_change::{CodeStep, DocumentChange, LayoutChange};
+pub(crate) use code_requests::finish_code_reading;
+pub(crate) use code_session::StepDirection;
+pub use code_session::{CodeSession, StepText, TextStep};
+pub use document_change::{DocumentChange, LayoutChange};
 pub use schema_change::SchemaChange;
 pub use text_edit::TextEdit;
+pub(crate) use text_sync::ChangeSource;

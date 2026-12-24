@@ -1,4 +1,5 @@
-//! How long the DBML reader takes for a large text, step by step (CM-03.6 describes the text):
+//! How long the DBML reader takes for a large text, step by step (CM-03.6 describes the text), and
+//! how long the text takes to follow a change of the diagram:
 //!
 //! ```text
 //! cargo run --release -p dbtablesketch-core --example dbml_speed
@@ -8,7 +9,9 @@ use std::fmt::Write;
 use std::hint::black_box;
 use std::time::Instant;
 
-use dbtablesketch_core::dbml::{diagnose, keep_known_objects, map_to_schema, parse};
+use dbtablesketch_core::dbml::{
+    ReadText, diagnose, follow_schema, keep_known_objects, map_to_schema, parse,
+};
 use dbtablesketch_core::model::{Dialect, SchemaSection};
 
 const TABLE_COUNT: usize = 2_000;
@@ -130,4 +133,18 @@ fn main() {
             keep_known_objects(mapped.schema, &previous, &mut new_id),
         )
     });
+    // A table named in several places and a column's type, each with the text read before and after.
+    let mut renamed = previous.clone();
+    renamed.tables[7].name = "renamed".to_owned();
+    let mut retyped = previous.clone();
+    retyped.tables[1_000].columns[8].nullable = false;
+    for (step, schema) in [("rename", renamed), ("one setting", retyped)] {
+        let followed = measure(step, || {
+            let read = ReadText::new(text.clone(), dialect, &previous, &mut new_id);
+            follow_schema(read, &schema, dialect, &mut new_id)
+        });
+        let followed = followed.expect("a text that can be edited");
+        assert_eq!(followed.rewritten_objects, 0);
+        assert!(!followed.is_written_again);
+    }
 }

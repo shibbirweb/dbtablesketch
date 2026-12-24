@@ -250,6 +250,14 @@ pub(super) fn referential_action(
 
 /// What `relationship` links, to tell it from others.
 pub(in crate::dbml) fn linked_columns(relationship: &Relationship) -> LinkedColumns<'_> {
+    linked_ends(&relationship.from, &relationship.to)
+}
+
+/// `linked_columns` of a relationship with these ends.
+pub(in crate::dbml) fn linked_ends<'schema>(
+    from: &'schema RelationshipEnd,
+    to: &'schema RelationshipEnd,
+) -> LinkedColumns<'schema> {
     fn sorted_pairs<'schema>(
         first: &'schema RelationshipEnd,
         second: &'schema RelationshipEnd,
@@ -264,7 +272,7 @@ pub(in crate::dbml) fn linked_columns(relationship: &Relationship) -> LinkedColu
         pairs.sort_unstable();
         pairs
     }
-    let forward = sorted_pairs(&relationship.from, &relationship.to);
-    let backward = sorted_pairs(&relationship.to, &relationship.from);
+    let forward = sorted_pairs(from, to);
+    let backward = sorted_pairs(to, from);
     forward.min(backward)
 }

@@ -8,7 +8,7 @@ use super::change_recorder::{ChangeRecorder, UndoStep, undo_all};
 use super::history::HistoryEntry;
 use super::link_patch::patch_apply_request;
 use crate::clipboard::ClipboardPayload;
-use crate::code_mode::{redo_code_step, undo_code_step};
+use crate::code_mode::{ChangeSource, StepDirection};
 use crate::core::{CoreEnvironment, RequestHandler};
 use crate::dialect_conversion::DialectChangeReport;
 use crate::model::{Diagram, Id};
@@ -228,6 +228,7 @@ fn apply_batch_as_one_step(
     operations: &[Value],
     prepared_paste: Option<&ClipboardPayload>,
 ) -> Result<AppliedStep, CoreFailure> {
+    state.prepare_text_for_change();
     let document = state.require_editable_document_mut("apply")?;
     let batch = run_operations_with(
         OPERATIONS,
@@ -249,9 +250,11 @@ fn apply_batch_as_one_step(
         created_ids: batch.created_ids,
         touched: touched.clone(),
         schema_changed,
-        code_step: None,
+        code_change: None,
+        texts: Vec::new(),
     });
-    let issues_changed = state.commit_change(&touched, schema_changed, environment);
+    let source = ChangeSource::NewStep;
+    let issues_changed = state.commit_change(&touched, schema_changed, source, environment);
     Ok(AppliedStep {
         created_ids,
         issues_changed,
@@ -310,20 +313,20 @@ fn undo_request(
             "Nothing to undo",
         ));
     };
-    if let Some(step) = &mut entry.code_step {
-        undo_code_step(state, step);
-        let touched = entry.touched.clone();
-        let schema_changed = entry.schema_changed;
-        state.history.undone(entry);
-        state.commit_code_change(&touched, schema_changed, environment);
-        return Ok(json!({ "revision": state.revision }));
-    }
-    let document = state.require_editable_document_mut("undo")?;
-    undo_all(std::mem::take(&mut entry.undo_steps), document);
+    state.prepare_text_for_change();
     let touched = entry.touched.clone();
     let schema_changed = entry.schema_changed;
-    state.history.undone(entry);
-    state.commit_change(&touched, schema_changed, environment);
+    let source = ChangeSource::History(entry.texts.clone(), StepDirection::Undo);
+    let document = state.require_editable_document_mut("undo")?;
+    if let Some(change) = entry.code_change.take() {
+        entry.code_change = Some(change.apply(document));
+        state.history.undone(entry);
+        state.commit_code_turn(&touched, schema_changed, source, environment);
+    } else {
+        undo_all(std::mem::take(&mut entry.undo_steps), document);
+        state.history.undone(entry);
+        state.commit_change(&touched, schema_changed, source, environment);
+    }
     Ok(json!({ "revision": state.revision }))
 }
 
@@ -333,14 +336,15 @@ fn redo_request(
     environment: &mut dyn CoreEnvironment,
 ) -> Result<Value, CoreFailure> {
     state.require_editable_document("redo")?;
+    state.prepare_text_for_change();
     if let Some(mut entry) = state.history.take_next_code_redo() {
-        if let Some(step) = &mut entry.code_step {
-            redo_code_step(state, step);
-        }
         let touched = entry.touched.clone();
         let schema_changed = entry.schema_changed;
-        state.history.redone_code_step(entry);
-        state.commit_code_change(&touched, schema_changed, environment);
+        let source = ChangeSource::History(entry.texts.clone(), StepDirection::Redo);
+        let document = state.require_editable_document_mut("redo")?;
+        entry.code_change = entry.code_change.map(|change| change.apply(document));
+        state.history.redone_code_change(entry);
+        state.commit_code_turn(&touched, schema_changed, source, environment);
         return Ok(json!({ "revision": state.revision }));
     }
     let Some(entry) = state.history.next_redo() else {
@@ -353,6 +357,7 @@ fn redo_request(
     let created_ids = entry.created_ids.clone();
     let touched = entry.touched.clone();
     let schema_changed = entry.schema_changed;
+    let source = ChangeSource::History(entry.texts.clone(), StepDirection::Redo);
     let document = state.require_editable_document_mut("redo")?;
     let batch = run_operations(
         document,
@@ -361,6 +366,6 @@ fn redo_request(
         &created_ids,
     )?;
     state.history.redone(batch.undo_steps);
-    state.commit_change(&touched, schema_changed, environment);
+    state.commit_change(&touched, schema_changed, source, environment);
     Ok(json!({ "revision": state.revision }))
 }

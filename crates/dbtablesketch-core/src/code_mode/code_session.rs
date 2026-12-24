@@ -2,8 +2,10 @@
 
 use serde_json::Value;
 
-use super::{CodeReadingAnswer, TextEdit};
-use crate::model::{Diagram, Dialect, Note};
+use super::schema_change::{OrderHashes, order_hashes};
+use super::text_sync::PendingText;
+use super::{CodeReadingAnswer, SchemaChange, TextEdit};
+use crate::model::{Diagram, Dialect, Id, Note, SchemaSection};
 use crate::protocol::{CoreFailure, DbmlDiagnostic};
 
 /// A request that is answered once the text was read.
@@ -32,8 +34,10 @@ pub(super) struct StartedReading {
     pub edit_count: usize,
     /// Whether the schema went along, so the change starts from the document as it is.
     pub has_schema: bool,
-    /// Whether an undo or redo changed the document since.
+    /// Whether the document changed since from outside the text.
     pub is_stale: bool,
+    /// How many of `pending` it makes edits of; `0` only reads the text.
+    pub written_count: usize,
 }
 
 /// An undo step's edits of the text and where they belong. Texts are named by a number, since a
@@ -45,6 +49,16 @@ pub struct TextStep {
     /// What was edited without a step of its own between the step before and this one.
     edit_before: TextEdit,
     edit: TextEdit,
+}
+
+/// The text's side of a change in an undo step. A change on the canvas gets its edit later, so it
+/// is known by a number until then.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StepText {
+    /// The number of the change.
+    pub number: u64,
+    /// Its edit, once there is one.
+    pub step: Option<TextStep>,
 }
 
 /// Which way a step goes.
@@ -67,10 +81,17 @@ pub struct CodeSession {
     pub(super) diagnostics: Option<Vec<DbmlDiagnostic>>,
     /// Whether the text was compared with the document it was opened with.
     pub(super) is_checked: bool,
-    /// Whether the document changed in a way the text does not follow yet.
-    pub(super) is_behind: bool,
-    /// The reading whose schema is the document's.
+    /// The changes of the document that the text does not have yet, oldest first.
+    pub(super) pending: Vec<PendingText>,
+    /// Whether `pending` waits for the next request, since making edits of it failed.
+    pub(super) is_paused: bool,
+    /// The reading whose schema, with `known_changes`, is the document's before `pending`.
     pub(super) known_reading: Option<u64>,
+    pub(super) known_changes: Vec<SchemaChange>,
+    /// The document's schema before `pending`, kept when there is no reading of it.
+    pub(super) base_schema: Option<Box<SchemaSection>>,
+    /// The edits made since `pending` was last empty, by number.
+    pub(super) new_steps: Vec<(u64, TextStep)>,
     pub(super) started_reading: Option<StartedReading>,
     pub(super) waiting: Vec<WaitingRequest>,
     /// Requests of a session that ended, to fail as cancelled.
@@ -87,8 +108,10 @@ pub struct CodeSession {
     settled_edit: TextEdit,
     /// The edits after that, not read yet or read with errors.
     later_edits: Vec<TextEdit>,
+    last_step_number: u64,
     known_notes: Vec<Note>,
     known_dialect: Option<Dialect>,
+    known_orders: OrderHashes,
 }
 
 /// `edit` as it is once `settled` and then `later` were made, and those two as they are after it.
@@ -118,6 +141,7 @@ impl CodeSession {
 
     /// Notes that the request being handled is answered after a reading.
     pub(super) fn start_request(&mut self, kind: CodeRequestKind) {
+        self.is_paused = false;
         self.started_request = Some(kind);
     }
 
@@ -134,9 +158,14 @@ impl CodeSession {
         true
     }
 
-    /// Whether requests wait and no reading is under way.
+    /// Whether the text has to be read or to follow the diagram, and no reading is under way.
     pub(crate) fn needs_reading(&self) -> bool {
-        !self.waiting.is_empty() && self.started_reading.is_none()
+        self.started_reading.is_none() && (!self.waiting.is_empty() || self.needs_writing())
+    }
+
+    /// Whether changes wait that become edits now: once the text was asked for.
+    pub(super) fn needs_writing(&self) -> bool {
+        self.text_revision > 0 && !self.pending.is_empty() && !self.is_paused
     }
 
     /// Whether there is something to answer.
@@ -144,8 +173,9 @@ impl CodeSession {
         self.answer.is_some() || !self.cancelled.is_empty()
     }
 
-    /// Starts a reading of the text as it is now and gives its id.
-    pub(super) fn start_reading(&mut self) -> u64 {
+    /// Starts a reading of the text as it is now, or the edits for `written_count` changes, and
+    /// gives its id.
+    pub(super) fn start_reading(&mut self, written_count: usize) -> u64 {
         self.next_reading_id += 1;
         self.started_reading = Some(StartedReading {
             reading_id: self.next_reading_id,
@@ -153,6 +183,7 @@ impl CodeSession {
             edit_count: self.later_edits.len(),
             has_schema: self.known_reading.is_none(),
             is_stale: false,
+            written_count,
         });
         self.next_reading_id
     }
@@ -180,30 +211,88 @@ impl CodeSession {
         Some((self.started_reading.take()?, answer))
     }
 
-    /// Notes what the document has now, to see the next change of it.
+    /// Notes what the document has now, once the text says it too.
     pub(super) fn remember_document(&mut self, diagram: &Diagram) {
-        self.known_notes.clone_from(&diagram.schema.notes);
-        self.known_dialect = Some(diagram.dialect);
+        self.see_document(diagram);
+        self.base_schema = None;
     }
 
-    /// A change of the document from outside the text. The writer's text is written again when it
-    /// is next needed; a kept text is behind the document until its lines are changed too.
-    pub(crate) fn document_changed(&mut self, diagram: &Diagram, is_schema_changed: bool) {
+    /// Notes what the document has now, to see the next change of it.
+    fn see_document(&mut self, diagram: &Diagram) {
+        self.known_notes.clone_from(&diagram.schema.notes);
+        self.known_dialect = Some(diagram.dialect);
+        self.known_orders = order_hashes(&diagram.schema);
+    }
+
+    /// Whether the document was looked at since it was opened.
+    pub(super) fn knows_document(&self) -> bool {
+        self.known_dialect.is_some()
+    }
+
+    /// The change of the document from outside the text that touched these ids; `None` when the
+    /// text says nothing of it.
+    pub(super) fn change_since_known(
+        &mut self,
+        diagram: &Diagram,
+        touched: &[Id],
+        is_schema_changed: bool,
+    ) -> Option<SchemaChange> {
         // A change of notes alone is not told as one of the schema.
         let is_changed = is_schema_changed
             || self.known_dialect != Some(diagram.dialect)
             || self.known_notes != diagram.schema.notes;
-        if self.text_revision == 0 || !is_changed {
-            return;
+        if !is_changed {
+            return None;
         }
-        self.remember_document(diagram);
-        if diagram.dbml_text.is_none() {
-            self.written_text = None;
-            self.text_changed();
-            self.known_reading = None;
+        let change = SchemaChange::of_touched(&diagram.schema, touched, &self.known_orders);
+        self.see_document(diagram);
+        Some(change)
+    }
+
+    /// The reader's last reading is no use any more.
+    pub(super) fn forget_reading(&mut self) {
+        self.known_reading = None;
+        self.known_changes.clear();
+    }
+
+    /// The reading `reading_id` is the document's.
+    pub(super) fn know_reading(&mut self, reading_id: u64) {
+        self.known_reading = Some(reading_id);
+        self.known_changes.clear();
+    }
+
+    /// A number for the text's side of a change.
+    pub(super) fn next_step_number(&mut self) -> u64 {
+        self.last_step_number += 1;
+        self.last_step_number
+    }
+
+    /// The edits not read yet, as one.
+    pub(super) fn unread_edit(&self) -> TextEdit {
+        let later_edits = self.later_edits.iter();
+        later_edits.fold(TextEdit::default(), |all, edit| all.then(edit))
+    }
+
+    /// Takes in the edit of the text as it was before the unread edits, and gives it as it is
+    /// behind them. Where both change the same place, what was typed stays.
+    pub(super) fn take_written_edit(&mut self, edit: TextEdit) -> (TextStep, TextEdit) {
+        let unread = self.unread_edit();
+        let behind_unread = edit.after_where_free(&unread);
+        let new_unread = edit.taken_back().then(&unread).then(&behind_unread);
+        self.later_edits = if new_unread.is_empty() {
+            Vec::new()
         } else {
-            self.is_behind = true;
-        }
+            vec![new_unread]
+        };
+        let text_before = self.base_text;
+        self.start_from_new_text();
+        let step = TextStep {
+            text_before,
+            text_after: self.base_text,
+            edit_before: std::mem::take(&mut self.settled_edit),
+            edit,
+        };
+        (step, behind_unread)
     }
 
     /// Counts a change of the text.
@@ -250,28 +339,34 @@ impl CodeSession {
         self.start_from_new_text();
         self.later_edits.clear();
         self.settled_edit = TextEdit::default();
-        self.known_reading = None;
+        self.forget_reading();
     }
 
-    /// The edit that takes a step's edit back or makes it again in the text as it is now. What was
-    /// edited since stays. `None` when both changed the same place; then the text is behind the
-    /// document.
-    pub(super) fn turn_step(
+    /// The edit that takes the edits of `steps` back or makes them again in the text as it is now.
+    /// What was edited since stays. `None`, with nothing changed, when both changed the same place.
+    pub(super) fn turn_steps(
         &mut self,
-        step: &TextStep,
+        steps: &[TextStep],
         direction: StepDirection,
     ) -> Option<TextEdit> {
-        // The reader has another schema than the document from here on.
-        self.known_reading = None;
-        if let Some(started) = &mut self.started_reading {
-            started.is_stale = true;
+        let before = (
+            self.base_text,
+            self.settled_edit.clone(),
+            self.later_edits.clone(),
+        );
+        let mut all = TextEdit::default();
+        for place in 0..steps.len() {
+            let step = match direction {
+                StepDirection::Undo => &steps[steps.len() - 1 - place],
+                StepDirection::Redo => &steps[place],
+            };
+            let Some(edit) = self.turned_edit(step, direction) else {
+                (self.base_text, self.settled_edit, self.later_edits) = before;
+                return None;
+            };
+            all = all.then(&edit);
         }
-        let turned = self.turned_edit(step, direction);
-        if turned.is_none() {
-            self.forget_edits();
-            self.is_behind = true;
-        }
-        turned
+        Some(all)
     }
 
     fn turned_edit(&mut self, step: &TextStep, direction: StepDirection) -> Option<TextEdit> {
@@ -293,8 +388,7 @@ impl CodeSession {
         if self.base_text != awaited_text {
             return None;
         }
-        let later_edits = self.later_edits.iter();
-        let later = later_edits.fold(TextEdit::default(), |all, edit| all.then(edit));
+        let later = self.unread_edit();
         let (edit, settled, later) = move_behind(&edit, &settled, &later)?;
         self.base_text = next_text;
         self.settled_edit = match direction {

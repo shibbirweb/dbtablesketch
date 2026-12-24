@@ -73,7 +73,7 @@
   "wasm": {
     "coreGzipBytes": 450000,
     "importGzipBytes": 820000,
-    "dbmlGzipBytes": 295610,
+    "dbmlGzipBytes": 381300,
     "exportGzipBytes": 250360,
     "totalGzipBytes": 1290000
   },

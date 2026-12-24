@@ -7,6 +7,7 @@ mod dbml_text;
 mod diagnostics;
 #[cfg(test)]
 mod diagnostics_tests;
+mod edits;
 mod lexer;
 #[cfg(test)]
 mod literal_tests;
@@ -39,7 +40,8 @@ pub use diagnostics::{
     Diagnostic, LogEntry, ReadingLog, Severity, SyntaxError, diagnose, first_syntax_error,
     line_and_column, named_dialect, reading_log,
 };
+pub use edits::{FollowedText, ReadText, TextReplacement, differing_ids, follow_schema};
 pub use mapping::{MappedText, OutsideRelationship, ProjectDetails, map_to_schema};
 pub use matching::keep_known_objects;
 pub use parser::{ParsedText, parse};
-pub use write_dbml::write_dbml;
+pub use write_dbml::{settle_key_columns, write_dbml};

@@ -67,6 +67,32 @@ describe("code mode in the WebAssembly core's workers", () => {
     expect(text).toBe(shopText);
   }, 60_000);
 
+  test("CM-04.1 a change on the canvas is answered, then changes its lines of the text, and undo brings the comments back", async () => {
+    const { client } = await shopClient();
+    const textEdits: unknown[] = [];
+    const isTextChanged = new Promise<void>((resolve) => {
+      client.on("dbml.edits", (payload) => {
+        textEdits.push(payload);
+        resolve();
+      });
+    });
+    const { matches } = await client.request("search", { query: "customers", limit: 1 });
+    await client.request("apply", {
+      label: "Delete table",
+      merge_key: null,
+      ops: [{ op: "table.delete", id: matches[0]!.id }],
+    });
+    expect(textEdits).toEqual([]);
+    await isTextChanged;
+    const followed = await client.request("dbml.get", {});
+    expect(followed.text).toBe("\nTable orders {\n  id int [pk]\n  customer_id int\n}\n\n");
+    expect(followed.diagnostics).toEqual([]);
+    await client.request("undo", {});
+    const { text } = await client.request("dbml.get", {});
+    client.close();
+    expect(text).toBe(shopText);
+  }, 60_000);
+
   test("CM-03.7 the text comes back byte for byte from the saved file", async () => {
     const { client } = await shopClient();
     const { bytes } = await client.request("serialize", { format: "dbtablesketch" });
