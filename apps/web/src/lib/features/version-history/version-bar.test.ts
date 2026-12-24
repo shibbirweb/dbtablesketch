@@ -46,4 +46,20 @@ describe("the bar of a version's page", () => {
     expect(body).toMatch(/<button[^>]*\bdisabled\b/);
     expect(body).not.toContain(restoreAddress);
   });
+
+  test("VH-06.3 a shared diagram's version has no Restore, a newer app's neither", () => {
+    for (const isFromNewerApp of [false, true]) {
+      const { body } = render(VersionBar, {
+        props: {
+          version,
+          restoreAddress: null,
+          compareAddress: compareVersionAddress("/s/shop", version.id),
+          isFromNewerApp,
+        },
+      });
+      expect(body).not.toContain("Restore");
+      expect(body).toContain('href="/s/shop?compare=reviewed"');
+      expect(body.includes("This version was tagged by a newer app.")).toBe(isFromNewerApp);
+    }
+  });
 });

@@ -29,6 +29,7 @@
     saveStatusHint,
     saveProblem,
     onSaveStatusClick,
+    afterName,
     afterViewSwitch,
   }: {
     diagramName: string;
@@ -47,6 +48,8 @@
     saveProblem?: string;
     /** When given, the save status is a button that saves (PG-11.3). */
     onSaveStatusClick?: () => void;
+    /** Rendered after the diagram's name (the Public badge, DM-09.1). */
+    afterName?: Snippet;
     /** Rendered beside the Canvas / Code / Split switch (the design preview's Present toggle). */
     afterViewSwitch?: Snippet;
   } = $props();
@@ -101,6 +104,7 @@
         data-testid="editor-title"
       />
     </Tooltip.Provider>
+    {@render afterName?.()}
     {#if linkedFile}
       <div class="hidden max-w-64 min-w-0 self-center md:flex">
         <LinkedFileBadge {linkedFile} />

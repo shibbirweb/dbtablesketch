@@ -847,6 +847,53 @@ interface VersionStorage {
 - `AppStorage.versions()` loads the build's adapter on its first call and
   keeps it; the adapters are not part of the first load
 
+Sharing (SH-01, D21, server mode only) has these requests:
+
+| Request | Who | Answer |
+| --- | --- | --- |
+| `PUT /api/diagrams/{diagram_id}/visibility` with `{"visibility":"public"}` or `"private"` | owner | 200 `{ visibility, share_id }`; 422 `invalid_visibility` |
+| `POST /api/diagrams/{diagram_id}/share-link`, no body | owner | 200 `{ visibility, share_id }` with a new share id; 409 `diagram_private` |
+| `PUT /api/diagrams/{diagram_id}/share-image?revision=<n>` with an `image/png` body of at most 5 MiB | owner | 204; 409 `diagram_private`; 415 `unsupported_media_type`; 413 `body_too_large`; 422 `invalid_fields`; 409 `share_image_outdated` with the stored image's `revision` |
+| `GET /api/shared/{share_id}` | anyone, no session | 200 `{ revision, updated_at, document }` with an `ETag`; 304 to a matching `If-None-Match`; 404 `not_found` |
+| `GET /api/shared/{share_id}/image.png` | anyone, no session | 200 the PNG with an `ETag`; 304; 404 `not_found`, also without an image |
+| `GET /api/shared/{share_id}/versions` | anyone, no session | 200 a list of `{ version_id, name, created_at }`, newest first; 404 `not_found` |
+| `GET /api/shared/{share_id}/versions/{version_id}` | anyone, no session | 200 `{ version_id, name, created_at, document }` with an `ETag`; 304; 404 `not_found`, also for a missing version |
+
+- `GET /api/diagrams/{diagram_id}` and each entry of `GET /api/diagrams` also
+  have `visibility` and `share_id` (null while private)
+- A save (`PUT /api/diagrams/{diagram_id}`) answers `{ revision, updated_at,
+  visibility, share_id }`, so a tab that was open while the diagram was made
+  public or private elsewhere follows at its next save: the badge, the Share
+  menu and the share image (SH-04.2)
+- Making a public diagram public again keeps its share id; making it private
+  drops it. Neither request changes `revision` or `updated_at`
+- Every share id that opens nothing (unknown, malformed, old, of a deleted
+  diagram) answers the same 404, byte for byte
+- Making the diagram private, New link and deleting the diagram delete the
+  share image, so the editor uploads it again after New link
+- After a save, going public and New link the editor reads the saved document
+  again, draws it in a core session of its own and uploads it with that
+  revision, so unsaved changes are never in the image. One image is made at a
+  time, and a newer save makes one that is not sent yet unnecessary. A failure
+  says nothing; the next save sends another (SH-04.5)
+- The request log writes `***` in place of a share id
+- The shared view reads `GET /api/shared/{share_id}` when it opens, then every
+  30 seconds while it is visible with `If-None-Match` (SH-03.6). It sends
+  `HEAD /api/diagrams/{diagram_id}` once to know whether to show Open in
+  editor: 200 for the owner, 401 or 404 for anybody else (SH-01.6)
+- The shared view reads the version list each time History is opened, and a
+  version for its page `/s/{share_id}/versions/{version_id}` or for Compare
+  with current, which reads the diagram again as the current side (VH-06).
+  A missing version and a diagram that is not shared say the same
+- The embed reads and checks the same way and sends nothing else (SH-03.5).
+  It keeps nothing in the browser: `app.html` gives it a local storage in
+  the page's memory, since a frame of another site may be refused the real one
+- `/s/` and `/embed/` pages open without a session and answer the same for
+  every share id. `/embed/` pages send `Content-Security-Policy:
+  frame-ancestors *`; every other path outside `/api/` sends
+  `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`. `/s/`,
+  `/embed/` and `/api/shared/` send `X-Robots-Tag: noindex`
+
 | Implementation | Mode | Notes |
 | --- | --- | --- |
 | `BrowserStorage` | static | IndexedDB; Save writes here |

@@ -8,6 +8,7 @@ use time::format_description::well_known::Rfc3339;
 
 use super::repository::DiagramListEntry;
 use crate::error::AppError;
+use crate::features::sharing::dto::DiagramAccessBody;
 
 /// `POST /api/diagrams`'s 201 answer (SV-06.1).
 #[derive(Debug, Serialize)]
@@ -27,6 +28,9 @@ pub struct SavedDiagramBody {
     pub revision: i64,
     /// When the diagram was saved, as RFC 3339 text.
     pub updated_at: String,
+    /// `visibility` and `share_id`, so a tab learns of a change made in another one (SH-04.2).
+    #[serde(flatten)]
+    pub access: DiagramAccessBody,
 }
 
 /// `GET /api/diagrams/{diagram_id}`'s 200 answer (SV-06.2): the document as the stored JSON text.
@@ -36,6 +40,9 @@ pub struct DiagramBody {
     pub revision: i64,
     /// When the diagram was last saved, as RFC 3339 text.
     pub updated_at: String,
+    /// `visibility` and `share_id` (SH-01.1).
+    #[serde(flatten)]
+    pub access: DiagramAccessBody,
     /// The document exactly as it was last saved.
     pub document: Box<RawValue>,
 }
@@ -64,6 +71,9 @@ pub struct DiagramListItemBody {
     pub thumbnail_revision: Option<i64>,
     /// Whether the signed-in user marked the diagram as a favorite.
     pub is_favorite: bool,
+    /// `visibility` and `share_id` (SH-01.1).
+    #[serde(flatten)]
+    pub access: DiagramAccessBody,
 }
 
 impl DiagramListItemBody {
@@ -80,6 +90,7 @@ impl DiagramListItemBody {
             updated_at: wire_time(entry.updated_at)?,
             thumbnail_revision: entry.thumbnail_revision,
             is_favorite: entry.is_favorite,
+            access: entry.access.into(),
         })
     }
 }

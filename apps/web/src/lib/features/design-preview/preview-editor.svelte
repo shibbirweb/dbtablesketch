@@ -8,6 +8,7 @@
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { goto, replaceState } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
 
   import { docsUrl, isServerMode } from "#lib/app-info.ts";
@@ -50,6 +51,10 @@
   import LeftPanel from "#lib/features/shell/left-panel.svelte";
   import RightPanel from "#lib/features/shell/right-panel.svelte";
   import {
+    loadManageAccessDialog,
+    loadShareControls,
+  } from "#lib/features/sharing/load-share-controls.ts";
+  import {
     loadHistoryPanel,
     loadVersionDialogs,
   } from "#lib/features/version-history/load-history-panel.ts";
@@ -91,6 +96,7 @@
   import SaveToAccountButton from "#lib/features/canvas-ui/save-to-account-button.svelte";
   import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
 
+  import { createPreviewAccess } from "./preview-access.ts";
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
   import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
   import { createPreviewExportSource } from "./preview-export-source.ts";
@@ -159,13 +165,19 @@
    * `?show=first-visit` asks the first-visit question again, `?show=file-changed` pretends a
    * linked file changed on disk, `?show=opened-file` starts linked to a file opened from the
    * computer, which has no folder (D10), `?show=playground` is a server's playground, with Save to
-   * account (PG-03.1). Read once, when the preview opens.
+   * account (PG-03.1), `?show=sharing` is a diagram on a server, with Share (SH-02). Read once, when
+   * the preview opens.
    */
   const shownOnOpen = page.url.searchParams.get("show");
 
   /** Save to account (PG-03.1): on /draw, and where `?show=playground` asks for it. */
   const canSaveToAccount =
     shownOnOpen === "playground" || (isServerMode && place.kind === "browser");
+  /** Share (SH-02): where the server keeps the diagrams, and where `?show=sharing` asks for it. */
+  const access =
+    shownOnOpen === "sharing" || (isServerMode && place.kind === "server")
+      ? createPreviewAccess()
+      : null;
   /** The sign-in page a signed-out visitor passes; signing in there only pretends. */
   let isSignInStepShown = $state(false);
 
@@ -1034,6 +1046,11 @@
       linkedFile={saving.linkedFile}
       onSaveStatusClick={() => void saveFromPreview()}
     >
+      {#snippet afterName()}
+        {#if access && loadShareControls}
+          {#await loadShareControls() then { PublicBadge }}<PublicBadge {access} />{/await}
+        {/if}
+      {/snippet}
       {#snippet afterViewSwitch()}
         {#if canSaveToAccount}
           <SaveToAccountButton onclick={() => (isSignInStepShown = true)} />
@@ -1047,6 +1064,15 @@
           <PresentationIcon aria-hidden="true" class="size-3.5" />{editorMessages.presentation
             .present}
         </button>
+        {#if access && loadShareControls}
+          {#await loadShareControls() then { ShareMenu }}<ShareMenu
+              {access}
+              diagramName={diagram.settings.name}
+              embedPreviewAddress={resolve("/design-preview/shared-view/[[state]]", {
+                state: "embed",
+              })}
+            />{/await}
+        {/if}
       {/snippet}
     </EditorTopBar>
   {/if}
@@ -1200,7 +1226,12 @@
     {/await}
   {/if}
   <ResetPositionsDialog />
-  <DiagramSettingsDialog />
+  <DiagramSettingsDialog {access} />
+  {#if access?.hasOpenedDialog && loadManageAccessDialog}
+    {#await loadManageAccessDialog() then { default: ManageAccessDialog }}
+      <ManageAccessDialog {access} />
+    {/await}
+  {/if}
   <ShortcutsDialog />
   <AboutDialog
     isOpen={editor.isAboutDialogOpen}

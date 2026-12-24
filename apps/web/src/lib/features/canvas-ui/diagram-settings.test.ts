@@ -49,6 +49,11 @@ describe("DM-05.1 the Diagram settings form", () => {
     expect(areSettingsValuesEqual(shopSettings, { ...shopSettings, autosaveSeconds: 60 })).toBe(
       false,
     );
+    const privateSettings: DiagramSettingsValues = { ...shopSettings, visibility: "private" };
+    expect(areSettingsValuesEqual(privateSettings, { ...privateSettings })).toBe(true);
+    expect(
+      areSettingsValuesEqual(privateSettings, { ...privateSettings, visibility: "public" }),
+    ).toBe(false);
   });
 });
 

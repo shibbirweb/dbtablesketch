@@ -5,7 +5,6 @@ import { getContext, setContext } from "svelte";
 
 import type { ImportReading } from "#lib/features/canvas-ui/import-dialog/import-source.ts";
 import { messages } from "#lib/i18n/en.ts";
-import { describeDiagramFile } from "#lib/storage/diagram-summary.ts";
 import { isOpenableFileName, type OpenedFile } from "#lib/storage/file-storage.ts";
 import { isImportedFileName } from "#lib/storage/imported-files.ts";
 
@@ -20,14 +19,16 @@ export type FileCheck =
 
 /**
  * Whether a file can be opened, and the id of the diagram in it. Our files are recognised by
- * their content, whatever the extension (06-data-model.md, File format).
+ * their content, whatever the extension (06-data-model.md, File format). What reads that content is
+ * loaded with the first file, since the start page has no other use for it (PF-03.1).
  */
-export function checkOpenedFile(file: OpenedFile): FileCheck {
+export async function checkOpenedFile(file: OpenedFile): Promise<FileCheck> {
   if (isImportedFileName(file.name)) {
     // An SQL, DBML or schema.rb file becomes a new diagram, read by the core first.
     return { ok: true, diagramId: null, tableCount: null };
   }
   try {
+    const { describeDiagramFile } = await import("#lib/storage/diagram-summary.ts");
     const { id, tableCount } = describeDiagramFile(file.bytes);
     return { ok: true, diagramId: id, tableCount };
   } catch (error) {

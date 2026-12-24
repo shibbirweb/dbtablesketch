@@ -4,7 +4,6 @@
 // over someone else's newer one answers 409 `revision_conflict` instead of replacing it. The
 // storage port has no revision, so this adapter remembers the revision of each diagram it loaded
 // or saved (decision D13); a diagram it never loaded or saved is created with `POST`.
-import { describeDiagramFile } from "./diagram-summary.ts";
 import { documentBytes, renameDiagramDocument } from "./diagram-document.ts";
 import {
   diagramPath,
@@ -26,7 +25,14 @@ type DiagramListItem = {
   created_at?: unknown;
   thumbnail_revision?: unknown;
   is_favorite?: unknown;
+  visibility?: unknown;
 };
+
+/** Who can open a diagram besides its owner (SH-01.1): nobody, or anyone with its link. */
+export type DiagramVisibility = "private" | "public";
+
+/** A diagram's visibility as the server holds it, with the id in its link while it is public. */
+export type StoredAccess = { visibility: DiagramVisibility; shareId: string | null };
 
 /** One diagram on the server dashboard (DM-01.1, DM-11.1): the list's fields for its card. */
 export type DashboardDiagram = {
@@ -43,6 +49,8 @@ export type DashboardDiagram = {
   thumbnailRevision: number | null;
   /** Whether the signed-in user starred it (DM-10.1). */
   isFavorite: boolean;
+  /** Whether anyone with its link can look at it (DM-09.3). */
+  visibility: DiagramVisibility;
   /**
    * The stored revision when the list was read; Edit refuses to save over a newer one (DM-08.2).
    * 0 when the server sent none, which no stored diagram has, so such a diagram is never edited.
@@ -51,15 +59,31 @@ export type DashboardDiagram = {
 };
 
 /** `GET /api/diagrams/{id}`: the document as JSON inside the envelope (D9). */
-type DiagramAnswer = { revision: number; updated_at: string; document: unknown };
+type DiagramAnswer = {
+  revision: number;
+  updated_at: string;
+  document: unknown;
+  visibility?: unknown;
+  share_id?: unknown;
+};
 
-/** `POST` (201) and `PUT` (200): the diagram's new revision. */
-type SavedAnswer = { revision: number; updated_at: string };
+/** The answer of the two sharing requests (SH-01.1, SH-02.4). */
+type AccessAnswer = { visibility?: unknown; share_id?: unknown };
+
+const privateAccess: StoredAccess = { visibility: "private", shareId: null };
+
+/**
+ * `POST` (201) and `PUT` (200): the diagram's new revision. `PUT` also says who can look at it, which
+ * another tab may have changed (SH-04.2).
+ */
+type SavedAnswer = { revision: number; updated_at: string } & AccessAnswer;
 
 export class ServerStorage implements StorageAdapter {
   readonly #requests: ServerRequests;
   /** The revision of each diagram this tab last loaded or saved, sent as `base_revision`. */
   readonly #revisions = new Map<string, number>();
+  /** Who can look at each of those diagrams, as the server last said. */
+  readonly #access = new Map<string, StoredAccess>();
 
   constructor(options: ServerRequestOptions = {}) {
     this.#requests = new ServerRequests(options);
@@ -68,6 +92,30 @@ export class ServerStorage implements StorageAdapter {
   /** The revision this tab holds for the diagram, or null when it never loaded or saved it. */
   revisionOf(diagramId: string): number | null {
     return this.#revisions.get(diagramId) ?? null;
+  }
+
+  /** Who can look at the diagram, or null when this tab never loaded or saved it. */
+  accessOf(diagramId: string): StoredAccess | null {
+    return this.#access.get(diagramId) ?? null;
+  }
+
+  /** Makes the diagram public or private (SH-01.1); its revision stays. */
+  async setVisibility(diagramId: string, visibility: DiagramVisibility): Promise<StoredAccess> {
+    const answer = await this.#requests.send<AccessAnswer>(
+      "PUT",
+      `${diagramPath(diagramId)}/visibility`,
+      new Blob([JSON.stringify({ visibility })]),
+    );
+    return this.#rememberAccess(diagramId, answer);
+  }
+
+  /** Gives a public diagram a new link; the old one stops working (SH-02.4). */
+  async makeNewLink(diagramId: string): Promise<StoredAccess> {
+    const answer = await this.#requests.send<AccessAnswer>(
+      "POST",
+      `${diagramPath(diagramId)}/share-link`,
+    );
+    return this.#rememberAccess(diagramId, answer);
   }
 
   async list(): Promise<DiagramSummary[]> {
@@ -105,12 +153,44 @@ export class ServerStorage implements StorageAdapter {
     });
   }
 
+  /**
+   * Stores a PNG as the image of a public diagram at a saved revision (SH-04.2). A newer image
+   * already stored (409 `share_image_outdated`) is kept and resolves quietly; any other failure is
+   * a `StorageError`.
+   */
+  async uploadShareImage(diagramId: string, revision: number, image: Blob): Promise<void> {
+    await this.#requests.send<unknown>(
+      "PUT",
+      `${diagramPath(diagramId)}/share-image?revision=${revision}`,
+      image,
+      { contentType: "image/png", harmlessErrorCode: "share_image_outdated" },
+    );
+  }
+
+  /**
+   * The document as the server holds it now, with its revision, or null when the diagram is
+   * private. Unlike `load` it changes nothing this tab knows, so its next save still finds a newer
+   * revision of somebody else.
+   */
+  async readPublicDocument(
+    diagramId: string,
+  ): Promise<{ revision: number; bytes: ArrayBuffer } | null> {
+    const answer = await this.#requests.send<DiagramAnswer>("GET", diagramPath(diagramId));
+    if (!isSavedAnswer(answer) || answer.document === undefined) {
+      throw this.#requests.unexpectedAnswer();
+    }
+    return storedAccessOf(answer)?.visibility === "public"
+      ? { revision: answer.revision, bytes: documentBytes(answer.document) }
+      : null;
+  }
+
   async load(diagramId: string): Promise<ArrayBuffer> {
     const answer = await this.#requests.send<DiagramAnswer>("GET", diagramPath(diagramId));
     if (!isSavedAnswer(answer) || answer.document === undefined) {
       throw this.#requests.unexpectedAnswer();
     }
     this.#revisions.set(diagramId, answer.revision);
+    this.#access.set(diagramId, storedAccessOf(answer) ?? privateAccess);
     return documentBytes(answer.document);
   }
 
@@ -130,6 +210,7 @@ export class ServerStorage implements StorageAdapter {
       throw this.#requests.unexpectedAnswer();
     }
     this.#revisions.set(diagramId, answer.revision);
+    this.#access.set(diagramId, privateAccess);
   }
 
   /**
@@ -137,6 +218,8 @@ export class ServerStorage implements StorageAdapter {
    * Only the static diagram list renames through the port; the server's list comes with DM-01.
    */
   async rename(diagramId: string, diagramName: string): Promise<DiagramSummary> {
+    // Loaded here alone, so the start page does not load the file format's validator (PF-03.1).
+    const { describeDiagramFile } = await import("./diagram-summary.ts");
     const bytes = renameDiagramDocument(await this.load(diagramId), diagramName);
     const saved = await this.#saveDocument(diagramId, bytes);
     const { id, name, dialect, tableCount } = describeDiagramFile(bytes);
@@ -146,11 +229,13 @@ export class ServerStorage implements StorageAdapter {
   async remove(diagramId: string): Promise<void> {
     await this.#requests.send<unknown>("DELETE", diagramPath(diagramId));
     this.#revisions.delete(diagramId);
+    this.#access.delete(diagramId);
   }
 
   /** `PUT` with the remembered revision, or `POST` for a diagram this tab never loaded or saved. */
   async #saveDocument(diagramId: string, bytes: ArrayBuffer): Promise<SavedAnswer> {
     const baseRevision = this.#revisions.get(diagramId);
+    const accessBefore = this.#access.get(diagramId);
     const answer =
       baseRevision === undefined
         ? await this.#requests.send<SavedAnswer>("POST", diagramsPath, bytes)
@@ -163,8 +248,32 @@ export class ServerStorage implements StorageAdapter {
       throw this.#requests.unexpectedAnswer();
     }
     this.#revisions.set(diagramId, answer.revision);
+    if (baseRevision === undefined) {
+      // A new diagram is private.
+      this.#access.set(diagramId, privateAccess);
+    } else if (this.#access.get(diagramId) === accessBefore) {
+      // Not over the answer of a choice made in this tab while the save was on its way.
+      this.#access.set(diagramId, storedAccessOf(answer) ?? accessBefore ?? privateAccess);
+    }
     return answer;
   }
+
+  #rememberAccess(diagramId: string, answer: AccessAnswer): StoredAccess {
+    const access = storedAccessOf(answer);
+    if (access === null) {
+      throw this.#requests.unexpectedAnswer();
+    }
+    this.#access.set(diagramId, access);
+    return access;
+  }
+}
+
+/** The access in an answer, or null when it says none; a public diagram always has a share id. */
+function storedAccessOf(answer: AccessAnswer): StoredAccess | null {
+  if (answer.visibility === "public" && typeof answer.share_id === "string") {
+    return { visibility: "public", shareId: answer.share_id };
+  }
+  return answer.visibility === "private" ? privateAccess : null;
 }
 
 function favoritePath(diagramId: string): string {
@@ -195,6 +304,7 @@ function dashboardDiagramOf(item: DiagramListItem): DashboardDiagram {
         ? thumbnail_revision
         : null,
     isFavorite: item.is_favorite === true,
+    visibility: item.visibility === "public" ? "public" : "private",
     revision: typeof item.revision === "number" ? item.revision : 0,
   };
 }

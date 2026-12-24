@@ -44,7 +44,7 @@ export async function openFileInEditor(
   if (!file) {
     return;
   }
-  const check = checkOpenedFile(file);
+  const check = await checkOpenedFile(file);
   if (!check.ok) {
     toast.error(messages.fileOpening.couldNotOpen, { description: check.message });
     return;

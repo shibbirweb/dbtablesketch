@@ -101,16 +101,18 @@ test("DM-11.5 each card is one link with a short name", async ({ page }) => {
   const notesId = await storeDiagram(page.request, { name: "notes", dialect: "postgresql" });
 
   await page.goto("/");
-  const ordersLink = page.getByRole("link", { name: "orders, MySQL, 7 tables, edited just now" });
+  const ordersLink = page.getByRole("link", {
+    name: "orders, MySQL, 7 tables, private, edited just now",
+  });
   await expect(ordersLink).toBeVisible();
   await expect(cardOf(page, ordersId).getByRole("link")).toHaveCount(1);
   await expect(cardOf(page, ordersId).getByRole("link")).toHaveAccessibleName(
-    "orders, MySQL, 7 tables, edited just now",
+    "orders, MySQL, 7 tables, private, edited just now",
   );
 
   await expect(cardOf(page, notesId).getByRole("link")).toHaveCount(1);
   await expect(cardOf(page, notesId).getByRole("link")).toHaveAccessibleName(
-    "notes, PostgreSQL, empty diagram, edited just now",
+    "notes, PostgreSQL, empty diagram, private, edited just now",
   );
 });
 

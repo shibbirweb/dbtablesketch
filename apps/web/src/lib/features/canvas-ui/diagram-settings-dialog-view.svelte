@@ -2,14 +2,17 @@
   // Diagram settings (DM-05, 11-ui-architecture.md, Dialogs and flows), on both canvases: the
   // diagram's name, description, line notation (RL-10.1), default table color (TB-04.3), default
   // column type (CO-18.2), table comments collapsed and, in server mode only, autosave with its
-  // interval (DM-05.6). It renders props only: it keeps its own form from `values` each time it
-  // opens and hands every field to `onApply`, which the canvas writes as one undo step.
+  // interval (DM-05.6), and View access where the diagram can be shared (SH-02.5). It renders props only: it keeps its own form from `values` each time it
+  // opens and hands every field to `onApply`, which the canvas writes as one undo step, but for
+  // View access, which is no part of the document.
   import type { RelationshipStyle } from "@dbtablesketch/core-protocol";
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
 
   import { tableColors, type TableColorName } from "#lib/features/canvas/table-colors.ts";
+  import VisibilityChoice from "#lib/features/sharing/visibility-choice.svelte";
   import { messages } from "#lib/i18n/en.ts";
+  import { shareMessages } from "#lib/i18n/share-messages.ts";
 
   import {
     areSettingsValuesEqual,
@@ -68,6 +71,7 @@
   let areCommentsCollapsed = $derived(isOpen && values.areCommentsCollapsed);
   let isAutosaveOn = $derived(isOpen && values.autosaveSeconds !== null);
   let autosaveInterval = $derived(isOpen ? (values.autosaveSeconds ?? 20) : 20);
+  let visibility = $derived(values.visibility);
 
   /** The dialect's types, with the diagram's own type first when the list does not have it. */
   const offeredColumnTypes = $derived.by(() => {
@@ -94,6 +98,7 @@
     defaultColumnType: columnTypeText(columnTypeName, columnTypeParams),
     areCommentsCollapsed,
     autosaveSeconds: isOnServer ? (isAutosaveOn ? autosaveInterval : null) : values.autosaveSeconds,
+    visibility,
   });
   /**
    * A diagram needs a name (DM-08.3): Apply stays disabled and the field says so, only while open
@@ -331,6 +336,15 @@
             </div>
           {/if}
         </div>
+      {/if}
+
+      {#if visibility !== undefined}
+        <VisibilityChoice
+          label={shareMessages.viewAccess}
+          hint={shareMessages.viewAccessHint}
+          {visibility}
+          onChoose={(chosenVisibility) => (visibility = chosenVisibility)}
+        />
       {/if}
 
       {#if problem}

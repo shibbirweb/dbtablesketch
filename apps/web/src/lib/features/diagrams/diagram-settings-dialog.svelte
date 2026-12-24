@@ -2,11 +2,13 @@
   // File > Diagram settings in the real editor (DM-05): the design preview's dialog view on the
   // open diagram. Each time it opens it reads the name, description and settings from the
   // document; Apply writes the changed fields through the core as one undo step (DM-05.2), and in
-  // server mode autosave is shown too (DM-05.6).
+  // server mode autosave is shown too (DM-05.6). View access (SH-02.5) is sent on its own, before the
+  // document's changes, so when the server refuses it nothing has changed yet.
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import type { DiagramSettingsValues } from "#lib/features/canvas-ui/diagram-settings.ts";
   import DiagramSettingsDialogView from "#lib/features/canvas-ui/diagram-settings-dialog-view.svelte";
+  import type { DiagramAccess } from "#lib/features/sharing/diagram-access.svelte.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { useTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
 
@@ -19,9 +21,11 @@
     onClose: () => void;
     /** Server mode: autosave is a setting of the diagram, shown here (DM-05.6). */
     isOnServer?: boolean;
+    /** Who can look at the diagram, null where it cannot be shared. */
+    access?: DiagramAccess | null;
   };
 
-  let { controller, isOpen, onClose, isOnServer = false }: Props = $props();
+  let { controller, isOpen, onClose, isOnServer = false, access = null }: Props = $props();
   const labels = messages.diagramSettings;
   const typeCatalog = useTypeCatalog();
 
@@ -48,7 +52,7 @@
       .readSettingsValues()
       .then((readValues) => {
         if (opening === openingCount) {
-          values = readValues;
+          values = { ...readValues, visibility: access?.visibility ?? undefined };
           hasReadValues = true;
         }
       })
@@ -67,6 +71,13 @@
     isApplying = true;
     problem = null;
     try {
+      if (access !== null && chosenValues.visibility !== undefined) {
+        const accessProblem = await access.choose(chosenValues.visibility);
+        if (accessProblem !== null) {
+          problem = accessProblem.message;
+          return;
+        }
+      }
       await controller.applySettings(values, chosenValues);
       onClose();
     } catch (error) {

@@ -26,6 +26,7 @@ const listedDiagram: DashboardDiagram = {
   createdAt: "2026-12-01T10:00:00Z",
   thumbnailRevision: null,
   isFavorite: true,
+  visibility: "public",
   revision: 3,
 };
 

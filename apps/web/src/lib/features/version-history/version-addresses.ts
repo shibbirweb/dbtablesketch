@@ -9,12 +9,12 @@ export function restoreVersionAddress(editorAddress: string, versionId: string):
   return `${editorAddress}?${restoreSearchParameter}=${encodeURIComponent(versionId)}`;
 }
 
-/** The editor's parameter that names the version to compare with the open diagram (VH-05.2). */
+/** Names the version to compare with the current diagram, in the editor (VH-05.2) and the shared view (VH-06.3). */
 export const compareSearchParameter = "compare";
 
-/** `editorAddress`, the diagram's resolved address, comparing the version with the diagram. */
-export function compareVersionAddress(editorAddress: string, versionId: string): string {
-  return `${editorAddress}?${compareSearchParameter}=${encodeURIComponent(versionId)}`;
+/** `diagramAddress`, the resolved address of the editor or the shared view, comparing the version. */
+export function compareVersionAddress(diagramAddress: string, versionId: string): string {
+  return `${diagramAddress}?${compareSearchParameter}=${encodeURIComponent(versionId)}`;
 }
 
 /** Open preview (VH-03.1): the version's page in a new tab, so the diagram stays open here. */

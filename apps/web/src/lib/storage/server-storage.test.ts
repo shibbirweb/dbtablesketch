@@ -276,7 +276,7 @@ describe("ServerStorage", () => {
     expect(storage.revisionOf(blogId)).toBeNull();
   });
 
-  test("DM-01.1 listDashboard maps every list field for the dashboard's cards in one request", async () => {
+  test("DM-01.1 DM-09.3 listDashboard maps every list field for the dashboard's cards in one request", async () => {
     const { requests, storage } = fakeFetch([
       jsonResponse(200, [
         {
@@ -290,6 +290,8 @@ describe("ServerStorage", () => {
           updated_at: "2026-12-16T10:00:00Z",
           thumbnail_revision: 2,
           is_favorite: true,
+          visibility: "public",
+          share_id: "AAAAAAAAAAAAAAAAAAAAAA",
         },
       ]),
     ]);
@@ -305,6 +307,7 @@ describe("ServerStorage", () => {
         createdAt: "2026-12-15T09:00:00Z",
         thumbnailRevision: 2,
         isFavorite: true,
+        visibility: "public",
         revision: 3,
       },
     ]);
@@ -324,6 +327,7 @@ describe("ServerStorage", () => {
           updated_at: "2026-12-16T10:00:00Z",
           thumbnail_revision: "2",
           is_favorite: "yes",
+          visibility: true,
         },
       ]),
     ]);
@@ -339,6 +343,7 @@ describe("ServerStorage", () => {
         createdAt: "2026-12-16T10:00:00Z",
         thumbnailRevision: null,
         isFavorite: false,
+        visibility: "private",
         revision: 0,
       },
     ]);
@@ -373,6 +378,138 @@ describe("ServerStorage", () => {
     const error = await rejection(storage.setFavorite(blogId, true));
 
     expect(error.problem).toBe("not_found");
+  });
+
+  test("SH-02.2 SH-02.4 the access is what the server last said, and private for a new diagram", async () => {
+    const publicAccess = { visibility: "public", shareId: "first" };
+    const { requests, storage } = fakeFetch([
+      jsonResponse(200, {
+        revision: 1,
+        updated_at: "2026-12-16T10:00:00Z",
+        document: blogDocument,
+        visibility: "private",
+        share_id: null,
+      }),
+      jsonResponse(200, { visibility: "public", share_id: "first" }),
+      savedResponse(200, 2),
+      jsonResponse(200, { visibility: "public", share_id: "second" }),
+      errorResponse(409, "diagram_private", "The diagram is private."),
+      savedResponse(201, 1),
+    ]);
+
+    expect(storage.accessOf(blogId)).toBeNull();
+    const bytes = await storage.load(blogId);
+    expect(storage.accessOf(blogId)).toEqual({ visibility: "private", shareId: null });
+
+    expect(await storage.setVisibility(blogId, "public")).toEqual(publicAccess);
+    expect(requests[1]).toMatchObject({
+      method: "PUT",
+      path: `/api/diagrams/${blogId}/visibility`,
+    });
+    expect(requests[1]?.init.headers).toMatchObject({ "Content-Type": "application/json" });
+    expect(await (requests[1]?.init.body as Blob).text()).toBe('{"visibility":"public"}');
+    // This save's answer says nothing about it, and neither request changes the revision.
+    expect(storage.revisionOf(blogId)).toBe(1);
+    await storage.save(blogId, bytes);
+    expect(storage.accessOf(blogId)).toEqual(publicAccess);
+
+    expect(await storage.makeNewLink(blogId)).toEqual({ visibility: "public", shareId: "second" });
+    expect(requests[3]).toMatchObject({
+      method: "POST",
+      path: `/api/diagrams/${blogId}/share-link`,
+    });
+    const refused = await rejection(storage.makeNewLink(blogId));
+    expect(refused).toMatchObject({ serverCode: "diagram_private" });
+
+    await storage.save("copy", bytes);
+    expect(storage.accessOf("copy")).toEqual({ visibility: "private", shareId: null });
+  });
+
+  test("SH-04.2 a save takes in an access another tab changed, but not over this tab's newer choice", async () => {
+    const savedWith = (revision: number, access: object) =>
+      jsonResponse(200, { revision, updated_at: "2026-12-16T10:00:00Z", ...access });
+    const publicWith = (shareId: string) => ({ visibility: "public", share_id: shareId });
+    const { storage } = fakeFetch([
+      jsonResponse(200, {
+        revision: 1,
+        updated_at: "2026-12-16T10:00:00Z",
+        document: blogDocument,
+        visibility: "private",
+        share_id: null,
+      }),
+      savedWith(2, publicWith("first")),
+      savedWith(3, { visibility: "private", share_id: null }),
+      savedWith(4, publicWith("outdated")),
+      jsonResponse(200, publicWith("chosen here")),
+    ]);
+    const bytes = await storage.load(blogId);
+
+    await storage.save(blogId, bytes);
+    expect(storage.accessOf(blogId)).toEqual({ visibility: "public", shareId: "first" });
+    await storage.save(blogId, bytes);
+    expect(storage.accessOf(blogId)).toEqual({ visibility: "private", shareId: null });
+
+    const saving = storage.save(blogId, bytes);
+    await Promise.all([saving, storage.setVisibility(blogId, "public")]);
+    expect(storage.accessOf(blogId)).toEqual({ visibility: "public", shareId: "chosen here" });
+  });
+
+  test("SH-04.2 uploadShareImage sends the PNG with its revision, and a newer one stored is fine", async () => {
+    const { requests, storage } = fakeFetch([
+      new Response(null, { status: 204 }),
+      errorResponse(409, "share_image_outdated", "A newer image is stored."),
+      errorResponse(409, "diagram_private", "The diagram is private."),
+    ]);
+    const image = new Blob(["image"], { type: "image/png" });
+
+    await storage.uploadShareImage(blogId, 4, image);
+    expect(requests[0]).toMatchObject({
+      method: "PUT",
+      path: `/api/diagrams/${blogId}/share-image?revision=4`,
+    });
+    expect(requests[0]?.init.body).toBe(image);
+    expect(new Headers(requests[0]?.init.headers).get("Content-Type")).toBe("image/png");
+    await expect(storage.uploadShareImage(blogId, 3, image)).resolves.toBeUndefined();
+    const refused = await rejection(storage.uploadShareImage(blogId, 4, image));
+    expect(refused).toMatchObject({ serverCode: "diagram_private" });
+  });
+
+  test("SH-04.2 readPublicDocument leaves what this tab knows as it is, and is null when private", async () => {
+    const answerWith = (revision: number, access: object) =>
+      jsonResponse(200, {
+        revision,
+        updated_at: "2026-12-16T10:00:00Z",
+        document: blogDocument,
+        ...access,
+      });
+    const publicAccess = { visibility: "public", share_id: "first" };
+    const { storage } = fakeFetch([
+      answerWith(1, publicAccess),
+      answerWith(5, publicAccess),
+      answerWith(5, { visibility: "private", share_id: null }),
+    ]);
+
+    const loaded = await storage.load(blogId);
+    const read = await storage.readPublicDocument(blogId);
+    expect(read?.revision).toBe(5);
+    expect(textOf(read!.bytes)).toBe(textOf(loaded));
+    // The next save still says it is based on revision 1, so a newer one is not saved over.
+    expect(storage.revisionOf(blogId)).toBe(1);
+    expect(await storage.readPublicDocument(blogId)).toBeNull();
+    expect(storage.accessOf(blogId)).toEqual({ visibility: "public", shareId: "first" });
+  });
+
+  test("SH-02.2 an answer without a visibility or a public one without a link is refused", async () => {
+    const { storage } = fakeFetch([
+      jsonResponse(200, {}),
+      jsonResponse(200, { visibility: "public", share_id: null }),
+    ]);
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const error = await rejection(storage.setVisibility(blogId, "public"));
+      expect(error.message).toBe(storageMessages.unexpectedAnswer);
+    }
+    expect(storage.accessOf(blogId)).toBeNull();
   });
 
   test("DM-01.6 uploadThumbnail sends the WebP with PUT to the revision's thumbnail address", async () => {

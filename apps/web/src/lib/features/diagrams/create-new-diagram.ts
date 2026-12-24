@@ -4,11 +4,9 @@
 // (Decide later), handed to the editor page unsaved. In server mode the launchpad creates it on
 // the server instead (DM-07.2), or creates a chosen file's document there as it is (DM-07.4).
 import type { Dialect } from "@dbtablesketch/core-protocol";
-import { readDiagramFile, writeDiagramFile } from "@dbtablesketch/file-format";
 
 import { newObjectId } from "#lib/core";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
-import { describeDiagramFile } from "#lib/storage/diagram-summary.ts";
 import type { FileLinks } from "#lib/storage/file-links.ts";
 import { writeLinkedFile, type OpenedFile } from "#lib/storage/file-storage.ts";
 import { StorageError, type StorageAdapter } from "#lib/storage/storage-adapter.ts";
@@ -157,6 +155,8 @@ type ServerDiagramFromFileOptions = {
 export async function createServerDiagramFromFile(
   options: ServerDiagramFromFileOptions,
 ): Promise<string> {
+  // Loaded with the first file, since the start page has no other use for it (PF-03.1).
+  const { describeDiagramFile } = await import("#lib/storage/diagram-summary.ts");
   const described = describeDiagramFile(options.file.bytes);
   try {
     await options.storage.create(described.id, options.file.bytes);
@@ -166,6 +166,7 @@ export async function createServerDiagramFromFile(
       throw error;
     }
   }
+  const { readDiagramFile, writeDiagramFile } = await import("@dbtablesketch/file-format");
   const read = readDiagramFile(options.file.bytes);
   if (!read.ok) {
     throw new StorageError("failed", read.problem.message);

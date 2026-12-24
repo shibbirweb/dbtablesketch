@@ -37,13 +37,19 @@
 //!   (SV-06.7).
 //! - `invalid_version` (422): a version's name or note breaks its rule; the answer adds `fields`,
 //!   as `invalid_fields` does (`name_required`, `name_too_long`, `note_too_long`) (VH-01.3).
+//! - `invalid_visibility` (422): a diagram's visibility is neither `private` nor `public`
+//!   (SH-01.1).
+//! - `diagram_private` (409): a new link or a share image for a diagram that is private, so has
+//!   neither (SH-02.4, SH-04.2).
 //! - `body_too_large` (413): the body is larger than the endpoint takes.
 //! - `diagram_too_large` (413): a diagram document larger than `DBTABLESKETCH_MAX_DIAGRAM_BYTES`
 //!   (SV-05.8).
 //! - `unsupported_media_type` (415): a thumbnail upload whose body is not a WebP image
-//!   (SV-06.13).
+//!   (SV-06.13), or a share image upload whose body is not a PNG image (SH-04.2).
 //! - `thumbnail_outdated` (409): a thumbnail upload for an older revision than the stored
 //!   thumbnail's; the answer adds `revision`, the stored thumbnail's revision (SV-06.13).
+//! - `share_image_outdated` (409): a share image upload for an older revision than the stored share
+//!   image's; the answer adds `revision`, the stored share image's revision (SH-04.2).
 //! - `internal` (500): an unexpected failure, whose cause only the log holds.
 //!
 //! Later features add theirs here.
@@ -162,6 +168,14 @@ pub enum AppError {
     /// field (VH-01.3).
     #[error("invalid version")]
     InvalidVersion(Vec<FieldError>),
+    /// A diagram's visibility is neither `private` nor `public`: 422, code `invalid_visibility`
+    /// (SH-01.1).
+    #[error("invalid visibility")]
+    InvalidVisibility,
+    /// A new link or a share image for a private diagram: 409, code `diagram_private` (SH-02.4,
+    /// SH-04.2).
+    #[error("diagram private")]
+    DiagramPrivate,
     /// The body is larger than the endpoint takes: 413, code `body_too_large`.
     #[error("body too large")]
     BodyTooLarge,
@@ -169,15 +183,25 @@ pub enum AppError {
     /// `diagram_too_large` (SV-05.8).
     #[error("diagram too large")]
     DiagramTooLarge,
-    /// A thumbnail upload whose content type is not `image/webp`: 415, code
+    /// An image upload whose content type is not the one the endpoint takes: 415, code
     /// `unsupported_media_type`.
     #[error("unsupported media type")]
-    UnsupportedMediaType,
+    UnsupportedMediaType {
+        /// Which images the endpoint takes, for the person reading the answer.
+        message: &'static str,
+    },
     /// A thumbnail upload for an older revision than the stored thumbnail's: 409, code
     /// `thumbnail_outdated`, with the stored thumbnail's revision.
     #[error("thumbnail outdated")]
     ThumbnailOutdated {
         /// The revision the stored thumbnail was made from.
+        stored_revision: i64,
+    },
+    /// A share image upload for an older revision than the stored share image's: 409, code
+    /// `share_image_outdated`, with the stored share image's revision (SH-04.2).
+    #[error("share image outdated")]
+    ShareImageOutdated {
+        /// The revision the stored share image was drawn from.
         stored_revision: i64,
     },
     /// An unexpected failure: 500, code `internal`. The cause is logged and never sent.
@@ -215,10 +239,13 @@ impl AppError {
             Self::InvalidDocument => "invalid_document",
             Self::FormatTooNew => "format_too_new",
             Self::InvalidVersion(_) => "invalid_version",
+            Self::InvalidVisibility => "invalid_visibility",
+            Self::DiagramPrivate => "diagram_private",
             Self::BodyTooLarge => "body_too_large",
             Self::DiagramTooLarge => "diagram_too_large",
-            Self::UnsupportedMediaType => "unsupported_media_type",
+            Self::UnsupportedMediaType { .. } => "unsupported_media_type",
             Self::ThumbnailOutdated { .. } => "thumbnail_outdated",
+            Self::ShareImageOutdated { .. } => "share_image_outdated",
             Self::Internal(_) => "internal",
         }
     }
@@ -233,7 +260,8 @@ impl AppError {
             | Self::ConfirmationMismatch
             | Self::InvalidDocument
             | Self::FormatTooNew
-            | Self::InvalidVersion(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            | Self::InvalidVersion(_)
+            | Self::InvalidVisibility => StatusCode::UNPROCESSABLE_ENTITY,
             Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::CrossOrigin | Self::SignUpClosed | Self::SetupTokenInvalid => {
                 StatusCode::FORBIDDEN
@@ -243,10 +271,12 @@ impl AppError {
             | Self::AlreadySetUp
             | Self::LastAdmin
             | Self::DiagramExists
+            | Self::DiagramPrivate
             | Self::RevisionConflict { .. }
-            | Self::ThumbnailOutdated { .. } => StatusCode::CONFLICT,
+            | Self::ThumbnailOutdated { .. }
+            | Self::ShareImageOutdated { .. } => StatusCode::CONFLICT,
             Self::BodyTooLarge | Self::DiagramTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
-            Self::UnsupportedMediaType => StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Self::UnsupportedMediaType { .. } => StatusCode::UNSUPPORTED_MEDIA_TYPE,
             Self::TooManySignIns { .. } => StatusCode::TOO_MANY_REQUESTS,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
@@ -278,10 +308,15 @@ impl AppError {
             Self::InvalidDocument => "The body is not a DBTableSketch diagram document.",
             Self::FormatTooNew => "This diagram was saved by a newer version of DBTableSketch.",
             Self::InvalidVersion(_) => "The version's name or note needs changes.",
+            Self::InvalidVisibility => "A diagram is either private or public.",
+            Self::DiagramPrivate => "Make the diagram public to share it.",
             Self::BodyTooLarge => "The request body is too large.",
             Self::DiagramTooLarge => "This diagram is larger than this server takes.",
-            Self::UnsupportedMediaType => "Thumbnails must be WebP images.",
+            Self::UnsupportedMediaType { message } => message,
             Self::ThumbnailOutdated { .. } => "A thumbnail of a newer revision is already stored.",
+            Self::ShareImageOutdated { .. } => {
+                "A share image of a newer revision is already stored."
+            }
             Self::Internal(_) => INTERNAL_ERROR_MESSAGE,
         }
     }
@@ -323,7 +358,8 @@ impl IntoResponse for AppError {
             error.insert("fields".to_owned(), Value::Object(fields));
         }
         if let Self::RevisionConflict { stored_revision }
-        | Self::ThumbnailOutdated { stored_revision } = &self
+        | Self::ThumbnailOutdated { stored_revision }
+        | Self::ShareImageOutdated { stored_revision } = &self
         {
             error.insert("revision".to_owned(), json!(stored_revision));
         }

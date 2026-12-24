@@ -6,6 +6,7 @@ import type { RelationshipStyle } from "@dbtablesketch/core-protocol";
 import type { TableColorName } from "#lib/features/canvas/table-colors.ts";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
+import type { DiagramVisibility } from "#lib/storage/server-storage.ts";
 
 export type DiagramSettingsValues = {
   name: string;
@@ -18,6 +19,11 @@ export type DiagramSettingsValues = {
   areCommentsCollapsed: boolean;
   /** Server mode only (DM-05.6): the interval in seconds, or null when autosave is off. */
   autosaveSeconds: number | null;
+  /**
+   * Who can look at the diagram (SH-02.5), kept beside the document and not in it; left out where
+   * the diagram cannot be shared.
+   */
+  visibility?: DiagramVisibility;
 };
 
 /**
@@ -131,6 +137,7 @@ export function areSettingsValuesEqual(
     first.defaultTableColor === second.defaultTableColor &&
     first.defaultColumnType === second.defaultColumnType &&
     first.areCommentsCollapsed === second.areCommentsCollapsed &&
-    first.autosaveSeconds === second.autosaveSeconds
+    first.autosaveSeconds === second.autosaveSeconds &&
+    first.visibility === second.visibility
   );
 }

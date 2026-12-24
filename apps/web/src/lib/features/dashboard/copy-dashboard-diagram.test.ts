@@ -31,6 +31,7 @@ const sourceDiagram: DashboardDiagram = {
   createdAt: "2026-12-01T10:00:00Z",
   thumbnailRevision: 2,
   isFavorite: true,
+  visibility: "public",
   revision: 3,
 };
 
@@ -139,6 +140,7 @@ describe("makeDashboardCopy", () => {
       createdAt: savedAt,
       thumbnailRevision: null,
       isFavorite: false,
+      visibility: "private",
       revision: 1,
     });
   });

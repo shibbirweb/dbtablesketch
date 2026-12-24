@@ -8,11 +8,19 @@
     loadPreviewVersionPages,
     sampleDiagramName,
   } from "#lib/features/diagrams/sample-diagrams.ts";
-  import VersionPage from "#lib/features/version-history/version-page.svelte";
-  import { useAppStorage } from "#lib/storage/storage-context.ts";
+  import EditorStatePage from "#lib/features/shell/editor-state-page.svelte";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
+  import { messages } from "#lib/i18n/en.ts";
+  import { storageProblemOf } from "#lib/storage/storage-adapter.ts";
+  import { useAppStorage, useDiagramPlace } from "#lib/storage/storage-context.ts";
   import type { LoadedVersion } from "#lib/storage/version-storage.ts";
 
+  import { compareVersionAddress, restoreVersionAddress } from "./version-addresses.ts";
+  import VersionPage from "./version-page.svelte";
+
+  const labels = editorMessages.versionHistory;
   const storage = useAppStorage();
+  const place = useDiagramPlace();
   const diagramId = $derived(page.params.id ?? "");
   const versionId = $derived(page.params.versionId ?? "");
 
@@ -25,8 +33,26 @@
     const versions = await storage.versions();
     return versions.load(diagramId, versionId);
   }
+
+  function describeProblem(error: Error): { title: string; text: string } {
+    if (storageProblemOf(error) !== "not_found") {
+      return { title: labels.versionNotOpenedTitle, text: error.message };
+    }
+    return place.kind === "server"
+      ? { title: labels.versionNotFoundOnServerTitle, text: labels.versionNotFoundOnServerText }
+      : { title: labels.versionNotFoundTitle, text: labels.versionNotFoundText };
+  }
 </script>
 
 {#key `${diagramId}/${versionId}`}
-  <VersionPage {diagramId} {versionId} {loadVersion} />
+  <VersionPage
+    loadVersion={() => loadVersion(diagramId, versionId)}
+    restoreAddressOf={(id) => restoreVersionAddress(place.diagramPath(diagramId), id)}
+    compareAddressOf={(id) => compareVersionAddress(place.diagramPath(diagramId), id)}
+    titleBefore={messages.editorTitle(diagramId)}
+  >
+    {#snippet unopened(error)}
+      <EditorStatePage problem={error === null ? null : describeProblem(error)} />
+    {/snippet}
+  </VersionPage>
 {/key}

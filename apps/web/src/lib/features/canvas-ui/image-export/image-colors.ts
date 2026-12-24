@@ -70,6 +70,9 @@ export const printColors: ImageColors = {
   },
 };
 
+/** The light theme as the canvas shows it, whatever theme the page has: Print's page is white. */
+export const lightThemeColors: ImageColors = { ...printColors, background: "#f6f8fc" };
+
 /** The page's design tokens as the canvas shows them; a token that is not set keeps Print's. */
 export function readImageColors(element: Element = document.documentElement): ImageColors {
   const style = getComputedStyle(element);
