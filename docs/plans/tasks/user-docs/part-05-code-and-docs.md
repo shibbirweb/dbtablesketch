@@ -13,6 +13,10 @@ A person writes a schema as code from this page alone.
 ## Known facts
 
 - `crates/dbtablesketch-core/src/dbml/every-branch-schema.dbml` has every construct; relationships are read as a `Ref` and as a column's `ref`.
+- Relationships: both forms are read, `Ref: posts.user_id > users.id` and a column's `[ref: > users.id]`; the app itself always writes a `Ref` today. Say that. The setting for it, the comment with the syntax on top and the editor on the right in Split are planned, not built: leave them out.
+- The test that reads the page's `dbml` blocks runs in CI with the built modules; use the parser the app uses, not the TypeScript core, which has none. Name `CM-03.2` only if it fits; else no criterion.
+- The PDF draws Bengali, Arabic and Chinese letters as boxes: a known limit to state.
+- Begin with the check runs of the branch's newest commit (the handover after `99a12ee0`; its push cancels the run of the one before).
 
 ## Code
 

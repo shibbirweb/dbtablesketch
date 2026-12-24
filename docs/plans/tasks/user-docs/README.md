@@ -99,6 +99,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - CI on the starting commit (`af96790d`): no failure when read, but most jobs were still queued or running, and this push may cancel them. Nothing had to be fixed first.
 - Local checks: `cd website && bun run test`, `bun test scripts/ci`, `bun scripts/ci/links.ts`, `bun scripts/ci/no-em-dash.ts` and the whole `bun run check` pass. The last one passes now because the built modules were copied to `apps/web/src/lib/core/wasm-modules/` (ignored by Git).
 - CI: open on part 4's commit. Part 5 reads the check runs first.
+- Checked by the adviser on Part 4 checked by the adviser: Status, Handoff and its three pages read in full (2026-12-25).
 - Left: parts 5 to 7.
 - For part 5: `import.md` (DBML) and `export.md` (DBML) are short; link `reference/dbml.md` from both, `code-mode.md` from `export.md` and from Copy DBML link in `links-and-tools.md`, and `docs-view.md` from the PDF section of `export.md`. `selecting-and-editing.md` speaks of DBML and `columns.md` (Links) of the diagram's docs, still without links. A DBML text imported into an empty diagram is kept as its code, so its DBML export still has the skipped `TablePartial` and `DiagramView` blocks.
 - For part 6: `links-and-tools.md` names the playground at `/draw` and signing in for links and tools; link the page on accounts and the playground from there.
