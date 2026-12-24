@@ -50,6 +50,13 @@
 //!   thumbnail's; the answer adds `revision`, the stored thumbnail's revision (SV-06.13).
 //! - `share_image_outdated` (409): a share image upload for an older revision than the stored share
 //!   image's; the answer adds `revision`, the stored share image's revision (SH-04.2).
+//! - `playground_closed` (403): a snapshot while the instance admin has the playground closed
+//!   (PG-01.5).
+//! - `table_cap` (422): a snapshot of a diagram with more tables than the playground's cap
+//!   (PG-02.3).
+//! - `too_many_snapshots` (429): too many snapshots from this client address within an hour; the
+//!   answer has `Retry-After` in seconds (PG-07.3).
+//! - `snapshot_expired` (410): the snapshot was there and is past its date (PG-05.3).
 //! - `internal` (500): an unexpected failure, whose cause only the log holds.
 //!
 //! Later features add theirs here.
@@ -204,6 +211,25 @@ pub enum AppError {
         /// The revision the stored share image was drawn from.
         stored_revision: i64,
     },
+    /// A snapshot while the instance admin has the playground closed: 403, code
+    /// `playground_closed` (PG-01.5).
+    #[error("playground closed")]
+    PlaygroundClosed,
+    /// A snapshot of a diagram with more tables than the instance setting `playground_table_cap`:
+    /// 422, code `table_cap` (PG-02.3).
+    #[error("table cap")]
+    TableCap,
+    /// Too many snapshots from one client address: 429, code `too_many_snapshots`, with
+    /// `Retry-After` (PG-07.3).
+    #[error("too many snapshots")]
+    TooManySnapshots {
+        /// Whole seconds until this address may make another, at least 1.
+        retry_after_seconds: u64,
+    },
+    /// The snapshot is past its date and its document is deleted: 410, code `snapshot_expired`
+    /// (PG-05.3).
+    #[error("snapshot expired")]
+    SnapshotExpired,
     /// An unexpected failure: 500, code `internal`. The cause is logged and never sent.
     #[error("internal error: {0}")]
     Internal(Box<dyn std::error::Error + Send + Sync>),
@@ -246,6 +272,10 @@ impl AppError {
             Self::UnsupportedMediaType { .. } => "unsupported_media_type",
             Self::ThumbnailOutdated { .. } => "thumbnail_outdated",
             Self::ShareImageOutdated { .. } => "share_image_outdated",
+            Self::PlaygroundClosed => "playground_closed",
+            Self::TableCap => "table_cap",
+            Self::TooManySnapshots { .. } => "too_many_snapshots",
+            Self::SnapshotExpired => "snapshot_expired",
             Self::Internal(_) => "internal",
         }
     }
@@ -261,11 +291,14 @@ impl AppError {
             | Self::InvalidDocument
             | Self::FormatTooNew
             | Self::InvalidVersion(_)
-            | Self::InvalidVisibility => StatusCode::UNPROCESSABLE_ENTITY,
+            | Self::InvalidVisibility
+            | Self::TableCap => StatusCode::UNPROCESSABLE_ENTITY,
             Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
-            Self::Forbidden | Self::CrossOrigin | Self::SignUpClosed | Self::SetupTokenInvalid => {
-                StatusCode::FORBIDDEN
-            }
+            Self::Forbidden
+            | Self::CrossOrigin
+            | Self::SignUpClosed
+            | Self::SetupTokenInvalid
+            | Self::PlaygroundClosed => StatusCode::FORBIDDEN,
             Self::SetupRequired
             | Self::EmailTaken
             | Self::AlreadySetUp
@@ -277,7 +310,10 @@ impl AppError {
             | Self::ShareImageOutdated { .. } => StatusCode::CONFLICT,
             Self::BodyTooLarge | Self::DiagramTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Self::UnsupportedMediaType { .. } => StatusCode::UNSUPPORTED_MEDIA_TYPE,
-            Self::TooManySignIns { .. } => StatusCode::TOO_MANY_REQUESTS,
+            Self::TooManySignIns { .. } | Self::TooManySnapshots { .. } => {
+                StatusCode::TOO_MANY_REQUESTS
+            }
+            Self::SnapshotExpired => StatusCode::GONE,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -317,6 +353,10 @@ impl AppError {
             Self::ShareImageOutdated { .. } => {
                 "A share image of a newer revision is already stored."
             }
+            Self::PlaygroundClosed => "Drawing without an account is closed on this instance.",
+            Self::TableCap => "This diagram has more tables than this server's playground takes.",
+            Self::TooManySnapshots { .. } => "Too many snapshot links. Try again later.",
+            Self::SnapshotExpired => "This snapshot link has expired.",
             Self::Internal(_) => INTERNAL_ERROR_MESSAGE,
         }
     }
@@ -365,6 +405,9 @@ impl IntoResponse for AppError {
         }
         let mut response = (self.status(), Json(json!({ "error": error }))).into_response();
         if let Self::TooManySignIns {
+            retry_after_seconds,
+        }
+        | Self::TooManySnapshots {
             retry_after_seconds,
         } = self
         {

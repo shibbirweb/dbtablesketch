@@ -1001,6 +1001,29 @@ Sharing (SH-01, D21, server mode only) has these requests:
   `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`. `/s/`,
   `/embed/` and `/api/shared/` send `X-Robots-Tag: noindex`
 
+Snapshot links on a server (PG-05, PG-07, D22) have these requests, neither with
+a session:
+
+| Request | Answer |
+| --- | --- |
+| `POST /api/snapshots` with the document as its body | 201 `{ snapshot_id }`; checked in this order: 403 `playground_closed`; 429 `too_many_snapshots` with `Retry-After`; 413 `diagram_too_large`; 422 `invalid_document` or `format_too_new`; 422 `table_cap` |
+| `GET /api/snapshots/{snapshot_id}` | 200 `{ created_at, document }`; 410 `snapshot_expired`; 404 `not_found`, the same for an unknown and a malformed id |
+
+- The document is answered as it was sent, but for a byte order mark and white
+  space around it. No other method changes a snapshot (405)
+- Only a snapshot that is made counts for the 30 an hour of a client address.
+  The count is in memory; the address is never stored or logged, and the
+  request log writes `***` in place of a snapshot id
+- A snapshot expires 30 days after it was made, and a year after its last
+  opening. The date is always stored and counts only while the instance setting
+  `snapshot_expiry` (off by default) is on. An expired snapshot's document is
+  deleted when somebody opens any expired snapshot or makes a new one; its id
+  stays and answers 410, also after the setting is turned off
+- A closed playground makes no snapshots but still opens the ones made before
+- `/snapshot/{snapshot_id}` pages open without a session and answer the same for
+  every id. They and `/api/snapshots/` send `X-Robots-Tag: noindex`,
+  `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`
+
 | Implementation | Mode | Notes |
 | --- | --- | --- |
 | `BrowserStorage` | static | IndexedDB; Save writes here |

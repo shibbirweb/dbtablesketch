@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-25.
-- [ ] Part 1 Snapshots on the server
+- [x] Part 1 Snapshots on the server (2026-12-25)
 - [ ] Part 2 The link that holds a diagram
 - [ ] Part 3 Snapshots of the playground
 - [ ] Part 4 The whole
@@ -77,12 +77,21 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D1 (2026-12-25, adviser): standing approvals apply (owner, 2026-12-03, 2026-12-05): parts commit and push to `feat/snapshot-links`, CI on every part, a draft pull request and part issues; the adviser merges on green. Reason: delivery mode.
 - D2 (2026-12-25, adviser): new screens go into the design preview and the app in one task, without waiting for a look (owner, 2026-12-24; the owner may change what they look like). Reason: the owner's answer.
 - D3 (2026-12-25, adviser): the snapshot's page is the shared view's with another source and Open a copy (PG-07.5). Reason: SH-01.5 asks for the same view, and one page is tested once.
+- D4 (2026-12-25, part 1): while `snapshot_expiry` is on, the documents of all expired snapshots are deleted when somebody makes a new snapshot or opens an expired one; there is no task on a timer. Reason: storage only grows when snapshots are made, so the ones nobody opens go in time.
+- D5 (2026-12-25, part 1): an expired snapshot keeps its row (id and dates) and loses its document, so it answers 410 for good, also after the setting is turned off. Reason: PG-05.3 needs an expired id told apart from an unknown one.
+- D6 (2026-12-25, part 1): a closed playground makes no snapshots but still opens the ones made before. Reason: PG-01.5 names only `POST /api/snapshots`, and a link already sent should not break.
+- D7 (2026-12-25, part 1): only a snapshot that is made counts for the 30 an hour; refused bodies do not. Reason: PG-07.3 counts snapshots.
+- D8 (2026-12-25, part 1): `GET /api/snapshots/{snapshot_id}` answers `{ created_at, document }`, the document as it was sent but for a byte order mark and white space around it, as the shared view's answer does. Reason: D3, one page reads both.
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 4.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D3.
-- Files: none yet.
+- Done: part 1. `POST /api/snapshots` and `GET /api/snapshots/{snapshot_id}`, the setting `snapshot_expiry` (off), migration `0011_snapshots`, `/snapshot/` pages open signed out with the headers, ids hidden in the request log. 13 tests in `tests/snapshots.rs`, and `share_id_log.rs` covers snapshot ids and the client address.
+- Checked locally: every server test on SQLite; the snapshot, log, settings, migration, headers and playground tests on PostgreSQL 15 too; clippy and format. `bun run check` stops at four type errors and `bun test scripts` fails four design preview flag tests, all because this worktree has no built WebAssembly modules (`cd apps/web && bun run build:wasm`), not because of this part.
+- CI: still open on part 1's commit; part 2 reads its check runs first. On the commit part 1 started from (`0029d4fc`) nothing had failed, with e2e, js and some sql jobs still waiting.
+- Left: parts 2 to 4.
+- For part 2: nothing here is needed in static mode; build the WebAssembly modules before `bun run check`.
+- For part 3: the requests, the order of refusals and their codes are in `docs/plans/09-core-interface.md`, Snapshot links on a server. The refusals to put in words: `playground_closed` (403), `too_many_snapshots` (429, `Retry-After`), `diagram_too_large` (413), `invalid_document`, `format_too_new` and `table_cap` (422); on opening, `snapshot_expired` (410) and `not_found` (404). `InstanceSettingsClient` does not read `snapshot_expiry` yet; two settings specs already expect it in the server's answer. No CHANGELOG line yet: add it when people can make a link.
+- Decisions: D1 to D8.
+- Files: `crates/dbtablesketch-server/src/features/snapshots/`, `migrations/*/0011_snapshots.sql`, `src/routes.rs`, `src/logging.rs`, `src/error.rs`, `src/features/instance/settings.rs`, `src/infrastructure/db/`, `tests/snapshots.rs`, `tests/share_id_log.rs`.
 - Open questions: none.
+- Sizes: no app code changed in part 1.
