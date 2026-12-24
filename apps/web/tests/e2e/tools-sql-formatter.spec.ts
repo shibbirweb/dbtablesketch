@@ -84,7 +84,7 @@ test("TL-01.2 every option changes the output, and Reset options brings the defa
     ["AND and OR", "Before the line break", /a = 1 and\n {2}b = 2;/],
     ["Semicolon", "On a line of its own", /b = 2\n;\n$/],
   ] as const) {
-    await page.getByLabel(label, { exact: true }).selectOption(choice);
+    await page.getByRole("combobox", { name: label }).selectOption(choice);
     await expect(sqlOutput(page), label).toHaveValue(expectedOutput);
     await page.getByRole("button", { name: "Reset options" }).click();
     await expect(sqlOutput(page), label).toHaveValue(formattedSql);
