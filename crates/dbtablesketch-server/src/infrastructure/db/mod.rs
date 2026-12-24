@@ -25,6 +25,8 @@ use crate::features::auth::repository::{SessionRepository, SetupState};
 use crate::features::diagrams::repository::{DiagramListEntry, DiagramRepository};
 use crate::features::health::HealthCheck;
 use crate::features::instance::repository::InstanceSettingsRepository;
+use crate::features::sharing::repository::{DiagramAccess, SharingRepository, Visibility};
+use crate::features::sharing::share_id::ShareId;
 use crate::features::versions::repository::{StoredVersion, VersionListEntry, VersionRepository};
 
 /// The open app database as the rest of the server sees it: its ports, whichever database is
@@ -44,6 +46,8 @@ pub struct AppDatabase {
     pub diagrams: Arc<dyn DiagramRepository>,
     /// Where tagged versions of the diagrams are stored.
     pub versions: Arc<dyn VersionRepository>,
+    /// Where the diagrams' visibility and share ids are stored.
+    pub sharing: Arc<dyn SharingRepository>,
     /// Where the instance settings are stored.
     pub instance_settings: Arc<dyn InstanceSettingsRepository>,
     connections: DatabaseConnections,
@@ -76,6 +80,7 @@ impl From<SqliteDatabase> for AppDatabase {
             sessions: ports.clone(),
             diagrams: ports.clone(),
             versions: ports.clone(),
+            sharing: ports.clone(),
             instance_settings: ports,
             connections: DatabaseConnections::Sqlite(database),
         }
@@ -92,6 +97,7 @@ impl From<PostgresDatabase> for AppDatabase {
             sessions: ports.clone(),
             diagrams: ports.clone(),
             versions: ports.clone(),
+            sharing: ports.clone(),
             instance_settings: ports,
             connections: DatabaseConnections::Postgres(database),
         }
@@ -132,7 +138,8 @@ fn read_time(text: &str) -> Result<OffsetDateTime, AppError> {
 
 /// A row of the diagram list as both adapters select it: `id`, `revision`, `name`,
 /// `description`, `dialect`, `table_count`, `created_at`, `updated_at`, the stored thumbnail's
-/// revision (`NULL` without one) and whether the owner marked it as a favorite.
+/// revision (`NULL` without one), whether the owner marked it as a favorite, `visibility` and
+/// `share_id` (`NULL` while private).
 type DiagramListRow = (
     String,
     i64,
@@ -144,7 +151,18 @@ type DiagramListRow = (
     String,
     Option<i64>,
     bool,
+    String,
+    Option<String>,
 );
+
+/// A diagram's access from its `visibility` and `share_id` columns.
+fn diagram_access(visibility: &str, share_id: Option<String>) -> Result<DiagramAccess, AppError> {
+    Ok(DiagramAccess {
+        visibility: Visibility::parse(visibility)
+            .ok_or_else(|| AppError::internal("a stored visibility is private or public"))?,
+        share_id: share_id.map(ShareId::from_stored),
+    })
+}
 
 /// Puts list entries newest `updated_at` first, the newer id first on a tie. Done on the read
 /// times rather than in SQL, since RFC 3339 text with fractions of a second of different lengths

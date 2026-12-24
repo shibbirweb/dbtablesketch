@@ -9,6 +9,7 @@ use dbtablesketch_server::features::diagrams::repository::{
     CreateOutcome, DiagramChange, DiagramListFields, DiagramRepository, NewDiagram, SaveOutcome,
     StoredDiagram, ThumbnailOutcome,
 };
+use dbtablesketch_server::features::sharing::repository::DiagramAccess;
 use time::{Duration, OffsetDateTime};
 
 use common::{TestDatabase, fixed_now, test_database};
@@ -150,6 +151,7 @@ async fn a_created_diagram_is_found_at_revision_1_with_its_document_byte_for_byt
             revision: 1,
             document,
             updated_at: fixed_now(),
+            access: DiagramAccess::private(),
         })
     );
 }
@@ -218,6 +220,7 @@ async fn saving_from_the_stored_revision_stores_revision_2_and_the_new_document(
             revision: 2,
             document: document_text(DIAGRAM_ID, "Online shop v2"),
             updated_at: saved_at,
+            access: DiagramAccess::private(),
         })
     );
     let listed = diagrams(&database)
@@ -268,6 +271,7 @@ async fn saving_from_an_old_revision_answers_the_stored_revision_and_changes_not
             revision: 2,
             document: document_text(DIAGRAM_ID, "Saved first"),
             updated_at: first_saved_at,
+            access: DiagramAccess::private(),
         })
     );
 }

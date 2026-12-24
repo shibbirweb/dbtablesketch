@@ -48,6 +48,8 @@ export const databaseTestFiles = [
   "secrets",
   "sessions",
   "setup",
+  "share_id_log",
+  "sharing",
   "sign_in_limit",
   "sign_up",
   "update_check_api",

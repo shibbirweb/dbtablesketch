@@ -37,6 +37,9 @@
 //!   (SV-06.7).
 //! - `invalid_version` (422): a version's name or note breaks its rule; the answer adds `fields`,
 //!   as `invalid_fields` does (`name_required`, `name_too_long`, `note_too_long`) (VH-01.3).
+//! - `invalid_visibility` (422): a diagram's visibility is neither `private` nor `public`
+//!   (SH-01.1).
+//! - `diagram_private` (409): a new link for a diagram that is private, so has none (SH-02.4).
 //! - `body_too_large` (413): the body is larger than the endpoint takes.
 //! - `diagram_too_large` (413): a diagram document larger than `DBTABLESKETCH_MAX_DIAGRAM_BYTES`
 //!   (SV-05.8).
@@ -162,6 +165,13 @@ pub enum AppError {
     /// field (VH-01.3).
     #[error("invalid version")]
     InvalidVersion(Vec<FieldError>),
+    /// A diagram's visibility is neither `private` nor `public`: 422, code `invalid_visibility`
+    /// (SH-01.1).
+    #[error("invalid visibility")]
+    InvalidVisibility,
+    /// A new link for a private diagram: 409, code `diagram_private` (SH-02.4).
+    #[error("diagram private")]
+    DiagramPrivate,
     /// The body is larger than the endpoint takes: 413, code `body_too_large`.
     #[error("body too large")]
     BodyTooLarge,
@@ -215,6 +225,8 @@ impl AppError {
             Self::InvalidDocument => "invalid_document",
             Self::FormatTooNew => "format_too_new",
             Self::InvalidVersion(_) => "invalid_version",
+            Self::InvalidVisibility => "invalid_visibility",
+            Self::DiagramPrivate => "diagram_private",
             Self::BodyTooLarge => "body_too_large",
             Self::DiagramTooLarge => "diagram_too_large",
             Self::UnsupportedMediaType => "unsupported_media_type",
@@ -233,7 +245,8 @@ impl AppError {
             | Self::ConfirmationMismatch
             | Self::InvalidDocument
             | Self::FormatTooNew
-            | Self::InvalidVersion(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            | Self::InvalidVersion(_)
+            | Self::InvalidVisibility => StatusCode::UNPROCESSABLE_ENTITY,
             Self::InvalidCredentials | Self::Unauthenticated => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::CrossOrigin | Self::SignUpClosed | Self::SetupTokenInvalid => {
                 StatusCode::FORBIDDEN
@@ -243,6 +256,7 @@ impl AppError {
             | Self::AlreadySetUp
             | Self::LastAdmin
             | Self::DiagramExists
+            | Self::DiagramPrivate
             | Self::RevisionConflict { .. }
             | Self::ThumbnailOutdated { .. } => StatusCode::CONFLICT,
             Self::BodyTooLarge | Self::DiagramTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
@@ -278,6 +292,8 @@ impl AppError {
             Self::InvalidDocument => "The body is not a DBTableSketch diagram document.",
             Self::FormatTooNew => "This diagram was saved by a newer version of DBTableSketch.",
             Self::InvalidVersion(_) => "The version's name or note needs changes.",
+            Self::InvalidVisibility => "A diagram is either private or public.",
+            Self::DiagramPrivate => "Make the diagram public to share it.",
             Self::BodyTooLarge => "The request body is too large.",
             Self::DiagramTooLarge => "This diagram is larger than this server takes.",
             Self::UnsupportedMediaType => "Thumbnails must be WebP images.",

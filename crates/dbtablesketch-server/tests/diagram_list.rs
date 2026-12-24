@@ -48,7 +48,7 @@ const MEMBER_EMAIL: &str = "grace@example.com";
 const MEMBER_USER_ID: &str = "0193b8a0-0000-7000-8000-000000000002";
 
 /// Every field of a list item, and nothing else: never the document.
-const LIST_ITEM_FIELDS: [&str; 10] = [
+const LIST_ITEM_FIELDS: [&str; 12] = [
     "created_at",
     "description",
     "dialect",
@@ -56,9 +56,11 @@ const LIST_ITEM_FIELDS: [&str; 10] = [
     "is_favorite",
     "name",
     "revision",
+    "share_id",
     "table_count",
     "thumbnail_revision",
     "updated_at",
+    "visibility",
 ];
 
 /// How many diagrams SV-07.6 saves at the same time.
@@ -438,6 +440,8 @@ async fn the_list_gives_the_fields_read_from_the_document_and_the_users_favorite
             "table_count": 7,
             "created_at": created_at,
             "updated_at": created_at,
+            "visibility": "private",
+            "share_id": null,
             "thumbnail_revision": null,
             "is_favorite": false,
         })]

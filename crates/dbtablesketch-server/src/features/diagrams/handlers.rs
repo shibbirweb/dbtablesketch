@@ -59,8 +59,8 @@ pub async fn list_diagrams(
     Ok(Json(items))
 }
 
-/// `GET /api/diagrams/{diagram_id}` (SV-06.2): 200 with `revision`, `updated_at` and the
-/// document as it was last saved; 404 `not_found`.
+/// `GET /api/diagrams/{diagram_id}` (SV-06.2): 200 with `revision`, `updated_at`, `visibility`,
+/// `share_id` (SH-01.1) and the document as it was last saved; 404 `not_found`.
 pub async fn read_diagram(
     State(diagram_service): State<DiagramService>,
     current_user: CurrentUser,
@@ -72,6 +72,7 @@ pub async fn read_diagram(
     Ok(Json(DiagramBody {
         revision: stored.revision,
         updated_at: wire_time(stored.updated_at)?,
+        access: stored.access.into(),
         document: RawValue::from_string(stored.document).map_err(AppError::internal)?,
     }))
 }

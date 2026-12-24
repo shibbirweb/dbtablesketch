@@ -4,6 +4,7 @@ use async_trait::async_trait;
 use time::OffsetDateTime;
 
 use crate::error::AppError;
+use crate::features::sharing::repository::DiagramAccess;
 
 /// The fields the list shows, read from the document at each save (decision D6).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -55,6 +56,8 @@ pub struct StoredDiagram {
     pub document: String,
     /// When the diagram was last saved.
     pub updated_at: OffsetDateTime,
+    /// Whether the diagram is public, and its share id then (SH-01).
+    pub access: DiagramAccess,
 }
 
 /// A stored diagram as the list shows it, without its document.
@@ -74,6 +77,8 @@ pub struct DiagramListEntry {
     pub thumbnail_revision: Option<i64>,
     /// Whether the user asking marked the diagram as a favorite (decision D3).
     pub is_favorite: bool,
+    /// Whether the diagram is public, and its share id then (SH-01).
+    pub access: DiagramAccess,
 }
 
 /// What storing a new diagram did.

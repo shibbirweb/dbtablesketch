@@ -72,7 +72,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-24.
-- [ ] Part 1 Public and private on the server
+- [x] Part 1 Public and private on the server (2026-12-24)
 - [ ] Part 2 Headers, image and versions on the server
 - [ ] Part 3 The shared view
 - [ ] Part 4 Share and Manage access
@@ -86,12 +86,21 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D2 (2026-12-24, adviser): new screens go into the design preview and the app in one task, without waiting for a look (owner, 2026-12-24; the owner may change what they look like). Reason: the owner's answer.
 - D3 (2026-12-24, adviser): the static build shows no Share button in this task: its only entry, the snapshot link, comes with PG-07. Reason: only what works today is shown.
 - D4 (2026-12-24, adviser): a page of a share id is answered as the app's page with status 200 and says itself that the diagram is not shared; only the API answers 404. Reason: the page cannot give away whether an id exists, and the app's own pages work this way.
+- D5 (2026-12-24, part 1): the diagram list answers `share_id` beside `visibility`, as SH-01.1 says, where part 1's Code section named only `visibility`. Reason: the criterion wins, and only the owner reads the list.
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 7.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D4.
-- Files: none yet.
+- Done: part 1. Migration `0009_diagram_sharing.sql` (`share_id`, `visibility`, a unique index, a check that only a public diagram has a share id) and `features/sharing/` with `PUT /api/diagrams/{id}/visibility`, `POST /api/diagrams/{id}/share-link` and `GET /api/shared/{share_id}`. Tests: `tests/sharing.rs` (SH-01.1 to SH-01.4, SH-01.8, SH-02.4's request) and `tests/share_id_log.rs`, passing on SQLite and PostgreSQL 15.
+- Left: parts 2 to 7. SH-01.8's share image waits for part 2, SH-02.4's dialog for part 4.
+- For part 2:
+  - `SharingRepository` (`features/sharing/repository.rs`) is the port to extend, `NoSharingRepository` in `tests/common/mod.rs` its fake. `SharingService::find_shared` holds the one 404, "This diagram is not shared."; new `/api/shared/` paths answer it too, also for a share id that is not Unicode (take `Result<Path<_>, PathRejection>`).
+  - `make_private` in both adapters is where the share image has to go; deleting the diagram can cascade.
+  - `revision_entity_tag` and `holds_entity_tag` in `features/sharing/handlers.rs` make and compare the `ETag`: `W/"<revision>"`, weak because the answer may be compressed. Answers send `Cache-Control: no-cache`.
+  - `/s/` and `/embed/` still redirect a signed-out visitor to `/login` (`page_redirect` in `routes.rs`); D4 opens them with the pages. No `X-Robots-Tag` yet.
+- For every part: `ShareId` hides itself in `Debug`, and the request log writes `***` for the id after `/api/shared/`, `/s/` and `/embed/` (`logging.rs`). A test that reads the log needs a test file of its own: tests beside it can turn the request line off.
+- Decisions: D1 to D5.
+- Files: `crates/dbtablesketch-server/` (`src/features/sharing/`, `src/features/diagrams/`, `src/infrastructure/db/`, `src/error.rs`, `src/logging.rs`, `src/routes.rs`, `src/state.rs`), `docs/plans/09-core-interface.md` (Persistence, Sharing), `scripts/ci/server-tests-on-both-databases.ts`.
+- Sizes: no web code changed, so first load and all JavaScript are as in Rules.
+- Local checks: in this worktree `bun run check` stops at the web typecheck until `bun run build:wasm` has run in `apps/web` (the WASM modules are generated and not built here); CI builds them.
+- Changelog: no line yet, nobody can see this before part 4.
 - Open questions: none.

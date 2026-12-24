@@ -22,6 +22,7 @@ use crate::features::health::health_routes;
 use crate::features::instance::routes::instance_routes;
 use crate::features::instance::service::InstanceSettingsService;
 use crate::features::playground::routes::playground_routes;
+use crate::features::sharing::routes::sharing_routes;
 use crate::features::update_check::routes::update_check_routes;
 use crate::features::versions::routes::version_routes;
 use crate::state::AppState;
@@ -72,6 +73,7 @@ pub fn api_routes(state: &AppState) -> Router<AppState> {
         .merge(account_routes())
         .merge(diagram_routes(state.max_diagram_bytes))
         .merge(version_routes())
+        .merge(sharing_routes())
         .merge(instance_routes())
         .merge(playground_routes())
         .merge(update_check_routes());

@@ -847,6 +847,22 @@ interface VersionStorage {
 - `AppStorage.versions()` loads the build's adapter on its first call and
   keeps it; the adapters are not part of the first load
 
+Sharing (SH-01, D21, server mode only) has these requests:
+
+| Request | Who | Answer |
+| --- | --- | --- |
+| `PUT /api/diagrams/{diagram_id}/visibility` with `{"visibility":"public"}` or `"private"` | owner | 200 `{ visibility, share_id }`; 422 `invalid_visibility` |
+| `POST /api/diagrams/{diagram_id}/share-link`, no body | owner | 200 `{ visibility, share_id }` with a new share id; 409 `diagram_private` |
+| `GET /api/shared/{share_id}` | anyone, no session | 200 `{ revision, updated_at, document }` with an `ETag`; 304 to a matching `If-None-Match`; 404 `not_found` |
+
+- `GET /api/diagrams/{diagram_id}` and each entry of `GET /api/diagrams` also
+  have `visibility` and `share_id` (null while private)
+- Making a public diagram public again keeps its share id; making it private
+  drops it. Neither request changes `revision` or `updated_at`
+- Every share id that opens nothing (unknown, malformed, old, of a deleted
+  diagram) answers the same 404, byte for byte
+- The request log writes `***` in place of a share id
+
 | Implementation | Mode | Notes |
 | --- | --- | --- |
 | `BrowserStorage` | static | IndexedDB; Save writes here |

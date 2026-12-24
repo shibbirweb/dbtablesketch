@@ -252,7 +252,7 @@ impl DiagramService {
 }
 
 /// The 404 a missing diagram, and another user's, answers with.
-fn diagram_not_found() -> AppError {
+pub(crate) fn diagram_not_found() -> AppError {
     AppError::NotFound {
         message: DIAGRAM_NOT_FOUND_MESSAGE.to_owned(),
     }
