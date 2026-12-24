@@ -4,6 +4,7 @@
 // change between the two.
 import type { Diagram, Id, Relationship, Table } from "@dbtablesketch/core-protocol";
 
+import { schemaKeysById, schemaNameKey } from "../schema-names";
 import { nameKey } from "../validation/validation-rule";
 import { missingTableMessage, relationshipBetween } from "./foreign-key-columns";
 import type { ImportedForeignKey, ImportWarning, ParsedImport } from "./importer";
@@ -22,10 +23,11 @@ class TablesByName {
   /** By table name, then by schema name; the diagram's own schema is the empty name. */
   private readonly tables = new Map<string, Map<string, Table>>();
 
-  constructor(document: Diagram, leaveOut: ReadonlySet<Id>) {
-    const schemaKeys = new Map(
-      document.schema.schemas.map((namespace) => [namespace.id, nameKey(namespace.name)]),
-    );
+  constructor(
+    private readonly document: Diagram,
+    leaveOut: ReadonlySet<Id>,
+  ) {
+    const schemaKeys = schemaKeysById(document.dialect, document.schema.schemas);
     for (const table of document.schema.tables) {
       if (leaveOut.has(table.id)) {
         continue;
@@ -52,7 +54,7 @@ class TablesByName {
     }
     const table =
       (isOwnSchema(foreignKey.to_schema) ? own : undefined) ??
-      sameName.get(nameKey(foreignKey.to_schema));
+      sameName.get(schemaNameKey(this.document.dialect, foreignKey.to_schema));
     return table ? [table] : [];
   }
 }

@@ -58,7 +58,7 @@
     const isForeignKey = end.columnId === relationship.fromColumnId;
     return {
       side: isForeignKey ? "from" : "to",
-      tableName: table?.name ?? "",
+      tableName: table ? diagram.shownNameOf(table) : "",
       columnName: diagram.column(end.tableId, end.columnId)?.name ?? "",
       color: `var(--table-${table?.color ?? "blue"})`,
       isOptional: isForeignKey ? relationship.fromOptional : relationship.toOptional,

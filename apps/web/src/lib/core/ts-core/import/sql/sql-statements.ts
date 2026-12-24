@@ -5,19 +5,19 @@
 // trigger keeps the `;` inside its body. A SQL Server script is cut at its `GO` lines and, since its
 // statements may lack the `;`, before a line that starts the next one.
 
+import { isDefaultSchemaName } from "../../schema-names";
+
 /** The SQL flavors the importer reads; MariaDB is read with the MySQL rules. */
 export type SqlFlavor = "mysql" | "postgresql" | "sqlite" | "sqlserver";
 
-/** The name of the schema that is the diagram's own (null) in each flavor that has one. */
-const defaultSchemaNames: Partial<Record<SqlFlavor, string>> = {
-  postgresql: "public",
-  sqlite: "main",
-  sqlserver: "dbo",
-};
-
-/** Whether a written schema name is the flavor's default schema, which the diagram leaves out. */
+/**
+ * Whether a written schema name is the flavor's default schema, which the diagram leaves out;
+ * SQLite calls the database file itself `main`.
+ */
 export function isDefaultSchema(flavor: SqlFlavor, schemaName: string): boolean {
-  return defaultSchemaNames[flavor] === schemaName.toLowerCase();
+  return flavor === "sqlite"
+    ? schemaName.toLowerCase() === "main"
+    : isDefaultSchemaName(flavor, schemaName);
 }
 
 /** Whether a double-quoted text can be a string: PostgreSQL and SQL Server read it as a name. */

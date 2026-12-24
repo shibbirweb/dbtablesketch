@@ -17,6 +17,7 @@
   import RelationshipPopupView, {
     type PopupEnd,
   } from "#lib/features/canvas-ui/relationship-popup-view.svelte";
+  import { shownNameOf } from "#lib/features/canvas-ui/name-with-schema.ts";
   import type { CoreSession } from "#lib/state/core-session.svelte.ts";
   import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
@@ -123,7 +124,7 @@
     );
     return {
       side,
-      tableName: table?.name ?? index.get(end.table_id)?.name ?? "",
+      tableName: shownNameOf(index.get(end.table_id)),
       columnName: columnNames.join(", "),
       color: tableColorStyle(table?.color ?? null),
       isOptional: side === "from" ? current.from_optional : current.to_optional,

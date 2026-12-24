@@ -24,9 +24,9 @@ use dbtablesketch_core::protocol::request_types::{
     HelloResult, ImportApplyPayload, ImportApplyResult, ImportDiscardPayload, ImportParsePayload,
     ImportParseResult, IndexGetResult, LayoutAutoPayload, LayoutAutoResult, NewPayload, NewResult,
     ObjectGetPayload, ObjectGetResult, OpenPayload, OpenResult, PatchApplyPayload, RedoResult,
-    RenderGetPayload, RenderGetResult, SearchPayload, SearchResult, SerializePayload,
-    SerializeResult, SqlFormatPayload, SqlFormatResult, StatsResult, UndoResult, ViewSetPayload,
-    ViewportSetPayload, ViewportSetResult,
+    RenderGetPayload, RenderGetResult, SchemasGetResult, SearchPayload, SearchResult,
+    SerializePayload, SerializeResult, SqlFormatPayload, SqlFormatResult, StatsResult, UndoResult,
+    ViewSetPayload, ViewportSetPayload, ViewportSetResult,
 };
 use dbtablesketch_core::type_catalog::type_catalog;
 use dbtablesketch_core::validation::IssueList;
@@ -105,6 +105,7 @@ fn request_readers(request_type: &str) -> (Reader, Reader) {
         "viewport.set" => (read_as::<ViewportSetPayload>, read_as::<ViewportSetResult>),
         "object.get" => (read_as::<ObjectGetPayload>, read_as::<ObjectGetResult>),
         "enums.get" => (read_as::<Empty>, read_as::<EnumsGetResult>),
+        "schemas.get" => (read_as::<Empty>, read_as::<SchemasGetResult>),
         "render.get" => (read_as::<RenderGetPayload>, read_as::<RenderGetResult>),
         "view.set" => (read_as::<ViewSetPayload>, read_as::<Empty>),
         "search" => (read_as::<SearchPayload>, read_as::<SearchResult>),
@@ -339,6 +340,7 @@ fn every_request_payload_and_answer_reads_as_its_type() {
     }
     let enums = session.call("enums.get", json!({}));
     assert_eq!(enums["enums"][0]["column_count"], json!(1));
+    session.call("schemas.get", json!({}));
     session.call("render.get", json!({ "scope": "all", "detail": "compact" }));
     session.call(
         "render.get",

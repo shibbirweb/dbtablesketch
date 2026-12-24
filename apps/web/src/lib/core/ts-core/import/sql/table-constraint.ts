@@ -264,12 +264,13 @@ export function readTableConstraint(reader: TokenReader, context: ColumnContext)
   }
   if (reader.acceptWords("CHECK")) {
     reader.acceptWords("NOT", "FOR", "REPLICATION");
-    const expression = reader.readParenthesized();
+    const written = reader.readParenthesized();
+    const expression = written && reader.textOf(withoutOuterParentheses(written));
     if (expression) {
       imported.table.checks.push({
         id: builder.makeId(),
         name: constraintName,
-        expression: reader.textOf(withoutOuterParentheses(expression)),
+        expression,
       });
     }
     skipCheckOptions(reader);

@@ -23,6 +23,7 @@ function previewDiagramBytes(diagram: PreviewDiagram): ArrayBuffer {
       groups: diagram.groups,
       notes: diagram.notes,
       enums: diagram.enums,
+      schemas: diagram.schemas,
     },
     { id: "design-preview", name: "Design preview" },
   );

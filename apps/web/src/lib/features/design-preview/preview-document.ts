@@ -98,7 +98,7 @@ function fixtureColumn(column: SampleColumn, isCompositeKeyPart: boolean): Colum
     identity: null,
     unsigned: column.isUnsigned ?? false,
     default: columnDefault(column.defaultValue),
-    checks: [],
+    checks: (column.checks ?? []).map((check) => ({ ...check })),
     comment: column.comment ?? "",
   };
 }
@@ -150,7 +150,7 @@ function fixtureGroupId(tables: readonly SampleTable[], groupId: string): string
 function fixtureTable(table: SampleTable, tables: readonly SampleTable[]): Table {
   return {
     id: table.id,
-    schema_id: null,
+    schema_id: table.schemaId ?? null,
     name: table.name,
     alias: null,
     comment: table.comment ?? "",
@@ -158,7 +158,7 @@ function fixtureTable(table: SampleTable, tables: readonly SampleTable[]): Table
     group_id: table.groupId ? fixtureGroupId(tables, table.groupId) : null,
     columns: table.columns.map((column) => fixtureColumn(column, hasCompositePrimaryKey(table))),
     indexes: fixtureIndexes(table),
-    checks: [],
+    checks: (table.checks ?? []).map((check) => ({ ...check })),
     records: null,
   };
 }
@@ -256,7 +256,7 @@ export function documentFromSample(sample: SampleDiagramData, identity: DiagramI
       relationship_style: "crows_foot",
     },
     schema: {
-      schemas: [],
+      schemas: (sample.schemas ?? []).map((schema) => ({ ...schema, comment: "" })),
       enums,
       tables: sample.tables.map((table) => fixtureTable(table, sample.tables)),
       relationships,

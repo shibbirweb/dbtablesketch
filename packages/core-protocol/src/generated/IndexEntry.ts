@@ -18,6 +18,11 @@ kind: IndexEntryKind,
  */
 name: string, 
 /**
+ * The schema shown before a table's name; `None` in the default schema, in a dialect
+ * without schemas and for groups and notes (DB-09.3).
+ */
+schema_name: string | null, 
+/**
  * Left edge.
  */
 x: number, 

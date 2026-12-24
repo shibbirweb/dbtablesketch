@@ -86,7 +86,7 @@ export const isCheck: FieldCheck = (value) =>
   Object.keys(value).length === 3 &&
   isNonEmptyText(value.id) &&
   orNull(isText)(value.name) &&
-  isText(value.expression);
+  isNonEmptyText(value.expression);
 
 export const isIdentity: FieldCheck = (value) =>
   isRecord(value) &&
@@ -209,9 +209,13 @@ export const indexFieldChecks: FieldChecks = {
   comment: isText,
 };
 
+/**
+ * A file with an empty expression does not open, so there is none in a diagram; one of blanks is an
+ * issue (CO-20.7).
+ */
 export const checkFieldChecks: FieldChecks = {
   name: orNull(isText),
-  expression: isText,
+  expression: isNonEmptyText,
 };
 
 export const groupFieldChecks: FieldChecks = {

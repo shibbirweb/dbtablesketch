@@ -33,6 +33,7 @@ export function cardTableOf(
   return {
     id: table.id,
     name: table.name,
+    schemaName: table.schema_name,
     color,
     comment: table.comment,
     hasComment: table.has_comment,
@@ -75,17 +76,20 @@ export function cardColumnOf(column: ColumnRender): TableCardColumn {
     // The AI and `=` badges (CO-04.3), as the design preview shows them.
     isAutoIncrement: column.auto_increment,
     ...(column.default ? { defaultValue: defaultShownText(column.default) } : {}),
+    // The CK badge (CO-20.3).
+    checks: column.checks,
   };
 }
 
 /**
  * The table as the shared width rules read it (TB-11.3, TB-11.4). An enum counts its type name
- * only, as the design preview does: the card cuts its values short anyway (CO-09.4). The AI and
- * `=` badges count too.
+ * only, as the design preview does: the card cuts its values short anyway (CO-09.4). The AI, `=`
+ * and CK badges count too.
  */
 export function widthTableOf(table: TableRender): WidthTable {
   return {
     name: table.name,
+    schemaName: table.schema_name,
     comment: table.comment,
     columns: table.columns.map((column) => ({
       name: column.name,
@@ -94,6 +98,7 @@ export function widthTableOf(table: TableRender): WidthTable {
       comment: column.comment,
       isAutoIncrement: column.auto_increment,
       hasDefault: column.default !== null,
+      hasCheck: column.checks.length > 0,
     })),
   };
 }

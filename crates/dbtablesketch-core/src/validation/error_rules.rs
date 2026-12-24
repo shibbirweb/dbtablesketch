@@ -5,9 +5,10 @@ use std::collections::{HashMap, HashSet};
 
 use crate::document_lookup::{ObjectKind, collect_object_ids};
 use crate::model::{ColumnType, Diagram, Id, IndexKind, IndexPart, RelationshipKind, Table};
+use crate::schema_names::{has_schemas, schema_keys_by_id, shown_table_name};
 
 use super::cascade_tree::{CascadeConflict, CascadeTree, refuses_cascade_paths};
-use super::{Issue, Severity, ValidationRule, name_key};
+use super::{Issue, Severity, ValidationRule, check_label, check_object_ids, checks_of, name_key};
 
 /// Groups items by a key, keeping the order in which each key first appears (a JavaScript `Map`).
 fn group_in_first_seen_order<'item, Item>(
@@ -74,7 +75,7 @@ impl ValidationRule for MissingReference {
                 report(
                     vec![table.id.clone()],
                     schema_id,
-                    format!("Table {}'s schema", table.name),
+                    format!("Table {}'s schema", shown_table_name(document, table)),
                 );
             }
             if let Some(group_id) = &table.group_id
@@ -83,7 +84,7 @@ impl ValidationRule for MissingReference {
                 report(
                     vec![table.id.clone()],
                     group_id,
-                    format!("Table {}'s group", table.name),
+                    format!("Table {}'s group", shown_table_name(document, table)),
                 );
             }
             let column_ids: HashSet<&str> = table
@@ -98,7 +99,11 @@ impl ValidationRule for MissingReference {
                     report(
                         vec![table.id.clone(), column.id.clone()],
                         enum_id,
-                        format!("Column {}.{}'s enum", table.name, column.name),
+                        format!(
+                            "Column {}.{}'s enum",
+                            shown_table_name(document, table),
+                            column.name
+                        ),
                     );
                 }
             }
@@ -110,7 +115,7 @@ impl ValidationRule for MissingReference {
                         report(
                             vec![table.id.clone(), index.id.clone()],
                             column_id,
-                            format!("An index of table {}", table.name),
+                            format!("An index of table {}", shown_table_name(document, table)),
                         );
                     }
                 }
@@ -121,7 +126,7 @@ impl ValidationRule for MissingReference {
                     report(
                         vec![table.id.clone()],
                         column_id,
-                        format!("Table {}'s records", table.name),
+                        format!("Table {}'s records", shown_table_name(document, table)),
                     );
                 }
             }
@@ -175,7 +180,8 @@ impl ValidationRule for MissingReference {
     }
 }
 
-/// Two tables of one schema with the same name, ignoring case.
+/// Two tables of one schema with the same name, ignoring case. A dialect without schemas writes the
+/// names alone, so there every table counts (DB-09.4, DB-09.7).
 pub struct DuplicateTableName;
 
 impl ValidationRule for DuplicateTableName {
@@ -188,12 +194,17 @@ impl ValidationRule for DuplicateTableName {
     }
 
     fn check(&self, document: &Diagram) -> Vec<Issue> {
+        let schema_keys = schema_keys_by_id(document.dialect, &document.schema.schemas);
         let by_name = group_in_first_seen_order(&document.schema.tables, |table: &Table| {
-            format!(
-                "{}\u{0}{}",
-                table.schema_id.as_deref().unwrap_or(""),
-                name_key(&table.name)
-            )
+            let schema_id = table.schema_id.as_deref();
+            let schema_key =
+                schema_id
+                    .filter(|_| has_schemas(document.dialect))
+                    .map_or("", |schema_id| {
+                        let known_key = schema_keys.get(schema_id);
+                        known_key.map_or(schema_id, String::as_str)
+                    });
+            format!("{schema_key}\u{0}{}", name_key(&table.name))
         });
         by_name
             .into_iter()
@@ -201,7 +212,11 @@ impl ValidationRule for DuplicateTableName {
             .map(|tables| {
                 Issue::new(
                     self.code(),
-                    format!("{} tables are named {}", tables.len(), tables[0].name),
+                    format!(
+                        "{} tables are named {}",
+                        tables.len(),
+                        shown_table_name(document, tables[0])
+                    ),
                     tables.iter().map(|table| table.id.clone()).collect(),
                 )
             })
@@ -233,7 +248,7 @@ impl ValidationRule for DuplicateColumnName {
                     self.code(),
                     format!(
                         "Table {} has {} columns named {}",
-                        table.name,
+                        shown_table_name(document, table),
                         columns.len(),
                         columns[0].name
                     ),
@@ -283,7 +298,7 @@ impl ValidationRule for MultiplePrimaryKeys {
                     self.code(),
                     format!(
                         "Table {} defines its primary key more than once",
-                        table.name
+                        shown_table_name(document, table)
                     ),
                     object_ids,
                 ))
@@ -388,8 +403,8 @@ impl ValidationRule for MultipleCascadePaths {
             else {
                 continue;
             };
-            let start_name = &tables[start].name;
-            let reached_name = &tables[reached].name;
+            let start_name = shown_table_name(document, &tables[start]);
+            let reached_name = shown_table_name(document, &tables[reached]);
             let problem = if !is_circle {
                 format!("{reached_name} is reached from {start_name} by two cascading foreign keys")
             } else if start == reached {
@@ -404,6 +419,76 @@ impl ValidationRule for MultipleCascadePaths {
                 format!("{problem}, which SQL Server refuses"),
                 vec![relationship.id.clone(), relationship.from.table_id.clone()],
             ));
+        }
+        issues
+    }
+}
+
+/// A check without an expression (CO-20.7).
+pub struct EmptyCheck;
+
+impl ValidationRule for EmptyCheck {
+    fn code(&self) -> &'static str {
+        "empty_check"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        let mut issues = Vec::new();
+        for table in &document.schema.tables {
+            for (column_id, check) in checks_of(table) {
+                if !check.expression.trim().is_empty() {
+                    continue;
+                }
+                issues.push(Issue::new(
+                    self.code(),
+                    format!("{} has no expression", check_label(document, table, check)),
+                    check_object_ids(table, column_id, check),
+                ));
+            }
+        }
+        issues
+    }
+}
+
+/// Two checks of one table with the same name, ignoring case, its columns' checks among them
+/// (CO-20.7).
+pub struct DuplicateCheckName;
+
+impl ValidationRule for DuplicateCheckName {
+    fn code(&self) -> &'static str {
+        "duplicate_check_name"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        let mut issues = Vec::new();
+        for table in &document.schema.tables {
+            let named_checks: Vec<(&str, &Id)> = checks_of(table)
+                .filter_map(|(_, check)| Some((check.name.as_deref()?.trim(), &check.id)))
+                .filter(|(name, _)| !name.is_empty())
+                .collect();
+            let by_name = group_in_first_seen_order(&named_checks, |(name, _)| name_key(name));
+            for checks in by_name.into_iter().filter(|checks| checks.len() > 1) {
+                let mut object_ids = vec![table.id.clone()];
+                object_ids.extend(checks.iter().map(|(_, check_id)| (*check_id).clone()));
+                issues.push(Issue::new(
+                    self.code(),
+                    format!(
+                        "Table {} has {} checks named {}",
+                        shown_table_name(document, table),
+                        checks.len(),
+                        checks[0].0
+                    ),
+                    object_ids,
+                ));
+            }
         }
         issues
     }

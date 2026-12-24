@@ -15,6 +15,7 @@ function entry(id: string, kind: "table" | "group", groupId: string | null = nul
     id,
     kind,
     name: id,
+    schema_name: null,
     x: 0,
     y: 0,
     w: 240,

@@ -1,6 +1,6 @@
 //! Viewing requests (`09-core-interface.md`, Viewing; `requests/viewing-requests.ts` in the
 //! TypeScript core): the light index, the viewport subscription, one object's full detail, the
-//! named enums, render data without culling, the view options that change drawn sizes and
+//! named enums, the schemas, render data without culling, the view options that change drawn sizes and
 //! search. Ported with the same checks, error codes and messages.
 
 mod search_request;
@@ -16,9 +16,10 @@ use serde_json::{Map, Value, json};
 use crate::core::{CoreEnvironment, RequestHandler};
 use crate::document_lookup::{ObjectKind, collect_object_ids};
 use crate::geometry::{IndexEntries, IndexEntry};
-use crate::model::{ColumnType, Diagram};
+use crate::model::{ColumnType, Diagram, Table};
 use crate::protocol::{CoreFailure, ErrorCode, javascript_text};
 use crate::rendering::{DETAILS, Detail, RenderContext, every_object_id, render_objects};
+use crate::schema_names::{default_schema_name, is_default_schema_name};
 use crate::session::CoreState;
 
 use search_request::search_request;
@@ -26,12 +27,13 @@ pub use viewport::require_rect;
 use viewport::viewport_set_request;
 
 /// The viewing requests by name, for the core's request registry.
-pub const VIEWING_REQUESTS: [(&str, RequestHandler); 7] = [
+pub const VIEWING_REQUESTS: [(&str, RequestHandler); 8] = [
     ("index.get", index_get_request),
     ("viewport.set", viewport_set_request),
     ("view.set", view_set_request),
     ("object.get", object_get_request),
     ("enums.get", enums_get_request),
+    ("schemas.get", schemas_get_request),
     ("render.get", render_get_request),
     ("search", search_request),
 ];
@@ -169,6 +171,33 @@ fn enums_get_request(
         })
         .collect();
     Ok(json!({ "enums": enums }))
+}
+
+fn schemas_get_request(
+    _payload: &Map<String, Value>,
+    state: &mut CoreState,
+    _environment: &mut dyn CoreEnvironment,
+) -> Result<Value, CoreFailure> {
+    let document = &state.require_document()?.diagram;
+    let tables = &document.schema.tables;
+    let schemas: Vec<Value> = document
+        .schema
+        .schemas
+        .iter()
+        .filter(|namespace| !is_default_schema_name(document.dialect, &namespace.name))
+        .map(|namespace| {
+            let mut detail = json_value(namespace);
+            if let Value::Object(fields) = &mut detail {
+                let is_in_schema =
+                    |table: &&Table| table.schema_id.as_deref() == Some(namespace.id.as_str());
+                let table_count = tables.iter().filter(is_in_schema).count();
+                fields.insert("table_count".to_string(), json!(table_count));
+            }
+            detail
+        })
+        .collect();
+    let default_name = default_schema_name(document.dialect);
+    Ok(json!({ "default_name": default_name, "schemas": schemas }))
 }
 
 /// The objects a `render.get` scope names: every group, table and note for `"all"`, or the listed

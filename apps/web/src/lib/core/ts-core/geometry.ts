@@ -6,6 +6,7 @@
 import type { Diagram, Id, IndexEntry, Table } from "@dbtablesketch/core-protocol";
 
 import { defaultTableWidth } from "./defaults";
+import { shownSchemaName } from "./schema-names";
 
 export const tableHeaderHeight = 34;
 export const columnRowHeight = 26;
@@ -94,6 +95,7 @@ export function indexEntryFor(
       id,
       kind: "table",
       name: table.name,
+      schema_name: shownSchemaName(document, table.schema_id),
       x: layout?.x ?? 0,
       y: layout?.y ?? 0,
       w: layout?.width ?? defaultTableWidth,
@@ -118,6 +120,7 @@ export function indexEntryFor(
       id,
       kind: "group",
       name: group.name,
+      schema_name: null,
       x: layout?.x ?? 0,
       y: layout?.y ?? 0,
       w: layout?.width ?? defaultGroupSize.width,
@@ -137,6 +140,7 @@ export function indexEntryFor(
       id,
       kind: "note",
       name: noteIndexName(note.content),
+      schema_name: null,
       x: layout?.x ?? 0,
       y: layout?.y ?? 0,
       w: layout?.width ?? defaultNoteSize.width,

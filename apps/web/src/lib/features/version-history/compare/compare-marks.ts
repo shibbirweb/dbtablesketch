@@ -1,9 +1,16 @@
 // What compare mode makes of the core's `diff` answer (VH-05): the changes it counts and steps
 // through (D8 and D9 of the compare versions plan), the mark of every drawn object, and where a
 // change is on the canvas and what it is called. Pure, on the document of both sides.
-import type { Column, RelationshipEnd, RequestResult, Table } from "@dbtablesketch/core-protocol";
+import type {
+  Column,
+  Diagram,
+  RelationshipEnd,
+  RequestResult,
+  Table,
+} from "@dbtablesketch/core-protocol";
 import { readDiagramFile } from "@dbtablesketch/file-format";
 import { documentOfBothSides, type BothSides } from "@dbtablesketch/file-format/both-sides";
+import { shownTableName } from "@dbtablesketch/file-format/schema-names";
 
 import type { ChangeMark, ChangeMarks } from "#lib/features/canvas-ui/change-marks.ts";
 import type { CanvasPlace } from "#lib/features/shell/read-only-canvas.svelte";
@@ -126,7 +133,10 @@ export function compareSides(
   function describe({ object, mark }: CountedChange): string {
     const words = editorMessages.versionHistory.compare;
     const describeObject = words.objects[object.kind];
-    return words.change(describeObject(nameOf(object), tableOf(object)?.name ?? ""), mark);
+    return words.change(
+      describeObject(nameOf(object), shownNameIn(document, tableOf(object))),
+      mark,
+    );
   }
 
   function nameOf(object: DifferentObject): string {
@@ -134,6 +144,10 @@ export function compareSides(
     const id = drawnIdOf(object);
     if (object.kind === "note") {
       return noteName(document.schema.notes.find((note) => note.id === id)?.content ?? "");
+    }
+    const table = object.kind === "table" ? tablesById.get(id) : undefined;
+    if (table) {
+      return shownNameIn(document, table);
     }
     if (object.name) {
       return object.name;
@@ -144,8 +158,8 @@ export function compareSides(
         : undefined;
     return line
       ? words.ends(
-          endName(line.from, tablesById.get(line.from.table_id)),
-          endName(line.to, tablesById.get(line.to.table_id)),
+          endName(line.from, tablesById.get(line.from.table_id), document),
+          endName(line.to, tablesById.get(line.to.table_id), document),
         )
       : words.unnamed;
   }
@@ -175,12 +189,17 @@ export function noteName(content: string): string {
     : firstLine;
 }
 
+/** A table's name with its schema when that side shows one (DB-09.3); empty for no table. */
+export function shownNameIn(document: Diagram, table: Table | undefined): string {
+  return table ? shownTableName(document, table) : "";
+}
+
 /** `orders.user_id`, or `orders.(shop_id, user_id)` for a line of several columns. */
-export function endName(end: RelationshipEnd, table: Table | undefined): string {
+export function endName(end: RelationshipEnd, table: Table | undefined, document: Diagram): string {
   const columnNames = end.column_ids.map(
     (columnId) => table?.columns.find((column) => column.id === columnId)?.name ?? "",
   );
-  return `${table?.name ?? ""}.${
+  return `${shownNameIn(document, table)}.${
     columnNames.length === 1 ? columnNames[0] : `(${columnNames.join(", ")})`
   }`;
 }

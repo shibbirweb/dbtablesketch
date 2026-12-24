@@ -246,7 +246,10 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   only members
 - `note.add` defaults: no name, empty text, the `yellow` note color, `m`
   text, 220 by 140 at `position` or 0, 0
-- `check.add` takes a table or column id as `parent_id`
+- `check.add` takes a table or column id as `parent_id`; a check's expression
+  is never empty (`invalid_op`)
+- `column.update` with a new `name` writes it in the table's checks too
+  (added 2026-12-24, CO-20.6)
 - `records.set` and `records.update_cells` keep one value per records
   column in every row and only name the table's own columns
 - `objects.delete` takes any deletable ids (tables, columns, indexes,
@@ -336,10 +339,11 @@ The core sends only what the canvas needs.
 
 | Request | Payload | Result |
 | --- | --- | --- |
-| `index.get` | | Light index of every object: `{ id, kind, name, x, y, w, h, group_id, color, collapsed, column_count, keys_h }` (for culling, minimap, fit to view, lasso, select all, keyboard order, the tables panel and its search). `name` is the table or group name; for notes, the first line of text, cut to 40 characters. `color` is a table's or group's color (hex or null) or a note's color name, for lists of many objects such as the several-tables Inspector (added 2026-12-02, SE-06.2); `collapsed` says a table or group is drawn as its header only (added 2026-12-02, TB-13.1, for the Inspector); `column_count` is a table's number of columns, 0 for groups and notes (added 2026-12-02, for the Tables list's closed rows, which show it as the design preview does); `keys_h` is a table's height with only its primary and foreign key columns, as Keys only draws it, with the same Show comments setting as `h` (`h` when collapsed, 0 for groups and notes; added 2026-12-04, CV-04 and CV-22, so the minimap sizes its bounds and group regions from the tables as drawn) |
+| `index.get` | | Light index of every object: `{ id, kind, name, x, y, w, h, group_id, color, collapsed, column_count, keys_h }` (for culling, minimap, fit to view, lasso, select all, keyboard order, the tables panel and its search). `name` is the table or group name; for notes, the first line of text, cut to 40 characters. `schema_name` is the schema shown before a table's name, null in the default schema, in a dialect without schemas and for other objects; table render data has it at every level of detail (added 2026-12-24, DB-09.3). `color` is a table's or group's color (hex or null) or a note's color name, for lists of many objects such as the several-tables Inspector (added 2026-12-02, SE-06.2); `collapsed` says a table or group is drawn as its header only (added 2026-12-02, TB-13.1, for the Inspector); `column_count` is a table's number of columns, 0 for groups and notes (added 2026-12-02, for the Tables list's closed rows, which show it as the design preview does); `keys_h` is a table's height with only its primary and foreign key columns, as Keys only draws it, with the same Show comments setting as `h` (`h` when collapsed, 0 for groups and notes; added 2026-12-04, CV-04 and CV-22, so the minimap sizes its bounds and group regions from the tables as drawn) |
 | `viewport.set` | `{ rect, zoom, detail }` | Render data at `detail` for objects in `rect`, every relationship touching them, and stubs for off-screen relationship ends (see below); the core then keeps pushing updates for objects in `rect` |
 | `object.get` | `{ id }` | Full detail of one object (side panel, inspector) |
 | `enums.get` | | `{ enums }`: every named enum type in full (`{ id, schema_id, name, values, comment }`, in the diagram's order), each with `column_count`, the number of columns using it, for the type picker's Enums group and the Tables list's values row, which renames it and edits the values every column using it shares (added 2026-12-04, CO-09.5). The UI asks again after a `changed` event with `schema_changed` |
+| `schemas.get` | | `{ default_name, schemas }`: the dialect's default schema (`public`, `dbo`; null in a dialect without schemas) and every schema outside it (`{ id, name, comment }`, in the diagram's order), each with `table_count`, for the Schema field (added 2026-12-24, DB-09.1). The UI asks again after a `changed` event with `schema_changed` |
 | `render.get` | `{ scope: "all" or { ids }, detail }` | Render data for the scope with no subscription and no culling (image and SVG export, docs PDF); reports `progress` for large scopes |
 | `view.set` | `{ show_comments }` | `{}`; view options that change the drawn sizes, kept for the session (across `new` and `open`). `show_comments` draws every comment under its row and the table comment under its header (CO-12.3, added 2026-12-01), so table heights in the index and render data grow; the UI asks for `index.get` and `viewport.set` again after it |
 | `search` | `{ query, limit, match? }` | Matches over tables and columns with ids (command palette, search). `match` is `fuzzy` (the default) or `contains`, which keeps only names that hold the query as written, ignoring case, for the Tables list search (added 2026-12-04, NV-07.2, as the design preview matches) |
@@ -392,7 +396,7 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
   type, so the canvas shows its icon (added 2026-12-01, IX-01.1). It also carries
   `enum_values`: an enum or set column's values (its own on MySQL, its named enum's on
   PostgreSQL), null for any other type, and its `type` writes inline values without spaces
-  (`enum('draft','paid')`, `enum()` with no values yet), as the design preview draws them (added 2026-12-02, CV-19). It also carries `auto_increment` and `default` for the canvas's AI and `=` badges, and on MySQL and MariaDB `type` ends in `unsigned` for an unsigned column (added 2026-12-02, CO-04.3, the preview's). Relationship render data
+  (`enum('draft','paid')`, `enum()` with no values yet), as the design preview draws them (added 2026-12-02, CV-19). It also carries `auto_increment` and `default` for the canvas's AI and `=` badges, `checks` (the expressions of the column's own checks) for its check badge (added 2026-12-24, CO-20.3), and on MySQL and MariaDB `type` ends in `unsigned` for an unsigned column (added 2026-12-02, CO-04.3, the preview's). Relationship render data
   carries `bend` (`{ dx, dy }` or null), the bend point from `layout.relationships`, so the
   canvas routes the line through it (added 2026-12-01, RL-09.2), and `route` (the hand-shaped
   route as stored, or null; added 2026-12-04, RL-12)
@@ -410,7 +414,10 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
   ranks just above a column with the same score. `users.em` searches
   columns by table and column name. Scores run from 0 to 1. With
   `match: "contains"` only names holding the query count, ranked the same
-  way, and a dot is matched as written
+  way, and a dot is matched as written. Where the dialect has schemas, a
+  query with a dot also reads a table outside the default schema with its
+  schema before it: `core.` and `core.users` find the table and
+  `core.users.em` its column, with every `match` (added 2026-12-24, DB-09.3)
 
 ## Events (core to UI)
 
@@ -706,12 +713,16 @@ storage and sends their bytes: the core knows no version ids.
 
 Issue codes (settled 2026-11-30, `06-data-model.md`, Validation): errors
 `missing_reference`, `duplicate_table_name` (same schema, names compared
-without case), `duplicate_column_name`, `multiple_primary_keys` (column
+without case; in a dialect without schemas every table counts, updated
+2026-12-24, DB-09.7), `duplicate_column_name`, `multiple_primary_keys` (column
 flags plus primary indexes above one), `relationship_column_count`,
 `multiple_cascade_paths` (SQL Server diagrams only: a cascading foreign key
 that reaches a table twice or closes a circle, where a delete that sets null
 or the default goes on only by `ON UPDATE` keys; object ids: the relationship
-and its `from` table; updated 2026-12-24, DB-15.8);
+and its `from` table; updated 2026-12-24, DB-15.8), `empty_check` (object
+ids: the table, the column when the check is on one, and the check) and
+`duplicate_check_name` (names compared without case; the table and its checks
+of that name; both added 2026-12-24, CO-20.7);
 warnings `table_without_primary_key`, `foreign_key_type_mismatch` (the
 catalog types differ, an alias counting as its type's name, or the array
 dimensions differ; updated 2026-12-11), `relationship_target_not_unique`, `optional_mismatch`,
@@ -727,7 +738,11 @@ the table and the column; `suggested_link: { table_id, column_id }` names
 the primary key column the "Link to" fix links it to, a field no other code
 sets), `foreign_key_without_index` (the table and the column) and
 `one_to_one_not_unique` (the `from` table, its column and the
-relationship). Every issue's object ids start with or include the table it
+relationship), and `check_unknown_column` (a check names a column its
+table does not have; object ids as for `empty_check`; added 2026-12-24,
+CO-20.6) and `schema_not_exported` (a table outside the default schema in a
+dialect without schemas, which exports without it; object ids: the table;
+added 2026-12-24, DB-09.7). Every issue's object ids start with or include the table it
 belongs to (a relationship issue names its `from` table, the `to` table for
 `relationship_target_not_unique`; `optional_mismatch` names no table yet,
 since the design preview draws no badge for it), so the Issues panel locates it and the

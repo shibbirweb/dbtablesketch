@@ -923,7 +923,10 @@
     event.preventDefault();
     if (event.shiftKey) {
       if (event.key === "ArrowRight") {
-        diagram.fitTableWidth(table.id, tableContentWidth(table, diagram.dialect === "mysql"));
+        diagram.fitTableWidth(
+          table.id,
+          tableContentWidth(table, diagram.dialect === "mysql", diagram.schemaNameOf(table)),
+        );
       }
       return;
     }

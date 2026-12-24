@@ -1,4 +1,4 @@
-// EX-02.2, DB-11.2 (MariaDB), DB-10.5 (SQLite), DB-15.7 (SQL Server): the SQL the exporter writes runs without errors on
+// EX-02.2, CO-20.4, DB-11.2 (MariaDB), DB-10.5 (SQLite), DB-15.7 (SQL Server): the SQL the exporter writes runs without errors on
 // real databases (./database-under-test.ts). Without a database every test is skipped.
 import { readFileSync } from "node:fs";
 
@@ -19,6 +19,12 @@ import adventureworksScript from "../import/sql/fixtures/sqlserver-scripts/adven
 import librarySqliteSchema from "../import/sql/fixtures/sqlite-schema/library.sql?raw";
 import { createTypescriptCore } from "../index";
 import {
+  checkFixtureDialects,
+  checkFixtureScript,
+  checkRows,
+  insertProduct,
+} from "./check-constraint-fixtures";
+import {
   clientCommand,
   databaseDialect,
   databaseName,
@@ -30,6 +36,7 @@ import {
   type TestedDialect,
 } from "./database-under-test";
 import { mariadbHardCases } from "./mariadb-hard-cases";
+import { schemaFixtureScript } from "./schema-fixtures";
 import { sqliteHardCases } from "./sqlite-hard-cases";
 import { sqlserverHardCases } from "./sqlserver-hard-cases";
 
@@ -38,6 +45,8 @@ type ExportFixture = {
   dialect: TestedDialect;
   /** What the core opens: a dump's SQL, or an encoded diagram. */
   source: string | ArrayBuffer;
+  /** The criterion it proves, where it is not its dialect's. */
+  criterion?: string;
   /** Writes the sample rows too. */
   hasRecords?: boolean;
   /** SQL that runs once before the export: the types its columns have and a diagram does not. */
@@ -95,6 +104,18 @@ const exportFixtures: ExportFixture[] = [
     dialect: "postgresql",
     source: adventureworksPostgresqlDump,
     typesMadeFirst: domainsOf(adventureworksPostgresqlDump),
+  },
+  {
+    slug: "schemas_postgresql",
+    dialect: "postgresql",
+    source: schemaFixtureScript("postgresql"),
+    criterion: "DB-09.6",
+  },
+  {
+    slug: "schemas_sqlserver",
+    dialect: "sqlserver",
+    source: schemaFixtureScript("sqlserver"),
+    criterion: "DB-09.6",
   },
   { slug: "library_mariadb", dialect: "mariadb", source: libraryMariadbDump },
   {
@@ -170,7 +191,7 @@ describe("SQL export on real databases", () => {
     (fixture) => !hasDatabase || fixture.dialect === databaseDialect,
   );
   for (const fixture of fixtures) {
-    const criterion = criterionOfDialect[fixture.dialect] ?? "EX-02.2";
+    const criterion = fixture.criterion ?? criterionOfDialect[fixture.dialect] ?? "EX-02.2";
     test.skipIf(!hasDatabase)(
       `${criterion} the exported SQL of ${fixture.slug} runs on ${databaseName}`,
       async () => {
@@ -222,6 +243,44 @@ describe("SQL export on real databases", () => {
       },
       60_000,
     );
+  }
+
+  const checkedDialects = checkFixtureDialects.filter(
+    (dialect) => !hasDatabase || dialect === databaseDialect,
+  );
+  for (const dialect of checkedDialects) {
+    const scriptWithRow = async (databaseSuffix: string, row: string) => {
+      const client = new CoreClient(inProcessTransport(createTypescriptCore()));
+      await client.request("open", { bytes: checkFixtureScript(dialect), name: "products.sql" });
+      const exported = await client.request("export", { format: "sql", scope: "all", options: {} });
+      client.close();
+      return scriptInFreshDatabase(
+        dialect,
+        `export_checks_${databaseSuffix}`,
+        `${new TextDecoder().decode(exported.bytes)}\n${insertProduct(row)}\n`,
+      );
+    };
+
+    test.skipIf(!hasDatabase)(
+      `CO-20.4 the exported checks of ${dialect} accept a good row on ${databaseName}`,
+      async () => {
+        expectRunsCleanly(await scriptWithRow("accepted", checkRows.accepted_row));
+      },
+      60_000,
+    );
+
+    for (const [position, { check, row }] of checkRows.refused_rows.entries()) {
+      test.skipIf(!hasDatabase)(
+        `CO-20.4 a row that breaks ${check} of ${dialect} is refused on ${databaseName}`,
+        async () => {
+          const result = runOnDatabase(await scriptWithRow(`refused_${position}`, row));
+          expect(result.exitCode, result.output).not.toBe(0);
+          // MariaDB says "CONSTRAINT `name` failed", the others name a check constraint.
+          expect(result.output).toMatch(/check constraint|constraint .+ failed/i);
+        },
+        60_000,
+      );
+    }
   }
 
   test.skipIf(!isSqlite)(

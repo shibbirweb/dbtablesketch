@@ -9,7 +9,7 @@
 //! each group, then per table its id, its columns, their checks, its indexes and its checks, then
 //! each relationship and note), so a redo gets the same ids again.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::{Map, Value};
 
@@ -28,11 +28,14 @@ use crate::model::{
     Schema, Table, TableLayout,
 };
 use crate::protocol::{CoreFailure, ErrorCode};
+use crate::schema_names::{is_default_schema_name, schema_name_key};
 
 /// The ids of copied objects and the ids their pasted copies (or the objects they joined) have.
 #[derive(Default)]
 struct IdMap {
     new_ids: HashMap<Id, Id>,
+    /// Copied schemas named as this diagram's default schema, which a diagram writes as none.
+    default_schema_ids: HashSet<Id>,
 }
 
 impl IdMap {
@@ -47,6 +50,13 @@ impl IdMap {
             .get(id)
             .cloned()
             .unwrap_or_else(|| id.to_string())
+    }
+
+    /// The schema a copied table or enum is in here, none for the default one (`schemaFor`).
+    fn schema_for(&self, schema_id: Option<&str>) -> Option<Id> {
+        schema_id
+            .filter(|schema_id| !self.default_schema_ids.contains(*schema_id))
+            .map(|schema_id| self.mapped(schema_id))
     }
 }
 
@@ -141,12 +151,19 @@ impl Paste<'_, '_, '_> {
             else {
                 return Err(invalid_payload_part("schema"));
             };
+            let dialect = self.document().dialect;
+            if is_default_schema_name(dialect, name) {
+                let copied_id = copied_id.to_string();
+                self.id_map.default_schema_ids.insert(copied_id);
+                continue;
+            }
+            let key = schema_name_key(dialect, name);
             let existing = self
                 .document()
                 .schema
                 .schemas
                 .iter()
-                .find(|candidate| name_key(&candidate.name) == name_key(name))
+                .find(|candidate| schema_name_key(dialect, &candidate.name) == key)
                 .map(|existing| existing.id.clone());
             if let Some(existing_id) = existing {
                 self.id_map.set(copied_id, &existing_id);
@@ -211,8 +228,7 @@ impl Paste<'_, '_, '_> {
             else {
                 return Err(invalid_payload_part("enum"));
             };
-            let schema_id =
-                text_field(named_enum, "schema_id").map(|schema_id| self.id_map.mapped(schema_id));
+            let schema_id = self.id_map.schema_for(text_field(named_enum, "schema_id"));
             let copied_name = self.copied_enum_name(named_enum, name);
             // Case does not tell two enums apart, unless the payload has both: PostgreSQL's
             // `"Mood"` and `mood` (#461).
@@ -376,10 +392,7 @@ impl Paste<'_, '_, '_> {
                 }
             }
             table.id = table_id.clone();
-            table.schema_id = table
-                .schema_id
-                .as_deref()
-                .map(|schema_id| self.id_map.mapped(schema_id));
+            table.schema_id = self.id_map.schema_for(table.schema_id.as_deref());
             table.name = if names_copies {
                 taken_names.copy_name(table.schema_id.as_deref(), &table.name)
             } else {

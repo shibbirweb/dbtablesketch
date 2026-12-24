@@ -122,11 +122,18 @@ export class DiagramIndex {
     return Number.isFinite(left) ? { x: left, y: top, w: right - left, h: bottom - top } : null;
   }
 
-  /** Whether another table already has this name, compared without case (TB-03.2). */
-  hasTableNamed(tableName: string, exceptTableId?: Id): boolean {
+  /**
+   * Whether another table already has this name, compared without case (TB-03.2): any other table,
+   * or those in the same schema as the table being renamed (DB-09.4).
+   */
+  hasTableNamed(tableName: string, renamedTableId?: Id): boolean {
     const wanted = tableName.trim().toLowerCase();
+    const renamed = renamedTableId === undefined ? undefined : this.get(renamedTableId);
     return this.tables.some(
-      (entry) => entry.id !== exceptTableId && entry.name.toLowerCase() === wanted,
+      (entry) =>
+        entry.id !== renamedTableId &&
+        entry.name.toLowerCase() === wanted &&
+        (!renamed || entry.schema_name === renamed.schema_name),
     );
   }
 

@@ -90,6 +90,7 @@
     tableHeight,
     tableMinimumWidthFor,
   } from "./table-geometry.ts";
+  import { searchedNameOf } from "../searched-name.ts";
   import RelationshipPopup from "./relationship-popup.svelte";
   import { shownColumnDisplay } from "./shown-column-display.ts";
   import TableNode from "./table-node.svelte";
@@ -275,7 +276,7 @@
         ...diagram.tables
           .filter(
             (table) =>
-              !table.name.toLowerCase().includes(searchTerm) &&
+              !searchedNameOf(diagram, table, searchTerm).includes(searchTerm) &&
               !table.columns.some((column) => searchMatchColumnIds.has(column.id)),
           )
           .map((table) => table.id),
@@ -426,6 +427,12 @@
    */
   let hoveredLine = $state<HoveredLine | null>(null);
   let canvasSection = $state<HTMLElement | null>(null);
+
+  function shownTableNameOf(tableId: string): string {
+    const table = diagram.table(tableId);
+    return table ? diagram.shownNameOf(table) : "";
+  }
+
   const hoveredLineLabel = $derived.by(() => {
     const relationship = hoveredLine
       ? diagram.relationships.find((candidate) => candidate.id === hoveredLine?.relationshipId)
@@ -435,10 +442,10 @@
     }
     return lineHoverText({
       kind: relationship.kind,
-      fromTableName: diagram.table(relationship.fromTableId)?.name ?? "",
+      fromTableName: shownTableNameOf(relationship.fromTableId),
       fromColumnName:
         diagram.column(relationship.fromTableId, relationship.fromColumnId)?.name ?? "",
-      toTableName: diagram.table(relationship.toTableId)?.name ?? "",
+      toTableName: shownTableNameOf(relationship.toTableId),
       toColumnName: diagram.column(relationship.toTableId, relationship.toColumnId)?.name ?? "",
     });
   });
@@ -1441,7 +1448,10 @@
   function fitTableWidth(tableId: string) {
     const table = diagram.table(tableId);
     if (table) {
-      diagram.fitTableWidth(tableId, tableContentWidth(table, diagram.dialect === "mysql"));
+      diagram.fitTableWidth(
+        tableId,
+        tableContentWidth(table, diagram.dialect === "mysql", diagram.schemaNameOf(table)),
+      );
     }
   }
 
@@ -2177,6 +2187,7 @@
           {#each displayedTables as table (table.id)}
             <TableNode
               {table}
+              schemaName={diagram.schemaNameOf(table)}
               isDimmed={dimmedTableIds.has(table.id)}
               issueCount={issueCountByTable[table.id] ?? 0}
               onIssueClick={() => editor.showRightPanelTab("issues")}

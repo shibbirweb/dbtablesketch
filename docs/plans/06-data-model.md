@@ -106,7 +106,12 @@ written again on open. Compare and the schema checks ignore it.
 | `comment` | string | |
 
 Tables and enums with `schema_id: null` belong to the dialect's default
-schema (`public`, `dbo`), so most diagrams never create one.
+schema (`public`, `dbo`), so most diagrams never create one. Two schemas of a
+diagram never share a name, and none has the default schema's: a new or
+renamed one that would is refused with `conflict` (added 2026-12-24,
+DB-09.2). PostgreSQL compares the names as written (`Core` and `core` are
+two), the others without case. MySQL, MariaDB and SQLite have no schemas: the
+file keeps them and the export leaves them out (DB-09.7).
 
 ### Enum (named type)
 
@@ -220,7 +225,12 @@ PostgreSQL leaves it out. Files from version 4 open unchanged.
 | --- | --- | --- |
 | `id` | id | |
 | `name` | string or null | Constraint name |
-| `expression` | string | e.g. `price > 0` |
+| `expression` | string | Not empty, e.g. `price > 0`; the core refuses an empty one, since the file would not open again, and lists one of blanks as `empty_check` (CO-20.7) |
+
+A column's new name is written in every check of its table, in the same undo
+step (CO-20.6): a small reader finds whole names, bare or in the dialect's
+quotes, and leaves strings, comments, functions, types and other tables'
+columns alone. A name another column has too is kept.
 
 ### Records (sample data)
 
@@ -422,7 +432,8 @@ object id. They never block editing.
 
 Errors (the document is inconsistent)
 - A reference points to a missing id
-- Duplicate table names in one schema; duplicate column names in one table
+- Duplicate table names in one schema (in the whole diagram where the dialect
+  has no schemas, DB-09.7); duplicate column names in one table
 - More than one primary key definition in a table (flags plus a primary
   index)
 - Relationship column counts differ between `from` and `to`
@@ -432,6 +443,8 @@ Errors (the document is inconsistent)
   are followed on their own; `no_action`, `restrict` and none end a path.
   Keys are taken in document order and each problem is listed once, on the
   key that closes it
+- A check whose expression is blank; two checks of one table, its columns'
+  among them, with the same name (added 2026-12-24, CO-20.7)
 
 Warnings (valid, but probably a mistake)
 - Table without a primary key
@@ -456,6 +469,9 @@ Warnings (valid, but probably a mistake)
 - A one-to-one relationship whose first `from` column is not unique: not a
   primary key or a part of the primary index, not flagged unique, and not
   the only column of a unique index (added 2026-12-12, EX-12.4)
+- A check of a table or a column that names a column the table does not have, once for each
+  name, and only where nothing but a column can stand: a word that could be
+  a function, a keyword or a type is not listed (added 2026-12-24, CO-20.6)
 
 ## Mapping to other formats
 

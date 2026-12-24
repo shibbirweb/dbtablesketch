@@ -4,6 +4,7 @@
 
 use serde_json::{Map, Value};
 
+use super::check_expressions::rename_column_in_checks;
 use super::delete_objects::delete_column;
 use super::primary_key::{PrimaryKeyException, require_no_other_primary_key};
 use super::{Operation, OperationContext};
@@ -89,7 +90,7 @@ impl Operation for ColumnAdd {
     }
 }
 
-/// `column.update { id, set }`.
+/// `column.update { id, set }`. A new name is written in the table's checks too (CO-20.6).
 pub struct ColumnUpdate;
 
 impl Operation for ColumnUpdate {
@@ -121,6 +122,7 @@ impl Operation for ColumnUpdate {
         let updated = with_field_changes(column, fields, &COLUMN_FIELD_CHECKS, "column.update")?;
         require_enum_reference(document, &updated)?;
         let touched = [column.id.clone(), table.id.clone()];
+        let previous_name = column.name.clone();
         let column_position = place.column_position;
         context.recorder.replace(
             context.document,
@@ -128,6 +130,12 @@ impl Operation for ColumnUpdate {
             updated,
         );
         context.change.touch(touched.iter().map(String::as_str));
+        rename_column_in_checks(
+            context,
+            place.table_position,
+            column_position,
+            &previous_name,
+        );
         context.change.mark_schema_changed();
         Ok(())
     }

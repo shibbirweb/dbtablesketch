@@ -13,6 +13,7 @@
 
   import { useEditorPreviewState } from "./editor-preview-state.svelte.ts";
   import { usePreviewDiagram } from "./preview-diagram.svelte.ts";
+  import { searchedNameOf } from "./searched-name.ts";
 
   type Props = { commands: EditorCommand[] };
 
@@ -98,7 +99,7 @@
   const tables = $derived<PaletteTable[]>(
     diagram.tables.map((table) => ({
       id: table.id,
-      name: table.name,
+      name: diagram.shownNameOf(table),
       columnCount: table.columns.length,
     })),
   );
@@ -109,12 +110,13 @@
         table.columns.map((column) => ({
           id: column.id,
           tableId: table.id,
-          tableName: table.name,
+          tableName: diagram.shownNameOf(table),
+          searchedName: `${searchedNameOf(diagram, table, search)}.${column.name}`.toLowerCase(),
           name: column.name,
           type: column.type,
         })),
       )
-      .filter((column) => `${column.tableName}.${column.name}`.toLowerCase().includes(search));
+      .filter((column) => column.searchedName.includes(search));
   }
 </script>
 

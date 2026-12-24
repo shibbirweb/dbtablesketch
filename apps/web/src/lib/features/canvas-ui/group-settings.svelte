@@ -7,6 +7,9 @@
 
   import { messages } from "#lib/i18n/en.ts";
 
+  import { nameWithSchema } from "./name-with-schema.ts";
+  import SchemaPrefixedName from "./schema-prefixed-name.svelte";
+
   import type { GroupColorChoice } from "./group-region.svelte";
 
   type Props = {
@@ -16,7 +19,13 @@
     color: string;
     colorName: string | undefined;
     colors: readonly GroupColorChoice[];
-    tables: readonly { id: string; name: string; color: string }[];
+    tables: readonly {
+      id: string;
+      name: string;
+      /** The schema shown before the name (DB-09.3). */
+      schemaName?: string | null;
+      color: string;
+    }[];
     isEditable?: boolean;
     onRename: (name: string) => void;
     onColorChange: (colorName: string) => void;
@@ -105,7 +114,7 @@
               <button
                 type="button"
                 class="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left font-mono text-sm hover:bg-accent"
-                aria-label={messages.locateTable(table.name)}
+                aria-label={messages.locateTable(nameWithSchema(table.name, table.schemaName))}
                 onclick={() => onLocate(table.id)}
               >
                 <span
@@ -113,7 +122,7 @@
                   class="size-2.5 shrink-0 rounded-[2px]"
                   style="background: {table.color};"
                 ></span>
-                <span class="truncate">{table.name}</span>
+                <SchemaPrefixedName name={table.name} schemaName={table.schemaName} />
               </button>
             </li>
           {/each}

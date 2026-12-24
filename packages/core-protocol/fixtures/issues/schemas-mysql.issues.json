@@ -1,0 +1,21 @@
+{
+  "errors": [
+    {
+      "code": "duplicate_table_name",
+      "message": "2 tables are named users",
+      "object_ids": ["t-users", "t-core-users"]
+    }
+  ],
+  "warnings": [
+    {
+      "code": "schema_not_exported",
+      "message": "users is in the schema core, which MySQL does not have; it is exported without it",
+      "object_ids": ["t-core-users"]
+    },
+    {
+      "code": "schema_not_exported",
+      "message": "orders is in the schema sales, which MySQL does not have; it is exported without it",
+      "object_ids": ["t-sales-orders"]
+    }
+  ]
+}

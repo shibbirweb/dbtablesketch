@@ -9,6 +9,7 @@ function entry(id: string, name: string, x = 0): IndexEntry {
     id,
     kind: "table",
     name,
+    schema_name: null,
     x,
     y: 0,
     w: 240,
@@ -53,6 +54,21 @@ describe("DiagramIndex", () => {
     expect(index.tablesOf("g2").map((table) => table.id)).toEqual(["t1"]);
     // 20 of padding around the table, and the 30 of the header strip above it.
     expect(index.groupRegionOf("g2")).toEqual({ x: 80, y: -50, w: 280, h: 130 });
+  });
+
+  test("DB-09.4 a rename is refused for a name taken in the table's own schema only", () => {
+    const index = new DiagramIndex();
+    index.applyChange(
+      change({
+        index: [entry("t1", "users"), { ...entry("t2", "people"), schema_name: "core" }],
+      }),
+    );
+    expect(index.hasTableNamed("Users", "t2")).toBe(false);
+    index.applyChange(change({ index: [{ ...entry("t2", "people"), schema_name: null }] }));
+    expect(index.hasTableNamed("Users", "t2")).toBe(true);
+    // A new table's name is free in every schema.
+    index.applyChange(change({ index: [{ ...entry("t2", "table_1"), schema_name: "core" }] }));
+    expect(index.nextTableName()).toBe("table_2");
   });
 
   test("patches entries and drops removed ones", () => {

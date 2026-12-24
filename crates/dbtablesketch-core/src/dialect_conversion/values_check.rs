@@ -3,7 +3,8 @@
 
 use crate::sqlite_reserved_words::holds_word;
 
-fn needs_quotes(column_name: &str, words_needing_quotes: &str) -> bool {
+/// Whether a column's name must be quoted in a check, given the words its dialect reserves.
+pub(crate) fn needs_quotes(column_name: &str, words_needing_quotes: &str) -> bool {
     let has_plain_characters = column_name
         .chars()
         .all(|character| character.is_ascii_alphanumeric() || character == '_');

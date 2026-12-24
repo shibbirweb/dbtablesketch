@@ -1,5 +1,5 @@
 // Viewing requests: the light index, the viewport subscription, one object's full detail, the
-// named enums, render data without culling, search and validation (09-core-interface.md, Viewing
+// named enums and the schemas, render data without culling, search and validation (09-core-interface.md, Viewing
 // and Tools).
 import type {
   Detail,
@@ -14,6 +14,7 @@ import { collectObjectIds, everyObjectId } from "../document-lookup";
 import { isFiniteNumber, isRecord } from "../field-checks";
 import { indexEntryFor } from "../geometry";
 import { objectsInRect, RenderContext, renderObjects } from "../render-data";
+import { defaultSchemaName, isDefaultSchemaName } from "../schema-names";
 import { searchDocument, searchMatchRules } from "../search";
 import type { RequestHandlers } from "./request-handler";
 
@@ -131,6 +132,17 @@ export const viewingRequests: RequestHandlers = {
       column_count: columnCounts.get(namedEnum.id) ?? 0,
     }));
     return { enums };
+  },
+  "schemas.get": (_payload, state) => {
+    const { document } = state.requireDocument();
+    const { dialect, schema } = document;
+    const schemas = schema.schemas
+      .filter(({ name }) => !isDefaultSchemaName(dialect, name))
+      .map((namespace) => ({
+        ...structuredClone(namespace),
+        table_count: schema.tables.filter((table) => table.schema_id === namespace.id).length,
+      }));
+    return { default_name: defaultSchemaName(dialect) ?? null, schemas };
   },
   "render.get": (payload, state) => {
     const { document } = state.requireDocument();

@@ -375,6 +375,11 @@ export class CoreSession {
     return enums;
   }
 
+  /** The dialect's default schema and the diagram's others, with their tables (`schemas.get`). */
+  async schemas(): Promise<RequestResult<"schemas.get">> {
+    return this.#client.request("schemas.get", {});
+  }
+
   /**
    * Matches over table and column names (`search`): fuzzy by default, or only names that hold
    * the query as written (`contains`, the Tables list search), or tables and `table.column` text
