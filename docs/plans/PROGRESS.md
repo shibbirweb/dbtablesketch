@@ -598,5 +598,9 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   release waited for one. Now only `main` and a stable release do (#276),
   so the first beta can go out. The owner answered every open question up
   to 1.0.0 and wants no stop before it.
+- 2026-12-24: Prepare release opened #976 for `0.1.0-beta.1`. Two tests
+  worked only at version 0.0.0 (the core's version test and the app shell's
+  end-to-end test); both are fixed on the release branch, where CI runs at
+  the beta's version.
 - 2026-12-24: The import dialog in three steps merged (#961, three parts): 14
   criteria ticked, 645 / 843; the plan archived.

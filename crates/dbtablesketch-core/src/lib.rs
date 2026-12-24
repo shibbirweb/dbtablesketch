@@ -45,12 +45,19 @@ mod tests {
 
     #[test]
     fn version_is_semver() {
-        let parts: Vec<&str> = VERSION.split('.').collect();
+        let is_number =
+            |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+        // `1.2.3`, or `1.2.3-beta.4` for a beta.
+        let (numbers, beta_number) = match VERSION.split_once("-beta.") {
+            Some((numbers, beta_number)) => (numbers, Some(beta_number)),
+            None => (VERSION, None),
+        };
+        let parts: Vec<&str> = numbers.split('.').collect();
         assert_eq!(parts.len(), 3, "version {VERSION} has three parts");
-        for part in parts {
+        for part in parts.into_iter().chain(beta_number) {
             assert!(
-                part.chars().all(|character| character.is_ascii_digit()),
-                "version part {part} is a number"
+                is_number(part),
+                "version part {part} of {VERSION} is a number"
             );
         }
     }
