@@ -70,7 +70,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 Snapshots on the server (2026-12-25)
 - [x] Part 2 The link that holds a diagram (2026-12-25)
 - [x] Part 3 Snapshots of the playground (2026-12-25)
-- [ ] Part 4 The whole
+- [x] Part 4 The whole (2026-12-25)
 
 ## Decisions
 
@@ -94,9 +94,10 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 to 3, and the code and tests of part 4. A DBML link that is too long offers Save to file and Snapshot link, which opens Share's dialog (CM-11.2, D17). One test per build goes from a drawn diagram to its link, the copy, changes of both, and the snapshot as it was.
-- Left: CI. Part 3's commits never had a full run (each push cancelled the one before, while the runners were busy), so the run of part 4's commit is the first of part 3's new end-to-end tests too. Then the pull request's description and `gh pr ready 1035`.
-- Checked locally: all app unit tests (2998), types, lint, format and the sizes. No Rust changed.
+- Done: parts 1 to 4. A DBML link that is too long offers Save to file and Snapshot link, which opens Share's dialog (CM-11.2, D17). One test per build goes from a drawn diagram to its link, the copy, changes of both, and the snapshot as it was.
+- CI on part 4's first commit (`0a5f7c10`), the first full run since part 2: every end-to-end, server, Rust and performance check passed, part 3's new tests too. Only `acceptance` failed (and `passed` with it): two tests of the client address from the review of part 1 open no database and were not listed in `TESTS_WITHOUT_A_DATABASE`. They are now; the check passes on that run's reports.
+- Left for the adviser: the checks of the head commit (part 4 runs `gh pr ready 1035` only once they pass, so a pull request still in draft means they did not), the merge and the fold.
+- Checked locally: all app unit tests (2998), types, lint, format and the sizes. The only Rust change is that list, checked with rustfmt and by CI.
 - Every criterion of Base has a test naming its ID: PG-05.2 and PG-05.4 in Rust, PG-07.2, PG-07.6 and SH-01.9 in Playwright, the others in both or with unit tests, CM-11.2 in Vitest and Playwright on both builds.
 - Decisions: D1 to D17.
 - Files: `features/code-mode/code-actions.ts` (`snapshotLink` of the page), `features/sharing/snapshot-share.svelte` (`openDialog`), `tests/e2e/snapshot-whole.spec.ts` with `snapshot-whole-steps.ts`, `tests/server/snapshot-whole.spec.ts`, `tests/e2e/code-mode-files.spec.ts`.
