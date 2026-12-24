@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/code-mode` | 2026-12-24 |
 | Branch | `feat/code-mode` from `origin/develop` at `5b0392bb`; each part pulls it first | 2026-12-24 |
 | Commits | `<type>:[#291] summary` | 2026-12-24 |
-| Pull request | PULL_REQUEST (draft; part 10 marks it ready) | 2026-12-24 |
+| Pull request | #1005 (draft; part 10 marks it ready) | 2026-12-24 |
 | CI | every part | 2026-12-24 |
 | Issues | #291 (CM-03), with #289, #290 and #292 to #300 (CM-01, CM-02, CM-04 to CM-12); part sub-issues #995 to #1004 (label `part`) | 2026-12-24 |
 | Criteria | the open ones of CM-01 to CM-12; CM-03.1 to CM-03.4 and CM-05.1 to CM-05.3 are ticked (tests name them; the adviser ticks them at the fold) | 2026-12-24 |
