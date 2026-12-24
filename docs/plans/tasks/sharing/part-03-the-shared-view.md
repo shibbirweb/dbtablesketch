@@ -15,6 +15,10 @@ Anyone with the link looks at the diagram, sees the owner's saves, and can chang
 - `shell/read-only-canvas.svelte` and `version-history/version-page.svelte` are a read-only diagram in a session of its own; `editor-state-page.svelte` is the page for a diagram that does not open.
 - `document.replace` puts a new document into an open session; the viewport and selection are the page's own state.
 - Static builds have no server: `/s/` there shows the not found page.
+- `read-only-canvas.svelte` has the inspector and what a version page needs; since #994 a table shows its schema before its name and its checks, in the read-only view too.
+- A diagram's document can hold its DBML text (`dbml_text`, format version 7, on the code mode branch): the shared view does not show it.
+- A document of a newer format than the app cannot be drawn: say so in the page's own words, as a version page does.
+- The first load has under 1,000 bytes left: the route's own code loads with the route, and nothing of `features/sharing/` may be imported by the editor's or the dashboard's first load. Build the WebAssembly modules first (Handoff, Local checks).
 
 ## Code
 

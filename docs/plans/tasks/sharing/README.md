@@ -96,6 +96,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - Part 1: `features/sharing/` with `PUT /api/diagrams/{id}/visibility`, `POST /api/diagrams/{id}/share-link` and `GET /api/shared/{share_id}`.
   - Part 2: migration `0010_diagram_share_images.sql`; `PUT /api/diagrams/{id}/share-image?revision=<n>`, `GET /api/shared/{share_id}/image.png`, `GET /api/shared/{share_id}/versions` and `.../versions/{version_id}`; `/s/` and `/embed/` open signed out; the framing and robots headers (`send_framing_and_robots_headers` in `routes.rs`). Tests: `tests/share_image.rs` (SH-04.2's requests, SH-04.3, SH-01.8's image), `tests/shared_versions.rs` (VH-06.2), `tests/shared_page_headers.rs` (SH-01.7, SH-03.3).
 - Checked locally for part 2: every server test on SQLite, and the sharing, migration, thumbnail, version repository and account deletion tests on PostgreSQL 17. CI on the head commit: read its check runs.
+- Checked by the adviser on 2026-12-24: every check on `002a9152` (part 1) and on `ebf7775f` (part 2) passed.
 - Left: parts 3 to 7. SH-02.4's dialog waits for part 4, SH-04.2's drawing and sending for part 6.
 - All answers and error codes: `docs/plans/09-core-interface.md`, Sharing.
 - For part 3 (the shared view):
