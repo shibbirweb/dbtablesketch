@@ -86,7 +86,6 @@ const exportFixtures: ExportFixture[] = [
   { slug: "online_shop_mysql", dialect: "mysql", source: onlineShop("mysql") },
   { slug: "online_shop_mariadb", dialect: "mariadb", source: onlineShop("mariadb") },
   { slug: "online_shop_sqlite", dialect: "sqlite", source: onlineShop("sqlite") },
-  // CI has no SQL Server yet, so these are skipped there.
   { slug: "online_shop_sqlserver", dialect: "sqlserver", source: onlineShop("sqlserver") },
   { slug: "adventureworks_sqlserver", dialect: "sqlserver", source: adventureworksScript },
   {

@@ -77,7 +77,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
+- Done: part 1 is in work: SQL Server 2022 is in the `sql` job's matrix and `sqlserver-on-database.test.ts` asks it about the objects and the cascading keys; its first run in CI is waited for.
 - Left: parts 1 to 4.
 - For part 1: start from this README and the part's Code section.
 - Decisions: D1 to D3.

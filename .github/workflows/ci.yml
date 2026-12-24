@@ -612,14 +612,15 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
-  # EX-02.2, DB-11.2, DB-10.5: the exported SQL runs on every supported database. This matrix is
-  # the one list of supported database versions (MySQL LTS, MariaDB LTS, the oldest and newest
-  # supported PostgreSQL major, and SQLite). Each database runs as a service container; the test
-  # feeds the exported SQL to the container's own client with docker exec. SQLite runs in the
-  # runner's own `sqlite3`, without a container. EX-03.5: the exported Laravel migrations then run
-  # and roll back on the same database, in the Laravel app of apps/web/tests/laravel with the
-  # runner's own PHP, which reaches the container by its port. EX-04.5: Blueprint then builds the
-  # exported drafts in the same app, and the migrations it writes run on the same database.
+  # EX-02.2, DB-11.2, DB-10.5, DB-15.7: the exported SQL runs on every supported database. This
+  # matrix is the one list of supported database versions (MySQL LTS, MariaDB LTS, the oldest and
+  # newest supported PostgreSQL major, SQLite, and SQL Server). Each database runs as a service
+  # container; the test feeds the exported SQL to the container's own client with docker exec.
+  # SQLite runs in the runner's own `sqlite3`, without a container. EX-03.5: the exported Laravel
+  # migrations then run and roll back on the same database, in the Laravel app of
+  # apps/web/tests/laravel with the runner's own PHP, which reaches the container by its port.
+  # EX-04.5: Blueprint then builds the exported drafts in the same app, and the migrations it writes
+  # run on the same database.
   sql:
     name: sql (${{ matrix.database.name }})
     needs: changes
@@ -631,29 +632,37 @@ jobs:
             dialect: mysql
             image: mysql:8.4
             port: 3306
-            health: --health-cmd "mysqladmin ping --host=127.0.0.1 --user=root --password=root" --health-interval 5s --health-timeout 5s --health-retries 30
+            options: --health-cmd "mysqladmin ping --host=127.0.0.1 --user=root --password=root" --health-interval 5s --health-timeout 5s --health-retries 30
           - name: MariaDB 12.3
             dialect: mariadb
             image: mariadb:12.3
             port: 3306
-            health: --health-cmd "mariadb-admin ping --host=127.0.0.1 --user=root --password=root" --health-interval 5s --health-timeout 5s --health-retries 30
+            options: --health-cmd "mariadb-admin ping --host=127.0.0.1 --user=root --password=root" --health-interval 5s --health-timeout 5s --health-retries 30
           - name: PostgreSQL 15
             dialect: postgresql
             image: postgres:15
             port: 5432
-            health: --health-cmd "pg_isready --username=postgres" --health-interval 5s --health-timeout 5s --health-retries 30
+            options: --health-cmd "pg_isready --username=postgres" --health-interval 5s --health-timeout 5s --health-retries 30
           - name: PostgreSQL 19
             dialect: postgresql
             image: postgres:19
             port: 5432
-            health: --health-cmd "pg_isready --username=postgres" --health-interval 5s --health-timeout 5s --health-retries 30
+            options: --health-cmd "pg_isready --username=postgres" --health-interval 5s --health-timeout 5s --health-retries 30
           # No container: an empty image starts no service (so its port is not used), and the
           # runner has `sqlite3`.
           - name: SQLite 3
             dialect: sqlite
             image: ""
             port: 3306
-            health: ""
+            options: ""
+          # Microsoft's license terms are accepted for these runs in GitHub Actions only, never on a
+          # laptop. The variables stand here, so no other image is given them; the free Developer
+          # edition is for tests, and the password is this container's alone.
+          - name: SQL Server 2022
+            dialect: sqlserver
+            image: mcr.microsoft.com/mssql/server:2022-latest
+            port: 1433
+            options: --env ACCEPT_EULA=Y --env MSSQL_PID=Developer --env MSSQL_SA_PASSWORD=Sql-Server-2022-tests --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $MSSQL_SA_PASSWORD -C -b -Q 'SELECT 1'" --health-interval 5s --health-timeout 5s --health-retries 30
     runs-on: ubuntu-latest
     services:
       database:
@@ -663,7 +672,7 @@ jobs:
           POSTGRES_PASSWORD: postgres
         ports:
           - ${{ matrix.database.port }}
-        options: ${{ matrix.database.health }}
+        options: ${{ matrix.database.options }}
     steps:
       - if: needs.changes.outputs.js != 'true'
         run: echo "No JavaScript or TypeScript changes, nothing to run on the databases."
@@ -683,26 +692,27 @@ jobs:
         working-directory: apps/web
         run: |
           bunx --bun svelte-kit sync
-          bunx --bun vitest run src/lib/core/ts-core/export/sql-on-databases.test.ts
+          bunx --bun vitest run src/lib/core/ts-core/export/sql-on-databases.test.ts src/lib/core/ts-core/export/sqlserver-on-database.test.ts
         env:
           SQL_DATABASE_CONTAINER: ${{ job.services.database.id }}
           SQL_DATABASE_DIALECT: ${{ matrix.database.dialect }}
           SQL_DATABASE_NAME: ${{ matrix.database.name }}
-      - if: needs.changes.outputs.js == 'true'
+      # The Laravel exports have no files for SQL Server yet (EX-03.4, EX-04.4), so its run ends here.
+      - if: needs.changes.outputs.js == 'true' && matrix.database.dialect != 'sqlserver'
         name: PHP's version and database drivers
         run: |
           php --version
           php --modules | grep pdo_
-      - if: needs.changes.outputs.js == 'true'
+      - if: needs.changes.outputs.js == 'true' && matrix.database.dialect != 'sqlserver'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/composer
           key: composer-${{ hashFiles('apps/web/tests/laravel/composer.lock') }}
-      - if: needs.changes.outputs.js == 'true'
+      - if: needs.changes.outputs.js == 'true' && matrix.database.dialect != 'sqlserver'
         name: Install the Laravel app
         working-directory: apps/web/tests/laravel
         run: composer install --no-interaction --no-progress
-      - if: needs.changes.outputs.js == 'true'
+      - if: needs.changes.outputs.js == 'true' && matrix.database.dialect != 'sqlserver'
         name: Exported Laravel migrations run on ${{ matrix.database.name }}
         working-directory: apps/web
         run: bunx --bun vitest run --silent=false src/lib/core/ts-core/export/laravel-on-databases.test.ts
@@ -711,7 +721,7 @@ jobs:
           SQL_DATABASE_DIALECT: ${{ matrix.database.dialect }}
           SQL_DATABASE_NAME: ${{ matrix.database.name }}
           SQL_DATABASE_PORT: ${{ job.services.database.ports[matrix.database.port] }}
-      - if: needs.changes.outputs.js == 'true'
+      - if: needs.changes.outputs.js == 'true' && matrix.database.dialect != 'sqlserver'
         name: Exported Laravel Blueprint drafts build and migrate on ${{ matrix.database.name }}
         working-directory: apps/web
         run: bunx --bun vitest run --silent=false src/lib/core/ts-core/export/blueprint-on-databases.test.ts
