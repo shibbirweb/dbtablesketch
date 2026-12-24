@@ -14,6 +14,9 @@ Everything the shared pages need from the server is there, and no page can be fr
 
 - The server sends only SV-01.12's two headers today. The app's pages are files of the build (`assets.rs`, `routes.rs`), redirected to `/login` when signed out but for a list of paths (SV-04.14).
 - Thumbnails are the pattern for an uploaded image with a revision (SV-06.13, SV-06.14); versions are read in `features/versions/`.
+- `/draw` (#988) is a page that opens signed out by a setting: `page_redirect` in `routes.rs`; `/s/` and `/embed/` open always. The build has one page file for each dynamic route or a fallback: look at how `/d/<id>` and `/draw/d/<id>` are served before adding two more.
+- A 404 for the image and for a version is part 1's answer, `NOT_SHARED_MESSAGE`, so nothing tells a share id without an image from a wrong one but SH-04.3's own code, which is the same `not_found`.
+- `ETag`s: the image needs one of its own, since a new link or a second upload at one revision may hold other bytes; a version never changes.
 
 ## Code
 

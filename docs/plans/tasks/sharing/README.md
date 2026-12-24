@@ -91,6 +91,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Handoff
 
 - Done: part 1. Migration `0009_diagram_sharing.sql` (`share_id`, `visibility`, a unique index, a check that only a public diagram has a share id) and `features/sharing/` with `PUT /api/diagrams/{id}/visibility`, `POST /api/diagrams/{id}/share-link` and `GET /api/shared/{share_id}`. Tests: `tests/sharing.rs` (SH-01.1 to SH-01.4, SH-01.8, SH-02.4's request) and `tests/share_id_log.rs`, passing on SQLite and PostgreSQL 15.
+- Checked by the adviser on 2026-12-24: every check on `002a9152` (part 1) passed.
 - Left: parts 2 to 7. SH-01.8's share image waits for part 2, SH-02.4's dialog for part 4.
 - For part 2:
   - `SharingRepository` (`features/sharing/repository.rs`) is the port to extend, `NoSharingRepository` in `tests/common/mod.rs` its fake. `SharingService::find_shared` holds the one 404, "This diagram is not shared."; new `/api/shared/` paths answer it too, also for a share id that is not Unicode (take `Result<Path<_>, PathRejection>`).
