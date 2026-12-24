@@ -16,6 +16,10 @@ An edit of the text changes the open diagram as one undo step, fast on 2,000 tab
 - `import-worker.ts` runs `dbml.wasm` for imports and is replaced when a parse fails hard or passes its time limit; `ImportModuleHost` is how the core worker asks it, one request at a time.
 - `map_to_schema`, `diagnose` and `keep_known_objects` are the reader; they need the previous schema and a source of new ids. `dbml_layout.rs` places the notes and groups of an import, `import.apply` its tables.
 - `examples/dbml_speed.rs` measures the parser alone; the budget (never above 300 ms) is for the whole way from the request to its answer in Chrome, with the documents crossing between two modules.
+- `dbml.wasm` has about 2,300 bytes of its budget left: code mode's side of it (the kept text, the ids, later the edits and the formatter) is new use, so its budget may rise, with the numbers in Handoff and D11's rule (size on CI plus 5%). Keep the writer out of it when `core.wasm` can write the text.
+- `Diagram.dbml_text` is there since part 1 and nothing changes it. `packages/file-format/fixtures/valid/dbml-text.dbts.json` holds a text that reads to its own schema; `blogDbmlText` in `conformance/documents.ts` does not, so its check needs another text once an open compares the two.
+- Undo steps hold patches of the document: the text of a 2,000 table diagram is about 1.4 MB, so a step should hold the text's changes, not two whole texts.
+- An older app or server cannot save a version 7 document; nothing to do here, the CHANGELOG says it.
 
 ## Code
 
