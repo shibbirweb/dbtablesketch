@@ -35,7 +35,7 @@ pub async fn create_diagram(
     current_user: CurrentUser,
     document: Result<Bytes, BytesRejection>,
 ) -> Result<(StatusCode, Json<CreatedDiagramBody>), AppError> {
-    let document = document.map_err(body_rejection_error)?;
+    let document = document.map_err(document_rejection_error)?;
     let created = diagram_service.create(&current_user.user, document).await?;
     Ok((
         StatusCode::CREATED,
@@ -105,7 +105,7 @@ pub async fn save_diagram(
     query: Result<Query<SaveQuery>, QueryRejection>,
     document: Result<Bytes, BytesRejection>,
 ) -> Result<Json<SavedDiagramBody>, AppError> {
-    let document = document.map_err(body_rejection_error)?;
+    let document = document.map_err(document_rejection_error)?;
     let Query(query) = query.map_err(|_| AppError::InvalidFields(vec![BASE_REVISION_REQUIRED]))?;
     let saved = diagram_service
         .save(
@@ -222,7 +222,7 @@ pub(crate) fn image_rejection_error(rejection: BytesRejection) -> AppError {
 
 /// A document over `DBTABLESKETCH_MAX_DIAGRAM_BYTES` answers 413 `diagram_too_large` (SV-05.8);
 /// one that could not be read is not a document.
-fn body_rejection_error(rejection: BytesRejection) -> AppError {
+pub(crate) fn document_rejection_error(rejection: BytesRejection) -> AppError {
     if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE {
         AppError::DiagramTooLarge
     } else {

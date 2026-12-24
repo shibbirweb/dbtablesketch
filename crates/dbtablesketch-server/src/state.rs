@@ -15,6 +15,8 @@ use crate::features::diagrams::routes::DEFAULT_MAX_DIAGRAM_BYTES;
 use crate::features::health::HealthCheck;
 use crate::features::instance::repository::InstanceSettingsRepository;
 use crate::features::sharing::repository::SharingRepository;
+use crate::features::snapshots::repository::SnapshotRepository;
+use crate::features::snapshots::snapshot_limit::SnapshotLimiter;
 use crate::features::update_check::build::{InstallMethod, RunningBuild, running_build};
 use crate::features::update_check::service::UpdateCheckState;
 use crate::features::update_check::source::{ReleaseSource, user_agent};
@@ -48,6 +50,8 @@ pub struct AppState {
     pub versions: Arc<dyn VersionRepository>,
     /// Where the diagrams' visibility and share ids are stored (SH-01).
     pub sharing: Arc<dyn SharingRepository>,
+    /// Where the playground's snapshots are stored (PG-07).
+    pub snapshots: Arc<dyn SnapshotRepository>,
     /// Where the instance settings are stored (SV-05).
     pub instance_settings: Arc<dyn InstanceSettingsRepository>,
     /// The address people open the server at (`DBTABLESKETCH_PUBLIC_URL`), when it is set.
@@ -59,10 +63,12 @@ pub struct AppState {
     pub setup_token: Option<SetupToken>,
     /// The failed sign-ins of the last 15 minutes, shared by every request (SV-04.11).
     pub sign_in_limiter: Arc<SignInLimiter>,
+    /// The snapshots each client address made in the last hour, shared by every request (PG-07.3).
+    pub snapshot_limiter: Arc<SnapshotLimiter>,
     /// Whether the client address comes from `X-Forwarded-For` (`DBTABLESKETCH_TRUST_PROXY`,
     /// SV-04.12).
     pub trust_proxy: bool,
-    /// The largest diagram document the diagram routes take, in bytes
+    /// The largest diagram document the diagram and snapshot routes take, in bytes
     /// (`DBTABLESKETCH_MAX_DIAGRAM_BYTES`, SV-05.8).
     pub max_diagram_bytes: usize,
     /// Where published releases come from (SV-08.3): GitHub's Releases API.
@@ -100,11 +106,13 @@ impl AppState {
             diagrams: database.diagrams,
             versions: database.versions,
             sharing: database.sharing,
+            snapshots: database.snapshots,
             instance_settings: database.instance_settings,
             public_url: None,
             source_url: None,
             setup_token: None,
             sign_in_limiter: Arc::new(SignInLimiter::default()),
+            snapshot_limiter: Arc::new(SnapshotLimiter::default()),
             trust_proxy: false,
             max_diagram_bytes: DEFAULT_MAX_DIAGRAM_BYTES,
             release_source: GITHUB_RELEASES.clone(),

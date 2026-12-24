@@ -8,5 +8,6 @@ pub mod health;
 pub mod instance;
 pub mod playground;
 pub mod sharing;
+pub mod snapshots;
 pub mod update_check;
 pub mod versions;

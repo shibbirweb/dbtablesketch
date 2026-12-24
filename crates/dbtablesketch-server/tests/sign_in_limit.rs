@@ -14,11 +14,13 @@ use axum::Router;
 use axum::body::Body;
 use axum::extract::ConnectInfo;
 use axum::http::header::{CONTENT_TYPE, RETRY_AFTER};
-use axum::http::{Request, StatusCode};
+use axum::http::{HeaderMap, HeaderValue, Request, StatusCode};
 use axum::response::Response;
 use axum::routing::get;
 use dbtablesketch_server::build_router;
-use dbtablesketch_server::features::auth::client_address::{ClientAddress, FORWARDED_FOR_HEADER};
+use dbtablesketch_server::features::auth::client_address::{
+    ClientAddress, FORWARDED_FOR_HEADER, client_address,
+};
 use dbtablesketch_server::features::auth::sign_in_limit::{
     FAILED_SIGN_INS_PER_ADDRESS, FAILED_SIGN_INS_PER_EMAIL,
 };
@@ -362,7 +364,7 @@ async fn with_trust_proxy_each_forwarded_address_counts_apart() {
     let locked = server
         .sign_in_admin(
             CONNECTION_ADDRESS,
-            Some(&format!("{FORWARDED_ADDRESS}, 10.0.0.1")),
+            Some(&format!("10.0.0.1, {FORWARDED_ADDRESS}")),
         )
         .await;
     assert_too_many_sign_ins(locked).await;
@@ -371,6 +373,76 @@ async fn with_trust_proxy_each_forwarded_address_counts_apart() {
         .sign_in_admin(CONNECTION_ADDRESS, Some(OTHER_FORWARDED_ADDRESS))
         .await;
     assert_eq!(other_client.status(), StatusCode::OK);
+}
+
+// AC: SV-04.12
+#[tokio::test]
+async fn with_trust_proxy_an_address_the_client_claims_does_not_change_its_own() {
+    let server = TestServer::start("trust-claimed", true).await;
+    for attempt in 0..FAILED_SIGN_INS_PER_EMAIL {
+        let forwarded_for = format!("203.0.113.{attempt}, {FORWARDED_ADDRESS}");
+        server
+            .fail_sign_in(ADMIN_EMAIL, CONNECTION_ADDRESS, Some(&forwarded_for))
+            .await;
+    }
+
+    let locked = server
+        .sign_in_admin(
+            CONNECTION_ADDRESS,
+            Some(&format!("203.0.113.99, {FORWARDED_ADDRESS}")),
+        )
+        .await;
+    assert_too_many_sign_ins(locked).await;
+}
+
+// AC: SV-04.12
+#[test]
+fn with_trust_proxy_the_last_of_several_forwarded_lines_counts() {
+    let mut headers = HeaderMap::new();
+    headers.append(
+        FORWARDED_FOR_HEADER,
+        HeaderValue::from_static("203.0.113.99"),
+    );
+    headers.append(
+        FORWARDED_FOR_HEADER,
+        HeaderValue::from_static(FORWARDED_ADDRESS),
+    );
+
+    assert_eq!(
+        client_address(CONNECTION_ADDRESS, &headers, true),
+        parse_address(FORWARDED_ADDRESS)
+    );
+}
+
+// AC: SV-04.12
+#[test]
+fn an_ipv6_address_counts_by_its_first_64_bits_and_a_mapped_one_as_ipv4() {
+    let counted_addresses = [
+        ("2001:db8:1:2:aaaa::1", "2001:db8:1:2::"),
+        ("2001:db8:1:2:bbbb:cccc:dddd:eeee", "2001:db8:1:2::"),
+        ("2001:db8:1:3:aaaa::1", "2001:db8:1:3::"),
+        ("::ffff:198.51.100.1", FORWARDED_ADDRESS),
+    ];
+    for (address, counted_address) in counted_addresses {
+        let expected = parse_address(counted_address);
+        assert_eq!(
+            client_address(parse_address(address), &HeaderMap::new(), false),
+            expected,
+            "the connection address {address}"
+        );
+
+        let mut headers = HeaderMap::new();
+        headers.insert(FORWARDED_FOR_HEADER, HeaderValue::from_static(address));
+        assert_eq!(
+            client_address(CONNECTION_ADDRESS, &headers, true),
+            expected,
+            "the forwarded address {address}"
+        );
+    }
+}
+
+fn parse_address(address: &str) -> IpAddr {
+    address.parse().expect("the address is valid")
 }
 
 // AC: SV-04.12

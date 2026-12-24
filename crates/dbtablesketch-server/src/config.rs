@@ -106,7 +106,7 @@ pub const SETUP_TOKEN_SETTING: SettingDefinition = SettingDefinition {
     default: SettingDefault::Described("not set, so setup needs no token"),
 };
 
-/// Whether the client address comes from the first `X-Forwarded-For` address (SV-04.12). Only
+/// Whether the client address comes from the last `X-Forwarded-For` address (SV-04.12). Only
 /// for a server behind a reverse proxy that sets the header; otherwise a client could send any
 /// address and dodge the sign-in rate limit.
 pub const TRUST_PROXY_SETTING: SettingDefinition = SettingDefinition {

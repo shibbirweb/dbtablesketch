@@ -3,7 +3,8 @@ import { describe, expect, test } from "vitest";
 
 import { driverOfDialect } from "#lib/features/diagrams/driver-link.ts";
 
-import { dbmlLinkOf, longestLinkLength } from "./dbml-link.ts";
+import { dbmlLinkOf } from "./dbml-link.ts";
+import { longestLinkLength } from "./longest-link.ts";
 import { readDiagramLink } from "./diagram-link.ts";
 
 const appAddress = "https://example.com/app/";
