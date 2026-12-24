@@ -1184,6 +1184,28 @@ describe("DiagramStorageController", () => {
     expect(controller.saveStatus.kind).toBe("saved");
   });
 
+  test("PG-04.4 PG-17.4 in server mode autosave leaves a diagram from a link alone until Save created it", async () => {
+    const server = fakeDiagramServer(blogFileText);
+    const thisBrowser = browser({ server });
+    const { controller } = await thisBrowser.openPage();
+    const newDiagramId = "01a2291d-7571-713d-9fe5-000000000002";
+    await controller.openFile(
+      openedFile("blog.dbts.json", blogFileText.replace(blogId, newDiagramId)),
+      { isLinkDraft: true },
+    );
+    await controller.rename("Company blog");
+    expect(controller.canAutosave).toBe(false);
+    expect(controller.savesBeforeLeaving).toBe(false);
+    controller.noteChange();
+    await controller.saveWhenHidden();
+    await waitLongerThanAutosave();
+    expect([...server.created.keys()]).toEqual([]);
+
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    expect([...server.created.keys()]).toEqual([newDiagramId]);
+    expect(controller.canAutosave).toBe(true);
+  });
+
   test("DM-03.1 in server mode Save sends no request without unsaved changes, then one PUT after an edit", async () => {
     // Autosave is off in the diagram: only Save can send anything.
     const server = fakeDiagramServer(blogWithAutosaveOffText);

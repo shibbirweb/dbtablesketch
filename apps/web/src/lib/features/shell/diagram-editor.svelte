@@ -54,8 +54,10 @@
   import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
   import ImportDialog from "#lib/features/canvas-ui/import-dialog/import-dialog.svelte";
   import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
+  import type { ImportReading } from "#lib/features/canvas-ui/import-dialog/import-source.ts";
   import AboutDialog from "#lib/features/canvas-ui/about-dialog.svelte";
   import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
+  import { loadOpenedLinkLog } from "#lib/features/diagram-links/load-diagram-links.ts";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import DiagramSettingsDialog from "#lib/features/diagrams/diagram-settings-dialog.svelte";
   import {
@@ -91,7 +93,10 @@
   import { newerFileWarning } from "#lib/features/diagrams/newer-file-warning.ts";
   import { openFileInEditor } from "#lib/features/diagrams/open-file-command.ts";
   import OpenWithUnsavedChangesDialog from "#lib/features/diagrams/open-with-unsaved-changes-dialog.svelte";
-  import { useOpenedFileHandOff } from "#lib/features/diagrams/opened-files.ts";
+  import {
+    useOpenedFileHandOff,
+    type LinkedDiagramFile,
+  } from "#lib/features/diagrams/opened-files.ts";
   import {
     usePendingImportHandOff,
     type PendingImport,
@@ -985,7 +990,7 @@
    * in a new window (PG-09.10). A tab reloaded after the transfer finds nobody answering and opens
    * the browser copy or the draft.
    */
-  async function openedFile(): Promise<OpenedFile | null> {
+  async function openedFile(): Promise<LinkedDiagramFile | null> {
     const transferId = page.url.searchParams.get(transferSearchParameter);
     if (!transferId) {
       return handOff.take(diagramId);
@@ -998,6 +1003,24 @@
     return file;
   }
 
+  /** The reading of the link this diagram was opened from, while its log is shown (PG-04.1). */
+  let openedLinkReading = $state.raw<ImportReading | null>(null);
+  /** The log's dialog is loaded when a link has one, and then stays on the page. */
+  let isOpenedLinkLogNeeded = $state(false);
+
+  /** Says once what a link brought: its log when there is one, else the counts (PG-04.1). */
+  function reportLinkReading(reading: ImportReading) {
+    if (reading.warnings.length + reading.skipped.length > 0) {
+      openedLinkReading = reading;
+      isOpenedLinkLogNeeded = true;
+      return;
+    }
+    const labels = editorMessages.importDialog;
+    toast.success(labels.imported(reading.stats.tables), {
+      description: labels.counts(reading.stats),
+    });
+  }
+
   onMount(() => {
     const clock = setInterval(() => (now = new Date()), 30_000);
     const opening = openedFile();
@@ -1006,14 +1029,24 @@
     void session
       .start(appVersion)
       .then(() => opening)
-      .then((file) => (file ? controller.openFile(file) : controller.openSaved(diagramId)))
-      .then(async () => {
+      .then(async (file) => {
+        if (file) {
+          await controller.openFile(file, { isLinkDraft: file.openedLink !== undefined });
+        } else {
+          await controller.openSaved(diagramId);
+        }
+        return file?.openedLink?.reading ?? null;
+      })
+      .then(async (linkReading) => {
         const requestedVersionId = takeVersionIdToRestore();
         if (controller.status === "ready") {
           rememberLastDiagram(diagramId);
           await tabLock.start();
           if (pendingImport) {
             openPendingImport(pendingImport);
+          }
+          if (linkReading) {
+            reportLinkReading(linkReading);
           }
         }
         // Not before the tab lock has said whether another tab edits the diagram.
@@ -1348,7 +1381,8 @@
 
   /**
    * Opens the Import dialog the launchpad asked for (DM-07.3), with the dropped SQL file read into
-   * it (DM-07.5), once the diagram is open and editable here.
+   * it (DM-07.5), or on a link's GitHub repository to pick a file from (PG-04.2), once the diagram
+   * is open and editable here.
    */
   function openPendingImport(pendingImport: PendingImport) {
     if (!isEditable()) {
@@ -1357,6 +1391,8 @@
     layout.openImport();
     if (pendingImport.file) {
       void importFlow.readFileBytes(pendingImport.file.name, pendingImport.file.bytes);
+    } else if (pendingImport.githubAddress !== undefined) {
+      void importFlow.openGithubAddress(pendingImport.githubAddress);
     }
   }
 
@@ -1774,6 +1810,15 @@
 
     <p class="sr-only" aria-live="polite">{announcer.message}</p>
   </div>
+{/if}
+
+{#if isOpenedLinkLogNeeded}
+  {#await loadOpenedLinkLog() then { default: OpenedLinkLog }}
+    <OpenedLinkLog
+      reading={isFirstVisitOpen ? null : openedLinkReading}
+      onClose={() => (openedLinkReading = null)}
+    />
+  {/await}
 {/if}
 
 <!-- Outside the editor's own block, so Tag a version keeps its name and note while a question it

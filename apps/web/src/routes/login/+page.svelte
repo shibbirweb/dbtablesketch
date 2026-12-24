@@ -4,7 +4,7 @@
   // signed-out visitors here with `next` (decision D15 of the server-accounts plan) and shows its
   // own messages for a wrong password (D10) and too many failed sign-ins (D16). It links to
   // /sign-up only while sign-up is open (SV-05.6) and sends a signed-in visitor to the start page
-  // (AC-01.4).
+  // (AC-01.4). A hash in the address goes along: it may be a link that holds a schema (PG-04).
   import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
   import { onMount, tick } from "svelte";
 
@@ -38,7 +38,7 @@
 
   onMount(() => {
     emailInput?.focus();
-    void sendSignedInVisitorHome(authClient);
+    void sendSignedInVisitorHome(authClient, page.url.hash);
     void readSignUpState();
   });
 
@@ -60,7 +60,11 @@
     formProblem = null;
     try {
       await authClient.signIn({ email, password });
-      const nextPage = pageAfterSignIn(page.url.searchParams.get("next"), page.url.origin);
+      const nextPage = pageAfterSignIn(
+        page.url.searchParams.get("next"),
+        page.url.origin,
+        page.url.hash,
+      );
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- a path on this server, checked by pageAfterSignIn
       await goto(nextPage, { replaceState: true });
     } catch (error) {

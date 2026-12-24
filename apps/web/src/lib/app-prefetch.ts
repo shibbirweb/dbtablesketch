@@ -5,6 +5,11 @@ import { preloadCode } from "$app/navigation";
 import { isServerMode } from "#lib/app-info.ts";
 import { keepWorkerScripts, prefetchCoreModule, prefetchImportModule } from "#lib/core";
 import {
+  loadDiagramLinkOpening,
+  loadLinkProblemDialog,
+  loadOpenedLinkLog,
+} from "#lib/features/diagram-links/load-diagram-links.ts";
+import {
   loadPreviewEditor,
   loadPreviewVersionPages,
 } from "#lib/features/diagrams/sample-diagrams.ts";
@@ -32,6 +37,10 @@ export async function prefetchAppCode(): Promise<void> {
     loadHistoryPanel(),
     loadVersionDialogs(),
     loadVersionHistoryState(),
+    // Links that hold a schema (PG-04).
+    loadDiagramLinkOpening(),
+    loadLinkProblemDialog(),
+    loadOpenedLinkLog(),
     isServerMode ? loadServerVersions() : loadBrowserVersions(),
   ]);
   // Marks the page once everything is loaded; the offline end-to-end tests wait for it.

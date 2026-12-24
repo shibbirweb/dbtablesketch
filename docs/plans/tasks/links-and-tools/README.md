@@ -66,7 +66,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-24.
-- [ ] Part 1 Links with text
+- [x] Part 1 Links with text (2026-12-24)
 - [ ] Part 2 The tools pages
 - [ ] Part 3 The SQL formatter in the core
 - [ ] Part 4 The formatter's page
@@ -79,11 +79,18 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D3 (2026-12-24, adviser): a signed-out visitor who opens a link on a server's `/`, or presses Create diagram on a tools page there, needs `/draw` (PG-01), which the next task builds. Until then the server sends the link to `/login` as every page, and Create diagram goes there too, saying that it needs signing in; PG-04.4 is ticked with that task. Reason: `/draw` is a feature of its own.
 - D4 (2026-12-24, adviser): the links and pages come before the formatter and `#patch=`. Reason: only the last ones change Rust, and need the room the export module (#964) makes.
 
+- D5 (2026-12-24, part 1): a diagram from a link is a draft (`openedLink` on the file `OpenedFileHandOff` carries, `isLinkDraft` of `controller.openFile`): autosave leaves it alone until Save has stored it, on a server too. Other files opened on a server keep autosaving as before. Reason: PG-04.4 and PG-17.4, without changing File > Open.
+- D6 (2026-12-24, part 1): a hash must be one `key=text` part: a bare `&` in it, also in the text, is a wrong link. Reason: cutting the text at the `&` would lose the rest without a word.
+
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 5.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D4.
-- Files: none yet.
+- Done: part 1. A hash on `/` opens a new unsaved diagram in both builds: `features/diagram-links/` reads it (`diagram-link.ts`), opens it (`open-diagram-link.ts`), and shows a problem (`link-problem-dialog.svelte`) or the import log once in the editor (`opened-link-log.svelte`); `load-diagram-links.ts` (new, not in the plan) loads them on demand and with the idle prefetch. `/login` hands its hash on. `import-log.svelte` is the list taken out of the import dialog's Review, with the same markup.
+- Left: parts 2 to 5.
+- For part 2: `openDiagramLink(address, { startSession, signal })` answers `{ ok, opened }` or `{ ok: false, problem }`; a page that has a text of its own can reuse `openInput` in the same file (not exported yet). Hand the result over as `openLinkInHash` in `routes/+page.svelte` does. For part 5: `readDiagramLink` answers "wrong_link" for `patch` until it is added to `diagramLinkKinds`.
+- Tests: Vitest beside each file, `tests/e2e/diagram-links.spec.ts`, `tests/server/diagram-links.spec.ts`, shared steps in `tests/e2e/diagram-links-pages.ts`.
+- Not tested in a browser: a link with over 10 MB of text, since Chromium takes no address over 2 MB. Vitest covers it with the real core, and Playwright covers a GitHub file over the limit.
+- Not covered: a visitor who goes from `/login` to `/sign-up` loses the link (D3 names only signing in; `/draw`, PG-01, replaces this).
+- After an edit, the recovery draft in browser storage holds the diagram, as for every unsaved diagram (PG-11.4); before one, nothing does.
+- Sizes (local build, gzip): first load 207,540 of 210,000; all JavaScript 541,193 of 580,000; `core.wasm` 397,106 of 400,000; `import.wasm` 818,263 of 820,000 (no Rust changed).
+- Decisions: D1 to D6.
 - Open questions: none.

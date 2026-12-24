@@ -5,14 +5,15 @@
   // the design preview (vite.config.ts) its note and the sample diagram. The first visit asks where
   // new diagrams are saved and Preferences changes it (PG-11.4); the list notes when the browser
   // refused to keep its storage (PG-08.8). In server mode the list is the signed-in user's
-  // dashboard (DM-01, `features/dashboard/`).
+  // dashboard (DM-01, `features/dashboard/`). A link that holds a schema opens here as a new diagram
+  // (PG-04, `features/diagram-links/`).
   import FileUpIcon from "@lucide/svelte/icons/file-up";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import SettingsIcon from "@lucide/svelte/icons/settings";
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
   import UserCogIcon from "@lucide/svelte/icons/user-cog";
   import type { Dialect } from "@dbtablesketch/core-protocol";
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
 
   import { afterNavigate, goto, replaceState } from "$app/navigation";
   import { resolve } from "$app/paths";
@@ -35,6 +36,11 @@
     provideDashboardState,
     viewFromUrl,
   } from "#lib/features/dashboard/dashboard-state.svelte.ts";
+  import {
+    loadDiagramLinkOpening,
+    loadLinkProblemDialog,
+  } from "#lib/features/diagram-links/load-diagram-links.ts";
+  import type { DiagramLinkProblem } from "#lib/features/diagram-links/open-diagram-link.ts";
   import DeleteDiagramDialog from "#lib/features/diagrams/delete-diagram-dialog.svelte";
   import { provideDiagramListState } from "#lib/features/diagrams/diagram-list-state.svelte.ts";
   import {
@@ -131,6 +137,11 @@
     if (dashboard) {
       dashboard.chooseView(viewFromUrl(page.url));
     }
+    // PG-04: a link that holds a schema wins over everything else, also when signing in led here.
+    if (hasLinkInHash()) {
+      void openLinkInHash();
+      return;
+    }
     const isEntering = navigation.type === "enter";
     if (isEntering) {
       // DB-05.1: a driver link starts a new diagram and wins over reopening the last one.
@@ -150,6 +161,67 @@
       void reopenLastDiagram();
     }
   });
+
+  /** What the page says while a link is being opened; null when none is. */
+  let linkOpeningStatus = $state<string | null>(null);
+  let linkProblem = $state.raw<DiagramLinkProblem | null>(null);
+  /** The dialog is loaded with the first problem, and then stays on the page. */
+  let isLinkProblemDialogNeeded = $state(false);
+  /** Stops the link being opened, when another one comes or the page is left. */
+  let linkOpening: AbortController | null = null;
+  onDestroy(() => linkOpening?.abort());
+
+  function hasLinkInHash(): boolean {
+    return window.location.hash.length > 1;
+  }
+
+  /** Opens the link in the address's hash as a new, unsaved diagram, or says why not (PG-04). */
+  async function openLinkInHash() {
+    const linkAddress = new URL(window.location.href);
+    // The hash goes first, so a reload or Back never makes a second diagram (PG-04.5).
+    const address = new URL(linkAddress.href.replace(/#.*$/, ""));
+    address.searchParams.delete(driverSearchParameter);
+    address.searchParams.delete(newDiagramSearchParameter);
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address, already resolved
+    replaceState(address, page.state);
+    linkOpening?.abort();
+    const opening = new AbortController();
+    linkOpening = opening;
+    linkProblem = null;
+    try {
+      const { diagramLinkMessages, openDiagramLink } = await loadDiagramLinkOpening();
+      if (opening.signal.aborted) {
+        return;
+      }
+      linkOpeningStatus = diagramLinkMessages.opening;
+      const result = await openDiagramLink(linkAddress, { startSession, signal: opening.signal });
+      if (opening.signal.aborted) {
+        return;
+      }
+      if (!result.ok) {
+        linkProblem = result.problem;
+        isLinkProblemDialogNeeded = true;
+        return;
+      }
+      const { diagramId, file, pendingImport, notice } = result.opened;
+      if (notice !== null) {
+        toast.info(notice);
+      }
+      handOff.put(diagramId, file);
+      if (pendingImport) {
+        pendingImports.put(diagramId, pendingImport);
+      }
+      await goto(resolve("/d/[id]", { id: diagramId }), { replaceState: true });
+    } catch (error) {
+      toast.error(messages.newDiagramDialog.notCreated, {
+        description: (error as Error).message,
+      });
+    } finally {
+      if (linkOpening === opening) {
+        linkOpeningStatus = null;
+      }
+    }
+  }
 
   function openNewDiagramFromLink() {
     // The parameter goes first, so a reload or Back does not open the dialog again.
@@ -426,6 +498,15 @@
   }
 </script>
 
+<!-- A link typed or pasted while the page is open changes only the hash. -->
+<svelte:window
+  onhashchange={() => {
+    if (hasLinkInHash()) {
+      void openLinkInHash();
+    }
+  }}
+/>
+
 <svelte:head>
   <title>{messages.yourDiagrams} | {messages.appName}</title>
 </svelte:head>
@@ -469,6 +550,11 @@
     ></div>
 
     <div class="relative mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
+      {#if linkOpeningStatus !== null}
+        <p class="mb-6 text-sm text-muted-foreground" role="status" data-link-opening>
+          {linkOpeningStatus}
+        </p>
+      {/if}
       {#if sampleDiagrams.length > 0}
         <p
           class="mb-6 inline-flex items-center gap-2 rounded-md border border-dashed border-blueprint/50 bg-card px-2.5 py-1 font-mono text-xs text-blueprint"
@@ -632,6 +718,14 @@
       />
     {/await}
   {/if}
+{/if}
+{#if isLinkProblemDialogNeeded}
+  {#await loadLinkProblemDialog() then { default: LinkProblemDialog }}
+    <LinkProblemDialog
+      problem={isFirstVisitOpen ? null : linkProblem}
+      onClose={() => (linkProblem = null)}
+    />
+  {/await}
 {/if}
 <DeleteDiagramDialog
   diagram={diagramToDelete}

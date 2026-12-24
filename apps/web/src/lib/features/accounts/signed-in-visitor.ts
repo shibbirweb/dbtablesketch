@@ -8,9 +8,10 @@ import type { AuthClient } from "#lib/server-api/auth-client.ts";
 
 /**
  * Opens the start page when the visitor is signed in and answers whether it did. A failed check
- * leaves the visitor on the page, signed out as far as it knows.
+ * leaves the visitor on the page, signed out as far as it knows. `hash` goes along: it may be a
+ * link that holds a schema (PG-04).
  */
-export async function sendSignedInVisitorHome(authClient: AuthClient): Promise<boolean> {
+export async function sendSignedInVisitorHome(authClient: AuthClient, hash = ""): Promise<boolean> {
   let isSignedIn: boolean;
   try {
     isSignedIn = (await authClient.currentUser()) !== null;
@@ -20,6 +21,7 @@ export async function sendSignedInVisitorHome(authClient: AuthClient): Promise<b
   if (!isSignedIn) {
     return false;
   }
-  await goto(resolve("/"), { replaceState: true });
+  // eslint-disable-next-line svelte/no-navigation-without-resolve -- the resolved start page with a hash
+  await goto(`${resolve("/")}${hash}`, { replaceState: true });
   return true;
 }
