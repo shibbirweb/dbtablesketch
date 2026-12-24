@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/snapshot-links` | 2026-12-25 |
 | Branch | `feat/snapshot-links` from `origin/develop` at `cce34b0f`; each part pulls it first | 2026-12-25 |
 | Commits | `<type>:[#120] summary` | 2026-12-25 |
-| Pull request | PULL_REQUEST (draft; part 4 marks it ready) | 2026-12-25 |
+| Pull request | #1035 (draft; part 4 marks it ready) | 2026-12-25 |
 | CI | every part | 2026-12-25 |
 | Issues | #120 (PG-07), with #118 (PG-05); part sub-issues #1031 to #1034 (label `part`) | 2026-12-25 |
 | Criteria | PG-05.1 to PG-05.4, PG-07.1 to PG-07.6, and what is left of PG-01.5, PG-02.3 and SH-01.9; code mode's CM-11.2 when it is merged (tests name them; the adviser ticks them at the fold) | 2026-12-25 |
