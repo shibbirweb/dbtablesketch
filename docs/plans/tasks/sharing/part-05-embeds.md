@@ -14,6 +14,9 @@ A public diagram shows inside any web page, and nothing else of the app can.
 
 - The page reuses part 3's view and its saves; the headers are there since part 2.
 - Storage and cookies can be blocked in a frame of another site: reading a preference may throw.
+- The first load has 342 bytes left (209,658 of 210,000), and every new route adds its name to it: when the embed's route does not fit, first look for something the first load does not need, and only then raise the budget, with the numbers in Handoff.
+- The embed is one more visitor's page: it takes no words from `share-messages.ts`, and the dialog that makes the snippet takes none from `sharing-messages.ts`.
+- A frame can be a few hundred pixels wide and high: the bar stays usable at 300 by 200, and the diagram is fitted to the frame when it opens.
 
 ## Code
 
