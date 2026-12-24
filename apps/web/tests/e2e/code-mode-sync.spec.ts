@@ -16,7 +16,7 @@ import {
 } from "./canvas-behavior-pages";
 import {
   codeText,
-  countCodeEdits,
+  recordCodeMessages,
   putCursorBehind,
   showView,
   textAroundCursor,
@@ -61,14 +61,14 @@ for (const side of sides) {
   test.describe(`code and canvas on the ${side} page`, () => {
     test(`CM-03.5 a typed table is on the canvas after the pause, in one edit and one undo step (${side})`, async ({
       page,
-    }) => {
-      const codeEditCount = await countCodeEdits(page);
+    }, testInfo) => {
+      const codeMessages = await recordCodeMessages(page);
       await openSample(page, side);
       await showView(page, "Split");
       const textBefore = await wholeCode(page);
       await putCursorBehind(page, null);
       for (const typed of [
-        "\nTable gift_cards {\n  id int [pk]\n",
+        "Table gift_cards {\n  id int [pk]\n",
         "  order_id uuid\n}\n",
         "Ref: gift_cards.order_id > orders.id\n",
       ]) {
@@ -76,7 +76,7 @@ for (const side of sides) {
       }
       await expect(tableCount(page)).toContainText("18 tables");
       await expect(tableCount(page)).toContainText("15 relationships");
-      expect(await codeEditCount()).toBe(1);
+      expect((await codeMessages()).filter(({ type }) => type === "dbml.edit")).toHaveLength(1);
       await leaveCode(page);
       await page.keyboard.press("Shift+Digit1");
       await expect(tableNames(page).filter({ hasText: "gift_cards" })).toHaveCount(1);
@@ -84,7 +84,19 @@ for (const side of sides) {
       await undoOnCanvas(page);
       await expect(tableCount(page)).toContainText("17 tables");
       await expect(tableCount(page)).toContainText("14 relationships");
-      await expect.poll(() => wholeCode(page)).toBe(textBefore);
+      // What the page and its core said, to read when the texts differ.
+      await expect
+        .poll(() => wholeCode(page))
+        .toBe(textBefore)
+        .catch(async (error: unknown) => {
+          const messages = JSON.stringify(await codeMessages());
+          console.log(messages);
+          await testInfo.attach("code-messages", {
+            body: messages,
+            contentType: "application/json",
+          });
+          throw error;
+        });
     });
 
     test(`CM-04.5 a rename, a drawn relationship and an undo on the canvas change the text, and the cursor stays (${side})`, async ({

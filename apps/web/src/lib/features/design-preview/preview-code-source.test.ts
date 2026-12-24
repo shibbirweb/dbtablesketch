@@ -57,6 +57,19 @@ describe("the design preview's code", () => {
     expect(JSON.stringify(diagram.tables)).toBe(before);
   }, 60_000);
 
+  test("CM-03.5 undoing a typed table and relationship brings the text back as it was", async () => {
+    const { diagram, source, sync, type } = await shownCode();
+    const before = sync.text();
+    await type(
+      before.length,
+      "Table gift_cards {\n  id int [pk]\n  order_id uuid\n}\nRef: gift_cards.order_id > orders.id\n",
+    );
+    expect(tableNamed(diagram, "gift_cards")).toBeDefined();
+    diagram.undo();
+    source.followDiagram();
+    await vi.waitFor(() => expect(sync.text()).toBe(before), 20_000);
+  }, 60_000);
+
   test("CM-04.5 a change on the preview changes its lines of the text, comments kept", async () => {
     const { diagram, source, sync, type } = await shownCode();
     await type(0, "// The shop\n");

@@ -81,20 +81,37 @@ export const textAroundCursor = (page: Page): Promise<[string, string]> =>
     ];
   });
 
-/** Counts the `dbml.edit` requests the page sends to its workers; call it before the page opens. */
-export async function countCodeEdits(page: Page): Promise<() => Promise<number>> {
+/** One `dbml.*` message between the page and its core worker, without the whole text. */
+type CodeMessage = { type: string; at: number; content: unknown };
+
+/** Keeps the `dbml.*` messages of the page's workers, to read back; call it before the page opens. */
+export async function recordCodeMessages(page: Page): Promise<() => Promise<CodeMessage[]>> {
   await page.addInitScript(() => {
-    const counter = window as unknown as { codeEditCount: number };
-    counter.codeEditCount = 0;
-    const postMessage = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, ...message: unknown[]) {
-      if ((message[0] as { type?: string } | null)?.type === "dbml.edit") {
-        counter.codeEditCount += 1;
+    const messages: CodeMessage[] = [];
+    (window as unknown as { codeMessages: CodeMessage[] }).codeMessages = messages;
+    const keep = (message: unknown) => {
+      const { type, event, payload } = (message ?? {}) as Record<string, unknown>;
+      const name = type ?? event;
+      if (typeof name === "string" && name.startsWith("dbml.")) {
+        messages.push({ type: name, at: Math.round(performance.now()), content: payload });
       }
-      return (postMessage as (...values: unknown[]) => void).apply(this, message);
-    } as typeof postMessage;
+    };
+    const PageWorker = window.Worker;
+    window.Worker = new Proxy(PageWorker, {
+      construct(target, workerArguments: [string | URL, WorkerOptions?]) {
+        const worker = new target(...workerArguments);
+        worker.addEventListener("message", (event) => keep(event.data));
+        const postMessage = worker.postMessage.bind(worker) as (...values: unknown[]) => void;
+        worker.postMessage = ((...values: unknown[]) => {
+          keep(values[0]);
+          postMessage(...values);
+        }) as typeof worker.postMessage;
+        return worker;
+      },
+    });
   });
-  return () => page.evaluate(() => (window as unknown as { codeEditCount: number }).codeEditCount);
+  return () =>
+    page.evaluate(() => (window as unknown as { codeMessages: CodeMessage[] }).codeMessages);
 }
 
 export const codeProblems = (page: Page) => page.getByTestId("code-problems");
