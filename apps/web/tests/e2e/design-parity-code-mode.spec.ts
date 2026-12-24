@@ -47,7 +47,7 @@ for (const theme of themes) {
     await compare("canvas controls in Split", '[role=toolbar][aria-label="Canvas controls"]');
     for (const page of pages) {
       await showView(page, "Code");
-      await codeRegion(page).getByTitle("Fold line").first().click();
+      await codeRegion(page).getByTitle("Fold line", { exact: true }).first().click();
       await expect(codeRegion(page).locator(".cm-foldPlaceholder")).toHaveCount(1);
     }
     await compare("code editor with a folded block", editor);

@@ -161,6 +161,7 @@ for (const side of sides) {
       await expect(menuItem("Canvas view")).toBeChecked();
       await expect(menuItem("Split view")).not.toBeChecked();
       await menuItem("Code view").click();
+      await expect(page.getByRole("menu")).toHaveCount(0);
       await expect(viewButton(page, "Code")).toHaveAttribute("aria-pressed", "true");
       await expect(canvasRegion(page)).toHaveCount(0);
 

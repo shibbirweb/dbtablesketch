@@ -110,6 +110,8 @@ export type EditorCommand = {
   isEnabledInMenus?: () => boolean;
   /** Shown with a check mark in menus (Autosave). */
   isChecked?: () => boolean;
+  /** Whether choosing a checked item closes the menu: one of several choices, not a switch. */
+  closesMenu?: boolean;
   /** Left out for an action the editor does not run yet; menus then say so. */
   run?: () => void;
 };

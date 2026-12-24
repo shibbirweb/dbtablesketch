@@ -69,6 +69,8 @@ export function codeEditorExtensions(options: {
     EditorView.contentAttributes.of({
       "aria-label": codeModeMessages.editorLabel,
       "aria-describedby": options.helpId,
+      // Editable text takes the focus anyway; this says so to tools that look for it.
+      tabindex: "0",
     }),
     // A dropped file is imported by the page (IM-01.2); without this its text would go in here too.
     EditorView.domEventHandlers({

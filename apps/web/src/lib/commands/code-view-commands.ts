@@ -13,6 +13,7 @@ export function createCodeViewCommands(
     label: codeModeMessages.viewCommands[view],
     isAvailable: () => view !== "split" || layout.isSplitOffered,
     isChecked: () => layout.shownView === view,
+    closesMenu: true,
     run: () => layout.setView(view),
   }));
 }

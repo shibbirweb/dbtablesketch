@@ -19,7 +19,7 @@ for (const side of sides) {
       await openSample(page, side);
       await showView(page, "Code");
       await expect(codeText(page)).toContainText("shipped");
-      await codeRegion(page).getByTitle("Fold line").first().click();
+      await codeRegion(page).getByTitle("Fold line", { exact: true }).first().click();
       await expect(codeRegion(page).locator(".cm-foldPlaceholder")).toHaveCount(1);
       await expect(codeText(page)).not.toContainText("packed");
       await codeRegion(page).locator(".cm-foldPlaceholder").click();
@@ -42,7 +42,8 @@ for (const side of sides) {
       await page.keyboard.press("ControlOrMeta+f");
       const find = codeRegion(page).getByRole("textbox", { name: "Find" });
       await expect(find).toBeFocused();
-      await find.fill("payment_method");
+      // Typed, since the editor takes the text at a key.
+      await find.pressSequentially("payment_method");
       await page.keyboard.press("Enter");
       await expect(codeRegion(page).locator(".cm-searchMatch-selected")).toHaveText(
         "payment_method",
@@ -78,14 +79,19 @@ test("CM-06.3 replace and Ctrl/Cmd+/ change the text of the design preview", asy
   await clickLineEnd(page, "Enum fulfillment_status {");
   await page.keyboard.press("ControlOrMeta+/");
   await expect(firstLine).toHaveText("// Enum fulfillment_status {");
-  await expect(firstLine.locator(".code-comment")).toHaveCount(1);
+  await expect(firstLine.locator(".code-comment").first()).toBeVisible();
+  await expect(firstLine.locator(".code-keyword")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.keyboard.press("ControlOrMeta+/");
   await expect(firstLine).toHaveText("Enum fulfillment_status {");
 
   await page.keyboard.press("ControlOrMeta+f");
-  await codeRegion(page).getByRole("textbox", { name: "Find" }).fill("fulfillment_status");
-  await codeRegion(page).getByRole("textbox", { name: "Replace" }).fill("delivery_status");
+  await codeRegion(page)
+    .getByRole("textbox", { name: "Find" })
+    .pressSequentially("fulfillment_status");
+  await codeRegion(page)
+    .getByRole("textbox", { name: "Replace" })
+    .pressSequentially("delivery_status");
   await codeRegion(page).getByRole("button", { name: "replace all" }).click();
   await expect(firstLine).toHaveText("Enum delivery_status {");
 });

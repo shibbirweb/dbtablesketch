@@ -149,7 +149,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - A key the editor has used runs no shortcut (`isUsedByCodeEditor`), on both pages and a version's page.
   - `forgetPlace` runs for every opened document (`openCount`); a restored version is a change of the open one, so the editor keeps its place.
 - For part 8: Escape goes to the region around the editor, F6 comes into its text; the grammar's node names (`TableBody`, `ColumnType`, `Settings`) say where the cursor is. `@codemirror/autocomplete` is not installed.
-- Good to know: the generator shares equal repeats between rules, also between ones that skip line ends and ones that do not; `dbml.grammar` says how it is avoided. Never run Prettier from `apps/web`: it then reads no `.prettierignore` and rewrites the glue of the WebAssembly modules, which the build refuses.
+- Good to know: the generator shares equal repeats between rules, also between ones that skip line ends and ones that do not; `dbml.grammar` says how it is avoided. In an end-to-end test type into the find field with `pressSequentially`: CodeMirror takes its text at a key, not at a `fill`. Never run Prettier from `apps/web`: it then reads no `.prettierignore` and rewrites the glue of the WebAssembly modules, which the build refuses.
 - Carried over from part 5, for parts 7 and 9:
   - Send `dbml.get` when Code or Split opens and after every `open` or `new`, and `dbml.close` when it closes.
   - Send one `dbml.edit` at a time and collect what is typed meanwhile (D29). On `conflict` map the refused changes over the `dbml.edits` that came before the answer and send them with the new `text_revision`. An edit that changes nothing leaves the revision, so do not send one.
