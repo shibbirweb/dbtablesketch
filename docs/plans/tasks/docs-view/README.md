@@ -121,7 +121,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - For part 7: the server gives `.woff` files as `application/octet-stream` (`crates/dbtablesketch-server/src/assets.rs` knows only `woff2`). The worker reads them as bytes, so it works; no Rust was changed.
 - For part 7: CHANGELOG has no line for the PDF yet, since no user can reach it.
 - For the adviser: DC-06.4 needs new words (D21).
-- Checked by the adviser on 2026-12-25: every check on the head commits of parts 1 to 3 passed; part 4 is reviewed. The review of part 5 was still open when part 6 ended, and nothing from it reached this session.
+- Checked by the adviser on 2026-12-25: every check on the head commits of parts 1 to 3 passed; parts 4 and 5 are reviewed and had every check but `acceptance`, which a push cancelled; part 6 is reviewed while part 7 runs, and what is found comes to its session.
 - Left: part 7.
 - In the PDF: `write-data-dictionary.ts` says what is on the pages, `page-painter.ts` draws and breaks pages, `pdf-fonts.ts` picks the glyphs and embeds the fonts, `font-file.ts` reads a WOFF and cuts it down, `pdf-file.ts` writes the objects. `read-pdf.ts` reads a file back with `pdfjs-dist`, for tests only.
 - How it works: `followed-docs.svelte` with `FollowedDocument` (`followed-document.svelte.ts`) reads through `SharedDiagram`, the 30 second rule of the shared view, and gives `docs-page.svelte` each document. `diagram-docs-page.svelte` uses it on a server unless the editor behind the docs has the diagram. `features/sharing/shared-docs.svelte` is the shared docs and the embed's. `diagramAddress` null leaves Back to diagram and Show on canvas out; `inAppDocsAddress` marks an embed.

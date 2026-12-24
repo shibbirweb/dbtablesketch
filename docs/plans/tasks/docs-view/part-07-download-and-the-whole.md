@@ -13,6 +13,12 @@ The PDF is downloaded from both places, loads only then, and the task is ready t
 ## Known facts
 
 - The export dialog lists the core's formats (`canvas-ui/export-dialog/`), with a scope and options; this one is written by the page.
+- This is the last part, so it waits: every check on the head commit has passed before `gh pr ready`, flakes re-run once.
+- The OFL asks for its text and the fonts' copyright lines beside the font files: look at how the app's other notices are shipped and see that the static build and the server image have them.
+- The server image had about 1,500,000 bytes of room before the docs; 456 kB of fonts fit without a raise, so say the measured size.
+- The PDF's chunk and worker count in all JavaScript: raise that budget by its rule, and give the PDF's own chunk no word in the first load.
+- Code mode (#1005) is about to be merged first: it changes `diagram-editor.svelte`, `editor-top-bar.svelte`, `en.ts`, the canvas's table menu, `copy-text.ts` (the same file on both branches) and `performance-budgets.json`. When it is on `develop` before this task is ready, merge `develop` in, keep both sides and let the docs read the open diagram with its text in step.
+- Begin with the check runs of the branch's newest commit (the handover after `a384b60a`; its push cancels the run of the one before).
 
 ## Code
 
