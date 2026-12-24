@@ -13,6 +13,12 @@ Everything that waited for snapshot links is finished, and the task is ready to 
 ## Known facts
 
 - CM-11.2's message for a DBML link that is too long offers a snapshot link once there is one; code mode may be merged by then or not.
+- Code mode and the docs view are both on `develop` and merged into this branch, so CM-11.2 is built here, not left.
+- Part 3's new end-to-end tests have never run before its last push: read `tests/server/playground-snapshots.spec.ts`, `tests/e2e/snapshot-view-preview.spec.ts` and DM-09.1 in the check runs first.
+- All JavaScript is at 818,186 of 820,000 bytes: make what this part adds small and load it when it is used, then raise the total by as little as it needs, with the numbers in Handoff.
+- This is the last part: it waits for every check on the head commit, CodeQL too, before `gh pr ready`.
+- PG-01.5, PG-02.3 and SH-01.9 were waiting for snapshot links: check that each has a test naming its ID, and add what is missing.
+- Begin with the check runs of the branch's newest commit (the handover after `678aaba0`; its push cancels the run of the one before).
 
 ## Code
 

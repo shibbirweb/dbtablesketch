@@ -100,6 +100,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Checked locally after the merge: all app unit tests (2997), types, lint, format and the sizes. No Rust changed. The new end-to-end tests have never run: `tests/server/playground-snapshots.spec.ts`, `tests/e2e/snapshot-view-preview.spec.ts`, and the changed test DM-09.1 in `tests/server/sharing-manage-access.spec.ts`.
 - CI: still open on part 3's commit; part 4 reads its check runs first.
 - PG-05.3 in Playwright: the server's clock cannot be moved from a browser test, so the test makes the snapshot older in the server's SQLite file (`node:sqlite`) and turns the expiry on in the settings page. The Rust tests move the clock.
+- Checked by the adviser on Part 3 checked by the adviser from its files, commits and Handoff (2026-12-25); its diff is reviewed while part 4 runs.
 - Left: part 4 (code mode's DBML link, one test from end to end, the pull request ready).
 - For part 4: `snapshot-dialog.svelte` takes a `SnapshotLinkMaker` (`snapshot-link-maker.ts`): `diagram-link-maker.ts` in the static build, `playground-link-maker.ts` on a server, `preview-snapshots.ts` in the preview; `loadSnapshotLinkMaker` picks one per build. `copyDocument` (`diagram-links/document-copy.ts`) makes the unsaved copy for `#snapshot=` and Open a copy alike. The static build holds none of the server's snapshot requests (looked for in the built files).
 - Decisions: D1 to D16.
