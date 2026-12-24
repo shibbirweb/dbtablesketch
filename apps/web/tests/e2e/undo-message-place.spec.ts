@@ -3,6 +3,7 @@
 import { expect, test } from "@playwright/test";
 
 import { boxOf, clickHeader, openSample, sides } from "./canvas-behavior-pages";
+import { closeIssuesPanel } from "./design-parity-pages";
 
 const screens = [
   { name: "a desktop", width: 1280, height: 800 },
@@ -17,6 +18,10 @@ for (const side of sides) {
       await openSample(page, side);
       await clickHeader(page, "users");
       await page.keyboard.press("ArrowRight");
+      // On a phone an open panel lies over the canvas and its controls.
+      await closeIssuesPanel(page);
+      await page.getByRole("button", { name: "Toggle the left panel" }).click();
+      await expect(page.getByRole("tablist", { name: "Left panel" })).toBeHidden();
       await page.setViewportSize({ width, height });
       const controls = page.locator("[data-canvas-controls]");
       const message = (text: string) =>
