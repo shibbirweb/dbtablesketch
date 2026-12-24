@@ -34,7 +34,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/links-and-tools` | 2026-12-24 |
 | Branch | `feat/links-and-tools` from `origin/develop` at `af7cbb06`; each part pulls it first | 2026-12-24 |
 | Commits | `<type>:[#117] summary` | 2026-12-24 |
-| Pull request | PULL_REQUEST (draft; part 5 marks it ready) | 2026-12-24 |
+| Pull request | #975 (draft; part 5 marks it ready) | 2026-12-24 |
 | CI | every part | 2026-12-24 |
 | Issues | #117 (PG-04), with #132 (IM-12) and #229 (TL-01); part sub-issues #970 to #974 (label `part`) | 2026-12-24 |
 | Criteria | PG-04.1 to PG-04.6, IM-12.1 to IM-12.4, TL-01.1 to TL-01.6 (tests name them; the adviser ticks them at the fold) | 2026-12-24 |
