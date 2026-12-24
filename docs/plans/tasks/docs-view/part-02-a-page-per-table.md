@@ -14,6 +14,9 @@ Every table has a page that says all there is about it, and every column a link.
 
 - `shared-table-panel.svelte` words a column's attributes; `change-words.ts` a relationship's and an index's.
 - Clipboard access is refused without HTTPS: `share-link.ts` has the way around it.
+- `DocsTable` has everything the page shows already (part 1's Handoff), and `readDocsTableName` reads the path as the browser has it, still encoded; the route is `docs/[...tablePath]`.
+- Two tables of one name can both be there while a diagram has an issue (`duplicate_table_name`), and two columns too: the first one is shown, and nothing breaks.
+- A group's color, a table's color and positions are no documentation and stay out.
 
 ## Code
 

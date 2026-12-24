@@ -93,6 +93,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Handoff
 
 - Done: part 1. `/d/<id>/docs` and `/draw/d/<id>/docs` open the overview from the saved diagram (or the design preview's sample), with the frame, the list of tables and the "not in this browser" page. Everything DC-02 shows is already in the description: `DocsTable` has columns, indexes, checks, `references` and `referencedBy`.
+- Checked by the adviser on 2026-12-24: every check on `640d8071` (part 1) passed; D7's budget is accepted.
 - Left: parts 2 to 7.
 - For part 2: only the overview has a route, so the table links lead to the app's not found page until the table pages exist. Make the routes `docs/[...tablePath]` (one page component, so the frame and the document stay while the table changes) and read the table with `readDocsTableName(docsAddress, page.url.pathname)`: the path is still encoded there, while SvelteKit's rest parameter is decoded and loses a slash in a name. `readDocsColumnName(hash)` reads the column. An index or check without a name has `name: null`; the attributes are words already, `kind` and the actions are not. The prefetch names the routes too (`app-prefetch.ts`).
 - For part 3: `docs-frame.svelte` has a `search` snippet in its bar, empty now. The frame's list and the overview put every table on the page at once, so 2,000 tables are about 4,000 rows in one task: expect to draw them in steps for DC-01.6.
