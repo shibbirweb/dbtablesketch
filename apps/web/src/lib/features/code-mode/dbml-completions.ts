@@ -64,6 +64,7 @@ const settingsByOwner = {
     setting("unique", "no value twice"),
     setting("increment", "counts up by itself"),
     setting("default", "the value when none is given", "default: "),
+    setting("check", "a condition, as `price > 0`", "check: "),
     setting("ref", "a relationship", "ref: "),
     note,
   ],

@@ -77,6 +77,7 @@ describe("autocomplete in the code editor", () => {
       "unique",
       "increment",
       "default",
+      "check",
       "ref",
       "note",
     ];
@@ -91,6 +92,9 @@ describe("autocomplete in the code editor", () => {
     ]);
     expect((await offeredAt("Table a {\n  id int [pk, not n|]\n}")).choose("not null")).toBe(
       "Table a {\n  id int [pk, not null]\n}",
+    );
+    expect((await offeredAt("Table a {\n  id int [pk, ch|]\n}")).choose("check")).toBe(
+      "Table a {\n  id int [pk, check: ]\n}",
     );
     expect(await labelsAt("Table a [|] {\n}")).toEqual(["headercolor", "note"]);
     expect(await labelsAt("Table a {\n  indexes {\n    id [|]\n  }\n}")).toEqual([
