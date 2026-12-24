@@ -14,7 +14,8 @@ Canvas, Code and Split work on both pages, and the editor shows the diagram's DB
 
 - `EditorView` is in `state/layout-state.svelte.ts`, the disabled switch in `shell/editor-top-bar.svelte`; the inspector and the left panel are the pattern for a divider with a remembered width.
 - CodeMirror 6 and Lezer are MIT. `bun.lock` changes: the licenses check and the exact versions apply.
-- The app's content security policy forbids inline styles without a nonce in the server build; CodeMirror adds a style element (`EditorView.cspNonce`). Check both builds.
+- Checks and schemas (#994) is merged, so the inspector, the Tables list and the table card may be changed again. Sharing (#1014) is about to be merged: it adds a Share button and a badge to `editor-top-bar.svelte`, and takes the first load from 209,194 to 164,598 bytes. When `develop` has it, merge it in before the last push; until then the first load has about 800 bytes left here.
+- Whether a content security policy stops CodeMirror's style element has to be looked at in both builds: #1014's server sends `frame-ancestors` alone.
 
 ## Code
 
@@ -26,6 +27,7 @@ Files: `apps/web/src/lib/features/code-mode/` (new), `shell/editor-top-bar.svelt
 4. **The text** comes from `dbml.get`; this part shows it and does not send edits yet, so the editor is read-only until part 7.
 5. **Accessibility**: the editor has a name, Escape leaves it, F6 reaches it, axe in both themes.
 6. **Tests**: `code-mode-views.spec.ts` on both pages, `design-parity-code-mode.spec.ts`.
+7. **The whole reading has a budget too** (D38): the `dbmlSync` test also fails when an edit that takes the whole text passes 300 ms, a second number in `performance-budgets.json`; the edit of one table keeps 250.
 
 ## Steps
 

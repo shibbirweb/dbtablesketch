@@ -125,6 +125,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D35 (2026-12-24, part 5): an edit inside one table, or of a comment between blocks, is read alone; anything another block could depend on takes the whole text. Reason: it gives the same as a whole reading (a test compares both over random edits), and the reader keeps only the text and where its blocks stand, no tree (D22).
 - D36 (2026-12-24, part 5): `dbmlGzipBytes` 406,600, its size plus 5% (owner, 2026-12-24). Reason: `dbml.wasm` has the formatter (about 2,200 bytes) and the reading of one table (about 9,000). Keeping shared functions in one copy did not make it smaller.
 - D37 (2026-12-24, part 5): the `dbmlSync` test times the edit of one table against its budget, and reports an edit that takes the whole text beside it. Reason: the first is what typing in a table costs now; the second shows what is left.
+- D38 (2026-12-24, adviser): CM-03.6 stays as it is worded, so the reading of the whole text is held to 300 ms, the most it allows, beside the 250 ms of one table. Reason: a criterion is not reworded to fit a test, and the whole reading is what an import, a paste or a renamed table costs.
 
 ## Handoff
 
@@ -137,6 +138,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Checked: all 62 check runs of `ee24ceb4` passed.
 - Speed on CI, 2,000 tables: the slowest edit of a table took 98 ms, where part 4's took 250 on `f550e2cb`; the SQL import took 1,148 and 1,164 ms in the same runs, so that is 0.09 of it after 0.21. An edit that takes the whole text took 208 to 217 ms. `dbmlSync` stays 250. On the laptop, through the whole core, 20 ms and 79 ms.
 - For the adviser: CM-03.6 says "a full re-parse and mapping". The budget now holds for the edit of one table, and the whole reading is only reported (D37). Reword the criterion, or let the test hold the whole reading to a budget too; on a slow runner that one can pass 250 ms, as in part 4.
+- Checked by the adviser on 2026-12-24: every check on `17db464a` (part 1), `88c93b32` (part 2), `8318697a` (part 3), `f550e2cb` (part 4) and `e77d7bc3` (part 5) passed; the budgets of D13, D23 and D36 are accepted.
 - Left: parts 6 to 10. CM-08.1, CM-09.1, CM-09.2 and CM-10.3 have their tests.
 - For parts 6 and 7:
   - Send `dbml.get` when Code or Split opens and after every `open` or `new`, and `dbml.close` when it closes.
