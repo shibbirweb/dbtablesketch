@@ -13,6 +13,11 @@ Somebody runs a server for others and keeps it safe.
 ## Known facts
 
 - The settings are `DBTABLESKETCH_*` variables or a file; SQLite in `/data` or PostgreSQL 15 and later.
+- `DBTABLESKETCH_TRUST_PROXY`: since #1035 the client address behind a trusted proxy is the LAST address of `X-Forwarded-For`, and an IPv6 address counts by its first 64 bits. That is on `develop` (821081be): merge `origin/develop` into the branch first (`chore:[#281] merge develop into docs/user-docs`), and describe that version. Say why it must be off without a proxy.
+- Snapshot links are on `develop` now too: the playground's Create snapshot link and the instance setting Snapshot links expire belong on the accounts page and on a page in `sharing/`; the static site's Snapshot link as well.
+- Docker on the laptop: a container of its own name, port and volume, removed after, one at a time. No build of an image.
+- Never write a password or token that looks real in an example; use words such as `change-me`.
+- Begin with the check runs of the branch's newest commit (the handover after `d03d3276`; its push cancels the run of the one before).
 
 ## Code
 

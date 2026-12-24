@@ -101,6 +101,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - CI on the starting commit (`8c6bddf3`): no failure when read, but its CI run was still queued, and this push may cancel it. Nothing had to be fixed first.
 - Local checks: `cd website && bun run test`, `bun test scripts/ci`, `bun scripts/ci/links.ts`, `bun scripts/ci/no-em-dash.ts`, the new Vitest file and the whole `bun run check` pass.
 - CI: open on part 5's commit. Part 6 reads the check runs first.
+- Checked by the adviser on Part 5 checked by the adviser: Status, Handoff and its three pages read in full; the highlighter fallback (D8) is fine (2026-12-25).
 - Left: parts 6 and 7.
 - For part 6: `docs-view.md` says that a public diagram's shared page has its own **Docs**; link the sharing page from there, and describe the docs embed (Share > Embed offers Docs beside Canvas) on the embeds page.
 - For part 7: the reference folder exists; add `file-format` to its `meta.json`. When relationships written in the column by a setting are on `develop`, change Relationships in `dbml.md` ("the app always writes a `Ref` line").
