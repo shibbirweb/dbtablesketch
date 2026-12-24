@@ -35,14 +35,14 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Branch | `feat/code-mode` from `origin/develop` at `5b0392bb`; each part pulls it first | 2026-12-24 |
 | Commits | `<type>:[#291] summary` | 2026-12-24 |
 | Pull request | #1005 (draft; part 10 marks it ready) | 2026-12-24 |
-| CI | every part | 2026-12-24 |
+| CI | every part; its results are read by the next part (D53) | 2026-12-25 |
 | Issues | #291 (CM-03), with #289, #290 and #292 to #300 (CM-01, CM-02, CM-04 to CM-12); part sub-issues #995 to #1004 (label `part`) | 2026-12-24 |
 | Criteria | the open ones of CM-01 to CM-12; CM-03.1 to CM-03.4 and CM-05.1 to CM-05.3 are ticked (tests name them; the adviser ticks them at the fold) | 2026-12-24 |
 
 ## Rules for every part
 
 - Follow `docs/plans/tasks/README.md`, Every part session (local checks, tests, commits, CI, end report line).
-- Commit only to `feat/code-mode`, push only to it, after every commit. Never merge into another branch, never rewrite history. After each push wait for CI on that commit and read its own check runs (`gh api "repos/shibbirweb/dbtablesketch/commits/<sha>/check-runs?per_page=100&filter=latest"`) before writing that CI is green. When a push gets only a few checks, look at `gh pr view <n> --json mergeable`: on a conflict merge develop in yourself (`git merge origin/develop -m "chore:[#291] merge develop into feat/code-mode"`), keeping both sides. Known flakes, re-run once (`gh run rerun <run> --failed`, newest commit only): SE-04.1, CV-25.4, PF-01.5 on a slow runner, an apt 403 while installing Playwright.
+- Commit only to `feat/code-mode`, push only to it, after every commit. Never merge into another branch, never rewrite history. Do not wait for CI at the end of a part: the next part begins with the check runs of the last commit and fixes what failed (D53). Read the commit's own check runs (`gh api "repos/shibbirweb/dbtablesketch/commits/<sha>/check-runs?per_page=100&filter=latest"`) before writing that CI is green. When a push gets only a few checks, look at `gh pr view <n> --json mergeable`: on a conflict merge develop in yourself (`git merge origin/develop -m "chore:[#291] merge develop into feat/code-mode"`), keeping both sides. Known flakes, re-run once (`gh run rerun <run> --failed`, newest commit only): SE-04.1, CV-25.4, PF-01.5 on a slow runner, an apt 403 while installing Playwright.
 - Never close or edit the part issues; the adviser closes each once it has checked the part.
 - The laptop has 8 GB of memory: one `cargo` command at a time, and never Playwright. Human-readable names, no em-dash characters, temp files in `~/prefetch/dbtablesketch/code-mode/`.
 - A size budget may be raised only when the feature needs it, after making it small, with the numbers in Handoff (owner, 2026-12-24). Speed budgets stay.
@@ -81,7 +81,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 4 Edits of everything else (2026-12-24)
 - [x] Part 5 Format and import (2026-12-24)
 - [x] Part 6 The code editor (2026-12-24)
-- [ ] Part 7 Both ways on screen
+- [x] Part 7 Both ways on screen (2026-12-25; CI on its last commits still open, see Handoff)
 - [ ] Part 8 Help while writing
 - [ ] Part 9 Format, files and links
 - [ ] Part 10 Lines and the whole
@@ -140,6 +140,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D50 (2026-12-25, part 7): typed code that goes over the playground's table cap is told and not refused. Reason: refusing would take away what was typed.
 - D51 (2026-12-25, part 7): the design preview sends its diagram to a core session of its own as `document.replace`, and takes back only what the code changed. Reason: the preview's own state stays the one its canvas uses. One difference stays: an undo there is a change of the diagram, so it does not bring back the comments of a deleted table, or take back blank lines typed around a new one.
 - D52 (2026-12-25, part 7): a test that holds a time is a `*.timing.test.ts`, which Vitest runs after the others and alone. Reason: VH-05.1 failed on a busy runner by the tests beside it; its limit stays.
+- D53 (2026-12-25, owner): a part does not wait for CI at its end. It pushes, says in Handoff that CI is open, and ends; the next part begins with those check runs and fixes what failed. Reason: the owner's rule.
 
 ## Handoff
 
@@ -151,6 +152,9 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - `features/design-preview/`: `preview-code-source.ts` (its core session) and `preview-code-document.ts` (what goes there and comes back); `PreviewDiagram.schemaPauseReason`, `applyCode`, and `arrange` beside `change` for steps that change no schema.
 - Tests: `typed-changes.test.ts` (300 random orders of typing, answers and canvas edits), `code-sync.svelte.test.ts` on `simulated-code-core.ts`, `session-code-source.svelte.test.ts` and `preview-code-source.test.ts` on the real modules, `schema-pause.test.ts`; end to end `code-mode-sync.spec.ts` and `code-mode-errors.spec.ts`, more in `code-mode-editor.spec.ts`, `design-parity-code-mode.spec.ts` and `axe-every-screen.spec.ts`; `tests/performance/code-typing-speed.spec.ts` (CM-03.6). `document-diff-speed.timing.test.ts` runs alone (D52).
 - Checked by the adviser on 2026-12-25: every check on `17db464a` (part 1), `88c93b32` (part 2), `8318697a` (part 3), `f550e2cb` (part 4), `e77d7bc3` (part 5) and `c5a4ef95` (part 6) passed; the budgets of D13, D23, D36 and D39 are accepted.
+- CI is still open: nothing has been seen to pass on `593eff01` (the last code change) or on the commit that ticks this part. Part 8 begins with the check runs of the head commit and fixes what failed.
+  - On `a4a3ff92`, the commit before, 60 of 62 passed. `e2e (app 2/6)` failed by one test, CM-03.5 on the design preview in `code-mode-sync.spec.ts`, and `passed` with it.
+  - `593eff01` changes only the test helper `putCursorBehind`, which now waits for three frames. That this mends the test is not confirmed. If it fails again, the log of the job has the `dbml.*` messages: the first `dbml.edit` has to insert at the end of the text and not replace a part of it.
 - Left: parts 8 to 10.
 - For part 8:
   - Escape goes to the region around the editor, F6 comes into its text; the grammar's node names (`TableBody`, `ColumnType`, `Settings`) say where the cursor is. `@codemirror/autocomplete` is not installed.
@@ -165,7 +169,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Good to know: the generator shares equal repeats between rules, also between ones that skip line ends and ones that do not; `dbml.grammar` says how it is avoided. In an end-to-end test type into the find field with `pressSequentially`: CodeMirror takes its text at a key, not at a `fill`. Never run Prettier from `apps/web`: it then reads no `.prettierignore` and rewrites the glue of the WebAssembly modules, which the build refuses.
 - Still true: no operation changes a relationship's optional sides or its ends; the text follows them when a restored version or an undo does. A member that moves to another group, and a relationship that moves to a `Ref` of its own, lose the comment on their old line. When a save had to go on without its text (D25) and the tab closes before the next one, the next open writes the text again with the warning of CM-03.7. A text with records at the top, or with a notice that names a line, is always read whole.
 - A diagram opened with a mistake in its code follows the canvas only once the code is shown: nobody reads the text before (D10), so until then the canvas can change what the mended text later says otherwise.
-- Decisions: D1 to D52.
+- Decisions: D1 to D53.
 - Speed on CI, 2,000 tables: no task over 50 ms while typing beside the canvas; the slowest edit of one table 64 ms of 250, the slowest that takes the whole text 153 ms of 300.
 - Sizes (gzip, on CI): first load 164,957 of 190,000, the code editor 124,253 of 130,000, all JavaScript 754,909 of 760,000, `core.wasm` 438,324 of 450,000, `dbml.wasm` 387,193 of 406,600, `core.wasm` and `import.wasm` together 1,194,236 of 1,290,000.
 - A conformance check that is new or renamed goes into `crates/dbtablesketch-core-harness/passing-checks.txt` too; only the Ubuntu Rust job reads that list. A timing test that fails beside others belongs in `.config/nextest.toml`.
