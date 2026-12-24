@@ -372,6 +372,14 @@ export const editorMessages = {
     imported: (tableCount: number) =>
       `Imported ${tableCount} ${tableCount === 1 ? "table" : "tables"}`,
   },
+  /** Moving a playground diagram to an account (PG-03); save-to-account-messages.ts has the rest. */
+  saveToAccount: {
+    save: "Save to account",
+    saving: "Saving to your account...",
+    hint: "Keep this diagram on the server, in your account",
+    notSaved: "Not saved to your account",
+    recoverFirst: "Restore or discard the unsaved changes from your last visit first.",
+  },
   /** The right panel's History tab (NV-04, VH-02). */
   /** What a screen reader calls an object compare mode marks (VH-05.2): "Table users, changed". */
   withChange: (label: string, change?: "added" | "changed" | "removed") =>

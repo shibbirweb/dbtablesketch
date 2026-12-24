@@ -9,6 +9,7 @@ import {
   prefetchExportModule,
   prefetchImportModule,
 } from "#lib/core";
+import { loadDashboardStartPage } from "#lib/features/dashboard/load-dashboard-start-page.ts";
 import {
   loadDiagramLinkOpening,
   loadLinkProblemDialog,
@@ -18,6 +19,7 @@ import {
   loadPreviewEditor,
   loadPreviewVersionPages,
 } from "#lib/features/diagrams/sample-diagrams.ts";
+import { loadSaveToAccount } from "#lib/features/diagrams/load-save-to-account.ts";
 import { loadCompareMode } from "#lib/features/version-history/compare/load-compare-mode.ts";
 import {
   loadHistoryPanel,
@@ -54,7 +56,20 @@ export async function prefetchAppCode(): Promise<void> {
     loadOpenedLinkLog(),
     // Compare mode (VH-05).
     loadCompareMode(),
-    isServerMode ? loadServerVersions() : loadBrowserVersions(),
+    // The playground on a server keeps its versions in the browser too (PG-01).
+    loadBrowserVersions(),
+    ...(isServerMode
+      ? [
+          loadServerVersions(),
+          preloadCode("/draw"),
+          preloadCode("/draw/d/[id]"),
+          preloadCode("/draw/d/[id]/versions/[versionId]"),
+        ]
+      : []),
+    // Moving a playground diagram to an account (PG-03).
+    loadSaveToAccount?.(),
+    // The server's start page, which the static build does not have.
+    loadDashboardStartPage?.(),
   ]);
   // Marks the page once everything is loaded; the offline end-to-end tests wait for it.
   document.documentElement.dataset.appCodePrefetched = "true";

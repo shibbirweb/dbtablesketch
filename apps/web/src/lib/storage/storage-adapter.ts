@@ -50,16 +50,19 @@ export class StorageError extends Error {
   readonly problem: StorageProblem;
   /** The revision the server holds, for the `conflict` problem; null otherwise. */
   readonly storedRevision: number | null;
+  /** The server's error code, such as `diagram_too_large`; null for the browser's own problems. */
+  readonly serverCode: string | null;
 
   constructor(
     problem: StorageProblem,
     message: string,
-    options?: { cause?: unknown; storedRevision?: number | null },
+    options?: { cause?: unknown; storedRevision?: number | null; serverCode?: string },
   ) {
     super(message, options);
     this.name = "StorageError";
     this.problem = problem;
     this.storedRevision = options?.storedRevision ?? null;
+    this.serverCode = options?.serverCode ?? null;
   }
 }
 

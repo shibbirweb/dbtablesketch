@@ -10,11 +10,15 @@ import {
   readBrowserStorageText,
   watchRequestTexts,
 } from "../e2e/diagram-links-pages";
+import { saveInBrowser } from "../e2e/diagram-files";
 import { expectTablesInStatusBar } from "../e2e/import-dialog-pages";
 import { admin, setUpThroughApi } from "./account-steps";
+import { setPlaygroundOpen } from "./playground-pages";
 import { expect, test } from "./server-fixture";
 
-const editorAddress = /\/d\/[^/?#]+$/;
+/** A server diagram's editor, not the playground's. */
+const editorAddress = /^http:\/\/[^/]+\/d\/[^/?#]+$/;
+const playgroundEditorAddress = /\/draw\/d\/[^/?#]+$/;
 
 async function diagramsOnServer(page: Page): Promise<unknown[]> {
   const answer = await page.request.get("/api/diagrams");
@@ -22,9 +26,15 @@ async function diagramsOnServer(page: Page): Promise<unknown[]> {
   return (await answer.json()) as unknown[];
 }
 
-async function expectLinkOpened(page: Page) {
-  await expect(page).toHaveURL(editorAddress);
+async function expectLinkOpened(page: Page, address = editorAddress) {
+  await expect(page).toHaveURL(address);
   await expectTablesInStatusBar(page, 2);
+}
+
+async function signInOnTheForm(page: Page) {
+  await page.getByLabel("Email").fill(admin.email);
+  await page.getByLabel("Password").fill(admin.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
 }
 
 test("PG-04.4 PG-04.6 signed in, a link opens a draft that only Save creates on the server", async ({
@@ -70,20 +80,56 @@ test("PG-04.5 on the server a reload after a link opens no second diagram", asyn
   expect(await diagramsOnServer(page)).toEqual([]);
 });
 
-test("PG-04.6 signed out, the link waits through signing in and no request holds its text", async ({
+for (const { linkName, addressEnd } of [
+  { linkName: "SQL", addressEnd: `?driver=pgsql${linkHash("ddl", linkSql)}` },
+  { linkName: "changes", addressEnd: `?driver=pgsql${linkHash("patch", linkChanges)}` },
+]) {
+  test(`PG-04.4 PG-04.6 signed out, a link with ${linkName} on / opens in the playground, unsaved until Save`, async ({
+    page,
+    request,
+  }) => {
+    await setUpThroughApi(request);
+    const requestTexts = watchRequestTexts(page);
+    await page.goto(`/${addressEnd}`);
+    await expectLinkOpened(page, playgroundEditorAddress);
+    await expect(
+      page.getByRole("button", { name: "Dialect: PostgreSQL. Change the dialect" }),
+    ).toBeVisible();
+    await expect(page.getByTestId("saved-state")).toHaveText("not saved yet");
+    expect(await readBrowserStorageText(page)).not.toContain(linkMarker);
+
+    await saveInBrowser(page);
+    expect(await readBrowserStorageText(page)).toContain(linkMarker);
+    await page.reload();
+    await expectLinkOpened(page, playgroundEditorAddress);
+    expect(requestTexts.filter((text) => text.includes(linkMarker))).toEqual([]);
+  });
+}
+
+test("PG-04.4 signed in, a link on /draw opens in the playground and not on the server", async ({
   page,
-  playwright,
-  server,
 }) => {
-  const adminRequest = await playwright.request.newContext({ baseURL: server.origin });
-  await setUpThroughApi(adminRequest);
-  await adminRequest.dispose();
-  const requestTexts = watchRequestTexts(page);
-  await page.goto(`/?driver=pgsql${linkHash("ddl", linkSql)}`);
-  await expect(page).toHaveURL(/\/login\?/);
-  await page.getByLabel("Email").fill(admin.email);
-  await page.getByLabel("Password").fill(admin.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expectLinkOpened(page);
-  expect(requestTexts.filter((text) => text.includes(linkMarker))).toEqual([]);
+  await setUpThroughApi(page.request);
+  await page.goto(`/draw${linkHash("ddl", linkSql)}`);
+  await expectLinkOpened(page, playgroundEditorAddress);
+  await saveInBrowser(page);
+  expect(await diagramsOnServer(page)).toEqual([]);
 });
+
+for (const path of ["/", "/draw"]) {
+  test(`PG-04.4 PG-04.6 with the playground closed, a link on ${path} waits through signing in and no request holds its text`, async ({
+    page,
+    request,
+  }) => {
+    await setUpThroughApi(request);
+    await setPlaygroundOpen(request, false);
+    const requestTexts = watchRequestTexts(page);
+    const playgroundAnswer = page.waitForResponse("**/api/playground");
+    await page.goto(`${path}?driver=pgsql${linkHash("ddl", linkSql)}`);
+    await playgroundAnswer;
+    await expect(page).toHaveURL(/\/login\?/);
+    await signInOnTheForm(page);
+    await expectLinkOpened(page);
+    expect(requestTexts.filter((text) => text.includes(linkMarker))).toEqual([]);
+  });
+}

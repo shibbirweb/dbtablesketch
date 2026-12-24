@@ -44,10 +44,15 @@ async function caughtError(promise: Promise<unknown>): Promise<AuthRequestError>
 describe("the instance settings client", () => {
   test("SV-05.5 reading the settings answers each one by its page name", async () => {
     const { client, requests } = fakeFetch([
-      jsonResponse(200, { sign_up_open: false, update_check: "off" }),
+      jsonResponse(200, { sign_up_open: false, playground_open: false, update_check: "off" }),
     ]);
 
-    expect(await client.readSettings()).toEqual({ isSignUpOpen: false, updateCheck: "off" });
+    expect(await client.readSettings()).toEqual({
+      isSignUpOpen: false,
+      isPlaygroundOpen: false,
+      playgroundTableCap: null,
+      updateCheck: "off",
+    });
     expect(requests).toHaveLength(1);
     expect(requests[0]?.path).toBe("/api/instance/settings");
     expect(requests[0]?.init.method).toBe("GET");
@@ -57,17 +62,25 @@ describe("the instance settings client", () => {
   test("SV-05.1 a missing or unknown value reads as its default", async () => {
     const { client } = fakeFetch([jsonResponse(200, { sign_up_open: "yes", update_check: 3 })]);
 
-    expect(await client.readSettings()).toEqual({ isSignUpOpen: false, updateCheck: "off" });
+    expect(await client.readSettings()).toEqual({
+      isSignUpOpen: false,
+      isPlaygroundOpen: true,
+      playgroundTableCap: null,
+      updateCheck: "off",
+    });
   });
 
   test("SV-05.1 saving puts only the changed settings under their API keys", async () => {
     const { client, requests } = fakeFetch([
       jsonResponse(200, { sign_up_open: true, update_check: "daily" }),
       jsonResponse(200, { sign_up_open: true, update_check: "manual" }),
+      jsonResponse(200, { sign_up_open: true, playground_open: false, update_check: "manual" }),
     ]);
 
     expect(await client.saveSettings({ isSignUpOpen: true, updateCheck: "daily" })).toEqual({
       isSignUpOpen: true,
+      isPlaygroundOpen: true,
+      playgroundTableCap: null,
       updateCheck: "daily",
     });
     expect(requests[0]?.path).toBe("/api/instance/settings");
@@ -80,6 +93,23 @@ describe("the instance settings client", () => {
 
     await client.saveSettings({ updateCheck: "manual" });
     expect(JSON.parse(String(requests[1]?.init.body))).toEqual({ update_check: "manual" });
+
+    await client.saveSettings({ isPlaygroundOpen: false });
+    expect(JSON.parse(String(requests[2]?.init.body))).toEqual({ playground_open: false });
+  });
+
+  test("PG-02.1 the table cap is read and saved as a number, or null for none", async () => {
+    const { client, requests } = fakeFetch([
+      jsonResponse(200, { playground_table_cap: 25 }),
+      jsonResponse(200, { playground_table_cap: null }),
+    ]);
+
+    expect((await client.saveSettings({ playgroundTableCap: 25 })).playgroundTableCap).toBe(25);
+    expect((await client.saveSettings({ playgroundTableCap: null })).playgroundTableCap).toBeNull();
+    expect(requests.map(({ init }) => JSON.parse(String(init.body)))).toEqual([
+      { playground_table_cap: 25 },
+      { playground_table_cap: null },
+    ]);
   });
 
   test("SV-05.1 a refused value comes back under its API key", async () => {

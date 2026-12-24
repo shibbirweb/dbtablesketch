@@ -4,6 +4,11 @@
 import { StorageError, toStorageError } from "./storage-adapter.ts";
 
 export const browserDatabaseName = "dbtablesketch";
+/**
+ * The playground's database on a server (PG-01), beside the one above, where the server build keeps
+ * the drafts and file links of the server's diagrams: neither finds what the other keeps.
+ */
+export const playgroundDatabaseName = "dbtablesketch-playground";
 /** Raise by one with an upgrade step in `upgradeBrowserDatabase` whenever the stores change. */
 export const browserDatabaseVersion = 3;
 
@@ -76,12 +81,13 @@ export function abortQuietly(transaction: IDBTransaction): void {
  */
 export async function openBrowserDatabase(
   databaseFactory: IDBFactory | undefined = globalThis.indexedDB,
+  databaseName = browserDatabaseName,
 ): Promise<IDBDatabase> {
   if (!databaseFactory) {
     throw new StorageError("blocked", "This browser gives the page no IndexedDB storage.");
   }
   try {
-    const request = databaseFactory.open(browserDatabaseName, browserDatabaseVersion);
+    const request = databaseFactory.open(databaseName, browserDatabaseVersion);
     request.onupgradeneeded = (event) => {
       upgradeBrowserDatabase(request.result, event.oldVersion);
     };

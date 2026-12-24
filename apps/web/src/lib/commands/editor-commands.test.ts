@@ -17,7 +17,7 @@ function unusedDependency<Dependency>(): Dependency {
   return new Proxy({}, { get: () => () => undefined }) as Dependency;
 }
 
-function editorCommands(isServerMode: boolean) {
+function editorCommands(isOnServer: boolean, saveToAccount?: () => void) {
   const registry = new CommandRegistry();
   registry.register(
     ...createEditorCommands({
@@ -46,7 +46,8 @@ function editorCommands(isServerMode: boolean) {
       selection: unusedDependency(),
       viewport: unusedDependency(),
       isEditable: () => true,
-      isServerMode,
+      saveToAccount,
+      isOnServer,
     }),
   );
   return registry;
@@ -86,6 +87,16 @@ describe("editor commands by mode", () => {
     for (const commandId of staticModeCommandIds) {
       expect(registry.find(commandId), commandId).toBeDefined();
     }
+  });
+
+  test("PG-03.1 only the playground registers Save to account", () => {
+    const saveToAccount = vi.fn();
+    const command = editorCommands(false, saveToAccount).find("file.saveToAccount");
+    expect(command?.label).toBe("Save to account");
+    command?.run?.();
+    expect(saveToAccount).toHaveBeenCalledOnce();
+    expect(editorCommands(false).find("file.saveToAccount")).toBeUndefined();
+    expect(editorCommands(true).find("file.saveToAccount")).toBeUndefined();
   });
 
   test("VH-01.1 both modes register Tag a version", () => {

@@ -55,13 +55,15 @@ type Dependencies = CanvasViewDependencies & {
   tagVersion: () => void;
   /** File > Autosave (PG-17.2): whether it is on, and switching it, remembered in this browser. */
   autosave: { isOn: () => boolean; toggle: () => void };
+  /** File > Save to account (PG-03.1), only in the playground: moves the diagram to an account. */
+  saveToAccount?: () => void;
   isEditable: () => boolean;
   /**
-   * Server mode (D2 of the server-saving plan): the server is the only save place, so the
+   * The diagrams are kept on the server (D2 of the server-saving plan): it is the only save place, so the
    * commands that choose or name another place are not registered, and File > Open's diagram list
    * says This server. False when not given.
    */
-  isServerMode?: boolean;
+  isOnServer?: boolean;
 };
 
 /**
@@ -107,6 +109,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     openFromBrowser,
     tagVersion,
     autosave,
+    saveToAccount,
     closeDiagram,
     startNewDiagram,
     canvas,
@@ -116,7 +119,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     viewport,
     isEditable,
   } = dependencies;
-  const isServerMode = dependencies.isServerMode ?? false;
+  const isOnServer = dependencies.isOnServer ?? false;
   const labels = messages.menus;
   const selectedTableIds = () =>
     selection.selectedIds.filter((id) => index.get(id)?.kind === "table");
@@ -165,7 +168,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
     },
     {
       id: "file.openFromBrowser",
-      label: isServerMode ? labels.openFromServer : labels.openFromBrowser,
+      label: isOnServer ? labels.openFromServer : labels.openFromBrowser,
       run: openFromBrowser,
     },
     {
@@ -201,6 +204,16 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       isAvailable: () => diagramCommands.canSave(),
       run: () => diagramCommands.openSaveAs(),
     },
+    ...(saveToAccount
+      ? [
+          {
+            id: "file.saveToAccount",
+            label: editorMessages.saveToAccount.save,
+            isAvailable: () => diagramCommands.canSave(),
+            run: saveToAccount,
+          } satisfies EditorCommand,
+        ]
+      : []),
     {
       id: "file.autosave",
       label: labels.autosave,
@@ -568,7 +581,7 @@ export function createEditorCommands(dependencies: Dependencies): EditorCommand[
       run: toggleFullscreen,
     });
   }
-  return isServerMode
+  return isOnServer
     ? commands.filter((command) => !staticModeOnlyCommandIds.has(command.id))
     : commands;
 }

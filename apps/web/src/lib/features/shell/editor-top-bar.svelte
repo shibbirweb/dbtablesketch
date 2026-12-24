@@ -9,8 +9,6 @@
 
   import type { Snippet } from "svelte";
 
-  import { resolve } from "$app/paths";
-
   import { ThemeToggle } from "@dbtablesketch/ui/components/theme/index.js";
   import * as Tooltip from "@dbtablesketch/ui/components/ui/tooltip/index.js";
 
@@ -20,6 +18,7 @@
   import type { LinkedFile } from "#lib/features/diagrams/save-places.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { useLayoutState, type EditorView } from "#lib/state/layout-state.svelte.ts";
+  import { useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   import MenuBar from "./menu-bar.svelte";
 
@@ -52,6 +51,7 @@
     afterViewSwitch?: Snippet;
   } = $props();
   const editor = useLayoutState();
+  const place = useDiagramPlace();
   const views: EditorView[] = ["canvas", "code", "split"];
 
   const iconButton =
@@ -66,14 +66,16 @@
     <Tooltip.Root>
       <Tooltip.Trigger>
         {#snippet child({ props })}
+          <!-- eslint-disable svelte/no-navigation-without-resolve -- the place's address, resolved -->
           <a
             {...props}
-            href={resolve("/")}
+            href={place.listPath}
             class="flex shrink-0 items-center rounded-md p-1 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
             aria-label={messages.backToDiagrams}
           >
             <AppLogo class="size-6" />
           </a>
+          <!-- eslint-enable svelte/no-navigation-without-resolve -->
         {/snippet}
       </Tooltip.Trigger>
       <!-- Rendered in the header, not portaled to the body, so it stays inside a landmark. -->

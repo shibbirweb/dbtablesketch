@@ -10,7 +10,6 @@
   import { onDestroy, onMount, tick, untrack } from "svelte";
 
   import { beforeNavigate, goto, replaceState } from "$app/navigation";
-  import { resolve } from "$app/paths";
   import { page } from "$app/state";
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
@@ -56,6 +55,7 @@
   import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
   import type { ImportReading } from "#lib/features/canvas-ui/import-dialog/import-source.ts";
   import AboutDialog from "#lib/features/canvas-ui/about-dialog.svelte";
+  import SaveToAccountButton from "#lib/features/canvas-ui/save-to-account-button.svelte";
   import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
   import { loadOpenedLinkLog } from "#lib/features/diagram-links/load-diagram-links.ts";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
@@ -73,10 +73,15 @@
   } from "#lib/features/diagrams/file-transfer.ts";
   import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
   import { rememberLastDiagram } from "#lib/features/diagrams/last-diagram.ts";
+  import { loadSaveToAccount } from "#lib/features/diagrams/load-save-to-account.ts";
   import { newDiagramAddress } from "#lib/features/diagrams/new-diagram-link.ts";
   import PreferencesDialog from "#lib/features/diagrams/preferences-dialog.svelte";
   import ReplaceFileDialog from "#lib/features/diagrams/replace-file-dialog.svelte";
   import SaveAsDialog from "#lib/features/diagrams/save-as-dialog.svelte";
+  import {
+    moveSearchParameter,
+    takeMoveRequest,
+  } from "#lib/features/diagrams/save-to-account-request.ts";
   import SavedDiagramsDialog, {
     type SavedDiagramChoice,
   } from "#lib/features/diagrams/saved-diagrams-dialog.svelte";
@@ -102,6 +107,7 @@
     type PendingImport,
   } from "#lib/features/diagrams/pending-imports.ts";
   import { currentTimeIso, describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
+  import { shortSessionStarter } from "#lib/features/diagrams/start-short-session.ts";
   import { createEditorExportSource } from "#lib/features/import-export/editor-export-source.ts";
   import { createEditorImportSource } from "#lib/features/import-export/editor-import-source.ts";
   import InspectorPanel from "#lib/features/inspector/inspector-panel.svelte";
@@ -140,6 +146,7 @@
   import { passedMemoryLimits, takeSessionWarning } from "#lib/state/memory-warning.ts";
   import { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { SelectionState, provideSelectionState } from "#lib/state/selection-state.svelte.ts";
+  import { TableCap } from "#lib/state/table-cap.ts";
   import { TableDetails, provideTableDetails } from "#lib/state/table-details.svelte.ts";
   import { TableSearch, provideTableSearch } from "#lib/state/table-search.svelte.ts";
   import { TypeCatalogState, provideTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
@@ -147,7 +154,7 @@
   import type { ThumbnailUploader } from "#lib/features/thumbnails/thumbnail-uploader.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { ServerStorage } from "#lib/storage/server-storage.ts";
-  import { useAppStorage } from "#lib/storage/storage-context.ts";
+  import { useAppStorage, useDiagramPlace } from "#lib/storage/storage-context.ts";
   import type { VersionInput, VersionSummary } from "#lib/storage/version-storage.ts";
 
   import { CoreCrashRecovery } from "./core-crash-recovery.ts";
@@ -165,6 +172,8 @@
   let { diagramId }: { diagramId: string } = $props();
 
   const storage = useAppStorage();
+  const place = useDiagramPlace();
+  const isOnServer = place.kind === "server";
   const handOff = useOpenedFileHandOff();
   const pendingImports = usePendingImportHandOff();
   // A crashed core worker restarts with the diagram reopened (CR-02.4).
@@ -172,7 +181,12 @@
   // One live region says every change, undo and redo (TH-04.3).
   const announcer = setAnnouncerContext(new Announcer());
   const session = provideCoreSession(new CoreSession(crashRecovery.client(), announcer));
-  // Server mode's storage is always ServerStorage (createServerAppStorage).
+  if (place.readTableCap !== undefined) {
+    session.tableCap = new TableCap(place.readTableCap(), () => void saveToAccount());
+  }
+  const startShortSession = shortSessionStarter(place);
+  // The server's own calls (thumbnails), null for diagrams kept in this browser. The build's constant
+  // comes first, so the static build has none of ServerStorage.
   const serverStorage =
     isServerMode && storage.diagrams instanceof ServerStorage ? storage.diagrams : null;
   const controller = provideDiagramStorageController(
@@ -185,7 +199,7 @@
       persistence: storage.persistence,
       // Static mode's File menu switch; server mode reads the diagram's setting (DM-03.4).
       isAutosaveOn: () => savingPreferences.isAutosaveOn,
-      isServerStorage: isServerMode,
+      isServerStorage: isOnServer,
       afterServerSave: (savedDiagramId) => noteServerSave(savedDiagramId),
     }),
   );
@@ -196,9 +210,11 @@
     onRestored: () => toast(messages.coreCrash.restored),
   });
   // svelte-ignore state_referenced_locally
-  const tabLock = new DiagramTabLock(diagramId);
+  const tabLock = new DiagramTabLock(place.rememberedName(diagramId));
   // Presenting makes the diagram read-only for every action, the canvas and paste (CV-20.2).
-  const isEditable = () => !session.isReadOnly && tabLock.isEditingHere && !layout.isPresenting;
+  // While it is moved to an account nothing changes it either, so no edit is left behind (PG-03.4).
+  const isEditable = () =>
+    !session.isReadOnly && tabLock.isEditingHere && !layout.isPresenting && accountMove === null;
   // A file from a newer format_version opens read-only, with the core's reason (PG-09.4).
   const readOnlyFileWarning = $derived(newerFileWarning(session.isReadOnly, session.warnings));
 
@@ -230,13 +246,13 @@
       showMemoryWarning(
         () => layout.setColumnDisplay("names"),
         // Server mode has no Save as (D2 of the server-saving plan): Export writes the file.
-        () => (isServerMode ? layout.openExport() : layout.openSaveAs()),
+        () => (isOnServer ? layout.openExport() : layout.openSaveAs()),
       );
     }
   });
   const selection = provideSelectionState(new SelectionState());
   // svelte-ignore state_referenced_locally
-  const viewport = provideViewportState(new ViewportState(diagramId));
+  const viewport = provideViewportState(new ViewportState(place.rememberedName(diagramId)));
   const details = provideTableDetails(new TableDetails(session));
   const namedEnums = provideDiagramEnums(new DiagramEnums(session));
   const expandedTables = provideExpandedTables(new ExpandedTables());
@@ -346,6 +362,38 @@
     }
   }
 
+  // Save to account (PG-03), for the diagrams a server's playground keeps in this browser.
+  const canSaveToAccount = loadSaveToAccount !== undefined && !isOnServer;
+  let accountMove = $state.raw<{ isBackFromSigningIn: boolean } | null>(null);
+  let SaveToAccount = $state.raw<Awaited<ReturnType<NonNullable<typeof loadSaveToAccount>>> | null>(
+    null,
+  );
+
+  async function saveToAccount({ isBackFromSigningIn = false } = {}) {
+    if (loadSaveToAccount === undefined || accountMove !== null) {
+      return;
+    }
+    const labels = editorMessages.saveToAccount;
+    if (!diagramCommands.canSave()) {
+      toast.error(labels.notSaved, {
+        description: tabLock.isEditingHere ? messages.saving.readOnly : messages.tabLock.message,
+      });
+      return;
+    }
+    // The offer's draft goes with the browser's copy, so it is answered before.
+    if (controller.recoveryDraft !== null) {
+      toast.error(labels.notSaved, { description: labels.recoverFirst });
+      return;
+    }
+    accountMove = { isBackFromSigningIn };
+    try {
+      SaveToAccount = await loadSaveToAccount();
+    } catch {
+      accountMove = null;
+      toast.error(labels.notSaved, { description: messages.accountPages.unreachable });
+    }
+  }
+
   let isSettingsOpen = $state(false);
   /**
    * The place Save as used last (PG-11.2), where new diagrams are saved and whether the first visit
@@ -355,21 +403,15 @@
   /** Optimized view (CV-25.1), remembered in this browser; Preferences shows it in both modes. */
   const viewPreferences = new ViewPreferences();
   // Server mode never asks where new diagrams are saved: the server is the only place (D2).
-  let isFirstVisitOpen = $state(!isServerMode && savingPreferences.shouldAskOnFirstVisit);
+  let isFirstVisitOpen = $state(!isOnServer && savingPreferences.shouldAskOnFirstVisit);
   let isPreferencesOpen = $state(false);
   let isShortcutsSheetOpen = $state(false);
   let isAboutDialogOpen = $state(false);
   let isCommandPaletteOpen = $state(false);
-  /** Starts a second core session, for Make a copy and for reading an SQL file. */
-  const startSecondSession = async (): Promise<CoreSession> => {
-    const secondSession = new CoreSession(startCoreWorker());
-    await secondSession.start(appVersion);
-    return secondSession;
-  };
   const diagramCommands = createDiagramCommands({
     controller,
     session,
-    startSession: startSecondSession,
+    startSession: startShortSession,
     gridStep: () => layout.gridStep,
     diagrams: storage.diagrams,
     files: storage.files,
@@ -387,10 +429,12 @@
       if (openOptions?.isLeavingChanges) {
         isLeaveConfirmed = true;
       }
-      return goto(resolve("/d/[id]", { id: copyId }));
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+      return goto(place.diagramPath(copyId));
     },
     now: currentTimeIso,
-    isServerMode,
+    place,
+    isOnServer,
   });
   // Server mode (DM-01.6): a thumbnail after saves, rendered and uploaded by an uploader loaded
   // with the first save, so the static build never loads it.
@@ -470,6 +514,9 @@
     if (controller.status !== "ready") {
       return messages.editorStates.loading;
     }
+    if (accountMove !== null) {
+      return editorMessages.saveToAccount.saving;
+    }
     return readOnlyFileWarning ?? (tabLock.isEditingHere ? null : messages.tabLock.message);
   }
 
@@ -484,7 +531,7 @@
               controller,
               askSaveAs,
               reportSaveResult: diagramCommands.reportSaveResult,
-              isOnServer: isServerMode,
+              isOnServer,
             }),
           readOnlyReason: versionsReadOnlyReason,
           reportConflict: (error) => controller.reportVersionConflict(error),
@@ -502,7 +549,7 @@
               },
               documentText,
             ),
-          isOnServer: isServerMode,
+          isOnServer,
         });
         if (isEditorClosed) {
           state.close();
@@ -629,26 +676,23 @@
     } else if (found !== null) {
       openVersionDialog({ kind: "restore", version: found });
     } else {
-      toast.error(
-        isServerMode ? labels.versionNotFoundOnServerTitle : labels.versionNotFoundTitle,
-        {
-          description: isServerMode
-            ? labels.versionNotFoundOnServerText
-            : labels.versionNotFoundText,
-        },
-      );
+      toast.error(isOnServer ? labels.versionNotFoundOnServerTitle : labels.versionNotFoundTitle, {
+        description: isOnServer ? labels.versionNotFoundOnServerText : labels.versionNotFoundText,
+      });
     }
   }
 
   /**
-   * Takes `?restore=` and `?compare=` off the address, so a reload asks for nothing, and returns
-   * the versions' ids.
+   * Takes `?restore=`, `?compare=` and `?move=` off the address, so a reload asks for nothing, and
+   * returns the versions' ids.
    */
   function takeRequestedVersionIds(): { toRestore: string | null; toCompare: string | null } {
     const address = new URL(page.url.href);
     const toRestore = address.searchParams.get(restoreSearchParameter);
     const toCompare = address.searchParams.get(compareSearchParameter);
-    if (toRestore !== null || toCompare !== null) {
+    const isMoveNamed = address.searchParams.has(moveSearchParameter);
+    if (toRestore !== null || toCompare !== null || isMoveNamed) {
+      address.searchParams.delete(moveSearchParameter);
       address.searchParams.delete(restoreSearchParameter);
       address.searchParams.delete(compareSearchParameter);
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address, already resolved
@@ -811,16 +855,18 @@
       isOn: () => savingPreferences.isAutosaveOn,
       toggle: () => savingPreferences.update({ isAutosaveOn: !savingPreferences.isAutosaveOn }),
     },
-    closeDiagram: () => void goto(resolve("/")),
-    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the list's address, resolved
-    startNewDiagram: () => void goto(newDiagramAddress(resolve("/"))),
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+    closeDiagram: () => void goto(place.listPath),
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+    startNewDiagram: () => void goto(newDiagramAddress(place.listPath)),
     canvas,
     index,
     layout,
     selection,
     viewport,
+    saveToAccount: canSaveToAccount ? () => void saveToAccount() : undefined,
     isEditable,
-    isServerMode,
+    isOnServer,
   });
   commands.register(...editorCommandList);
 
@@ -933,7 +979,7 @@
     if (controller.status !== "not_found") {
       return { title: labels.failedTitle, text: controller.loadProblem };
     }
-    return isServerMode
+    return isOnServer
       ? { title: labels.notFoundOnServerTitle, text: labels.notFoundOnServerText }
       : { title: labels.notFoundTitle, text: labels.notFoundText };
   });
@@ -1143,6 +1189,8 @@
     const opening = openedFile();
     // Server mode's Import SQL start (DM-07.3): taken now, so it opens once, never after a reload.
     const pendingImport = pendingImports.take(diagramId);
+    // Back from signing in for Save to account (PG-03.1); the tab's mark counts once.
+    const isMoveRequested = canSaveToAccount && takeMoveRequest(diagramId, new URL(page.url.href));
     void session
       .start(appVersion)
       .then(() => opening)
@@ -1152,18 +1200,25 @@
         } else {
           await controller.openSaved(diagramId);
         }
+        if (isMoveRequested) {
+          // The changes the editor kept before it left for signing in.
+          await controller.restoreRecoveryDraft();
+        }
         return file?.openedLink ?? null;
       })
       .then(async (openedLink) => {
         const requested = takeRequestedVersionIds();
         if (controller.status === "ready") {
-          rememberLastDiagram(diagramId);
+          rememberLastDiagram(diagramId, place);
           await tabLock.start();
           if (pendingImport) {
             openPendingImport(pendingImport);
           }
           if (openedLink?.reading) {
             reportLinkReading(openedLink.reading);
+          }
+          if (isMoveRequested) {
+            void saveToAccount({ isBackFromSigningIn: true });
           }
         }
         // Not before the tab lock has said whether another tab edits the diagram.
@@ -1209,7 +1264,7 @@
 
   // Turning Autosave off drops a waiting autosave; the changes wait for Save (PG-17.2).
   $effect(() => {
-    if (!isServerMode && !savingPreferences.isAutosaveOn) {
+    if (!isOnServer && !savingPreferences.isAutosaveOn) {
       untrack(() => controller.stopAutosave());
     }
   });
@@ -1472,8 +1527,9 @@
 
   function openSavedDiagram(savedDiagramId: string) {
     isSavedDiagramsDialogOpen = false;
-    const diagramPath = resolve("/d/[id]", { id: savedDiagramId });
+    const diagramPath = place.diagramPath(savedDiagramId);
     whenSaved(
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
       () => goto(diagramPath),
       () => void window.open(diagramPath, "_blank"),
     );
@@ -1490,7 +1546,8 @@
     if (isShiftHeld) {
       void openFileInEditor(file, {
         handOff,
-        startSession: startSecondSession,
+        startSession: startShortSession,
+        place,
         where: "new_window",
       });
       return;
@@ -1688,6 +1745,13 @@
         onSaveStatusClick={() => void diagramCommands.save()}
       >
         {#snippet afterViewSwitch()}
+          {#if canSaveToAccount}
+            <SaveToAccountButton
+              isBusy={accountMove !== null}
+              isDisabled={!diagramCommands.canSave()}
+              onclick={() => void saveToAccount()}
+            />
+          {/if}
           <button
             type="button"
             class="mr-1 hidden items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none md:flex"
@@ -1774,12 +1838,7 @@
                 readOnlyReason={versionsReadOnlyReason()}
                 onTag={() => openVersionDialog({ kind: "tag" })}
                 onOpenPreview={(version) =>
-                  openVersionPage(
-                    resolve("/d/[id]/versions/[versionId]", {
-                      id: diagramId,
-                      versionId: version.id,
-                    }),
-                  )}
+                  openVersionPage(place.versionPath(diagramId, version.id))}
                 newerVersionIds={versionHistory?.newerVersionIds}
                 onRestore={(version) => openVersionDialog({ kind: "restore", version })}
                 onCompare={(version) => void compareWithCurrent(version.id)}
@@ -1822,7 +1881,7 @@
 
     <DiagramSettingsDialog
       {controller}
-      isOnServer={isServerMode}
+      {isOnServer}
       isOpen={isSettingsOpen}
       onClose={() => (isSettingsOpen = false)}
     />
@@ -1891,7 +1950,7 @@
       onCancel={() => diagramCommands.cancelFileChanged()}
     />
     <!-- Static mode's save places (D2 of the server-saving plan): the server build has none. -->
-    {#if !isServerMode}
+    {#if !isOnServer}
       <SaveAsDialog
         isOpen={layout.isSaveAsDialogOpen}
         onOpenChange={(isOpen) => {
@@ -1927,7 +1986,7 @@
       preferences={savingPreferences}
       canWriteFiles={storage.files.canChooseFolders}
       {viewPreferences}
-      isSavingShown={!isServerMode}
+      isSavingShown={!isOnServer}
     />
     <SavedDiagramsDialog
       isOpen={isSavedDiagramsDialogOpen}
@@ -1936,7 +1995,7 @@
       {now}
       currentDiagramId={diagramId}
       onOpen={openSavedDiagram}
-      isOnServer={isServerMode}
+      {isOnServer}
     />
     <MakeCopyDialog
       isOpen={isMakeCopyOpen}
@@ -1965,11 +2024,25 @@
       onStay={() => (pendingLeaveUrl = null)}
       onLeave={leave}
       onSaveAndLeave={saveAndLeave}
-      isOnServer={isServerMode}
+      {isOnServer}
     />
 
     <p class="sr-only" aria-live="polite">{announcer.message}</p>
   </div>
+{/if}
+
+{#if accountMove && SaveToAccount}
+  <SaveToAccount
+    {diagramId}
+    {controller}
+    isBackFromSigningIn={accountMove.isBackFromSigningIn}
+    leaveTo={(address) => {
+      isLeaveConfirmed = true;
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved by save-to-account.svelte
+      return goto(address);
+    }}
+    onStay={() => (accountMove = null)}
+  />
 {/if}
 
 {#if isOpenedLinkLogNeeded}

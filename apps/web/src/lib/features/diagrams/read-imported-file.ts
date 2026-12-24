@@ -22,6 +22,7 @@ export async function readImportedFile(
   const session = await startSession();
   try {
     const opened = await session.open(file.bytes, undefined, diagramName);
+    await session.requireTableCap();
     const bytes = await session.serialize({ markSaved: false });
     return {
       file: { name: `${diagramName}.dbts.json`, bytes, handle: null, stamp: null },

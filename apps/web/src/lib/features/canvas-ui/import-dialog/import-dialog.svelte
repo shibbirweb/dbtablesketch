@@ -10,7 +10,9 @@
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
+  import { showTableCapMessage } from "#lib/commands/table-cap-message.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
+  import { TableCapError } from "#lib/state/table-cap.ts";
 
   import { importSteps, type ImportFlow } from "./import-flow.svelte.ts";
   import ImportOptionsStep from "./import-options-step.svelte";
@@ -90,6 +92,13 @@
       toast.success(labels.imported(tableCount));
       onOpenChange(false);
     } catch (error) {
+      if (error instanceof TableCapError) {
+        // The dialog closes, since nothing outside an open one can be clicked, Save to account
+        // in the message neither.
+        onOpenChange(false);
+        showTableCapMessage(error);
+        return;
+      }
       toast.error(problemText(error));
     } finally {
       isImporting = false;

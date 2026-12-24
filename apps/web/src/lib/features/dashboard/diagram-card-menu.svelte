@@ -11,13 +11,13 @@
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
 
   import { goto } from "$app/navigation";
-  import { resolve } from "$app/paths";
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
 
   import { messages } from "#lib/i18n/en.ts";
   import type { DashboardDiagram } from "#lib/storage/server-storage.ts";
+  import { useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   type Props = {
     diagram: DashboardDiagram;
@@ -50,7 +50,8 @@
     }
   }
 
-  const diagramPath = $derived(resolve("/d/[id]", { id: diagram.id }));
+  const place = useDiagramPlace();
+  const diagramPath = $derived(place.diagramPath(diagram.id));
 </script>
 
 <!-- The anchor goes back to the button once the menu has finished closing, so it never jumps
@@ -85,7 +86,8 @@
     onCloseAutoFocus={returnFocus}
     data-diagram-menu
   >
-    <DropdownMenu.Item onSelect={() => void goto(resolve("/d/[id]", { id: diagram.id }))}>
+    <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved -->
+    <DropdownMenu.Item onSelect={() => void goto(diagramPath)}>
       {messages.dashboard.open}
     </DropdownMenu.Item>
     <DropdownMenu.Item onSelect={() => window.open(diagramPath, "_blank", "noopener")}>

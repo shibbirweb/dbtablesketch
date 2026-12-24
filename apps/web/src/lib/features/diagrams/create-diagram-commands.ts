@@ -7,6 +7,7 @@ import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 import { showUndoMessage } from "#lib/features/canvas-ui/undo-message.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
+import type { DiagramPlace } from "#lib/storage/diagram-place.ts";
 import type { FileStorage } from "#lib/storage/file-storage.ts";
 import type { StorageAdapter } from "#lib/storage/storage-adapter.ts";
 
@@ -52,6 +53,8 @@ type CommandOptions = {
    * controller), whose design preview has its own.
    */
   openMakeCopy?: () => void;
+  /** Where an opened file's diagram opens (diagram-place.ts). */
+  place: DiagramPlace;
   /** Called with the place once Save as saved, so the dialog selects it next time (PG-11.2). */
   rememberSavePlace?: (choice: SaveAsChoice) => void;
   /**
@@ -62,10 +65,10 @@ type CommandOptions = {
   /** The current time as ISO 8601. */
   now: () => string;
   /**
-   * Server mode (DM-03.1, D2 of the server-saving plan): the server is the only save place, so the
+   * The diagrams are kept on the server (DM-03.1, D2 of the server-saving plan): it is the only save place, so the
    * toasts name no place and offer no Save as. False when not given.
    */
-  isServerMode?: boolean;
+  isOnServer?: boolean;
 };
 
 /** How long a storage problem stays on screen, so there is time to choose Save as. */
@@ -73,14 +76,14 @@ const storageProblemToastMilliseconds = 20_000;
 
 export function createDiagramCommands(options: CommandOptions): DiagramCommands {
   const { controller, session, files, handOff, diagramId, isReadOnly, openSettings } = options;
-  const isServerMode = options.isServerMode ?? false;
+  const isOnServer = options.isOnServer ?? false;
 
   const openSaveAsDialog = options.openSaveAs ?? (() => undefined);
   /**
    * Save as on the problem toasts (PG-08.5, PG-09.6), in place of the save that failed; none in
    * server mode, which has no Save as (D2 of the server-saving plan).
    */
-  const saveAsInstead = isServerMode
+  const saveAsInstead = isOnServer
     ? {}
     : { action: { label: messages.saving.saveAsInstead, onClick: openSaveAsDialog } };
 
@@ -176,7 +179,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
     } else if (result.ok && controller.downloadFileName !== null) {
       toast.success(messages.saving.downloaded(controller.downloadFileName));
     } else if (result.ok) {
-      toast.success(isServerMode ? messages.saving.saved : messages.saving.savedInBrowser);
+      toast.success(isOnServer ? messages.saving.saved : messages.saving.savedInBrowser);
     } else if (result.reason === "read_only") {
       toast.error(messages.saving.notSaved, { description: messages.saving.readOnly });
     } else if (result.downloadedAs !== undefined) {
@@ -188,7 +191,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
     } else {
       toast.error(messages.saving.notSaved, {
         description:
-          controller.storageProblemReason ?? describeStorageProblem(result.problem, isServerMode),
+          controller.storageProblemReason ?? describeStorageProblem(result.problem, isOnServer),
         duration: storageProblemToastMilliseconds,
         ...saveAsInstead,
       });
@@ -267,6 +270,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
         currentDiagramId: diagramId,
         openHere: controller ? (chosen) => controller.openFile(chosen) : undefined,
         startSession: options.startSession,
+        place: options.place,
       });
     } catch (error) {
       toast.error(messages.fileOpening.couldNotOpen, { description: (error as Error).message });
@@ -316,7 +320,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
         now: options.now,
       });
       await options.openDiagram(copyId);
-      toast.success(isServerMode ? messages.makeCopy.madeOnServer : messages.makeCopy.made);
+      toast.success(isOnServer ? messages.makeCopy.madeOnServer : messages.makeCopy.made);
     } catch (error) {
       toast.error(messages.makeCopy.notMade, { description: (error as Error).message });
     }
