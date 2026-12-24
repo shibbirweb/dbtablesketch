@@ -52,6 +52,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Never name other diagram products. The GitHub Pages copy is not mentioned as a way to self-host (owner, 2026-12-12); today's `index.md` still does.
 - This work changes `docs/wiki/` and tests of the site only. Something wrong in the app goes into Handoff as a finding, not into the code. No CHANGELOG line but one in the last part.
 - Two feature sessions run beside this one on 8 GB: run only the tests of the site and `bun run check`, no Rust build and no site build unless a part needs it.
+- Do not wait for CI at the end of a part (owner, 2026-12-25). This goes before what the rules above and the part files say about waiting: run the local checks, push, tick the part, write in Handoff that CI on the commit is still open, and end. A part begins with the check runs of the commit it starts from: it fixes what failed there first, in a commit of its own, and says so in Handoff. The last part waits until every check on the head commit has passed before `gh pr ready`.
 
 ## Shared result files
 

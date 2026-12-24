@@ -216,9 +216,9 @@ As in SendMock:
 
 ## Rules
 
-- User docs are written for the first stable release (1.0.0), covering every
-  feature (owner, 2026-12-03); until then feature pull requests leave
-  `docs/wiki/` as it is
+- User docs describe what works today (owner, 2026-12-25; before, they waited
+  for 1.0.0). Feature pull requests leave `docs/wiki/` as it is, and a docs
+  task brings it up to date after a milestone
 - Animations only on the landing page, all respecting reduced motion
 - No tracking and no cookies of our own; the live site's host adds
   Cloudflare Web Analytics, which the owner keeps on (2026-12-16), and the
