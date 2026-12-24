@@ -918,7 +918,7 @@ since the prompt needs the click's user activation (PG-09.9). Autosave
 
 ## Live editing (Phase 3)
 
-Decision: D26 in `04-decisions.md`. Criteria: RT-01, RT-02 and RT-04 to RT-07.
+Decision: D26 in `04-decisions.md`. Criteria: RT-01 to RT-07.
 A plan until it is built: names may still change in the building tasks, the
 rules may not without a new decision.
 
@@ -951,6 +951,8 @@ Messages on the socket are JSON texts with a `type`.
 | `access` | `access`, the new level |
 | `people` | who is here: `connection_id`, `user_id`, `name`, `is_guest`, `color` |
 | `presence` | the latest of every connection that changed, in one message |
+| `discussion` | something in a discussion changed (below) |
+| `discussion_read` | `thread_id`, `last_read_number`: only to the same person's other tabs |
 
 - **Undo** is a batch with one operation, `changes.revert { changes, mode }`.
   A change is `{ id, field, before, after }`, an object that came or went
@@ -982,6 +984,22 @@ Messages on the socket are JSON texts with a `type`.
   the end is the end
 - The TypeScript core answers `unsupported`, and the static build has neither
   the adapter nor the requests in its first load
+
+### Discussions on the connection
+
+Decision: D27. Criteria: RT-03. The core knows nothing of discussions: the
+editor writes them over REST, and the main thread reads these messages
+without passing them to the worker.
+
+- `discussion` has `discussion_count`, `kind` (`thread_started`,
+  `message_added`, `message_changed`, `message_deleted`, `status_changed`,
+  `anchor_changed`, `thread_deleted`), `thread_id`, `user_id` (who did it) and
+  the `thread` or `message` as the REST answer has it. It is sent after the
+  transaction, to everybody connected, the sender too
+- `joined` carries `discussion_count` as well. When a number is not the next
+  one, the editor reads the summary and the open thread again
+- Nothing about discussions is a `batch`: it raises no `revision` and is not
+  among the batches kept for 24 hours
 
 ## Temporary TypeScript core
 

@@ -144,7 +144,7 @@ Goal: the same editor, self-hosted, with accounts and server storage.
 - Private embeds: SH-05 (moved from Phase 5 on 2026-12-25, D24)
 - Folders: DM-02; multiple teams: DM-06
 - Real-time: RT-01 to RT-07 (D26); autosave rules from DM-03
-- Discussions: DS-01 to DS-08
+- Discussions: DS-01 to DS-10 (D27)
 - Auth: OpenID Connect sign-in (TM-08; SAML not in this milestone, D25),
   teams from a claim (TM-10), audit log (SV-12)
 - Email: SMTP settings (SV-11), invites (TM-09), notifications (AC-06) and

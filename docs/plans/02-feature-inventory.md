@@ -453,6 +453,8 @@ Decision: D26 in `04-decisions.md`.
 
 ## 21. Discussions
 
+Decision: D27 in `04-decisions.md`.
+
 - DS-01 Threads on a table, group, sticky note, or the whole diagram
 - DS-02 Start via right-click > Discuss, Ctrl/Cmd+Shift+;, or Discussions
   panel > New thread
@@ -461,9 +463,12 @@ Decision: D26 in `04-decisions.md`.
 - DS-05 Re-anchor: reselect node or detach; threads survive table deletion
   ("Deleted table" chip), undo restores
 - DS-06 "Can comment" permission: reply and resolve without edit rights;
-  editors and admins can delete any thread or message
+  editors and admins can delete any thread or message, and each person
+  changes and deletes their own messages
 - DS-07 Anonymous public viewers never see threads
 - DS-08 Hide or show discussion badges (Ctrl/Cmd+Alt/Option+;)
+- DS-09 Mentions, and mails for a mention and an answer
+- DS-10 Message text: a small part of Markdown, and nothing in it runs
 
 ## 22. Proposed changes (review flow)
 

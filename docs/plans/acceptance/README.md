@@ -98,9 +98,9 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 187 / 265 features, 733 / 1014 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 187 / 276 features, 733 / 1081 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
-Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams, access, email and single sign-on of Phase 3; later phases get theirs before they start.
+Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams, access, email, single sign-on, real-time editing and discussions of Phase 3; later phases get theirs before they start.
 
 | Feature | Name | Phase | Criteria | Status |
 | --- | --- | --- | --- | --- |
@@ -328,10 +328,21 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams, access
 | [TM-10](05-sharing-teams.md#tm-10-teams-from-the-identity-provider) | Teams from the identity provider | Phase 3 | 6 | Not started |
 | [RT-01](05-sharing-teams.md#rt-01-editing-together) | Editing together | Phase 3 | 9 | Not started |
 | [RT-02](05-sharing-teams.md#rt-02-who-is-here-cursors-and-selections) | Who is here, cursors and selections | Phase 3 | 9 | Not started |
+| [RT-03](05-sharing-teams.md#rt-03-discussions-live) | Discussions live | Phase 3 | 8 | Not started |
 | [RT-04](05-sharing-teams.md#rt-04-the-live-connection) | The live connection | Phase 3 | 10 | Not started |
 | [RT-05](05-sharing-teams.md#rt-05-undo-of-ones-own-steps) | Undo of one's own steps | Phase 3 | 7 | Not started |
 | [RT-06](05-sharing-teams.md#rt-06-code-mode-with-several-people) | Code mode with several people | Phase 3 | 8 | Not started |
 | [RT-07](05-sharing-teams.md#rt-07-saving-and-versions-while-live) | Saving and versions while live | Phase 3 | 8 | Not started |
+| [DS-01](05-sharing-teams.md#ds-01-threads) | Threads | Phase 3 | 7 | Not started |
+| [DS-02](05-sharing-teams.md#ds-02-starting-and-finding-a-thread) | Starting and finding a thread | Phase 3 | 7 | Not started |
+| [DS-03](05-sharing-teams.md#ds-03-badges-and-unread) | Badges and unread | Phase 3 | 7 | Not started |
+| [DS-04](05-sharing-teams.md#ds-04-resolving) | Resolving | Phase 3 | 4 | Not started |
+| [DS-05](05-sharing-teams.md#ds-05-deleted-objects-and-attaching-elsewhere) | Deleted objects and attaching elsewhere | Phase 3 | 5 | Not started |
+| [DS-06](05-sharing-teams.md#ds-06-who-may-write-resolve-and-delete) | Who may write, resolve and delete | Phase 3 | 7 | Not started |
+| [DS-07](05-sharing-teams.md#ds-07-nothing-about-discussions-in-public) | Nothing about discussions in public | Phase 3 | 6 | Not started |
+| [DS-08](05-sharing-teams.md#ds-08-hiding-the-badges) | Hiding the badges | Phase 3 | 3 | Not started |
+| [DS-09](05-sharing-teams.md#ds-09-mentions-and-mails) | Mentions and mails | Phase 3 | 7 | Not started |
+| [DS-10](05-sharing-teams.md#ds-10-what-a-message-can-hold) | What a message can hold | Phase 3 | 6 | Not started |
 | [CR-01](07-platform.md#cr-01-core-protocol-package) | Core protocol package | Phase 0 | 2 | Accepted 2026-12-24 |
 | [CR-02](07-platform.md#cr-02-temporary-typescript-core) | Temporary TypeScript core | Phase 1 | 4 | Accepted 2026-12-24 |
 | [CR-03](07-platform.md#cr-03-rust-core-crate) | Rust core crate | Phase 1b | 13 | Accepted 2026-12-24 |

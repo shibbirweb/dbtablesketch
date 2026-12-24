@@ -915,8 +915,8 @@ Without a session every row answers 401 (SV-04.14).
 
 | Row | Action | none | view | comment | edit | admin |
 | --- | --- | --- | --- | --- | --- | --- |
-| A1 | Open the diagram, its docs, thumbnail and versions; star it; export it; copy it into a place of one's own; read its discussions | 404 | yes | yes | yes | yes |
-| A2 | Start a thread, reply, resolve (DS-06) | 404 | 403 | yes | yes | yes |
+| A1 | Open the diagram, its docs, thumbnail and versions; star it; export it; copy it into a place of one's own; read its discussions and mark them as read | 404 | yes | yes | yes | yes |
+| A2 | Start a thread, reply, resolve and reopen, attach a thread elsewhere, change and delete one's own messages, see who can be mentioned (DS-06, D27) | 404 | 403 | yes | yes | yes |
 | A3 | Save, rename, restore a version, tag one and delete one's own, upload the thumbnail and the share image, put it in a folder, delete anybody's thread or message (DS-06) | 404 | 403 | 403 | yes | yes |
 | A4 | Read and change who has access, invite guests, public or private, new link, delete another person's version, move a personal diagram to a team, delete the diagram | 404 | 403 | 403 | 403 | yes |
 | A5 | Move a team's diagram out of the team | 404 | 403 | 403 | 403 | only an owner or admin of the team, else 403 |
@@ -1050,7 +1050,7 @@ a new instance, and a server with neither works as before.
   address whose real owner asks for a reset, is accepted and noted here.
   `dbtablesketch reset-password` (SV-04.15) stays for servers without email
 - **Notifications** start with two kinds, access given to a diagram and an
-  invitation accepted. Discussions add theirs (DS). Each person turns each
+  invitation accepted. Discussions add a mention and an answer (DS-09, D27). Each person turns each
   kind off, in the settings or from the mail itself. Notices about the
   account's own security are not a choice
 
@@ -1291,3 +1291,97 @@ Sources (read 2026-12-25)
   60 seconds without data by default
 - To measure when building: (verify) the time and memory of a live diagram of
   2,000 tables on the server (RT-01.9, RT-06.8)
+
+## D27. Discussions
+
+Decided 2026-12-25 (phase-3-criteria part 4), server mode only. Criteria:
+DS-01 to DS-10 and RT-03 in `acceptance/05-sharing-teams.md`. The tables are
+in `06-data-model.md`, the messages in `09-core-interface.md`.
+
+**Beside the document, never in it.** Threads are rows of the server's
+database. Writing one is no change of the diagram: no revision, no new
+`updated_at`, no undo step, no batch. So an export, a file, a copy, a version,
+a thumbnail and the shared view hold none by their nature, not because
+something filters them out.
+
+**Where a thread hangs**
+- On a table, a group, a sticky note or the whole diagram, by the object's
+  id. Columns and relationships come later (Phase 5)
+- "Deleted" is worked out from the document each time and not stored. So an
+  undo, a redo, a restored version and a save by `PUT` all bring the thread's
+  object back without any code of their own. Only the object's last name is
+  stored, in the transaction that removes it, for the "Deleted table users"
+  chip
+
+**Who may do what** is rows A1 to A3 of D24, now with the smaller actions:
+- view reads, and marks as read
+- comment starts, replies, resolves, reopens and attaches a thread elsewhere,
+  and changes or deletes its own messages. Reason: whoever may resolve a
+  discussion may also say what it is about
+- edit deletes anybody's message or thread, but nobody changes what somebody
+  else wrote
+- A thread goes with its last message. Its starter can delete the whole
+  thread only while nobody else has written in it
+- Deleting is final and takes the text out of the database. What an account
+  wrote stays when it is deleted, as "Deleted account", since the answers
+  around it would make no sense without it
+- When a diagram moves to another place its threads go with it, as its
+  versions do, and the dialog says so, because other people can then read
+  them
+
+**What a public visitor can learn: nothing.** The answers under the share id,
+the embeds' (private ones too) and their headers are the same bytes before and
+after somebody starts a thread. This holds also for a signed-in person who
+could read the threads in the editor. Reason: one page that is the same for
+everybody can be tested whole
+
+**Unread** is per person: a message by somebody else, newer than what the
+person has seen of that thread. The first time a person opens a diagram
+everything already there counts as read, except messages that mention them.
+Reason: a new member is not greeted by a year of unread threads
+
+**Mentions** name an account by its id, so the name shown follows a rename.
+The people offered are those who can open the diagram. A guest is offered
+only people who have written in its discussions, since a guest never gets a
+list of the team (TM-06.3). A refused id answers the same whether the account
+exists or not.
+
+**Mails** (D25, AC-06) get two kinds, both on by default: a mention, and an
+answer in a thread the person takes part in (started, wrote in or was
+mentioned in). The owner of a personal diagram takes part in every thread of
+it, as a guest's question would otherwise reach nobody.
+- **A mail holds no text of the message**, only who, which diagram and a
+  link. Reason: a mail stays readable after the access ended or the message
+  was deleted, and a message often says more about the schema than a name
+- It waits two minutes and is not sent when the person has read the message
+  by then, or when it was deleted. After an answer's mail no other goes out
+  for that thread until the person has read it. A mention always mails.
+  Reason: people who are live in the diagram need no mail, and a busy thread
+  must not fill an inbox
+
+**Text** is what was typed, with a small part of Markdown: bold, italic,
+code, code blocks, quotes, lists and links.
+- It is stored as typed and checked where it is shown: the parser gives a
+  tree, and the app makes its own elements from the node types it knows.
+  Everything else, HTML and images included, is shown as the characters
+  typed. Nothing goes through `{@html}`, so there is no sanitizer to keep up
+  to date
+- An image would load from another server and tell it who reads the thread
+- Links are only `http`, `https` and `mailto`
+- The parser is `mdast-util-from-markdown`, already here for the tests. It is
+  23.7 KB gzip, measured 2026-12-25, loaded with the Discussions panel only
+
+**Live** (RT-03): messages are written over REST and told over the socket of
+D26 after they are stored. They are not in the kept batches, so each diagram
+counts its discussion events, and a browser that sees a gap in the count reads
+again.
+
+Sources (read 2026-12-25)
+- `mdast-util-from-markdown` 2.1.0 and `micromark` 4.0.3 (both MIT, npm); the
+  readme's Security section: unsafe when turned into HTML without a
+  sanitizer, which is why no HTML is made from it
+- svelte.dev/docs/svelte/@html: never render unsanitized content
+- OWASP Cross Site Scripting Prevention Cheat Sheet: URL values need a check
+  of their own, a framework's escaping does not cover `javascript:`
+- Bare addresses as links need `micromark-extension-gfm-autolink-literal` or
+  a small rule of our own: license and size (verify) in DS-10

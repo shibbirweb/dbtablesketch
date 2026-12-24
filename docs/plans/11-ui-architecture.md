@@ -76,7 +76,7 @@ website's 404 page. So:
 | Route | Static mode | Server mode |
 | --- | --- | --- |
 | `/` | local diagram list (browser storage), New, Open file, drop a file (PG-08, PG-09) | dashboard: favorites, sort, diagram cards with thumbnails (DM-01, DM-10, DM-11; Phase 1b); in Phase 3 one place at a time, Personal, a team or Shared with me, with folders (`?team=`, `?folder=`, DM-02, DM-06) |
-| `/d/[id]` | editor | editor |
+| `/d/[id]` | editor | editor; `?discussion=<thread id>` opens that thread (DS-02.5, Phase 3) |
 | `/d/[id]/docs`, `/d/[id]/docs/[table]`, `/d/[id]/docs/[schema]/[table]` | the read-only docs view (DC-01 to DC-07, Phase 2): from the editor in the same tab and core session, showing unsaved changes; opened on its own it reads the diagram in browser storage and takes no tab lock; a column link ends in `#column-<name>` (DC-04, CO-16) | the same; opened on its own it reads the saved document; answers as the editor does, public or private; a public diagram's docs are `/s/<share id>/docs` (DC-06, D21); the embed form is `/embed/<share id>/docs` (SH-03) |
 | `/d/[id]/versions/[versionId]` | a tagged version, read-only, in a new tab, with Restore and Compare with current; reads browser storage and takes no tab lock (VH-03, Phase 2) | the same, from the server (VH-03) |
 | `/s/[shareId]`, `/s/[shareId]/docs/...`, `/s/[shareId]/versions/[versionId]` | none | the shared view of a public diagram: read-only canvas and docs, signed out, checked for saves every 30 seconds (SH-01.5, SH-03.6, DC-06.1, Phase 2); its versions by name and date only (VH-06) |
@@ -147,6 +147,15 @@ discussions, account) is not rendered in static mode.
 - Right panel, collapsible, one panel at a time. Phase 1 ships the panel
   with Issues only (EX-12); NV-04 adds History in Phase 2, Discussions in
   Phase 3, Proposals and AI in Phase 4
+  - Discussions (DS-02, D27, server mode only): the tabs Open and Resolved,
+    a thread with its message field, and the unread number on the panel's tab.
+    Its code, with the Markdown parser, is loaded when it is first opened;
+    before that the editor asks only for the numbers the badges show (DS-03.7)
+  - Badges stand on the corner of a table, group or note without changing its
+    size, so the core's heights know nothing of them; image export and
+    presentation mode draw none (DS-08.3)
+  - Message text is drawn as elements from the parser's tree, never through
+    `{@html}` (DS-10.3)
 - Status bar: dialect, object counts (from `changed.counts`), issue counts
   (click opens Issues), memory panel summary when enabled (PF-02)
 

@@ -388,7 +388,8 @@ Stored next to the document, not inside it (server mode):
   which the user never sees. A stored version keeps the `format_version` it
   was tagged in and is read through the upgrade steps
 - Discussions: threads anchored by object id (DS-01), so they survive
-  renames, and show "Deleted table" when the id disappears (DS-05)
+  renames, and show "Deleted table" while the id is not in the document
+  (DS-05); their tables are below
 - Proposals: a schema patch plus the base version (PR-01)
 
 Teams and access (Phase 3, D24 in `04-decisions.md`), as tables of the
@@ -429,6 +430,23 @@ account made by the provider. `sessions` gains `signed_in_with` (`password`
 or `provider`) and `signed_in_at`, `team_members` gains `is_from_provider`.
 Secrets in the instance settings are encrypted; waiting mails are in no
 table.
+
+Discussions (Phase 3, D27):
+
+| Table | Holds | Goes with |
+| --- | --- | --- |
+| `discussion_threads` | `id` (made by the browser), `diagram_id`, `anchor_kind` (`table`, `group`, `note`, `diagram`), `anchor_id` (null for the diagram), `last_anchor_name` (set when the object is deleted), `started_by` (null when the account is deleted), `created_at`, `resolved_at` and `resolved_by` (null while open) | the diagram |
+| `discussion_messages` | `id` (made by the browser), `thread_id`, `number` (its place in the thread, never used again), `author_user_id` (null when the account is deleted), `text` as typed (null for a deleted first message), `created_at`, `edited_at` | the thread |
+| `discussion_mentions` | `message_id`, `user_id` | the message, the user |
+| `discussion_reads` | `thread_id`, `user_id`, `last_read_number`, `reply_mailed_at` (null once read again) | the thread, the user |
+| `diagram_discussion_reads` | `diagram_id`, `user_id`, `read_before`: the first time the person opened the diagram, or Mark all as read | the diagram, the user |
+
+- A mention stands in the text as `@[<user id>]` and is shown with the
+  account's name now. Deleting an account replaces the id in those texts, so
+  none is left
+- `diagrams` gains `discussion_count`, raised by one with each event (RT-03),
+  and no route under the share id reads it
+- Whether an object is deleted is not stored: it is read from the document
 
 Static mode keeps versions in IndexedDB the same way, beside the diagram
 and without an author; a `.dbts.json` file never holds versions.
