@@ -53,6 +53,7 @@ export type CommandId =
   | "canvas.narrowTable"
   | "canvas.widenTable"
   | "canvas.fitTableWidth"
+  | "view.docs"
   | "view.zoomIn"
   | "view.zoomOut"
   | "view.resetZoom"

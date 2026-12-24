@@ -46,10 +46,12 @@
   import { ViewPreferences } from "#lib/features/diagrams/view-preferences.svelte.ts";
   import { startShortSession } from "#lib/features/diagrams/start-short-session.ts";
   import IssuesPanel from "#lib/features/issues/issues-panel.svelte";
+  import { useEditorHost } from "#lib/features/shell/editor-host.svelte.ts";
   import EditorStatusBar from "#lib/features/shell/editor-status-bar.svelte";
   import EditorTopBar from "#lib/features/shell/editor-top-bar.svelte";
   import LeftPanel from "#lib/features/shell/left-panel.svelte";
   import RightPanel from "#lib/features/shell/right-panel.svelte";
+  import { followShowOnCanvas } from "#lib/features/shell/show-on-canvas.svelte.ts";
   import {
     loadManageAccessDialog,
     loadShareControls,
@@ -93,6 +95,7 @@
   } from "./editor-actions.ts";
   import { showUndoMessage } from "#lib/features/canvas-ui/undo-message.ts";
   import ImportDialog from "#lib/features/canvas-ui/import-dialog/import-dialog.svelte";
+  import DocsLinkButton from "#lib/features/canvas-ui/docs-link-button.svelte";
   import SaveToAccountButton from "#lib/features/canvas-ui/save-to-account-button.svelte";
   import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
 
@@ -108,6 +111,7 @@
   import ShortcutsDialog from "./shortcuts-dialog.svelte";
   import InspectorPanel from "./inspector/inspector-panel.svelte";
   import { providePreviewDiagram } from "./preview-diagram.svelte.ts";
+  import { documentFromSample } from "./preview-document.ts";
   import { choosePreviewFolder } from "./preview-folder.ts";
   import { PreviewSaving } from "./preview-saving.svelte.ts";
   import { readPreviewSide } from "./preview-comparison.ts";
@@ -143,6 +147,37 @@
   const editor = provideEditorPreviewState();
   // svelte-ignore state_referenced_locally
   const diagram = providePreviewDiagram(diagramId, diagramName);
+
+  // Behind the docs, which show the diagram as it is here (DC-01.3), and back from them (DC-07.3).
+  const host = useEditorHost();
+  // svelte-ignore state_referenced_locally
+  const docsAddress = place.docsPath(diagramId);
+  $effect(() => {
+    host.openDiagram = {
+      diagramId,
+      get documentVersion() {
+        return String(diagram.changeCount);
+      },
+      readDocument: async () => {
+        const copy = diagram.copyDiagram();
+        return documentFromSample(copy, { ...copy.settings, id: diagramId });
+      },
+    };
+  });
+  followShowOnCanvas({
+    isReady: () => !host.isBehindDocs,
+    show: ({ tableId, columnId }) => {
+      if (diagram.table(tableId) === undefined) {
+        return;
+      }
+      if (columnId === null) {
+        editor.locateTable(tableId);
+      } else {
+        editor.showColumn(tableId, columnId);
+      }
+    },
+  });
+
   /** File > Diagram settings (DM-05.1): the preview's own dialog, never the sample's notice. */
   function openDiagramSettings() {
     editor.isDiagramSettingsDialogOpen = true;
@@ -626,6 +661,12 @@
       isAvailable: () => hasSelection,
       run: () => deleteSelection(editor, diagram),
     },
+    {
+      id: "view.docs",
+      label: editorMessages.docs.open,
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+      run: () => void goto(docsAddress),
+    },
     { id: "view.zoomIn", label: messages.zoomIn, shortcut: "=", run: () => editor.zoomIn() },
     { id: "view.zoomOut", label: messages.zoomOut, shortcut: "-", run: () => editor.zoomOut() },
     {
@@ -750,8 +791,8 @@
   }
 
   function handleShortcut(event: KeyboardEvent) {
-    // Compare mode has its own keys, and nothing behind it changes (VH-05.4).
-    if (comparedVersion !== null || isSignInStepShown) {
+    // Compare mode and the docs have their own keys, and nothing behind them changes (VH-05.4).
+    if (comparedVersion !== null || isSignInStepShown || host.isBehindDocs) {
       return;
     }
     if (editor.isPresenting) {
@@ -998,7 +1039,9 @@
 </script>
 
 <svelte:head>
-  <title>{diagram.settings.name} | {messages.appName}</title>
+  {#if !host.isBehindDocs}
+    <title>{diagram.settings.name} | {messages.appName}</title>
+  {/if}
 </svelte:head>
 
 <svelte:window onkeydown={handleShortcut} />
@@ -1006,7 +1049,7 @@
 <FileDropTarget
   onFile={importDroppedFile}
   dropMessage={editorMessages.importDialog.dropToImport}
-  isIgnored={comparedVersion !== null}
+  isIgnored={comparedVersion !== null || host.isBehindDocs}
 />
 
 {#if comparedVersion}
@@ -1052,6 +1095,7 @@
         {/if}
       {/snippet}
       {#snippet afterViewSwitch()}
+        <DocsLinkButton {docsAddress} />
         {#if canSaveToAccount}
           <SaveToAccountButton onclick={() => (isSignInStepShown = true)} />
         {/if}
@@ -1181,7 +1225,7 @@
     onSaveAndOpen={() => void saveAndOpen()}
   />
   <FirstVisitDialog
-    isOpen={isFirstVisitOpen && comparedVersion === null}
+    isOpen={isFirstVisitOpen && comparedVersion === null && !host.isBehindDocs}
     canWriteFiles={storage.files.canWriteFiles}
     onAnswer={answerFirstVisit}
   />

@@ -56,6 +56,7 @@
   import { ImportFlow } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
   import type { ImportReading } from "#lib/features/canvas-ui/import-dialog/import-source.ts";
   import AboutDialog from "#lib/features/canvas-ui/about-dialog.svelte";
+  import DocsLinkButton from "#lib/features/canvas-ui/docs-link-button.svelte";
   import SaveToAccountButton from "#lib/features/canvas-ui/save-to-account-button.svelte";
   import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
   import { loadOpenedLinkLog } from "#lib/features/diagram-links/load-diagram-links.ts";
@@ -109,6 +110,7 @@
   } from "#lib/features/diagrams/pending-imports.ts";
   import { currentTimeIso, describeSavedTime } from "#lib/features/diagrams/saved-time.ts";
   import { shortSessionStarter } from "#lib/features/diagrams/start-short-session.ts";
+  import { docsTableAddress } from "#lib/features/docs/docs-addresses.ts";
   import { createEditorExportSource } from "#lib/features/import-export/editor-export-source.ts";
   import { createEditorImportSource } from "#lib/features/import-export/editor-import-source.ts";
   import InspectorPanel from "#lib/features/inspector/inspector-panel.svelte";
@@ -167,6 +169,7 @@
 
   import { CoreCrashRecovery } from "./core-crash-recovery.ts";
   import DialectMenu from "./dialect-menu.svelte";
+  import { useEditorHost } from "./editor-host.svelte.ts";
   import EditorStatePage from "./editor-state-page.svelte";
   import EditorStatusBar from "./editor-status-bar.svelte";
   import EditorTopBar from "./editor-top-bar.svelte";
@@ -174,6 +177,7 @@
   import MemorySummary from "./memory-summary.svelte";
   import { showMemoryWarning } from "./memory-warning-toast.ts";
   import RightPanel from "./right-panel.svelte";
+  import { followShowOnCanvas } from "./show-on-canvas.svelte.ts";
   import { switchableDialects } from "./switchable-dialects.ts";
 
   // The route re-creates this component for every diagram id ({#key}), so the id is fixed here.
@@ -182,6 +186,10 @@
   const storage = useAppStorage();
   const place = useDiagramPlace();
   const isOnServer = place.kind === "server";
+  /** Keeps this editor open behind the diagram's docs (DC-01.3). */
+  const host = useEditorHost();
+  // svelte-ignore state_referenced_locally
+  const docsAddress = place.docsPath(diagramId);
   const handOff = useOpenedFileHandOff();
   const pendingImports = usePendingImportHandOff();
   // A crashed core worker restarts with the diagram reopened (CR-02.4).
@@ -355,6 +363,14 @@
       resizeTable: async () => {},
       fitTableWidth: () => {},
       stepTableWidth: () => {},
+      viewTableDocs: (tableId) => {
+        const table = index.get(tableId);
+        if (table) {
+          const { name, schema_name: schemaName } = table;
+          // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+          void goto(docsTableAddress(docsAddress, { schemaName, name }));
+        }
+      },
       editColumn: (tableId, columnId) => {
         selection.select(tableId);
         layout.showLeftPanelTab("tables");
@@ -923,7 +939,12 @@
     isEditable,
     isOnServer,
   });
-  commands.register(...editorCommandList);
+  commands.register(...editorCommandList, {
+    id: "view.docs",
+    label: editorMessages.docs.open,
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+    run: () => void goto(docsAddress),
+  });
 
   // The command palette (NV-03.1) lists the design preview's view actions first, with its
   // labels, then every other menu command that can run now.
@@ -994,6 +1015,7 @@
     ...commandAction("view.collapseAllTables", messages.collapseAllCanvasTables),
     ...commandAction("view.expandAllTables", messages.expandAllCanvasTables),
     ...commandActions(editorCommandList, paletteLeadCommandIds),
+    ...commandAction("view.docs"),
   ]);
   const paletteTables = $derived<PaletteTable[]>(
     index.tables.map((table) => ({
@@ -1200,6 +1222,59 @@
     return () => clearTimeout(switchTimer);
   });
 
+  // The docs read the open diagram, with its unsaved changes, for as long as it is open here.
+  $effect(() => {
+    host.openDiagram =
+      controller.status === "ready"
+        ? {
+            diagramId,
+            get documentVersion() {
+              return `${session.openCount}.${session.revision}`;
+            },
+            readDocument: async () =>
+              JSON.parse(new TextDecoder().decode(await controller.readOpenDocument())),
+          }
+        : null;
+  });
+
+  followShowOnCanvas({
+    isReady: () => controller.status === "ready" && documentVersion > 0 && !host.isBehindDocs,
+    show: ({ tableId, columnId }) => {
+      if (index.get(tableId)?.kind !== "table") {
+        return;
+      }
+      locateTable(tableId);
+      if (columnId !== null) {
+        canvas.callbacks.editColumn(tableId, columnId);
+      }
+    },
+  });
+
+  // The browser's Back can lead to the docs with a dialog open here, which would stay over them.
+  $effect(() => {
+    if (host.isBehindDocs) {
+      untrack(closeDialogs);
+    }
+  });
+
+  function closeDialogs() {
+    isSettingsOpen = false;
+    isPreferencesOpen = false;
+    isShortcutsSheetOpen = false;
+    isAboutDialogOpen = false;
+    isCommandPaletteOpen = false;
+    isSavedDiagramsDialogOpen = false;
+    isMakeCopyOpen = false;
+    pendingOpen = null;
+    versionDialog = null;
+    layout.closeExport();
+    layout.closeSaveAs();
+    if (layout.isImportDialogOpen) {
+      void importFlow.close();
+      layout.closeImport();
+    }
+  }
+
   let now = $state(new Date());
   /** The top bar's save status (PG-11.3), in the design preview's words. */
   const savedState = $derived(describeSaveStatus(controller.saveStatus, now));
@@ -1373,7 +1448,9 @@
   let isSavingBeforeLeaving = false;
 
   beforeNavigate((navigation) => {
-    if (isLeaveConfirmed) {
+    // The editor stays open behind the diagram's docs, so nothing is left (DC-01.3).
+    const isStayingOpen = !navigation.willUnload && host.keepsEditorOnWayTo(navigation.to);
+    if (isLeaveConfirmed || isStayingOpen) {
       return;
     }
     const isInAppNavigation = !navigation.willUnload && navigation.to !== null;
@@ -1684,8 +1761,8 @@
   // and Backspace on a focused button in a panel do not delete the selected table. While
   // presenting, only the presentation keys work (CV-20.1, CV-20.2), as in the design preview.
   function handleShortcut(event: KeyboardEvent) {
-    // Compare mode has its own keys, and nothing behind it changes (VH-05.4).
-    if (comparedVersion !== null) {
+    // Compare mode and the docs have their own keys, and nothing behind them changes (VH-05.4).
+    if (comparedVersion !== null || host.isBehindDocs) {
       return;
     }
     if (layout.isPresenting) {
@@ -1721,6 +1798,7 @@
   function handlePaste(event: ClipboardEvent) {
     if (
       comparedVersion !== null ||
+      host.isBehindDocs ||
       isTyping(event.target) ||
       isInMenuOrDialog(event.target) ||
       !isEditable()
@@ -1733,7 +1811,9 @@
 </script>
 
 <svelte:head>
-  <title>{diagramName} | {messages.appName}</title>
+  {#if !host.isBehindDocs}
+    <title>{diagramName} | {messages.appName}</title>
+  {/if}
 </svelte:head>
 
 <svelte:window
@@ -1746,7 +1826,7 @@
 <FileDropTarget
   onFile={importDroppedFile}
   dropMessage={editorMessages.importDialog.dropToImport}
-  isIgnored={comparedVersion !== null}
+  isIgnored={comparedVersion !== null || host.isBehindDocs}
 />
 
 <!-- Before the editor on the page, so what looks for the canvas finds this one first. -->
@@ -1806,6 +1886,7 @@
           {/if}
         {/snippet}
         {#snippet afterViewSwitch()}
+          <DocsLinkButton {docsAddress} />
           {#if canSaveToAccount}
             <SaveToAccountButton
               isBusy={accountMove !== null}
@@ -2044,7 +2125,10 @@
         onCancel={() => diagramCommands.cancelReplace()}
       />
       <FirstVisitDialog
-        isOpen={isFirstVisitOpen && comparedVersion === null && !isCompareRequested}
+        isOpen={isFirstVisitOpen &&
+          comparedVersion === null &&
+          !isCompareRequested &&
+          !host.isBehindDocs}
         canWriteFiles={storage.files.canChooseFolders}
         onAnswer={(answer) => {
           savingPreferences.answerFirstVisit(answer);

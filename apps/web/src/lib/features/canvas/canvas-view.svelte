@@ -2054,12 +2054,20 @@
       return {};
     }
     const zoomTo = run("view.zoomToSelection");
+    const { viewTableDocs } = canvas.callbacks;
+    const docsTableId = target.kind === "table" ? target.targetId : undefined;
+    const docsActions: ContextMenuActions =
+      viewTableDocs && docsTableId ? { viewDocs: () => viewTableDocs(docsTableId) } : {};
     if (!canvas.isEditable) {
       return target.kind === "canvas"
         ? { selectAll: run("edit.selectAll"), fitToView: run("view.fitToView") }
         : target.kind === "note"
           ? {}
-          : { zoomTo, ...(target.kind === "relationship" ? {} : { copy: run("edit.copy") }) };
+          : {
+              zoomTo,
+              ...docsActions,
+              ...(target.kind === "relationship" ? {} : { copy: run("edit.copy") }),
+            };
     }
     if (target.kind === "table" && target.targetId) {
       const tableId = target.targetId;
@@ -2078,6 +2086,7 @@
         toggleLocked: () => void actions.setTablesLocked([tableId], !isLockedTable(tableId)),
         toggleFocus: run("view.focusMode"),
         showInList: () => canvas.callbacks.revealTableInList(tableId),
+        ...docsActions,
         zoomTo,
         copy: run("edit.copy"),
         duplicate: run("edit.duplicate"),

@@ -89,6 +89,8 @@
       "edit.delete",
     ],
     view: [
+      "view.docs",
+      "|",
       "view.zoomIn",
       "view.zoomOut",
       "view.resetZoom",

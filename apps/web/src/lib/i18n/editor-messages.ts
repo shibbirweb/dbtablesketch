@@ -13,6 +13,13 @@ export const editorMessages = {
     anyTypeName: (affinity: string) =>
       `SQLite takes any type name; this one has ${affinity} affinity`,
   },
+  // The docs view from the editor (DC-07, CO-16)
+  docs: {
+    open: "Docs",
+    hint: "Read the diagram's docs: every table with its columns and comments",
+    viewTable: "View docs",
+    copyColumnLink: "Copy link to column",
+  },
   presentation: {
     present: "Present",
     presentHint: "Show the canvas alone, with drawing tools. Escape stops.",

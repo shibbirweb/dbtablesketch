@@ -2,6 +2,8 @@
   // A column's row on its table's page (DC-02.1, DC-02.4, DC-04).
   import { docsMessages } from "#lib/i18n/docs-messages.ts";
 
+  import { showOnCanvasAddress } from "#lib/features/shell/show-on-canvas-address.ts";
+
   import CopyLinkButton from "./copy-link-button.svelte";
   import { docsColumnAddress } from "./docs-addresses.ts";
   import {
@@ -12,18 +14,21 @@
   } from "./docs-description.ts";
   import DocsEnumValues from "./docs-enum-values.svelte";
   import { docsLinkClass } from "./docs-link-class.ts";
+  import ShowOnCanvasLink from "./show-on-canvas-link.svelte";
 
   type Props = {
     table: DocsTable;
     column: DocsColumn;
     docsAddress: string;
+    /** The editor's address, resolved. */
+    diagramAddress: string;
     /** What a link's hash finds; undefined for the second column of one name. */
     elementId: string | undefined;
     /** Whether the link that was opened leads here. */
     isLinked: boolean;
   };
 
-  let { table, column, docsAddress, elementId, isLinked }: Props = $props();
+  let { table, column, docsAddress, diagramAddress, elementId, isLinked }: Props = $props();
 
   const referenceText = ({ table: otherTable, columnName }: DocsColumnReference) =>
     docsMessages.keyTo(`${shownDocsName(otherTable)}.${columnName}`);
@@ -43,10 +48,16 @@
     >{column.name}</th
   >
   <td class="py-1.5">
-    <CopyLinkButton
-      address={docsColumnAddress(docsAddress, table, column.name)}
-      name={column.name}
-    />
+    <span class="flex">
+      <CopyLinkButton
+        address={docsColumnAddress(docsAddress, table, column.name)}
+        name={column.name}
+      />
+      <ShowOnCanvasLink
+        address={showOnCanvasAddress(diagramAddress, table.id, column.id)}
+        name={column.name}
+      />
+    </span>
   </td>
   <td class="max-w-64 min-w-28 {cellClass}">
     <span class="font-mono wrap-anywhere" data-docs-type>{column.typeText}</span>

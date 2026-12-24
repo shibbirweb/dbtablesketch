@@ -28,6 +28,8 @@ export type CanvasCallbacks = {
    * does (NV-02.3, owner 2026-12-02).
    */
   revealTableInList: (tableId: Id) => void;
+  /** The table menu's View docs (DC-07.2); without it, as on a canvas with no editor, no such item. */
+  viewTableDocs?: (tableId: Id) => void;
   /**
    * Double-clicking a column opens its table in the Tables list with the column's name field
    * focused and its text selected, as the design preview does.

@@ -1,6 +1,7 @@
 <script lang="ts">
-  // A diagram's own docs, opened on their own (DC-01.4): the diagram as it is saved where this build
-  // keeps it. A sample diagram's docs are the design preview's.
+  // A diagram's own docs. Opened from the editor they show the diagram as it is there, with what is
+  // not saved yet (DC-01.3); opened on their own, as it is saved where this build keeps it (DC-01.4).
+  // A sample diagram's docs are the design preview's.
   import FileUpIcon from "@lucide/svelte/icons/file-up";
 
   import { page } from "$app/state";
@@ -16,6 +17,7 @@
     sampleDiagramName,
   } from "#lib/features/diagrams/sample-diagrams.ts";
   import { shortSessionStarter } from "#lib/features/diagrams/start-short-session.ts";
+  import { useEditorHost } from "#lib/features/shell/editor-host.svelte.ts";
   import EditorStatePage from "#lib/features/shell/editor-state-page.svelte";
   import { docsMessages } from "#lib/i18n/docs-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
@@ -28,9 +30,15 @@
   const storage = useAppStorage();
   const place = useDiagramPlace();
   const handOff = useOpenedFileHandOff();
+  const host = useEditorHost();
   const diagramId = $derived(page.params.id ?? "");
+  /** The diagram in the editor behind these docs. */
+  const openDiagram = $derived(host.openDiagram?.diagramId === diagramId ? host.openDiagram : null);
 
   async function readDocument(diagramId: string): Promise<Diagram> {
+    if (openDiagram !== null) {
+      return openDiagram.readDocument();
+    }
     const sampleName = sampleDiagramName(diagramId);
     if (sampleName !== undefined && loadPreviewDocument !== undefined) {
       const { previewDocument } = await loadPreviewDocument();
@@ -70,6 +78,7 @@
 {#key diagramId}
   <DocsPage
     readDocument={() => readDocument(diagramId)}
+    documentVersion={openDiagram?.documentVersion}
     docsAddress={place.docsPath(diagramId)}
     diagramAddress={place.diagramPath(diagramId)}
   >

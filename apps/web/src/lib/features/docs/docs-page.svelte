@@ -2,7 +2,7 @@
   // The docs of a diagram (DC-01), wherever they are shown: the caller gives the document and the two
   // addresses, and nothing else differs between a diagram's own docs, the shared ones, an embed and
   // the design preview. It reads only: nothing here changes the diagram.
-  import { onMount, type Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
 
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -29,6 +29,8 @@
 
   type Props = {
     readDocument: () => Promise<Diagram>;
+    /** Another one when the document has changed: it is read again, and the page stays meanwhile. */
+    documentVersion?: string;
     /** The overview's address, resolved; the tables' are below it. */
     docsAddress: string;
     /** Where Back to diagram leads, resolved. */
@@ -37,7 +39,7 @@
     unopened: Snippet<[Error | null]>;
   };
 
-  let { readDocument, docsAddress, diagramAddress, unopened }: Props = $props();
+  let { readDocument, documentVersion, docsAddress, diagramAddress, unopened }: Props = $props();
 
   let description = $state.raw<DocsDescription | null>(null);
   let problem = $state.raw<Error | null>(null);
@@ -55,21 +57,31 @@
     return tableName === null ? docsTitle : `${shownDocsName(tableName)} | ${docsTitle}`;
   });
 
+  let lastReading = 0;
+
   /** Reading, describing and drawing a large diagram are a task each (DC-01.6). */
   async function openDocument() {
+    lastReading += 1;
+    const reading = lastReading;
     try {
       const document = await readDocument();
       await nextTask();
       const described = describeDocs(document);
       await nextTask();
-      description = described;
+      if (reading === lastReading) {
+        description = described;
+      }
     } catch (error) {
-      problem = error as Error;
+      if (reading === lastReading) {
+        problem = error as Error;
+      }
     }
   }
 
-  onMount(() => {
-    void openDocument();
+  $effect(() => {
+    void documentVersion;
+    untrack(() => void openDocument());
+    return () => (lastReading += 1);
   });
 
   function openAddress(address: string) {
@@ -110,7 +122,7 @@
       <Button href={docsAddress} class="mt-6">{docsMessages.toOverview}</Button>
     {:else}
       {#key table.id}
-        <DocsTablePage {table} {docsAddress} />
+        <DocsTablePage {table} {docsAddress} {diagramAddress} />
       {/key}
     {/if}
   </DocsFrame>

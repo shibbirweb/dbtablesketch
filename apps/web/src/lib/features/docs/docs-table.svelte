@@ -1,11 +1,15 @@
 <script lang="ts">
   // A table's page (DC-02): all the diagram says about it, as text. An address that names a column
   // brings its row into view and marks it until the next click (DC-04.2).
+  import LocateIcon from "@lucide/svelte/icons/locate";
   import { onMount } from "svelte";
 
   import { afterNavigate } from "$app/navigation";
   import { page } from "$app/state";
 
+  import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
+
+  import { showOnCanvasAddress } from "#lib/features/shell/show-on-canvas-address.ts";
   import { docsMessages } from "#lib/i18n/docs-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
 
@@ -15,9 +19,14 @@
   import { shownDocsName, type DocsTable } from "./docs-description.ts";
   import DocsRelationships from "./docs-relationships.svelte";
 
-  type Props = { table: DocsTable; docsAddress: string };
+  type Props = {
+    table: DocsTable;
+    docsAddress: string;
+    /** The editor's address, resolved. */
+    diagramAddress: string;
+  };
 
-  let { table, docsAddress }: Props = $props();
+  let { table, docsAddress, diagramAddress }: Props = $props();
 
   /** The first column of each name, which its link leads to. */
   const columnIdsByName = $derived(
@@ -75,6 +84,14 @@
     {shownDocsName(table)}
   </h1>
   <CopyLinkButton address={docsTableAddress(docsAddress, table)} name={shownDocsName(table)} />
+  <Button
+    variant="outline"
+    size="sm"
+    class="ml-auto"
+    href={showOnCanvasAddress(diagramAddress, table.id)}
+  >
+    <LocateIcon aria-hidden="true" />{docsMessages.showOnCanvas}
+  </Button>
 </div>
 {#if facts.length > 0}
   <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm" data-docs-facts>
@@ -118,6 +135,7 @@
               {table}
               {column}
               {docsAddress}
+              {diagramAddress}
               elementId={columnIdsByName.get(column.name) === column.id
                 ? elementIdOf(column.name)
                 : undefined}

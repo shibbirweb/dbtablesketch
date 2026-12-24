@@ -72,9 +72,9 @@ export const docsMessages = {
   /** Copying a link (DC-04.1). */
   copyLinkTo: (name: string) => `Copy link to ${name}`,
   copyLink: "Copy link",
-  linkCopied: "Link copied",
-  linkNotCopied: "The link was not copied",
-  copyByHand: (link: string) => `This browser does not allow it here. The link is ${link}`,
+  /** Back to the table or the column in the editor (DC-07.3, CO-16.2). */
+  showOnCanvas: "Show on canvas",
+  showNameOnCanvas: (name: string) => `Show ${name} on canvas`,
   /** A SQL Server identity column that does not count 1, 2, 3. */
   identityFrom: (seed: number, increment: number) => `Identity (from ${seed}, step ${increment})`,
   /** A diagram this browser does not hold (DC-01.5). */

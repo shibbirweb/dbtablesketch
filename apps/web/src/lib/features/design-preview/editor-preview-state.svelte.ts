@@ -98,6 +98,14 @@ export class EditorPreviewState extends LayoutState {
   hasMultipleTablesSelected = $derived(this.multipleTableIds.length > 1);
   hasAnySelection = $derived(this.selection !== null || this.multipleTableIds.length > 0);
 
+  /** The column the docs' Show on canvas led to (CO-16.2), while its table stays selected. */
+  private shownColumn = $state.raw<{ tableId: string; columnId: string } | null>(null);
+  selectedColumnId = $derived(
+    this.shownColumn !== null && this.shownColumn.tableId === this.selectedTableId
+      ? this.shownColumn.columnId
+      : null,
+  );
+
   selectTable(tableId: string | null) {
     this.multipleTableIds = [];
     this.selection = tableId === null ? null : { kind: "table", id: tableId };
@@ -187,6 +195,13 @@ export class EditorPreviewState extends LayoutState {
   editColumn(tableId: string, columnId: string) {
     this.revealTableInList(tableId);
     this.columnToFocus = columnId;
+  }
+
+  /** The docs' Show on canvas for a column: its table located, and the column marked and in focus. */
+  showColumn(tableId: string, columnId: string) {
+    this.locateTable(tableId);
+    this.editColumn(tableId, columnId);
+    this.shownColumn = { tableId, columnId };
   }
 
   /**

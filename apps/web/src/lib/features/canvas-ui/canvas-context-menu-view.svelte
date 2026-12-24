@@ -20,6 +20,8 @@
     toggleLocked?: () => void;
     toggleFocus?: () => void;
     showInList?: () => void;
+    /** Opens the table's page in the docs (DC-07.2). */
+    viewDocs?: () => void;
     zoomTo?: () => void;
     copy?: () => void;
     duplicate?: () => void;
@@ -61,6 +63,7 @@
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
 
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   import { alignments, distributeAxes } from "./arrange-tables.ts";
@@ -206,6 +209,11 @@
       {#if actions.showInList}
         <DropdownMenu.Item onSelect={actions.showInList}>
           {labels.showInList}
+        </DropdownMenu.Item>
+      {/if}
+      {#if actions.viewDocs}
+        <DropdownMenu.Item onSelect={actions.viewDocs}>
+          {editorMessages.docs.viewTable}
         </DropdownMenu.Item>
       {/if}
       {@render zoomItem()}

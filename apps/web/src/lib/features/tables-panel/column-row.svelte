@@ -20,6 +20,7 @@
   import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
   import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
   import CircleDashedIcon from "@lucide/svelte/icons/circle-dashed";
+  import CopyIcon from "@lucide/svelte/icons/copy";
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import FingerprintIcon from "@lucide/svelte/icons/fingerprint";
   import GripVerticalIcon from "@lucide/svelte/icons/grip-vertical";
@@ -34,11 +35,15 @@
   import type { Column, Dialect, Id, SuggestedLink, Table } from "@dbtablesketch/core-protocol";
   import { tick } from "svelte";
 
+  import { page } from "$app/state";
+
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
 
   import { useColumnActions } from "#lib/commands/column-actions.svelte.ts";
   import { useRelationshipActions } from "#lib/commands/relationship-actions.svelte.ts";
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
+  import { copyDocsLink } from "#lib/features/docs/copy-docs-link.ts";
+  import { docsColumnAddress } from "#lib/features/docs/docs-addresses.ts";
   import { linkToSuggestedTarget, suggestedLinkLabel } from "#lib/features/issues/issue-fixes.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { shownNameOf } from "#lib/features/canvas-ui/name-with-schema.ts";
@@ -51,6 +56,7 @@
   import { useTableDetails } from "#lib/state/table-details.svelte.ts";
   import { useTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
   import { useViewportState } from "#lib/state/viewport-state.svelte.ts";
+  import { useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   import { attachedLinksOf, type AttachedLink } from "./attached-links.ts";
   import { columnAttributeSummary } from "./column-attribute-summary.ts";
@@ -107,6 +113,7 @@
   const index = useDiagramIndex();
   const layout = useLayoutState();
   const viewport = useViewportState();
+  const place = useDiagramPlace();
 
   let rowElement = $state<HTMLLIElement | null>(null);
   let nameField = $state<HTMLInputElement | null>(null);
@@ -211,6 +218,15 @@
       nameField.select();
     }
   });
+
+  /** Copies the link of the column in the docs (CO-16.1), by the names the diagram has now. */
+  function copyLinkToColumn() {
+    const schemaName = index.get(table.id)?.schema_name ?? null;
+    const docsAddress = place.docsPath(page.params.id ?? "");
+    void copyDocsLink(
+      docsColumnAddress(docsAddress, { schemaName, name: table.name }, column.name),
+    );
+  }
 
   function selectThisColumn() {
     if (selection.selectedColumnId !== column.id) {
@@ -562,6 +578,9 @@
         </DropdownMenu.Item>
         <DropdownMenu.Item onSelect={() => (areAttributesOpen = true)}>
           <SlidersHorizontalIcon aria-hidden="true" />{messages.columnAttributes.open}
+        </DropdownMenu.Item>
+        <DropdownMenu.Item onSelect={copyLinkToColumn}>
+          <CopyIcon aria-hidden="true" />{editorMessages.docs.copyColumnLink}
         </DropdownMenu.Item>
         <DropdownMenu.Separator />
         <DropdownMenu.Item
