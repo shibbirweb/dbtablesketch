@@ -158,8 +158,8 @@ asks the page for it when the first parse with the format `dbml` arrives,
 and a restarted worker gets the module the page kept.
 
 `export.wasm` is fetched at idle too, once `import.wasm` has loaded
-(`prefetchExportModule`), and under Save-Data only when such an export
-asks for it. The import worker instantiates it at the first such export. A
+(`prefetchExportModule`), and under Save-Data only when the export dialog
+opens (`prepareExportModule`). The import worker instantiates it at the first such export. A
 load that fails is tried again by the next export, and a parse and an export
 never wait for each other's module.
 

@@ -14,7 +14,7 @@ const writtenFormats: { formatLabel: string; fileStart: RegExp }[] = [
   { formatLabel: "DBML", fileStart: /^[\s\S]*Table / },
   { formatLabel: "JSON", fileStart: /^\{/ },
   { formatLabel: "Laravel migrations", fileStart: /^PK/ },
-  { formatLabel: "Laravel Blueprint", fileStart: /^models:/ },
+  { formatLabel: "Laravel Blueprint", fileStart: /^[\s\S]*\nmodels:\n/ },
   { formatLabel: "Markdown for AI", fileStart: /^# / },
 ];
 
