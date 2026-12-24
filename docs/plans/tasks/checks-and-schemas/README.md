@@ -91,6 +91,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - `check_unknown_column` lists a column's checks too; `checks_of` / `checksOf` and `check_object_ids` are shared by the three rules.
   - The preview lists the three issues itself (`preview-issues.ts`). Its unknown-name reader is a simple one: only a name before a comparison. Renaming a column in the preview does not rewrite its checks; the editor's core does.
 - Sizes in CI (gzip): `core.wasm` 383,708 of 400,000, `import.wasm` 755,592 of 820,000, `export.wasm` 243,773 of 250,360, first load 208,867 of 210,000, all JavaScript 582,810 of 590,000 (D7). Part 4's screens have about 1,100 bytes of first load: load them later, as the check editors.
+- Checked by the adviser on 2026-12-24: every check on `730f2525` (part 1) and on `2f8b9d3c` (part 2) passed; D7's budget is accepted.
 - Left: parts 3 and 4.
 - For the next parts: a fresh worktree has no WebAssembly modules, and about 240 unit tests time out without them. Build them once with `bun run build:wasm` in `apps/web`, with `~/prefetch/dbtablesketch/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin` in `PATH`, then `cargo clean`.
 - A new conformance check also goes in `crates/dbtablesketch-core-harness/passing-checks.txt`, sorted. A row of text fields inside the attributes row needs `min-w-0`, or it is wider than the panel on a phone. A heading in the Tables list is a `<p>` (axe, heading order).

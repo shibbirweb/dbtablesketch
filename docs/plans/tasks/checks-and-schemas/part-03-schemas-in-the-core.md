@@ -14,6 +14,9 @@ Tables of one name live in several schemas and stay apart in import, export, the
 
 - `schema.add`, `schema.update` and `schema.delete` exist (`operations/schema_operations.rs`); deleting one moves its tables and enums to the default schema. `duplicate_table_name` compares names within a schema by its id.
 - The SQL export writes `CREATE SCHEMA` and qualified names where `has_schemas` is true, Laravel's and Blueprint's as well; the import makes schemas from qualified names. No test names a DB-09 criterion yet.
+- The SQL import of #982 keeps the quotes of a type name in a schema (`sales."Name"`), and enums whose names differ only in case are two in PostgreSQL. Names of schemas compare the same way there: `"Core"` and `core` are two, while SQL Server compares them without case.
+- The rules' codes, their words in the Issues panel and the design preview's own list (`preview-issues.ts`) go together, as part 2 did for checks; `check_object_ids` is the pattern for an issue's objects.
+- `import/sql/column_definition.rs`, `export/laravel/` and `export/blueprint/` have their golden files with schemas already: only a fault changes them.
 - On MySQL, MariaDB and SQLite the export leaves the schema out, so two tables of one name collide there.
 
 ## Code
