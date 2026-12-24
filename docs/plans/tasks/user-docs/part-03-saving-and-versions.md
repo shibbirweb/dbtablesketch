@@ -13,6 +13,10 @@ A person knows where their diagram is and how to get an older state back.
 ## Known facts
 
 - Static mode saves in the browser, in a linked file (Chrome and Edge) or as a download; a server saves by itself.
+- Look at the code for each promise about not losing work: autosave's times, what happens in a second tab, a linked file changed outside, a lost server, a crash. Say what the app does, not what one would hope.
+- Run `bun scripts/ci/links.ts` and `bun scripts/ci/no-em-dash.ts` before each push, and link to the app by its full address (D6).
+- Put cross-links to the new pages where Handoff says.
+- Begin with the check runs of the branch's newest commit (the handover after `fcfac2aa`; its push cancels the run of the one before).
 
 ## Code
 

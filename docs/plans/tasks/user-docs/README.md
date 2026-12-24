@@ -98,6 +98,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Fixed first: the CI job `docs` failed on the starting commit, on part 1's three `/app/` links (D6), in a commit of its own. The rest of that commit's jobs were still queued or running, so their results are not known.
 - Local checks: `cd website && bun run test`, `bun test scripts/ci`, `bun scripts/ci/links.ts` and `bun scripts/ci/no-em-dash.ts` pass. `bun run check` passes but for the four known type errors in `apps/web/src/lib/core/` (the WASM modules are not built here; CI builds them).
 - CI: open on part 2's commit. Part 3 reads the check runs first.
+- Checked by the adviser on Part 2 checked by the adviser: Status, Handoff, commits and five of its ten pages read in full (2026-12-25).
 - Left: parts 3 to 7.
 - For part 3: `saving.md` is still the old page, with things that are wrong today. `canvas.md` has one paragraph on Optimized view and names History; link `large-diagrams.md` and `versions.md` from there, and `versions.md` from Undo and redo in `selecting-and-editing.md`. Put the new pages after `saving` in `editor/meta.json`.
 - For parts 4 and 5: `databases.md` speaks of SQL export and import, `selecting-and-editing.md` of DBML, `columns.md` (Links) of the diagram's docs, without links since the pages do not exist yet.
