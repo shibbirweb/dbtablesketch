@@ -41,6 +41,11 @@ use dbtablesketch_server::features::sharing::repository::{
     SharedVersionListEntry, SharingRepository,
 };
 use dbtablesketch_server::features::sharing::share_id::ShareId;
+use dbtablesketch_server::features::snapshots::repository::{
+    NewSnapshot, OpenSnapshotOutcome, SnapshotRepository,
+};
+use dbtablesketch_server::features::snapshots::snapshot_id::SnapshotId;
+use dbtablesketch_server::features::snapshots::snapshot_limit::SnapshotLimiter;
 use dbtablesketch_server::features::update_check::build::{
     BuildChannel, InstallMethod, RunningBuild,
 };
@@ -490,6 +495,29 @@ impl SharingRepository for NoSharingRepository {
     }
 }
 
+/// A snapshot store that keeps nothing, for the router tests over fakes.
+pub struct NoSnapshotRepository;
+
+#[async_trait]
+impl SnapshotRepository for NoSnapshotRepository {
+    async fn create(&self, _new_snapshot: NewSnapshot) -> Result<(), AppError> {
+        Ok(())
+    }
+
+    async fn open(
+        &self,
+        _snapshot_id: &SnapshotId,
+        _enforced_at: Option<OffsetDateTime>,
+        _new_expires_at: OffsetDateTime,
+    ) -> Result<OpenSnapshotOutcome, AppError> {
+        Ok(OpenSnapshotOutcome::NotFound)
+    }
+
+    async fn delete_expired_documents(&self, _now: OffsetDateTime) -> Result<(), AppError> {
+        Ok(())
+    }
+}
+
 /// A diagram store that keeps nothing, for the router tests over fakes: creating answers
 /// `Created` and every diagram, thumbnail and favorite is missing.
 pub struct NoDiagramRepository;
@@ -663,11 +691,13 @@ pub fn fixture_state_with(database_answers: bool, setup: FakeSetupState) -> AppS
         diagrams: Arc::new(NoDiagramRepository),
         versions: Arc::new(NoVersionRepository),
         sharing: Arc::new(NoSharingRepository),
+        snapshots: Arc::new(NoSnapshotRepository),
         instance_settings: Arc::new(NoStoredInstanceSettings),
         public_url: None,
         source_url: None,
         setup_token: None,
         sign_in_limiter: Arc::new(SignInLimiter::default()),
+        snapshot_limiter: Arc::new(SnapshotLimiter::default()),
         trust_proxy: false,
         max_diagram_bytes: DEFAULT_MAX_DIAGRAM_BYTES,
         release_source: Arc::new(RecordingReleaseSource::answering(Ok(vec![

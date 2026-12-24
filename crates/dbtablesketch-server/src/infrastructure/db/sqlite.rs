@@ -32,6 +32,10 @@ use crate::features::sharing::repository::{
     SharedVersionListEntry, SharingRepository,
 };
 use crate::features::sharing::share_id::ShareId;
+use crate::features::snapshots::repository::{
+    NewSnapshot, OpenSnapshotOutcome, SnapshotRepository, StoredSnapshot,
+};
+use crate::features::snapshots::snapshot_id::SnapshotId;
 use crate::features::versions::repository::{
     NewVersion, StoredVersion, TagOutcome, VersionListEntry, VersionRepository,
 };
@@ -1102,5 +1106,76 @@ impl InstanceSettingsRepository for SqliteDatabase {
             .map_err(AppError::internal)?;
         }
         transaction.commit().await.map_err(AppError::internal)
+    }
+}
+
+#[async_trait]
+impl SnapshotRepository for SqliteDatabase {
+    async fn create(&self, new_snapshot: NewSnapshot) -> Result<(), AppError> {
+        let mut transaction = self.writer.begin().await.map_err(AppError::internal)?;
+        sqlx::query("INSERT INTO snapshots (id, created_at, expires_at) VALUES (?, ?, ?)")
+            .bind(new_snapshot.id.as_str())
+            .bind(stored_time(new_snapshot.created_at)?)
+            .bind(stored_time(new_snapshot.expires_at)?)
+            .execute(&mut *transaction)
+            .await
+            .map_err(AppError::internal)?;
+        sqlx::query("INSERT INTO snapshot_documents (snapshot_id, document) VALUES (?, ?)")
+            .bind(new_snapshot.id.as_str())
+            .bind(new_snapshot.document)
+            .execute(&mut *transaction)
+            .await
+            .map_err(AppError::internal)?;
+        transaction.commit().await.map_err(AppError::internal)
+    }
+
+    async fn open(
+        &self,
+        snapshot_id: &SnapshotId,
+        enforced_at: Option<OffsetDateTime>,
+        new_expires_at: OffsetDateTime,
+    ) -> Result<OpenSnapshotOutcome, AppError> {
+        let row = sqlx::query_as::<_, (String, String, Option<String>)>(
+            "SELECT snapshots.created_at, snapshots.expires_at, snapshot_documents.document \
+             FROM snapshots \
+             LEFT JOIN snapshot_documents ON snapshot_documents.snapshot_id = snapshots.id \
+             WHERE snapshots.id = ?",
+        )
+        .bind(snapshot_id.as_str())
+        .fetch_optional(&self.readers)
+        .await
+        .map_err(AppError::internal)?;
+        let Some((created_at, expires_at, document)) = row else {
+            return Ok(OpenSnapshotOutcome::NotFound);
+        };
+        let expires_at = read_time(&expires_at)?;
+        let is_past_its_date = enforced_at.is_some_and(|enforced_at| expires_at <= enforced_at);
+        let Some(document) = document.filter(|_| !is_past_its_date) else {
+            return Ok(OpenSnapshotOutcome::Expired);
+        };
+        sqlx::query("UPDATE snapshots SET expires_at = ? WHERE id = ?")
+            .bind(stored_time(new_expires_at)?)
+            .bind(snapshot_id.as_str())
+            .execute(&self.writer)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(OpenSnapshotOutcome::Opened(StoredSnapshot {
+            document,
+            created_at: read_time(&created_at)?,
+        }))
+    }
+
+    async fn delete_expired_documents(&self, now: OffsetDateTime) -> Result<(), AppError> {
+        // Expiry dates are whole seconds, so with `now` in whole seconds too they compare as text.
+        let now = now.replace_nanosecond(0).map_err(AppError::internal)?;
+        sqlx::query(
+            "DELETE FROM snapshot_documents \
+             WHERE snapshot_id IN (SELECT id FROM snapshots WHERE expires_at <= ?)",
+        )
+        .bind(stored_time(now)?)
+        .execute(&self.writer)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(())
     }
 }

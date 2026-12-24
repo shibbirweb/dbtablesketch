@@ -1,13 +1,16 @@
-//! Share ids stay out of the log (decision D21): whoever has one can read the diagram. The one test
+//! Share ids and snapshot ids stay out of the log (decisions D21 and D22): whoever has one can read the
+//! diagram. No line names the client address of a request that made or opened a snapshot. The one test
 //! has a binary to itself, since a test beside it that logs without a subscriber can turn the
 //! request line off for the whole process.
 
 mod common;
 
 use std::io::{self, Write};
+use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 
 use axum::body::Body;
+use axum::extract::ConnectInfo;
 use axum::http::header::{CONTENT_TYPE, COOKIE};
 use axum::http::{Method, Request, StatusCode};
 use axum::response::Response;
@@ -20,6 +23,7 @@ use serde_json::Value;
 use tower::ServiceExt;
 use tracing_subscriber::fmt::MakeWriter;
 
+use common::sharing_server::LIBRARY_DOCUMENT;
 use common::{
     FixedClock, SignedInSessionRepository, fixture_assets, fixture_session_cookie, test_database,
 };
@@ -57,6 +61,9 @@ impl<'writer> MakeWriter<'writer> for CapturedLogs {
     }
 }
 
+/// The address every request comes from.
+const CLIENT_ADDRESS: &str = "192.0.2.10";
+
 /// Sends a request as the signed-in fixture user.
 async fn send(state: &AppState, method: Method, path: &str, body: &'static str) -> Response {
     let request = Request::builder()
@@ -64,6 +71,10 @@ async fn send(state: &AppState, method: Method, path: &str, body: &'static str) 
         .uri(path)
         .header(COOKIE, fixture_session_cookie())
         .header(CONTENT_TYPE, "application/json")
+        .extension(ConnectInfo(SocketAddr::new(
+            CLIENT_ADDRESS.parse().expect("the address is valid"),
+            51_000,
+        )))
         .body(Body::from(body))
         .expect("the request is valid");
     build_router(state.clone())
@@ -72,9 +83,9 @@ async fn send(state: &AppState, method: Method, path: &str, body: &'static str) 
         .expect("the router always answers")
 }
 
-/// The share id a visibility or share link request answered.
-async fn share_id_of(response: Response) -> String {
-    assert_eq!(response.status(), StatusCode::OK);
+/// The id under `key` that a visibility, share link or snapshot request answered.
+async fn id_of(response: Response, key: &str) -> String {
+    assert!(response.status().is_success());
     let body = response
         .into_body()
         .collect()
@@ -82,15 +93,16 @@ async fn share_id_of(response: Response) -> String {
         .expect("the body is readable")
         .to_bytes();
     let answer: Value = serde_json::from_slice(&body).expect("the body is JSON");
-    answer["share_id"]
+    answer[key]
         .as_str()
-        .expect("a public diagram has a share id")
+        .expect("the answer has the id")
         .to_owned()
 }
 
 // AC: SH-01.2
+// AC: PG-07.3
 #[tokio::test]
-async fn no_log_line_holds_a_share_id() {
+async fn no_log_line_holds_a_share_id_or_a_snapshot_id() {
     let database = test_database("share-id-log").await;
     database
         .execute(
@@ -126,9 +138,9 @@ async fn no_log_line_holds_a_share_id() {
         r#"{"visibility":"public"}"#,
     )
     .await;
-    let first_share_id = share_id_of(made_public).await;
+    let first_share_id = id_of(made_public, "share_id").await;
     let new_link = send(&state, Method::POST, "/api/diagrams/diagram/share-link", "").await;
-    let new_share_id = share_id_of(new_link).await;
+    let new_share_id = id_of(new_link, "share_id").await;
     let shared = send(
         &state,
         Method::GET,
@@ -137,20 +149,28 @@ async fn no_log_line_holds_a_share_id() {
     )
     .await;
     assert_eq!(shared.status(), StatusCode::OK);
+    let snapshot = send(&state, Method::POST, "/api/snapshots", LIBRARY_DOCUMENT).await;
+    let snapshot_id = id_of(snapshot, "snapshot_id").await;
     for path in [
         format!("/api/shared/{first_share_id}"),
         format!("/api/shared/{new_share_id}/unknown"),
         format!("/s/{new_share_id}"),
         format!("/s/{new_share_id}/docs"),
         format!("/embed/{new_share_id}"),
+        format!("/api/snapshots/{snapshot_id}"),
+        format!("/snapshot/{snapshot_id}"),
     ] {
         send(&state, Method::GET, &path, "").await;
     }
 
     let log_text = captured_logs.text();
-    for share_id in [&first_share_id, &new_share_id] {
-        assert!(!log_text.contains(share_id), "a log line has a share id");
+    for id in [&first_share_id, &new_share_id, &snapshot_id] {
+        assert!(!log_text.contains(id), "a log line has an id");
     }
+    assert!(
+        !log_text.contains(CLIENT_ADDRESS),
+        "a log line has the client address"
+    );
     for logged_path in [
         "path=/api/diagrams/diagram/visibility ",
         "path=/api/shared/*** ",
@@ -158,6 +178,9 @@ async fn no_log_line_holds_a_share_id() {
         "path=/s/*** ",
         "path=/s/***/docs ",
         "path=/embed/*** ",
+        "path=/api/snapshots ",
+        "path=/api/snapshots/*** ",
+        "path=/snapshot/*** ",
     ] {
         assert!(log_text.contains(logged_path), "`{logged_path}` is logged");
     }

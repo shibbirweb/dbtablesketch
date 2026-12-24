@@ -50,6 +50,9 @@ export type AuthClientMessages = {
 /** The HTTP methods the server's JSON API takes. */
 export type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
+/** What a request sends: an object to write as JSON, or the bytes of a JSON text as they are. */
+type RequestBody = Record<string, unknown> | ArrayBuffer;
+
 /** Sends requests to the server's JSON API on a `fetch` that tests can replace. */
 export class ServerApiRequester {
   readonly #fetchFunction: typeof fetch;
@@ -62,11 +65,7 @@ export class ServerApiRequester {
   }
 
   /** Sends one request and returns its JSON body on success; throws `AuthRequestError` otherwise. */
-  async send<Answer>(
-    method: ApiMethod,
-    path: string,
-    body?: Record<string, unknown>,
-  ): Promise<Answer> {
+  async send<Answer>(method: ApiMethod, path: string, body?: RequestBody): Promise<Answer> {
     const { response, answerBody } = await this.#request(method, path, body);
     if (answerBody === undefined) {
       throw this.#unexpectedAnswer(response.status);
@@ -78,11 +77,7 @@ export class ServerApiRequester {
    * Sends one request whose success has no body, such as a 204 (`POST /api/auth/sign-out`);
    * throws `AuthRequestError` on a failure.
    */
-  async sendWithoutAnswer(
-    method: ApiMethod,
-    path: string,
-    body?: Record<string, unknown>,
-  ): Promise<void> {
+  async sendWithoutAnswer(method: ApiMethod, path: string, body?: RequestBody): Promise<void> {
     await this.#request(method, path, body);
   }
 
@@ -90,7 +85,7 @@ export class ServerApiRequester {
   async #request(
     method: ApiMethod,
     path: string,
-    body: Record<string, unknown> | undefined,
+    body: RequestBody | undefined,
   ): Promise<{ response: Response; answerBody: unknown }> {
     let response: Response;
     try {
@@ -101,7 +96,7 @@ export class ServerApiRequester {
           body === undefined
             ? { Accept: "application/json" }
             : { Accept: "application/json", "Content-Type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined || body instanceof ArrayBuffer ? body : JSON.stringify(body),
       });
     } catch {
       throw new AuthRequestError({

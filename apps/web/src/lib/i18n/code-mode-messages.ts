@@ -39,6 +39,7 @@ export const codeModeMessages = {
     nothingToLink: "There is no code to link to yet.",
     tooLargeForLink: "This diagram is too large for a link.",
     saveToFile: "Save to file",
+    snapshotLink: "Snapshot link",
   },
   // The View menu and the command palette (CM-02.3).
   viewCommands: { canvas: "Canvas view", code: "Code view", split: "Split view" },

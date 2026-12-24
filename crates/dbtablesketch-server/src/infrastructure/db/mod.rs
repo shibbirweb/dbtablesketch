@@ -29,6 +29,7 @@ use crate::features::sharing::repository::{
     DiagramAccess, SharedVersion, SharedVersionListEntry, SharingRepository, Visibility,
 };
 use crate::features::sharing::share_id::ShareId;
+use crate::features::snapshots::repository::SnapshotRepository;
 use crate::features::versions::repository::{StoredVersion, VersionListEntry, VersionRepository};
 
 /// The open app database as the rest of the server sees it: its ports, whichever database is
@@ -50,6 +51,8 @@ pub struct AppDatabase {
     pub versions: Arc<dyn VersionRepository>,
     /// Where the diagrams' visibility and share ids are stored.
     pub sharing: Arc<dyn SharingRepository>,
+    /// Where the playground's snapshots are stored.
+    pub snapshots: Arc<dyn SnapshotRepository>,
     /// Where the instance settings are stored.
     pub instance_settings: Arc<dyn InstanceSettingsRepository>,
     connections: DatabaseConnections,
@@ -83,6 +86,7 @@ impl From<SqliteDatabase> for AppDatabase {
             diagrams: ports.clone(),
             versions: ports.clone(),
             sharing: ports.clone(),
+            snapshots: ports.clone(),
             instance_settings: ports,
             connections: DatabaseConnections::Sqlite(database),
         }
@@ -100,6 +104,7 @@ impl From<PostgresDatabase> for AppDatabase {
             diagrams: ports.clone(),
             versions: ports.clone(),
             sharing: ports.clone(),
+            snapshots: ports.clone(),
             instance_settings: ports,
             connections: DatabaseConnections::Postgres(database),
         }

@@ -27,6 +27,9 @@ use crate::features::playground::routes::playground_routes;
 use crate::features::sharing::routes::{
     EMBED_PATH_PREFIX, SHARE_ID_PATH_PREFIXES, SHARED_VIEW_PATH_PREFIX, sharing_routes,
 };
+use crate::features::snapshots::routes::{
+    SNAPSHOT_API_PATH_PREFIX, SNAPSHOT_ID_PATH_PREFIXES, SNAPSHOT_PAGE_PATH_PREFIX, snapshot_routes,
+};
 use crate::features::update_check::routes::update_check_routes;
 use crate::features::versions::routes::version_routes;
 use crate::state::AppState;
@@ -76,9 +79,9 @@ pub fn app_routes(state: &AppState) -> Router<AppState> {
 }
 
 /// Middleware that says who may frame a page and what search engines may list, from the path alone,
-/// so no answer tells whether a share id exists. Every path outside the API can be framed by this
-/// server's own pages only, but the embed's by any site (SH-03.3); what is read through a share id
-/// is not listed (SH-01.7).
+/// so no answer tells whether a share id or snapshot id exists. Every path outside the API can be framed by this
+/// server's own pages only, but the embed's by any site (SH-03.3), and so can a snapshot in the API
+/// (PG-07.5); what is read through a share id (SH-01.7) or a snapshot id is not listed.
 async fn send_framing_and_robots_headers(request: Request, next: Next) -> Response {
     let path = request.uri().path().to_owned();
     let mut response = next.run(request).await;
@@ -88,7 +91,7 @@ async fn send_framing_and_robots_headers(request: Request, next: Next) -> Respon
             CONTENT_SECURITY_POLICY,
             HeaderValue::from_static("frame-ancestors *"),
         );
-    } else if !is_page_at_or_below(API_PATH, &path) {
+    } else if !is_page_at_or_below(API_PATH, &path) || path.starts_with(SNAPSHOT_API_PATH_PREFIX) {
         headers.insert(
             CONTENT_SECURITY_POLICY,
             HeaderValue::from_static("frame-ancestors 'self'"),
@@ -97,6 +100,7 @@ async fn send_framing_and_robots_headers(request: Request, next: Next) -> Respon
     }
     if SHARE_ID_PATH_PREFIXES
         .iter()
+        .chain(&SNAPSHOT_ID_PATH_PREFIXES)
         .any(|prefix| path.starts_with(prefix))
     {
         headers.insert(X_ROBOTS_TAG, HeaderValue::from_static("noindex"));
@@ -115,6 +119,7 @@ pub fn api_routes(state: &AppState) -> Router<AppState> {
         .merge(diagram_routes(state.max_diagram_bytes))
         .merge(version_routes())
         .merge(sharing_routes())
+        .merge(snapshot_routes(state.max_diagram_bytes))
         .merge(instance_routes())
         .merge(playground_routes())
         .merge(update_check_routes());
@@ -171,7 +176,8 @@ async fn serve_app_path(State(state): State<AppState>, request: Request) -> Resp
 /// decides it, in order: while no user exists every page but `/setup` goes to `/setup`
 /// (SV-03.1); after that `/setup` goes to `/` when signed in and to `/login` when not (SV-03.4);
 /// `/login`, `/sign-up` and the tools pages (IM-12.1) are open, and so are the shared view and the
-/// embed for every share id, since the page itself says when one opens nothing (SH-03.7); the
+/// embed for every share id and the snapshot page for every snapshot id (PG-07.5), since the page
+/// itself says when one opens nothing (SH-03.7); the
 /// playground is open unless its setting closes it (PG-01.1), when it sends a signed-in visitor to
 /// `/` (PG-01.5); any other page sends a signed-out visitor to `/login?next=<path>` (SV-04.14). A
 /// failing database is the `internal` error.
@@ -190,6 +196,7 @@ async fn page_redirect(
         || is_page_at_or_below(TOOLS_PAGE_PATH, &path)
         || path.starts_with(SHARED_VIEW_PATH_PREFIX)
         || path.starts_with(EMBED_PATH_PREFIX)
+        || path.starts_with(SNAPSHOT_PAGE_PATH_PREFIX)
     {
         return Ok(None);
     }

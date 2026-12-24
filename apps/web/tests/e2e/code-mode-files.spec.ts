@@ -21,6 +21,8 @@ import {
   importButton,
   showReview,
 } from "./import-dialog-pages";
+import { shareButton } from "./manage-access-pages";
+import { snapshotDialog, snapshotLinkField } from "./snapshot-link-pages";
 
 test.use({
   viewport: { width: 2300, height: 1000 },
@@ -177,7 +179,7 @@ for (const side of sides) {
       expect(await wholeCode(opened)).toBe(text);
     });
 
-    test(`CM-11.2 a code too large for a link offers Save to file instead (${side})`, async ({
+    test(`CM-11.2 a code too large for a link offers Save to file and a snapshot link instead (${side})`, async ({
       page,
     }) => {
       await openSample(page, side);
@@ -192,6 +194,19 @@ for (const side of sides) {
         .getByRole("button", { name: "Save to file" })
         .click();
       await expect(saveAsDialog(page)).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(saveAsDialog(page)).toHaveCount(0);
+
+      await copyLinkFromMenu(page);
+      await page
+        .locator("[data-sonner-toast]")
+        .getByRole("button", { name: "Snapshot link" })
+        .click();
+      // The same diagram fits there, since that link is compressed.
+      await expect(snapshotLinkField(page)).toHaveValue(/#snapshot=/);
+      await page.keyboard.press("Escape");
+      await expect(snapshotDialog(page)).toHaveCount(0);
+      await expect(shareButton(page)).toBeFocused();
     });
   });
 }

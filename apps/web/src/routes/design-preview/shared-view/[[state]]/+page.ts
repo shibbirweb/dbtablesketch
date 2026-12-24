@@ -6,7 +6,7 @@ import { loadPreviewSharedView } from "#lib/features/sharing/load-preview-shared
 
 import type { PageLoad } from "./$types";
 
-const views = ["shared", "not-shared", "embed"] as const;
+const views = ["shared", "not-shared", "embed", "snapshot", "snapshot-expired"] as const;
 /** The versions the preview ships with (preview-version-pages.ts), each a state of its own. */
 const versionIds = ["first-draft", "reviewed-with-the-team"];
 

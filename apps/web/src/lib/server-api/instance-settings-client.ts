@@ -1,6 +1,6 @@
 // The admin's instance settings (SV-05.1 to SV-05.5) for the server build's /settings/instance:
 // `GET` and `PUT /api/instance/settings`. The wire keys are the server's (`sign_up_open`,
-// `playground_open`, `playground_table_cap`, `update_check`; decision D2 of the
+// `playground_open`, `playground_table_cap`, `snapshot_expiry`, `update_check`; decision D2 of the
 // instance-settings-and-accounts plan); the page works with the names below. A member gets 403
 // `forbidden` and a refused value 422 `invalid_fields` with the error under the setting's wire key
 // (decision D6), both as `AuthRequestError`.
@@ -19,6 +19,8 @@ export type InstanceSettings = {
   isPlaygroundOpen: boolean;
   /** The most tables a playground diagram may have (PG-02.1); null is no cap. */
   playgroundTableCap: number | null;
+  /** Whether snapshot links expire (PG-05.1); off on a new instance. */
+  isSnapshotExpiryOn: boolean;
   updateCheck: UpdateCheckMode;
 };
 
@@ -27,6 +29,7 @@ export const instanceSettingWireKeys = {
   isSignUpOpen: "sign_up_open",
   isPlaygroundOpen: "playground_open",
   playgroundTableCap: "playground_table_cap",
+  isSnapshotExpiryOn: "snapshot_expiry",
   updateCheck: "update_check",
 } as const satisfies Record<keyof InstanceSettings, string>;
 
@@ -76,6 +79,7 @@ function instanceSettingsOf(answer: Record<string, unknown>): InstanceSettings {
     isSignUpOpen: answer[instanceSettingWireKeys.isSignUpOpen] === true,
     isPlaygroundOpen: answer[instanceSettingWireKeys.isPlaygroundOpen] !== false,
     playgroundTableCap: typeof playgroundTableCap === "number" ? playgroundTableCap : null,
+    isSnapshotExpiryOn: answer[instanceSettingWireKeys.isSnapshotExpiryOn] === true,
     updateCheck: updateCheckModes.find((mode) => mode === updateCheck) ?? "off",
   };
 }

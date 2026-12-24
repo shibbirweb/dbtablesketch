@@ -28,12 +28,21 @@ export function shareImageAddressOf(shareId: string): string {
   return new URL(`api/shared/${encodeURIComponent(shareId)}/image.png`, appAddress).href;
 }
 
+/** The page of a playground snapshot (PG-07.3): `<app url>/snapshot/<snapshot id>`. */
+export function snapshotPageLinkOf(snapshotId: string): string {
+  return new URL(resolve("/snapshot/[snapshotId]", { snapshotId }), location.origin).href;
+}
+
 export function copyShareLink(shareLink: string): Promise<boolean> {
   return copyText(shareLink, {
     copied: shareMessages.linkCopied,
     notCopied: shareMessages.linkNotCopied,
     copyByHand: shareMessages.copyByHand,
   });
+}
+
+export function copySnapshotLink(snapshotLink: string): Promise<boolean> {
+  return copyText(snapshotLink, shareMessages.snapshot);
 }
 
 export function copyEmbedSnippet(snippet: string): Promise<boolean> {
