@@ -5,6 +5,7 @@
 import type { Diagram } from "@dbtablesketch/core-protocol";
 import { readDiagramFile, writeDiagramFile } from "@dbtablesketch/file-format";
 
+import type { ExportScopeChoice } from "#lib/features/canvas-ui/export-dialog/export-source.ts";
 import type { CodeEvents, CodeSource } from "#lib/features/code-mode/code-source.ts";
 import { offeredTypes } from "#lib/features/code-mode/offered-types.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
@@ -17,6 +18,7 @@ import {
   withCoreDetails,
 } from "./preview-code-document.ts";
 import type { PreviewDiagram } from "./preview-diagram.svelte.ts";
+import { documentGroupId } from "./preview-document.ts";
 
 /** The undo step of an edit of the code, named as the core names it. */
 const codeStepLabel = "Edit code";
@@ -87,6 +89,31 @@ export class PreviewCodeSource implements CodeSource {
 
   locate(target: Parameters<CodeSource["locate"]>[0]): ReturnType<CodeSource["locate"]> {
     return this.#enqueue(async () => (await this.#sendDiagram()).session.locateCode(target));
+  }
+
+  format(editorRevision: number): ReturnType<CodeSource["format"]> {
+    return this.#enqueue(async () =>
+      (await this.#sendDiagram()).session.formatCode(editorRevision),
+    );
+  }
+
+  wholeText(): Promise<string> {
+    return this.#enqueue(async () => (await this.#sendDiagram()).session.wholeCode());
+  }
+
+  /** The DBML file of a part of the diagram, or of all of it (CM-10.1). */
+  dbmlFile(choice: ExportScopeChoice): Promise<ArrayBuffer> {
+    return this.#enqueue(async () => {
+      const { session } = await this.#sendDiagram();
+      const { tables } = this.#diagram;
+      const scope =
+        choice.scope === "selection"
+          ? { ids: choice.selectedTableIds }
+          : choice.scope === "group" && choice.groupId
+            ? { ids: [documentGroupId(tables, choice.groupId)] }
+            : "all";
+      return (await session.exportFile("dbml", scope, {})).bytes;
+    });
   }
 
   types(): ReturnType<CodeSource["types"]> {

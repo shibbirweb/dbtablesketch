@@ -10,6 +10,7 @@
   import { onDestroy, onMount, tick, untrack, type Snippet } from "svelte";
 
   import { beforeNavigate, goto, replaceState } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
@@ -50,6 +51,7 @@
   import DiagramCanvas from "#lib/features/canvas/diagram-canvas.svelte";
   import CodePane from "#lib/features/code-mode/code-pane.svelte";
   import { CodePaneState } from "#lib/features/code-mode/code-pane-state.svelte.ts";
+  import { CodeActions, createCodeCommands } from "#lib/features/code-mode/code-actions.ts";
   import { CodeJump } from "#lib/features/code-mode/code-jump.svelte.ts";
   import { sessionJumpCanvas } from "#lib/features/code-mode/session-jump-canvas.ts";
   import { sessionCodeSource } from "#lib/features/code-mode/session-code-source.ts";
@@ -264,6 +266,15 @@
   /** While the code has errors the schema waits, so the two cannot drift apart (CM-04.7). */
   const schemaPause = () =>
     codePaneState.sync.errorCount > 0 ? codeModeMessages.schemaPaused : null;
+  // Server mode has no Save as (D2 of the server-saving plan): Export writes the file.
+  const openSaveToFile = () => (isOnServer ? layout.openExport() : layout.openSaveAs());
+  const codeActions = new CodeActions(codePaneState.sync, {
+    diagramName: () => session.diagramName,
+    dialect: () => session.dialect,
+    isEditable,
+    appAddress: () => new URL(resolve("/"), location.origin).href,
+    saveToFile: openSaveToFile,
+  });
   const isSchemaEditable = () => isEditable() && schemaPause() === null;
   const index = provideDiagramIndex(new DiagramIndex());
   const renderCache = new RenderCache();
@@ -289,11 +300,7 @@
   );
   $effect(() => {
     if (passedLimits.length > 0 && takeSessionWarning()) {
-      showMemoryWarning(
-        () => layout.setColumnDisplay("names"),
-        // Server mode has no Save as (D2 of the server-saving plan): Export writes the file.
-        () => (isOnServer ? layout.openExport() : layout.openSaveAs()),
-      );
+      showMemoryWarning(() => layout.setColumnDisplay("names"), openSaveToFile);
     }
   });
   const selection = provideSelectionState(new SelectionState());
@@ -952,7 +959,8 @@
     schemaPause,
     isOnServer,
   });
-  commands.register(...editorCommandList);
+  const codeCommands = createCodeCommands(codeActions);
+  commands.register(...editorCommandList, ...codeCommands);
 
   // The command palette (NV-03.1) lists the design preview's view actions first, with its
   // labels, then every other menu command that can run now.
@@ -1022,6 +1030,7 @@
     },
     ...commandAction("view.collapseAllTables", messages.collapseAllCanvasTables),
     ...commandAction("view.expandAllTables", messages.expandAllCanvasTables),
+    ...commandActions(codeCommands),
     ...commandActions(editorCommandList, paletteLeadCommandIds),
   ]);
   const paletteTables = $derived<PaletteTable[]>(
@@ -1924,6 +1933,7 @@
               {divider}
               code={codePaneState}
               jump={codeJump}
+              actions={codeActions}
               {documentVersion}
               isReadOnly={!isEditable()}
               onCollapse={() => layout.setView("canvas")}

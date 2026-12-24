@@ -19,8 +19,15 @@
   } from "#lib/commands/command-registry.ts";
   import { createCodeViewCommands } from "#lib/commands/code-view-commands.ts";
   import { withSchemaPause } from "#lib/commands/schema-pause.ts";
-  import { isInMenuOrDialog, isTyping, isUsedByCodeEditor } from "#lib/commands/shortcuts.ts";
+  import {
+    formatCodeShortcut,
+    isInMenuOrDialog,
+    isTyping,
+    isUsedByCodeEditor,
+    matchesShortcut,
+  } from "#lib/commands/shortcuts.ts";
   import CodePane from "#lib/features/code-mode/code-pane.svelte";
+  import { CodeActions, createCodeCommands } from "#lib/features/code-mode/code-actions.ts";
   import { CodeJump } from "#lib/features/code-mode/code-jump.svelte.ts";
   import { CodePaneState } from "#lib/features/code-mode/code-pane-state.svelte.ts";
   import CodeSplit from "#lib/features/code-mode/code-split.svelte";
@@ -157,8 +164,6 @@
     editor.isDiagramSettingsDialogOpen = true;
   }
   /** File > Import (IM-01): read with a real core, on the preview's current diagram. */
-  /** File > Export (EX-01): the preview writes JSON itself. */
-  const exportSource = createPreviewExportSource(diagram);
   const exportGroups = $derived(
     diagram.groups.map((group) => ({
       id: group.id,
@@ -173,6 +178,15 @@
     onRewritten: (message) => toast.warning(message),
   });
   onDestroy(() => codeSource.stop());
+  /** File > Export (EX-01): the preview writes JSON itself, and DBML is its code (CM-10.1). */
+  const exportSource = createPreviewExportSource(diagram, codeSource);
+  const codeActions = new CodeActions(codePaneState.sync, {
+    diagramName: () => diagram.settings.name,
+    dialect: () => diagram.dialect,
+    isEditable: () => !editor.isPresenting,
+    appAddress: () => new URL(resolve("/"), location.origin).href,
+    saveToFile: () => saving.openSaveAs(),
+  });
   const codeJump = new CodeJump(codePaneState.sync, previewJumpCanvas(editor, diagram));
   codeJump.followCanvas();
   // A change on the preview is sent once it is made; an edit of the code is one too, and the core
@@ -655,6 +669,7 @@
       isAvailable: () => hasSelection,
       run: () => deleteSelection(editor, diagram),
     },
+    ...createCodeCommands(codeActions),
     ...createCodeViewCommands(editor),
     { id: "view.zoomIn", label: messages.zoomIn, shortcut: "=", run: () => editor.zoomIn() },
     { id: "view.zoomOut", label: messages.zoomOut, shortcut: "-", run: () => editor.zoomOut() },
@@ -797,6 +812,10 @@
     if (event.key === "F6" && !hasModifier && !event.altKey) {
       event.preventDefault();
       focusNextRegion(event.shiftKey ? -1 : 1);
+      return;
+    }
+    if (matchesShortcut(event, formatCodeShortcut)) {
+      commands.runShortcut(event);
       return;
     }
     // Open, Save and Save as work while typing too.
@@ -1126,6 +1145,7 @@
             {divider}
             code={codePaneState}
             jump={codeJump}
+            actions={codeActions}
             documentVersion={1}
             isReadOnly={false}
             onCollapse={() => editor.setView("canvas")}

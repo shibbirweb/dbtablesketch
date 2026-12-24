@@ -136,4 +136,25 @@ describe("typed code and the core session", () => {
       },
     ]);
   }, 60_000);
+
+  test("CM-09.3 imported SQL is in the text, and one undo takes it from the text and the diagram", async () => {
+    const { session, sync } = await shopWithCode();
+    const sql = "CREATE TABLE carts (id bigint PRIMARY KEY);";
+    const bytes = new TextEncoder().encode(sql).buffer as ArrayBuffer;
+    const reading = await session.parseImport(bytes, "sql", "postgresql");
+    await session.applyImport(reading.import_id, "keep_both", null);
+    expect(session.counts.tables).toBe(2);
+    await vi.waitFor(() => expect(sync.text()).toMatch(/^Table carts /m), 20_000);
+    expect(sync.text()).toContain(shop.trimEnd());
+    await session.undo();
+    expect(session.counts.tables).toBe(1);
+    await vi.waitFor(() => expect(sync.text()).toBe(shop), 20_000);
+  }, 60_000);
+
+  test("CM-10.1 the DBML file is the text with what was just typed", async () => {
+    const { session, sync, type } = await shopWithCode();
+    type(0, "// Typed\r\n");
+    expect(await session.wholeCode()).toBe(`// Typed\r\n${shop}`);
+    expect(await sync.wholeText()).toBe(await session.wholeCode());
+  }, 60_000);
 });

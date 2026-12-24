@@ -259,3 +259,13 @@ fn what_the_spaces_mean_stays() {
         "// a\r\n\r\n// b\r\n"
     );
 }
+
+// AC: CM-08.1
+#[test]
+fn the_writers_text_of_a_table_without_columns_stays_as_it_is() {
+    let text = "Table drafts {\n  Note: 'Columns still to come'\n}\n";
+    let mapped = map_to_schema(&parse(text), Dialect::Postgresql);
+    let written = write_dbml(&mapped.schema);
+    assert_eq!(written, text);
+    assert_eq!(formatted(&written), written);
+}

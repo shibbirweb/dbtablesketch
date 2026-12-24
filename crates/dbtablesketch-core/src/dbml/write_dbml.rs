@@ -335,6 +335,10 @@ impl<'schema> DbmlWriter<'schema> {
             lines.push(String::new());
             lines.extend(records_lines(table, records));
         }
+        // Without a column nothing stands above the first of these (CM-08.1).
+        if lines.get(1).is_some_and(String::is_empty) {
+            lines.remove(1);
+        }
         lines.push("}".to_owned());
         lines
     }

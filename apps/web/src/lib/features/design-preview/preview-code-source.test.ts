@@ -5,10 +5,15 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { startCoreWorker } from "#lib/core";
 import { CodeSync } from "#lib/features/code-mode/code-sync.svelte.ts";
+import { sessionCodeSource } from "#lib/features/code-mode/session-code-source.ts";
+import { dbmlLinkOf } from "#lib/features/diagram-links/dbml-link.ts";
+import { readDiagramLink } from "#lib/features/diagram-links/diagram-link.ts";
+import { importTextIntoNewDiagram } from "#lib/features/diagrams/new-diagram-from-text.ts";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 
 import { PreviewCodeSource } from "./preview-code-source.ts";
 import { PreviewDiagram } from "./preview-diagram.svelte.ts";
+import { createPreviewImportSource } from "./preview-import-source.ts";
 import { previewSampleFor } from "./preview-samples.ts";
 
 const sources: PreviewCodeSource[] = [];
@@ -127,5 +132,96 @@ describe("the design preview's code", () => {
       () => expect(sync.text()).toContain("Ref tagged: tags.id <> articles.id"),
       20_000,
     );
+  }, 60_000);
+
+  test("CM-10.1 the DBML file is the code with its comments, and a part of it when asked", async () => {
+    const { diagram, source, sync, type } = await shownCode();
+    await type(0, "// The whole shop\n");
+    const fileText = async (choice: Parameters<PreviewCodeSource["dbmlFile"]>[0]) =>
+      new TextDecoder().decode(await source.dbmlFile(choice));
+    const nothingChosen = { selectedTableIds: [], groupId: null };
+    expect(await fileText({ ...nothingChosen, scope: "diagram" })).toBe(sync.text());
+    expect(await source.wholeText()).toBe(sync.text());
+    const users = tableNamed(diagram, "users")!;
+    const selection = await fileText({
+      scope: "selection",
+      selectedTableIds: [users.id],
+      groupId: null,
+    });
+    expect(selection.match(/^Table /gm)).toHaveLength(1);
+    expect(selection).not.toContain("The whole shop");
+    const group = diagram.groups[0]!;
+    const members = diagram.tables.filter((table) => table.groupId === group.id);
+    const ofGroup = await fileText({ ...nothingChosen, scope: "group", groupId: group.id });
+    expect(ofGroup.match(/^Table /gm)).toHaveLength(members.length);
+  }, 60_000);
+
+  test("CM-08.2 the formatting of a code leaves the preview's diagram as it is", async () => {
+    const { diagram, source, sync, type } = await shownCode();
+    const before = JSON.stringify(diagram.tables);
+    const text = sync.text();
+    const place = text.indexOf("\n  ") + 1;
+    await type(place, "      ");
+    const { changes } = await source.format(2);
+    expect(changes.length).toBeGreaterThan(0);
+    sync.type(ChangeSet.of([...changes], sync.text().length, "\n"));
+    await sync.whenSent();
+    expect(sync.text()).toBe(text);
+    expect(JSON.stringify(diagram.tables)).toBe(before);
+  }, 60_000);
+
+  test("CM-09.3 imported SQL is in the code, and an undo takes it out again", async () => {
+    const { diagram, source, sync, type } = await shownCode();
+    await type(sync.text().length, "\n// The end\n");
+    const before = sync.text();
+    const imports = createPreviewImportSource(diagram, startSession, {
+      gridStep: null,
+      areCommentsShown: true,
+    });
+    const sql = "CREATE TABLE gift_cards (id bigint PRIMARY KEY);";
+    const bytes = new TextEncoder().encode(sql).buffer as ArrayBuffer;
+    const reading = await imports.parse(bytes, "sql", "postgresql");
+    await imports.apply(reading.import_id, "keep_both");
+    source.followDiagram();
+    await vi.waitFor(() => expect(sync.text()).toMatch(/^Table gift_cards /m), 20_000);
+    diagram.undo();
+    source.followDiagram();
+    await vi.waitFor(() => expect(sync.text()).not.toContain("gift_cards"), 20_000);
+    // An undo on the preview is a change of its diagram, which can leave a blank line (D51).
+    const withoutBlankLines = (text: string) => text.replace(/\n{2,}/g, "\n");
+    expect(withoutBlankLines(sync.text())).toBe(withoutBlankLines(before));
+  }, 60_000);
+});
+
+describe("a DBML link to the preview's diagram", () => {
+  test("CM-11.1 it opens as the same code and the same schema", async () => {
+    const { source, sync, type } = await shownCode();
+    await type(0, "// The shop, 100% & more\n");
+    const text = await source.wholeText();
+    expect(text).toBe(sync.text());
+    const link = readDiagramLink(new URL(dbmlLinkOf(text, "postgresql", "http://localhost/")!))!;
+    if (link === "wrong_link") {
+      throw new Error("The link cannot be read");
+    }
+    const session = await startSession();
+    try {
+      await importTextIntoNewDiagram(
+        session,
+        {
+          diagramName: "Linked",
+          bytes: new TextEncoder().encode(link.text).buffer as ArrayBuffer,
+          format: "dbml",
+        },
+        link.dialect,
+      );
+      const rewritten = vi.fn();
+      const linked = new CodeSync(sessionCodeSource(session), { onRewritten: rewritten });
+      await linked.start();
+      expect(linked.text()).toBe(text);
+      expect(rewritten).not.toHaveBeenCalled();
+      expect(session.counts.tables).toBe(17);
+    } finally {
+      session.close();
+    }
   }, 60_000);
 });

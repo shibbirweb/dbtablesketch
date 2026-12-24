@@ -15,6 +15,8 @@ export function sessionCodeSource(
     | "closeCode"
     | "editCode"
     | "locateCode"
+    | "formatCode"
+    | "wholeCode"
     | "listenToCode"
     | "requireTableCap"
     | "typeCatalog"
@@ -50,6 +52,8 @@ export function sessionCodeSource(
       return edited;
     },
     locate: (target) => session.locateCode(target),
+    format: (editorRevision) => session.formatCode(editorRevision),
+    wholeText: () => session.wholeCode(),
     types: async () => offeredTypes(await session.typeCatalog(session.dialect as Dialect)),
     listen: (events) => session.listenToCode(events),
   };

@@ -27,6 +27,9 @@ export class SimulatedCodeCore implements CodeSource {
   readonly editsReceived: CodeEdit[] = [];
   openCount = 0;
   closeCount = 0;
+  formatCount = 0;
+  /** Runs while a formatting is on its way. */
+  onFormat: (() => void) | null = null;
   /** Edits wait for `answerNext` when set. */
   isSlow = false;
   /** The next edit is kept and fails while it is read. */
@@ -79,6 +82,32 @@ export class SimulatedCodeCore implements CodeSource {
   /** Finds nothing: what stands where is the reader's to tell. */
   async locate() {
     return { block: null, text_revision: this.revision };
+  }
+
+  /** Takes the spaces in front of every line away, as a stand-in for the core's formatter. */
+  async format(editorRevision: number) {
+    this.formatCount += 1;
+    this.onFormat?.();
+    if (editorRevision !== this.revision) {
+      throw new CoreRequestError("conflict", "The code changed", "dbml.format");
+    }
+    if (this.diagnostics.some(({ severity }) => severity === "error")) {
+      throw new CoreRequestError(
+        "parse_error",
+        "Fix the errors to format the code.",
+        "dbml.format",
+      );
+    }
+    const changes = [...this.text.matchAll(/^ +/gm)].map((spaces) => ({
+      from: spaces.index,
+      to: spaces.index + spaces[0].length,
+      insert: "",
+    }));
+    return { changes, text_revision: this.revision };
+  }
+
+  async wholeText() {
+    return this.text;
   }
 
   async types() {

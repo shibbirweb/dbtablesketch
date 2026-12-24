@@ -14,6 +14,7 @@
     applyCoreEdit,
     codeEditorExtensions,
     jumpFromCanvas,
+    replaceAsOneStep,
     setReadOnly,
   } from "./code-editor-extensions.ts";
   import type { CodeJump } from "./code-jump.svelte.ts";
@@ -27,12 +28,14 @@
     /** The jumps between the code and the canvas (CM-07); none where no canvas follows. */
     jump: CodeJump | null;
     isReadOnly: boolean;
+    /** Shift+Alt+F (CM-08.2); null where the code is only shown. */
+    onFormat: (() => void) | null;
     /** What the last editor of this document had, or null for the start of the text. */
     place: EditorPlace | null;
     onLeave: (place: EditorPlace) => void;
   };
 
-  let { sync, jump, isReadOnly, place, onLeave }: Props = $props();
+  let { sync, jump, isReadOnly, onFormat, place, onLeave }: Props = $props();
 
   const editorId = $props.id();
   const helpId = `code-editor-help-${editorId}`;
@@ -54,6 +57,7 @@
             onType: (changes) => sync.type(changes),
             onChange: (changes) => jump?.textChanged(changes),
             onCursor: () => jump?.cursorMoved(() => view?.state.selection.main.head ?? 0),
+            onFormat,
             loadTypes: () => sync.types(),
           }),
         ],
@@ -66,6 +70,7 @@
     }
     const detach = sync.attach({
       applyEdit: (changes) => applyCoreEdit(editorView, changes),
+      replace: (changes) => replaceAsOneStep(editorView, changes),
       showDiagnostics: (diagnostics) => markDiagnostics(editorView, diagnostics),
       goTo: (position) => {
         const anchor = Math.min(position, editorView.state.doc.length);

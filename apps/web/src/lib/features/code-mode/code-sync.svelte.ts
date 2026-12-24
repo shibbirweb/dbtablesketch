@@ -7,6 +7,7 @@ import type {
   DbmlDiagnostic,
   EventPayload,
   RequestResult,
+  TextChange,
 } from "@dbtablesketch/core-protocol";
 import type { ChangeSet } from "@codemirror/state";
 
@@ -22,13 +23,15 @@ export const typingPauseMilliseconds = 300;
 /** Nothing that needs the text (a save) waits longer for the answer to an edit that was sent. */
 const longestWaitMilliseconds = 3000;
 
-/** How often a place is asked for while the canvas keeps changing the text. */
-const mostLocateAttempts = 3;
+/** How often a place or a formatting is asked for while the text keeps changing. */
+const mostAttempts = 3;
 
 /** The editor on the page. */
 export type AttachedEditor = {
   /** Makes an edit of the core, outside the editor's own undo history. */
   applyEdit: (changes: ChangeSet) => void;
+  /** Makes changes as one undo step of the editor, as if they were typed. */
+  replace: (changes: readonly TextChange[]) => void;
   showDiagnostics: (diagnostics: readonly DbmlDiagnostic[]) => void;
   /** Puts the cursor at a position, scrolls to it and focuses the editor. */
   goTo: (position: number) => void;
@@ -225,7 +228,7 @@ export class CodeSync {
    * the text cannot be searched now.
    */
   async locate(target: { table: string } | { position: () => number }): Promise<DbmlBlock | null> {
-    for (let attempt = 0; attempt < mostLocateAttempts; attempt++) {
+    for (let attempt = 0; attempt < mostAttempts; attempt++) {
       await this.whenSent();
       const typed = this.#typed;
       if (!typed || typed.isAhead) {
@@ -255,6 +258,46 @@ export class CodeSync {
       }
     }
     return null;
+  }
+
+  /**
+   * Lays the code out in the editor, as one undo step of its own (CM-08.2); what it changes is then
+   * sent as anything typed. Returns why it could not, or null.
+   */
+  async format(): Promise<string | null> {
+    for (let attempt = 0; attempt < mostAttempts; attempt++) {
+      await this.whenSent();
+      const typed = this.#typed;
+      if (!typed || !this.#editor) {
+        return null;
+      }
+      if (typed.isAhead) {
+        return this.readProblem ?? codeModeMessages.actions.formatNotDone;
+      }
+      try {
+        const { changes, text_revision: revision } = await this.#source.format(typed.revision);
+        if (this.#typed !== typed || !this.#editor) {
+          return null;
+        }
+        // The changes are for this text alone.
+        if (!typed.isAhead && typed.knowsRevision(revision)) {
+          if (changes.length > 0) {
+            this.#editor.replace(changes);
+          }
+          return null;
+        }
+      } catch (error) {
+        if (!(error instanceof CoreRequestError && error.code === "conflict")) {
+          return (error as Error).message;
+        }
+      }
+    }
+    return codeModeMessages.actions.formatNotDone;
+  }
+
+  /** The whole code: as the editor shows it, else as the core has it (CM-10.1). */
+  async wholeText(): Promise<string> {
+    return this.hasEditor && this.#typed ? this.text() : this.#source.wholeText();
   }
 
   /** Something was typed in the editor. */

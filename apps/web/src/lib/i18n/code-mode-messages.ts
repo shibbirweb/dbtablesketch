@@ -20,6 +20,26 @@ export const codeModeMessages = {
   severities: { error: "Error", notice: "Notice" },
   schemaPaused: "Fix the errors in the code to edit the schema on the canvas.",
   notChecked: "The code could not be checked, so the diagram does not follow it for now.",
+  // The editor's buttons and menu (CM-08.2, CM-10.2, CM-11).
+  actions: {
+    format: "Format code",
+    formatNeedsNoErrors: "Fix the errors to format the code.",
+    formatNotDone: "The code changed while it was formatted. Try again.",
+    download: "Download the code",
+    downloadedWithErrors: (fileName: string, count: number) =>
+      `Downloaded ${fileName}. The code has ${count === 1 ? "1 error" : `${count} errors`}.`,
+    more: "More code actions",
+    copyLink: "Copy DBML link",
+    link: {
+      copied: "DBML link copied",
+      notCopied: "The DBML link was not copied",
+      copyByHand: "This browser does not allow it here. Download the code and send the file.",
+    },
+    linkNeedsNoErrors: "Fix the errors to copy a link to the code.",
+    nothingToLink: "There is no code to link to yet.",
+    tooLargeForLink: "This diagram is too large for a link.",
+    saveToFile: "Save to file",
+  },
   // The View menu and the command palette (CM-02.3).
   viewCommands: { canvas: "Canvas view", code: "Code view", split: "Split view" },
 };

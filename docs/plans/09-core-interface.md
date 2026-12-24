@@ -624,7 +624,10 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   a read-only diagram (newer `format_version`) refuses it with
   `unsupported`, since its unknown fields would be lost. Other formats
   export from a read-only diagram
-- `dbml` writes the clipboard's DBML (`<diagram>.dbml`, `text/plain`)
+- `dbml` of the whole diagram is its code as the person wrote it
+  (`<diagram>.dbml`, `text/plain`, CM-10.1), brought up to date first as for
+  `serialize`; a diagram without a code of its own, and a part of one, gets the
+  clipboard's DBML
 - `markdown_ai` writes the schema for an AI assistant
   (`<diagram>-for-ai.md`, `text/markdown`, EX-10): the diagram's name,
   dialect and description, then the sections Tables, Relationships, Enums,

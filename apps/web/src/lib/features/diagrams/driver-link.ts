@@ -13,6 +13,15 @@ const dialectsByDriver: Record<string, Dialect> = {
   sqlsrv: "sqlserver",
 };
 
+/** The `?driver=` value a link the app makes has for each dialect (CM-11.1). */
+export const driverOfDialect: Record<Dialect, string> = {
+  postgresql: "pgsql",
+  mysql: "mysql",
+  mariadb: "mariadb",
+  sqlite: "sqlite",
+  sqlserver: "sqlsrv",
+};
+
 export type DriverLink = {
   dialect: Dialect;
   /** Whether the value is one this app knows; an unknown one gives MySQL with a notice. */

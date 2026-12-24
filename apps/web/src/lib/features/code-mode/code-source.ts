@@ -22,6 +22,10 @@ export type CodeSource = {
   edit: (edit: CodeEdit) => Promise<RequestResult<"dbml.edit">>;
   /** The block of a table, or the one at a place of the text (CM-07). */
   locate: (target: RequestPayload<"dbml.locate">) => Promise<RequestResult<"dbml.locate">>;
+  /** How the text of a revision is laid out as the app writes it; it changes nothing (CM-08). */
+  format: (editorRevision: number) => Promise<RequestResult<"dbml.format">>;
+  /** The whole code of the diagram as a file has it, also while no editor shows it (CM-10.1). */
+  wholeText: () => Promise<string>;
   /** The types of the diagram's dialect, for autocomplete (CM-06.2). */
   types: () => Promise<readonly OfferedType[]>;
   /** Hears what the core says of the text, for as long as the page is open. */

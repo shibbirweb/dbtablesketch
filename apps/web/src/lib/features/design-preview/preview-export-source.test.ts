@@ -19,20 +19,28 @@ function formatNamed(formatId: string) {
 
 const wholeDiagram: ExportScopeChoice = { scope: "diagram", selectedTableIds: [], groupId: null };
 
+/** For the formats the preview writes itself. */
+const noCode = {
+  dbmlFile: async (): Promise<ArrayBuffer> => {
+    throw new Error("No DBML is written here");
+  },
+};
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 describe("design preview export source", () => {
-  test("the preview writes only JSON", () => {
-    const source = createPreviewExportSource(new PreviewDiagram(onlineShopSample()));
+  test("the preview writes only JSON and DBML", () => {
+    const source = createPreviewExportSource(new PreviewDiagram(onlineShopSample()), noCode);
     expect(source.canWrite(formatNamed("json"))).toBe(true);
+    expect(source.canWrite(formatNamed("dbml"))).toBe(true);
     expect(source.canWrite(formatNamed("postgresql"))).toBe(false);
     expect(source.canWrite(formatNamed("png"))).toBe(false);
   });
 
   test("the download note says which formats come with the editor", () => {
-    const source = createPreviewExportSource(new PreviewDiagram(onlineShopSample()));
+    const source = createPreviewExportSource(new PreviewDiagram(onlineShopSample()), noCode);
     expect(source.downloadNote(formatNamed("postgresql"), "PostgreSQL")).toBe(
       editorMessages.exportDialog.comesWithEditor("PostgreSQL"),
     );
@@ -43,7 +51,7 @@ describe("design preview export source", () => {
 
   test("the image size follows the scope", () => {
     const diagram = new PreviewDiagram(onlineShopSample());
-    const source = createPreviewExportSource(diagram);
+    const source = createPreviewExportSource(diagram, noCode);
     const groupId = diagram.groups[0]!.id;
     const whole = source.imageSize(wholeDiagram, 1.25)!;
     const group = source.imageSize({ scope: "group", selectedTableIds: [], groupId }, 1.25)!;
@@ -60,7 +68,7 @@ describe("design preview export source", () => {
     const expectedIds = diagram.tables
       .filter((table) => table.groupId === groupId)
       .map((table) => table.id);
-    await createPreviewExportSource(diagram).write({
+    await createPreviewExportSource(diagram, noCode).write({
       format: formatNamed("json"),
       fileName: "shop.json",
       diagramName: "Shop",

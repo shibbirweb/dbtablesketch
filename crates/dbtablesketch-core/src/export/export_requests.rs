@@ -71,8 +71,9 @@ fn export_request(
 ) -> Result<Value, CoreFailure> {
     state.require_document()?;
     let format = payload.get("format");
-    // Our own file has the DBML text in it.
-    if format.and_then(Value::as_str) == Some("json") && state.code.wait_for_text() {
+    // Our own file has the DBML text in it, and a DBML file is that text (CM-10.1).
+    if matches!(format.and_then(Value::as_str), Some("json" | "dbml")) && state.code.wait_for_text()
+    {
         return Ok(Value::Null);
     }
     let document = &state.require_document()?.diagram;

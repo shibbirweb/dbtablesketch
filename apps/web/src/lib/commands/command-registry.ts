@@ -55,6 +55,8 @@ export type CommandId =
   | "canvas.narrowTable"
   | "canvas.widenTable"
   | "canvas.fitTableWidth"
+  | "code.format"
+  | "code.copyLink"
   | "view.canvas"
   | "view.code"
   | "view.split"

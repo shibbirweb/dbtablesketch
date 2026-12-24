@@ -10,7 +10,7 @@ use super::tests::{
 use crate::dbml::{Operations, ReadText, differing_ids, whole_text, write_dbml};
 use crate::file_format::{read_document, write_document};
 use crate::model::Diagram;
-use crate::protocol::{CoreFailure, ErrorCode};
+use crate::protocol::{Bytes, CoreFailure, ErrorCode};
 
 /// Runs operations on the canvas as one step, without looking at the text.
 fn apply(editor: &mut Editor, operations: Value) -> Vec<Value> {
@@ -433,4 +433,55 @@ fn undo_and_redo_after_every_operation_bring_the_text_back() {
 #[test]
 fn undo_and_redo_after_every_operation_work_with_a_reader_outside() {
     check_operations_with_undo(true);
+}
+
+/// The DBML file of a scope.
+fn dbml_file(editor: &mut Editor, scope: Value) -> String {
+    let export = json!({ "format": "dbml", "scope": scope, "options": {} });
+    let answer = editor.call("export", export);
+    assert_eq!(answer["mime"], "text/plain");
+    let bytes = Bytes::from_json(&answer["bytes"]).expect("bytes");
+    String::from_utf8(bytes.0).expect("a text")
+}
+
+// AC: CM-10.1
+#[test]
+fn a_dbml_file_of_the_whole_diagram_is_its_code_brought_up_to_date() {
+    for is_outside in [false, true] {
+        let mut editor = opened_shop(is_outside);
+        editor.call("dbml.close", json!({}));
+        let operations = rename_table(&mut editor, "customers", "clients");
+        apply(&mut editor, operations);
+        let expected = SHOP.replace("customers", "clients");
+        assert_eq!(dbml_file(&mut editor, json!("all")), expected);
+        // The code is of the whole diagram, so a part of it is written.
+        let id = table_id(&editor.diagram(), "clients");
+        let part = dbml_file(&mut editor, json!({ "ids": [id] }));
+        assert!(part.contains("Table clients") && !part.contains("// The shop"));
+    }
+}
+
+// AC: CM-10.1
+#[test]
+fn a_diagram_never_edited_as_code_gets_the_writers_dbml_file() {
+    for is_outside in [false, true] {
+        let mut editor = Editor::open(is_outside, &file_without_text());
+        let written = write_dbml(&editor.diagram().schema);
+        assert_eq!(dbml_file(&mut editor, json!("all")), written);
+        editor.get();
+        assert_eq!(dbml_file(&mut editor, json!("all")), editor.text);
+    }
+}
+
+// AC: CM-10.2
+#[test]
+fn a_dbml_file_of_a_code_with_a_mistake_is_the_code_as_written() {
+    for is_outside in [false, true] {
+        let mut editor = opened_shop(is_outside);
+        editor.get();
+        let answer = editor.replace("  id int [pk]\n  name", "  id int [pk\n  name");
+        assert_ne!(answer["errors"], json!([]));
+        let expected = SHOP.replace("[pk]\n  name", "[pk\n  name");
+        assert_eq!(dbml_file(&mut editor, json!("all")), expected);
+    }
 }

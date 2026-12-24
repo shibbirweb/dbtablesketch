@@ -514,6 +514,18 @@ export class CoreSession {
     return this.#client.request("dbml.locate", target);
   }
 
+  /** The changes that lay the DBML text out as the app writes it (`dbml.format`, CM-08). */
+  async formatCode(editorRevision: number): Promise<RequestResult<"dbml.format">> {
+    return this.#client.request("dbml.format", { editor_revision: editorRevision });
+  }
+
+  /** The whole diagram's DBML file as text (CM-10.1). */
+  async wholeCode(): Promise<string> {
+    const { bytes } = await this.exportFile("dbml", "all", {});
+    // The mark at the start of a text is part of it.
+    return new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
+  }
+
   /** Hears what the core says of the DBML text, also after the core was restarted. */
   listenToCode(listeners: CodeEventListeners): void {
     this.#codeListeners.add(listeners);
