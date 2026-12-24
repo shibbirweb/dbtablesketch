@@ -49,9 +49,13 @@ export const wholeCode = (page: Page): Promise<string> =>
     (content as ContentElement).cmTile.root.view.state.doc.toString(),
   );
 
-/** Focuses the editor with the cursor behind the first `found`, or at the end of the text. */
+/**
+ * Focuses the editor with the cursor behind the first `found`, or at the end of the text, and waits
+ * until its lines are drawn: text inserted in the same frame as a far jump, which no person does,
+ * is read by CodeMirror from a page that is only half drawn.
+ */
 export async function putCursorBehind(page: Page, found: string | null): Promise<void> {
-  const isFound = await codeText(page).evaluate((content, searched) => {
+  const isFound = await codeText(page).evaluate(async (content, searched) => {
     const { view } = (content as ContentElement).cmTile.root;
     const text = view.state.doc.toString();
     const start = searched === null ? text.length : text.indexOf(searched);
@@ -63,6 +67,9 @@ export async function putCursorBehind(page: Page, found: string | null): Promise
       scrollIntoView: true,
     });
     view.focus();
+    for (let frame = 0; frame < 3; frame++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
     return true;
   }, found);
   expect(isFound, `the code has ${found}`).toBe(true);
