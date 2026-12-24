@@ -94,7 +94,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - Faults the fixtures showed, fixed: the import joined `core` and `"Core"` on PostgreSQL; a paste or an import's name clashes compared schemas without case on PostgreSQL and kept a schema named as the default one.
   - `search` finds `core.`, `core.users` and `core.users.em` with every match rule.
 - Sizes in CI (gzip): `core.wasm` 385,156 of 400,000, `import.wasm` 755,696 of 820,000, `export.wasm` 243,922 of 250,360. First load and all JavaScript have no change from the core: 208,867 of 210,000 and 582,810 of 590,000 in part 2's CI. Part 4's screens have about 1,100 bytes of first load: load them later, as the check editors (`load-check-editor.ts`).
-- Checked by the adviser on 2026-12-24: every check on `730f2525` (part 1) and on `2f8b9d3c` (part 2) passed; D7's budget is accepted.
+- Checked by the adviser on 2026-12-24: every check on `730f2525` (part 1), `2f8b9d3c` (part 2) and `e51855c3` (part 3) passed; D7's budget is accepted.
 - Left: part 4.
 - For part 4: the design preview has no schemas in its tables yet, so `preview-issues.ts` has neither `schema_not_exported` nor the duplicate name across schemas; add them, worded as the core's, with the preview's Schema field. The CHANGELOG has a line for part 3; extend it with the screens.
 - A fresh worktree has no WebAssembly modules, and about 240 unit tests time out without them. Build them with `bun run build:wasm` in `apps/web`, with `~/prefetch/dbtablesketch/wasm-bindgen/wasm-bindgen-0.2.130-aarch64-apple-darwin` in `PATH`, then `cargo clean`. They are built here with part 3's core.
