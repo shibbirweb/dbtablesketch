@@ -20,8 +20,8 @@
     table: DocsTable;
     column: DocsColumn;
     docsAddress: string;
-    /** The editor's address, resolved. */
-    diagramAddress: string;
+    /** Where the diagram's canvas is, resolved; null leaves Show on canvas out. */
+    diagramAddress: string | null;
     /** What a link's hash finds; undefined for the second column of one name. */
     elementId: string | undefined;
     /** Whether the link that was opened leads here. */
@@ -53,10 +53,12 @@
         address={docsColumnAddress(docsAddress, table, column.name)}
         name={column.name}
       />
-      <ShowOnCanvasLink
-        address={showOnCanvasAddress(diagramAddress, table.id, column.id)}
-        name={column.name}
-      />
+      {#if diagramAddress !== null}
+        <ShowOnCanvasLink
+          address={showOnCanvasAddress(diagramAddress, table.id, column.id)}
+          name={column.name}
+        />
+      {/if}
     </span>
   </td>
   <td class="max-w-64 min-w-28 {cellClass}">

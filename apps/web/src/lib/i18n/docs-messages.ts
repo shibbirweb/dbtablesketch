@@ -8,6 +8,8 @@ export const docsMessages = {
   pageTitle: (diagramName: string) => `${diagramName} docs`,
   bar: "Docs",
   backToDiagram: "Back to diagram",
+  /** In an embed (DC-06.3): the same page in the app, in a new tab. */
+  openInApp: "Open in DBTableSketch",
   tables: "Tables",
   tableList: "Tables in this diagram",
   tableCount: (count: number) => counted(count, "table", "tables"),

@@ -21,5 +21,6 @@
       addressOf: (versionId) =>
         resolve("/s/[shareId]/versions/[versionId]", { shareId, versionId }),
     }}
+    docsAddress={resolve("/s/[shareId]/docs/[...tablePath]", { shareId, tablePath: "" })}
   />
 {/key}

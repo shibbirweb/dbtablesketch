@@ -2,6 +2,7 @@
   // What every page of the docs has around it: the bar with the diagram's name and the way back to
   // it, and the list of tables, beside the page on a wide screen and behind a button on a narrow one.
   import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
+  import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
   import ListIcon from "@lucide/svelte/icons/list";
   import type { Snippet } from "svelte";
 
@@ -18,7 +19,10 @@
   type Props = {
     description: DocsDescription;
     docsAddress: string;
-    diagramAddress: string;
+    /** Null leaves Back to diagram out. */
+    diagramAddress: string | null;
+    /** The same docs in the app, for an embed, which has the visitor's system's theme. */
+    inAppDocsAddress?: string;
     /** The table whose page is shown; null on the overview. */
     shownTable: DocsTable | null;
     /** The search's button, in the bar. */
@@ -26,7 +30,15 @@
     children: Snippet;
   };
 
-  let { description, docsAddress, diagramAddress, shownTable, search, children }: Props = $props();
+  let {
+    description,
+    docsAddress,
+    diagramAddress,
+    inAppDocsAddress,
+    shownTable,
+    search,
+    children,
+  }: Props = $props();
 
   /** In pixels: every link is one line. */
   const tableLinkHeight = 28;
@@ -41,10 +53,17 @@
     aria-label={docsMessages.bar}
     class="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-4"
   >
-    <Button variant="ghost" size="sm" href={diagramAddress} aria-label={docsMessages.backToDiagram}>
-      <ArrowLeftIcon aria-hidden="true" />
-      <span class="hidden sm:inline">{docsMessages.backToDiagram}</span>
-    </Button>
+    {#if diagramAddress !== null}
+      <Button
+        variant="ghost"
+        size="sm"
+        href={diagramAddress}
+        aria-label={docsMessages.backToDiagram}
+      >
+        <ArrowLeftIcon aria-hidden="true" />
+        <span class="hidden sm:inline">{docsMessages.backToDiagram}</span>
+      </Button>
+    {/if}
     <a
       href={docsAddress}
       class="min-w-0 truncate font-semibold tracking-tight underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
@@ -64,7 +83,24 @@
           <ListIcon aria-hidden="true" />{docsMessages.tables}
         </Button>
       {/if}
-      <ThemeToggle label={messages.toggleTheme} />
+      {#if inAppDocsAddress === undefined}
+        <ThemeToggle label={messages.toggleTheme} />
+      {:else}
+        <Button
+          variant="ghost"
+          size="sm"
+          href={shownTable === null
+            ? inAppDocsAddress
+            : docsTableAddress(inAppDocsAddress, shownTable)}
+          target="_blank"
+          rel="noopener"
+          aria-label={docsMessages.openInApp}
+          title={docsMessages.openInApp}
+        >
+          <ExternalLinkIcon aria-hidden="true" />
+          <span class="hidden sm:inline">{docsMessages.openInApp}</span>
+        </Button>
+      {/if}
     </div>
   </header>
 

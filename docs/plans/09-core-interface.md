@@ -859,6 +859,9 @@ Sharing (SH-01, D21, server mode only) has these requests:
 | `GET /api/shared/{share_id}/versions` | anyone, no session | 200 a list of `{ version_id, name, created_at }`, newest first; 404 `not_found` |
 | `GET /api/shared/{share_id}/versions/{version_id}` | anyone, no session | 200 `{ version_id, name, created_at, document }` with an `ETag`; 304; 404 `not_found`, also for a missing version |
 
+- `GET /api/diagrams/{diagram_id}` has an `ETag` (the revision, with the share id
+  while it is public) and answers 304 to a matching `If-None-Match`: the owner's
+  docs ask with it for a newer save (DC-01.4)
 - `GET /api/diagrams/{diagram_id}` and each entry of `GET /api/diagrams` also
   have `visibility` and `share_id` (null while private)
 - A save (`PUT /api/diagrams/{diagram_id}`) answers `{ revision, updated_at,

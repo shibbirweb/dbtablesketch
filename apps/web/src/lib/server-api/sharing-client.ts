@@ -37,8 +37,20 @@ export class SharingClient {
   }
 
   /** Reads the diagram, or only whether it changed since `entityTag`. Throws when neither came. */
-  async readSharedDiagram(shareId: string, entityTag: string | null): Promise<SharedDiagramAnswer> {
-    const { response, body } = await this.#read(sharedPath(shareId), entityTag);
+  readSharedDiagram(shareId: string, entityTag: string | null): Promise<SharedDiagramAnswer> {
+    return this.#readDiagram(sharedPath(shareId), entityTag);
+  }
+
+  /**
+   * The same for a diagram of the visitor's own, public or private, for its docs (DC-01.4). One that
+   * is not there, or somebody else's, is `not_shared` too: the server does not say which.
+   */
+  readOwnDiagram(diagramId: string, entityTag: string | null): Promise<SharedDiagramAnswer> {
+    return this.#readDiagram(ownPath(diagramId), entityTag);
+  }
+
+  async #readDiagram(path: string, entityTag: string | null): Promise<SharedDiagramAnswer> {
+    const { response, body } = await this.#read(path, entityTag);
     if (response.status === 304) {
       return { kind: "unchanged" };
     }
@@ -111,7 +123,7 @@ export class SharingClient {
    */
   async isOwnDiagram(diagramId: string): Promise<boolean> {
     try {
-      const response = await this.#fetchFunction(`/api/diagrams/${encodeURIComponent(diagramId)}`, {
+      const response = await this.#fetchFunction(ownPath(diagramId), {
         method: "HEAD",
         credentials: "same-origin",
       });
@@ -120,6 +132,10 @@ export class SharingClient {
       return false;
     }
   }
+}
+
+function ownPath(diagramId: string): string {
+  return `/api/diagrams/${encodeURIComponent(diagramId)}`;
 }
 
 function sharedPath(shareId: string): string {

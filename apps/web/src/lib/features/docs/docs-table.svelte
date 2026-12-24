@@ -22,8 +22,8 @@
   type Props = {
     table: DocsTable;
     docsAddress: string;
-    /** The editor's address, resolved. */
-    diagramAddress: string;
+    /** Where the diagram's canvas is, resolved; null leaves Show on canvas out. */
+    diagramAddress: string | null;
   };
 
   let { table, docsAddress, diagramAddress }: Props = $props();
@@ -84,14 +84,16 @@
     {shownDocsName(table)}
   </h1>
   <CopyLinkButton address={docsTableAddress(docsAddress, table)} name={shownDocsName(table)} />
-  <Button
-    variant="outline"
-    size="sm"
-    class="ml-auto"
-    href={showOnCanvasAddress(diagramAddress, table.id)}
-  >
-    <LocateIcon aria-hidden="true" />{docsMessages.showOnCanvas}
-  </Button>
+  {#if diagramAddress !== null}
+    <Button
+      variant="outline"
+      size="sm"
+      class="ml-auto"
+      href={showOnCanvasAddress(diagramAddress, table.id)}
+    >
+      <LocateIcon aria-hidden="true" />{docsMessages.showOnCanvas}
+    </Button>
+  {/if}
 </div>
 {#if facts.length > 0}
   <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm" data-docs-facts>

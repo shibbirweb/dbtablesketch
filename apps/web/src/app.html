@@ -31,7 +31,9 @@
       // visitor's system's, and in a frame of another site the browser may refuse local storage
       // with an error, also to libraries that do not expect one. Its storage is this page's memory.
       (function keepEmbedStorageInMemory() {
-        if (!/\/embed\/|\/shared-view\/embed$/.test(window.location.pathname)) {
+        // In the docs of a diagram "embed" can be the name of a schema or a table.
+        var path = window.location.pathname.replace(/\/docs\/.*$/, "/docs");
+        if (!/\/embed\/|\/shared-view\/embed$/.test(path)) {
           return;
         }
         var entries = new Map();

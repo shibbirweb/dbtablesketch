@@ -29,7 +29,7 @@
   provideOpenedFileHandOff();
   providePendingImportHandOff();
   // An embed (SH-03) loads nothing ahead and asks for no link in somebody else's page.
-  const isEmbed = isServerMode && page.route.id === "/embed/[shareId]";
+  const isEmbed = isServerMode && page.route.id?.startsWith("/embed/") === true;
   onMount(() => {
     if (isEmbed) {
       return;

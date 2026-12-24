@@ -26,6 +26,7 @@
   import DocsSearchField from "./docs-search-field.svelte";
   import DocsTablePage from "./docs-table.svelte";
   import { nextTask } from "./draw-in-steps.ts";
+  import { keepUnchangedDocs } from "./keep-unchanged-docs.ts";
 
   type Props = {
     readDocument: () => Promise<Diagram>;
@@ -33,13 +34,25 @@
     documentVersion?: string;
     /** The overview's address, resolved; the tables' are below it. */
     docsAddress: string;
-    /** Where Back to diagram leads, resolved. */
-    diagramAddress: string;
+    /**
+     * Where Back to diagram and Show on canvas lead, resolved; null leaves both out, as in an embed,
+     * where nothing else of the app may be reached.
+     */
+    diagramAddress: string | null;
+    /** In an embed, the overview of the same docs in the app, resolved; it opens in a new tab. */
+    inAppDocsAddress?: string;
     /** Shown until the document is there: null while it opens, then why it could not be read. */
     unopened: Snippet<[Error | null]>;
   };
 
-  let { readDocument, documentVersion, docsAddress, diagramAddress, unopened }: Props = $props();
+  let {
+    readDocument,
+    documentVersion,
+    docsAddress,
+    diagramAddress,
+    inAppDocsAddress,
+    unopened,
+  }: Props = $props();
 
   let description = $state.raw<DocsDescription | null>(null);
   let problem = $state.raw<Error | null>(null);
@@ -69,7 +82,7 @@
       const described = describeDocs(document);
       await nextTask();
       if (reading === lastReading) {
-        description = described;
+        description = keepUnchangedDocs(description, described);
       }
     } catch (error) {
       if (reading === lastReading) {
@@ -99,7 +112,7 @@
 {:else}
   <!-- A snippet does not see that the description is there. -->
   {@const searchedDescription = description}
-  <DocsFrame {description} {docsAddress} {diagramAddress} shownTable={table}>
+  <DocsFrame {description} {docsAddress} {diagramAddress} {inAppDocsAddress} shownTable={table}>
     {#snippet search()}
       <DocsSearchDialog description={searchedDescription} {docsAddress} onOpen={openAddress} />
     {/snippet}
