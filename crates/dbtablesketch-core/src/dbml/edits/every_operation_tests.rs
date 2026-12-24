@@ -80,6 +80,7 @@ impl Operations {
     }
 
     /// A random operation of any kind.
+    #[cfg(feature = "dbml-import")]
     pub(crate) fn any(&mut self, diagram: &Diagram, number: usize) -> Option<Value> {
         let name = OPERATION_TYPES[self.maker.below(OPERATION_TYPES.len())];
         self.next(name, diagram, number)

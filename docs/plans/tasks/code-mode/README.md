@@ -140,5 +140,6 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Decisions: D1 to D31.
 - Sizes (gzip): `core.wasm` 434,113 of 450,000 (431,129 before), `dbml.wasm` 373,895 of 381,300 (363,058 before), `core.wasm` and `import.wasm` together 1,189,912 of 1,290,000, all four 1,808,109 of 2,000,000. JSON types read or written in both the core crate and the wasm crate are compiled twice: keep it in the core (`CodeReader::read_json`).
 - Speed, 2,000 tables and 1.44 MB, natively on the laptop: about 170 ms for a rename until its text follows, 128 for one setting (`cargo run --release -p dbtablesketch-core --example dbml_speed`), no slower than part 3. Reading a typed text did not change; its budget on CI is 250 ms.
+- Before pushing Rust, run `cargo clippy -p dbtablesketch-core --all-targets --no-default-features --locked -- -D warnings` too: CI builds the core without the parser, where a helper used only by code mode's tests is unused.
 - Setup: a new worktree needs `bunx --bun svelte-kit sync` in `apps/web`, and `bun run build:wasm` there with `WASM_BINDGEN` set to the binary under `~/prefetch/dbtablesketch/wasm-bindgen/`; without them the web tests time out.
 - Open questions: none.
