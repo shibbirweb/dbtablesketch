@@ -620,6 +620,16 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   key without a name gets Laravel's own, shortened like the others, with
   `_2` when it is taken. A foreign key to a table outside the scope is a
   comment at the top of its file; sample rows are not written
+- `adonis` writes AdonisJS migrations (`<diagram>-adonis-migrations.zip`,
+  EX-05; added 2026-12-25) for every dialect, in the Rust core only. Its
+  option `adonis_version` is `"v7"` (the default) or `"v6"`; anything else
+  fails with `invalid_request`. The files are
+  `database/migrations/<milliseconds since 1970>_<what>.ts`, one second
+  apart, in the order and with the names of `laravel`'s. A type Knex has no
+  method for is a `specificType`, a check a `table.check`, and what Knex
+  cannot write (an index with a comment, a comment it would not quote, a
+  name it reads as several) a `this.schema.raw` with the SQL of the `sql`
+  format. Keys without a name get Knex's own
 - `json` writes the `.dbts.json` file of the scope, as `serialize` does;
   a read-only diagram (newer `format_version`) refuses it with
   `unsupported`, since its unknown fields would be lost. Other formats
@@ -639,9 +649,9 @@ Export details (settled 2026-11-30, while building the TypeScript core):
   foreign key to a table outside the scope keeps its target with "(not in
   this export)", and a group is listed when it holds a table of the scope,
   chosen itself or not (added 2026-12-23)
-- Both cores write `sql`, `json`, `dbml`, `markdown_ai` and `laravel`; the
-  other framework formats are Phase 2 (`03-feature-scope.md`) and fail with `unsupported`
-  until then. Images (PNG, JPG, WebP, SVG) and the docs PDF are rendered by
+- Both cores write `sql`, `json`, `dbml`, `markdown_ai`, `laravel` and
+  `laravel_blueprint`; only the Rust core writes `adonis`, and the TypeScript
+  core refuses it with `unsupported`. Images (PNG, JPG, WebP, SVG) and the docs PDF are rendered by
 the UI, not the core: the UI fetches the scope with `render.get` at the
 `full` level and draws it with its own SVG renderer. They are never taken
 from the canvas, which only holds what is on screen

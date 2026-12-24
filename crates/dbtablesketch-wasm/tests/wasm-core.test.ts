@@ -655,6 +655,45 @@ for (const { diagram, golden, scope } of goldenExports) {
   });
 }
 
+for (const { diagram, golden, scope } of goldenExports) {
+  test(`EX-05.4 an export through both modules is the zip of ${golden.replace("laravel", "adonisjs")} for each version`, async () => {
+    const coreGlue = await loadModule("core");
+    const exportGlue = await loadModule("export");
+    const core = coreWithDiagram(coreGlue, diagram);
+    const goldenFiles = JSON.parse(
+      readFileSync(
+        join(fixturesFolder, "export-files", golden.replace("laravel", "adonisjs")),
+        "utf8",
+      ),
+    ) as ExportedFile[];
+    for (const [index, version] of ["7", "6"].entries()) {
+      const id = index + 2;
+      const { exportRequest, documentBytes } = startOutsideExport(core, id, scope, "adonis", {
+        adonis_version: `v${version}`,
+      });
+      const answer = exportGlue.WasmExportWriter.write(
+        JSON.stringify({ ...exportRequest, exported_at: goldenExportedAt }),
+        documentBytes,
+      );
+      expect(answer.failureJson).toBeUndefined();
+      expect(
+        core.deliverExportResult(exportRequest.job_id, answer.filename, answer.mime, answer.bytes),
+      ).toBe(true);
+      answer.free();
+      const outgoing = core.runPendingWork();
+      const response = parseMessages(outgoing).find((message) => message.id === id);
+      expect(response?.result?.filename).toEndWith("-adonis-migrations.zip");
+      // The golden files are those of version 7, which each names at the top.
+      const files = goldenFiles.map(({ path, text }) => ({
+        path,
+        text: text.replace("// AdonisJS 7 migration", `// AdonisJS ${version} migration`),
+      }));
+      expect(Buffer.from(outgoing.bytes).equals(zipOf(files, goldenExportedAt))).toBe(true);
+    }
+    core.free();
+  });
+}
+
 const goldenDrafts = [
   ...["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"].flatMap((dialect) => [
     {

@@ -3,7 +3,7 @@
 //! foreign keys of cycles. The names Laravel would read as several, and what Blueprint cannot write, are
 //! SQL as the SQL export writes it.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use super::column_types::LaravelDialect;
 use super::columns::{
@@ -12,30 +12,21 @@ use super::columns::{
 };
 use super::keys::{
     KeyNames, KeyStatements, MigrationContext, column_names_of, constrained_calls,
-    foreign_key_call, foreign_key_sql, index_statements, is_foreign_key, is_foreign_key_writable,
-    is_split_name, is_split_table, php_names, table_reference,
+    foreign_key_call, foreign_key_sql, implied_table_name, index_statements,
+    is_foreign_key_writable, is_split_name, is_split_table, php_names, table_reference,
 };
 use super::migration_file::{
     Migration, PhpBlock, database_statement, has_placeholder, schema_call,
 };
 use super::php_text::{php_comment_lines, php_text};
+use crate::export::migration_order::{
+    ForeignKey, MigrationOrder, TableChanges, counts_outside_primary_key,
+};
 use crate::export::primary_key::{
     ordered_key_column_ids, primary_key_column_ids, primary_key_name,
 };
-use crate::export::refused_by_database::{
-    foreign_key_text, is_refused_enum, refused_action_texts, refused_counter_texts,
-    refused_enum_text,
-};
-use crate::export::sql::{SqlWriter, many_to_many_text, on_one_line};
-use crate::export::table_order::tables_by_dependency;
-use crate::model::{Column, Diagram, Id, IndexKind, IndexPart, Relationship, Table};
-
-/// A foreign key of the export with the table it names.
-#[derive(Clone, Copy)]
-struct ForeignKey<'document> {
-    relationship: &'document Relationship,
-    to: &'document Table,
-}
+use crate::export::sql::SqlWriter;
+use crate::model::{Column, Diagram, Id, IndexKind, Relationship, Table};
 
 /// The foreign keys of a table, by where its file writes them.
 #[derive(Default)]
@@ -52,12 +43,8 @@ struct PlacedForeignKeys<'document> {
 pub(super) struct MigrationWriter<'document> {
     context: MigrationContext<'document>,
     document: &'document Diagram,
-    whole_document: &'document Diagram,
-    /// The tables of the whole diagram, for the foreign keys that leave the export.
-    whole_tables: HashMap<&'document str, &'document Table>,
-    tables: Vec<&'document Table>,
-    late_foreign_keys: Vec<&'document Relationship>,
-    late_foreign_key_ids: HashSet<&'document str>,
+    changes: TableChanges<'document>,
+    order: MigrationOrder<'document>,
 }
 
 impl<'document> MigrationWriter<'document> {
@@ -67,14 +54,7 @@ impl<'document> MigrationWriter<'document> {
         laravel: &'static LaravelDialect,
     ) -> Self {
         let writer = SqlWriter::new(document, laravel.sql);
-        let names = KeyNames::new(document, &writer);
-        let order = tables_by_dependency(document);
-        // Where foreign keys stand in the table, they may name one that comes later.
-        let late_foreign_keys = if laravel.sql.foreign_keys_in_table() {
-            Vec::new()
-        } else {
-            order.late_foreign_keys
-        };
+        let names = KeyNames::new(document, &writer, implied_table_name);
         Self {
             context: MigrationContext {
                 laravel,
@@ -82,26 +62,16 @@ impl<'document> MigrationWriter<'document> {
                 names,
             },
             document,
-            whole_document,
-            whole_tables: whole_document
-                .schema
-                .tables
-                .iter()
-                .map(|table| (table.id.as_str(), table))
-                .collect(),
-            tables: order.tables,
-            late_foreign_key_ids: late_foreign_keys
-                .iter()
-                .map(|relationship| relationship.id.as_str())
-                .collect(),
-            late_foreign_keys,
+            changes: TableChanges::new(whole_document),
+            order: MigrationOrder::new(document, laravel.sql),
         }
     }
 
     pub(super) fn migrations(&self) -> Vec<Migration> {
-        let mut migrations = Vec::with_capacity(self.tables.len() + 2);
+        let mut migrations = Vec::with_capacity(self.order.tables.len() + 2);
         migrations.extend(self.schemas_and_types());
-        migrations.extend(self.tables.iter().map(|table| self.table_migration(table)));
+        let tables = self.order.tables.iter();
+        migrations.extend(tables.map(|table| self.table_migration(table)));
         migrations.extend(self.late_foreign_keys_migration());
         migrations
     }
@@ -146,21 +116,7 @@ impl<'document> MigrationWriter<'document> {
 
     fn late_foreign_keys_migration(&self) -> Option<Migration> {
         let writer = &self.context.writer;
-        // The late keys of each table, in the order of its first one.
-        let mut keys_by_table: Vec<(&Table, Vec<ForeignKey<'_>>)> = Vec::new();
-        let mut place_of_table: HashMap<&str, usize> = HashMap::new();
-        for relationship in &self.late_foreign_keys {
-            let from = writer.tables.get(relationship.from.table_id.as_str());
-            let to = writer.tables.get(relationship.to.table_id.as_str());
-            let (Some(from), Some(to)) = (from, to) else {
-                continue;
-            };
-            let place = *place_of_table.entry(from.id.as_str()).or_insert_with(|| {
-                keys_by_table.push((from, Vec::new()));
-                keys_by_table.len() - 1
-            });
-            keys_by_table[place].1.push(ForeignKey { relationship, to });
-        }
+        let keys_by_table = self.order.late_foreign_keys_by_table(writer);
         if keys_by_table.is_empty() {
             return None;
         }
@@ -245,21 +201,7 @@ impl<'document> MigrationWriter<'document> {
 
     fn table_migration(&self, table: &'document Table) -> Migration {
         let writer = &self.context.writer;
-        let foreign_keys: Vec<ForeignKey<'document>> = self
-            .document
-            .schema
-            .relationships
-            .iter()
-            .filter(|relationship| {
-                relationship.from.table_id == table.id
-                    && is_foreign_key(relationship)
-                    && !self.late_foreign_key_ids.contains(relationship.id.as_str())
-            })
-            .filter_map(|relationship| {
-                let to = *writer.tables.get(relationship.to.table_id.as_str())?;
-                Some(ForeignKey { relationship, to })
-            })
-            .collect();
+        let foreign_keys = self.order.foreign_keys_of(table, writer);
         let reference = table_reference(table, writer);
         let is_drop_in_sql = is_split_table(table, writer)
             || (self.context.laravel.drops_by_name_in_text && reference.contains('\''));
@@ -272,9 +214,7 @@ impl<'document> MigrationWriter<'document> {
             format!("Schema::dropIfExists({});", php_text(&reference))
         };
         let mut comments = self.header_comments();
-        comments.extend(self.enum_comments(table));
-        comments.extend(self.counter_comments(table));
-        comments.extend(self.relationship_comments(table));
+        comments.extend(self.changes.comments(table, writer));
         Migration {
             name: format!("create_{}_table", table.name),
             comments,
@@ -298,65 +238,6 @@ impl<'document> MigrationWriter<'document> {
             Some(reason) => self.table_in_sql(table, reason, foreign_keys),
             None => self.table_in_blueprint(table, foreign_keys),
         }
-    }
-
-    /// The columns whose enum the database refuses, which are texts.
-    fn enum_comments(&self, table: &Table) -> Vec<String> {
-        let enums = &self.whole_document.schema.enums;
-        let Some(whole_table) = self.whole_tables.get(table.id.as_str()) else {
-            return Vec::new();
-        };
-        whole_table
-            .columns
-            .iter()
-            .filter(|column| is_refused_enum(column, enums, self.context.laravel.sql))
-            .map(|column| on_one_line(&refused_enum_text(column, self.document.dialect)))
-            .collect()
-    }
-
-    /// The columns the database does not let count as well.
-    fn counter_comments(&self, table: &Table) -> Vec<String> {
-        let whole_table = self.whole_tables.get(table.id.as_str());
-        whole_table.map_or_else(Vec::new, |whole_table| {
-            let sql = self.context.laravel.sql;
-            refused_counter_texts(whole_table, self.document.dialect, sql)
-                .iter()
-                .map(|text| on_one_line(text))
-                .collect()
-        })
-    }
-
-    /// What the table's file says of its relationships otherwise than the diagram, and why.
-    fn relationship_comments(&self, table: &Table) -> Vec<String> {
-        let mut comments = Vec::new();
-        for relationship in &self.whole_document.schema.relationships {
-            if relationship.from.table_id != table.id {
-                continue;
-            }
-            let Some(to) = self.whole_tables.get(relationship.to.table_id.as_str()) else {
-                continue;
-            };
-            let is_exported = self.context.writer.tables.contains_key(to.id.as_str());
-            if !is_foreign_key(relationship) {
-                if is_exported {
-                    comments.push(on_one_line(&many_to_many_text(table, to)));
-                }
-                continue;
-            }
-            if !is_exported {
-                comments.push(on_one_line(&format!(
-                    "{} is left out, since {} is not in this export",
-                    foreign_key_text(relationship, table, to),
-                    to.name
-                )));
-                continue;
-            }
-            let dialect = self.document.dialect;
-            let sql = self.context.laravel.sql;
-            let texts = refused_action_texts(relationship, table, to, dialect, sql);
-            comments.extend(texts.iter().map(|text| on_one_line(text)));
-        }
-        comments
     }
 
     /// Why the whole table has to be written as SQL, or `None` when Blueprint makes it.
@@ -388,23 +269,7 @@ impl<'document> MigrationWriter<'document> {
         if laravel.has_identity || laravel.counts_only_as_key {
             return None;
         }
-        let primary_key = primary_key_column_ids(table);
-        let starts_index = |column: &Column| {
-            table.indexes.iter().any(|index| {
-                matches!(
-                    index.parts.first(),
-                    Some(IndexPart::Column { column_id, .. }) if *column_id == column.id
-                )
-            })
-        };
-        let is_counting_outside_key = table.columns.iter().any(|column| {
-            column.auto_increment
-                && match primary_key.first() {
-                    Some(first_column_id) => *first_column_id != column.id,
-                    None => column.unique || starts_index(column),
-                }
-        });
-        is_counting_outside_key.then_some(
+        counts_outside_primary_key(table).then_some(
             "A counting column needs its key at once, which Laravel adds later, so this table is written as SQL",
         )
     }

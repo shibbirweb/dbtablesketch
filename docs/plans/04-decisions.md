@@ -344,7 +344,8 @@ Approach (recommended, open)
   `dbmlGzipBytes`, is its size on CI plus 5%
 - The exports are a fourth module, `export.wasm` (decided 2026-12-24, #964;
   for a day before that `import.wasm` wrote the framework exports, #137):
-  SQL, Markdown for AI, Laravel migrations and Laravel Blueprint, and every
+  SQL, Markdown for AI, Laravel migrations, Laravel Blueprint and AdonisJS
+  migrations, and every
   export that comes after them. They are asked for in the export dialog
   alone, while `core.wasm` loads before anything shows and has to keep room
   for what is used there. `core.wasm` keeps our own file and DBML, which
