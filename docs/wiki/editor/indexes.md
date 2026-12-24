@@ -1,39 +1,41 @@
 ---
 title: Indexes
-description: Single-column keys, composite indexes, the index section and Add index in DBTableSketch.
+description: Give one column a key, and add primary keys, unique keys and indexes over several columns.
 ---
 
-## Keys on one column
+## On one column
 
-A column's key button in the Tables list picks **Primary key**, **Unique**,
-**Index** or **No key**. The canvas shows it on the column's row: a key for
-the primary key, a link for a foreign key, a fingerprint for unique and a
-small tree for an index. See [Columns](./columns.md).
+Use the key button in the column's row: **Primary key**, **Unique** or
+**Index**. The canvas shows an icon for it beside the column's name. See
+[Columns](./columns.md#nullable-and-keys).
 
-## Composite indexes
+## On several columns
 
-An index on several columns, a primary key made of several columns, or a
-unique key on several columns, is added from the table in the Tables list:
+1. Open the table in the Tables list and click **Add index**, or press
+   Ctrl+`'` (Cmd+`'` on a Mac).
+2. Pick **Primary key**, **Unique** or **Index**.
+3. Click two or more columns, in the order the index should have them.
+4. Click **Add**.
 
-- **Add index** under the columns, or Ctrl/Cmd + ' from anywhere, which
-  opens it in the selected table, or in the table you changed last when
-  nothing is selected.
-- A new index row opens. Pick its type (**Primary key**, **Unique** or
-  **Index**) and click two or more columns, in the order the index should
-  have them, then **Add**. Escape or **Cancel** closes it.
+A table has one primary key. If it already has one, the editor refuses a
+second and says so.
 
-A table has one primary key: adding a second one is refused with a message
-that names the table and the primary key it has.
+## Change an index
 
-## The index section
+Indexes on several columns are listed under the table's columns:
 
-Under the columns, the table's indexes have their own section. It is hidden
-when the table has none (a column's own Index key shows on the column, not
-here). Each index shows its type, its columns (click them to change which
-columns it has) and its name. Leave the name empty to use a generated one,
-`<table>_<columns>_index` (or `_unique`, `_pkey`), shown in grey.
+- Pick another type, or click the columns to change them. A column you add
+  goes to the end.
+- Type a name, or leave it empty. The name in grey is the one that is used
+  then, such as `orders_user_id_created_at_index`. If it is longer than the
+  database allows, SQL export shortens it.
+- Drag the grip at the left to change the order, or press Alt+Up and
+  Alt+Down.
+- **Delete index** is in the `...` menu.
 
-To reorder indexes, drag the grip at the left of a row; the other rows move
-aside to show where it will land, and Escape cancels. Alt + Up or Down does
-the same from the keyboard. The `...` menu deletes an index. Every change is
-one step for undo.
+## Prefix length
+
+MySQL and MariaDB can index only the start of a long text, as in
+`KEY name (title(42))`. A length that comes from imported SQL is kept, and
+SQL export for these databases writes it back. It cannot be set in the
+editor.
