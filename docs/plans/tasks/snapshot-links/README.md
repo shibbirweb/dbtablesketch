@@ -82,6 +82,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D6 (2026-12-25, part 1): a closed playground makes no snapshots but still opens the ones made before. Reason: PG-01.5 names only `POST /api/snapshots`, and a link already sent should not break.
 - D7 (2026-12-25, part 1): only a snapshot that is made counts for the 30 an hour; refused bodies do not. Reason: PG-07.3 counts snapshots.
 - D8 (2026-12-25, part 1): `GET /api/snapshots/{snapshot_id}` answers `{ created_at, document }`, the document as it was sent but for a byte order mark and white space around it, as the shared view's answer does. Reason: D3, one page reads both.
+- D9 (2026-12-25, adviser, from the review of part 1): behind a trusted proxy the client address is the last `X-Forwarded-For` address, an IPv6 address counts by its first 64 bits and an IPv4-mapped one as its IPv4 address (SV-04.12 reworded). Reason: the first address is the visitor's own claim, and one person has a whole /64.
 
 ## Handoff
 
@@ -92,7 +93,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Left: parts 2 to 4.
 - For part 2: nothing here is needed in static mode; build the WebAssembly modules before `bun run check`.
 - For part 3: the requests, the order of refusals and their codes are in `docs/plans/09-core-interface.md`, Snapshot links on a server. The refusals to put in words: `playground_closed` (403), `too_many_snapshots` (429, `Retry-After`), `diagram_too_large` (413), `invalid_document`, `format_too_new` and `table_cap` (422); on opening, `snapshot_expired` (410) and `not_found` (404). `InstanceSettingsClient` does not read `snapshot_expiry` yet; two settings specs already expect it in the server's answer. No CHANGELOG line yet: add it when people can make a link.
-- Decisions: D1 to D8.
+- Decisions: D1 to D9 (D9 is done, in a commit of its own at the start of part 2).
 - Files: `crates/dbtablesketch-server/src/features/snapshots/`, `migrations/*/0011_snapshots.sql`, `src/routes.rs`, `src/logging.rs`, `src/error.rs`, `src/features/instance/settings.rs`, `src/infrastructure/db/`, `tests/snapshots.rs`, `tests/share_id_log.rs`.
 - Open questions: none.
 - Sizes: no app code changed in part 1.
