@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/user-docs` | 2026-12-25 |
 | Branch | `docs/user-docs` from `origin/develop` at `eec94cc6`; each part pulls it first | 2026-12-25 |
 | Commits | `<type>:[#281] summary` | 2026-12-25 |
-| Pull request | PULL_REQUEST (draft; part 7 marks it ready) | 2026-12-25 |
+| Pull request | #1048 (draft; part 7 marks it ready) | 2026-12-25 |
 | CI | every part | 2026-12-25 |
 | Issues | #281 (WS-03); part sub-issues #1041 to #1047 (label `part`) | 2026-12-25 |
 | Criteria | WS-03.4, in part (tests name them; the adviser ticks them at the fold) | 2026-12-25 |
