@@ -553,6 +553,9 @@ export class SqlWriter {
 
   /** Whether the column's definition holds its checks; if not, they become table lines. */
   private writesOwnChecks(column: Column): boolean {
+    if (this.sql.takesOneColumnCheck) {
+      return column.checks.length + this.valuesChecks(column).length <= 1;
+    }
     return (
       !this.sql.takesOneUnnamedColumnCheck ||
       (column.checks.length === 1 && !column.checks[0]?.name)

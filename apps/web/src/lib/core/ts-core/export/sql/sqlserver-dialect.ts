@@ -92,6 +92,8 @@ export const sqlserverDialect: SqlDialect = {
   },
   writesIndexPrefixLength: false,
   takesOneUnnamedColumnCheck: false,
+  // Error 8148
+  takesOneColumnCheck: true,
   refusedIndexReason(index, table) {
     if (hasExpressionPart(index)) {
       return "is on an expression, which SQL Server does not index";

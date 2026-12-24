@@ -236,6 +236,47 @@ const keysByCase: Record<string, CascadingKey[]> = {
     ["books", "authors", "cascade", null],
     ["authors", "books", null, "cascade"],
   ],
+  "set default above cascade": [
+    ["teams", "companies", "set_default"],
+    ["desks", "teams", "cascade"],
+    ["desks", "companies", "cascade"],
+  ],
+  "a circle of set default": [
+    ["books", "authors", "set_default"],
+    ["authors", "books", "set_default"],
+  ],
+  "updates that set null above updates that cascade": [
+    ["teams", "companies", null, "set_null"],
+    ["desks", "teams", null, "cascade"],
+    ["desks", "companies", null, "cascade"],
+  ],
+  "a circle of updates that set null": [
+    ["books", "authors", null, "set_null"],
+    ["authors", "books", null, "set_null"],
+  ],
+  "a delete that sets null above an update that cascades": [
+    ["teams", "companies", "set_null", null],
+    ["desks", "teams", null, "cascade"],
+    ["desks", "companies", "cascade", null],
+  ],
+  "set null above cascade, added last": [
+    ["desks", "teams", "cascade"],
+    ["desks", "companies", "cascade"],
+    ["teams", "companies", "set_null"],
+  ],
+  "cascade above set null, added last": [
+    ["desks", "teams", "set_null"],
+    ["desks", "companies", "cascade"],
+    ["teams", "companies", "cascade"],
+  ],
+  "a circle that cascades and then sets null": [
+    ["books", "authors", "cascade"],
+    ["authors", "books", "set_null"],
+  ],
+  "a circle that sets null and then cascades": [
+    ["books", "authors", "set_null"],
+    ["authors", "books", "cascade"],
+  ],
 };
 
 describe("cascading foreign keys on SQL Server", () => {

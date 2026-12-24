@@ -358,6 +358,11 @@ impl SqlDialect for SqlServerDialect {
     fn counts_one_column(&self) -> bool {
         true
     }
+
+    // Error 8148
+    fn takes_one_column_check(&self) -> bool {
+        true
+    }
 }
 
 /// Whether every part of the index is a `geography` column.

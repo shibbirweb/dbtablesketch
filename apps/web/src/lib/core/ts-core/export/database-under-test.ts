@@ -49,10 +49,10 @@ export function clientCommand(dialect: string): string[] {
   if (dialect === "sqlserver") {
     // `sqlcmd` ends at the first error (-b), keeps `$(...)` in a text as it is (-x) and trusts the
     // certificate the server made for itself (-C). It reads the script from its input; the password
-    // is the container's own.
+    // is the container's own. Each run has a file of its own, since test files run at the same time.
     const program =
       '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -x -C';
-    return ["sh", "-c", `cat > /tmp/script.sql && ${program} -i /tmp/script.sql`];
+    return ["sh", "-c", `script=$(mktemp) && cat > "$script" && ${program} -i "$script"`];
   }
   // MariaDB's image has its own client and no `mysql`.
   const clientName = dialect === "mariadb" ? "mariadb" : "mysql";

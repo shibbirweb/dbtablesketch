@@ -798,6 +798,9 @@ impl<'writer> SqlWriter<'writer> {
 
     /// Whether the column's definition holds its checks; if not, they become table lines.
     fn writes_own_checks(&self, column: &Column) -> bool {
+        if self.sql.takes_one_column_check() {
+            return column.checks.len() + self.values_checks(column).len() <= 1;
+        }
         if !self.sql.takes_one_unnamed_column_check() {
             return true;
         }

@@ -77,7 +77,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 1 is in work: SQL Server 2022 is in the `sql` job's matrix and `sqlserver-on-database.test.ts` asks it about the objects and the cascading keys; its first run in CI is waited for.
+- Done: part 1 is in work: SQL Server 2022 is in the `sql` job's matrix and `sqlserver-on-database.test.ts` asks it about the objects and the cascading keys. First fault, fixed in both cores: the server takes one CHECK in a column's definition (error 8148), so with more of them the column's own become table lines.
 - Left: parts 1 to 4.
 - For part 1: start from this README and the part's Code section.
 - Decisions: D1 to D3.

@@ -102,7 +102,9 @@ describe("SQL Server SQL export", () => {
       "-- The column ticket does not count, since SQL Server counts in only one column of a table\n",
       "  [is_open] bit NOT NULL DEFAULT 1,",
       "  [lent_at] datetime2 NOT NULL DEFAULT (sysdatetime()),",
-      "[status] nvarchar(255) NOT NULL DEFAULT N'it''s late' CONSTRAINT [status_filled] CHECK ([status] <> N'') CHECK ([status] IN (N'out', N'it''s late')),",
+      "[status] nvarchar(255) NOT NULL DEFAULT N'it''s late' CHECK ([status] IN (N'out', N'it''s late')),",
+      // SQL Server takes one check in a column, so the others are the table's.
+      "  CONSTRAINT [status_filled] CHECK ([status] <> N''),\n  CHECK ([fee] >= 0),\n  CHECK ([fee] < 100),",
       // SQL Server takes one null in a unique key, so the rows with null stay out of it.
       "CREATE UNIQUE INDEX [loans_receipt_unique] ON [lending].[loans] ([receipt]) WHERE [receipt] IS NOT NULL;",
       // A foreign key names this one, and it cannot name a filtered index.
