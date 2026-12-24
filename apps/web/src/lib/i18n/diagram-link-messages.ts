@@ -9,6 +9,19 @@ export const diagramLinkMessages = {
   wrongLink: "This link could not be opened.",
   unknownDriver: (driver: string) =>
     `"${driver}" is not a database DBTableSketch knows, so the database is detected from the text.`,
+  /** A link with changes (PG-04.3). */
+  changes: {
+    /** The undo step's name. */
+    label: "Open a link",
+    notJson: (reason: string) => `The changes in this link are not valid JSON: ${reason}`,
+    wrongShape: 'The changes in this link must be written as { "ops": [...] }, with at least one.',
+    tooDeep: "The changes in this link are nested too deep.",
+    tooLarge: "The input is over the 10 MB import limit",
+    noName: 'it has no name in "op"',
+    failed: (place: number, reason: string) => `Change ${place} could not be made: ${reason}`,
+    unknownDriver: (driver: string) =>
+      `"${driver}" is not a database DBTableSketch knows, so the diagram is for MySQL.`,
+  },
   logTitle: "Diagram opened from a link",
   logDescription: "Some of the schema was read differently than written, or skipped.",
   close: "Close",

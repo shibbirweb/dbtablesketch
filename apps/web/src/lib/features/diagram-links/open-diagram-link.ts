@@ -2,6 +2,8 @@
 // link's text into it and gives its bytes for the editor to open unsaved, so nothing is stored in
 // the browser or on the server before the first Save (PG-04.4). The start page loads this file on
 // demand (load-diagram-links.ts).
+import type { Operation } from "@dbtablesketch/core-protocol";
+
 import { problemMessage } from "#lib/features/canvas-ui/import-dialog/import-flow.svelte.ts";
 import type { ImportReading } from "#lib/features/canvas-ui/import-dialog/import-source.ts";
 import {
@@ -22,9 +24,11 @@ import { diagramLinkMessages } from "#lib/i18n/diagram-link-messages.ts";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
+import { snapStep } from "#lib/state/layout-state.svelte.ts";
 import { importedDiagramName } from "#lib/storage/imported-files.ts";
 
 import { readDiagramLink, type DiagramLink, type DiagramLinkAddress } from "./diagram-link.ts";
+import { changesProblem, readLinkChanges } from "./link-changes.ts";
 
 export { diagramLinkMessages };
 
@@ -64,21 +68,66 @@ export async function openDiagramLink(
     return failure(diagramLinkMessages.wrongLink);
   }
   try {
+    if (link.kind === "patch") {
+      return await openChanges(link, options);
+    }
     const input = link.kind === "gh" ? await readGithubInput(link, options) : textInput(link);
     if (typeof input === "string") {
       return failure(input);
     }
-    const session = await options.startSession();
-    try {
-      return input === null
-        ? await openForPicking(session, link)
-        : await openInput(session, link, input);
-    } finally {
-      session.close();
-    }
+    return await inShortSession(options, (session) =>
+      input === null ? openForPicking(session, link) : openInput(session, link, input),
+    );
   } catch (error) {
     return failure(problemMessage(error));
   }
+}
+
+/** Runs `open` in a core session of its own, closed afterwards. */
+async function inShortSession(
+  { startSession }: OpenDiagramLinkOptions,
+  open: (session: CoreSession) => Promise<DiagramLinkResult>,
+): Promise<DiagramLinkResult> {
+  const session = await startSession();
+  try {
+    return await open(session);
+  } finally {
+    session.close();
+  }
+}
+
+/** Makes a link's changes on a new diagram as one step (PG-04.3); one that fails opens nothing. */
+async function openChanges(
+  link: DiagramLink,
+  options: OpenDiagramLinkOptions,
+): Promise<DiagramLinkResult> {
+  const changes = readLinkChanges(link.text);
+  if (!changes.ok) {
+    return failure(changes.message);
+  }
+  return inShortSession(options, (session) => applyChanges(session, link, changes.operations));
+}
+
+async function applyChanges(
+  session: CoreSession,
+  link: DiagramLink,
+  operations: Operation[],
+): Promise<DiagramLinkResult> {
+  const diagramId = await session.create(
+    messages.newDiagramDialog.defaultName,
+    link.dialect ?? defaultDialect,
+  );
+  try {
+    await session.applyPatch(diagramLinkMessages.changes.label, operations, snapStep);
+  } catch (error) {
+    return failure(changesProblem(error) ?? problemMessage(error));
+  }
+  // A change may have named the diagram.
+  const { name: diagramName } = await session.summary();
+  return {
+    ok: true,
+    opened: await openedAs(session, link, { diagramId, diagramName, reading: null }),
+  };
 }
 
 function failure(message: string, reading: ImportReading | null = null): DiagramLinkResult {
@@ -128,7 +177,11 @@ function diagramNameOf(fileName: string): string {
 async function openForPicking(session: CoreSession, link: DiagramLink): Promise<DiagramLinkResult> {
   const diagramName = messages.newDiagramDialog.defaultName;
   const diagramId = await session.create(diagramName, link.dialect ?? defaultDialect);
-  return openedAs(session, link, { diagramId, diagramName, reading: null });
+  const opened = await openedAs(session, link, { diagramId, diagramName, reading: null });
+  return {
+    ok: true,
+    opened: { ...opened, pendingImport: { file: null, githubAddress: link.text } },
+  };
 }
 
 /** Reads the text into a new diagram, laid out by the core (CV-06.3). */
@@ -145,14 +198,15 @@ async function openInput(
   if (!hasContent) {
     return failure(editorMessages.importDialog.nothingToImport, reading);
   }
-  return openedAs(session, link, { diagramId, diagramName: input.diagramName, reading });
+  const { diagramName } = input;
+  return { ok: true, opened: await openedAs(session, link, { diagramId, diagramName, reading }) };
 }
 
 async function openedAs(
   session: CoreSession,
   link: DiagramLink,
   diagram: { diagramId: string; diagramName: string; reading: ImportReading | null },
-): Promise<DiagramLinkResult> {
+): Promise<OpenedDiagramLink> {
   const { diagramId, diagramName, reading } = diagram;
   const file: LinkedDiagramFile = {
     name: diagramFileName(diagramName),
@@ -161,14 +215,15 @@ async function openedAs(
     stamp: null,
     openedLink: { reading },
   };
-  return {
-    ok: true,
-    opened: {
-      diagramId,
-      file,
-      pendingImport: reading === null ? { file: null, githubAddress: link.text } : null,
-      notice:
-        link.unknownDriver === null ? null : diagramLinkMessages.unknownDriver(link.unknownDriver),
-    },
-  };
+  return { diagramId, file, pendingImport: null, notice: driverNotice(link) };
+}
+
+/** What to say when the app does not know the `?driver=`: changes hold no text to detect from. */
+function driverNotice({ kind, unknownDriver }: DiagramLink): string | null {
+  if (unknownDriver === null) {
+    return null;
+  }
+  return kind === "patch"
+    ? diagramLinkMessages.changes.unknownDriver(unknownDriver)
+    : diagramLinkMessages.unknownDriver(unknownDriver);
 }

@@ -12,8 +12,32 @@ export const linkSql = [
 
 export const linkDbml = `Table ${linkMarker} {\n  id int [pk]\n}\n\nTable posts {\n  user_id int [ref: > ${linkMarker}.id]\n}\n`;
 
+/** Two linked tables as changes, with ids that are also names; only the first has a position. */
+export const linkChanges = JSON.stringify({
+  ops: [
+    {
+      op: "table.add",
+      table: { id: linkMarker, name: linkMarker, columns: [{ id: "id", name: "id" }] },
+      position: { x: 480, y: 240 },
+    },
+    {
+      op: "table.add",
+      table: { id: "posts", name: "posts", columns: [{ id: "user_id", name: "user_id" }] },
+    },
+    {
+      op: "relationship.add",
+      relationship: {
+        id: "posts_users",
+        kind: "many_to_one",
+        from: { table_id: "posts", column_ids: ["user_id"] },
+        to: { table_id: linkMarker, column_ids: ["id"] },
+      },
+    },
+  ],
+});
+
 /** The end of an address with this key and text. */
-export const linkHash = (key: "ddl" | "dbml" | "gh", text: string) =>
+export const linkHash = (key: "ddl" | "dbml" | "gh" | "patch", text: string) =>
   `#${key}=${encodeURIComponent(text)}`;
 
 /** Every request's address, headers and body from now on (a live list). */

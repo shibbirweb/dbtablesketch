@@ -1,4 +1,6 @@
 // Opening a link that holds a schema with the real core in a worker; GitHub is answered here.
+import { readFileSync } from "node:fs";
+
 import type { Diagram } from "@dbtablesketch/core-protocol";
 import { readDiagramFile } from "@dbtablesketch/file-format";
 import { describe, expect, test } from "vitest";
@@ -8,6 +10,17 @@ import type { FetchFunction } from "#lib/features/import-export/github-schema-fi
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 
 import { openDiagramLink, type OpenedDiagramLink } from "./open-diagram-link.ts";
+
+const readLinkFixture = (fileName: string): unknown =>
+  JSON.parse(
+    readFileSync(
+      new URL(
+        `../../../../../../packages/core-protocol/fixtures/link-patch/${fileName}`,
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
 
 const mysqlSql =
   "CREATE TABLE `users` (`id` int NOT NULL AUTO_INCREMENT, PRIMARY KEY (`id`)) ENGINE=InnoDB;";
@@ -67,6 +80,31 @@ async function problemOf(addressEnd: string, githubFiles: Record<string, string>
     throw new Error("the link opened a diagram");
   }
   return result.problem;
+}
+
+const patchHash = (changes: unknown) => `#patch=${encodeURIComponent(JSON.stringify(changes))}`;
+
+/** The diagram's schema and layout with its ids numbered in the order the schema holds them. */
+function withNumberedIds({ schema, layout }: Diagram): unknown {
+  const numbers = new Map<string, string>();
+  const collectIds = (value: unknown) => {
+    if (typeof value !== "object" || value === null) {
+      return;
+    }
+    if ("id" in value && typeof value.id === "string") {
+      numbers.set(value.id, `id-${numbers.size + 1}`);
+    }
+    // The native core's test reads each object's fields by name, in the alphabet's order.
+    for (const key of Object.keys(value).sort(Array.isArray(value) ? () => 0 : undefined)) {
+      collectIds((value as Record<string, unknown>)[key]);
+    }
+  };
+  [schema.tables, schema.relationships, schema.groups, schema.notes].forEach(collectIds);
+  const text = [...numbers].reduce(
+    (replaced, [id, number]) => replaced.replaceAll(`"${id}"`, `"${number}"`),
+    JSON.stringify({ schema, layout }),
+  );
+  return JSON.parse(text);
 }
 
 const tableNames = (diagram: Diagram) => diagram.schema.tables.map((table) => table.name).sort();
@@ -165,6 +203,40 @@ describe("opening a link that holds a schema", () => {
         reading: null,
       });
     }
+  });
+
+  test("PG-04.3 a link with changes opens as a new diagram with new ids, like the native core", async () => {
+    const { diagram, diagramId, file, notice, pendingImport } = await openedBy(
+      patchHash(readLinkFixture("blog.link.json")),
+    );
+    expect(diagram.id).toBe(diagramId);
+    expect(diagram.dialect).toBe("mysql");
+    expect(withNumberedIds(diagram)).toEqual(readLinkFixture("blog.diagram.json"));
+    expect(file.openedLink).toEqual({ reading: null });
+    expect(notice).toBeNull();
+    expect(pendingImport).toBeNull();
+  });
+
+  test("PG-04.3 ?driver= names the dialect, else it is MySQL, and a change can name the diagram", async () => {
+    const link = patchHash({ ops: [{ op: "diagram.update", set: { name: "Shop" } }] });
+    const named = await openedBy(`?driver=pgsql${link}`);
+    expect(named.diagram).toMatchObject({ dialect: "postgresql", name: "Shop" });
+    expect(named.file.name).toBe("Shop.dbts.json");
+    const unknown = await openedBy(`?driver=oracle${link}`);
+    expect(unknown.diagram.dialect).toBe("mysql");
+    expect(unknown.notice).toContain("the diagram is for MySQL");
+  });
+
+  test("PG-04.3 a failing change is told by its place and the core's reason", async () => {
+    const usersTable = { op: "table.add", table: { id: "users", name: "users" } };
+    const column = { op: "column.add", table_id: "posts", column: { id: "title", name: "title" } };
+    expect(await problemOf(patchHash({ ops: [usersTable, column] }))).toEqual({
+      message: "Change 2 could not be made: Table posts does not exist",
+      reading: null,
+    });
+    expect((await problemOf(patchHash({ ops: [usersTable, { op: "table.paint" }] }))).message).toBe(
+      "Change 2 could not be made: Unknown operation table.paint",
+    );
   });
 
   test("PG-04.6 a text over the import limit is refused with its message", async () => {

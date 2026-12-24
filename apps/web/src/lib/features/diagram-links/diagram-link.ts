@@ -1,19 +1,19 @@
-// What a link that holds a schema asks for (PG-04): the hash has one key, `#ddl=` (SQL), `#dbml=`
-// or `#gh=` (a GitHub address), with a percent-encoded text, and `?driver=` names the database. A
+// What a link that holds a schema asks for (PG-04): the hash has one key, `#ddl=` (SQL), `#dbml=`,
+// `#gh=` (a GitHub address) or `#patch=` (changes as JSON), with a percent-encoded text, and `?driver=` names the database. A
 // browser never sends the hash to a server, so the text stays in the browser.
 import type { Dialect } from "@dbtablesketch/core-protocol";
 
 import { dialectOfDriverLink } from "#lib/features/diagrams/driver-link.ts";
 
-const diagramLinkKinds = ["ddl", "dbml", "gh"] as const;
+const diagramLinkKinds = ["ddl", "dbml", "gh", "patch"] as const;
 
 export type DiagramLinkKind = (typeof diagramLinkKinds)[number];
 
 export type DiagramLink = {
   kind: DiagramLinkKind;
-  /** The SQL, the DBML or the GitHub address. */
+  /** The SQL, the DBML, the GitHub address or the changes as JSON. */
   text: string;
-  /** The dialect `?driver=` names; null to detect it from the text. */
+  /** The dialect `?driver=` names; null to detect it from the text (MySQL for changes). */
   dialect: Dialect | null;
   /** The `?driver=` value as typed when the app does not know it; the dialect is then null. */
   unknownDriver: string | null;

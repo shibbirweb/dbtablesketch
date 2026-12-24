@@ -1,9 +1,10 @@
-// Links that hold a schema on the static build (PG-04): `#ddl=`, `#dbml=` and `#gh=` open a new
-// diagram that nothing stores before Save. The test answers GitHub's addresses itself.
+// Links that hold a schema on the static build (PG-04): `#ddl=`, `#dbml=`, `#gh=` and `#patch=`
+// open a new diagram that nothing stores before Save. The test answers GitHub's addresses itself.
 import { expect, test, type Page } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
 import {
+  linkChanges,
   linkDbml,
   linkHash,
   linkMarker,
@@ -121,6 +122,48 @@ test("PG-04.6 a GitHub file over the import limit is refused with its message", 
   });
   await openLink(page, linkHash("gh", "https://github.com/octocat/shop/blob/main/a.sql"));
   await expect(problem(page)).toHaveText("The file is over the 10 MB import limit");
+});
+
+test("PG-04.3 PG-04.4 #patch= opens a new diagram with its changes, stored only by Save", async ({
+  page,
+}) => {
+  const requestTexts = watchRequestTexts(page);
+  await openLink(page, `?driver=pgsql${linkHash("patch", linkChanges)}`);
+  await expectOpened(page, "PostgreSQL", 2);
+  await expect(linkLog(page)).toHaveCount(0);
+  await expect(importDialog(page)).toHaveCount(0);
+  expect(await readBrowserStorageText(page)).not.toContain(linkMarker);
+  expect(requestTexts.filter((text) => text.includes(linkMarker))).toEqual([]);
+
+  await page.keyboard.press("ControlOrMeta+s");
+  await saveAsDialog(page).getByText("Browser", { exact: true }).click();
+  await saveAsDialog(page).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(saveAsDialog(page)).toBeHidden();
+  await expect(page.getByTestId("saved-state")).toHaveText(/^saved/);
+  expect(await readBrowserStorageText(page)).toContain(linkMarker);
+});
+
+test("PG-04.3 PG-04.5 a change that cannot be made is told by its place and opens nothing", async ({
+  page,
+}) => {
+  const changes = {
+    ops: [
+      { op: "table.add", table: { id: "users", name: "users" } },
+      { op: "column.add", table_id: "posts", column: { id: "title", name: "title" } },
+    ],
+  };
+  await openLink(page, linkHash("patch", JSON.stringify(changes)));
+  await expect(problem(page)).toHaveText("Change 2 could not be made: Table posts does not exist");
+  await expect(page).toHaveURL(listAddress);
+  await page.keyboard.press("Escape");
+  await expect(problemDialog(page)).toHaveCount(0);
+  await expect(page.getByText("No diagrams in this browser yet")).toBeVisible();
+});
+
+test("PG-04.3 PG-04.5 changes that are not JSON say so", async ({ page }) => {
+  await openLink(page, linkHash("patch", '{ "ops": ['));
+  await expect(problem(page)).toHaveText(/^The changes in this link are not valid JSON: /);
+  await expect(page).toHaveURL(listAddress);
 });
 
 test("PG-04.4 PG-04.5 nothing is stored before Save, and a reload opens no second diagram", async ({

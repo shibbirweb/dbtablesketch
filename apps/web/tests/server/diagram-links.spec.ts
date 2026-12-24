@@ -3,6 +3,7 @@
 import type { Page } from "@playwright/test";
 
 import {
+  linkChanges,
   linkHash,
   linkMarker,
   linkSql,
@@ -35,6 +36,21 @@ test("PG-04.4 PG-04.6 signed in, a link opens a draft that only Save creates on 
   await expectLinkOpened(page);
   expect(requestTexts.filter((text) => text.includes(linkMarker))).toEqual([]);
   expect(await readBrowserStorageText(page)).not.toContain(linkMarker);
+  expect(await diagramsOnServer(page)).toEqual([]);
+
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByTestId("saved-state")).toHaveText(/^saved /);
+  expect(await diagramsOnServer(page)).toHaveLength(1);
+});
+
+test("PG-04.3 PG-04.4 signed in, a link with changes opens a draft that only Save creates on the server", async ({
+  page,
+}) => {
+  await setUpThroughApi(page.request);
+  const requestTexts = watchRequestTexts(page);
+  await page.goto(`/${linkHash("patch", linkChanges)}`);
+  await expectLinkOpened(page);
+  expect(requestTexts.filter((text) => text.includes(linkMarker))).toEqual([]);
   expect(await diagramsOnServer(page)).toEqual([]);
 
   await page.keyboard.press("ControlOrMeta+s");

@@ -11,6 +11,7 @@ import { envelopeChecks } from "./envelope-checks";
 import { importExportChecks } from "./import-export-checks";
 import { layoutChecks } from "./layout-checks";
 import { operationChecks } from "./operation-checks";
+import { patchChecks } from "./patch-checks";
 import { readOnlyChecks } from "./read-only-checks";
 import { sessionChecks } from "./session-checks";
 import { sqlFormatChecks } from "./sql-format-checks";
@@ -31,6 +32,7 @@ export const conformanceChecks: ConformanceCheck[] = [
   ...clipboardChecks,
   ...diffChecks,
   ...sqlFormatChecks,
+  ...patchChecks,
   ...importExportChecks,
   ...readOnlyChecks,
 ];

@@ -1,0 +1,69 @@
+{
+  "ops": [
+    {
+      "op": "table.add",
+      "position": { "x": 480, "y": 240 },
+      "table": {
+        "id": "users",
+        "name": "users",
+        "comment": "users",
+        "columns": [
+          { "id": "users.id", "name": "id", "primary_key": true },
+          {
+            "id": "email",
+            "name": "email",
+            "type": { "name": "varchar", "params": [255], "array_dims": 0 },
+            "default": { "kind": "string", "value": "users" }
+          }
+        ]
+      }
+    },
+    {
+      "op": "table.add",
+      "table": {
+        "id": "posts",
+        "name": "posts",
+        "columns": [
+          { "id": "posts.id", "name": "id", "primary_key": true },
+          { "id": "title", "name": "title" }
+        ],
+        "indexes": [
+          {
+            "id": "by_title",
+            "name": "posts",
+            "kind": "index",
+            "method": null,
+            "parts": [{ "column_id": "title", "order": "asc" }],
+            "comment": ""
+          }
+        ],
+        "records": { "columns": ["title"], "rows": [["title"]] }
+      }
+    },
+    {
+      "op": "column.add",
+      "table_id": "posts",
+      "index": 1,
+      "column": { "id": "user_id", "name": "user_id" }
+    },
+    {
+      "op": "relationship.add",
+      "relationship": {
+        "id": "posts_users",
+        "kind": "many_to_one",
+        "from": { "table_id": "posts", "column_ids": ["user_id"] },
+        "to": { "table_id": "users", "column_ids": ["users.id"] }
+      }
+    },
+    {
+      "op": "note.add",
+      "note": { "id": "note", "name": "posts", "content": "users write posts", "color": "blue" }
+    },
+    {
+      "op": "group.add",
+      "group": { "id": "blog", "name": "posts" },
+      "member_ids": ["posts", "note"]
+    },
+    { "op": "column.update", "id": "title", "set": { "comment": "title" } }
+  ]
+}

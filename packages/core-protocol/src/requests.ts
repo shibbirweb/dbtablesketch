@@ -44,6 +44,7 @@ import type { ObjectGetResult } from "./generated/ObjectGetResult";
 import type { OpenPayload } from "./generated/OpenPayload";
 import type { OpenResult } from "./generated/OpenResult";
 import type { RedoResult } from "./generated/RedoResult";
+import type { PatchApplyPayload } from "./generated/PatchApplyPayload";
 import type { RenderGetPayload } from "./generated/RenderGetPayload";
 import type { RenderGetResult } from "./generated/RenderGetResult";
 import type { SearchPayload } from "./generated/SearchPayload";
@@ -96,6 +97,7 @@ export type RequestMap = {
 
   // Editing and history
   apply: { payload: ApplyPayload; result: ApplyResult };
+  "patch.apply": { payload: PatchApplyPayload; result: ApplyResult };
   undo: { payload: Empty; result: UndoResult };
   redo: { payload: Empty; result: RedoResult };
 
@@ -144,6 +146,7 @@ export const requestTypes = [
   "diagram.summary",
   "cancel",
   "apply",
+  "patch.apply",
   "undo",
   "redo",
   "index.get",

@@ -1,6 +1,7 @@
 DB-14.2 dialect.change converts types, defaults and enums both ways, reports columns without an exact match and is one undo step
 EX-12.4 validate warns about a one-to-one key that is not unique, a foreign key without an index and an unlinked <name>_id column with its suggested link
 IX-02.2 a second primary key definition in a table fails with conflict and changes nothing
+PG-04.3 patch.apply gives a link's objects new ids and places them as one undo step, and a failing operation names its index
 VH-04.2 document.replace announces what went, what came and the index in the diagram's order, and so does its undo
 VH-04.2 document.replace takes everything but the diagram's id from the other document as one undo step
 VH-04.4 document.replace upgrades an older format version and refuses a newer one or a damaged document, changing nothing

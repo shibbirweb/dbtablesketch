@@ -186,6 +186,14 @@ export class CoreSession {
   }
 
   /**
+   * Makes a link's changes on a new diagram as one undo step (`patch.apply`, PG-04.3), with new ids
+   * for the link's own. Throws a CoreRequestError whose `op_index` is the failing change.
+   */
+  async applyPatch(label: string, operations: Operation[], snapStep: number): Promise<void> {
+    await this.#client.request("patch.apply", { label, ops: operations, snap_step: snapStep });
+  }
+
+  /**
    * Reads import input (IM-01, IM-02, IM-04) without changing the document: the detected or
    * chosen format and dialect, counts, warnings, skipped statements and name clashes. The bytes
    * are copied first, as for `open`. Throws a CoreRequestError (`parse_error`, `too_large`).

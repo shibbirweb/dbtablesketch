@@ -23,10 +23,10 @@ use dbtablesketch_core::protocol::request_types::{
     DiffPayload, DiffResult, Empty, EnumsGetResult, ExportPayload, ExportResult, HelloPayload,
     HelloResult, ImportApplyPayload, ImportApplyResult, ImportDiscardPayload, ImportParsePayload,
     ImportParseResult, IndexGetResult, LayoutAutoPayload, LayoutAutoResult, NewPayload, NewResult,
-    ObjectGetPayload, ObjectGetResult, OpenPayload, OpenResult, RedoResult, RenderGetPayload,
-    RenderGetResult, SearchPayload, SearchResult, SerializePayload, SerializeResult,
-    SqlFormatPayload, SqlFormatResult, StatsResult, UndoResult, ViewSetPayload, ViewportSetPayload,
-    ViewportSetResult,
+    ObjectGetPayload, ObjectGetResult, OpenPayload, OpenResult, PatchApplyPayload, RedoResult,
+    RenderGetPayload, RenderGetResult, SearchPayload, SearchResult, SerializePayload,
+    SerializeResult, SqlFormatPayload, SqlFormatResult, StatsResult, UndoResult, ViewSetPayload,
+    ViewportSetPayload, ViewportSetResult,
 };
 use dbtablesketch_core::type_catalog::type_catalog;
 use dbtablesketch_core::validation::IssueList;
@@ -98,6 +98,7 @@ fn request_readers(request_type: &str) -> (Reader, Reader) {
         "diagram.summary" => (read_as::<Empty>, read_as::<DiagramSummaryResult>),
         "cancel" => (read_as::<CancelPayload>, read_as::<Empty>),
         "apply" => (read_as::<ApplyPayload>, read_as::<ApplyResult>),
+        "patch.apply" => (read_as::<PatchApplyPayload>, read_as::<ApplyResult>),
         "undo" => (read_as::<Empty>, read_as::<UndoResult>),
         "redo" => (read_as::<Empty>, read_as::<RedoResult>),
         "index.get" => (read_as::<Empty>, read_as::<IndexGetResult>),
@@ -372,6 +373,19 @@ fn every_request_payload_and_answer_reads_as_its_type() {
         "layout.auto",
         json!({ "scope": "all", "label": "Reset all positions" }),
     );
+
+    // A link with changes, on a diagram without objects; the session's own is opened again after.
+    let saved = session.call("serialize", json!({ "format": "dbtablesketch" }));
+    session.call("new", json!({ "name": "Link", "dialect": "mysql" }));
+    session.call(
+        "patch.apply",
+        json!({
+            "ops": [{ "op": "table.add", "table": { "id": "users", "name": "users" } }],
+            "label": "Open a link",
+            "snap_step": 12,
+        }),
+    );
+    session.call("open", json!({ "bytes": saved["bytes"] }));
 
     // Import: a parse cancelled while it runs, a parse discarded, a parse applied.
     let started = session.start(

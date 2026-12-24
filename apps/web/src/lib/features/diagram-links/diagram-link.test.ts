@@ -9,7 +9,7 @@ const sql = "CREATE TABLE a (\n  b varchar(10) DEFAULT 'x & y = 100%' -- #1\n);"
 
 describe("reading a link that holds a schema", () => {
   test("PG-04.1 PG-04.2 each key gives its decoded text", () => {
-    for (const kind of ["ddl", "dbml", "gh"]) {
+    for (const kind of ["ddl", "dbml", "gh", "patch"]) {
       expect(linkOf(`#${kind}=${encodeURIComponent(sql)}`)).toEqual({
         kind,
         text: sql,
@@ -64,7 +64,8 @@ describe("reading a link that holds a schema", () => {
       "#ddl=%20%0A",
       "#ddl=%E0%A4%A",
       "#ddl=100%",
-      "#patch=%7B%7D",
+      "#patch=",
+      "#patch=%7B%7D&ddl=x",
     ]) {
       expect(linkOf(hash), hash).toBe("wrong_link");
     }

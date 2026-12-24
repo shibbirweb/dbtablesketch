@@ -303,6 +303,23 @@ pub struct ApplyResult {
     pub dialect_change: Option<DialectChangeReport>,
 }
 
+/// `patch.apply`: the operations of a link, with ids the link chose, as one undo step on a diagram
+/// without objects (PG-04.3). The core gives every object a new id and lays out the tables and
+/// notes without a position. It answers as `apply` does.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]
+#[serde(deny_unknown_fields)]
+pub struct PatchApplyPayload {
+    /// The operations, in order; `document.replace` and `objects.paste` are refused.
+    pub ops: Vec<OperationPayload>,
+    /// The undo step's name.
+    pub label: String,
+    /// The grid positions are rounded to; whole units when `null` or left out.
+    #[serde(default)]
+    #[cfg_attr(feature = "typescript", ts(optional, type = "number | null"))]
+    pub snap_step: Option<f64>,
+}
+
 /// `undo`'s answer.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export))]

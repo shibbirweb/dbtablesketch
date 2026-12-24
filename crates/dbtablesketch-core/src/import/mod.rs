@@ -58,6 +58,7 @@ use crate::model::{Dialect, Id, Layout, ReferentialAction, SchemaSection};
 use crate::protocol::CoreFailure;
 
 pub use dbml_importer::DbmlImporter;
+pub(crate) use import_placement::{ImportPlacement, import_position};
 use import_requests::prepared_paste;
 pub use import_requests::{IMPORT_REQUESTS, paste_operation};
 pub use json_importer::JsonImporter;

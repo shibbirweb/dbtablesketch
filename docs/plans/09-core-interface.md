@@ -183,6 +183,33 @@ atomic (all or nothing) and is one undo step.
   A new column without `type` (in `column.add` or `table.add`) takes the
   diagram's `default_column_type` setting (CO-18.2, added 2026-11-30)
 
+### A link's operations: `patch.apply`
+
+`patch.apply { ops, label, snap_step? }` applies the operations of a `#patch=`
+link (PG-04.3, settled 2026-12-24) to an open diagram without objects, as one
+undo step, and answers as `apply` does. Unlike `apply` it takes the ids as the
+link's writer chose them, which may look like names (`"id": "users"`):
+
+- Every object the operations make gets a new id from the core, and every
+  field that names an id is changed with it: `id`, `ids`, `*_id`, `*_ids`, the
+  `columns` of `records` and both sides of an `id_map`. A name, a comment or a
+  value with the same text stays
+- An operation that names an id no operation before it made fails with
+  `not_found`, one that makes an id a second time with `conflict`, also after
+  that object was deleted. Every failure carries `details.op_index` (from 0),
+  tells the link's own ids and leaves the diagram as it was
+- Every operation is taken but `document.replace` and `objects.paste`, which
+  carry whole documents with ids of their own (`invalid_request`); so are an
+  empty list and a diagram that has objects
+- Tables and notes the link gives no position (in the operation or by a later
+  `layout.move`) are laid out in the same step as `layout.auto` does, rounded
+  to `snap_step`, and placed as one block beside the tables they are related
+  to, else right of the others, as an import is (CV-06). A copy of a table
+  counts as placed when its source is
+- The core never sees the link's text, so the app checks its size and that it
+  is not nested deeper than JSON messages may be. The TypeScript core answers
+  `unsupported`
+
 ### Operations
 
 | Group | Operations |
@@ -620,6 +647,7 @@ from the canvas, which only holds what is on screen
 | `clipboard.copy` | `{ ids }` | `{ json, dbml }`: the UI writes both to the system clipboard (our JSON as a web custom format for exact pasting where the browser supports it, DBML as plain text for text editors and chats; fallback in `11-ui-architecture.md`, Clipboard) |
 | `diff` | `{ base: bytes, other: bytes }` | `{ added, changed, removed }`: what differs from the older file `base` to the newer file `other` (version compare, VH-05; settled below) |
 | `sql.format` | `{ text, dialect, options? }` | `{ text }`: the SQL laid out anew (SQL formatter, TL-01; settled below). Needs no document |
+| `patch.apply` | `{ ops, label, snap_step? }` | as `apply`: a link's operations on a new diagram, with new ids for the link's own (PG-04.3; settled in Editing) |
 
 `sql.format` (settled 2026-12-24, TL-01) changes white space and, where asked,
 the case of words, and nothing else:

@@ -1,0 +1,221 @@
+{
+  "layout": {
+    "groups": {
+      "id-10": {
+        "collapsed": false,
+        "height": 220,
+        "width": 320,
+        "x": -40,
+        "y": -40
+      }
+    },
+    "notes": {
+      "id-11": {
+        "height": 140,
+        "width": 220,
+        "x": 804,
+        "y": 420
+      }
+    },
+    "relationships": {},
+    "tables": {
+      "id-1": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240,
+        "x": 480,
+        "y": 240
+      },
+      "id-4": {
+        "collapsed": false,
+        "locked": false,
+        "width": 240,
+        "x": 804,
+        "y": 240
+      }
+    }
+  },
+  "schema": {
+    "enums": [],
+    "groups": [
+      {
+        "color": null,
+        "comment": "",
+        "id": "id-10",
+        "name": "posts"
+      }
+    ],
+    "notes": [
+      {
+        "color": "blue",
+        "content": "users write posts",
+        "font_size": "m",
+        "group_id": "id-10",
+        "id": "id-11",
+        "name": "posts"
+      }
+    ],
+    "relationships": [
+      {
+        "color": null,
+        "comment": "",
+        "from": {
+          "column_ids": ["id-6"],
+          "table_id": "id-4"
+        },
+        "from_optional": false,
+        "id": "id-9",
+        "kind": "many_to_one",
+        "name": null,
+        "on_delete": null,
+        "on_update": null,
+        "to": {
+          "column_ids": ["id-2"],
+          "table_id": "id-1"
+        },
+        "to_optional": false
+      }
+    ],
+    "schemas": [],
+    "tables": [
+      {
+        "alias": null,
+        "checks": [],
+        "color": "#2563eb",
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "id-2",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "bigint",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": {
+              "kind": "string",
+              "value": "users"
+            },
+            "id": "id-3",
+            "identity": null,
+            "name": "email",
+            "nullable": false,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "varchar",
+              "params": [255]
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "users",
+        "group_id": null,
+        "id": "id-1",
+        "indexes": [],
+        "name": "users",
+        "records": null,
+        "schema_id": null
+      },
+      {
+        "alias": null,
+        "checks": [],
+        "color": "#0284c7",
+        "columns": [
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "id-5",
+            "identity": null,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "type": {
+              "array_dims": 0,
+              "name": "bigint",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "",
+            "default": null,
+            "id": "id-6",
+            "identity": null,
+            "name": "user_id",
+            "nullable": false,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "bigint",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          },
+          {
+            "auto_increment": false,
+            "checks": [],
+            "comment": "title",
+            "default": null,
+            "id": "id-7",
+            "identity": null,
+            "name": "title",
+            "nullable": false,
+            "primary_key": false,
+            "type": {
+              "array_dims": 0,
+              "name": "bigint",
+              "params": []
+            },
+            "unique": false,
+            "unsigned": false
+          }
+        ],
+        "comment": "",
+        "group_id": "id-10",
+        "id": "id-4",
+        "indexes": [
+          {
+            "comment": "",
+            "id": "id-8",
+            "kind": "index",
+            "method": null,
+            "name": "posts",
+            "parts": [
+              {
+                "column_id": "id-7",
+                "order": "asc"
+              }
+            ]
+          }
+        ],
+        "name": "posts",
+        "records": {
+          "columns": ["id-7"],
+          "rows": [["title"]]
+        },
+        "schema_id": null
+      }
+    ]
+  }
+}
