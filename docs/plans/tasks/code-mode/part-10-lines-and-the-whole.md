@@ -14,6 +14,10 @@ Every way to write a `Ref` shows on the canvas as it should, and code mode is re
 
 - Line ends, labels by name and colors exist on the canvas (RL-10, RL-13); this part proves them from the text and repairs what is missing.
 - The app in English only; the Help menu and the shortcuts dialog list what the editor can do.
+- This is the last part, so it waits: every check on the head commit has passed before `gh pr ready`, flakes re-run once.
+- The docs view (#1023) is about to be finished too and changes `diagram-editor.svelte`, `editor-top-bar.svelte`, `en.ts`, the canvas's table menu and `performance-budgets.json`. When it is on `develop` before this task is ready, merge `develop` in and keep both sides; both budgets of all JavaScript add up, by the size CI measures.
+- The CHANGELOG is written for people: what code mode does, in one or two lines, and one line that says an older app opens a file of version 7 read-only and an older server refuses it.
+- Begin with the check runs of the branch's newest commit (the handover after `699cf30c`; its push cancels the run of the one before).
 
 ## Code
 
