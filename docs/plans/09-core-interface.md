@@ -810,6 +810,9 @@ Details (settled 2026-12-24, #291):
   they change in the text; its `database_type` only gives a notice (CM-03.8).
 - The first `dbml.get` after `open` compares the kept text with the diagram,
   by name and in any order. A text with errors stays as it is.
+- `issues` of an edit, and of its undo and redo, comes after the answer and
+  before anything of the next request: finding them takes longer on a large
+  diagram than the change itself.
 - A session that ends fails waiting requests with `cancelled`.
 
 Where the text is read: the core holds the text and the schema; the reader in

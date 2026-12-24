@@ -29,6 +29,11 @@ impl WasmCodeReader {
         Self::default()
     }
 
+    /// Frees what the last text was read with; call it once the answer is sent.
+    pub fn tidy(&mut self) {
+        self.reader.tidy();
+    }
+
     /// Reads `text` as the request says; `schema_json` is the document's schema when the request
     /// names no previous reading.
     pub fn read(&mut self, request_json: &str, text: &str, schema_json: Option<String>) -> String {

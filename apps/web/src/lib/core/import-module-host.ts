@@ -169,6 +169,8 @@ export type ParserModuleClasses = {
 export type WasmCodeReader = {
   /** Reads the text and returns the answer as JSON text, `{ "failed": ... }` when it cannot. */
   read(requestJson: string, text: string, schemaJson?: string): string;
+  /** Frees what the last text was read with, which takes a while for a large one. */
+  tidy(): void;
 };
 
 /** What the host uses of `dbml.wasm`'s glue: a parser, and the reader it has alone. */
@@ -597,6 +599,9 @@ export function inWorkerImportModuleHost(
           };
         }
         onAnswer(answer);
+        if (answer.kind !== "crashed") {
+          codeReader?.tidy();
+        }
       };
       whenLoaded(
         () => dbmlLoadFailureMessage,

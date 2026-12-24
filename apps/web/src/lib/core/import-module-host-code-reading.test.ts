@@ -30,6 +30,7 @@ const codeReading: ImportModuleCodeReading = {
 function fakeReaderModule(answers: (string | Error)[]) {
   const calls: unknown[][] = [];
   let readerCount = 0;
+  let tidyCount = 0;
   const classes = {
     WasmCodeReader: class {
       constructor() {
@@ -43,6 +44,9 @@ function fakeReaderModule(answers: (string | Error)[]) {
         }
         return next;
       }
+      tidy() {
+        tidyCount += 1;
+      }
     },
   };
   const loadedModules: string[] = [];
@@ -50,7 +54,7 @@ function fakeReaderModule(answers: (string | Error)[]) {
     loadedModules.push(moduleName);
     return Promise.resolve(classes);
   }) as unknown as LoadImportModule;
-  return { load, calls, loadedModules, readerCount: () => readerCount };
+  return { load, calls, loadedModules, readerCount: () => readerCount, tidyCount: () => tidyCount };
 }
 
 /** Reads once on a host of its own and gives the answer. */
@@ -63,7 +67,7 @@ function answerFrom(load: LoadImportModule): Promise<CodeReadingAnswer | ImportM
 
 describe("the text of code mode in the import worker", () => {
   test("CM-03.5 one reader reads every text, each in one announced turn", async () => {
-    const { load, calls, loadedModules, readerCount } = fakeReaderModule([
+    const { load, calls, loadedModules, readerCount, tidyCount } = fakeReaderModule([
       '"needs_schema"',
       '{"read":{}}',
     ]);
@@ -88,6 +92,7 @@ describe("the text of code mode in the import worker", () => {
     expect(announced).toEqual(["code-reading", "code-reading"]);
     expect(loadedModules).toEqual(["dbml"]);
     expect(readerCount()).toBe(1);
+    expect(tidyCount()).toBe(2);
   });
 
   test("a failure, a module that does not load and a crash end it, each with its words", async () => {

@@ -79,6 +79,8 @@ pub struct CoreState {
     pub imports: BTreeMap<Id, ParsedImport>,
     /// The DBML text's side of the session (code mode).
     pub code: CodeSession,
+    /// Whether the document changed since `issues` was found (`announce_due_issues`).
+    are_issues_due: bool,
     last_dirty: DirtyStatus,
     pending_events: Vec<Value>,
 }
@@ -100,6 +102,7 @@ impl CoreState {
             started_job: None,
             imports: BTreeMap::new(),
             code: CodeSession::default(),
+            are_issues_due: false,
             last_dirty: DirtyStatus {
                 dirty: false,
                 since_revision: 0,
@@ -157,6 +160,7 @@ impl CoreState {
         self.session_number += 1;
         self.imports.clear();
         self.code = self.code.next_session();
+        self.are_issues_due = false;
         self.revision = 0;
         self.saved_revision = 0;
         self.viewport = None;
@@ -185,18 +189,21 @@ impl CoreState {
         if let Some(open) = &self.open {
             self.code.document_changed(&open.diagram, schema_changed);
         }
-        self.commit_code_change(touched, schema_changed, environment)
+        self.commit_code_change(touched, schema_changed, environment);
+        self.announce_issues()
     }
 
-    /// `commit_change` for a change the DBML text has already.
+    /// `commit_change` for a change the DBML text has already. Its issues are due: finding them
+    /// takes most of the time of a change of a large diagram, and neither the canvas nor the
+    /// request's answer waits for them.
     pub(crate) fn commit_code_change(
         &mut self,
         touched: &[Id],
         schema_changed: bool,
         environment: &mut dyn CoreEnvironment,
-    ) -> bool {
+    ) {
         let Some(open) = self.open.as_mut() else {
-            return false;
+            return;
         };
         self.revision += 1;
         open.diagram.meta.updated_at = environment.now_text();
@@ -205,7 +212,20 @@ impl CoreState {
         let history_status = self.history.status();
         self.emit("history", &history_status);
         self.announce_dirty(false);
-        self.announce_issues()
+        self.are_issues_due = true;
+    }
+
+    /// Whether [`CoreState::announce_due_issues`] has something to do.
+    pub(crate) fn are_issues_due(&self) -> bool {
+        self.are_issues_due
+    }
+
+    /// Finds and announces the issues of a change that did not wait for them. The dispatcher
+    /// calls it before the next request, so no request meets the issues of an older document.
+    pub(crate) fn announce_due_issues(&mut self) {
+        if self.are_issues_due {
+            self.announce_issues();
+        }
     }
 
     /// Counts a change of the DBML text alone: a new revision to save, with nothing to draw.
@@ -222,6 +242,7 @@ impl CoreState {
     /// Validates the open document and announces `issues` when they differ from the last ones;
     /// returns whether they did.
     fn announce_issues(&mut self) -> bool {
+        self.are_issues_due = false;
         let Some(open) = self.open.as_ref() else {
             return false;
         };

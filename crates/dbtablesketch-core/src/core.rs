@@ -131,6 +131,7 @@ impl Core {
                 .unwrap_or(Value::Null),
             )];
         };
+        self.state.announce_due_issues();
         let result = self.dispatch(message, environment);
         let started_job = self.state.take_started_job();
         let mut outgoing = self.state.take_events();
@@ -154,7 +155,10 @@ impl Core {
     /// from outside (an import, or an export in `export.wasm`) has none until the step arrives.
     pub fn has_pending_work(&self) -> bool {
         let reads_code = cfg!(feature = "dbml-import") && self.state.code.needs_reading();
-        reads_code || self.state.code.has_answer() || self.has_job_with_work()
+        reads_code
+            || self.state.code.has_answer()
+            || self.state.are_issues_due()
+            || self.has_job_with_work()
     }
 
     fn has_job_with_work(&self) -> bool {
@@ -174,6 +178,10 @@ impl Core {
         self.read_code(environment);
         if self.state.code.has_answer() {
             return finish_code_reading(&mut self.state, environment);
+        }
+        if self.state.are_issues_due() {
+            self.state.announce_due_issues();
+            return self.state.take_events();
         }
         let Some(position) = self
             .state

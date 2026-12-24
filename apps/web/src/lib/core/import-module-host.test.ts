@@ -112,6 +112,7 @@ function fakeParserModule(advanceTexts: (string | Error | CrashOnStatement)[]) {
       read(): string {
         throw new Error("import-module-host-code-reading.test.ts has the reader's tests");
       }
+      tidy(): void {}
     },
     WasmExportWriter: {
       write(requestJson, documentBytes) {

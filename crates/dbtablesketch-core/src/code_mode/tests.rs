@@ -161,12 +161,12 @@ impl Editor {
 
     fn call(&mut self, request_type: &str, payload: Value) -> Value {
         let messages = self.send(request_type, payload);
-        result_of(messages.last().expect("an answer"))
+        result_of(answer_in(&messages))
     }
 
     fn get(&mut self) -> Vec<Value> {
         let messages = self.send("dbml.get", json!({}));
-        let answer = result_of(messages.last().expect("an answer"));
+        let answer = result_of(answer_in(&messages));
         self.text = answer["text"].as_str().expect("a text").to_string();
         self.text_revision = answer["text_revision"].as_u64().expect("a revision");
         messages
@@ -202,7 +202,7 @@ impl Editor {
     /// `undo` or `redo`, with the text's edits made in the editor.
     fn step(&mut self, request_type: &str) {
         let messages = self.send(request_type, json!({}));
-        result_of(messages.last().expect("an answer"));
+        result_of(answer_in(&messages));
         for event in events_of(&messages, "dbml.edits") {
             let mut units: Vec<u16> = self.text.encode_utf16().collect();
             for change in event["changes"].as_array().expect("changes").iter().rev() {
@@ -247,6 +247,13 @@ impl Editor {
         let bytes = characters.map(|byte| u8::try_from(byte).expect("a byte"));
         String::from_utf8(bytes.collect()).expect("a file")
     }
+}
+
+/// The last answer; the issues of an edit come after it.
+fn answer_in(messages: &[Value]) -> &Value {
+    let mut answers = messages.iter().rev();
+    let answer = answers.find(|message| message["event"].is_null());
+    answer.expect("an answer")
 }
 
 fn result_of(answer: &Value) -> Value {
@@ -295,7 +302,7 @@ fn a_diagram_without_a_text_shows_the_writers_and_keeps_none() {
         editor.open_file(&file_text);
         let messages = editor.get();
         assert_eq!(editor.text, write_dbml(&diagram.schema));
-        let answer = result_of(messages.last().expect("an answer"));
+        let answer = result_of(answer_in(&messages));
         assert_eq!(answer["diagnostics"], json!([]));
         assert_eq!(editor.diagram().dbml_text, None);
         assert!(!editor.is_unsaved());
@@ -312,10 +319,7 @@ fn a_diagram_without_a_text_shows_the_writers_and_keeps_none() {
             "dbml.edit",
             json!({ "changes": [], "editor_revision": old_revision }),
         );
-        assert_eq!(
-            refused.last().expect("an answer")["error"]["code"],
-            "conflict"
-        );
+        assert_eq!(answer_in(&refused)["error"]["code"], "conflict");
         editor.get();
         assert!(editor.text.contains("Table sales"), "{}", editor.text);
         editor.replace("Table sales", "Table bills");
@@ -379,6 +383,38 @@ fn the_changed_event_names_what_the_text_changed() {
 }
 
 #[test]
+fn the_issues_of_an_edit_come_after_its_answer_and_before_the_next_request() {
+    for is_outside in [false, true] {
+        let mut editor = Editor::with_text(is_outside, SHOP);
+        let payload = editor.edit_payload("Table orders {", "Table orphans {\n}\n\nTable orders {");
+        let messages = editor.send("dbml.edit", payload);
+        let answered_at = messages.iter().position(|message| message["ok"] == true);
+        let issues_at = messages
+            .iter()
+            .position(|message| message["event"] == "issues");
+        assert!(
+            answered_at.is_some() && answered_at < issues_at,
+            "{messages:?}"
+        );
+
+        // A request that is there first meets them too.
+        let payload = editor.edit_payload("Table orphans {\n}\n\n", "");
+        editor.start("dbml.edit", payload);
+        while !editor.core.state_for_tests().are_issues_due() {
+            if is_outside {
+                editor.read_outside();
+            }
+            editor.core.run_pending_work(&mut editor.environment);
+        }
+        let messages = editor.send("validate", json!({}));
+        assert_eq!(messages[0]["event"], "issues");
+        let found = result_of(answer_in(&messages));
+        assert!(!found.to_string().contains("orphans"));
+    }
+}
+
+// AC: CM-03.7
+#[test]
 fn a_comment_is_kept_without_an_undo_step_and_has_to_be_saved() {
     for is_outside in [false, true] {
         let mut editor = Editor::with_text(is_outside, SHOP);
@@ -394,7 +430,7 @@ fn a_comment_is_kept_without_an_undo_step_and_has_to_be_saved() {
         let read = read_document(saved.as_bytes()).expect("a diagram");
         assert_eq!(read.diagram.dbml_text.as_ref(), Some(&text));
 
-        // AC: CM-03.7: opened again, the text is there byte for byte and nothing has to be saved.
+        // Opened again, the text is there byte for byte and nothing has to be saved.
         editor.open_file(&saved);
         let messages = editor.get();
         assert!(events_of(&messages, "dbml.rewritten").is_empty());
@@ -566,7 +602,7 @@ fn a_project_names_the_diagram_and_never_changes_its_dialect() {
         assert_eq!(diagram.description, "Sells things");
         assert_eq!(diagram.dialect.display_name(), "PostgreSQL");
         let messages = editor.get();
-        let answer = result_of(messages.last().expect("an answer"));
+        let answer = result_of(answer_in(&messages));
         assert_eq!(
             answer["diagnostics"][0]["message"],
             "This diagram is PostgreSQL. Change the dialect in Diagram settings."
@@ -679,7 +715,7 @@ fn edits_that_do_not_fit_the_text_are_refused() {
     ] {
         let payload = json!({ "changes": changes, "editor_revision": editor_revision });
         let messages = editor.send("dbml.edit", payload);
-        assert_eq!(messages.last().expect("an answer")["error"]["code"], code);
+        assert_eq!(answer_in(&messages)["error"]["code"], code);
     }
     assert_eq!(editor.diagram(), before);
 }
@@ -705,7 +741,7 @@ fn a_reader_that_stops_loses_neither_text_nor_diagram() {
             .deliver_code_reading_failure(reading_id, stopped)
     );
     let messages = editor.core.run_pending_work(&mut editor.environment);
-    let answer = messages.last().expect("an answer");
+    let answer = answer_in(&messages);
     assert_eq!(answer["error"]["message"], "The reader stopped");
     let text = editor.text.clone();
     assert_eq!(editor.diagram().dbml_text, Some(text));
@@ -737,7 +773,7 @@ fn the_text_is_given_when_it_cannot_be_read() {
         .core
         .deliver_code_reading_failure(reading_id, failure);
     let messages = editor.core.run_pending_work(&mut editor.environment);
-    let answer = result_of(messages.last().expect("an answer"));
+    let answer = result_of(answer_in(&messages));
     assert_eq!(answer["text"].as_str(), before.dbml_text.as_deref());
     assert_eq!(answer["diagnostics"], Value::Null);
     assert_eq!(editor.diagram(), before);
@@ -799,7 +835,7 @@ fn an_undo_while_a_reading_runs_wins_over_what_it_read() {
         .core
         .deliver_code_reading(reading.request.reading_id, &answer_text);
     messages = editor.finish();
-    assert_eq!(messages.last().expect("an answer")["ok"], true);
+    assert_eq!(answer_in(&messages)["ok"], true);
     let diagram = editor.diagram();
     assert_eq!(diagram.dbml_text.as_ref(), Some(&editor.text));
     assert_eq!(diagram.schema.tables[0].columns[1].name, "name");

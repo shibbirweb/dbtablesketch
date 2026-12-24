@@ -102,6 +102,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D12 (2026-12-24, part 2): edits that wait while a reading runs are read together and are one undo step. Reason: one reading runs at a time, and the newest text is the one that counts.
 - D13 (2026-12-24, part 2): `coreGzipBytes` 450,000, `totalGzipBytes` 1,290,000 and `dbmlGzipBytes` 295,610, by their rules (size plus 10% rounded up to 10 kB; size plus 5%). Reason: code mode needs it (owner, 2026-12-24), after `core.wasm` was made 12,000 bytes smaller than its first build.
 - D14 (2026-12-24, part 2): `dbml.wasm` is built with `opt-level` 2, not for size, and the `missing_reference` rule finds tables by id. Reason: an edit took 510 ms on CI; reading was 141 ms on the laptop and is 62, and that one rule was 60% of the 70 ms every change of a 2,000 table diagram took. Level 3 is larger and no faster.
+- D15 (2026-12-24, part 2): `issues` of an edit of the code, and of its undo and redo, comes after the answer and before the next request; the reader frees the last text's memory after its answer. Reason: with D14 alone the slowest edit took 299 ms on CI, too near the limit, and finding the issues was three quarters of the core's share.
 
 ## Handoff
 
@@ -116,8 +117,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - Until then a kept text that is behind when the diagram is saved is written again at the next `dbml.get`, with its comments lost. No screen reaches this yet.
   - The reader holds the schema the text reads to, but no syntax tree between readings.
 - For part 6 and 7: send `dbml.edit` with a `text_revision` one higher for each edit sent; an edit that changes nothing leaves the revision, so do not send one. `dbml.edits` comes with a `text_revision` too. `dirty` follows a comment at once; `changed` comes only when the diagram changed.
-- Decisions: D1 to D14.
-- Sizes (gzip, with #994): `core.wasm` 418,062 of 450,000 (part 2 is about 31,000 of it), `dbml.wasm` 281,533 of 295,610 (175,650 before; 55,000 is code mode, most of it reading the schema's JSON, and 51,000 the build for speed), `core.wasm` and `import.wasm` together 1,173,967 of 1,290,000.
-- Speed on the laptop, 2,000 tables and 1.44 MB: an edit 102 ms (reading 69, taking it in 33), a comment 66 ms, the first text 388 ms, a reading that needs the schema 124 ms. The first CI run, before D14, took 510 ms for an edit.
+- Decisions: D1 to D15.
+- Sizes (gzip, with #994): `core.wasm` 418,138 of 450,000 (part 2 is about 31,000 of it), `dbml.wasm` 281,709 of 295,610 (175,650 before; 55,000 is code mode, most of it reading the schema's JSON, and 51,000 the build for speed), `core.wasm` and `import.wasm` together 1,174,043 of 1,290,000.
+- Speed, 2,000 tables and 1.44 MB. On the laptop an edit takes about 65 ms (reading 58, taking it in 5; the issues come 26 ms later). On CI, the slowest of eight edits: 536 ms and once 1,108 at first, 299 ms (median 253) with D14; with D15 see the `performance` job of the head commit.
 - Setup: a new worktree needs `bunx --bun svelte-kit sync` in `apps/web`, and `bun run build:wasm` there with `WASM_BINDGEN` set to the binary under `~/prefetch/dbtablesketch/wasm-bindgen/`; without them the web tests time out.
 - Open questions: none.

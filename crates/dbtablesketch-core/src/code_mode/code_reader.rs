@@ -4,7 +4,8 @@ use std::fmt;
 
 use super::{CodeReading, CodeReadingAnswer, CodeReadingRequest, SchemaChange};
 use crate::dbml::{
-    Diagnostic, ProjectDetails, Severity, diagnose, keep_known_objects, map_to_schema, parse,
+    Diagnostic, ParsedText, ProjectDetails, Severity, diagnose, keep_known_objects, map_to_schema,
+    parse,
 };
 use crate::model::{Id, SchemaSection};
 use crate::protocol::{CoreFailure, DbmlDiagnostic, DbmlSeverity, ErrorCode};
@@ -23,6 +24,8 @@ struct LastReading {
 #[derive(Default)]
 pub struct CodeReader {
     last: Option<LastReading>,
+    /// What the last text was read with, until `tidy` frees it.
+    leftovers: Option<(ParsedText, SchemaSection)>,
 }
 
 /// Written by hand: a derived one would put the formatting of the whole model into `dbml.wasm`.
@@ -36,6 +39,12 @@ impl CodeReader {
     /// A reader that has read nothing.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Frees what the last text was read with. For a large text that takes a tenth of the reading,
+    /// so the host calls it once the answer is on its way.
+    pub fn tidy(&mut self) {
+        self.leftovers = None;
     }
 
     /// Reads `text`. A text with errors changes nothing, and the reading before it stays the one
@@ -95,6 +104,7 @@ impl CodeReader {
         let schema = keep_known_objects(mapped.schema, &previous.schema, new_id);
         reading.change = SchemaChange::between(&previous.schema, &schema);
         let LastReading {
+            schema: previous_schema,
             mut name,
             mut description,
             has_project_note,
@@ -126,6 +136,7 @@ impl CodeReader {
             description,
             has_project_note: has_note,
         });
+        self.leftovers = Some((parsed, previous_schema));
         Ok(CodeReadingAnswer::Read(Box::new(reading)))
     }
 }
