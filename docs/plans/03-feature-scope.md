@@ -130,7 +130,7 @@ Goal: the same editor, self-hosted, with accounts and server storage.
 - Playground: PG-01, PG-03, PG-04, PG-06, PG-07 (caps optional, PG-02 and PG-05 as
   instance settings)
 - Tools: TL-01 SQL formatter
-- Code mode (`05-code-mode.md`): CM-01 to CM-12 with Phase 2 DBML coverage
+- Code mode (`05-code-mode.md`): CM-01 to CM-14 with Phase 2 DBML coverage
   (tables, columns, indexes, checks, refs with names, optional sides and
   delete / update actions, enums, notes, sticky notes, groups, records,
   schemas)

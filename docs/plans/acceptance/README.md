@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 187 / 276 features, 808 / 1081 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 187 / 278 features, 808 / 1090 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams, access, email, single sign-on, real-time editing and discussions of Phase 3; later phases get theirs before they start.
 
@@ -311,6 +311,8 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams, access
 | [CM-10](04-code-mode.md#cm-10-export-the-dbml-as-a-file) | Export the DBML as a file | Phase 2 | 3 | In progress |
 | [CM-11](04-code-mode.md#cm-11-shareable-dbml-link) | Shareable DBML link | Phase 2 | 3 | In progress |
 | [CM-12](04-code-mode.md#cm-12-relationship-names-and-cardinality-labels) | Relationship names and cardinality labels | Phase 2 | 3 | In progress |
+| [CM-13](04-code-mode.md#cm-13-where-relationships-are-written) | Where relationships are written | Phase 2 | 5 | Not started |
+| [CM-14](04-code-mode.md#cm-14-the-syntax-at-the-top-of-the-code) | The syntax at the top of the code | Phase 2 | 4 | Not started |
 | [SH-01](05-sharing-teams.md#sh-01-visibility) | Visibility | Phase 2 | 9 | In progress |
 | [SH-02](05-sharing-teams.md#sh-02-manage-access-dialog) | Manage access dialog | Phase 2 | 6 | In progress |
 | [SH-03](05-sharing-teams.md#sh-03-embeds) | Embeds | Phase 2 | 7 | In progress |

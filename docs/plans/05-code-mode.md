@@ -1,7 +1,7 @@
 # 05 - Code mode (write the schema as DBML)
 
 Status: draft (2026-11-29); parser decided 2026-12-19 (D15); criteria CM-01
-to CM-12 in `acceptance/04-code-mode.md` (2026-12-19)
+to CM-14 in `acceptance/04-code-mode.md` (2026-12-19)
 
 Users can design by writing DBML in a code editor, with the diagram updating
 live beside it. Canvas editing and code editing work on the same diagram, so
@@ -33,6 +33,11 @@ diagram.
   mode
 - CM-12 Diagram shows relationship names on lines and cardinality labels at
   the ends (`1`, `0..*`, `1..*`)
+- CM-13 Diagram settings chooses where the app writes relationships: as a
+  `Ref` of their own (the default) or inline in the column (owner,
+  2026-12-25). Both forms are read either way
+- CM-14 The code starts with a comment that shows the syntax, until the
+  person changes or deletes it (owner, 2026-12-25)
 
 ## DBML coverage
 

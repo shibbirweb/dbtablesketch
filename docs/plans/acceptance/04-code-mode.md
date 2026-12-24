@@ -128,3 +128,22 @@ Phase 2, static and server mode. Plan: [05-code-mode.md](../05-code-mode.md#user
 - [x] CM-12.1 Every `Ref` operator (`<`, `>`, `-`, `<>`) with `?` on neither, either and both sides draws the line ends RL-10.1 and RL-10.2 give its kind and optional sides, labels (`1`, `0..1`, `0..*`, `1..*`) and crow's foot markers, one fixture row per form with its expected ends (Playwright on both pages). (#1005)
 - [x] CM-12.2 With lines labelled by name (RL-10.3), a named `Ref` shows its name and renaming it in the code changes the label after the pause; a `Ref` without a name shows the dialect's default naming. (#1005)
 - [x] CM-12.3 A `Ref`'s `color` setting colors its line (RL-13), and changing the line's color on the canvas writes `color:` into that `Ref` (CM-04.1). (#1005)
+
+## CM-13 Where relationships are written
+
+Phase 2, static and server mode (owner, 2026-12-25). Plan: [05-code-mode.md](../05-code-mode.md#user-experience), setting: [06-data-model.md](../06-data-model.md#settings) (`code_relationships`). DBML can say a relationship as a `Ref` of its own or inline, as a `ref` setting of a column. Code mode reads both already (CM-03.2); this feature chooses what the app writes.
+
+- [ ] CM-13.1 Diagram settings (DM-05) has "Relationships in code" with "Separate" (the default, `Ref: posts.user_id > users.id`) and "In the column" (`user_id bigint [ref: > users.id]`), each shown with its example; the choice is saved with the diagram, and a file from before opens with Separate (Playwright on both pages, a Rust test for the upgrade).
+- [ ] CM-13.2 With In the column, a relationship drawn on the canvas, imported or written by the writer goes into the settings of its column on the many side (the "from" side of a one to one or many to many); with Separate it is a `Ref`. Reading the text again gives the same schema for every fixture in both forms (a Rust test).
+- [ ] CM-13.3 A relationship that has a name, a color, a note, an on delete or on update action, or more than one column stays a `Ref` in both choices, since a column's `ref` cannot say them; the setting's hint says so. One in a column that gets such a thing moves to a `Ref` (a Rust test for each).
+- [ ] CM-13.4 Applying the other choice moves every relationship in the code that can take that form, in one undo step with the rest of Apply; every other line and comment stays byte for byte, no relationship changes its id or its line on the canvas, and with errors in the code the choice is disabled with CM-04.7's message (a Rust test, Playwright on both pages).
+- [ ] CM-13.5 Typing either form always works, whatever the setting: what a person types stays in the form they typed until they apply the other choice (a Rust test).
+
+## CM-14 The syntax at the top of the code
+
+Phase 2, static and server mode (owner, 2026-12-25). Plan: [05-code-mode.md](../05-code-mode.md#user-experience).
+
+- [ ] CM-14.1 The code of a diagram that was never edited in code, an empty one too, starts with a comment that shows how to write a table with columns and their settings, an enum, an index, a note, a group and a relationship in both forms (CM-13); it is at most 30 lines (Playwright on both pages).
+- [ ] CM-14.2 Each example in the comment is right: with the comment signs taken away the text reads without an error and gives the objects it names (a Rust test).
+- [ ] CM-14.3 The comment is ordinary code: it can be changed, folded and deleted, once deleted it does not come back, and a text that the person typed, imported or opened never gets it (a Rust test).
+- [ ] CM-14.4 Showing it changes nothing: the diagram has no unsaved changes and no undo step, and the export (CM-10) and link (CM-11) of a diagram never edited in code are without it (a Rust test).
