@@ -316,13 +316,14 @@ jobs:
         with:
           name: wasm-modules
           path: apps/web/src/lib/core/wasm-modules
-      - name: Script tests with a JUnit report
+      - name: Script tests and the website's unit tests with JUnit reports
         # Bun does not create the report folder itself. The repository settings tests (DR-01)
         # read the real repository through the GitHub API with the read-only workflow token:
         # the ruleset through REST, the merge settings (DR-01.4) through GraphQL.
         run: |
           mkdir -p test-reports
           bun test --pass-with-no-tests ./scripts --reporter=junit --reporter-outfile=test-reports/scripts.xml
+          (cd website && bun test ./scripts ./lib --reporter=junit --reporter-outfile="$GITHUB_WORKSPACE/test-reports/website-unit.xml")
         env:
           CHECK_REPOSITORY_SETTINGS: "true"
           GH_TOKEN: ${{ github.token }}

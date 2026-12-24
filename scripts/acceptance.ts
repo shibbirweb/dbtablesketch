@@ -260,6 +260,30 @@ export function junitResults(xml: string, reportFile = ""): TestResult[] {
 }
 
 /**
+ * `${side}` in a title that is a template, or `$command` in one of `test.each`, whose text only the
+ * run knows.
+ */
+const titleInterpolation = /\$\{[^}]*\}|\$[a-zA-Z_][\w.]*/;
+
+/**
+ * Whether a reported name is the test's title, alone or after its describe blocks. In a title that
+ * is a template (`CV-08.1 ... (${side})`) each interpolation stands for any text.
+ */
+function isTitleOf(testName: string, reportedName: string): boolean {
+  if (!titleInterpolation.test(testName)) {
+    return (
+      reportedName === testName ||
+      [" > ", " › ", "::"].some((separator) => reportedName.endsWith(`${separator}${testName}`))
+    );
+  }
+  const title = testName
+    .split(new RegExp(titleInterpolation, "g"))
+    .map((text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join(".*");
+  return new RegExp(`^(?:.* [>›] )?${title}$`, "s").test(reportedName);
+}
+
+/**
  * Whether a named test passed in the reports. Bun reports the test title, Vitest prefixes it
  * with its describe blocks (`suite > title`), Playwright with its describe blocks
  * (`suite › title`), and Rust reports `module::function`. A result of a known suite only
@@ -270,10 +294,7 @@ export function testPassed(test: NamedTest, results: TestResult[]): boolean {
     (result) =>
       result.passed &&
       (result.suite === undefined || result.suite === test.suite) &&
-      (result.name === test.name ||
-        result.name.endsWith(` > ${test.name}`) ||
-        result.name.endsWith(` › ${test.name}`) ||
-        result.name.endsWith(`::${test.name}`)),
+      isTitleOf(test.name, result.name),
   );
 }
 
