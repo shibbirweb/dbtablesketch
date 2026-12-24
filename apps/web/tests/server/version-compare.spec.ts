@@ -20,6 +20,7 @@ import {
   versionRow,
 } from "../e2e/version-pages";
 import {
+  failSaves,
   isOnlineShopSave,
   onlineShopId,
   openOnlineShopFromServer,
@@ -112,11 +113,21 @@ test("VH-05.4 a revision conflict asks over it, and Reload closes it with a word
   expect((await savedElsewhere).status()).toBe(200);
   await otherPage.context().close();
 
-  // The hidden tab saves at once (SV-06.9), with compare mode open.
+  // The hidden tab saves at once (SV-06.9). On a slow machine autosave comes first, so the save's
+  // answer is held back until compare mode is open.
   await page.bringToFront();
+  let sendHeldSave: () => void = () => {};
+  const isCompareModeOpen = new Promise<void>((resolve) => {
+    sendHeldSave = resolve;
+  });
+  await failSaves(page, async (route) => {
+    await isCompareModeOpen;
+    await route.continue();
+  });
+  const conflictingSave = page.waitForResponse(isOnlineShopSave);
   await addTable(page);
   await compareWithCurrent(page, "First draft");
-  const conflictingSave = page.waitForResponse(isOnlineShopSave);
+  sendHeldSave();
   await page.evaluate(() => {
     Object.defineProperty(document, "visibilityState", {
       configurable: true,

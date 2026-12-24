@@ -122,6 +122,36 @@ describe("reading", () => {
     ]);
   });
 
+  test("DR-06.2 a title that is a template matches every text in its interpolations, and no other title", () => {
+    const [templateTest] = typescriptTests(
+      "apps/web/tests/e2e/locate.spec.ts",
+      "  test(`CV-08.1 a table (at 100%) is found (${side}) in ${theme}`, async () => {});",
+    );
+    const isPassedBy = (name: string, passed = true) =>
+      testPassed(templateTest!, [{ name, passed, suite: "playwright" }]);
+    expect(isPassedBy("CV-08.1 a table (at 100%) is found (real) in dark")).toBe(true);
+    expect(isPassedBy("locating › CV-08.1 a table (at 100%) is found (preview) in light")).toBe(
+      true,
+    );
+    expect(isPassedBy("CV-08.1 a table (at 100%) is found (real) in dark", false)).toBe(false);
+    expect(isPassedBy("CV-08.1 a table is found (real) in dark")).toBe(false);
+    expect(isPassedBy("CV-08.2 a table (at 100%) is found (real) in dark")).toBe(false);
+    const [eachTest] = typescriptTests(
+      "apps/web/src/lib/dump-commands.test.ts",
+      '  test.each(commands)("IM-08.3 $command imports without errors", () => {});',
+    );
+    expect(
+      testPassed(eachTest!, [
+        {
+          name: "dumps > IM-08.3 mysqldump --no-data imports without errors",
+          passed: true,
+          suite: "vitest",
+        },
+      ]),
+    ).toBe(true);
+    expect(isPassedBy("not CV-08.1 a table (at 100%) is found (real) in dark")).toBe(false);
+  });
+
   test("DR-06.1 results match Bun titles, Vitest suite paths and Rust function paths", () => {
     const bunTest = {
       id: "TB-11.1",
