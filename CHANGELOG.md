@@ -74,6 +74,8 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - File > Open offers This device (Ctrl/Cmd+O, a file) and Browser, a list of the diagrams saved in this browser with their dialect, tables, saved time and linked file. With unsaved changes, opening another diagram asks whether to open it in a new window, or in this window after Save or Don't save; Cancel stays. A file dropped with Shift held opens in a new tab, from the diagram list or an open diagram, and a file from this device keeps its link there.
 - File > Make a copy asks where the copy goes: a new diagram, opened as before, or another diagram saved in this browser, which gets the tables, groups and notes while you stay on the open diagram. When a table name is already used there, keep both (the copied table gets a new name) or override the existing table.
 - If the editor stops unexpectedly, it restarts by itself and opens the diagram again from its recovery draft, or as it was last opened or saved, and says the work is restored but the undo history was lost. If it keeps stopping, it asks you to reload the page.
+- File > Export writes Laravel migrations for SQL Server diagrams too, with the names and the order of the primary keys, `IDENTITY` with its own start and step, comments as SQL Server keeps them, and unique keys that leave out the rows without a value.
+- File > Export writes a Laravel Blueprint draft for SQL Server diagrams too. The comments at the top also name what Laravel does otherwise on SQL Server, such as unique keys that take only one empty value, and foreign keys that lose their actions where SQL Server refuses them.
 
 ### Changed
 
@@ -134,6 +136,9 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - Pressing Escape right after writing in a new sticky note keeps what you wrote, as clicking away does; in the design preview the note showed as empty.
 - In the design preview, adding the Id primary key template after renaming a table's `id` column adds the new column beside the renamed one in the Tables list and on the canvas.
 - In the design preview, Shift+1 fits the view also on keyboard layouts where Shift+1 does not type `!`, as on the real canvas.
+- SQL export for SQL Server runs when a column has more than one check, such as an enum with a check of its own, which SQL Server refuses in a column: the column's own checks are written as the table's.
+- On a SQL Server diagram, the Issues panel lists only the cascading foreign keys SQL Server refuses. A key with `SET NULL` or `SET DEFAULT` on delete no longer counts as passing the delete on to further tables, and a delete that goes on by `ON UPDATE` keys from there is now found.
+- A PostgreSQL type name written in quotes keeps them. Importing `"Name"` no longer turns it into `name`, another type, so the exported SQL, Laravel migrations and DBML say the same type as the script you imported, and an enum `"Mood"` stays apart from an enum `mood`.
 
 ### Added
 

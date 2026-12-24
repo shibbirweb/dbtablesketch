@@ -21,7 +21,7 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { generatedIndexName, shortenedName } from "../../index-names";
-import { primaryKeyColumnIds } from "../primary-key";
+import { orderedPrimaryIndex, primaryKeyColumnIds } from "../primary-key";
 import { documentWithoutRefused, isRefusedTable, refusedTexts } from "../refused-by-database";
 import {
   hasExpressionPart,
@@ -46,6 +46,14 @@ export const referentialActionWords = {
   set_default: "SET DEFAULT",
   no_action: "NO ACTION",
 } as const;
+
+/** The words of an action as the dialect takes them. */
+export function writtenActionWords(action: ReferentialAction, sql: SqlDialect): string {
+  return referentialActionWords[action === "restrict" && !sql.hasRestrict ? "no_action" : action];
+}
+
+/** A key or an index with a comment. */
+type DescribedKey = { part: DescribedPlace["part"]; comment: string };
 
 /** One line of a `CREATE TABLE`, with the comment that goes above it as `--` lines. */
 type DefinitionLine = { text: string; comment: string };
@@ -191,7 +199,7 @@ export class SqlWriter {
   }
 
   /** The schemas, made only where they are missing when `isRepeatable`. */
-  schemaStatements(isRepeatable = false): string[] {
+  private schemaStatements(isRepeatable: boolean): string[] {
     return this.sql.hasSchemas
       ? this.document.schema.schemas.map((schema) => this.sql.createSchema(schema, isRepeatable))
       : [];
@@ -265,6 +273,35 @@ export class SqlWriter {
       .join("\n");
   }
 
+  /** `[CONSTRAINT n ]PRIMARY KEY (...)` of a table that has a key. */
+  primaryKeyClause(table: Table): string {
+    const keyName = table.indexes.find((index) => index.kind === "primary")?.name ?? null;
+    const orderedIndex = orderedPrimaryIndex(table, this.sql);
+    const keyParts = orderedIndex
+      ? this.indexParts(table, orderedIndex)
+      : this.columnNames(table, primaryKeyColumnIds(table));
+    return `${this.constraintName(this.sql.namesPrimaryKeys ? keyName : null)}PRIMARY KEY (${keyParts})`;
+  }
+
+  /** The statements that keep the comments of a table, its columns and these keys (SQL Server). */
+  describeStatements(table: Table, describedKeys: readonly DescribedKey[]): string[] {
+    const { describe } = this.sql;
+    if (!describe) {
+      return [];
+    }
+    const schemaName = this.schemaName(table.schema_id) ?? null;
+    return [
+      { part: null, comment: table.comment },
+      ...table.columns.map(({ name, comment }) => ({
+        part: { kind: "column" as const, name },
+        comment,
+      })),
+      ...describedKeys,
+    ]
+      .filter(({ comment }) => comment !== "")
+      .map(({ part, comment }) => describe({ schemaName, tableName: table.name, part }, comment));
+  }
+
   /** The `CREATE TABLE` with what goes around it: comments and the indexes outside of it. */
   tableStatementList(table: Table): TableStatement[] {
     const tableName = this.tableName(table);
@@ -280,15 +317,7 @@ export class SqlWriter {
     }));
     const addLine = (text: string, comment = "") => lines.push({ text, comment });
     if (primaryKey.length > 0 && keyInColumn === null) {
-      const keyIndex = table.indexes.find((index) => index.kind === "primary");
-      const keyName = keyIndex?.name;
-      const constraint =
-        keyName && this.sql.namesPrimaryKeys ? `CONSTRAINT ${this.sql.quoteName(keyName)} ` : "";
-      const isOrdered = this.sql.ordersPrimaryKeys && keyIndex?.parts.length === primaryKey.length;
-      const keyParts = isOrdered
-        ? this.indexParts(table, keyIndex)
-        : this.columnNames(table, primaryKey);
-      addLine(`${constraint}PRIMARY KEY (${keyParts})`);
+      addLine(this.primaryKeyClause(table));
     }
     const checksOutsideColumns = table.columns.flatMap((column) =>
       this.writesOwnChecks(column) ? [] : column.checks,
@@ -301,12 +330,11 @@ export class SqlWriter {
     const separateIndexes: TableStatement[] = table.columns
       .filter((column) => this.isUniqueWithNulls(table, column))
       .map((column) => {
-        const index = uniqueIndexOf(column);
-        const name = this.indexName(table, index);
-        return statement(this.uniqueIndexWithoutNulls(table, index, name));
+        const name = this.indexName(table, uniqueIndexOf(column));
+        return statement(this.uniqueColumnIndexStatement(table, column, name));
       });
     const leftOutIndexes: TableStatement[] = [];
-    const describedKeys: { part: DescribedPlace["part"]; comment: string }[] = [];
+    const describedKeys: DescribedKey[] = [];
     for (const index of table.indexes) {
       if (index.kind === "primary") {
         continue;
@@ -315,7 +343,7 @@ export class SqlWriter {
       const named = { ...index, name: this.indexName(table, index) };
       const describe = (kind: "index" | "constraint") =>
         describedKeys.push({ part: { kind, name: named.name }, comment: index.comment });
-      if (this.isUniqueKeyInTable(index) && this.nullableKeyColumns(table, index).length > 0) {
+      if (this.isUniqueKeyWithNulls(table, index)) {
         separateIndexes.push(statement(this.uniqueIndexWithoutNulls(table, index, named.name)));
         describe("index");
         continue;
@@ -360,24 +388,8 @@ export class SqlWriter {
       ...separateIndexes,
       ...leftOutIndexes,
     ];
-    const { describe } = this.sql;
-    if (describe) {
-      const described = [
-        { part: null, comment: table.comment },
-        ...table.columns.map(({ name, comment }) => ({
-          part: { kind: "column" as const, name },
-          comment,
-        })),
-        ...describedKeys,
-      ];
-      const schemaName = this.schemaName(table.schema_id) ?? null;
-      statements.push(
-        ...described
-          .filter(({ comment }) => comment !== "")
-          .map(({ part, comment }) =>
-            statement(describe({ schemaName, tableName: table.name, part }, comment)),
-          ),
-      );
+    if (this.sql.describe) {
+      statements.push(...this.describeStatements(table, describedKeys).map(statement));
     } else if (!this.sql.commentsInline && !this.sql.commentLines) {
       if (table.comment) {
         statements.push(
@@ -439,13 +451,23 @@ export class SqlWriter {
         );
   }
 
+  /** Whether a unique index is written as one of the rows without nulls. */
+  isUniqueKeyWithNulls(table: Table, index: Index): boolean {
+    return this.isUniqueKeyInTable(index) && this.nullableKeyColumns(table, index).length > 0;
+  }
+
   /** Whether a unique column is written as an index of the rows without nulls. */
-  private isUniqueWithNulls(table: Table, column: Column): boolean {
+  isUniqueWithNulls(table: Table, column: Column): boolean {
     return (
       column.unique &&
       !column.primary_key &&
       this.nullableKeyColumns(table, uniqueIndexOf(column)).length > 0
     );
+  }
+
+  /** The index of a unique column's rows without nulls. */
+  uniqueColumnIndexStatement(table: Table, column: Column, name: string): string {
+    return this.uniqueIndexWithoutNulls(table, uniqueIndexOf(column), name);
   }
 
   private uniqueIndexWithoutNulls(table: Table, index: Index, name: string): string {
@@ -465,6 +487,9 @@ export class SqlWriter {
 
   /** A statement that adds an index with this name to a table that exists. */
   addIndexStatement(table: Table, index: Index, name: string): string {
+    if (this.isUniqueKeyWithNulls(table, index)) {
+      return this.uniqueIndexWithoutNulls(table, index, name);
+    }
     const named = { ...index, name };
     const parts = this.indexParts(table, index);
     return this.sql.inlineIndex
@@ -553,6 +578,9 @@ export class SqlWriter {
 
   /** Whether the column's definition holds its checks; if not, they become table lines. */
   private writesOwnChecks(column: Column): boolean {
+    if (this.sql.takesOneColumnCheck) {
+      return column.checks.length + this.valuesChecks(column).length <= 1;
+    }
     return (
       !this.sql.takesOneUnnamedColumnCheck ||
       (column.checks.length === 1 && !column.checks[0]?.name)
@@ -649,13 +677,11 @@ export class SqlWriter {
     if (!from || !to || relationship.kind === "many_to_many") {
       return null;
     }
-    const actionWords = (action: ReferentialAction) =>
-      referentialActionWords[action === "restrict" && !this.sql.hasRestrict ? "no_action" : action];
     const onDelete = relationship.on_delete
-      ? ` ON DELETE ${actionWords(relationship.on_delete)}`
+      ? ` ON DELETE ${writtenActionWords(relationship.on_delete, this.sql)}`
       : "";
     const onUpdate = relationship.on_update
-      ? ` ON UPDATE ${actionWords(relationship.on_update)}`
+      ? ` ON UPDATE ${writtenActionWords(relationship.on_update, this.sql)}`
       : "";
     return (
       `${this.constraintName(relationship.name)}FOREIGN KEY ` +

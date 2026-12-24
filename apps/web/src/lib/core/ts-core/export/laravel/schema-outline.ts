@@ -100,12 +100,15 @@ class OutlineWriter {
     };
   }
 
-  /** The name with its schema's before it, except PostgreSQL's own `public`. */
+  /** The name with its schema's before it, except the one every database has. */
   private qualifiedName(schemaId: string | null, name: string): string {
     const schemaName = this.laravel.sql.hasSchemas
       ? this.document.schema.schemas.find(({ id }) => id === schemaId)?.name
       : undefined;
-    return schemaName === undefined || schemaName === "public" ? name : `${schemaName}.${name}`;
+    const ownSchemaName = this.document.dialect === "sqlserver" ? "dbo" : "public";
+    return schemaName === undefined || schemaName === ownSchemaName
+      ? name
+      : `${schemaName}.${name}`;
   }
 
   private typeText({ type, unsigned }: Column): string {

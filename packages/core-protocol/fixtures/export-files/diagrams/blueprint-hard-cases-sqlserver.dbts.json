@@ -1,0 +1,796 @@
+{
+  "format": "dbtablesketch",
+  "format_version": 6,
+  "id": "d-blog",
+  "name": "Hard cases of Blueprint on SQL Server",
+  "description": "",
+  "dialect": "sqlserver",
+  "settings": {
+    "default_table_color": "auto",
+    "default_column_type": {
+      "name": "bigint",
+      "params": [],
+      "array_dims": 0
+    },
+    "comments_collapsed": false,
+    "autosave_seconds": null,
+    "relationship_style": "labels"
+  },
+  "schema": {
+    "schemas": [
+      {
+        "id": "s-dbo",
+        "name": "dbo",
+        "comment": ""
+      }
+    ],
+    "enums": [],
+    "tables": [
+      {
+        "id": "customers",
+        "schema_id": "s-dbo",
+        "name": "customers",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "customers.id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customers.code",
+            "name": "code",
+            "type": {
+              "name": "varchar",
+              "params": [
+                20
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customers.phone",
+            "name": "phone",
+            "type": {
+              "name": "nvarchar",
+              "params": [
+                32
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": true,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customers.about",
+            "name": "about",
+            "type": {
+              "name": "varchar",
+              "params": [
+                "max"
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customers.level",
+            "name": "level",
+            "type": {
+              "name": "enum",
+              "params": [],
+              "array_dims": 0,
+              "values": [
+                "new",
+                "old friend"
+              ]
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "string",
+              "value": "new"
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customers.interests",
+            "name": "interests",
+            "type": {
+              "name": "set",
+              "params": [],
+              "array_dims": 0,
+              "values": [
+                "music",
+                "films"
+              ]
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customers.balance",
+            "name": "balance",
+            "type": {
+              "name": "money",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "number",
+              "value": 0.5
+            },
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customers.country",
+            "name": "country",
+            "type": {
+              "name": "char",
+              "params": [
+                2
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customers.version",
+            "name": "version",
+            "type": {
+              "name": "rowversion",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customers.seen_at",
+            "name": "seen_at",
+            "type": {
+              "name": "datetime2",
+              "params": [
+                0
+              ],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customers.friend_id",
+            "name": "friend_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customers.created_at",
+            "name": "created_at",
+            "type": {
+              "name": "datetime",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "customers.updated_at",
+            "name": "updated_at",
+            "type": {
+              "name": "datetime",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": true,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-about",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "customers.about",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          },
+          {
+            "id": "i-country",
+            "name": null,
+            "kind": "unique",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "customers.country",
+                "order": "asc"
+              },
+              {
+                "column_id": "customers.seen_at",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "orders",
+        "schema_id": null,
+        "name": "orders",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "orders.id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "orders.customer_id",
+            "name": "customer_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "orders.placed_at",
+            "name": "placed_at",
+            "type": {
+              "name": "datetime",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": {
+              "kind": "expression",
+              "value": "GETDATE()"
+            },
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "invoices",
+        "schema_id": null,
+        "name": "invoices",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "invoices.id",
+            "name": "id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": true,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "invoices.customer_id",
+            "name": "customer_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "invoices.order_id",
+            "name": "order_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "invoices.long",
+            "name": "a_column_of_a_long_name_and_more_of_it_and_more_of_it_and_more_of_it_and_more_of_it_and_more_of_it_and_more_of_it_end",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-long",
+            "name": null,
+            "kind": "index",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "invoices.long",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      },
+      {
+        "id": "lines",
+        "schema_id": null,
+        "name": "lines",
+        "alias": null,
+        "comment": "",
+        "color": null,
+        "group_id": null,
+        "columns": [
+          {
+            "id": "lines.invoice_id",
+            "name": "invoice_id",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "lines.place",
+            "name": "place",
+            "type": {
+              "name": "int",
+              "params": [],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "lines.gift_for",
+            "name": "gift_for",
+            "type": {
+              "name": "varchar",
+              "params": [
+                20
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": false,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          },
+          {
+            "id": "lines.count",
+            "name": "count",
+            "type": {
+              "name": "decimal",
+              "params": [
+                9,
+                0
+              ],
+              "array_dims": 0
+            },
+            "nullable": false,
+            "primary_key": false,
+            "unique": false,
+            "auto_increment": true,
+            "identity": null,
+            "unsigned": false,
+            "default": null,
+            "checks": [],
+            "comment": ""
+          }
+        ],
+        "indexes": [
+          {
+            "id": "i-lines-key",
+            "name": null,
+            "kind": "primary",
+            "method": null,
+            "parts": [
+              {
+                "column_id": "lines.place",
+                "order": "desc"
+              },
+              {
+                "column_id": "lines.invoice_id",
+                "order": "asc"
+              }
+            ],
+            "comment": ""
+          }
+        ],
+        "checks": [],
+        "records": null
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-friend",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "customers",
+          "column_ids": [
+            "customers.friend_id"
+          ]
+        },
+        "to": {
+          "table_id": "customers",
+          "column_ids": [
+            "customers.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-customer",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "orders",
+          "column_ids": [
+            "orders.customer_id"
+          ]
+        },
+        "to": {
+          "table_id": "customers",
+          "column_ids": [
+            "customers.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": "restrict",
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-code",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "lines",
+          "column_ids": [
+            "lines.gift_for"
+          ]
+        },
+        "to": {
+          "table_id": "customers",
+          "column_ids": [
+            "customers.code"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "set_default",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-order",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "invoices",
+          "column_ids": [
+            "invoices.order_id"
+          ]
+        },
+        "to": {
+          "table_id": "orders",
+          "column_ids": [
+            "orders.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-payer",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "invoices",
+          "column_ids": [
+            "invoices.customer_id"
+          ]
+        },
+        "to": {
+          "table_id": "customers",
+          "column_ids": [
+            "customers.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": null,
+        "color": null,
+        "comment": ""
+      },
+      {
+        "id": "r-invoice",
+        "name": null,
+        "kind": "many_to_one",
+        "from": {
+          "table_id": "lines",
+          "column_ids": [
+            "lines.invoice_id"
+          ]
+        },
+        "to": {
+          "table_id": "invoices",
+          "column_ids": [
+            "invoices.id"
+          ]
+        },
+        "from_optional": true,
+        "to_optional": true,
+        "on_delete": "cascade",
+        "on_update": "cascade",
+        "color": null,
+        "comment": ""
+      }
+    ],
+    "groups": [],
+    "notes": []
+  },
+  "layout": {
+    "tables": {
+      "customers": {
+        "x": 0,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "orders": {
+        "x": 360,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "invoices": {
+        "x": 720,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      },
+      "lines": {
+        "x": 1080,
+        "y": 0,
+        "width": 240,
+        "collapsed": false,
+        "locked": false
+      }
+    },
+    "groups": {},
+    "notes": {},
+    "relationships": {}
+  },
+  "meta": {
+    "created_at": "2026-11-29T10:00:00Z",
+    "updated_at": "2026-11-29T10:05:00Z",
+    "app_version": "0.1.0"
+  }
+}

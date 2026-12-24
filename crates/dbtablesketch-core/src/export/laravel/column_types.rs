@@ -5,10 +5,11 @@
 
 use super::php_text::{php_text, php_text_list};
 use crate::export::sql::{
-    MariaDbDialect, MySqlDialect, PostgreSqlDialect, SqlColumnContext, SqlDialect, SqliteDialect,
+    MariaDbDialect, MySqlDialect, PostgreSqlDialect, SqlColumnContext, SqlDialect,
+    SqlServerDialect, SqliteDialect, missing_schema_statements,
 };
 use crate::file_format::javascript_number_text;
-use crate::model::{Column, ColumnType, Dialect, TypeParameter};
+use crate::model::{Column, ColumnType, Dialect, Schema, TypeParameter};
 use crate::type_catalog::{
     SqliteAffinity, find_catalog_type, normalized_type_name, sqlite_affinity,
 };
@@ -54,6 +55,9 @@ pub enum MethodArguments {
     Digits(Option<&'static [&'static str]>),
     /// The digits of a second, from 0 to 6, with the arguments of a type that names none.
     SecondDigits(&'static [&'static str]),
+    /// The same from 1 to 7: SQL Server keeps up to 7 digits, and Laravel writes no digits at all
+    /// for 0, which means 7 there.
+    SqlServerSecondDigits(&'static [&'static str]),
     /// A list of values.
     Values,
     /// `geometry(Point, 4326)`: a shape and the number of its coordinate system, 0 for none.
@@ -79,7 +83,12 @@ impl MethodArguments {
     pub fn written(self, kept: &KeptType<'_>) -> Option<Vec<String>> {
         match (self, kept.params) {
             (Self::AnyParams, _) => Some(Vec::new()),
-            (Self::Always(arguments) | Self::SecondDigits(arguments), []) => Some(owned(arguments)),
+            (
+                Self::Always(arguments)
+                | Self::SecondDigits(arguments)
+                | Self::SqlServerSecondDigits(arguments),
+                [],
+            ) => Some(owned(arguments)),
             (Self::OptionalLength | Self::Shape, []) => Some(Vec::new()),
             (Self::Digits(arguments), []) => arguments.map(owned),
             (Self::Length { fallback, after }, []) => {
@@ -102,6 +111,9 @@ impl MethodArguments {
             }
             (Self::SecondDigits(_), [param]) => whole_number(param)
                 .filter(|precision| (0.0..=6.0).contains(precision))
+                .map(|precision| vec![javascript_number_text(precision)]),
+            (Self::SqlServerSecondDigits(_), [param]) => whole_number(param)
+                .filter(|precision| (1.0..=7.0).contains(precision))
                 .map(|precision| vec![javascript_number_text(precision)]),
             // Laravel writes the values into the SQL as they are, so one that needs escaping
             // cannot pass.
@@ -315,6 +327,58 @@ const SQLITE_METHODS: &[TypeMethod] = &[
     moment_method("datetime", "dateTime", MethodArguments::Always(&[])),
 ];
 
+const SQLSERVER_METHODS: &[TypeMethod] = &[
+    integer_method("tinyint", "tinyInteger", "tinyIncrements"),
+    integer_method("smallint", "smallInteger", "smallIncrements"),
+    integer_method("int", "integer", "increments"),
+    integer_method("bigint", "bigInteger", "bigIncrements"),
+    type_method(
+        "decimal",
+        "decimal",
+        MethodArguments::Digits(Some(&["18", "0"])),
+    ),
+    type_method("float", "float", MethodArguments::OptionalLength),
+    type_method("real", "float", MethodArguments::Always(&["24"])),
+    plain_method("bit", "boolean"),
+    type_method("nvarchar", "string", length(Some("1"))),
+    plain_method("nvarchar(max)", "text"),
+    type_method("nchar", "char", length(Some("1"))),
+    type_method(
+        "binary",
+        "binary",
+        MethodArguments::Length {
+            fallback: Some("1"),
+            after: &["true"],
+        },
+    ),
+    type_method("varbinary", "binary", length(Some("1"))),
+    plain_method("varbinary(max)", "binary"),
+    plain_method("date", "date"),
+    type_method("time", "time", MethodArguments::SqlServerSecondDigits(&[])),
+    moment_method("datetime", "dateTime", MethodArguments::Always(&[])),
+    moment_method(
+        "datetime2",
+        "dateTime",
+        MethodArguments::SqlServerSecondDigits(&["7"]),
+    ),
+    moment_method(
+        "datetimeoffset",
+        "dateTimeTz",
+        MethodArguments::SqlServerSecondDigits(&[]),
+    ),
+    plain_method("uniqueidentifier", "uuid"),
+    plain_method("geometry", "geometry"),
+    plain_method("geography", "geography"),
+];
+
+/// The types a quoted number becomes a number in, as SQL Server reads `DEFAULT '1'`.
+const SQLSERVER_NUMBERS: [&str; 8] = [
+    "tinyint", "smallint", "int", "bigint", "decimal", "float", "real", "bit",
+];
+
+/// The length of an enum's text in SQL Server.
+const SQLSERVER_ENUM_LENGTH: &[TypeParameter] = &[TypeParameter::Number(255.0)];
+
 type KeptTypeOf =
     for<'column> fn(&'column Column, &SqlColumnContext<'column>) -> Option<KeptType<'column>>;
 
@@ -337,8 +401,13 @@ pub struct LaravelDialect {
     pub takes_tables_without_columns: bool,
     /// `CURRENT_TIMESTAMP` has to have the column's precision (MySQL).
     pub current_time_has_precision: bool,
-    /// A counting column may be an identity, which need not be a key (PostgreSQL).
+    /// A counting column may be an identity, which need not be a key (PostgreSQL, SQL Server).
     pub has_identity: bool,
+    /// Laravel's `primary()` writes the key's name, and a counting column is an `identity` by its
+    /// type, which Laravel makes the key unless the table has a `primary()` (SQL Server).
+    pub names_primary_keys: bool,
+    /// Laravel puts a table's name into a text as it is when it drops the table (SQL Server).
+    pub drops_by_name_in_text: bool,
     /// A column counts only when it is the whole key, whatever its integer type (SQLite).
     pub counts_only_as_key: bool,
     /// A text default that Laravel does not escape as the dialect needs, since it doubles only
@@ -346,10 +415,10 @@ pub struct LaravelDialect {
     pub is_default_text_raw: fn(&str) -> bool,
     /// Types (by catalog name) that would keep Laravel's quoted numbers as text.
     pub is_default_number_raw: fn(&str) -> bool,
-    /// The type of the columns `timestamps()` makes.
-    pub timestamps_type_name: &'static str,
-    /// The arguments of `timestamps()`.
-    pub timestamps_arguments: &'static str,
+    /// The types of the columns `timestamps()` makes, each with its arguments.
+    pub timestamps: &'static [(&'static str, &'static str)],
+    /// The statements that make a schema which may be there already.
+    pub schema_statements: fn(&Schema) -> Vec<String>,
     /// How Laravel makes an index of a method (`btree`, `gin`), given in lower case.
     pub index_method: fn(&str) -> LaravelIndexMethod<'_>,
 }
@@ -357,7 +426,7 @@ pub struct LaravelDialect {
 /// The Blueprint method that makes an index, with its algorithm when it takes one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LaravelIndexMethod<'method> {
-    /// `index`, `fullText` or `spatialIndex`.
+    /// `index`, `fullText`, `spatialIndex` or [`SQL_METHOD`].
     pub method: &'static str,
     /// The method the database is told to use.
     pub algorithm: Option<&'method str>,
@@ -365,6 +434,9 @@ pub struct LaravelIndexMethod<'method> {
 
 /// The method of an index that is neither a full text nor a spatial one.
 pub const INDEX_METHOD: &str = "index";
+
+/// The method of an index that only SQL makes at the right time.
+pub const SQL_METHOD: &str = "sql";
 
 fn mysql_index_method(method: &str) -> LaravelIndexMethod<'_> {
     let (method, algorithm) = match method {
@@ -386,6 +458,18 @@ fn postgresql_index_method(method: &str) -> LaravelIndexMethod<'_> {
 fn sqlite_index_method(_method: &str) -> LaravelIndexMethod<'_> {
     LaravelIndexMethod {
         method: INDEX_METHOD,
+        algorithm: None,
+    }
+}
+
+/// A spatial index needs the primary key, which Laravel may add after the indexes.
+fn sqlserver_index_method(method: &str) -> LaravelIndexMethod<'_> {
+    LaravelIndexMethod {
+        method: if method == "spatial" {
+            SQL_METHOD
+        } else {
+            INDEX_METHOD
+        },
         algorithm: None,
     }
 }
@@ -477,6 +561,42 @@ fn sqlite_kept_type<'column>(
     written_type(column)
 }
 
+/// The types the SQL export writes for enums, sets and arrays; `nvarchar(max)` and
+/// `varbinary(max)` are types of their own here, since Laravel has other methods for them.
+fn sqlserver_kept_type<'column>(
+    column: &'column Column,
+    _context: &SqlColumnContext<'column>,
+) -> Option<KeptType<'column>> {
+    let written = written_type(column);
+    let is_named = |name: &str| {
+        written
+            .as_ref()
+            .is_some_and(|written| written.name.eq_ignore_ascii_case(name))
+    };
+    if array_dimensions(column) > 0 || is_named("set") {
+        return Some(KeptType::plain("nvarchar(max)"));
+    }
+    if has_values(column) || is_named("enum") {
+        return Some(KeptType {
+            name: "nvarchar",
+            params: SQLSERVER_ENUM_LENGTH,
+            values: None,
+        });
+    }
+    let written = written?;
+    if let [TypeParameter::Text(length)] = written.params
+        && length.eq_ignore_ascii_case("max")
+    {
+        let name = normalized_type_name(written.name);
+        match find_catalog_type(Dialect::Sqlserver, &name).map(|found| found.name) {
+            Some("nvarchar") => return Some(KeptType::plain("nvarchar(max)")),
+            Some("varbinary") => return Some(KeptType::plain("varbinary(max)")),
+            _ => {}
+        }
+    }
+    Some(written)
+}
+
 const MYSQL: LaravelDialect = LaravelDialect {
     dialect: Dialect::Mysql,
     sql: &MySqlDialect,
@@ -492,11 +612,13 @@ const MYSQL: LaravelDialect = LaravelDialect {
     takes_tables_without_columns: false,
     current_time_has_precision: true,
     has_identity: false,
+    names_primary_keys: false,
+    drops_by_name_in_text: false,
     counts_only_as_key: false,
     is_default_text_raw: needs_mysql_escape,
     is_default_number_raw: |type_name| type_name == "bit",
-    timestamps_type_name: "timestamp",
-    timestamps_arguments: "",
+    timestamps: &[("timestamp", "")],
+    schema_statements: |_| Vec::new(),
     index_method: mysql_index_method,
 };
 
@@ -520,11 +642,13 @@ pub static LARAVEL_DIALECTS: &[LaravelDialect] = &[
         takes_tables_without_columns: true,
         current_time_has_precision: false,
         has_identity: true,
+        names_primary_keys: false,
+        drops_by_name_in_text: false,
         counts_only_as_key: false,
         is_default_text_raw: |_| false,
         is_default_number_raw: |_| false,
-        timestamps_type_name: "timestamp",
-        timestamps_arguments: "6",
+        timestamps: &[("timestamp", "6")],
+        schema_statements: |schema| vec![PostgreSqlDialect.create_schema(schema, false)],
         index_method: postgresql_index_method,
     },
     LaravelDialect {
@@ -537,12 +661,34 @@ pub static LARAVEL_DIALECTS: &[LaravelDialect] = &[
         takes_tables_without_columns: false,
         current_time_has_precision: false,
         has_identity: false,
+        names_primary_keys: false,
+        drops_by_name_in_text: false,
         counts_only_as_key: true,
         is_default_text_raw: |_| false,
         is_default_number_raw: |type_name| sqlite_affinity(type_name) == SqliteAffinity::Blob,
-        timestamps_type_name: "datetime",
-        timestamps_arguments: "",
+        timestamps: &[("datetime", "")],
+        schema_statements: |_| Vec::new(),
         index_method: sqlite_index_method,
+    },
+    LaravelDialect {
+        dialect: Dialect::Sqlserver,
+        sql: &SqlServerDialect,
+        methods: &[SQLSERVER_METHODS],
+        kept_type: sqlserver_kept_type,
+        is_another_type: |_| false,
+        has_unsigned: false,
+        takes_tables_without_columns: false,
+        current_time_has_precision: false,
+        has_identity: true,
+        names_primary_keys: true,
+        drops_by_name_in_text: true,
+        counts_only_as_key: false,
+        // Laravel writes `'...'` without the `N` that keeps other letters than those of ASCII.
+        is_default_text_raw: |text| !text.is_ascii(),
+        is_default_number_raw: |type_name| !SQLSERVER_NUMBERS.contains(&type_name),
+        timestamps: &[("datetime", ""), ("datetime2", "7")],
+        schema_statements: missing_schema_statements,
+        index_method: sqlserver_index_method,
     },
 ];
 

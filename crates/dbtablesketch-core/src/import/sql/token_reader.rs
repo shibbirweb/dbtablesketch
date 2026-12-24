@@ -248,6 +248,14 @@ impl<'tokens, 'text> TokenReader<'tokens, 'text> {
         Some(value.to_lowercase())
     }
 
+    /// Whether the token `distance` places before the next one is a quoted name.
+    pub fn is_quoted_before(&self, distance: usize) -> bool {
+        self.position
+            .checked_sub(distance)
+            .and_then(|position| self.tokens.get(position))
+            .is_some_and(|token| kind_of(&token.token) == TokenKind::Quoted)
+    }
+
     /// Reads a dotted name (`schema.table.column`) as its parts; empty when none comes next.
     pub fn read_name_parts(&mut self) -> Vec<String> {
         let Some(first) = self.read_name() else {

@@ -203,7 +203,7 @@ impl Exporter for BlueprintExporter {
             CoreFailure::with_details(
                 ErrorCode::Unsupported,
                 format!(
-                    "Laravel Blueprint drafts are written for MySQL, MariaDB, PostgreSQL and SQLite for now, not {}",
+                    "Laravel Blueprint drafts are not written for {}",
                     dialect_name.as_str().unwrap_or_default()
                 ),
                 Map::from_iter([("dialect".to_owned(), dialect_name)]),

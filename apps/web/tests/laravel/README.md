@@ -36,4 +36,7 @@ SQL_DATABASE_CONTAINER=migrations-check SQL_DATABASE_DIALECT=mysql \
   SQL_DATABASE_PORT=33061 bunx --bun vitest run laravel-on-databases blueprint-on-databases
 ```
 
+SQL Server runs in CI only, where its license terms are accepted: never start its container on a
+laptop. Laravel reaches it there through `pdo_dblib`, which GitHub's runner has.
+
 PostgreSQL's container needs `-e POSTGRES_PASSWORD=postgres` and its port 5432.

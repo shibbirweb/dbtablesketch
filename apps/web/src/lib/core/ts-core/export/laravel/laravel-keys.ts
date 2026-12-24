@@ -3,7 +3,9 @@
 import type { Column, Diagram, Id, Index, Relationship, Table } from "@dbtablesketch/core-protocol";
 
 import { shortenedName } from "../../index-names";
-import { referentialActionWords, type SqlWriter } from "../sql/write-sql";
+import { orderedPrimaryIndex, primaryKeyColumnIds } from "../primary-key";
+import type { SqlDialect } from "../sql/sql-dialect";
+import { type SqlWriter, writtenActionWords } from "../sql/write-sql";
 import type { LaravelDialect } from "./laravel-column-types";
 import { databaseStatement, freeName, hasPlaceholder } from "./migration-file";
 import { phpCommentLines, phpText, phpValue } from "./php-text";
@@ -15,6 +17,8 @@ export type KeyNames = {
   indexes: Map<Index, string>;
   /** The names of the columns' own unique keys. */
   uniqueColumns: Map<Column, KeyName>;
+  /** The names of the primary keys, for the databases where Laravel writes them. */
+  primaryKeys: Map<Table, KeyName>;
   /** Left out where the database keeps no names of foreign keys and it has none (SQLite). */
   foreignKeys: Map<Relationship, KeyName>;
 };
@@ -70,6 +74,14 @@ export function impliedName(
     .replace(/[-.]/g, "_");
 }
 
+/** The primary key's columns in the order the database keeps. */
+export function orderedKeyColumnIds(table: Table, sql: SqlDialect): Id[] {
+  const parts = orderedPrimaryIndex(table, sql)?.parts;
+  return parts
+    ? parts.flatMap((part) => ("column_id" in part ? [part.column_id] : []))
+    : primaryKeyColumnIds(table);
+}
+
 export function isForeignKey(relationship: Relationship): boolean {
   return relationship.kind !== "many_to_many";
 }
@@ -84,6 +96,7 @@ export function keyNames(document: Diagram, writer: SqlWriter): KeyNames {
   const names: KeyNames = {
     indexes: new Map(),
     uniqueColumns: new Map(),
+    primaryKeys: new Map(),
     foreignKeys: new Map(),
   };
   const impliedKeyName = (
@@ -123,6 +136,23 @@ export function keyNames(document: Diagram, writer: SqlWriter): KeyNames {
         );
       }
     }
+  }
+
+  const ownKeyNames = new Map(
+    tables.map((table) => [table, table.indexes.find(({ kind }) => kind === "primary")?.name]),
+  );
+  const takenPrimaryNames = new Set(
+    [...ownKeyNames.values()].flatMap((name) => (name ? [name.toLowerCase()] : [])),
+  );
+  for (const table of tables) {
+    const ownName = ownKeyNames.get(table);
+    const columnNames = columnNamesOf(table, orderedKeyColumnIds(table, sql));
+    names.primaryKeys.set(
+      table,
+      ownName
+        ? { name: ownName, isImplied: false }
+        : impliedKeyName(table, columnNames, "primary", takenPrimaryNames),
+    );
   }
 
   const foreignKeys = relationships.filter(isForeignKey);
@@ -179,7 +209,8 @@ export function indexStatements(
   const isUnique = index.kind === "unique" && method === "index";
   // Blueprint has no comment for an index, which MySQL keeps for all but the special ones.
   const losesComment = index.comment !== "" && sql.commentsInline && method === "index";
-  if (!losesComment && !isSplitName(name)) {
+  const isInSql = method === "sql" || writer.isUniqueKeyWithNulls(table, index);
+  if (!losesComment && !isInSql && !isSplitName(name)) {
     const columnNames = plainColumnNames(table, index, writer);
     if (columnNames !== null) {
       const callArguments = [phpNames(columnNames), phpText(name)];
@@ -200,9 +231,9 @@ export function indexStatements(
 }
 
 /** `->onDelete('cascade')->onUpdate('set null')`, each when the foreign key has it. */
-function actionCalls({ on_delete, on_update }: Relationship): string {
-  const call = (method: string, action: keyof typeof referentialActionWords | null) =>
-    action ? `->${method}(${phpText(referentialActionWords[action].toLowerCase())})` : "";
+function actionCalls({ on_delete, on_update }: Relationship, sql: SqlDialect): string {
+  const call = (method: string, action: Relationship["on_delete"]) =>
+    action ? `->${method}(${phpText(writtenActionWords(action, sql).toLowerCase())})` : "";
   return `${call("onDelete", on_delete)}${call("onUpdate", on_update)}`;
 }
 
@@ -236,7 +267,7 @@ export function foreignKeyCall(
   const toColumns = phpNames(columnNamesOf(to, relationship.to.column_ids));
   const foreignArguments = [fromColumns, ...nameArguments(relationship, context)].join(", ");
   const target = phpText(tableReference(to, context.writer));
-  return `$table->foreign(${foreignArguments})->references(${toColumns})->on(${target})${actionCalls(relationship)};`;
+  return `$table->foreign(${foreignArguments})->references(${toColumns})->on(${target})${actionCalls(relationship, context.laravel.sql)};`;
 }
 
 /** What makes a `foreignId()` column a foreign key to the `id` of a table. */
@@ -248,7 +279,7 @@ export function constrainedCalls(
   const [name] = nameArguments(relationship, context);
   const target = phpText(tableReference(to, context.writer));
   const constrainedArguments = name === undefined ? target : `${target}, 'id', ${name}`;
-  return `->constrained(${constrainedArguments})${actionCalls(relationship)}`;
+  return `->constrained(${constrainedArguments})${actionCalls(relationship, context.laravel.sql)}`;
 }
 
 /** The foreign key as SQL, with its name. */

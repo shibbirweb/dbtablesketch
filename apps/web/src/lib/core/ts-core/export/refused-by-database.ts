@@ -64,6 +64,14 @@ function refusedCounters(table: Table, sql: SqlDialect): Column[] {
     : [];
 }
 
+/** What comments say of the counting columns that are refused, one text each. */
+export function refusedCounterTexts(table: Table, dialect: Dialect, sql: SqlDialect): string[] {
+  return refusedCounters(table, sql).map(
+    ({ name }) =>
+      `The column ${name} does not count, since ${dialectDisplayNames[dialect]} counts in only one column of a table`,
+  );
+}
+
 /** Whether the database refuses the whole table, since it has no columns. */
 export function isRefusedTable(table: Table, sql: SqlDialect): boolean {
   return table.columns.length === 0 && !sql.createsTablesWithoutColumns;
@@ -110,10 +118,6 @@ export function refusedTexts(
   const enumTexts = table.columns
     .filter((column) => isRefusedEnum(column, schema.enums, sql))
     .map((column) => refusedEnumText(column, dialect));
-  const counterTexts = refusedCounters(table, sql).map(
-    ({ name }) =>
-      `The column ${name} does not count, since ${dialectDisplayNames[dialect]} counts in only one column of a table`,
-  );
   const actionTexts = schema.relationships.flatMap((relationship) => {
     const to = schema.tables.find((candidate) => candidate.id === relationship.to.table_id);
     if (relationship.from.table_id !== table.id || relationship.kind === "many_to_many" || !to) {
@@ -123,7 +127,7 @@ export function refusedTexts(
       refusedActionText(foreignKeyText(relationship, table, to), action, dialect),
     );
   });
-  return [...enumTexts, ...counterTexts, ...actionTexts];
+  return [...enumTexts, ...refusedCounterTexts(table, dialect, sql), ...actionTexts];
 }
 
 /** The diagram as its database takes it. */

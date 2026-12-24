@@ -1,5 +1,5 @@
 //! The shared statement lines (`packages/core-protocol/fixtures/sql-statements/`): the SQL
-//! splitter must cut each of the 25 SQL fixtures into the same statements, on the same lines, as
+//! splitter must cut each of the 26 SQL fixtures into the same statements, on the same lines, as
 //! the TypeScript importer's `splitStatements`, whose test
 //! (`ts-core/import/sql/statement-lines-fixture.test.ts`) checks the same file.
 
@@ -29,7 +29,7 @@ fn statement_lines() -> Map<String, Value> {
 #[test]
 fn the_splitter_cuts_every_sql_fixture_on_the_typescript_statement_lines() {
     let fixtures = statement_lines();
-    assert_eq!(fixtures.len(), 25, "the 25 SQL fixtures");
+    assert_eq!(fixtures.len(), 26, "the 26 SQL fixtures");
     let fixture_folder = repository_folder("apps/web/src/lib/core/ts-core/import/sql/fixtures");
     for (fixture_path, expected) in &fixtures {
         let flavor = match expected["dialect"].as_str() {

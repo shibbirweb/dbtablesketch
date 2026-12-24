@@ -202,6 +202,9 @@ impl Paste<'_, '_, '_> {
         for named_enum in &self.document().schema.enums {
             taken_names.add(named_enum.schema_id.as_deref(), &named_enum.name);
         }
+        let enum_names_of_payload: Vec<&str> = (self.payload.schema.enums.iter())
+            .filter_map(|named_enum| text_field(named_enum, "name"))
+            .collect();
         for named_enum in &self.payload.schema.enums {
             let (Some(copied_id), Some(name)) =
                 (text_field(named_enum, "id"), text_field(named_enum, "name"))
@@ -211,18 +214,28 @@ impl Paste<'_, '_, '_> {
             let schema_id =
                 text_field(named_enum, "schema_id").map(|schema_id| self.id_map.mapped(schema_id));
             let copied_name = self.copied_enum_name(named_enum, name);
-            let existing = self
+            // Case does not tell two enums apart, unless the payload has both: PostgreSQL's
+            // `"Mood"` and `mood` (#461).
+            let mut in_schema = self
                 .document()
                 .schema
                 .enums
                 .iter()
-                .find(|candidate| {
-                    candidate.schema_id == schema_id && name_key(&candidate.name) == name_key(name)
+                .filter(|candidate| candidate.schema_id == schema_id);
+            let existing = in_schema
+                .clone()
+                .find(|candidate| candidate.name == name)
+                .or_else(|| {
+                    in_schema.find(|candidate| {
+                        name_key(&candidate.name) == name_key(name)
+                            && !enum_names_of_payload.contains(&candidate.name.as_str())
+                    })
                 })
                 .map(|existing| {
                     let name_here = EnumTypeName::of(existing, &self.document().schema.schemas);
                     (existing.id.clone(), name_here)
                 });
+            let is_taken = existing.is_some();
             if let Some((existing_id, name_here)) = existing.filter(|_| !renames_clashes) {
                 self.id_map.set(copied_id, &existing_id);
                 self.enum_names
@@ -230,7 +243,11 @@ impl Paste<'_, '_, '_> {
                 continue;
             }
             // The name as it is, unless it is taken and clashes are renamed.
-            let name = taken_names.unique_name(schema_id.as_deref(), name);
+            let name = if is_taken {
+                taken_names.unique_name(schema_id.as_deref(), name)
+            } else {
+                name.to_string()
+            };
             taken_names.add(schema_id.as_deref(), &name);
             let mut fields = named_enum.clone();
             fields["name"] = Value::String(name);

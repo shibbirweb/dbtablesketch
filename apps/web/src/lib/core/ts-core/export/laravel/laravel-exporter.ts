@@ -1,5 +1,5 @@
 // Laravel 13 migrations (EX-03): a zip with one file per table in the order of their foreign keys,
-// before them the schemas and enum types of PostgreSQL, and after them the foreign keys of cycles.
+// before them the schemas and the enum types of PostgreSQL, and after them the foreign keys of cycles.
 // The names Laravel would read as several, and what Blueprint cannot write, are SQL as the SQL
 // export writes it.
 import type { Column, Diagram, Id, Relationship, Table } from "@dbtablesketch/core-protocol";
@@ -15,6 +15,7 @@ import {
   isRefusedEnum,
   refusedActions,
   refusedActionText,
+  refusedCounterTexts,
   refusedEnumText,
 } from "../refused-by-database";
 import { manyToManyText, onOneLine, SqlWriter } from "../sql/write-sql";
@@ -26,6 +27,7 @@ import {
   columnModifiers,
   columnStatement,
   isForeignIdColumn,
+  isPrimaryKeyInSql,
   timestampsStatement,
   type LaravelColumnContext,
 } from "./laravel-columns";
@@ -40,6 +42,7 @@ import {
   isSplitName,
   isSplitTable,
   keyNames,
+  orderedKeyColumnIds,
   phpNames,
   tableReference,
   type MigrationContext,
@@ -107,7 +110,9 @@ class MigrationWriter {
 
   private schemasAndTypes(): Migration[] {
     const { writer } = this.context;
-    const schemas = writer.schemaStatements().map(databaseStatement);
+    const schemas = this.document.schema.schemas
+      .flatMap((schema) => this.laravel.schemaStatements(schema))
+      .map(databaseStatement);
     const types = writer.enumTypeStatements().map(databaseStatement);
     if (schemas.length === 0 && types.length === 0) {
       return [];
@@ -207,14 +212,18 @@ class MigrationWriter {
         ? [{ relationship, to }]
         : [];
     });
-    const drop = isSplitTable(table, writer)
+    const reference = tableReference(table, writer);
+    const isDropInSql =
+      isSplitTable(table, writer) || (this.laravel.dropsByNameInText && reference.includes("'"));
+    const drop = isDropInSql
       ? databaseStatement(`DROP TABLE IF EXISTS ${writer.tableName(table)}`)
-      : `Schema::dropIfExists(${phpText(tableReference(table, writer))});`;
+      : `Schema::dropIfExists(${phpText(reference)});`;
     return {
       name: `create_${table.name}_table`,
       comments: [
         ...this.headerComments(),
         ...this.enumComments(table),
+        ...this.counterComments(table),
         ...this.relationshipComments(table),
       ],
       up: this.tableBlocks(table, foreignKeys),
@@ -242,6 +251,14 @@ class MigrationWriter {
     return columns
       .filter((column) => isRefusedEnum(column, enums, this.laravel.sql))
       .map((column) => onOneLine(refusedEnumText(column, this.document.dialect)));
+  }
+
+  /** The columns the database does not let count as well. */
+  private counterComments({ id }: Table): string[] {
+    const wholeTable = this.wholeTables.get(id);
+    return wholeTable
+      ? refusedCounterTexts(wholeTable, this.document.dialect, this.laravel.sql).map(onOneLine)
+      : [];
   }
 
   /** What the table's file says of its relationships otherwise than the diagram, and why. */
@@ -331,7 +348,7 @@ class MigrationWriter {
     const indexes = table.indexes
       .filter((index) => index.kind !== "primary")
       .map((index) => indexStatements(table, index, this.context));
-    const isCommentInSql = this.laravel.isDefaultTextRaw(table.comment);
+    const isCommentInSql = !sql.describe && this.laravel.isDefaultTextRaw(table.comment);
     const lines = [
       ...columns.lines,
       ...this.primaryKeyLines(table, columns.hasPrimaryKey),
@@ -339,7 +356,7 @@ class MigrationWriter {
       ...placed.inTable.map(({ relationship, to }) =>
         foreignKeyCall(relationship, table, to, this.context),
       ),
-      ...(table.comment && !sql.commentLines && !isCommentInSql
+      ...(table.comment && !sql.commentLines && !sql.describe && !isCommentInSql
         ? [`$table->comment(${phpText(table.comment)});`]
         : []),
     ];
@@ -347,6 +364,15 @@ class MigrationWriter {
     const statements = [
       ...(isCommentInSql ? [`ALTER TABLE ${tableName}${sql.tableOptions(table)}`] : []),
       ...this.primaryKeyRename(table),
+      ...(isPrimaryKeyInSql(table, this.laravel)
+        ? [`ALTER TABLE ${tableName} ADD ${writer.primaryKeyClause(table)}`]
+        : []),
+      ...table.columns
+        .filter((column) => writer.isUniqueWithNulls(table, column))
+        .map((column) => {
+          const { name = "" } = this.context.names.uniqueColumns.get(column) ?? {};
+          return writer.uniqueColumnIndexStatement(table, column, name);
+        }),
       ...(sql.foreignKeysInTable ? [] : this.checkStatements(table)),
     ].map(databaseStatement);
     return [
@@ -354,10 +380,26 @@ class MigrationWriter {
         ...(table.comment && sql.commentLines ? phpCommentLines(table.comment) : []),
         ...schemaCall("create", tableReference(table, writer), lines),
       ],
-      [...statements, ...indexes.flatMap(({ after }) => after)],
+      [
+        ...statements,
+        ...indexes.flatMap(({ after }) => after),
+        ...this.commentStatements(table).map(databaseStatement),
+      ],
       placed.afterTable.length > 0 ? this.foreignKeysBlock(table, placed.afterTable) : [],
       this.foreignKeysInSql(table, placed.inSql),
     ];
+  }
+
+  /** The comments, where Laravel writes none (SQL Server); it makes an index of each unique key. */
+  private commentStatements(table: Table): string[] {
+    const { writer, names } = this.context;
+    const describedKeys = table.indexes
+      .filter((index) => index.kind !== "primary" && !writer.isLeftOut(table, index))
+      .map((index) => ({
+        part: { kind: "index" as const, name: names.indexes.get(index) ?? "" },
+        comment: index.comment,
+      }));
+    return writer.describeStatements(table, describedKeys);
   }
 
   /**
@@ -484,7 +526,8 @@ class MigrationWriter {
       };
       const isMadeKey = isWholeKey && columnStatement(table, column, context).isPrimaryKey;
       hasPrimaryKey ||= isWholeKey;
-      const keyModifiers = isWholeKey && !isMadeKey ? "->primary()" : this.uniqueModifier(column);
+      const keyModifiers =
+        isWholeKey && !isMadeKey ? this.primaryModifier(table) : this.uniqueModifier(table, column);
       const foreignKey = foreignIds.get(column);
       if (foreignKey) {
         const { relationship, to } = foreignKey;
@@ -500,19 +543,36 @@ class MigrationWriter {
     return { lines, hasPrimaryKey };
   }
 
-  private uniqueModifier(column: Column): string {
+  private primaryModifier(table: Table): string {
+    return isPrimaryKeyInSql(table, this.laravel)
+      ? ""
+      : `->primary(${this.primaryKeyNameArgument(table)})`;
+  }
+
+  /** The key's name for `primary()`, empty when Laravel makes the same one or writes none. */
+  private primaryKeyNameArgument(table: Table): string {
+    const keyName = this.context.names.primaryKeys.get(table);
+    return this.laravel.namesPrimaryKeys && keyName && !keyName.isImplied
+      ? phpText(keyName.name)
+      : "";
+  }
+
+  private uniqueModifier(table: Table, column: Column): string {
     const keyName = this.context.names.uniqueColumns.get(column);
-    if (!keyName) {
+    if (!keyName || this.context.writer.isUniqueWithNulls(table, column)) {
       return "";
     }
     return keyName.isImplied ? "->unique()" : `->unique(${phpText(keyName.name)})`;
   }
 
   private primaryKeyLines(table: Table, hasPrimaryKey: boolean): string[] {
-    const primaryKey = primaryKeyColumnIds(table);
-    return primaryKey.length === 0 || hasPrimaryKey
-      ? []
-      : [`$table->primary(${phpNames(columnNamesOf(table, primaryKey))});`];
+    const primaryKey = orderedKeyColumnIds(table, this.laravel.sql);
+    if (primaryKey.length === 0 || hasPrimaryKey || isPrimaryKeyInSql(table, this.laravel)) {
+      return [];
+    }
+    const name = this.primaryKeyNameArgument(table);
+    const keyArguments = [phpNames(columnNamesOf(table, primaryKey)), ...(name ? [name] : [])];
+    return [`$table->primary(${keyArguments.join(", ")});`];
   }
 
   /**
@@ -523,7 +583,7 @@ class MigrationWriter {
     const { writer } = this.context;
     const { sql } = this.laravel;
     const name = table.indexes.find((index) => index.kind === "primary")?.name;
-    if (!name || !sql.namesPrimaryKeys || sql.foreignKeysInTable) {
+    if (!name || !sql.namesPrimaryKeys || sql.foreignKeysInTable || this.laravel.namesPrimaryKeys) {
       return [];
     }
     const databaseName = postgresqlKeyName(table.name);
@@ -556,11 +616,9 @@ export const laravelExporter: Exporter = {
     const { dialect } = document;
     const laravel = laravelDialectFor(dialect);
     if (!laravel) {
-      throw new CoreFailure(
-        "unsupported",
-        `Laravel migrations are written for MySQL, MariaDB, PostgreSQL and SQLite for now, not ${dialect}`,
-        { dialect },
-      );
+      throw new CoreFailure("unsupported", `Laravel migrations are not written for ${dialect}`, {
+        dialect,
+      });
     }
     const migrations = new MigrationWriter(
       documentWithoutRefused(document, laravel.sql),

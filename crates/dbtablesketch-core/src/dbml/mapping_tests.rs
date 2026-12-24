@@ -221,6 +221,13 @@ fn bare_and_quoted_types_read_alike() {
         ("OrderStatus", named("OrderStatus", vec![], 0)),
         ("\"Order Status\"", named("Order Status", vec![], 0)),
         ("shop.OrderStatus", named("shop.OrderStatus", vec![], 0)),
+        // A name with quotes of its own, as PostgreSQL needs it, stays whole.
+        (r#""\"Name\"""#, named("\"Name\"", vec![], 0)),
+        (r#""sales.\"Name\"[]""#, named("sales.\"Name\"", vec![], 1)),
+        (
+            r#""\"size  (old)\"(3)[]""#,
+            named("\"size  (old)\"", vec![number(3.0)], 1),
+        ),
         ("decimal()", named("decimal", vec![], 0)),
         ("decimal(12 /* digits */, 2)", {
             named("decimal", vec![number(12.0), number(2.0)], 0)

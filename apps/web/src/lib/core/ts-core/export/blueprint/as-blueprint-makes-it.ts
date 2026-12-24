@@ -30,11 +30,22 @@ const typesOfWords: Record<string, { name: string; params?: (number | string)[] 
   ipAddress: { name: "varchar", params: [45] },
 };
 
+/** The same where SQL Server's type has another name. */
+const sqlserverTypesOfWords: typeof typesOfWords = {
+  text: { name: "nvarchar", params: ["max"] },
+  "string:20": { name: "nvarchar", params: [20] },
+  "string:2": { name: "nvarchar", params: [2] },
+  "decimal:19,4": { name: "decimal", params: [19, 4] },
+  "binary:8": { name: "varbinary", params: [8] },
+  "dateTime:1": { name: "datetime2", params: [1] },
+};
+
 /** What needs no change here: `asLaravelMakesIt` knows it, or it is of the models alone. */
 const otherComments = [
-  /, which \S+ refuses/,
-  / counts in only one column of a table$/,
-  /, which MariaDB does not index, so it is not written$/,
+  /, which (SQL Server|\S+) refuses/,
+  /, which (MariaDB|SQL Server) does not index, so it is not written$/,
+  // The catalog's unique indexes are read without their conditions.
+  / takes empty values as equal, since /,
   /^The relationship /,
   /^The factory has to take /,
   / are many-to-many: /,
@@ -105,6 +116,14 @@ class CommentReader {
     if (otherComments.some((pattern) => pattern.test(what))) {
       return;
     }
+    const refusedCounter = table.columns.find(({ name }) =>
+      what.startsWith(`The column ${shown(name)} does not count, since `),
+    );
+    if (refusedCounter) {
+      // Another comment may leave the first counter out too, so this one would seem to be the first.
+      refusedCounter.auto_increment = false;
+      return;
+    }
     const newTableName = /^the table is named (.*), since Laravel cannot name it so$/.exec(what);
     if (newTableName) {
       this.newNames.set(table, newTableName[1]!);
@@ -135,6 +154,12 @@ class CommentReader {
     if (what.includes(" is left out, since ")) {
       // Of two that are the same the first one stays.
       relationships.splice(this.lastPosition(relationships, isNamed, line), 1);
+      return;
+    }
+    if (what.includes(" has no actions, since ")) {
+      const refused = relationships[this.position(relationships, isNamed, line)]!;
+      refused.on_delete = null;
+      refused.on_update = null;
       return;
     }
     const lost = this.lostWords(what, line);
@@ -208,7 +233,17 @@ class CommentReader {
     } else if (word !== undefined) {
       this.changeType(column, word, line);
     } else if (change.startsWith("takes any text, since ")) {
-      column.type = { name: "text", params: [], array_dims: 0 };
+      column.type =
+        this.document.dialect === "sqlserver"
+          ? {
+              name: "nvarchar",
+              // A set is a text of any length there.
+              params: ["name" in column.type && column.type.name === "set" ? "max" : 255],
+              array_dims: 0,
+            }
+          : { name: "text", params: [], array_dims: 0 };
+    } else if (change.startsWith("counts from 1 by 1, since ")) {
+      column.identity = null;
     } else if (change.startsWith("does not count, since ")) {
       column.auto_increment = false;
     } else if (change.startsWith("is not unsigned, since ")) {
@@ -238,7 +273,8 @@ class CommentReader {
       });
       return;
     }
-    const type = typesOfWords[word];
+    const { dialect } = this.document;
+    const type = (dialect === "sqlserver" && sqlserverTypesOfWords[word]) || typesOfWords[word];
     if (!type) {
       throw new Error(`The comment names a type this test does not know: ${line}`);
     }

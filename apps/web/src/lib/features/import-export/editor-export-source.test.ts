@@ -277,6 +277,26 @@ describe("editor export source", () => {
     expect(files[0]!.text).toMatch(/CREATE TABLE [^\n]*\[orders\]/);
   });
 
+  test("EX-03.4 a SQL Server diagram writes Laravel migrations", async () => {
+    const source = await editorExportSource(await openSessionIn("sqlserver"));
+    const fileNames: string[] = [];
+    vi.spyOn(downloads, "downloadFile").mockImplementation((fileName) => {
+      fileNames.push(fileName);
+    });
+    const format = formatNamed("laravelMigrations");
+
+    expect(source.canWrite(format)).toBe(true);
+    await source.write({
+      format,
+      fileName: exportFileName("Every field", format),
+      diagramName: "Every field",
+      scope: wholeDiagram,
+      options: defaultOptions,
+    });
+
+    expect(fileNames).toEqual(["every-field-laravel-migrations.zip"]);
+  });
+
   test("SQL in another dialect says to switch the dialect", async () => {
     const source = await editorExportSource(await openEveryFieldSession());
 

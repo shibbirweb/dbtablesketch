@@ -47,6 +47,8 @@ export type SqlDialect = {
   writesIndexPrefixLength: boolean;
   /** Takes a column's check only alone, unnamed and after the comment (MariaDB); others go in the table. */
   takesOneUnnamedColumnCheck: boolean;
+  /** Takes one check in a column's definition, the check of its values too (SQL Server). */
+  takesOneColumnCheck: boolean;
   /**
    * Why the dialect cannot have an index (on an expression in MariaDB), as what follows its name:
    * "is on an expression, which MariaDB does not index"; null when it can.
@@ -145,6 +147,7 @@ export const usualSqlRules = {
   takesEnumsWithoutValues: true,
   createsTablesWithoutColumns: true,
   countsOneColumn: false,
+  takesOneColumnCheck: false,
 } satisfies Partial<SqlDialect>;
 
 export function hasExpressionPart(index: Index): boolean {

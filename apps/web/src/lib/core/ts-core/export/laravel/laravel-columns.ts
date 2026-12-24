@@ -5,13 +5,14 @@
 import type { Column, Default, Enum, Table } from "@dbtablesketch/core-protocol";
 
 import { findCatalogType } from "../../type-catalog";
-import { primaryKeyColumnIds } from "../primary-key";
+import { orderedPrimaryIndex, primaryKeyColumnIds } from "../primary-key";
 import {
   catalogTypeName,
   type KeptType,
   type LaravelDialect,
   type TypeMethod,
 } from "./laravel-column-types";
+import { isSplitName } from "./laravel-keys";
 import { phpCommentLines, phpText, phpValue } from "./php-text";
 
 /** What a column's statement needs beyond the column and its table. */
@@ -88,19 +89,75 @@ function rawStart(
   type: ResolvedType,
   context: LaravelColumnContext,
   comment?: string,
+  counter: string | null = null,
 ): ColumnStart {
   const { sql } = context.laravel;
-  const sqlType = sql.columnType({ ...column, unsigned: type.isUnsigned }, sqlContext(context));
+  const plainSqlType = sql.columnType(
+    { ...column, unsigned: type.isUnsigned },
+    sqlContext(context),
+  );
+  const sqlType = counter === null ? plainSqlType : `${plainSqlType} ${counter}`;
   // A list of values may be long, so an enum is named without it.
   const shownType = type.kept?.values ? type.typeName : sqlType;
   return {
     text: methodCall("rawColumn", column, [
       phpText([sqlType, ...(context.checks ?? [])].join(" ")),
     ]),
-    isCounting: false,
+    isCounting: counter !== null,
     isRaw: true,
     isPrimaryKey: false,
     comment: comment ?? `No Blueprint method makes ${shownType}`,
+  };
+}
+
+/**
+ * Whether only SQL writes the primary key as it is: Laravel's `primary()` knows no order, and splits
+ * a name.
+ */
+export function isPrimaryKeyInSql(table: Table, laravel: LaravelDialect): boolean {
+  const parts = orderedPrimaryIndex(table, laravel.sql)?.parts ?? [];
+  return (
+    laravel.namesPrimaryKeys &&
+    (isSplitName(primaryKeyName(table) ?? "") || parts.some(({ order }) => order === "desc"))
+  );
+}
+
+/** The name the primary key has of its own. */
+export function primaryKeyName(table: Table): string | null {
+  return table.indexes.find(({ kind }) => kind === "primary")?.name || null;
+}
+
+/** The start of a column that counts by SQL Server's `identity`, or null when it does not count. */
+function identityStart(
+  table: Table,
+  column: Column,
+  type: ResolvedType,
+  context: LaravelColumnContext,
+): ColumnStart | null {
+  const { laravel } = context;
+  const counter = column.auto_increment ? laravel.sql.autoIncrement(column) : null;
+  if (counter === null) {
+    return null;
+  }
+  const { method } = type;
+  // Laravel's `identity` starts at 1 and goes on by 1.
+  if (!method?.increments || counter !== "IDENTITY(1,1)") {
+    return rawStart(column, type, context, undefined, counter);
+  }
+  const primaryKey = primaryKeyColumnIds(table);
+  if (primaryKey.length === 0 || isPrimaryKeyInSql(table, laravel)) {
+    const comment = `Laravel makes a counting ${type.typeName} the primary key at once, which does not fit here`;
+    return rawStart(column, type, context, comment, counter);
+  }
+  const isWholeKey = primaryKey.length === 1 && primaryKey[0] === column.id;
+  return {
+    text: isWholeKey
+      ? incrementsCall(column, method.increments, laravel)
+      : `${methodCall(method.method, column)}->autoIncrement()`,
+    isCounting: true,
+    isRaw: false,
+    isPrimaryKey: isWholeKey && primaryKeyName(table) === null,
+    comment: "",
   };
 }
 
@@ -112,6 +169,9 @@ function countingStart(
   context: LaravelColumnContext,
 ): ColumnStart | null {
   const { laravel } = context;
+  if (laravel.namesPrimaryKeys) {
+    return identityStart(table, column, type, context);
+  }
   const primaryKey = primaryKeyColumnIds(table);
   const isWholeKey = primaryKey.length === 1 && primaryKey[0] === column.id;
   const counting = { isCounting: true, isRaw: false, isPrimaryKey: true, comment: "" };
@@ -259,7 +319,7 @@ export function columnModifiers(
     column.nullable && !isInKey && !isCounting ? "->nullable()" : "",
     // A counting column takes its values from the counter, not from a default.
     column.default && !isCounting ? defaultModifier(column.default, column, context, isRaw) : "",
-    column.comment && !context.laravel.sql.commentLines
+    column.comment && !context.laravel.sql.commentLines && !context.laravel.sql.describe
       ? `->comment(${phpText(column.comment)})`
       : "",
   ].join("");
@@ -298,27 +358,31 @@ export function timestampsStatement(
   laravel: LaravelDialect,
 ): { statement: string; firstPosition: number } | null {
   const primaryKey = primaryKeyColumnIds(table);
-  const isTimestamp = (column: Column | undefined, name: string) =>
+  const isTimestamp = (column: Column | undefined, name: string, wantedTypeName: string) =>
     column !== undefined &&
     column.name === name &&
     "name" in column.type &&
     column.type.params.length === 0 &&
     column.type.array_dims === 0 &&
     column.type.values === undefined &&
-    catalogTypeName(laravel, column.type.name) === laravel.timestamps.typeName &&
+    catalogTypeName(laravel, column.type.name) === wantedTypeName &&
     column.nullable &&
     !column.unique &&
     !primaryKey.includes(column.id) &&
     column.default === null &&
     column.comment === "" &&
     column.checks.length === 0;
-  const firstPosition = table.columns.findIndex(
-    (column, position) =>
-      isTimestamp(column, "created_at") && isTimestamp(table.columns[position + 1], "updated_at"),
-  );
-  return firstPosition === -1
-    ? null
-    : { statement: `$table->timestamps(${laravel.timestamps.methodArguments});`, firstPosition };
+  for (const { typeName, methodArguments } of laravel.timestamps) {
+    const firstPosition = table.columns.findIndex(
+      (column, position) =>
+        isTimestamp(column, "created_at", typeName) &&
+        isTimestamp(table.columns[position + 1], "updated_at", typeName),
+    );
+    if (firstPosition !== -1) {
+      return { statement: `$table->timestamps(${methodArguments});`, firstPosition };
+    }
+  }
+  return null;
 }
 
 /** Whether `foreignId()` makes the column's type: a `bigint`, unsigned where there is such a thing. */

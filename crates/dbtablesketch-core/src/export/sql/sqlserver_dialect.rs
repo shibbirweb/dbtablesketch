@@ -84,6 +84,22 @@ fn description(levels: &[(&str, &str)], comment: &str) -> String {
     statement
 }
 
+/// The statements that make a schema and its comment where they are not there yet, each to be sent
+/// alone: a framework's migrations have no batches, and CREATE SCHEMA takes no condition.
+pub fn missing_schema_statements(schema: &Schema) -> Vec<String> {
+    let name = &schema.name;
+    let schema_id = format!("SCHEMA_ID({})", quote_sqlserver_text(name));
+    let create = quote_sqlserver_text(&format!("CREATE SCHEMA {}", quote_sqlserver_name(name)));
+    let mut statements = vec![format!("IF {schema_id} IS NULL EXEC({create});")];
+    if !schema.comment.is_empty() {
+        statements.push(format!(
+            "IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 3 AND major_id = {schema_id} AND name = N'MS_Description') {}",
+            description(&[("SCHEMA", name)], &schema.comment)
+        ));
+    }
+    statements
+}
+
 /// SQL Server and Azure SQL.
 #[derive(Debug, Clone, Copy)]
 pub struct SqlServerDialect;
@@ -356,6 +372,11 @@ impl SqlDialect for SqlServerDialect {
     }
 
     fn counts_one_column(&self) -> bool {
+        true
+    }
+
+    // Error 8148
+    fn takes_one_column_check(&self) -> bool {
         true
     }
 }

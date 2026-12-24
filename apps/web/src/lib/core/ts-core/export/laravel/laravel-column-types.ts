@@ -1,7 +1,7 @@
 // The Blueprint method of each column type (EX-03.2), one list per dialect. A method is listed only
 // when Laravel 13 makes the same type of it, on SQLite one of the same affinity; every other type is
 // written with `rawColumn`. A new dialect is a new entry in `laravelDialects`.
-import type { Column, Dialect } from "@dbtablesketch/core-protocol";
+import type { Column, Dialect, Schema } from "@dbtablesketch/core-protocol";
 
 import { findCatalogType } from "../../type-catalog";
 import { sqliteAffinity } from "../../type-catalog/sqlite-affinity";
@@ -10,6 +10,7 @@ import { mysqlDialect } from "../sql/mysql-dialect";
 import { postgresqlDialect } from "../sql/postgresql-dialect";
 import type { SqlColumnContext, SqlDialect } from "../sql/sql-dialect";
 import { sqliteDialect } from "../sql/sqlite-dialect";
+import { missingSchemaStatements, sqlserverDialect } from "../sql/sqlserver-dialect";
 import { phpText, phpValue } from "./php-text";
 
 type TypeParams = readonly (number | string)[];
@@ -75,13 +76,16 @@ const digits =
 
 /** The digits of a second, from 0 to 6; `withoutParams` are the arguments of a type that names none. */
 const secondDigits =
-  (withoutParams: string[]): MethodArguments =>
+  (withoutParams: string[], lowest = 0, highest = 6): MethodArguments =>
   ({ params }) => {
     if (params.length === 0) {
       return withoutParams;
     }
     const precision = params[0];
-    return params.length === 1 && wholeNumber(precision) && precision >= 0 && precision <= 6
+    return params.length === 1 &&
+      wholeNumber(precision) &&
+      precision >= lowest &&
+      precision <= highest
       ? [String(precision)]
       : null;
   };
@@ -230,9 +234,50 @@ const sqliteMethods: readonly TypeMethod[] = [
   typeMethod("datetime", "dateTime", noParams, { takesCurrentTime: true }),
 ];
 
+/** SQL Server keeps up to 7 digits, and Laravel writes no digits at all for 0, which means 7 there. */
+const sqlserverSecondDigits = (withoutParams: string[]) => secondDigits(withoutParams, 1, 7);
+
+const sqlserverMethods: readonly TypeMethod[] = [
+  integerMethod("tinyint", "tinyInteger", "tinyIncrements"),
+  integerMethod("smallint", "smallInteger", "smallIncrements"),
+  integerMethod("int", "integer", "increments"),
+  integerMethod("bigint", "bigInteger", "bigIncrements"),
+  typeMethod("decimal", "decimal", digits(["18", "0"])),
+  typeMethod("float", "float", optionalLength),
+  typeMethod("real", "float", always("24")),
+  typeMethod("bit", "boolean"),
+  typeMethod("nvarchar", "string", lengthParam(1)),
+  typeMethod("nvarchar(max)", "text"),
+  typeMethod("nchar", "char", lengthParam(1)),
+  typeMethod("binary", "binary", lengthParam(1, "true")),
+  typeMethod("varbinary", "binary", lengthParam(1)),
+  typeMethod("varbinary(max)", "binary"),
+  typeMethod("date", "date"),
+  typeMethod("time", "time", sqlserverSecondDigits([])),
+  typeMethod("datetime", "dateTime", noParams, { takesCurrentTime: true }),
+  typeMethod("datetime2", "dateTime", sqlserverSecondDigits(["7"]), { takesCurrentTime: true }),
+  typeMethod("datetimeoffset", "dateTimeTz", sqlserverSecondDigits([]), { takesCurrentTime: true }),
+  typeMethod("uniqueidentifier", "uuid"),
+  typeMethod("geometry", "geometry"),
+  typeMethod("geography", "geography"),
+];
+
+/** The types a quoted number becomes a number in, as SQL Server reads `DEFAULT '1'`. */
+const sqlserverNumbers = new Set([
+  "tinyint",
+  "smallint",
+  "int",
+  "bigint",
+  "decimal",
+  "float",
+  "real",
+  "bit",
+]);
+
 /** The Blueprint method that makes an index, with its algorithm when it takes one. */
 export type LaravelIndexMethod = {
-  method: "index" | "fullText" | "spatialIndex";
+  /** `sql` for an index that only SQL makes at the right time. */
+  method: "index" | "fullText" | "spatialIndex" | "sql";
   algorithm: string | null;
 };
 
@@ -253,16 +298,25 @@ export type LaravelDialect = {
   takesTablesWithoutColumns: boolean;
   /** `CURRENT_TIMESTAMP` has to have the column's precision (MySQL). */
   currentTimeHasPrecision: boolean;
-  /** A counting column may be an identity, which need not be a key (PostgreSQL). */
+  /** A counting column may be an identity, which need not be a key (PostgreSQL, SQL Server). */
   hasIdentity: boolean;
+  /**
+   * Laravel's `primary()` writes the key's name, and a counting column is an `identity` by its type,
+   * which Laravel makes the key unless the table has a `primary()` (SQL Server).
+   */
+  namesPrimaryKeys: boolean;
+  /** Laravel puts a table's name into a text as it is when it drops the table (SQL Server). */
+  dropsByNameInText: boolean;
   /** A column counts only when it is the whole key, whatever its integer type (SQLite). */
   countsOnlyAsKey: boolean;
   /** A text default that Laravel does not escape as the dialect needs, since it doubles only quotes. */
   isDefaultTextRaw: (text: string) => boolean;
   /** Types (by catalog name) that would keep Laravel's quoted numbers as text. */
   isDefaultNumberRaw: (typeName: string) => boolean;
-  /** The type of the columns `timestamps()` makes, and its arguments. */
-  timestamps: { typeName: string; methodArguments: string };
+  /** The types of the columns `timestamps()` makes, each with its arguments. */
+  timestamps: readonly { typeName: string; methodArguments: string }[];
+  /** The statements that make a schema which may be there already. */
+  schemaStatements: (schema: Schema) => string[];
   /** How Laravel makes an index of a method (`btree`, `gin`), given in lower case. */
   indexMethod: (method: string) => LaravelIndexMethod;
 };
@@ -275,6 +329,28 @@ function typeOf({ type }: Column, enumType: () => KeptType | null): KeptType | n
 }
 
 const plainType = (name: string): KeptType => ({ name, params: [], values: null });
+
+/**
+ * The types the SQL export writes for enums, sets and arrays; `nvarchar(max)` and `varbinary(max)`
+ * are types of their own here, since Laravel has other methods for them.
+ */
+function sqlserverKeptType({ type }: Column): KeptType {
+  if (type.array_dims > 0) {
+    return plainType("nvarchar(max)");
+  }
+  const name = "name" in type ? type.name.toLowerCase() : "enum";
+  if (name === "set") {
+    return plainType("nvarchar(max)");
+  }
+  if (!("name" in type) || type.values || name === "enum") {
+    return { name: "nvarchar", params: [255], values: null };
+  }
+  const [length] = type.params;
+  if (type.params.length === 1 && typeof length === "string" && length.toLowerCase() === "max") {
+    return plainType(`${findCatalogType("sqlserver", type.name)?.name ?? name}(max)`);
+  }
+  return { name: type.name, params: type.params, values: null };
+}
 
 const mysql: LaravelDialect = {
   dialect: "mysql",
@@ -294,10 +370,13 @@ const mysql: LaravelDialect = {
   takesTablesWithoutColumns: false,
   currentTimeHasPrecision: true,
   hasIdentity: false,
+  namesPrimaryKeys: false,
+  dropsByNameInText: false,
   countsOnlyAsKey: false,
   isDefaultTextRaw: needsMysqlEscape,
   isDefaultNumberRaw: (typeName) => typeName === "bit",
-  timestamps: { typeName: "timestamp", methodArguments: "" },
+  timestamps: [{ typeName: "timestamp", methodArguments: "" }],
+  schemaStatements: () => [],
   indexMethod(method) {
     switch (method) {
       case "fulltext":
@@ -341,10 +420,13 @@ export const laravelDialects: readonly LaravelDialect[] = [
     takesTablesWithoutColumns: true,
     currentTimeHasPrecision: false,
     hasIdentity: true,
+    namesPrimaryKeys: false,
+    dropsByNameInText: false,
     countsOnlyAsKey: false,
     isDefaultTextRaw: () => false,
     isDefaultNumberRaw: () => false,
-    timestamps: { typeName: "timestamp", methodArguments: "6" },
+    timestamps: [{ typeName: "timestamp", methodArguments: "6" }],
+    schemaStatements: (schema) => [postgresqlDialect.createSchema(schema, false)],
     indexMethod: (method) => ({ method: "index", algorithm: method === "" ? null : method }),
   },
   {
@@ -360,11 +442,39 @@ export const laravelDialects: readonly LaravelDialect[] = [
     takesTablesWithoutColumns: false,
     currentTimeHasPrecision: false,
     hasIdentity: false,
+    namesPrimaryKeys: false,
+    dropsByNameInText: false,
     countsOnlyAsKey: true,
     isDefaultTextRaw: () => false,
     isDefaultNumberRaw: (typeName) => sqliteAffinity(typeName) === "blob",
-    timestamps: { typeName: "datetime", methodArguments: "" },
+    timestamps: [{ typeName: "datetime", methodArguments: "" }],
+    schemaStatements: () => [],
     indexMethod: () => plainIndex,
+  },
+  {
+    dialect: "sqlserver",
+    sql: sqlserverDialect,
+    methods: sqlserverMethods,
+    keptType: sqlserverKeptType,
+    isAnotherType: () => false,
+    hasUnsigned: false,
+    takesTablesWithoutColumns: false,
+    currentTimeHasPrecision: false,
+    hasIdentity: true,
+    namesPrimaryKeys: true,
+    dropsByNameInText: true,
+    countsOnlyAsKey: false,
+    // Laravel writes `'...'` without the `N` that keeps other letters than those of ASCII.
+    isDefaultTextRaw: (text) => /[^\0-\x7f]/.test(text),
+    isDefaultNumberRaw: (typeName) => !sqlserverNumbers.has(typeName),
+    timestamps: [
+      { typeName: "datetime", methodArguments: "" },
+      { typeName: "datetime2", methodArguments: "7" },
+    ],
+    schemaStatements: missingSchemaStatements,
+    // A spatial index needs the primary key, which Laravel may add after the indexes.
+    indexMethod: (method) =>
+      method === "spatial" ? { method: "sql", algorithm: null } : plainIndex,
   },
 ];
 

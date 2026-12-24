@@ -8,7 +8,9 @@ import { describe, expect, test } from "vitest";
 import { CoreClient } from "../../core-client";
 import libraryMariadbDump from "../import/sql/fixtures/mariadb-dump/library.sql?raw";
 import shopMysqlDump from "../import/sql/fixtures/shop-mysql.sql?raw";
+import quotedTypesScript from "../import/sql/fixtures/quoted-types/postgresql.sql?raw";
 import shopPostgresqlDump from "../import/sql/fixtures/shop-postgresql.sql?raw";
+import adventureworksPostgresqlDump from "../import/sql/fixtures/real-dumps/adventureworks/postgresql.sql?raw";
 import chinookMysqlDump from "../import/sql/fixtures/real-dumps/chinook/mysql.sql?raw";
 import chinookPostgresqlDump from "../import/sql/fixtures/real-dumps/chinook/postgresql.sql?raw";
 import mediawikiMysqlDump from "../import/sql/fixtures/real-dumps/mediawiki/mysql.sql?raw";
@@ -38,6 +40,8 @@ type ExportFixture = {
   source: string | ArrayBuffer;
   /** Writes the sample rows too. */
   hasRecords?: boolean;
+  /** SQL that runs once before the export: the types its columns have and a diagram does not. */
+  typesMadeFirst?: string;
 };
 
 /** The criterion a dialect's runs prove, where it is not EX-02.2. */
@@ -49,6 +53,17 @@ const criterionOfDialect: Partial<Record<TestedDialect, string>> = {
 
 /** The dialects that run DDL in a transaction, so "every option" has one. */
 const transactionalDialects: readonly TestedDialect[] = ["postgresql", "sqlite", "sqlserver"];
+
+/**
+ * The domains of a PostgreSQL script, which the importer skips on purpose (IM-05.5), with the
+ * schemas they may be in and the extensions whose functions its defaults call.
+ */
+function domainsOf(script: string): string {
+  const statements = script.match(/^CREATE (SCHEMA|EXTENSION|DOMAIN) [^;]+;$/gm) ?? [];
+  return statements
+    .map((statement) => statement.replace(/^CREATE SCHEMA /, "CREATE SCHEMA IF NOT EXISTS "))
+    .join("\n");
+}
 
 /**
  * The online shop in a dialect, with what some databases refuse: an enum without values, a table
@@ -69,6 +84,18 @@ const exportFixtures: ExportFixture[] = [
   { slug: "mediawiki_mysql", dialect: "mysql", source: mediawikiMysqlDump },
   { slug: "chinook_mysql", dialect: "mysql", source: chinookMysqlDump },
   { slug: "chinook_postgresql", dialect: "postgresql", source: chinookPostgresqlDump },
+  {
+    slug: "quoted_types_postgresql",
+    dialect: "postgresql",
+    source: quotedTypesScript,
+    typesMadeFirst: domainsOf(quotedTypesScript),
+  },
+  {
+    slug: "adventureworks_postgresql",
+    dialect: "postgresql",
+    source: adventureworksPostgresqlDump,
+    typesMadeFirst: domainsOf(adventureworksPostgresqlDump),
+  },
   { slug: "library_mariadb", dialect: "mariadb", source: libraryMariadbDump },
   {
     slug: "hard_cases_mariadb",
@@ -86,7 +113,6 @@ const exportFixtures: ExportFixture[] = [
   { slug: "online_shop_mysql", dialect: "mysql", source: onlineShop("mysql") },
   { slug: "online_shop_mariadb", dialect: "mariadb", source: onlineShop("mariadb") },
   { slug: "online_shop_sqlite", dialect: "sqlite", source: onlineShop("sqlite") },
-  // CI has no SQL Server yet, so these are skipped there.
   { slug: "online_shop_sqlserver", dialect: "sqlserver", source: onlineShop("sqlserver") },
   { slug: "adventureworks_sqlserver", dialect: "sqlserver", source: adventureworksScript },
   {
@@ -95,9 +121,8 @@ const exportFixtures: ExportFixture[] = [
     source: encodeDocument(sqlserverHardCases()),
     hasRecords: true,
   },
-  // Left out (core-handoff D8): pagila and adventureworks type columns with domains (`year`,
-  // `"Flag"`, `"Name"`), which the importer skips on purpose (IM-05.5), so their export cannot
-  // run on a database without those domains. Both ran once the domains were created first.
+  // Left out (core-handoff D8): pagila types columns with domains (`year`) that the importer skips
+  // on purpose (IM-05.5). It ran once the domains were created first.
 ];
 
 function bytesOf(source: string | ArrayBuffer): ArrayBuffer {
@@ -158,7 +183,11 @@ describe("SQL export on real databases", () => {
         });
         const exportedSql = new TextDecoder().decode(exported.bytes);
         expectRunsCleanly(
-          scriptInFreshDatabase(fixture.dialect, `export_${fixture.slug}`, exportedSql),
+          scriptInFreshDatabase(
+            fixture.dialect,
+            `export_${fixture.slug}`,
+            `${fixture.typesMadeFirst ?? ""}\n${exportedSql}`,
+          ),
         );
         client.close();
       },
@@ -186,7 +215,7 @@ describe("SQL export on real databases", () => {
           scriptInFreshDatabase(
             fixture.dialect,
             `export_twice_${fixture.slug}`,
-            `${exportedSql}\n${exportedSql}`,
+            `${fixture.typesMadeFirst ?? ""}\n${exportedSql}\n${exportedSql}`,
           ),
         );
         client.close();

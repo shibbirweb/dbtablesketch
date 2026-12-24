@@ -8,7 +8,13 @@ import { blogDiagram } from "@dbtablesketch/core-protocol/conformance";
 
 import { checkOf, columnOf, indexOf, relationshipOf, tableOf, typeOf } from "../sqlite-hard-cases";
 
-export const laravelHardCaseDialects = ["mysql", "mariadb", "postgresql", "sqlite"] as const;
+export const laravelHardCaseDialects = [
+  "mysql",
+  "mariadb",
+  "postgresql",
+  "sqlite",
+  "sqlserver",
+] as const;
 export type LaravelHardCaseDialect = (typeof laravelHardCaseDialects)[number];
 
 /** What each dialect calls the types the diagram needs. */
@@ -20,6 +26,9 @@ type DialectTypes = {
   wholeNumber: ColumnType;
   /** Of the two columns `timestamps()` makes. */
   moment: ColumnType;
+  /** The name of a text with a length. */
+  shortText: string;
+  longText: ColumnType;
 };
 
 const mysqlTypes: DialectTypes = {
@@ -27,6 +36,8 @@ const mysqlTypes: DialectTypes = {
   code: typeOf("char", [36]),
   wholeNumber: typeOf("int"),
   moment: typeOf("timestamp"),
+  shortText: "varchar",
+  longText: typeOf("text"),
 };
 
 const typesOfDialect: Record<LaravelHardCaseDialect, DialectTypes> = {
@@ -37,12 +48,24 @@ const typesOfDialect: Record<LaravelHardCaseDialect, DialectTypes> = {
     code: typeOf("uuid"),
     wholeNumber: typeOf("integer"),
     moment: typeOf("timestamp"),
+    shortText: "varchar",
+    longText: typeOf("text"),
   },
   sqlite: {
     withoutMethod: typeOf("boolean"),
     code: typeOf("text"),
     wholeNumber: typeOf("integer"),
     moment: typeOf("datetime"),
+    shortText: "varchar",
+    longText: typeOf("text"),
+  },
+  sqlserver: {
+    withoutMethod: typeOf("xml"),
+    code: typeOf("uniqueidentifier"),
+    wholeNumber: typeOf("int"),
+    moment: typeOf("datetime2"),
+    shortText: "nvarchar",
+    longText: typeOf("nvarchar", ["max"]),
   },
 };
 
@@ -52,6 +75,10 @@ const descending = (columnId: string) => ({ column_id: columnId, order: "desc" a
 export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
   const types = typesOfDialect[dialect];
   const isMysqlFamily = dialect === "mysql" || dialect === "mariadb";
+  const isSqlserver = dialect === "sqlserver";
+  const shortText = (length: number) => typeOf(types.shortText, [length]);
+  // SQL Server takes no circle of actions, nor one on a key to its own table (error 1785).
+  const setNullInCircle = isSqlserver ? "no_action" : "set_null";
   const countingKey = (id: string): Column =>
     columnOf(id, typeOf(dialect === "sqlite" ? "integer" : "bigint"), {
       primary_key: true,
@@ -66,7 +93,7 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
     comment: 'People who write,\nit\'s "them" in C:\\authors',
     columns: [
       countingKey("authors.id"),
-      columnOf("authors.name", typeOf("varchar", [80]), {
+      columnOf("authors.name", shortText(80), {
         comment: 'It\'s the "pen name"\nor the real one',
       }),
       reference("authors.mentor_id", { comment: "Another author" }),
@@ -81,8 +108,8 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
       reference("books.author_id", { nullable: false }),
       reference("books.translator_id", { unique: true }),
       columnOf("books.category_code", types.code, { nullable: true }),
-      columnOf("books.title", typeOf("varchar", [120]), { unique: true }),
-      columnOf("books.summary", typeOf("text"), { nullable: true }),
+      columnOf("books.title", shortText(120), { unique: true }),
+      columnOf("books.summary", types.longText, { nullable: true }),
       columnOf("books.price", typeOf("decimal", [8, 2]), {
         default: { kind: "number", value: 9.5 },
         checks: [checkOf("k-price", "books_price_positive", "price >= 0")],
@@ -121,10 +148,15 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
       indexOf("i-lower", {
         parts: [{ expression: "lower(title)", order: "asc" }],
       }),
-      indexOf("i-summary", {
-        name: "books_summary",
-        parts: [{ ...ascending("books.summary"), length: 20 }],
-      }),
+      // SQL Server has no index on a part of a text, and none on one without a limit.
+      ...(isSqlserver
+        ? []
+        : [
+            indexOf("i-summary", {
+              name: "books_summary",
+              parts: [{ ...ascending("books.summary"), length: 20 }],
+            }),
+          ]),
       ...(isMysqlFamily
         ? [
             indexOf("i-words", {
@@ -161,7 +193,7 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
 
   const shelves = tableOf("shelves", {
     columns: [
-      columnOf("shelves.room", typeOf("varchar", [40])),
+      columnOf("shelves.room", shortText(40)),
       columnOf("shelves.number", types.wholeNumber),
     ],
     indexes: [
@@ -176,7 +208,7 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
   const copies = tableOf("copies", {
     columns: [
       countingKey("copies.id"),
-      columnOf("copies.room", typeOf("varchar", [40]), { nullable: true }),
+      columnOf("copies.room", shortText(40), { nullable: true }),
       columnOf("copies.shelf_number", types.wholeNumber, { nullable: true }),
       columnOf(
         "copies.status",
@@ -219,7 +251,7 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
   // MySQL takes a counting column only with a key, which is not the primary one here.
   const tickets = tableOf("tickets", {
     columns: [
-      columnOf("tickets.code", typeOf("varchar", [20]), { primary_key: true }),
+      columnOf("tickets.code", shortText(20), { primary_key: true }),
       columnOf("tickets.number", types.wholeNumber, {
         auto_increment: true,
         unique: true,
@@ -232,7 +264,7 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
     name: "Reader's $ list",
     columns: [
       columnOf("lists.id", types.wholeNumber, { primary_key: true }),
-      columnOf("lists.title", typeOf("varchar", [40]), { name: 'it\'s a "title"', unique: true }),
+      columnOf("lists.title", shortText(40), { name: 'it\'s a "title"', unique: true }),
       columnOf("lists.price", types.wholeNumber, {
         name: "price in $",
         nullable: true,
@@ -268,6 +300,60 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
     ],
   });
 
+  /**
+   * What only SQL Server has: named keys on a counter, their order, a counter's
+   * own steps, and one counter in a table.
+   */
+  const sqlserverTables = [
+    tableOf("stops", {
+      columns: [
+        countingKey("stops.id"),
+        columnOf("stops.place", typeOf("geography")),
+        columnOf("stops.seen_at", types.moment, {
+          default: { kind: "expression", value: "CURRENT_TIMESTAMP" },
+        }),
+        columnOf("stops.kind", shortText(20), { default: { kind: "string", value: "it's café" } }),
+        columnOf("stops.is_open", typeOf("bit"), { default: { kind: "boolean", value: true } }),
+      ],
+      indexes: [
+        indexOf("i-stops-key", {
+          name: "stops_key",
+          kind: "primary",
+          parts: [ascending("stops.id")],
+        }),
+        indexOf("i-stops-place", {
+          name: "stops_place",
+          method: "spatial",
+          parts: [ascending("stops.place")],
+        }),
+      ],
+    }),
+    tableOf("receipts", {
+      columns: [
+        columnOf("receipts.number", typeOf("bigint"), {
+          primary_key: true,
+          auto_increment: true,
+          identity: { seed: 1000, increment: 10 },
+        }),
+        reference("receipts.corrects_number"),
+      ],
+      indexes: [
+        indexOf("i-receipts-key", {
+          name: "receipts_newest",
+          kind: "primary",
+          parts: [descending("receipts.number")],
+        }),
+      ],
+    }),
+    tableOf("visits", {
+      columns: [
+        columnOf("visits.count", types.wholeNumber, { auto_increment: true }),
+        columnOf("visits.day", typeOf("date")),
+        columnOf("visits.guests", types.wholeNumber, { auto_increment: true }),
+      ],
+    }),
+  ];
+
   const tables: Table[] = [
     copies,
     authors,
@@ -278,6 +364,7 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
     lists,
     daily,
     dailyNotes,
+    ...(isSqlserver ? sqlserverTables : []),
   ];
   const diagram = blogDiagram();
   return {
@@ -286,7 +373,7 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
     dialect,
     schema: {
       ...diagram.schema,
-      schemas: [{ id: "s-library", name: "library", comment: "" }],
+      schemas: [{ id: "s-library", name: "library", comment: isSqlserver ? "It's for books" : "" }],
       enums: [
         {
           id: "e-status",
@@ -304,10 +391,10 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
       tables,
       relationships: [
         relationshipOf("r-mentor", ["authors.mentor_id"], ["authors.id"], {
-          on_delete: "set_null",
+          on_delete: setNullInCircle,
         }),
         relationshipOf("r-favorite", ["authors.favorite_book_id"], ["books.id"], {
-          on_delete: "set_null",
+          on_delete: setNullInCircle,
         }),
         relationshipOf("r-author", ["books.author_id"], ["authors.id"], {
           name: "books_written_by",
@@ -338,6 +425,9 @@ export function laravelHardCases(dialect: LaravelHardCaseDialect): Diagram {
         relationshipOf("r-daily-author", ["daily.author_id"], ["authors.id"]),
         relationshipOf("r-daily-note", ["daily.note"], ["daily_notes.id"]),
         relationshipOf("r-note-day", ["daily_notes.day_id"], ["daily.id"]),
+        ...(isSqlserver
+          ? [relationshipOf("r-corrects", ["receipts.corrects_number"], ["receipts.number"])]
+          : []),
       ],
     },
     layout: {
