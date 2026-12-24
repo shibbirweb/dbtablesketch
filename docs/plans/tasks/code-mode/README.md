@@ -154,7 +154,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Tests: `typed-changes.test.ts` (300 random orders of typing, answers and canvas edits), `code-sync.svelte.test.ts` on `simulated-code-core.ts`, `session-code-source.svelte.test.ts` and `preview-code-source.test.ts` on the real modules, `schema-pause.test.ts`; end to end `code-mode-sync.spec.ts` and `code-mode-errors.spec.ts`, more in `code-mode-editor.spec.ts`, `design-parity-code-mode.spec.ts` and `axe-every-screen.spec.ts`; `tests/performance/code-typing-speed.spec.ts` (CM-03.6). `document-diff-speed.timing.test.ts` runs alone (D52).
 - CI is still open: nothing has been seen to pass on `593eff01` (the last code change) or on the commit that ticks this part. Part 8 begins with the check runs of the head commit and fixes what failed.
   - On `a4a3ff92`, the commit before, 60 of 62 passed. `e2e (app 2/6)` failed by one test, CM-03.5 on the design preview in `code-mode-sync.spec.ts`, and `passed` with it.
-  - `593eff01` changes only the test helper `putCursorBehind`, which now waits for three frames. That this mends the test is not confirmed. If it fails again, the log of the job has the `dbml.*` messages: the first `dbml.edit` has to insert at the end of the text and not replace a part of it.
+  - `593eff01` did not mend it: CodeMirror leaves out empty lines at the top of what it has drawn when text with line breaks is put in by `insertText`. The test now pastes (`pasteCode`).
 - Checked by the adviser on 2026-12-25: every check on the head commits of parts 1 to 6 passed; part 7 is reviewed while part 8 runs, and what is found comes to its session.
 - Left: parts 8 to 10.
 - For part 8:

@@ -16,6 +16,7 @@ import {
 } from "./canvas-behavior-pages";
 import {
   codeText,
+  pasteCode,
   recordCodeMessages,
   putCursorBehind,
   showView,
@@ -72,7 +73,7 @@ for (const side of sides) {
         "  order_id uuid\n}\n",
         "Ref: gift_cards.order_id > orders.id\n",
       ]) {
-        await page.keyboard.insertText(typed);
+        await pasteCode(page, typed);
       }
       await expect(tableCount(page)).toContainText("18 tables");
       await expect(tableCount(page)).toContainText("15 relationships");
