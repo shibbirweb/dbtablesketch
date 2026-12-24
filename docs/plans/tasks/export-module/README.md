@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-24.
 - [x] Part 1 The framework exports move
 - [x] Part 2 SQL and Markdown leave the core
-- [ ] Part 3 Speed, failures and the docs
+- [x] Part 3 Speed, failures and the docs
 
 ## Decisions
 
@@ -76,20 +76,20 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D3 (2026-12-24, adviser, the owner may change): the module's budget is its size on CI and 5% on top, as `dbml.wasm`'s (D3 of `archive/dbml-import/`). Reason: the budgets the owner approved cover the other modules and stay as they are.
 - D4 (2026-12-24, adviser): it is fetched at idle after `import.wasm`, and like it left alone under Save-Data until an export asks for it. Reason: an export must work offline once the app has loaded (PG-10.2).
 - D5 (2026-12-24, part 1): the import worker instantiates `export.wasm` at the first framework export, not when the module arrives as it does `import.wasm`. Reason: an instance takes memory every open diagram would pay for, and making one from the compiled module is quick.
+- D6 (2026-12-24, part 3): `export.wasm` reads the open document straight into the model, from compact JSON, and its budget goes by D3's rule from 233,780 to 250,360. Reason: through a JSON value the first export of 2,000 tables took about 150 ms longer than before, over the 100 ms allowed; the direct reader costs about 16,000 bytes.
+- D7 (2026-12-24, part 3): exports get a time budget of their own (`export` in `performance-budgets.json`), 100 ms for 100 tables and 200 ms for 2,000. Reason: set from the worst CI times plus about 10%, as the imports' are.
 
 ## Handoff
 
-- Done: parts 1 and 2. `export.wasm` writes SQL, Markdown for AI, Laravel and Blueprint; `core.wasm` writes only our own file and DBML. Every file of `fixtures/export/` and the Laravel and Blueprint golden files come out of the built modules byte for byte (`crates/dbtablesketch-wasm/tests/`); no fixture changed.
-- Sizes on CI, commit `a0aa99c1` (gzip bytes; after part 1 in brackets): `core.wasm` 363,557 (395,766) of 400,000, so 36,443 are free; `import.wasm` 729,966 (729,861) of 820,000; both 1,093,523 (1,125,627) of 1,220,000; `dbml.wasm` 175,149 (175,204) of 177,955; `export.wasm` 222,647 (206,386) of 233,780, its size and 5% (D3). All four are 1,491,319, under 2,000,000. First load 206,621 of 210,000. Docker image 16,132,627 of 17,670,000.
-- What was freed: 32,209 bytes of `core.wasm`, measured for the whole move and not step by step: the exporters, the quoting of PostgreSQL names and the zip writer left together. Of `export/`, the core keeps only the request, the scope, the file name, our own file, DBML and the outside job.
-- CI: all 60 check runs on `a0aa99c1` passed. The commit after it changes only the budget and this README.
-- Changed from the Code section: one list, `EXPORT_FORMATS`, holds all six names in `hello`'s order, in place of `export_formats()` and a constant for the moved formats alone. The zip writer and `ExportContent::Files` are behind `file-exports` too.
-- Refusals: the TypeScript core and the WebAssembly core are compared over every refusal (`core-equal-results.test.ts`); the module test writes out the errors the native tests expect. No test runs the native Rust core and the modules side by side.
-- Seen once: one test of `apps/web/src/lib/core` failed in a local run beside other suites; its name was not kept. Four later runs passed, three of them under the same load. A cancel test that could race the export was then replaced by a fixed one in `wasm-core.test.ts`; whether it was that test is not known.
-- Checked by the adviser on 2026-12-24: every check on `99ac5008` (part 2) passed. `develop` is merged in after it: since #969 a pull request and a beta build no macOS binary, and the gate has no macOS exception.
-- Measured on CI at `dac58d56`, 2,000 tables, before and after: SQL first 69 and 74 ms, 212 to 234 ms after; later exports about 75 ms, 150 ms after. Making the instance takes 0.1 ms, reading the diagram through a JSON value took the rest, so `export.wasm` reads it straight into the model.
-- Left: part 3, under way: the app, the tests and the documents are written; the speed is being measured on CI. The steps named "before export.wasm" in the `performance` job of `ci.yml` are temporary and go once the times are here, and the `export` budgets are set from them.
-- For part 3: SQL and Markdown now cross to another worker with the whole diagram as JSON, so their speed on a large diagram is the thing to measure; under Save-Data the first of them fetches the module, so it needs the network. A module that cannot load answers "The export module could not load: <the browser's words>". Still to correct: D11 in `04-decisions.md` (the other exports "stay in `core.wasm`", `import.wasm` writes the framework exports), CR-04.1 (two builds) and EX-11.4, which names the registry `EXPORTERS` (now `CORE_EXPORTERS` and `FILE_EXPORTERS`). `09-core-interface.md` and `10-architecture.md` are up to date.
-- Decisions: D1 to D5.
-- Files: `crates/dbtablesketch-core/src/export/` (`mod.rs`, `export_requests.rs`), `crates/dbtablesketch-core/src/postgresql_names.rs`, the feature `file-exports` in `crates/dbtablesketch-core/Cargo.toml`, `crates/dbtablesketch-wasm/src/export_writer.rs`, `performance-budgets.json`, `apps/web/tests/e2e/core-wasm-export-loading.spec.ts`.
+- Done: parts 1 to 3; the plan is complete. `export.wasm` writes SQL, Markdown for AI, Laravel and Blueprint; `core.wasm` writes only our own file and DBML. No fixture changed.
+- Speed on CI, commit `b1d3df32`, from Download to the file, the base `7983bc1a` and the branch in turn on the same runner. 2,000 tables, SQL: the first export 71 and 102 ms before, 146 to 154 ms after; later ones 66 to 84 ms before, 99 to 125 ms after. Markdown for AI: 60 to 81 ms before, 95 to 126 ms after. 100 tables: 12 to 59 ms before, 22 to 58 ms after. So every case is within 100 ms of before.
+- The instance: making it takes about 0.1 ms (measured with Node on the laptop), so D5 stays and nothing is instantiated when the dialog opens.
+- Sizes on CI, commit `b1d3df32` (gzip bytes): `core.wasm` 363,713 of 400,000; `import.wasm` 729,672 of 820,000; both 1,093,385 of 1,220,000; `dbml.wasm` 175,138 of 177,955; `export.wasm` 238,438 of 250,360 (D6). All four are 1,506,961, under 2,000,000. First load 206,629 of 210,000. Docker image 16,147,308 of 17,670,000.
+- The dialog: opening it fetches the module, under Save-Data too (`prepareExportModule`). While a file is written the button says "Preparing the file…", keeps the focus and a status line tells a screen reader. A module that cannot load says to check the connection and download again. The design preview shares the dialog, so its button has the same words.
+- A stopped export: tested end to end with the time limit (`core-wasm-export-recovery.spec.ts`); a crash, and an import beside it that is sent again, in `import-module-host.test.ts`. A real crash of `export.wasm` is not provoked in a browser: no diagram that crashes it is known.
+- Written down: D11 with four modules, CR-04.1, EX-11.4, `09-core-interface.md` and the wasm crate's README; `10-architecture.md` already named the four builds.
+- CI: every check run on `b1d3df32` passed (60). The commit after it takes the temporary measuring steps out of `ci.yml`, sets the two budgets and writes this.
+- Left: nothing in the plan. For the adviser: merge, and fold.
+- Decisions: D1 to D7.
+- Files: `apps/web/src/lib/features/canvas-ui/export-dialog/`, `apps/web/src/lib/core/start-core-worker.ts`, `crates/dbtablesketch-core/src/file_format/read.rs`, `apps/web/tests/performance/export-speed.spec.ts`, `apps/web/tests/e2e/export-every-format-pages.ts`, `apps/web/tests/server/export-every-format.spec.ts`, `performance-budgets.json`.
 - Open questions: none.
