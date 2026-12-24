@@ -51,6 +51,7 @@ describe("the instance settings client", () => {
       isSignUpOpen: false,
       isPlaygroundOpen: false,
       playgroundTableCap: null,
+      isSnapshotExpiryOn: false,
       updateCheck: "off",
     });
     expect(requests).toHaveLength(1);
@@ -66,6 +67,7 @@ describe("the instance settings client", () => {
       isSignUpOpen: false,
       isPlaygroundOpen: true,
       playgroundTableCap: null,
+      isSnapshotExpiryOn: false,
       updateCheck: "off",
     });
   });
@@ -81,6 +83,7 @@ describe("the instance settings client", () => {
       isSignUpOpen: true,
       isPlaygroundOpen: true,
       playgroundTableCap: null,
+      isSnapshotExpiryOn: false,
       updateCheck: "daily",
     });
     expect(requests[0]?.path).toBe("/api/instance/settings");
@@ -110,6 +113,13 @@ describe("the instance settings client", () => {
       { playground_table_cap: 25 },
       { playground_table_cap: null },
     ]);
+  });
+
+  test("PG-05.1 the snapshot expiry is read and saved under its API key", async () => {
+    const { client, requests } = fakeFetch([jsonResponse(200, { snapshot_expiry: true })]);
+
+    expect((await client.saveSettings({ isSnapshotExpiryOn: true })).isSnapshotExpiryOn).toBe(true);
+    expect(JSON.parse(String(requests[0]?.init.body))).toEqual({ snapshot_expiry: true });
   });
 
   test("SV-05.1 a refused value comes back under its API key", async () => {
