@@ -21,13 +21,13 @@ export function recordRequests(page: Page): Request[] {
 }
 
 /** The requests that are neither the app's files nor allowed ones, as `METHOD address`. */
-export function unexpectedRequests(requests: Request[], allowedOrigins: string[]): string[] {
+export function unexpectedRequests(requests: Request[], serverOrigin: string): string[] {
   return requests
     .filter((sent) => {
       const address = new URL(sent.url());
       const isAllowedPath =
         !address.pathname.startsWith("/api/") || allowedApiPaths.includes(address.pathname);
-      return !allowedOrigins.includes(address.origin) || sent.method() !== "GET" || !isAllowedPath;
+      return address.origin !== serverOrigin || sent.method() !== "GET" || !isAllowedPath;
     })
     .map((sent) => `${sent.method()} ${sent.url()}`);
 }

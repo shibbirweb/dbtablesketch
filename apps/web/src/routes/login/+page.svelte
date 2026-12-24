@@ -83,7 +83,8 @@
     try {
       isPlaygroundOpen = (await new PlaygroundClient(labels).readStatus()).isOpen;
     } catch {
-      // Without an answer the link stays hidden.
+      // Without an answer it counts as closed, and the link stays hidden.
+      isPlaygroundOpen = false;
     }
   }
 
@@ -97,15 +98,14 @@
     formProblem = null;
     try {
       await authClient.signIn({ email, password });
-      const nextPage = pageAfterSignIn(
-        page.url.searchParams.get("next"),
-        page.url.origin,
-        page.url.hash,
-      );
+      const { origin, hash, searchParams } = page.url;
+      let nextPage = pageAfterSignIn(searchParams.get("next"), origin, hash);
       if (isPlaygroundPage(nextPage)) {
-        // Loaded from the server, which leads to the start page while the playground is closed.
-        window.location.replace(nextPage);
-        return;
+        await readPlaygroundState();
+        if (!isPlaygroundOpen) {
+          // As the server leads a signed-in visitor there while it is closed (PG-01.5).
+          nextPage = pageAfterSignIn(null, origin, hash);
+        }
       }
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- a path on this server, checked by pageAfterSignIn
       await goto(nextPage, { replaceState: true });

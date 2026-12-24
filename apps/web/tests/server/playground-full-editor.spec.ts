@@ -72,5 +72,9 @@ test("PG-06.1 on /draw paste, upload and GitHub import signed out, and the serve
 
   await importFromEverySource(page);
   await expectImportedTablesSaved(page, playgroundDiagrams);
-  expect(unexpectedRequests(requests, [server.origin, `https://${githubFilesHost}`])).toEqual([]);
+  // The browser asks GitHub itself (IM-16.3); everything else is the app's files.
+  const requestsNotToGithub = requests.filter(
+    (sent) => new URL(sent.url()).host !== githubFilesHost,
+  );
+  expect(unexpectedRequests(requestsNotToGithub, server.origin)).toEqual([]);
 });

@@ -127,7 +127,7 @@ test("PG-01.4 creating, editing, saving and reloading a playground diagram sends
   await expect(page.locator("html")).toHaveAttribute("data-app-code-prefetched", "true");
 
   expect(requests.length).toBeGreaterThan(0);
-  expect(unexpectedRequests(requests, [server.origin])).toEqual([]);
+  expect(unexpectedRequests(requests, server.origin)).toEqual([]);
 });
 
 test("PG-01.4 the server's diagrams and the playground's are not in each other's list", async ({

@@ -233,7 +233,11 @@ export async function recoverAnUnsavedChange(page: Page, diagrams: BrowserDiagra
 
   const reopenedPage = await context.newPage();
   await reopenedPage.goto(diagrams.listAddress);
-  await reopenedPage.getByRole("link", { name: "Online shop" }).click();
+  // The list also has a sample diagram of this name.
+  await reopenedPage
+    .getByRole("list", { name: "Your diagrams" })
+    .getByRole("link", { name: "Online shop" })
+    .click();
   await expect(reopenedPage.getByTestId("editor-title")).toHaveText("Online shop");
   const offer = reopenedPage.getByTestId("recovery-offer");
   await offer.getByRole("button", { name: "Restore changes" }).click();
