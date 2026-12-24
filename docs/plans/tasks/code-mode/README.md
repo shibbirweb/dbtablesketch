@@ -128,7 +128,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - `code_mode/`: `text_sync.rs` (`follow_with_written_text`, `take_other_text`), `code_session.rs` (`is_followed`, `is_text_behind`, `wait_for_text`), `code_reading.rs` (`DiagramChange`: a change of the schema, the name and the description), `text_edit.rs` (`TextEdit::between`).
   - `core.rs`: `is_waiting_for_code`, `stop_waiting_for_code`. In `wasm-core.ts` `limitWaitForCode` and `SAVE_WAIT_MILLISECONDS`.
 - Tests: `dbml/edits/object_tests.rs` (one per command), `dbml/edits/every_operation_tests.rs` (rows of all 49 operations with spaces, tabs and Windows line ends, no object written anew; `DBML_EDIT_ROWS=300` tries more; a new operation fails it until it is made there), `code_mode/following_tests.rs` (saves, closing, restored versions, refused edits, undo and redo after every operation), and a save through the real workers in `code-mode-worker.test.ts`.
-- Checked by the adviser on 2026-12-24: every check on `17db464a` (part 1), `88c93b32` (part 2) and `8318697a` (part 3) passed; the budgets of D13 and D23 are accepted.
+- Checked by the adviser on 2026-12-24: every check on `17db464a` (part 1), `88c93b32` (part 2), `8318697a` (part 3) and `f550e2cb` (part 4) passed; the budgets of D13 and D23 are accepted.
 - Left: parts 5 to 10. CM-04.1 to CM-04.4 and the core's half of CM-12.3 have their tests.
 - For part 5: `dbml.wasm` has about 7,400 bytes left, so the formatter has to share the writer. Imports reach the text already as any other change (`import.apply` is one step); CM-09.1 needs its tests per format. A `Project` that comes with an import is not looked at.
 - For parts 6 and 7:
