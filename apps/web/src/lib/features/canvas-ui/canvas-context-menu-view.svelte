@@ -22,6 +22,8 @@
     showInList?: () => void;
     /** Goes to the table's block in the code (CM-07.1), which takes the focus. */
     showInCode?: () => void;
+    /** Opens the table's page in the docs (DC-07.2). */
+    viewDocs?: () => void;
     zoomTo?: () => void;
     copy?: () => void;
     duplicate?: () => void;
@@ -87,6 +89,7 @@
 
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   import { alignments, distributeAxes } from "./arrange-tables.ts";
@@ -269,6 +272,11 @@
           }}
         >
           {codeModeMessages.showInCode}
+        </DropdownMenu.Item>
+      {/if}
+      {#if actions.viewDocs}
+        <DropdownMenu.Item onSelect={actions.viewDocs}>
+          {editorMessages.docs.viewTable}
         </DropdownMenu.Item>
       {/if}
       {@render zoomItem()}

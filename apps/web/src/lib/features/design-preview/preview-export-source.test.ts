@@ -31,10 +31,11 @@ afterEach(() => {
 });
 
 describe("design preview export source", () => {
-  test("the preview writes only JSON and DBML", () => {
+  test("the preview writes only JSON, DBML and the data dictionary", () => {
     const source = createPreviewExportSource(new PreviewDiagram(onlineShopSample()), noCode);
     expect(source.canWrite(formatNamed("json"))).toBe(true);
     expect(source.canWrite(formatNamed("dbml"))).toBe(true);
+    expect(source.canWrite(formatNamed("dataDictionaryPdf"))).toBe(true);
     expect(source.canWrite(formatNamed("postgresql"))).toBe(false);
     expect(source.canWrite(formatNamed("png"))).toBe(false);
   });

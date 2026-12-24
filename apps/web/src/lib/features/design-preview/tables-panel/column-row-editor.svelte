@@ -9,6 +9,7 @@
   import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
   import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
   import CircleDashedIcon from "@lucide/svelte/icons/circle-dashed";
+  import CopyIcon from "@lucide/svelte/icons/copy";
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import FingerprintIcon from "@lucide/svelte/icons/fingerprint";
   import GripVerticalIcon from "@lucide/svelte/icons/grip-vertical";
@@ -21,6 +22,8 @@
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import UnlinkIcon from "@lucide/svelte/icons/unlink";
   import { tick } from "svelte";
+
+  import { page } from "$app/state";
 
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
 
@@ -36,6 +39,8 @@
     SampleTable,
   } from "#lib/features/design-preview/sample-schema.ts";
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
+  import { copyDocsLink } from "#lib/features/docs/copy-docs-link.ts";
+  import { docsColumnAddress } from "#lib/features/docs/docs-addresses.ts";
   import ColumnTypePicker from "./column-type-picker.svelte";
   import ColumnAttributesRow from "./column-attributes-row.svelte";
   import { cardinalityFromSide } from "#lib/features/tables-panel/attached-links.ts";
@@ -45,7 +50,9 @@
   import EnumValuesRow from "./enum-values-row.svelte";
   import type { ColumnTypeDefinition } from "#lib/features/design-preview/postgresql-types.ts";
   import { dialectTypes } from "#lib/features/design-preview/preview-dialects.ts";
+  import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   type Props = {
     table: SampleTable;
@@ -70,6 +77,7 @@
 
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
+  const place = useDiagramPlace();
   /** The dialect's types, and on PostgreSQL the diagram's named enums (feature 4). */
   const pickerTypes = $derived<ColumnTypeDefinition[]>([
     ...dialectTypes(diagram.dialect),
@@ -106,6 +114,13 @@
   function startEditingComment() {
     isEditingComment = true;
     void tick().then(() => commentField?.focusAndSelect());
+  }
+
+  /** Copies the link of the column in the docs (CO-16.1). */
+  function copyLinkToColumn() {
+    const tableName = { schemaName: diagram.schemaNameOf(table), name: table.name };
+    const docsAddress = place.docsPath(page.params.id ?? "");
+    void copyDocsLink(docsColumnAddress(docsAddress, tableName, column.name));
   }
 
   const keyTypes: ColumnKeyType[] = ["primary", "unique", "index", "none"];
@@ -288,6 +303,7 @@
   style={isDragged ? `transform: translateY(${dragOffsetY}px);` : undefined}
   data-column-editor={column.id}
   data-dragging={isDragged ? "" : undefined}
+  data-selected={editor.selectedColumnId === column.id ? "" : undefined}
   bind:this={rowElement}
 >
   <div class="flex items-center gap-1">
@@ -444,6 +460,9 @@
         </DropdownMenu.Item>
         <DropdownMenu.Item onSelect={() => (areAttributesOpen = true)}>
           <SlidersHorizontalIcon aria-hidden="true" />{messages.columnAttributes.open}
+        </DropdownMenu.Item>
+        <DropdownMenu.Item onSelect={copyLinkToColumn}>
+          <CopyIcon aria-hidden="true" />{editorMessages.docs.copyColumnLink}
         </DropdownMenu.Item>
         <DropdownMenu.Separator />
         <DropdownMenu.Item

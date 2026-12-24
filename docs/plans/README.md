@@ -40,4 +40,4 @@ into roadmap issues, storage model decided (D7). Live status is in
 3. Before the Rust core (Phase 1b): sqlparser-rs coverage spike on real
    MySQL and PostgreSQL dumps (SPIKE-02), WASM size spike (SPIKE-03), server
    architecture details, Rust crates (D3) and the app database (D6).
-4. Later: yrs real-time spike (Phase 3), AI provider (D8, Phase 4).
+4. Later: AI provider (D8, Phase 4). Real-time is decided (D26).

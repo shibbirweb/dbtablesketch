@@ -1,4 +1,5 @@
 // The real editor's export source against the temporary TypeScript core in a real Web Worker.
+import type { Diagram } from "@dbtablesketch/core-protocol";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import everyFieldFileText from "../../../../../../packages/file-format/fixtures/valid/every-field.dbts.json?raw";
@@ -8,6 +9,7 @@ import type {
   ExportScopeChoice,
 } from "#lib/features/canvas-ui/export-dialog/export-source.ts";
 import * as imageColors from "#lib/features/canvas-ui/image-export/image-colors.ts";
+import { writeDataDictionaryFile } from "#lib/features/docs/pdf/data-dictionary-file.ts";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
@@ -15,6 +17,10 @@ import { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 import * as downloads from "./download-file.ts";
 import { createEditorExportSource } from "./editor-export-source.ts";
 import { exportFileName, findExportFormat } from "./export-formats.ts";
+
+vi.mock("#lib/features/docs/pdf/data-dictionary-file.ts", () => ({
+  writeDataDictionaryFile: vi.fn(),
+}));
 
 /** The every-field fixture's Sales group, holding `customers` and `orders`. */
 const salesGroupId = "01a2291d-7571-7140-82f0-63944edbbcb4";
@@ -77,6 +83,10 @@ async function editorExportSource(session: CoreSession) {
     session,
     index,
     canvasLook: () => ({ gridStyle: "lines", lineLabels: "none" }),
+    readDocument: async () =>
+      JSON.parse(
+        new TextDecoder().decode(await session.serialize({ markSaved: false })),
+      ) as Diagram,
   });
 }
 
@@ -94,6 +104,19 @@ function catchImageDownloads(): Promise<{ fileName: string; text: string; mediaT
 /** The ids of the tables an SVG draws. */
 function drawnTableIds(svg: string): string[] {
   return [...svg.matchAll(/data-table="([^"]+)"/g)].map((match) => match[1]!).sort();
+}
+
+/** Catches the PDFs, which a stand-in for their worker's side writes. */
+function catchPdfDownloads(): { fileName: string; mediaType: string }[] {
+  const files: { fileName: string; mediaType: string }[] = [];
+  vi.mocked(writeDataDictionaryFile).mockResolvedValue({
+    file: new Blob(["%PDF-"], { type: "application/pdf" }),
+    missingCharacters: [],
+  });
+  vi.spyOn(downloads, "downloadBlob").mockImplementation((fileName, blob) => {
+    files.push({ fileName, mediaType: blob.type });
+  });
+  return files;
 }
 
 /** Catches downloads instead of handing them to a browser; returns the files' text. */
@@ -151,6 +174,45 @@ describe("editor export source", () => {
     expect(files[0]!.fileName).toBe("every-field-for-ai.md");
     expect(files[0]!.mediaType).toBe("text/markdown");
     expect(files[0]!.text).toMatch(/^# Shop: every field\n/);
+  });
+
+  test("EX-09.1 EX-09.2 the data dictionary is written from the tables in the scope", async () => {
+    const source = await editorExportSource(await openEveryFieldSession());
+    const files = catchPdfDownloads();
+    const format = formatNamed("dataDictionaryPdf");
+
+    expect(source.canWrite(format)).toBe(true);
+    expect(source.downloadNote(format, "Data dictionary (PDF)")).toBe(
+      editorMessages.exportDialog.editorNote,
+    );
+    const writtenTables = async (scope: ExportScopeChoice) => {
+      await source.write({
+        format,
+        fileName: exportFileName("Every field", format),
+        diagramName: "Every field",
+        scope,
+        options: defaultOptions,
+      });
+      const [description] = vi.mocked(writeDataDictionaryFile).mock.lastCall!;
+      return description.tables.map(({ id }) => id);
+    };
+    const all = await writtenTables(wholeDiagram);
+    const { schema } = JSON.parse(everyFieldFileText) as Diagram;
+    expect(all.toSorted()).toEqual(schema.tables.map(({ id }) => id).toSorted());
+    expect(
+      await writtenTables({ scope: "selection", selectedTableIds: [ordersTableId], groupId: null }),
+    ).toEqual([ordersTableId]);
+    expect(
+      (
+        await writtenTables({ scope: "group", selectedTableIds: [], groupId: salesGroupId })
+      ).toSorted(),
+    ).toEqual([customersTableId, ordersTableId].toSorted());
+    expect(files).toEqual(
+      Array.from({ length: 3 }, () => ({
+        fileName: "every-field-data-dictionary.pdf",
+        mediaType: "application/pdf",
+      })),
+    );
   });
 
   test("EX-03.1 a diagram writes Laravel migrations", async () => {

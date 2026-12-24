@@ -20,6 +20,17 @@ Phase 1b (server mode). Plan: [11-ui-architecture.md](../11-ui-architecture.md#r
 
 Later: folders and the "All team diagrams" view (Phase 3, DM-02).
 
+## DM-02 Folders
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), decision: [D24](../04-decisions.md#d24-teams-and-access). Folders sort the diagrams of one place, Personal or a team (DM-06). They are one level deep and give no rights: who opens a diagram is TM-03. The design preview gets the dashboard with folders first for the owner's look.
+
+- [ ] DM-02.1 New folder on the dashboard makes a folder in the place shown; a name has 1 to 100 characters after trimming, and one the place already has, without regard to case, answers 409 `folder_name_taken`; two places can each have a folder with the same name (a Rust test).
+- [ ] DM-02.2 Any member of the team creates, renames and deletes its folders (row B2); an outsider and a guest get 404 on each, as does anybody else on a person's own folders (a Rust test).
+- [ ] DM-02.3 Move to folder in a card's menu lists the place's folders and No folder, and is not shown while the place has none; `PUT /api/diagrams/{diagram_id}/folder` needs edit (row A3: 403 below it, 404 with none), answers 422 `folder_not_found` for a folder of another place, and leaves the diagram's `revision` and `updated_at` as they are.
+- [ ] DM-02.4 A folder opens at its own URL (`/?team=<team id>&folder=<folder id>`), which a reload keeps, with DM-01.2's sort inside; All diagrams ("All team diagrams" in a team) lists the diagrams of every folder and of none.
+- [ ] DM-02.5 A folder shows and counts only the diagrams the person can open: a member without access to two of five diagrams sees "3 diagrams", and no answer holds the names of the other two (a Rust test).
+- [ ] DM-02.6 Deleting a folder asks "Delete <name>? Its 5 diagrams stay, without a folder." and deletes no diagram; the count is DM-02.5's, with "Diagrams you cannot open stay too." when there are some.
+
 ## DM-03 Save button and autosave
 
 Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), settings: [06-data-model.md](../06-data-model.md#settings). The editor's side of saving to the server, timed as static mode's autosave (PG-17.1) so both modes feel the same. What a save request does, conflicts and failed saves are SV-06.9 to SV-06.11; the autosave switch and interval are set in Diagram settings (DM-05.6).
@@ -32,7 +43,7 @@ Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.
 - [x] DM-03.6 Leaving the editor inside the app (the logo, File > Close) with unsaved changes saves first when autosave is on and asks Save, Don't save or Cancel when it is off, as PG-08.7; closing the tab is SV-06.11. (#773)
 - [x] DM-03.7 Autosave sends one save at a time: edits made while a save runs are sent by the next save with the revision the first save answered, so a burst of edits never gives a 409 from the same tab (a test delays the first response). (#773)
 
-Later: autosave is off while real-time collaboration is active (Phase 3, RT-01).
+Later: on a server with live editing changes are saved as they are made, and the autosave setting has no effect (Phase 3, RT-07).
 
 ## DM-04 Make a copy
 
@@ -54,6 +65,18 @@ Phase 1b. Plan: [11-ui-architecture.md](../11-ui-architecture.md#dialogs-and-flo
 - [x] DM-05.7 Renaming never changes the diagram's URL: it stays `/d/<id>`, so a link copied before the rename still opens the diagram afterwards (Playwright on the server build). (#801)
 
 Later: Generate with AI for the description (Phase 4, with the AI features). Later: view access, public or private (Phase 2, DM-09 and SH-01). Later: choosing the team (Phase 3, DM-06).
+
+## DM-06 Several teams
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), decision: [D24](../04-decisions.md#d24-teams-and-access). A person can be in any number of teams. The dashboard shows one place at a time: Personal, a team, or Shared with me (TM-06.4). The design preview gets the place switcher and the dialogs first for the owner's look.
+
+- [ ] DM-06.1 A switcher on the dashboard lists Personal, each of the person's teams, Shared with me when there is something in it, and New team; the place is in the URL (`/?team=<team id>`), a reload keeps it, and `/` opens the place used last in that browser, or Personal when it is gone (Playwright with two teams).
+- [ ] DM-06.2 `GET /api/diagrams` answers the person's own diagrams as before (SV-06.6), with `?team_id=<id>` the team's diagrams they can open and with `?shared=true` those they are a guest on; a team they are not in answers 404, and no list holds a diagram whose level is none (a Rust test with three users and two teams).
+- [ ] DM-06.3 New diagram (DM-07.1), Make a copy (DM-11.4) and Save to account (PG-03.1) ask where to save, with the place shown on the dashboard chosen first, and no question while the person is in no team; `POST /api/diagrams?team_id=<id>` for a team they are not in answers 404 and stores nothing.
+- [ ] DM-06.4 Move to in a card's menu and in Diagram settings sends `PUT /api/diagrams/{diagram_id}/place` with a `team_id`, or null for the mover's own Personal: a personal diagram needs its owner, one in a team an owner or admin of that team (rows A4 and A5, 403 otherwise), and a target team the person is not in answers 404; nothing moves on a refusal.
+- [ ] DM-06.5 A moved diagram keeps its id, document, revision, versions, discussions (DS-06.7), visibility and share id, and loses its folder, grants, guests and pending invitations; in a team it then has the groups' default grants (TM-05.4) and an admin grant for the mover. The dialog says first how many people lose access ("4 people lose access."), and the public link when there is one (a Rust test, Playwright for the dialog).
+- [ ] DM-06.6 A move is all or nothing: a transaction made to fail halfway leaves the place, folder and every grant as they were, and somebody saving at that moment gets either their save stored or a 404 or 403, never a save into the wrong place (a Rust test).
+- [ ] DM-06.7 In static mode, and on `/draw`, the diagram list shows no places, teams, folders, invitations or sharing of access, and the static build requests none of their routes (Playwright on the static build).
 
 ## DM-07 Launchpad
 
@@ -314,7 +337,7 @@ Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.
 - [x] AC-01.7 A wrong `current_password` on `/settings/account` counts as a failed sign-in for SV-04.11, so 5 wrong tries answer 429 there as on `/login`. (#757)
 - [x] AC-01.8 `/settings/account` has Sign out (SV-04.9's sign-out) and Sign out everywhere (SV-04.9's request, after a confirmation); both end on `/login` (Playwright on the server build). (#757)
 
-Later: email checks on sign-up and password reset by email (Phase 3, with SMTP, TM-01). Later: user management by the instance admin (Phase 3, TM-01 to TM-07).
+Later: a confirmed email and password reset by email (Phase 3, AC-05 and AC-06). Later: user management by the instance admin (Phase 3, SV-10).
 
 ## AC-02 Delete account
 
@@ -326,4 +349,29 @@ Phase 1b (server mode). Plan: [02-feature-inventory.md](../02-feature-inventory.
 - [x] AC-02.4 After the deletion the user's cookies from every browser answer 401, signing in with the old email answers SV-04.3's `invalid_credentials`, and the user's diagram ids answer 404 `not_found` to anyone. (#785)
 - [x] AC-02.5 The instance admin cannot delete their account: `/settings/account` shows "The instance admin cannot delete their account." in place of the Delete account button, and `DELETE /api/account` for the admin answers 409 with the code `last_admin` and deletes nothing. (#785)
 
-Later: deleting the teams the user owns (Phase 3, TM-01).
+Later: the teams of a deleted account (Phase 3, TM-01.9), and the admin's own account once there is a second admin (Phase 3, SV-10.4).
+
+## AC-05 Password reset by email
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#29-accounts), decision: [D25](../04-decisions.md#d25-email-single-sign-on-and-the-audit-log). Needs email (SV-11). The operator's `reset-password` command (SV-04.15) stays. The design preview gets both pages first for the owner's look.
+
+- [ ] AC-05.1 While email is on, `/login` shows Forgot password, which opens `/forgot-password`; while it is off, the link is not there, `/forgot-password` says "This instance does not send email. Ask its admin to reset your password.", and `POST /api/auth/password-reset` answers 409 `email_not_configured`. `/forgot-password` and `/reset-password` open signed out (added to SV-04.14's exceptions).
+- [ ] AC-05.2 `POST /api/auth/password-reset` with an `email` answers the same 202, byte for byte, for an address with an account, without one, with a suspended one and with one that has no password; the request itself looks up no account, which happens after the answer, so its time tells nothing either (a service test counts the repository's calls before the answer).
+- [ ] AC-05.3 An account with a password gets one mail with the link `<public url>/reset-password#<token>`, built from `DBTABLESKETCH_PUBLIC_URL` also when the request names another `Host`; an account without a password (TM-08) gets a mail that names the provider and holds no link; an unknown address and a suspended account get no mail (a Rust test with the fake SMTP server of SV-11.8).
+- [ ] AC-05.4 The token has 32 random bytes, the table holds only its SHA-256 hash, it works once and for 1 hour, and a newer request replaces it; a used, expired, replaced or unknown token, and one of an account suspended since, answer 404 `reset_link_not_found` with one body; two requests using it at once give one 200 and one 404 (a Rust test with a fake clock).
+- [ ] AC-05.5 Setting the new password follows SV-04.10, ends every session of the account, sets its email as confirmed (AC-06.1), signs nobody in and opens `/login` with "Your password is changed. Sign in with it."; the account then gets AC-06.7's notice (Playwright on the server build).
+- [ ] AC-05.6 At most 3 reset mails go to one address in an hour, and further requests still answer 202; 20 requests from one client address (SV-04.12) in 15 minutes answer 429 with `Retry-After` from then on, the same for known and unknown addresses (a Rust test with a fake clock).
+
+## AC-06 Email notifications
+
+Phase 3, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md#29-accounts), decision: [D25](../04-decisions.md#d25-email-single-sign-on-and-the-audit-log). Needs email (SV-11); without it `/settings/account` and the settings navigation show none of this. The kinds are a registry; this feature brings `diagram_shared` and `invitation_accepted`, both on by default. The design preview gets the settings page first for the owner's look.
+
+- [ ] AC-06.1 `/settings/account` shows whether the email is confirmed and has Send confirmation; its link `/confirm-email#<token>` works once, for 24 hours, only for the address it was sent to and only in a session of the same account: signed in as somebody else it answers 404 `confirmation_not_found` and confirms nothing, and signed out the page asks to sign in first and keeps the link. The table holds only the token's hash, and at most 3 such mails go out in an hour for one account (a Rust test).
+- [ ] AC-06.2 Changing the email (AC-01.5) makes it unconfirmed and voids open confirmation and reset links of the account (a Rust test).
+- [ ] AC-06.3 A direct grant (TM-04) mails the person it is for, and an accepted invitation (TM-01.3, TM-06.2) the person who made it; nobody gets a mail about what they did themself, and an unconfirmed address or a suspended account gets none (a Rust test for each case).
+- [ ] AC-06.4 The level is read again just before sending: a person whose level on the diagram is none by then gets no mail. The mail names the person who acted, the diagram and the level, and holds a link and nothing from inside the diagram.
+- [ ] AC-06.5 `/settings/notifications` has a switch for each kind; a kind turned off sends nothing from the next event on, and the choice survives a reload (Playwright and a Rust test).
+- [ ] AC-06.6 Every notification ends with a link that turns its kind off: `/unsubscribe#<token>` works signed out and changes nothing until the button is pressed, and with an `https` public URL the mail has the `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` headers of RFC 8058, whose `POST` without cookie or `Origin` answers 200 and turns off that kind for that account only. A changed token answers 404, and no such token can do anything else.
+- [ ] AC-06.7 A changed or reset password, a changed email (to the old address) and a connected or disconnected provider (TM-08.6) always send a notice, to unconfirmed addresses too, without a switch or an unsubscribe link; it names the instance and what happened, and holds no token (a Rust test).
+
+Later: notifications about discussions (Phase 3, DS-09).

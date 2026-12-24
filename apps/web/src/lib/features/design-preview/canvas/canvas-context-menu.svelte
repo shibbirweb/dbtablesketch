@@ -14,11 +14,16 @@
   // The canvas right-click menu (feature 17): the shared menu view
   // (`canvas-ui/canvas-context-menu-view`) with the preview's actions for what was
   // right-clicked, a table, several tables, a group, a note, a line or empty canvas.
+  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
+
   import CanvasContextMenuView, {
     type ContextMenuActions,
     type ContextMenuState,
   } from "#lib/features/canvas-ui/canvas-context-menu-view.svelte";
+  import { docsTableAddress } from "#lib/features/docs/docs-addresses.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { useDiagramPlace } from "#lib/storage/storage-context.ts";
 
   import {
     addNoteAt,
@@ -55,6 +60,7 @@
   let { target, onClose, onTidyLine, onShowInCode }: Props = $props();
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
+  const place = useDiagramPlace();
 
   const table = $derived(
     target?.kind === "table" && target.id ? diagram.table(target.id) : undefined,
@@ -160,6 +166,12 @@
         toggleFocus: () => (editor.isFocusModeOn = !editor.isFocusModeOn),
         showInList: () => editor.revealTableInList(table.id),
         showInCode: () => onShowInCode(table.id),
+        viewDocs: () => {
+          const tableName = { schemaName: diagram.schemaNameOf(table), name: table.name };
+          const docsAddress = place.docsPath(page.params.id ?? "");
+          // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+          void goto(docsTableAddress(docsAddress, tableName));
+        },
         zoomTo,
         copy,
         duplicate,

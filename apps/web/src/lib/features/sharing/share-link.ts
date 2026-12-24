@@ -10,9 +10,16 @@ export function shareLinkOf(shareId: string): string {
   return new URL(resolve("/s/[shareId]", { shareId }), location.origin).href;
 }
 
-/** The address another page frames (SH-03.1): `<app url>/embed/<share id>`. */
-export function embedAddressOf(shareId: string): string {
-  return new URL(resolve("/embed/[shareId]", { shareId }), location.origin).href;
+/** What another page can frame of a public diagram (SH-03.1, DC-06.3). */
+export type EmbedContent = "canvas" | "docs";
+
+/** The address another page frames (SH-03.1): `<app url>/embed/<share id>`, with `/docs` for the docs. */
+export function embedAddressOf(shareId: string, content: EmbedContent): string {
+  const address =
+    content === "docs"
+      ? resolve("/embed/[shareId]/docs/[...tablePath]", { shareId, tablePath: "" })
+      : resolve("/embed/[shareId]", { shareId });
+  return new URL(address, location.origin).href;
 }
 
 /** The address of the diagram's image (SH-04.3): `<app url>/api/shared/<share id>/image.png`. */

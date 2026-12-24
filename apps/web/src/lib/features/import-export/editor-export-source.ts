@@ -4,7 +4,9 @@
 // SVG as drawn, WebP, PNG and JPG rasterized from it.
 import type {
   ExportFormat as CoreExportFormat,
+  Diagram,
   Dialect,
+  Id,
   IndexEntry,
   RenderData,
   Scope,
@@ -32,6 +34,7 @@ import {
   type RasterMediaType,
 } from "#lib/features/canvas-ui/image-export/rasterize-image.ts";
 import type { LineLabels } from "#lib/features/canvas-ui/line-label.ts";
+import { exportDataDictionary } from "#lib/features/docs/download-data-dictionary.ts";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 import type { CoreSession } from "#lib/state/core-session.svelte.ts";
@@ -39,7 +42,11 @@ import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 import type { GridStyle } from "#lib/state/layout-state.svelte.ts";
 
 import { downloadBlob, downloadFile } from "./download-file.ts";
-import { coreWrittenFormats, sqlFormatDialects } from "./editor-written-formats.ts";
+import {
+  coreWrittenFormats,
+  pageWrittenFormats,
+  sqlFormatDialects,
+} from "./editor-written-formats.ts";
 import type { ExportFormat } from "./export-formats.ts";
 
 /** The canvas's look an Online docs image copies (EX-07.2). */
@@ -81,6 +88,8 @@ export type EditorExportDependencies = {
   session: CoreSession;
   index: DiagramIndex;
   canvasLook: () => CanvasLook;
+  /** The open diagram as it is now, with what is not saved yet. */
+  readDocument: () => Promise<Diagram>;
 };
 
 const rasterMediaTypes: Record<string, RasterMediaType> = {
@@ -102,6 +111,17 @@ function coreFormatFor(format: ExportFormat, dialect: Dialect | ""): CoreExportF
 
 function isImageFormat(format: ExportFormat): boolean {
   return format.category === "image";
+}
+
+/** The tables a file of the page's own writing has (EX-09.2). */
+function tableIdsInScope(choice: ExportScopeChoice, index: DiagramIndex): Id[] | "all" {
+  if (choice.scope === "selection") {
+    return choice.selectedTableIds;
+  }
+  if (choice.scope === "group" && choice.groupId) {
+    return index.tablesOf(choice.groupId).map((table) => table.id);
+  }
+  return "all";
 }
 
 function coreScopeFor(choice: ExportScopeChoice): Scope {
@@ -157,10 +177,12 @@ function imageBackgroundOf(
 }
 
 export function createEditorExportSource(dependencies: EditorExportDependencies): ExportSource {
-  const { session, index, canvasLook } = dependencies;
+  const { session, index, canvasLook, readDocument } = dependencies;
   const labels = editorMessages.exportDialog;
   const canWrite = (format: ExportFormat) =>
-    isImageFormat(format) || coreFormatFor(format, session.dialect) !== null;
+    isImageFormat(format) ||
+    pageWrittenFormats.includes(format.id) ||
+    coreFormatFor(format, session.dialect) !== null;
 
   async function writeImage(
     format: ExportFormat,
@@ -222,6 +244,10 @@ export function createEditorExportSource(dependencies: EditorExportDependencies)
     write: async ({ format, fileName, scope, options }) => {
       if (isImageFormat(format)) {
         await writeImage(format, fileName, scope, options);
+        return;
+      }
+      if (pageWrittenFormats.includes(format.id)) {
+        await exportDataDictionary(await readDocument(), tableIdsInScope(scope, index), fileName);
         return;
       }
       const coreFormat = coreFormatFor(format, session.dialect);

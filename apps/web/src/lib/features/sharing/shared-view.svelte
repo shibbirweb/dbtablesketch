@@ -8,11 +8,13 @@
 
   import { replaceState } from "$app/navigation";
   import { page } from "$app/state";
+  import type { ResolvedPathname } from "$app/types";
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import ReadOnlyCanvas from "#lib/features/shell/read-only-canvas.svelte";
+  import { followShowOnCanvas } from "#lib/features/shell/show-on-canvas.svelte.ts";
   import type { CompareSide } from "#lib/features/version-history/compare/compare-side.ts";
   import { compareSearchParameter } from "#lib/features/version-history/version-addresses.ts";
   import { sharingMessages } from "#lib/i18n/sharing-messages.ts";
@@ -30,9 +32,11 @@
     /** Whether the visitor owns the diagram. */
     isOwnDiagram: (diagramId: string) => Promise<boolean>;
     versions: SharedVersionsSource;
+    /** The shared docs (DC-06.1). */
+    docsAddress: ResolvedPathname;
   };
 
-  let { readDiagram, isOwnDiagram, versions }: Props = $props();
+  let { readDiagram, isOwnDiagram, versions, docsAddress }: Props = $props();
 
   const place = useDiagramPlace();
   const opened = new SharedDiagramSession((entityTag) => readDiagram(entityTag));
@@ -98,6 +102,13 @@
     opened.canvas = canvas;
   });
   let isClosed = false;
+
+  // Show on canvas in the shared docs (DC-07.3) selects the table, or the column, and centers it.
+  followShowOnCanvas({
+    isReady: () => canvas !== null,
+    show: ({ tableId, columnId }) =>
+      canvas?.locate({ objectIds: [tableId], columnId: columnId ?? undefined }),
+  });
 
   async function compareWithCurrent(versionId: string): Promise<void> {
     try {
@@ -184,6 +195,7 @@
         {#if session.isReadOnly}
           <p class="text-sm text-muted-foreground">{sharingMessages.savedByNewerApp}</p>
         {/if}
+        <Button variant="outline" size="sm" href={docsAddress}>{sharingMessages.docs}</Button>
         <Button
           bind:ref={historyButton}
           variant="outline"

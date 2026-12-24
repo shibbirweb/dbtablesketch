@@ -6,7 +6,10 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-/** SPDX identifiers we accept: permissive licenses and the GPL family that AGPL-3.0 can use. */
+/**
+ * SPDX identifiers we accept: permissive licenses and the GPL family that AGPL-3.0 can use, and the
+ * fonts' own license, which lets a program of any license bundle and embed them.
+ */
 export const allowedLicenses = new Set([
   "0BSD",
   "Apache-2.0",
@@ -20,6 +23,7 @@ export const allowedLicenses = new Set([
   "MIT",
   "MIT-0",
   "MPL-2.0",
+  "OFL-1.1",
   "Python-2.0",
   "Unicode-3.0",
   "Unicode-DFS-2016",

@@ -208,12 +208,12 @@ test.describe("loading export.wasm", () => {
     await downloadDraft(page);
   });
 
-  test("PG-10.2 with the network gone after load, every format still downloads", async ({
+  test("PG-10.2 with the network gone after load, every format but the PDF still downloads", async ({
     page,
   }) => {
     await openOnlineShopOnWasmCore(page);
     const failedRequestUrls = await goOfflineAfterPrefetch(page);
-    await downloadEveryFormat(page);
+    await downloadEveryFormat(page, { isOffline: true });
     expect(failedRequestUrls).toEqual([]);
   });
 });

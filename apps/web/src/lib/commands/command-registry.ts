@@ -60,6 +60,7 @@ export type CommandId =
   | "view.canvas"
   | "view.code"
   | "view.split"
+  | "view.docs"
   | "view.zoomIn"
   | "view.zoomOut"
   | "view.resetZoom"

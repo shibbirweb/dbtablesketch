@@ -93,6 +93,7 @@
       "view.canvas",
       "view.code",
       "view.split",
+      "view.docs",
       "|",
       "view.zoomIn",
       "view.zoomOut",

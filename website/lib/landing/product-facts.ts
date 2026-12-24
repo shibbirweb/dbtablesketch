@@ -111,6 +111,11 @@ export const exportFormats: readonly ProductFormat[] = [
     detail: "The schema as Markdown, to paste into an AI assistant.",
   },
   {
+    id: "dataDictionaryPdf",
+    name: "Data dictionary (PDF)",
+    detail: "Every table and column with its type and comment, as a PDF.",
+  },
+  {
     id: "laravelMigrations",
     name: "Laravel migrations",
     detail: "A zip with one migration per table, for Laravel 13.",

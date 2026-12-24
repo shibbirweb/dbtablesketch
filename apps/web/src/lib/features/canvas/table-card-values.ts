@@ -45,7 +45,7 @@ export function cardTableOf(
 }
 
 /** A default as the `=` badge's tooltip writes it: the value, or the expression. */
-function defaultShownText(value: Default): string {
+export function defaultShownText(value: Default): string {
   switch (value.kind) {
     case "null":
       return "NULL";

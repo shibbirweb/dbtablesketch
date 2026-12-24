@@ -555,10 +555,16 @@ export class CoreSession {
 
   /**
    * The document's bytes as a `.dbts.json` file. By default the core marks them saved (dirty
-   * clears); a recovery draft passes `markSaved: false`, so the changes stay unsaved.
+   * clears); a recovery draft passes `markSaved: false`, so the changes stay unsaved. A reader that
+   * reads again after every change, as the docs do, passes `waitsForCode: false`: it gets the
+   * document as the core has it, without what is still being typed.
    */
-  async serialize(options: { markSaved?: boolean } = {}): Promise<ArrayBuffer> {
-    await this.#whenCodeSent();
+  async serialize(
+    options: { markSaved?: boolean; waitsForCode?: boolean } = {},
+  ): Promise<ArrayBuffer> {
+    if (options.waitsForCode ?? true) {
+      await this.#whenCodeSent();
+    }
     const { bytes } = await this.#client.request("serialize", {
       format: "dbtablesketch",
       mark_saved: options.markSaved ?? true,
