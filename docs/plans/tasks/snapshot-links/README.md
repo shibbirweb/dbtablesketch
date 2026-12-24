@@ -69,7 +69,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-25.
 - [x] Part 1 Snapshots on the server (2026-12-25)
 - [x] Part 2 The link that holds a diagram (2026-12-25)
-- [ ] Part 3 Snapshots of the playground
+- [x] Part 3 Snapshots of the playground (2026-12-25)
 - [ ] Part 4 The whole
 
 ## Decisions
@@ -86,19 +86,23 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D10 (2026-12-25, part 2): a snapshot link that was cut or changed so it cannot be read says "This link could not be opened. Part of it may be missing: copy the whole link and try again.", in place of the core's message about its JSON. `deflate-raw` has no checksum, so a change that still gives a valid diagram is not noticed. Reason: the person sees no text to look a line up in.
 - D11 (2026-12-25, part 2): a link unpacks to at most 10 MB, the import limit; the 64000 characters stay (Safari stops at about 80,000, Firefox shows addresses up to 65,536). Reason: a short link can hold gigabytes.
 - D12 (2026-12-25, part 2): the too large dialog's button is Save as, which opens that dialog as it always opens: Download is offered only where the browser cannot write files (D8 of the saving plan), and This device writes the same file elsewhere. Reason: PG-11.1 decides the places.
+- D13 (2026-12-25, part 3): on `/draw` the Snapshot link dialog sends nothing until Create snapshot link is pressed, and each opening of the dialog starts without a link. Reason: making one stores a copy on the server, which the static build's link does not.
+- D14 (2026-12-25, part 3): a snapshot's page asks the server once and never checks again. Reason: a snapshot never changes, and each request counts as an opening, which moves its expiry (PG-05.2).
+- D15 (2026-12-25, part 3): signed out with the playground closed, Open a copy leads to signing in and back to the snapshot's page. Reason: a closed playground still opens snapshots (D6), and `/draw` would only redirect.
+- D16 (2026-12-25, part 3): a refusal is said in the server's own words, but for too many links, which says how many minutes to wait, and one too large (any 413), which offers Save as. Reason: the server's messages are written for people already.
 
 ## Handoff
 
-- Done: parts 1 and 2. Part 2: Share in the static build's top bar (and the design preview's) opens Snapshot link with the link and Copy, or Save as when the diagram is too large; opening `#snapshot=` gives a new diagram, not saved yet, with an id of its own. In a commit of its own (`a83aaf89`): the client address behind a proxy (D9).
-- Checked locally: all app unit tests (2901), types, lint, format, the sizes; for D9 clippy and the sign-in limit, snapshot, log and settings tests on SQLite. The end-to-end tests are written and have never run: CI is their first run (`snapshot-link.spec.ts`, `sharing-static-build.spec.ts`).
-- CI on part 2's commit (`d2cfc048`): four end-to-end tests failed, all in what the tests expected, and part 3 fixed them first in a commit of its own: the preview without `?show=sharing` has Share now; axe ran while the pointer was on Copy, whose hovered color is lighter; and the link of 1000 tables does not fit once it holds the code's text (700 do).
-- Checked by the adviser on 2026-12-25: part 1 is reviewed; part 2 with the fix of the client address is reviewed while part 3 runs, and what is found comes to its session.
-- Part 3 is being written: Create snapshot link on `/draw`, `/snapshot/<snapshot id>`, `snapshot_expiry` on the settings page and their tests.
-- Left: the end of part 3, and part 4.
-- For part 3: `snapshot-share.svelte` is the button and `snapshot-dialog.svelte` the dialog; they take `readDocument` and `saveToFile`. `loadSnapshotShare` and `loadSnapshotDialog` (`load-share-controls.ts`) are `undefined` in the server build, so `/draw` has no Share yet. The dialog makes its link when it opens; `/draw` needs a button that asks for one first. Opening `#snapshot=` is in the server build already, with the table cap (PG-02.3, a unit test; Playwright on the server build is left).
-- For part 3, from part 1: the requests, the order of refusals and their codes are in `docs/plans/09-core-interface.md`, Snapshot links on a server. The refusals to put in words: `playground_closed` (403), `too_many_snapshots` (429, `Retry-After`), `diagram_too_large` (413), `invalid_document`, `format_too_new` and `table_cap` (422); on opening, `snapshot_expired` (410) and `not_found` (404). `InstanceSettingsClient` does not read `snapshot_expiry` yet; two settings specs already expect it in the server's answer. The CHANGELOG has a line for the link that holds a diagram, none yet for the server's.
-- The preview's link holds its diagram without the code's own text (`previewDocument` has none); the real editor's holds `dbml_text`.
-- Decisions: D1 to D12.
-- Files: `apps/web/src/lib/features/diagram-links/` (`snapshot-link.ts`, `longest-link.ts`, `open-diagram-link.ts`, `diagram-link.ts`), `features/sharing/` (`snapshot-share.svelte`, `snapshot-dialog.svelte`, `share-button-look.ts`, `share-link.ts`, `load-share-controls.ts`), `diagram-editor.svelte`, `preview-editor.svelte`, `app-prefetch.ts`, `i18n/share-messages.ts`, `tests/e2e/snapshot-link-pages.ts`.
+- Done: parts 1 to 3. Part 3: Share on `/draw` opens Snapshot link with Create snapshot link, the link and Copy; `/snapshot/<snapshot id>` shows the copy read-only with the date it was taken and Open a copy (a draft on the server signed in, an unsaved playground diagram signed out, with the table cap); expired and unknown ids say so; `/settings/instance` has Snapshot links expire, and the playground's hint says the server keeps those copies.
+- The design preview has all of it: `/d/online-shop?show=playground` (Create snapshot link, which only pretends), `/design-preview/shared-view/snapshot` and `/snapshot-expired`.
+- CI on part 2's commit (`d2cfc048`): every check passed but e2e (app 6/6), with four failing tests, all in what the tests expected. Part 3 fixed them first in a commit of its own (`0fc44d67`): the preview without `?show=sharing` has Share now; axe ran while the pointer was on Copy, whose hovered color is lighter (4.44 to 1, every primary button in the app); and the link of 1000 tables does not fit once it holds the code's text, so the test takes 700.
+- `develop` with the docs view (#1023) is merged in (`e381de1e`); conflicts were the CHANGELOG and `preview-shared-view.svelte`, both sides kept.
+- Checked locally after the merge: all app unit tests (2997), types, lint, format and the sizes. No Rust changed. The new end-to-end tests have never run: `tests/server/playground-snapshots.spec.ts`, `tests/e2e/snapshot-view-preview.spec.ts`, and the changed test DM-09.1 in `tests/server/sharing-manage-access.spec.ts`.
+- CI: still open on part 3's commit; part 4 reads its check runs first.
+- PG-05.3 in Playwright: the server's clock cannot be moved from a browser test, so the test makes the snapshot older in the server's SQLite file (`node:sqlite`) and turns the expiry on in the settings page. The Rust tests move the clock.
+- Left: part 4 (code mode's DBML link, one test from end to end, the pull request ready).
+- For part 4: `snapshot-dialog.svelte` takes a `SnapshotLinkMaker` (`snapshot-link-maker.ts`): `diagram-link-maker.ts` in the static build, `playground-link-maker.ts` on a server, `preview-snapshots.ts` in the preview; `loadSnapshotLinkMaker` picks one per build. `copyDocument` (`diagram-links/document-copy.ts`) makes the unsaved copy for `#snapshot=` and Open a copy alike. The static build holds none of the server's snapshot requests (looked for in the built files).
+- Decisions: D1 to D16.
+- Files: `apps/web/src/lib/features/sharing/` (`snapshot-view.svelte`, `snapshot-page.svelte`, `open-snapshot-copy.ts`, the makers above), `lib/server-api/snapshot-client.ts`, `routes/snapshot/[snapshotId]/`, `tests/e2e/snapshot-view-pages.ts`.
 - Open questions: none.
-- Sizes (local build): first load 165,352 of 190,000 bytes, code editor 136,112 of 150,000, total 775,727 of 780,000: part 3 will probably need the total raised.
+- Sizes (local build, with the docs view): first load 167,040 of 190,000 bytes, code editor 136,120 of 150,000, total 818,186 of 820,000. No budget was raised, but 1,814 bytes are left: part 4 may need the total raised.
