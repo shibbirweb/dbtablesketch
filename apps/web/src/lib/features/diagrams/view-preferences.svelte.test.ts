@@ -1,4 +1,5 @@
-// Optimized view, remembered in this browser and off by default (CV-25.1).
+// Optimized view, off by default (CV-25.1), and the code editor's side in Split, left by default
+// (CM-01.5), both remembered in this browser.
 import { describe, expect, test } from "vitest";
 
 import { ViewPreferences, viewPreferencesStorageKey } from "./view-preferences.svelte.ts";
@@ -27,6 +28,7 @@ describe("view preferences", () => {
     expect(preferences.isOptimizedViewOn).toBe(true);
     expect(JSON.parse(storage.entries.get(viewPreferencesStorageKey)!)).toEqual({
       isOptimizedViewOn: true,
+      codeEditorSide: "left",
     });
     expect(new ViewPreferences(storage).isOptimizedViewOn).toBe(true);
 
@@ -54,5 +56,42 @@ describe("view preferences", () => {
     expect(preferences.isOptimizedViewOn).toBe(false);
     preferences.setOptimizedView(true);
     expect(preferences.isOptimizedViewOn).toBe(true);
+  });
+
+  test("CM-01.5 the code editor is left until Right is chosen, which is remembered", () => {
+    const storage = memoryStorage();
+    const preferences = new ViewPreferences(storage);
+    expect(preferences.codeEditorSide).toBe("left");
+    preferences.setCodeEditorSide("right");
+    expect(preferences.codeEditorSide).toBe("right");
+    expect(new ViewPreferences(storage).codeEditorSide).toBe("right");
+    preferences.setCodeEditorSide("left");
+    expect(new ViewPreferences(storage).codeEditorSide).toBe("left");
+  });
+
+  test("CM-01.5 changing one view preference keeps the other, one of another tab too", () => {
+    const storage = memoryStorage();
+    const thisTab = new ViewPreferences(storage);
+    const otherTab = new ViewPreferences(storage);
+    otherTab.setCodeEditorSide("right");
+    thisTab.setOptimizedView(true);
+    const reloaded = new ViewPreferences(storage);
+    expect(reloaded.codeEditorSide).toBe("right");
+    expect(reloaded.isOptimizedViewOn).toBe(true);
+    reloaded.setCodeEditorSide("left");
+    expect(new ViewPreferences(storage).isOptimizedViewOn).toBe(true);
+  });
+
+  test("CM-01.5 anything else that is stored reads as left", () => {
+    for (const storedText of [
+      "not json",
+      "null",
+      '{"isOptimizedViewOn":true}',
+      '{"codeEditorSide":"top"}',
+      '{"codeEditorSide":true}',
+    ]) {
+      const storage = memoryStorage({ [viewPreferencesStorageKey]: storedText });
+      expect(new ViewPreferences(storage).codeEditorSide, storedText).toBe("left");
+    }
   });
 });

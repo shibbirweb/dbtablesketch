@@ -335,6 +335,8 @@ export const messages = {
     viewHeading: "View",
     optimizedView: "Optimized view",
     optimizedViewHelp: "Hides table rows when zoomed out, so very large diagrams stay fast.",
+    codeEditorSide: "Code editor in Split",
+    codeEditorSides: { left: "Left", right: "Right" },
     done: "Done",
   },
   /** A server save answered 409 `revision_conflict` (SV-06.10); autosave waits for a choice. */

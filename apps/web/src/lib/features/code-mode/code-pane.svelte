@@ -3,10 +3,12 @@
   // done with the code (CM-08, CM-10, CM-11) and the button that goes back to the canvas (CM-01.3), and the editor, whose chunk loads with the first
   // pane (CM-01.4). The editor, the design preview and a version's page show this same pane.
   import ChevronsLeftIcon from "@lucide/svelte/icons/chevrons-left";
+  import ChevronsRightIcon from "@lucide/svelte/icons/chevrons-right";
   import { onDestroy, untrack, type Snippet } from "svelte";
 
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
 
+  import type { CodeEditorSide } from "#lib/features/diagrams/view-preferences.svelte.ts";
   import { leaveRegionOnTab } from "#lib/features/shell/focus-outside-region.ts";
   import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
 
@@ -29,6 +31,8 @@
     isReadOnly: boolean;
     /** The docs show in front of the page: no editor, and nothing is asked of the core. */
     isResting?: boolean;
+    /** Where the editor is in Split: the collapse button points there, the divider is opposite. */
+    editorSide: CodeEditorSide;
     onCollapse: () => void;
     /** The divider of Split (code-split.svelte), empty in Code. */
     divider: Snippet;
@@ -41,6 +45,7 @@
     documentVersion,
     isReadOnly,
     isResting = false,
+    editorSide,
     onCollapse,
     divider,
   }: Props = $props();
@@ -111,6 +116,10 @@
   class="flex h-full min-w-0 flex-1 flex-col bg-card focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
   onkeydown={leaveRegionOnTab}
 >
+  <!-- In the document the divider is where it is on the page, so Tab goes from left to right. -->
+  {#if editorSide === "right"}
+    {@render divider()}
+  {/if}
   <div class="flex h-10 shrink-0 items-center gap-2 border-b px-3">
     <h2 class="text-sm font-medium">{codeModeMessages.region}</h2>
     {#if isReadOnly}
@@ -137,7 +146,11 @@
         title={codeModeMessages.hideEditor}
         onclick={onCollapse}
       >
-        <ChevronsLeftIcon aria-hidden="true" class="size-4" />
+        {#if editorSide === "left"}
+          <ChevronsLeftIcon aria-hidden="true" class="size-4" />
+        {:else}
+          <ChevronsRightIcon aria-hidden="true" class="size-4" />
+        {/if}
       </button>
     </div>
   </div>
@@ -163,5 +176,7 @@
     {/await}
   {/if}
   <p class="sr-only" aria-live="polite" data-testid="code-errors-said">{errorsSaid}</p>
-  {@render divider()}
+  {#if editorSide === "left"}
+    {@render divider()}
+  {/if}
 </section>

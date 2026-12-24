@@ -66,7 +66,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-25.
 - [x] Part 1 The setting in the core (2026-12-25)
 - [x] Part 2 The comment and the change (2026-12-25; CI on its commit still open)
-- [ ] Part 3 The side of the editor
+- [x] Part 3 The side of the editor (2026-12-25; CI on its commit still open)
 - [ ] Part 4 On both pages
 
 ## Decisions
@@ -82,20 +82,23 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D9 (2026-12-25, part 2): `coreGzipBytes` goes from 450,000 to 452,000. Reason: the core is 449,962 bytes with the comment and the choice, 38 bytes under the old budget.
 - D10 (2026-12-25, part 2): with errors in the code the whole `apply` that changes `code_relationships` is refused, not only that field. Reason: Apply is one undo step, and leaving a setting out in silence would look applied. One with the same value passes, so the dialog can send all its settings while the choice is disabled.
 - D11 (2026-12-25, part 2): DBML imported into an empty diagram while the editor shows the comment takes its place, and undo gives the comment back as the kept text. Reason: undo gives back what stood there.
+- D12 (2026-12-25, part 3): a view preference is written together with the others as they are stored at that moment, not as this tab read them. Reason: a tab opened earlier would put back the side another tab changed.
+- D13 (2026-12-25, part 3): on the right the divider is the first thing in the editor's region, not the last. Reason: it is at the editor's left edge, and Tab goes from left to right (CM-01.6).
 
 ## Handoff
 
-- Done: part 2. The shown code of a diagram never edited in code starts with the syntax comment (29 lines, `SYNTAX_COMMENT` in `crates/dbtablesketch-core/src/code_mode/syntax_comment.rs`, the one place of its text). A change of `code_relationships` moves the relationships of the kept text as edits of its own undo step, both ways; undo and redo give the text back byte for byte.
-- Tests: CM-13.4 in `code_mode/relationship_choice_tests.rs` and `dbml/edits/relationship_place_tests.rs` (every DBML fixture there and back), CM-14.2 to CM-14.4 in `code_mode/syntax_comment_tests.rs`. Local checks pass: the core, server, harness and wasm tests, the module tests, the web unit tests, clippy and `bun run check`. `sql_format::tests::the_time_grows_with_the_text_and_not_with_its_square` measures time and failed in two of the full runs on the busy laptop; alone it passes, and nothing here touches it.
-- CI: part 1's commits had no failed check when part 2 ended, but seven e2e jobs of `1f9e34c6` were still running and part 2's push may cancel them. CI on part 2's own commit is open: part 3 reads it first. Three e2e files were changed for the comment and not run locally (`code-mode-editor.spec.ts`, `code-mode-files.spec.ts`, `code-mode-whole-steps.ts`); the others were read and should pass as they are.
-- Checked by the adviser on Part 2 checked by the adviser: Status, Handoff, decisions D7 to D11 and the comment read (2026-12-25).
-- Left: parts 3 and 4.
+- Done: part 3. Preferences > View has "Code editor in Split" (Left, Right), kept as `codeEditorSide` in `ViewPreferences`. `code-split.svelte` shows the editor before or after the canvas in the document; the canvas's element is never made again. The editor, the design preview and a version's page follow it; the shared view, the docs and presenting have no Split, so nothing changed there.
+- Tests: CM-01.5 and CM-01.6 in `apps/web/tests/e2e/code-mode-side.spec.ts` (both pages, and a version's page), CM-01.5 in `view-preferences.svelte.test.ts` and in the server build's `preferences-view.spec.ts`. Local checks pass: the web unit tests and `bun run check`. The e2e tests were not run locally. That the old editor lets go before the new one reads its text was tried in a small Svelte 5.57.3 page outside the repository.
+- `tests/e2e/preferences-pages.ts` is new: `openPreferences` and `closePreferences`, which `canvas-optimized-view.spec.ts` uses now too.
+- CI: open for parts 2 and 3. The run of `d61c598c` was cancelled by the push after it, and the checks of `679a2842` were queued when part 3 read them, so no e2e result of part 2 has been seen. Part 4 begins with the check runs of part 3's newest commit, which cover both: besides `code-mode-side.spec.ts` look at the three files part 2 changed without running them (`code-mode-editor.spec.ts`, `code-mode-files.spec.ts`, `code-mode-whole-steps.ts`) and at the size budgets in the `js` job.
+- From part 2: the syntax comment is `SYNTAX_COMMENT` in `crates/dbtablesketch-core/src/code_mode/syntax_comment.rs`, the one place of its text. `sql_format::tests::the_time_grows_with_the_text_and_not_with_its_square` measures time and can fail on the busy laptop; alone it passes.
+- Left: part 4.
 - For part 4:
   - The refusal is `invalid_op` with "Fix the errors in the code to change where relationships are written."; the dialog should disable the choice with CM-04.7's message before it comes to that.
   - The comment cannot be folded yet: the editor folds only blocks in braces (`foldNodeProp` in `apps/web/src/lib/features/code-mode/dbml-language.ts`). CM-14.3 says it can be folded, so part 4 adds folding for a run of `//` lines. Then `code-mode-editor.spec.ts` (CM-06.3, "a block folds from the gutter") must fold the enum and not the first line that folds.
   - The changelog has the comment; the line for the setting comes with the dialog.
   - Code that was opened from a file with errors and never shown in the editor has not been read, so the choice is not refused there; the setting changes and the text stays as it is.
 - Sizes, gzip, of the budget: `core.wasm` 449,962 of 452,000 bytes, `dbml.wasm` 399,537 of 406,600, `export.wasm` 244,433 of 250,360.
-- Decisions: D1 to D11.
-- Files: `crates/dbtablesketch-core/src/code_mode/` (`syntax_comment.rs`, `text_sync.rs`, `code_requests.rs`, `code_reader.rs`, `code_session.rs`), `dbml/edits/` (`mod.rs`, `relationships.rs`, `text_changes.rs`), `editing/apply.rs`, `docs/plans/09-core-interface.md`, `performance-budgets.json`.
+- Decisions: D1 to D13.
+- Files: part 3 `apps/web/src/lib/features/code-mode/` (`code-split.svelte`, `code-pane.svelte`), `features/diagrams/` (`view-preferences.svelte.ts`, `preferences-dialog.svelte`); part 2 `crates/dbtablesketch-core/src/code_mode/` (`syntax_comment.rs`, `text_sync.rs`, `code_requests.rs`, `code_reader.rs`, `code_session.rs`), `dbml/edits/` (`mod.rs`, `relationships.rs`, `text_changes.rs`), `editing/apply.rs`, `docs/plans/09-core-interface.md`, `performance-budgets.json`.
 - Open questions: none.
