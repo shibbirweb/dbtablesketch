@@ -413,7 +413,7 @@ dependencies = [
 
 [[package]]
 name = "dbtablesketch-core"
-version = "0.0.0"
+version = "0.1.0-beta.1"
 dependencies = [
  "base64",
  "logos",
@@ -426,7 +426,7 @@ dependencies = [
 
 [[package]]
 name = "dbtablesketch-core-harness"
-version = "0.0.0"
+version = "0.1.0-beta.1"
 dependencies = [
  "base64",
  "dbtablesketch-core",
@@ -435,7 +435,7 @@ dependencies = [
 
 [[package]]
 name = "dbtablesketch-server"
-version = "0.0.0"
+version = "0.1.0-beta.1"
 dependencies = [
  "argon2",
  "async-trait",
@@ -467,7 +467,7 @@ dependencies = [
 
 [[package]]
 name = "dbtablesketch-wasm"
-version = "0.0.0"
+version = "0.1.0-beta.1"
 dependencies = [
  "dbtablesketch-core",
  "serde_json",
