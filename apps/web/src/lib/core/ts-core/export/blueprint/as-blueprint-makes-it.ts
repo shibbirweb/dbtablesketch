@@ -43,7 +43,6 @@ const sqlserverTypesOfWords: typeof typesOfWords = {
 /** What needs no change here: `asLaravelMakesIt` knows it, or it is of the models alone. */
 const otherComments = [
   /, which (SQL Server|\S+) refuses/,
-  / counts in only one column of a table$/,
   /, which (MariaDB|SQL Server) does not index, so it is not written$/,
   // The catalog's unique indexes are read without their conditions.
   / takes empty values as equal, since /,
@@ -115,6 +114,14 @@ class CommentReader {
 
   private readOmission(table: Table, what: string, line: string): void {
     if (otherComments.some((pattern) => pattern.test(what))) {
+      return;
+    }
+    const refusedCounter = table.columns.find(({ name }) =>
+      what.startsWith(`The column ${shown(name)} does not count, since `),
+    );
+    if (refusedCounter) {
+      // Another comment may leave the first counter out too, so this one would seem to be the first.
+      refusedCounter.auto_increment = false;
       return;
     }
     const newTableName = /^the table is named (.*), since Laravel cannot name it so$/.exec(what);

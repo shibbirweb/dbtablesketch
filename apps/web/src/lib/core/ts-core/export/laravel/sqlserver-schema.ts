@@ -67,7 +67,7 @@ const catalogQuery = `SELECT t.object_id AS id, SCHEMA_NAME(t.schema_id) AS sche
   JSON_QUERY((SELECT i.index_id AS id, i.name, i.is_unique AS isUnique, i.is_primary_key AS isPrimaryKey,
       i.type_desc AS typeName, ${commentOf(7, "i.index_id")},
       JSON_QUERY((SELECT ic.column_id AS columnId, ic.is_descending_key AS isDescending FROM sys.index_columns ic
-        WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id ORDER BY ic.index_column_id FOR JSON PATH)) AS parts
+        WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id ORDER BY ic.key_ordinal, ic.index_column_id FOR JSON PATH)) AS parts
     FROM sys.indexes i WHERE i.object_id = t.object_id AND i.index_id > 0 ORDER BY i.index_id FOR JSON PATH)) AS indexes,
   JSON_QUERY((SELECT k.object_id AS id, k.name, k.is_system_named AS isSystemNamed, k.definition
     FROM sys.check_constraints k WHERE k.parent_object_id = t.object_id ORDER BY k.object_id FOR JSON PATH)) AS checks,
