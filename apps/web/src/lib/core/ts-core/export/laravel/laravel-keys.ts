@@ -82,15 +82,30 @@ export function orderedKeyColumnIds(table: Table, sql: SqlDialect): Id[] {
     : primaryKeyColumnIds(table);
 }
 
+/** How a framework names the key of a table's columns that has none. */
+export type ImpliedKeyName = (
+  table: Table,
+  writer: SqlWriter,
+  columnNames: readonly string[],
+  suffix: string,
+) => string;
+
+const impliedLaravelName: ImpliedKeyName = (table, writer, columnNames, suffix) =>
+  impliedName(tableReference(table, writer), columnNames, suffix);
+
 export function isForeignKey(relationship: Relationship): boolean {
   return relationship.kind !== "many_to_many";
 }
 
 /**
  * The names of all keys: the ones they have, those of the SQL export for indexes without one, and
- * Laravel's own for the rest, cut to the database's limit and numbered when another key has them.
+ * the framework's own for the rest, cut to the database's limit and numbered when another key has them.
  */
-export function keyNames(document: Diagram, writer: SqlWriter): KeyNames {
+export function keyNames(
+  document: Diagram,
+  writer: SqlWriter,
+  impliedNameOf: ImpliedKeyName = impliedLaravelName,
+): KeyNames {
   const { sql } = writer;
   const { tables, relationships } = document.schema;
   const names: KeyNames = {
@@ -105,7 +120,7 @@ export function keyNames(document: Diagram, writer: SqlWriter): KeyNames {
     suffix: string,
     takenNames: Set<string>,
   ): KeyName => {
-    const implied = impliedName(tableReference(table, writer), columnNames, suffix);
+    const implied = impliedNameOf(table, writer, columnNames, suffix);
     const name = freeName(shortenedName(implied, sql.maximumNameLength), takenNames);
     return { name, isImplied: name === implied };
   };

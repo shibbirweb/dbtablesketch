@@ -84,22 +84,14 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D10 (2026-12-25, part 1): on SQL Server a unique key is `table.unique(..., { useConstraint: true })`. Reason: Knex's `unique()` makes an index of the rows without nulls there, which no foreign key can name; a unique column that may be null stays `unique()`, since the SQL export writes the same index.
 - D11 (2026-12-25, part 1): `down()` uses `dropTable`, as the stub does, and the file of a table that is not created (no columns, D20 of the Laravel plan) drops nothing.
 - D12 (2026-12-25, part 1): Knex takes a `?` for the place of a value on PostgreSQL and SQL Server, also in quotes, so it is written as `\\?`. PostgreSQL's driver also drops every `\` before it: a `\?` inside a text is written as two texts with a line break between them, which PostgreSQL reads as one.
+- D13 (2026-12-25, part 2): SQL Server's run uses `tedious` 20.6.0, the driver Knex takes for it. Reason: its license is MIT (read in its repository, 2026-12-25), it is a community project, and Microsoft's ODBC driver is not needed.
+- D14 (2026-12-25, part 2): both versions run in one small app (`apps/web/tests/adonisjs/app`), with the pinned packages and `bun.lock` of each version beside it, and Node reads the migrations' TypeScript itself. Reason: the app's files are the same for both, and the migrations have only types Node takes out.
+- D15 (2026-12-25, part 2): the expected schema is Laravel's (`asLaravelMakesIt`) with what Knex does otherwise as an option: the names of keys, no digits of a second on PostgreSQL, and names of foreign keys on SQLite. Reason: the rest is what the databases do.
 
 ## Handoff
 
-- Done: part 1. The `adonis` format in `export.wasm`: the zip `<diagram>-adonis-migrations.zip` for all five dialects, option `adonis_version` `"v7"` (default) or `"v6"`, anything else `invalid_request`.
-- Tests: `crates/dbtablesketch-core/tests/adonisjs_migrations_fixtures.rs` (EX-05.1, EX-05.3, EX-05.4, EX-05.6) with golden files `adonisjs-*.json` in `packages/core-protocol/fixtures/export-files/`, which it writes with `WRITE_EXPORT_FILES_FIXTURES=1`; unit tests in `export/adonisjs/`; `EX-05.4` through both modules in `wasm-core.test.ts`.
-- Checked by hand, in no test yet: every golden file compiled with the real Knex 3.1.0 and 3.3.0, the SQLite ones run up and down on SQLite with foreign keys on (no table left), and all of them type checked against Lucid 21.8.2 and 22.7.0. The scripts are in `~/prefetch/dbtablesketch/adonisjs/check/` (`run.ts`), a start for part 2's test. No file ran on MySQL, MariaDB, PostgreSQL or SQL Server.
-- Shared with Laravel's exporter, whose golden files did not change: `export/migration_order.rs` (table order, late foreign keys, the comments at the top), and `KeyNames` in `laravel/keys.rs`, which takes the framework's way to name keys.
-- CI: open on part 1's commit; nothing was waited for. The commit it started from (`4fc251dc`, docs only) passed all 62 of its checks. Part 2 reads the check runs of its first commit first.
-- For part 2:
-  - `adonis_version: "v6"` only changes the header, so one golden set runs in both apps.
-  - Look at first: MySQL's and MariaDB's `ALTER TABLE ... DROP CONSTRAINT` for a foreign key with a name Knex splits; the names of unnamed checks (Knex leaves them to the database); on SQLite a unique column is an index, not a line of the table, as in Laravel's.
-  - Known limit: on PostgreSQL a `\?` outside a plain quoted text (an `E'...'` or dollar quoted one in a check or an expression) is not kept.
-  - The criterion EX-05.5 names `migration:rollback --batch=0`.
-- For part 3: the format's name in the core is `adonis`; the dialog's option has to send `adonis_version`. `CHANGELOG.md` has no line yet, since nobody can choose the format before part 3.
-- Checked by the adviser on Part 1 checked by the adviser from its files, commits and Handoff (2026-12-25); its diff is reviewed while part 2 runs.
-- Left: parts 2 and 3.
-- Decisions: D1 to D12.
-- Files: `crates/dbtablesketch-core/src/export/adonisjs/`, `export/migration_order.rs`, `export/mod.rs`, `export/laravel/keys.rs`, `export/laravel/migration_writer.rs`, `export/sql/write_sql.rs`, `performance-budgets.json`, `docs/plans/09-core-interface.md`.
+- Part 2 is under way: the apps, the test and the steps of the `sql` job are written, and SQLite passes for both versions on the laptop. The first run on the other databases is open; what they refuse goes into the exporter with a fixture.
+- Files: `apps/web/tests/adonisjs/`, `apps/web/src/lib/core/ts-core/export/adonisjs-on-databases.test.ts`, `export/adonisjs/adonisjs-app-under-test.ts`, `export/laravel/` (`as-laravel-makes-it.ts`, `laravel-keys.ts`, `laravel-app-under-test.ts`, `sqlserver-schema.ts`), `.github/workflows/ci.yml`, `.github/dependabot.yml`.
+- Left: the rest of part 2, then part 3, for which part 1's notes hold: the format's name in the core is `adonis`, the dialog's option has to send `adonis_version`, and `CHANGELOG.md` has no line yet.
+- Decisions: D1 to D15.
 - Open questions: none.
