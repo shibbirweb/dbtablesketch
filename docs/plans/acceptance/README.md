@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 187 / 241 features, 701 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 187 / 241 features, 733 / 843 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get theirs before they start.
 
@@ -236,7 +236,7 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [DM-05](02-diagrams-and-storage.md#dm-05-diagram-settings-dialog) | Diagram settings dialog | Phase 1b | 7 | Accepted 2026-12-24 |
 | [DM-07](02-diagrams-and-storage.md#dm-07-launchpad) | Launchpad | Phase 1b | 6 | Accepted 2026-12-24 |
 | [DM-08](02-diagrams-and-storage.md#dm-08-diagram-name-and-description) | Diagram name and description | Phase 1b | 5 | Accepted 2026-12-24 |
-| [DM-09](02-diagrams-and-storage.md#dm-09-visibility-badge) | Visibility badge | Phase 2 | 4 | Not started |
+| [DM-09](02-diagrams-and-storage.md#dm-09-visibility-badge) | Visibility badge | Phase 2 | 4 | In progress |
 | [DM-10](02-diagrams-and-storage.md#dm-10-favorite-diagrams) | Favorite diagrams | Phase 1b | 4 | Accepted 2026-12-24 |
 | [DM-11](02-diagrams-and-storage.md#dm-11-diagram-cards) | Diagram cards | Phase 1b | 6 | Accepted 2026-12-24 |
 | [PG-01](02-diagrams-and-storage.md#pg-01-server-playground-without-an-account) | Server playground without an account | Phase 2 | 5 | In progress |
@@ -256,7 +256,7 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [VH-03](02-diagrams-and-storage.md#vh-03-preview-a-version) | Preview a version | Phase 2 | 3 | In progress |
 | [VH-04](02-diagrams-and-storage.md#vh-04-restore-a-version) | Restore a version | Phase 2 | 4 | Accepted 2026-12-24 |
 | [VH-05](02-diagrams-and-storage.md#vh-05-canvas-compare-mode) | Canvas compare mode | Phase 2 | 4 | In progress |
-| [VH-06](02-diagrams-and-storage.md#vh-06-version-history-of-a-public-diagram) | Version history of a public diagram | Phase 2 | 3 | Not started |
+| [VH-06](02-diagrams-and-storage.md#vh-06-version-history-of-a-public-diagram) | Version history of a public diagram | Phase 2 | 3 | In progress |
 | [VH-08](02-diagrams-and-storage.md#vh-08-compare-two-versions-side-by-side) | Compare two versions side by side | Phase 2 | 3 | In progress |
 | [AC-01](02-diagrams-and-storage.md#ac-01-sign-up-log-in-profile-manage-account) | Sign up, log in, profile, manage account | Phase 1b | 8 | Accepted 2026-12-24 |
 | [AC-02](02-diagrams-and-storage.md#ac-02-delete-account) | Delete account | Phase 1b | 5 | Accepted 2026-12-24 |
@@ -307,10 +307,10 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2; later phases get thei
 | [CM-10](04-code-mode.md#cm-10-export-the-dbml-as-a-file) | Export the DBML as a file | Phase 2 | 3 | Not started |
 | [CM-11](04-code-mode.md#cm-11-shareable-dbml-link) | Shareable DBML link | Phase 2 | 3 | Not started |
 | [CM-12](04-code-mode.md#cm-12-relationship-names-and-cardinality-labels) | Relationship names and cardinality labels | Phase 2 | 3 | Not started |
-| [SH-01](05-sharing-teams.md#sh-01-visibility) | Visibility | Phase 2 | 9 | Not started |
-| [SH-02](05-sharing-teams.md#sh-02-manage-access-dialog) | Manage access dialog | Phase 2 | 6 | Not started |
-| [SH-03](05-sharing-teams.md#sh-03-embeds) | Embeds | Phase 2 | 7 | Not started |
-| [SH-04](05-sharing-teams.md#sh-04-links-for-pull-requests-and-readmes) | Links for pull requests and READMEs | Phase 2 | 5 | Not started |
+| [SH-01](05-sharing-teams.md#sh-01-visibility) | Visibility | Phase 2 | 9 | In progress |
+| [SH-02](05-sharing-teams.md#sh-02-manage-access-dialog) | Manage access dialog | Phase 2 | 6 | In progress |
+| [SH-03](05-sharing-teams.md#sh-03-embeds) | Embeds | Phase 2 | 7 | In progress |
+| [SH-04](05-sharing-teams.md#sh-04-links-for-pull-requests-and-readmes) | Links for pull requests and READMEs | Phase 2 | 5 | In progress |
 | [CR-01](07-platform.md#cr-01-core-protocol-package) | Core protocol package | Phase 0 | 2 | Accepted 2026-12-24 |
 | [CR-02](07-platform.md#cr-02-temporary-typescript-core) | Temporary TypeScript core | Phase 1 | 4 | Accepted 2026-12-24 |
 | [CR-03](07-platform.md#cr-03-rust-core-crate) | Rust core crate | Phase 1b | 13 | Accepted 2026-12-24 |

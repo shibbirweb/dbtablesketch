@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | a beta at the end of milestone 0.3.0 (the adviser publishes it; owner, 2026-12-24) |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 187 / 241 features accepted, 701 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
+| **Feature acceptance** | 187 / 241 features accepted, 733 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -245,9 +245,8 @@ in [HISTORY.md](HISTORY.md).
   the milestone is done"), independent tasks in at most two worktrees
   (owner, 2026-12-23). In work:
   code mode (#1005 for #289 to #300, ten parts), planned on its branch.
-  Next: the docs view (DC, EX-09), sharing (SH, DM-09, VH-06), snapshot
-  links (PG-05, PG-07), identity columns (CO-07), CO-16, NV-08 and AdonisJS
-  (EX-05).
+  Next: the docs view (DC, EX-09), snapshot links (PG-05, PG-07), identity
+  columns (CO-07), CO-16, NV-08 and AdonisJS (EX-05).
 - The owner answered every open question up to 1.0.0 (2026-12-24), so
   nothing below waits for them: SQL Server's container is accepted, in CI
   only (DB-15.7, EX-03.4, EX-04.4 can be built); the adviser publishes the
@@ -264,6 +263,14 @@ in [HISTORY.md](HISTORY.md).
   -f tag=v0.1.0-beta.1` adds the macOS files once GitHub has Macs. **Before
   1.0.0 macOS must pass.** A test that names version 0.0.0 fails only on a
   release branch: read the version instead.
+- Sharing merged and folded (#1014 for #161 to #164, #109 and #158, part
+  issues #1007 to #1013; plan in `archive/sharing/`, choices in its D1 to
+  D23). SH-01.9 waits for snapshot links, SH-03.1 for the docs view. For the
+  owner: a look at `/d/online-shop?show=sharing` and
+  `/design-preview/shared-view`. The first load is 164,677 bytes now, with a
+  budget of 190,000 (the file's validator loads later); all JavaScript is at
+  619,344 of 620,000, so code mode raises that budget. The image of 2,000
+  tables still holds the page up for 55 to 74 ms at a time.
 - The playground merged and folded (#988 for #114 to #117 and #119, part
   issues #983 to #987; plan in `archive/playground/`, choices in its D1 to
   D9). PG-01.5 and PG-02.3 wait for snapshot links (PG-07). For the owner:
@@ -272,8 +279,6 @@ in [HISTORY.md](HISTORY.md).
 - Checks and schemas merged and folded (#994 for #234 and #235, part issues
   #990 to #993; plan in `archive/checks-and-schemas/`, choices in its D1 to
   D13). For the owner: D8 (Add check is in the table's menu, not a button).
-  The first load is at 209,042 of 210,000 bytes, so a new screen loads when
-  it is first shown; all JavaScript has a budget of 600,000 now.
 - Exports in a module of their own merged and folded (#968 for #964, part
   issues #965 to #967; plan in `archive/export-module/`, choices in its D1
   to D7): four WebAssembly modules, `core.wasm` 363,713 of 400,000 bytes,
@@ -640,3 +645,6 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-24: The playground (#988, five parts) and checks and schemas (#994,
   four parts) merged: 28 criteria ticked, 701 / 843; both plans
   archived. Code mode in work (#1005 for #291).
+- 2026-12-24: Sharing (#1014, seven parts) merged: 32 criteria ticked,
+  733 / 843; the plan archived. Code mode's core side is done (parts 1 to 5
+  of #1005), its editor in work.
