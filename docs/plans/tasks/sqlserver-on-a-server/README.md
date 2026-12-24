@@ -82,6 +82,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D8 (2026-12-24, part 2): schemas, and their comments, are made only where they are missing. Reason: a rollback leaves the schemas, so migrating again would fail on `CREATE SCHEMA`.
 - D9 (2026-12-24, part 3): a draft for SQL Server leaves out a key's actions when they would reach a table a second time, and says so. Reason: SQL Server refuses the migration (error 1785), and the key itself can stay; the check is the Issues panel's own (`cascade-tree.ts`).
 - D10 (2026-12-24, part 3): a unique key over columns that may be empty stays in the draft, with a comment that it takes empty values as equal. Reason: Laravel makes no filtered index, and without the key the column would take anything twice.
+- D11 (2026-12-24, adviser): a type name that PostgreSQL reads only in quotes keeps the quotes in the diagram (`"Name"`, `sales."Name"`). Reason: `Citext` typed in the app is `citext` to PostgreSQL, so capitals alone do not say that a name needs quotes, and a new field in the file format would be read-only for older apps.
 
 ## Handoff
 
@@ -89,7 +90,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Golden files, new: `blueprint-online-shop-sqlserver.json`, `blueprint-laravel-hard-cases-sqlserver.json`, and `blueprint-hard-cases-sqlserver.json` with its diagram (two paths of actions, types without a word, long names). `blueprint-columns.json` has new SQL Server cases. The other dialects' cases and files did not change.
 - What the draft says in its comments on SQL Server, since Laravel does it otherwise: comments of columns, a counter's own start and step, the order of a primary key, unique keys with empty values (D10), actions on a second path (D9), spatial indexes, names over 128 letters, indexes of `nvarchar(max)` and the like. `RESTRICT` is written as `no_action`, and `GETDATE()` as `useCurrent`.
 - Shared code that changed: `cascade-tree.ts` and `cascade_tree.rs` now hold the actions' steps and `join`, which the Issues panel's rule uses too, with the same issues as before. In the tests, `sqlserver-schema.ts` reads a key's columns by `key_ordinal`, and `schema-outline.ts` takes `dbo` as no schema.
-- Checked by the adviser on 2026-12-24: every check on `701818c9` (part 1) and on `206afbd4` (part 2) passed, `sql (SQL Server 2022)` with them.
+- Checked by the adviser on 2026-12-24: every check on `701818c9` (part 1), `206afbd4` (part 2) and `ec9071be` (part 3) passed, `sql (SQL Server 2022)` with them.
 - Checks: all 61 on `f7c4324c` (part 3) passed, `sql (SQL Server 2022)` with them.
 - Left: part 4.
 - For the adviser: make `sql (SQL Server 2022)` a required check at the merge, not before (`bun scripts/ci/sync-required-checks.ts 982 --apply`): other open pull requests do not have the job yet.
