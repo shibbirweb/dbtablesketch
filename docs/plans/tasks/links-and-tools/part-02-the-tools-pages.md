@@ -14,7 +14,11 @@
 
 - The app is one page application: a route is a folder in `apps/web/src/routes/`; GitHub Pages serves deep links through its fallback page (WS-10, `website` tests).
 - `page_redirect` in `crates/dbtablesketch-server/src/routes.rs` decides which pages open signed out (SV-04.14).
-- The import dialog's Review shows counts and the log (`import-review-step.svelte`).
+- The import log is `import-log.svelte` (`canvas-ui/import-dialog/`), taken out of the import dialog's Review in part 1; the counts are `editorMessages.importDialog.counts`.
+- `openInput` in `features/diagram-links/open-diagram-link.ts` makes a new diagram from a text and gives its bytes; it is not exported yet. `openLinkInHash` in `routes/+page.svelte` hands the result to the editor (`OpenedFileHandOff`), as a draft that only Save stores (D5).
+- IM-12.3 wants the static build's diagram saved in browser storage at once, unlike a link's draft: `createNewDiagram` (`create-new-diagram.ts`) shows how a new diagram is stored and listed. Where new diagrams go by the person's own choice (PG-11.4) stays: ask as New diagram does only when that choice needs a click.
+- `/login` keeps the address's hash and takes `next`; what a tools page keeps for the way back goes in `sessionStorage` and is removed once read.
+- The first load is at 207,678 of 210,000 bytes: the Tools link's word is the only text that may go in it.
 
 ## Code
 
