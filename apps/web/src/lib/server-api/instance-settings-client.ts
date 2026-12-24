@@ -1,8 +1,9 @@
 // The admin's instance settings (SV-05.1 to SV-05.5) for the server build's /settings/instance:
 // `GET` and `PUT /api/instance/settings`. The wire keys are the server's (`sign_up_open`,
 // `playground_open`, `playground_table_cap`, `update_check`; decision D2 of the
-// instance-settings-and-accounts plan); the page works with the names below. A member gets 403 `forbidden` and a refused value 422 `invalid_fields` with
-// the error under the setting's wire key (decision D6), both as `AuthRequestError`.
+// instance-settings-and-accounts plan); the page works with the names below. A member gets 403
+// `forbidden` and a refused value 422 `invalid_fields` with the error under the setting's wire key
+// (decision D6), both as `AuthRequestError`.
 import { ServerApiRequester, type AuthClientMessages } from "#lib/server-api/server-api-request.ts";
 
 /** How the server looks for new releases (SV-08.1); `off` on a new instance. */

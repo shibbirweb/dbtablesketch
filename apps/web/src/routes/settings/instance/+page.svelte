@@ -66,13 +66,13 @@
   let isCheckingForUpdates = $state(false);
   let checkProblem = $state<string | null>(null);
 
-  /** The typed cap: null for none, NaN for a text that is no number. */
+  /** The typed cap: null for none, NaN for a text that is no such number. */
   const tableCap = $derived.by(() => {
     const typedText = tableCapText.trim();
     if (typedText === "") {
       return null;
     }
-    return /^\d+$/.test(typedText) ? Number(typedText) : Number.NaN;
+    return /^\d{1,9}$/.test(typedText) ? Number(typedText) : Number.NaN;
   });
 
   /** Only the settings that differ from the saved ones, which is what Save sends. */

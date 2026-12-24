@@ -69,7 +69,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 2 The playground's pages (2026-12-24)
 - [x] Part 3 The full editor without an account (2026-12-24)
 - [x] Part 4 Save to account (2026-12-24)
-- [ ] Part 5 The table cap (written 2026-12-24; ticked once CI has passed)
+- [x] Part 5 The table cap (2026-12-24)
 
 ## Decisions
 
@@ -85,7 +85,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 to 4, and part 5's code and tests. An admin caps the tables of a playground diagram; the changed Rust tests, the unit tests and `bun run check` pass locally. CI on part 5's commit is waited for before the part is ticked.
+- Done: parts 1 to 5. An admin caps the tables of a playground diagram. All 62 check runs passed on `484d969f` (part 5); the commit after it ticks the part, refuses a cap typed with hundreds of digits (it was sent as no cap) and tidies a comment. The pull request is marked ready once that commit's checks have passed.
 - Left: nothing in this plan. PG-01.5 and PG-02.3 still lack `POST /api/snapshots`, and PG-02.3 a snapshot copy (PG-07).
 - The setting (part 5): `playground_table_cap` in `features/instance/settings.rs`, a registry entry, so no migration; `GET /api/playground` answers it as `table_cap`.
 - The check (part 5): `apps/web/src/lib/state/table-cap.ts`. `CoreSession.tableCap` is null everywhere but in the playground, and `apply` and `applyImport` ask it before they send a change that adds tables; `requireTableCap` checks a diagram just made in a short session (a link's changes, an SQL file). A new operation that adds tables goes into `countAddedTables`.
@@ -93,6 +93,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - The message (part 5): `commands/table-cap-message.ts` for a change and an import; the Import dialog closes when it is refused, since nothing outside an open dialog can be clicked.
 - Checked by the adviser on 2026-12-24: every check on `9ffda9c5` (part 1), `0185ec4d` (part 2), `9a36f9ba` (part 3) and `5cbb7f44` (part 4) passed.
 - Sizes (gzip) after part 5: static first load 208,142 of 210,000 and all JavaScript 578,017 of 580,000. No budget was raised.
+- Flaky on `484d969f`: RL-01.3 (`tables-link-suggestion.spec.ts`, app shard 6/6) passed on its second try; shards 1/6 and 4/6 had none this time.
 - Local only: `editor-export-source.test.ts` (EX-03.4, SQL Server) fails here with this worktree's older WASM build; `bun run build:wasm` in `apps/web` renews it.
 - For the fold: D4 adds `GET /api/instance/public` to PG-01.4's list.
 - Decisions: D1 to D9.

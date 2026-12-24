@@ -238,7 +238,7 @@ test("PG-02.1 the admin sets the cap on the settings page, and takes it off", as
   const capProblem = page.locator('[data-field-error="playground_table_cap"]');
   await expect(capField).toHaveValue("");
 
-  for (const refused of ["many", "0", "10001"]) {
+  for (const refused of ["many", "0", "10001", "9".repeat(400)]) {
     await capField.fill(refused);
     await saveButton.click();
     await expect(capProblem).toHaveText(
