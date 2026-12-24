@@ -61,6 +61,23 @@ export const shareMessages = {
     copyByHand: "This browser does not allow it here. Select the Markdown and copy it by hand.",
     notLoaded: "Copy as Markdown could not be opened",
   },
+  /** Share on a diagram kept in this browser (PG-07, SH-01.9). */
+  snapshot: {
+    title: "Snapshot link",
+    text: "The link holds a copy of the diagram as it is now. Later changes are not in it.",
+    linkHint:
+      "Anyone with the link can open the copy as a new diagram. It is not sent to a server.",
+    making: "Making the link...",
+    copied: "Snapshot link copied",
+    notCopied: "The link was not copied",
+    copyByHand: "This browser does not allow it here. Select the link and copy it by hand.",
+    tooLarge: "This diagram is too large for a link.",
+    sendFile: "Save it to a file with Save as and send the file instead.",
+    saveToFile: "Save as",
+    notMade: "The link was not made",
+    notLoaded: "Snapshot link could not be opened",
+    tryAgain: "Check the connection and try again.",
+  },
   /** The badge beside the diagram's name (DM-09.1). */
   publicBadge: "Public diagram, manage access",
 };

@@ -817,8 +817,9 @@ already (Phase 1); Phase 2 adds it to server mode and adds links.
   `#snapshot=<data>`, the `.dbts.json` compressed with `deflate-raw`
   (the browser's `CompressionStream`) in base64url, up to 64000
   characters; a larger diagram is sent as a file (Save as > Download).
-  The limit keeps links inside what browsers and chat apps take (verify
-  each browser's limit when building). Server mode: `POST /api/snapshots`
+  The limit keeps links inside what browsers take (looked up 2026-12-25:
+  Safari stops at about 80,000 characters, Firefox shows addresses up to
+  65,536 and Chrome opens about 2 MB; chat apps vary (verify)). Server mode: `POST /api/snapshots`
   without a session stores the document under a snapshot id (16 random
   bytes, 22 URL-safe characters, as D21's share id) and the link is
   `/snapshot/<snapshot id>`, a read-only view with Open a copy. A snapshot

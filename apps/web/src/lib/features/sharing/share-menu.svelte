@@ -12,6 +12,7 @@
   import { shareMessages } from "#lib/i18n/share-messages.ts";
 
   import type { DiagramAccess } from "./diagram-access.svelte.ts";
+  import { shareButtonClass } from "./share-button-look.ts";
   import { copyShareLink, shareLinkOf } from "./share-link.ts";
 
   type Props = {
@@ -68,7 +69,7 @@
   <DropdownMenu.Root>
     <DropdownMenu.Trigger
       bind:ref={shareButton}
-      class="mr-1 flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none data-[state=open]:bg-accent data-[state=open]:text-foreground xl:px-2.5"
+      class={shareButtonClass}
       aria-label={shareMessages.share}
       title={shareMessages.share}
       data-share-button

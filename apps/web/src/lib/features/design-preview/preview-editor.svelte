@@ -66,6 +66,7 @@
   import {
     loadManageAccessDialog,
     loadShareControls,
+    loadSnapshotShare,
   } from "#lib/features/sharing/load-share-controls.ts";
   import {
     loadHistoryPanel,
@@ -83,6 +84,7 @@
   import { codeModeMessages } from "#lib/i18n/code-mode-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { saveToAccountMessages } from "#lib/i18n/save-to-account-messages.ts";
+  import { documentBytes } from "#lib/storage/diagram-document.ts";
   import type { VersionInput, VersionSummary } from "#lib/storage/version-storage.ts";
   import type { OpenedFile } from "#lib/storage/file-storage.ts";
   import { useAppStorage, useDiagramPlace } from "#lib/storage/storage-context.ts";
@@ -113,6 +115,7 @@
   import { createPreviewAccess } from "./preview-access.ts";
   import { provideEditorPreviewState, snapStep } from "./editor-preview-state.svelte.ts";
   import ExportDialog from "#lib/features/canvas-ui/export-dialog/export-dialog.svelte";
+  import { previewDocument } from "./preview-code-document.ts";
   import { PreviewCodeSource } from "./preview-code-source.ts";
   import { previewJumpCanvas } from "./preview-jump-canvas.ts";
   import { createPreviewExportSource } from "./preview-export-source.ts";
@@ -1120,6 +1123,12 @@
               embedPreviewAddress={resolve("/design-preview/shared-view/[[state]]", {
                 state: "embed",
               })}
+            />{/await}
+        {/if}
+        {#if access === null && loadSnapshotShare}
+          {#await loadSnapshotShare() then SnapshotShare}<SnapshotShare
+              readDocument={async () => documentBytes(previewDocument(diagram))}
+              saveToFile={() => saving.openSaveAs()}
             />{/await}
         {/if}
       {/snippet}

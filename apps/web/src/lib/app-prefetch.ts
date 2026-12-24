@@ -23,6 +23,8 @@ import { loadSaveToAccount } from "#lib/features/diagrams/load-save-to-account.t
 import {
   loadManageAccessDialog,
   loadShareControls,
+  loadSnapshotDialog,
+  loadSnapshotShare,
 } from "#lib/features/sharing/load-share-controls.ts";
 import { loadSchemaFieldEditor } from "#lib/features/inspector/load-schema-field.ts";
 import { loadCheckEditor } from "#lib/features/tables-panel/load-check-editor.ts";
@@ -83,6 +85,9 @@ export async function prefetchAppCode(): Promise<void> {
     // Share and Manage access (SH-02).
     loadShareControls?.(),
     loadManageAccessDialog?.(),
+    // The snapshot link (PG-07).
+    loadSnapshotShare?.(),
+    loadSnapshotDialog?.(),
     // The server's start page, which the static build does not have.
     loadDashboardStartPage?.(),
   ]);

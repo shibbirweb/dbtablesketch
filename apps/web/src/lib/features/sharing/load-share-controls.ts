@@ -11,6 +11,16 @@ export const loadManageAccessDialog =
     ? () => import("./manage-access-dialog.svelte")
     : undefined;
 
+/** Share where only a snapshot link is shared (PG-07.1, SH-01.9): the static build. */
+export const loadSnapshotShare =
+  __APP_MODE__ === "static"
+    ? async () => (await import("./snapshot-share.svelte")).default
+    : undefined;
+
+/** The Snapshot link dialog, for the prefetch: the button loads it when it is first clicked. */
+export const loadSnapshotDialog =
+  __APP_MODE__ === "static" ? () => import("./snapshot-dialog.svelte") : undefined;
+
 /** The image of a public diagram (SH-04.2), loaded with the first one sent. */
 export const loadShareImage =
   __APP_MODE__ === "server" ? () => import("./share-image.ts") : undefined;

@@ -29,6 +29,10 @@ export function copyShareLink(shareLink: string): Promise<boolean> {
   });
 }
 
+export function copySnapshotLink(snapshotLink: string): Promise<boolean> {
+  return copyText(snapshotLink, shareMessages.snapshot);
+}
+
 export function copyEmbedSnippet(snippet: string): Promise<boolean> {
   return copyText(snippet, shareMessages.embed);
 }

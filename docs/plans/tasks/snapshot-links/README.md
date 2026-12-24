@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-25.
 - [x] Part 1 Snapshots on the server (2026-12-25)
-- [ ] Part 2 The link that holds a diagram
+- [x] Part 2 The link that holds a diagram (2026-12-25)
 - [ ] Part 3 Snapshots of the playground
 - [ ] Part 4 The whole
 
@@ -83,17 +83,20 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D7 (2026-12-25, part 1): only a snapshot that is made counts for the 30 an hour; refused bodies do not. Reason: PG-07.3 counts snapshots.
 - D8 (2026-12-25, part 1): `GET /api/snapshots/{snapshot_id}` answers `{ created_at, document }`, the document as it was sent but for a byte order mark and white space around it, as the shared view's answer does. Reason: D3, one page reads both.
 - D9 (2026-12-25, adviser, from the review of part 1): behind a trusted proxy the client address is the last `X-Forwarded-For` address, an IPv6 address counts by its first 64 bits and an IPv4-mapped one as its IPv4 address (SV-04.12 reworded). Reason: the first address is the visitor's own claim, and one person has a whole /64.
+- D10 (2026-12-25, part 2): a snapshot link that was cut or changed so it cannot be read says "This link could not be opened. Part of it may be missing: copy the whole link and try again.", in place of the core's message about its JSON. `deflate-raw` has no checksum, so a change that still gives a valid diagram is not noticed. Reason: the person sees no text to look a line up in.
+- D11 (2026-12-25, part 2): a link unpacks to at most 10 MB, the import limit; the 64000 characters stay (Safari stops at about 80,000, Firefox shows addresses up to 65,536). Reason: a short link can hold gigabytes.
+- D12 (2026-12-25, part 2): the too large dialog's button is Save as, which opens that dialog as it always opens: Download is offered only where the browser cannot write files (D8 of the saving plan), and This device writes the same file elsewhere. Reason: PG-11.1 decides the places.
 
 ## Handoff
 
-- Done: part 1. `POST /api/snapshots` and `GET /api/snapshots/{snapshot_id}`, the setting `snapshot_expiry` (off), migration `0011_snapshots`, `/snapshot/` pages open signed out with the headers, ids hidden in the request log. 13 tests in `tests/snapshots.rs`, and `share_id_log.rs` covers snapshot ids and the client address.
-- Checked locally: every server test on SQLite; the snapshot, log, settings, migration, headers and playground tests on PostgreSQL 15 too; clippy and format. `bun run check` stops at four type errors and `bun test scripts` fails four design preview flag tests, all because this worktree has no built WebAssembly modules (`cd apps/web && bun run build:wasm`), not because of this part.
-- CI: still open on part 1's commit; part 2 reads its check runs first. On the commit part 1 started from (`0029d4fc`) nothing had failed, with e2e, js and some sql jobs still waiting.
-- Checked by the adviser on 2026-12-25: part 1 is reviewed while part 2 runs, and what is found comes to its session.
-- Left: parts 2 to 4.
-- For part 2: nothing here is needed in static mode; build the WebAssembly modules before `bun run check`.
-- For part 3: the requests, the order of refusals and their codes are in `docs/plans/09-core-interface.md`, Snapshot links on a server. The refusals to put in words: `playground_closed` (403), `too_many_snapshots` (429, `Retry-After`), `diagram_too_large` (413), `invalid_document`, `format_too_new` and `table_cap` (422); on opening, `snapshot_expired` (410) and `not_found` (404). `InstanceSettingsClient` does not read `snapshot_expiry` yet; two settings specs already expect it in the server's answer. No CHANGELOG line yet: add it when people can make a link.
-- Decisions: D1 to D9 (D9 is done, in a commit of its own at the start of part 2).
-- Files: `crates/dbtablesketch-server/src/features/snapshots/`, `migrations/*/0011_snapshots.sql`, `src/routes.rs`, `src/logging.rs`, `src/error.rs`, `src/features/instance/settings.rs`, `src/infrastructure/db/`, `tests/snapshots.rs`, `tests/share_id_log.rs`.
+- Done: parts 1 and 2. Part 2: Share in the static build's top bar (and the design preview's) opens Snapshot link with the link and Copy, or Save as when the diagram is too large; opening `#snapshot=` gives a new diagram, not saved yet, with an id of its own. In a commit of its own (`a83aaf89`): the client address behind a proxy (D9).
+- Checked locally: all app unit tests (2901), types, lint, format, the sizes; for D9 clippy and the sign-in limit, snapshot, log and settings tests on SQLite. The end-to-end tests are written and have never run: CI is their first run (`snapshot-link.spec.ts`, `sharing-static-build.spec.ts`).
+- CI: still open on part 2's commit; part 3 reads its check runs first. On `a83aaf89` nothing had failed when part 2 looked, with e2e, js, the SQL jobs and the server tests still waiting; part 2's push may have cancelled them. Look first at tests that count what is in the top bar, since it now has Share in the static build.
+- Left: parts 3 and 4.
+- For part 3: `snapshot-share.svelte` is the button and `snapshot-dialog.svelte` the dialog; they take `readDocument` and `saveToFile`. `loadSnapshotShare` and `loadSnapshotDialog` (`load-share-controls.ts`) are `undefined` in the server build, so `/draw` has no Share yet. The dialog makes its link when it opens; `/draw` needs a button that asks for one first. Opening `#snapshot=` is in the server build already, with the table cap (PG-02.3, a unit test; Playwright on the server build is left).
+- For part 3, from part 1: the requests, the order of refusals and their codes are in `docs/plans/09-core-interface.md`, Snapshot links on a server. The refusals to put in words: `playground_closed` (403), `too_many_snapshots` (429, `Retry-After`), `diagram_too_large` (413), `invalid_document`, `format_too_new` and `table_cap` (422); on opening, `snapshot_expired` (410) and `not_found` (404). `InstanceSettingsClient` does not read `snapshot_expiry` yet; two settings specs already expect it in the server's answer. The CHANGELOG has a line for the link that holds a diagram, none yet for the server's.
+- The preview's link holds its diagram without the code's own text (`previewDocument` has none); the real editor's holds `dbml_text`.
+- Decisions: D1 to D12.
+- Files: `apps/web/src/lib/features/diagram-links/` (`snapshot-link.ts`, `longest-link.ts`, `open-diagram-link.ts`, `diagram-link.ts`), `features/sharing/` (`snapshot-share.svelte`, `snapshot-dialog.svelte`, `share-button-look.ts`, `share-link.ts`, `load-share-controls.ts`), `diagram-editor.svelte`, `preview-editor.svelte`, `app-prefetch.ts`, `i18n/share-messages.ts`, `tests/e2e/snapshot-link-pages.ts`.
 - Open questions: none.
-- Sizes: no app code changed in part 1.
+- Sizes (local build): first load 165,352 of 190,000 bytes, code editor 136,112 of 150,000, total 775,727 of 780,000: part 3 will probably need the total raised.

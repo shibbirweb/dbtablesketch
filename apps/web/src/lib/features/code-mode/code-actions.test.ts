@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
-import { longestLinkLength } from "#lib/features/diagram-links/dbml-link.ts";
+import { longestLinkLength } from "#lib/features/diagram-links/longest-link.ts";
 import * as downloads from "#lib/features/import-export/download-file.ts";
 
 import { CodeActions, createCodeCommands, type CodeActionsPage } from "./code-actions.ts";

@@ -135,6 +135,7 @@
     loadManageAccessDialog,
     loadShareImage,
     loadShareControls,
+    loadSnapshotShare,
   } from "#lib/features/sharing/load-share-controls.ts";
   import {
     ExpandedTables,
@@ -1871,6 +1872,12 @@
             {#await loadShareControls() then { ShareMenu }}<ShareMenu
                 {access}
                 {diagramName}
+              />{/await}
+          {/if}
+          {#if loadSnapshotShare && session.documentId !== null}
+            {#await loadSnapshotShare() then SnapshotShare}<SnapshotShare
+                readDocument={() => session.serialize({ markSaved: false })}
+                saveToFile={openSaveToFile}
               />{/await}
           {/if}
         {/snippet}
