@@ -1,14 +1,21 @@
+import { readFileSync } from "node:fs";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { basePath } from "../../playwright.config";
+
+/** The version every release writes into the app's package.json. */
+const { version: appVersion } = JSON.parse(
+  readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
+) as { version: string };
 
 test.describe("app shell", () => {
   test("loads under the GitHub Pages base path with its name and version", async ({ page }) => {
     await page.goto(`${basePath}/`);
     await expect(page).toHaveTitle(/DBTableSketch/);
     await expect(page.getByRole("heading", { level: 1, name: "Your diagrams" })).toBeVisible();
-    await expect(page.getByTestId("app-version")).toContainText("Version 0.0.0");
+    await expect(page.getByTestId("app-version")).toContainText(`Version ${appVersion}`);
     await expect(page.getByTestId("editor-coming-soon")).toBeVisible();
   });
 
