@@ -13,6 +13,10 @@ A playground diagram is shared from a server without an account, and whoever get
 ## Known facts
 
 - `shared-diagram-page.svelte` and `shared-view.svelte` show a document read-only and say why one does not open; opening a copy signed out goes to `/draw`, signed in to a draft (PG-04.4).
+- A server stores what strangers send: with the default limits one address can store up to 30 documents of 64 MiB in an hour. Say on `/settings/instance`, beside `playground_open` and `snapshot_expiry`, that snapshots stay on the server until they expire or for good, so an admin knows what an open playground keeps.
+- The shared view has Docs and History when the docs view (#1023) is merged; a snapshot's page has neither, and asks no server for them.
+- All JavaScript is at 775,727 of 780,000 bytes; when #1023 is on `develop` both raises add up by what CI measures.
+- Begin with the check runs of the branch's newest commit (the handover after `ef481ad2`; its push cancels the run of the one before).
 
 ## Code
 
