@@ -14,6 +14,10 @@ The static build shares a diagram with nothing but a link.
 
 - `#ddl=` and its like are read by the start page (`start-page-arrival.svelte.ts`, `docs/plans/archive/links-and-tools/README.md`); `share-menu.svelte` and `share-link.ts` are the server's Share.
 - A compressed text can grow a thousandfold when it is read: the reader stops at a size.
+- Code mode is on `develop`: a diagram's document can hold its DBML text (`dbml_text`), which counts in the link's 64000 characters. A snapshot is the document as it is, text included; `CodeActions.copyLink` (`features/code-mode/code-actions.ts`) already offers Save to file for a DBML link that is too long, and `dbml-link.ts` has the same limit.
+- `copy-text.ts` in `features/sharing/` copies and says so, with the way around a refused clipboard; the first load is about 165,000 of 190,000 bytes.
+- The docs view (#1023) is merged soon and touches `diagram-editor.svelte`, `editor-top-bar.svelte` and `menu-bar.svelte`: few lines there.
+- Begin with the check runs of the branch's newest commit (the handover after `47a2b933`; its push cancels the run of the one before).
 
 ## Code
 
