@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- File > Export has AdonisJS migrations: it downloads `<diagram>-adonis-migrations.zip`, with one Lucid migration per table for AdonisJS 7 or 6, with keys, indexes, foreign keys and checks, for diagrams of every database, for the whole diagram, the selected tables or one group.
 - Every diagram has docs, a read-only reference at its address followed by `/docs`: what the diagram has, its tables by schema and group with the first line of each comment, and its enums with their values and the columns that use them. Each table has a page of its own with its columns, indexes, checks and comments, and the foreign keys from and to it, linked to the columns they join; Copy link beside a column or a table's name copies an address that opens right there. Search, or Ctrl/Cmd + K, finds any table or column by a part of its name, and Back returns to where you were. Docs in the editor's top bar, View > Docs and View docs in a table's menu on the canvas open them in the same tab with your unsaved changes, which stay as they are, and Back to diagram returns to the same view. Show on canvas, on a table's page and beside each column, finds it in the diagram, and Copy link to column in a column's menu in the Tables list copies its link in the docs. Opened in a tab of their own, the docs show the diagram as last saved. On a self-hosted server they also follow every save without a reload, a public diagram has docs that anyone with its link can open, behind Docs in the shared view, and Embed can show the docs in another web page in place of the canvas.
 - The docs have Download PDF, and File > Export has Data dictionary (PDF): a file with a cover, a contents page and a page for each table with its columns, indexes, checks, comments and foreign keys, linked to each other, as `<diagram>-data-dictionary.pdf`. The export takes the whole diagram, the selected tables or one group. The browser writes the file, so nothing is sent anywhere, on a self-hosted server too.
 - Code mode: Code and Split, beside Canvas in the top bar, show the diagram as DBML in an editor that completes, folds, finds and formats. Typing changes the diagram as soon as you stop, and a change on the canvas changes only its own lines, so your comments and spacing stay and are saved with the diagram. Mistakes are listed with their line, and the diagram keeps its last good state until they are fixed. In Split, a table or relationship selected on one side is found on the other.
@@ -88,6 +89,8 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Changed
 
+- The `id` of a new table is `int unsigned` in MySQL and MariaDB diagrams, unless you chose another default column type in File > Diagram settings, and Add an id primary key in the Issues panel adds an `int unsigned` that counts up there, not a `uuid`.
+- The message after an undo or redo stands above the canvas controls, so it no longer covers their Undo and Redo buttons.
 - Diagram files have format version 7, which has room for a diagram's DBML text as you wrote it. Files of earlier versions open as before and are saved in version 7. An older app, 0.1.0-beta.1 among them, opens a version 7 file read-only and asks you to update it; a self-hosted server has to be updated before it takes such a file.
 - Editing, undoing and redoing on a diagram with thousands of tables and relationships takes about half the time it did.
 - Renaming a column writes its new name in the checks of its table too, in one undo step, and deleting one lists the table's checks that still name it in the Issues panel.
@@ -122,6 +125,8 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Fixed
 
+- Opening an `.sql`, `.dbml` or `.rb` file in which nothing is recognized says what can be opened, not that the file is not valid JSON.
+- File > Import's help names Prisma 7 in its Prisma command, since Prisma 8 has no command that writes the schema as SQL.
 - When an enum gets a new name or schema, also when its schema is renamed or deleted or an import renames the enum because the name is taken, the column defaults that cast to it (`'pending'::order_status`) follow it. When a diagram or an imported file changes from PostgreSQL to a database without named enums, such a default becomes the plain text `'pending'`, and a longer default that still casts to the enum is kept and listed, in the Issues panel or the import log. Before, they kept the old name, so the exported SQL named a type that did not exist.
 - SQL export for SQLite runs when a table has no columns yet, which SQLite refuses: the table is left out, and a comment in its place says so.
 - SQL export for MySQL and MariaDB runs when an enum has no values yet, a table has no columns yet or a foreign key sets null on a column that is never null, which both databases refuse: the enum is written as `varchar(255)`, the table or the action is left out, and a comment in its place says so.

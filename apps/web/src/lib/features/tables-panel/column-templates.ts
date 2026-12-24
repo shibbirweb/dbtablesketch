@@ -1,7 +1,7 @@
 // Column templates (CO-21.1, the design preview's feature 30): common column sets in the
 // dialect's types, which the Templates menu beside Add column adds as one undo step. Both the
 // real Tables list and the design preview read them from here, so they add the same columns.
-import type { Dialect } from "@dbtablesketch/core-protocol";
+import type { Column, ColumnType, Dialect } from "@dbtablesketch/core-protocol";
 
 export type ColumnTemplateName = "id" | "timestamps" | "softDelete";
 
@@ -104,6 +104,31 @@ export function templateColumns(
     case "softDelete":
       return [templateColumn("deleted_at", timestampType, { isNullable: true })];
   }
+}
+
+/**
+ * The type fields of a new table's `id` (TB-02.1): the id template's `int unsigned` on MySQL and
+ * MariaDB while the diagram's default column type is still the one it started with; none
+ * otherwise, so the core gives it the default (DM-05.4).
+ */
+export function newKeyTypeFields(
+  dialect: Dialect | "",
+  defaultColumnType: ColumnType | null,
+): Pick<Partial<Column>, "type" | "unsigned"> {
+  const isDefaultUnchanged =
+    defaultColumnType !== null &&
+    "name" in defaultColumnType &&
+    defaultColumnType.name === "bigint" &&
+    defaultColumnType.params.length === 0 &&
+    defaultColumnType.array_dims === 0;
+  if (!isDefaultUnchanged || templateRulesOf(dialect) !== "mysql") {
+    return {};
+  }
+  const { idColumn } = templateParts.mysql;
+  return {
+    type: { name: idColumn.type, params: [], array_dims: 0 },
+    unsigned: idColumn.isUnsigned,
+  };
 }
 
 /**

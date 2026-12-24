@@ -239,6 +239,7 @@ fn diagram_summary_request(
         "name": diagram.name,
         "dialect": diagram.dialect,
         "relationship_style": diagram.settings.relationship_style,
+        "default_column_type": diagram.settings.default_column_type,
         "autosave_seconds": diagram.settings.autosave_seconds,
         "comments_collapsed": diagram.settings.comments_collapsed,
         "read_only": open.is_read_only,

@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-25.
 - [x] Part 1 The exporter (2026-12-25)
 - [x] Part 2 On real databases (2026-12-25)
-- [ ] Part 3 In the app and the preview
+- [x] Part 3 In the app and the preview (2026-12-25)
 
 ## Decisions
 
@@ -87,19 +87,24 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D13 (2026-12-25, part 2): SQL Server's run uses `tedious` 20.6.0, the driver Knex takes for it. Reason: its license is MIT (read in its repository, 2026-12-25), it is a community project, and Microsoft's ODBC driver is not needed.
 - D14 (2026-12-25, part 2): both versions run in one small app (`apps/web/tests/adonisjs/app`), with the pinned packages and `bun.lock` of each version beside it, and Node reads the migrations' TypeScript itself. Reason: the app's files are the same for both, and the migrations have only types Node takes out.
 - D15 (2026-12-25, part 2): the expected schema is Laravel's (`asLaravelMakesIt`) with what Knex does otherwise as an option: the names of keys, no digits of a second on PostgreSQL, and names of foreign keys on SQLite. Reason: the rest is what the databases do.
+- D16 (2026-12-25, part 3): a new table's `id` is `int unsigned` on MySQL, and on MariaDB too, which shares MySQL's templates. The editor sends the type, and only while the diagram's default column type is still `bigint`: another default chosen in Diagram settings wins (DM-05.4). A `bigint` somebody chose by hand cannot be told from the one a diagram starts with. Reason: the core's own default stays as it was, since a `#patch=` link that names no types would otherwise get an `int unsigned` key beside a `bigint` foreign key.
+- D17 (2026-12-25, part 3): `diagram.summary` has `default_column_type`, in both cores. Reason: the editor needs it for D16 and already reads the line notation there.
+- D18 (2026-12-25, part 3): Add an id primary key adds the id template's counting `int unsigned` on MySQL and MariaDB, on both pages. Reason: this fix's `uuid`, a type MySQL does not have, is what the owner was asked about (`PROGRESS.md`, #895).
+- D19 (2026-12-25, part 3): only the undo and redo message is raised, by the measured top of the canvas controls when it is shown; other notifications stay where they were. Reason: the approval names the undo messages.
+- D20 (2026-12-25, part 3): the import help's Prisma command is `npx prisma@7 migrate diff ...`. Reason: Prisma 8's CLI reference (prisma.io/docs/cli, read 2026-12-25) has no command that writes a schema as an SQL script; `db init --dry-run` and `migration plan` show or write its own operations. That the command runs with version 7 fetched this way was not tried (verify).
+- D21 (2026-12-25, part 3): only a file with an `.sql`, `.dbml` or `.rb` name gets the new words on opening. Reason: a `.dbts.json` that is not JSON is said to be so rightly.
+
 
 ## Handoff
 
-- Done: parts 1 and 2. The golden files of all five dialects run with `node ace migration:run` in an AdonisJS 7 and an AdonisJS 6 app, make the schema of their diagram and roll back with `migration:rollback --batch=0` (EX-05.5). No database refused anything, so the exporter and its golden files did not change.
-- Checked in CI on `e3e7528a`: the six `sql` jobs passed (MySQL 8.4, MariaDB 12.3, PostgreSQL 15 and 19, SQLite 3, SQL Server 2022), and their logs show the 26 tests ran, none skipped. The new steps take 6 to 21 seconds of a job. No new CI job, so `sync-required-checks.ts` is not needed.
-- CI: the other checks of `e3e7528a` were still open when part 2 ended, and its last commit (docs only) starts them again. Part 3 reads the check runs of the commit it starts from first.
-- Local checks: Prettier and ESLint on the changed folders and the export's unit tests pass. The app's type check and four build tests in `scripts/` fail in this worktree only because the WebAssembly modules are not built here (`bun run build:wasm` in `apps/web`); the type check has no other error. No Rust changed.
-- How it works: `apps/web/tests/adonisjs/README.md`. The test copies `app/` to a temporary folder, links the packages of `v7/` or `v6/` and puts the exported files in. The database helpers and the expected schema are shared with Laravel's test, whose behavior did not change.
-- Not in a test: the type check of the exported files against Lucid's types, done by hand in part 1 (Node takes the types out without checking them).
-- Known limit from part 1: on PostgreSQL a `\?` outside a plain quoted text (an `E'...'` or dollar quoted one in a check or an expression) is not kept.
-- For part 3: the format's name in the core is `adonis`; the dialog's option has to send `adonis_version`, `"v7"` (default) or `"v6"`. `CHANGELOG.md` has no line yet, since nobody can choose the format before part 3.
-- Checked by the adviser on Part 2 checked by the adviser from its files, commits, Handoff and the sql jobs it names (2026-12-25); its diff is reviewed while part 3 runs.
-- Left: part 3.
-- Decisions: D13 to D15 from part 2.
-- Files: `apps/web/tests/adonisjs/`, `apps/web/tsconfig.json`, `.github/workflows/ci.yml`, `.github/dependabot.yml`, and in `apps/web/src/lib/core/ts-core/export/`: `adonisjs-on-databases.test.ts`, `adonisjs/adonisjs-app-under-test.ts`, `laravel-on-databases.test.ts`, `laravel/` (`as-laravel-makes-it.ts`, `laravel-keys.ts`, `laravel-app-under-test.ts`, `sqlserver-schema.ts`).
+- Done: part 3, so all parts. File > Export has AdonisJS migrations with the version choice (7 and 6) on both pages; the undo message stands above the canvas controls; a new MySQL or MariaDB table's `id`, and Add an id primary key there, are `int unsigned`; an unrecognized file is refused with what can be opened; the Prisma command names version 7.
+- Tests: EX-05.2 (`editor-export-source.test.ts`, `export-dialog-formats.spec.ts`), EX-11.1 (the same spec, both pages), EX-11.3 (every format in every dialect, `editor-export-source.test.ts`), EX-11.4 (`wasm-core.test.ts`, against the real module's `hello`), SE-04.4 (`undo-message.test.ts`, `undo-message-place.spec.ts`), TB-02.1, DM-05.4, EX-12.5, PG-09.1 and IM-08.1 beside their older tests. EX-11.2 has its AdonisJS download in `export-every-format-pages.ts`; no test names it over the whole list.
+- Reworded criteria: TB-02.1, SE-04.4, IM-08.1, EX-12.5 and EX-05.2. The first four are still ticked, with tests for the new words.
+- Local checks: the unit tests, the module tests, `bun run check`, clippy and the Rust core's tests pass. The end-to-end tests run in CI only.
+- CI: the starting commit `bd76ea0d` had no failure among the checks that had finished; its end-to-end jobs were still queued. This part ends once every check on the head commit has passed.
+- Sizes: no budget raised. All JavaScript 809,978 of 820,000, `core.wasm` 446,834 of 450,000, `export.wasm` 256,879 of 269,700.
+- `feat/snapshot-links` (#1035) was not merged yet, so nothing of it is here: whichever merges second brings develop in.
+- Known limits: on PostgreSQL a `\?` outside a plain quoted text (an `E'...'` or dollar quoted one in a check or an expression) is not kept (part 1); the exported files' type check against Lucid's types was done by hand (part 1).
+- Left: the adviser's check, merge and fold.
+- Decisions: D16 to D21.
 - Open questions: none.

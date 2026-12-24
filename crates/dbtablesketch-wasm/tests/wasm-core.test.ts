@@ -15,6 +15,8 @@ import { join, resolve } from "node:path";
 
 import type { ExportedFile } from "../../../apps/web/src/lib/core/ts-core/export/exporter";
 import { zipOf } from "../../../apps/web/src/lib/core/ts-core/export/zip-file";
+import { coreWrittenFormats } from "../../../apps/web/src/lib/features/import-export/editor-written-formats";
+import { exportFormats } from "../../../apps/web/src/lib/features/import-export/export-formats";
 
 /** What the tests use of a module's generated glue (`<module>.js`, `<module>.d.ts`). */
 type OutgoingMessages = { messagesJson: string; bytes: Uint8Array; byteLengths: Uint32Array };
@@ -209,6 +211,22 @@ test("core.wasm answers hello as the Rust core, with the import requests and for
   expect(glue.WasmCore.memoryBytes()).toBeGreaterThan(0);
   expect(glue.WasmCore.memoryBytes() % 65_536).toBe(0);
   core.free();
+});
+
+test("EX-11.4 hello lists an exporter for every format of the export dialog the browser does not render", async () => {
+  const glue = await loadModule("core");
+  const core = new glue.WasmCore("9.9.9");
+  const capabilities = call(core, 1, "hello", {}).result?.capabilities as string[];
+  core.free();
+  const listedFormats = exportFormats.filter(
+    ({ id, category }) => category !== "image" && id !== "dataDictionaryPdf",
+  );
+  expect(listedFormats.length).toBeGreaterThan(0);
+  for (const { id, category } of listedFormats) {
+    const coreFormat = category === "sql" ? "sql" : coreWrittenFormats[id];
+    expect(coreFormat, id).toBeDefined();
+    expect(capabilities).toContain(`export:${coreFormat}`);
+  }
 });
 
 test("core.wasm drops text that is not JSON with a log event", async () => {

@@ -95,7 +95,7 @@ Error codes: `invalid_request`, `invalid_op`, `not_found`, `conflict`,
 | `close` | | |
 | `serialize` | `{ format: "dbtablesketch", mark_saved? }` | `{ bytes }` (pretty JSON, stable key order); `mark_saved` defaults to true, false is for recovery drafts (added 2026-11-30). Waits a short time for the DBML text to follow the diagram (Code mode) |
 | `stats` | | `{ wasm_memory_bytes, core_heap_bytes?, tables, columns, relationships, revision }` (for the memory panel, D12; core_heap_bytes only from the TypeScript core) |
-| `diagram.summary` | | `{ document_id, name, dialect, relationship_style, read_only, tables, columns, relationships, groups, notes }` (for the diagram list and the title bar; added 2026-11-30; `relationship_style`, the line notation the canvas draws, added 2026-12-01, RL-10) |
+| `diagram.summary` | | `{ document_id, name, dialect, relationship_style, default_column_type, read_only, tables, columns, relationships, groups, notes }` (for the diagram list and the title bar; added 2026-11-30; `relationship_style`, the line notation the canvas draws, added 2026-12-01, RL-10; `default_column_type`, which a new table's `id` follows, added 2026-12-25, TB-02.1) |
 | `cancel` | `{ job_id }` | |
 
 A document opened with `read_only: true` can be viewed, searched and

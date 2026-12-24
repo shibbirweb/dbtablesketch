@@ -335,6 +335,17 @@ export class PreviewDiagram {
 
   // Tables
 
+  /** A primary key column: `int unsigned` on MySQL, `uuid` on PostgreSQL. */
+  private newKeyColumn(name: string): SampleColumn {
+    return {
+      id: newId("column"),
+      name,
+      ...(this.dialect === "mysql" ? { type: "int", isUnsigned: true } : { type: "uuid" }),
+      keyType: "primary",
+      isNullable: false,
+    };
+  }
+
   addTable(x: number, y: number): string {
     const tableId = newId("table");
     let number = this.tables.length + 1;
@@ -350,9 +361,7 @@ export class PreviewDiagram {
         x: Math.round(x),
         y: Math.round(y),
         width: 240,
-        columns: [
-          { id: newId("column"), name: "id", type: "uuid", keyType: "primary", isNullable: false },
-        ],
+        columns: [this.newKeyColumn("id")],
         indexes: [],
       });
     });
@@ -757,11 +766,8 @@ export class PreviewDiagram {
         }
       }
       table.columns.unshift({
-        id: newId("column"),
-        name,
-        type: "uuid",
-        keyType: "primary",
-        isNullable: false,
+        ...this.newKeyColumn(name),
+        ...(this.dialect === "mysql" ? { isAutoIncrement: true } : {}),
       });
     });
   }

@@ -12,7 +12,8 @@ import {
 // "How to get your schema" on the import dialog's Source step (IM-08.1, IM-08.2): the same steps on
 // the design preview and the real editor, each on the online shop (PostgreSQL).
 
-const prismaCommand = "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script";
+const prismaCommand =
+  "npx prisma@7 migrate diff --from-empty --to-schema prisma/schema.prisma --script";
 
 const helpButton = (dialog: Locator) =>
   dialog.getByRole("button", { name: "How to get your schema" });
