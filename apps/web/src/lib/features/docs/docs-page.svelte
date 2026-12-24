@@ -25,7 +25,7 @@
   import DocsSearchDialog from "./docs-search-dialog.svelte";
   import DocsSearchField from "./docs-search-field.svelte";
   import DocsTablePage from "./docs-table.svelte";
-  import { nextTask } from "./draw-in-steps.ts";
+  import { nextTask } from "#lib/state/next-task.ts";
   import { keepUnchangedDocs } from "./keep-unchanged-docs.ts";
 
   type Props = {
