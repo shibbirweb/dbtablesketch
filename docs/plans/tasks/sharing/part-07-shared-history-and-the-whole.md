@@ -13,6 +13,9 @@ Visitors see the versions' names and dates, the static build shows nothing of sh
 ## Known facts
 
 - The History panel and compare mode exist (`features/version-history/`, `compare/`), with the owner's actions in them.
+- The first load is 164,598 bytes in CI since part 6, and its budget is still 210,000, which would not notice the schema validator coming back.
+- A tab that had the diagram open before it was made public in another one learns it only at a reload, so its saves send no image: the image of a README then stays old.
+- Code mode (#1005) changes `performance-budgets.json`, `app-prefetch.ts`, `diagram-editor.svelte` and the CHANGELOG too; it merges after this task.
 
 ## Code
 
@@ -22,6 +25,8 @@ Files: `apps/web/src/routes/s/[shareId]/versions/[versionId]/` (new), `features/
 2. **The static build**: no Share, no badge, not found pages at `/s/` and `/embed/`.
 3. **The whole**: one test that makes a diagram public, opens it signed out and embedded, saves, compares the image, makes a new link and goes private, and looks at every old address.
 4. **CHANGELOG**, and the description of the pull request.
+5. **The first load's budget** goes down by its own rule, the size on CI plus about 10%, rounded up to the next 10 kB (190,000 for 164,598), with the numbers in the comment of `performance-budgets.json`.
+6. **A tab that does not know** (SH-04.2): the answer of a save (`PUT /api/diagrams/{diagram_id}`) says the diagram's `visibility` and `share_id`, and the editor takes them in, so the badge, the menu and the image follow at the next save; a Rust test and a test with two tabs. The interface doc says it.
 
 ## Steps
 
