@@ -872,6 +872,9 @@ Sharing (SH-01, D21, server mode only) has these requests:
   30 seconds while it is visible with `If-None-Match` (SH-03.6). It sends
   `HEAD /api/diagrams/{diagram_id}` once to know whether to show Open in
   editor: 200 for the owner, 401 or 404 for anybody else (SH-01.6)
+- The embed reads and checks the same way and sends nothing else (SH-03.5).
+  It keeps nothing in the browser: `app.html` gives it a local storage in
+  the page's memory, since a frame of another site may be refused the real one
 - `/s/` and `/embed/` pages open without a session and answer the same for
   every share id. `/embed/` pages send `Content-Security-Policy:
   frame-ancestors *`; every other path outside `/api/` sends

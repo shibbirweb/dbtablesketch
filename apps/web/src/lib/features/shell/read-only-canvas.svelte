@@ -61,9 +61,18 @@
     startView?: Viewport | null;
     /** Shown beside the canvas, such as the selected table; it reads the canvas's state (context). */
     beside?: Snippet;
+    /** Shown in place of the minimap and the canvas controls, with the same context. */
+    controls?: Snippet;
   };
 
-  let { session, changeMarks, isCovered = false, startView = null, beside }: Props = $props();
+  let {
+    session,
+    changeMarks,
+    isCovered = false,
+    startView = null,
+    beside,
+    controls,
+  }: Props = $props();
 
   // svelte-ignore state_referenced_locally
   const openedSession = session;
@@ -225,5 +234,6 @@
   {renderCache}
   {documentVersion}
   isOptimizedViewOn={viewPreferences.isOptimizedViewOn}
+  {controls}
 />
 {@render beside?.()}

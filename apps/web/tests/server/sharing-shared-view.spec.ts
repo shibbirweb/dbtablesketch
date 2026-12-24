@@ -1,6 +1,6 @@
 // The shared view of a public diagram on the server build, against the real binary (SH-01.5,
 // SH-01.6, SH-03.6, SH-03.7). `page` is the owner's; visitors come in browsers of their own.
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { card, clickHeader } from "../e2e/canvas-behavior-pages";
 import {
@@ -19,16 +19,16 @@ import { openSignUpThroughApi, signUpMemberInPage } from "./account-steps";
 import { onlineShopId, onlineShopText, storedDiagram, storeOnlineShop } from "./diagram-steps";
 import { expect, test } from "./server-fixture";
 import {
+  checkEveryMilliseconds,
   openVisitorPage,
   recordApiRequests,
+  saveWithGiftCards,
   setPageVisibility,
   setVisibility,
   shareOnlineShop,
 } from "./sharing-steps";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
-
-const checkEveryMilliseconds = 30_000;
 
 /** The requests a visitor's page may send: the shared diagram, the source link and the owner check. */
 function allowedRequests(shareId: string): string[] {
@@ -41,30 +41,6 @@ function allowedRequests(shareId: string): string[] {
 
 const sharedRequestsIn = (sent: string[]) =>
   sent.filter((request) => request.startsWith("GET /api/shared/")).length;
-
-/** Saves the online shop as its owner, with a table more and a column more in `orders`. */
-async function saveWithGiftCards(ownerRequest: APIRequestContext): Promise<void> {
-  const shop = JSON.parse(onlineShopText);
-  const users = shop.schema.tables.find((table: { id: string }) => table.id === "users");
-  const orders = shop.schema.tables.find((table: { id: string }) => table.id === "orders");
-  shop.schema.tables.push({
-    ...users,
-    id: "gift_cards",
-    name: "gift_cards",
-    group_id: null,
-    columns: [{ ...users.columns[0], id: "gift_card_id" }],
-    indexes: [],
-    checks: [],
-  });
-  orders.columns.push({ ...orders.columns.at(-1), id: "gift_code", name: "gift_code" });
-  // Over the orders, so it is in view wherever they are.
-  shop.layout.tables.gift_cards = { ...shop.layout.tables.orders };
-  const answer = await ownerRequest.put(`/api/diagrams/${onlineShopId}?base_revision=1`, {
-    data: JSON.stringify(shop),
-    headers: { "Content-Type": "application/json" },
-  });
-  expect(answer.status()).toBe(200);
-}
 
 const viewOf = (page: Page) => page.locator(".svelte-flow__viewport").getAttribute("style");
 

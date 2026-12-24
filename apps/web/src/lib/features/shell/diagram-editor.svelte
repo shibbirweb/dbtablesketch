@@ -1784,7 +1784,10 @@
               .present}
           </button>
           {#if access && loadShareControls}
-            {#await loadShareControls() then { ShareMenu }}<ShareMenu {access} />{/await}
+            {#await loadShareControls() then { ShareMenu }}<ShareMenu
+                {access}
+                {diagramName}
+              />{/await}
           {/if}
         {/snippet}
       </EditorTopBar>

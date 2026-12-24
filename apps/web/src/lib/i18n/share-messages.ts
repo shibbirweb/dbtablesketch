@@ -33,6 +33,19 @@ export const shareMessages = {
   newLinkMade: "New link made",
   newLinkFailed: "The new link was not made",
   cancel: "Cancel",
+  /** Share > Embed (SH-03.1). */
+  embed: {
+    menuItem: "Embed",
+    title: "Embed the diagram",
+    text: "Show the diagram in another web page. It can be looked at there, not changed, and it follows every save.",
+    preview: "Preview of the embed",
+    snippet: "HTML for the page",
+    copied: "HTML copied",
+    notCopied: "The HTML was not copied",
+    copyByHand: "This browser does not allow it here. Select the HTML and copy it by hand.",
+    notLoaded: "Embed could not be opened",
+    tryAgain: "Check the connection to the server and try again.",
+  },
   /** The badge beside the diagram's name (DM-09.1). */
   publicBadge: "Public diagram, manage access",
 };

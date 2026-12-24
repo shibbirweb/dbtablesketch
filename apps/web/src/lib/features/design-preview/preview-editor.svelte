@@ -8,6 +8,7 @@
   import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { goto, replaceState } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
 
   import { docsUrl, isServerMode } from "#lib/app-info.ts";
@@ -1064,7 +1065,13 @@
             .present}
         </button>
         {#if access && loadShareControls}
-          {#await loadShareControls() then { ShareMenu }}<ShareMenu {access} />{/await}
+          {#await loadShareControls() then { ShareMenu }}<ShareMenu
+              {access}
+              diagramName={diagram.settings.name}
+              embedPreviewAddress={resolve("/design-preview/shared-view/[[state]]", {
+                state: "embed",
+              })}
+            />{/await}
         {/if}
       {/snippet}
     </EditorTopBar>

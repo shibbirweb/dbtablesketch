@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The shared view in the design preview (SH-01.5), at an address of its own.
+  // The shared view (SH-01.5) and the embed (SH-03.2) in the design preview, at their own addresses.
   import { loadPreviewSharedView } from "#lib/features/sharing/load-preview-shared-view.ts";
 
   import type { PageProps } from "./$types";
@@ -9,8 +9,8 @@
 
 {#if loadPreviewSharedView !== undefined}
   {#await loadPreviewSharedView() then { default: PreviewSharedView }}
-    {#key data.isShared}
-      <PreviewSharedView isShared={data.isShared} />
+    {#key data.view}
+      <PreviewSharedView view={data.view} />
     {/key}
   {/await}
 {/if}

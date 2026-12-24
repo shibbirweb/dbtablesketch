@@ -31,21 +31,23 @@ export async function shownLink(page: Page): Promise<string> {
   return linkField(page).inputValue();
 }
 
-async function allowClipboard(page: Page): Promise<void> {
+export async function allowClipboard(page: Page): Promise<void> {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
 }
 
-const clipboardText = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+export const clipboardText = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 const clearClipboard = (page: Page) => page.evaluate(() => navigator.clipboard.writeText("-"));
 
 /** SH-02.1: what needs a public diagram is disabled, with the reason, until it is public. */
 export async function checkShareMenuOfAPrivateDiagram(page: Page): Promise<void> {
   await shareButton(page).click();
   const menu = page.getByRole("menu");
-  await expect(menu.getByRole("menuitem")).toHaveText(["Manage access", "Copy link"]);
-  const copyLink = menu.getByRole("menuitem", { name: "Copy link" });
-  await expect(copyLink).toHaveAttribute("aria-disabled", "true");
-  await expect(copyLink).toHaveAccessibleDescription("Make the diagram public to share it.");
+  await expect(menu.getByRole("menuitem")).toHaveText(["Manage access", "Copy link", "Embed"]);
+  for (const name of ["Copy link", "Embed"]) {
+    const entry = menu.getByRole("menuitem", { name });
+    await expect(entry).toHaveAttribute("aria-disabled", "true");
+    await expect(entry).toHaveAccessibleDescription("Make the diagram public to share it.");
+  }
   await expect(menu.getByText("Make the diagram public to share it.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
@@ -201,7 +203,11 @@ export async function checkSharingByKeyboard(page: Page): Promise<void> {
 }
 
 /** An open menu sits outside the page's landmarks, as every popup does. */
-async function expectNoAxeViolations(page: Page, where: string, isMenuOpen = false): Promise<void> {
+export async function expectNoAxeViolations(
+  page: Page,
+  where: string,
+  isMenuOpen = false,
+): Promise<void> {
   const builder = new AxeBuilder({ page });
   const { violations } = await (isMenuOpen ? builder.disableRules("region") : builder).analyze();
   expect(violations, `${where}: ${JSON.stringify(violations, null, 2)}`).toEqual([]);

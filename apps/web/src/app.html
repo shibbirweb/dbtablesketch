@@ -26,6 +26,44 @@
         );
       })();
     </script>
+    <script>
+      // An embed (SH-03) keeps nothing in the browser and reads nothing from it: its theme is the
+      // visitor's system's, and in a frame of another site the browser may refuse local storage
+      // with an error, also to libraries that do not expect one. Its storage is this page's memory.
+      (function keepEmbedStorageInMemory() {
+        if (!/\/embed\/|\/shared-view\/embed$/.test(window.location.pathname)) {
+          return;
+        }
+        var entries = new Map();
+        Object.defineProperty(window, "localStorage", {
+          configurable: true,
+          value: {
+            get length() {
+              return entries.size;
+            },
+            key: function (position) {
+              return Array.from(entries.keys())[position] ?? null;
+            },
+            getItem: function (key) {
+              return entries.get(String(key)) ?? null;
+            },
+            setItem: function (key, value) {
+              entries.set(String(key), String(value));
+            },
+            removeItem: function (key) {
+              entries.delete(String(key));
+            },
+            clear: function () {
+              entries.clear();
+            },
+          },
+        });
+        // What the app changes in another tab is not this page's either.
+        window.addEventListener("storage", function (event) {
+          event.stopImmediatePropagation();
+        });
+      })();
+    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

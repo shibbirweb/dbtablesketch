@@ -15,6 +15,13 @@ export const sharingMessages = {
     "This diagram was saved by a newer version of the app, which this page cannot read.",
   unreachable: "The server could not be reached.",
   unexpectedAnswer: "The server gave an unexpected answer.",
+  /** The embed's bar (SH-03.2). */
+  embed: {
+    bar: "Diagram controls",
+    fullScreen: "Full screen",
+    exitFullScreen: "Exit full screen",
+    openInApp: "Open in DBTableSketch",
+  },
   /** The selected table (SH-01.5). */
   table: {
     panel: "Selected table",

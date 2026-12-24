@@ -1,6 +1,10 @@
 <script lang="ts">
   // The shared view in the design preview (SH-01.5), for the owner's look: the app's own page on
   // the online shop, as its owner sees it, or as a link that no longer opens anything (SH-03.7).
+  // The embed (SH-03.2) is here too, for its own look and as the Embed dialog's preview.
+  import { resolve } from "$app/paths";
+
+  import EmbedView from "#lib/features/sharing/embed-view.svelte";
   import SharedView from "#lib/features/sharing/shared-view.svelte";
   import { sampleDiagramName } from "#lib/features/diagrams/sample-diagrams.ts";
   import type { SharedDiagramAnswer } from "#lib/server-api/sharing-client.ts";
@@ -9,13 +13,13 @@
   import { documentFromSample } from "./preview-document.ts";
   import { previewSampleFor } from "./preview-samples.ts";
 
-  let { isShared }: { isShared: boolean } = $props();
+  let { view }: { view: "shared" | "not-shared" | "embed" } = $props();
 
   const sampleId = "online-shop";
 
   /** The sample never changes, so every later check finds nothing new. */
   async function readSample(entityTag: string | null): Promise<SharedDiagramAnswer> {
-    if (!isShared) {
+    if (view === "not-shared") {
       return { kind: "not_shared" };
     }
     if (entityTag !== null) {
@@ -32,4 +36,11 @@
   }
 </script>
 
-<SharedView readDiagram={readSample} isOwnDiagram={async () => true} />
+{#if view === "embed"}
+  <EmbedView
+    readDiagram={readSample}
+    sharedViewAddress={resolve("/design-preview/shared-view/[[state]]", {})}
+  />
+{:else}
+  <SharedView readDiagram={readSample} isOwnDiagram={async () => true} />
+{/if}

@@ -2,21 +2,32 @@
   // Share in the editor's top bar (SH-02.1), shared by the design preview and the real editor:
   // Manage access, and what a public diagram can be shared with. While the diagram is private those
   // entries are disabled and a line below them says why. There is none for a diagram that is not on
-  // the server. On a narrow screen the button is only its icon.
+  // the server. On a narrow screen the button is only its icon. The Embed dialog is loaded the first
+  // time it is opened.
   import ShareIcon from "@lucide/svelte/icons/share-2";
 
   import * as DropdownMenu from "@dbtablesketch/ui/components/ui/dropdown-menu/index.js";
+  import { toast } from "@dbtablesketch/ui/components/ui/sonner/index.js";
 
   import { shareMessages } from "#lib/i18n/share-messages.ts";
 
   import type { DiagramAccess } from "./diagram-access.svelte.ts";
   import { copyShareLink, shareLinkOf } from "./share-link.ts";
 
-  let { access }: { access: DiagramAccess } = $props();
+  type Props = {
+    access: DiagramAccess;
+    diagramName: string;
+    /** What the Embed dialog's preview frames in the design preview, which has no real embed. */
+    embedPreviewAddress?: string;
+  };
+
+  let { access, diagramName, embedPreviewAddress }: Props = $props();
 
   const menuId = $props.id();
   const reasonId = `${menuId}-reason`;
   let shareButton = $state<HTMLElement | null>(null);
+  let EmbedDialog = $state.raw<typeof import("./embed-dialog.svelte").default | null>(null);
+  let isEmbedDialogOpen = $state(false);
 
   const disabledReasonId = $derived(access.visibility === "private" ? reasonId : undefined);
 
@@ -27,6 +38,15 @@
     if (!(await copyShareLink(shareLinkOf(access.shareId)))) {
       // Its field has the link to copy by hand.
       access.openDialog(shareButton);
+    }
+  }
+
+  async function openEmbedDialog() {
+    try {
+      EmbedDialog ??= (await import("./embed-dialog.svelte")).default;
+      isEmbedDialogOpen = true;
+    } catch {
+      toast.error(shareMessages.embed.notLoaded, { description: shareMessages.embed.tryAgain });
     }
   }
 </script>
@@ -56,6 +76,13 @@
       >
         {shareMessages.copyLink}
       </DropdownMenu.Item>
+      <DropdownMenu.Item
+        disabled={access.shareId === null}
+        aria-describedby={disabledReasonId}
+        onSelect={() => void openEmbedDialog()}
+      >
+        {shareMessages.embed.menuItem}
+      </DropdownMenu.Item>
       {#if disabledReasonId !== undefined}
         <div id={reasonId} class="px-1.5 py-1 text-xs text-muted-foreground">
           {shareMessages.publicFirst}
@@ -63,4 +90,14 @@
       {/if}
     </DropdownMenu.Content>
   </DropdownMenu.Root>
+  {#if EmbedDialog !== null && access.shareId !== null}
+    <EmbedDialog
+      isOpen={isEmbedDialogOpen}
+      onClose={() => (isEmbedDialogOpen = false)}
+      shareId={access.shareId}
+      {diagramName}
+      previewAddress={embedPreviewAddress}
+      opener={shareButton}
+    />
+  {/if}
 {/if}
