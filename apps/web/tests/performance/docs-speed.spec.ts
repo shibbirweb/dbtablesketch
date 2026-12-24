@@ -181,6 +181,9 @@ test(`DC-01.6 the docs of ${budget.tableCount} tables open and answer a search w
   }
   const line = `The docs of ${budget.tableCount} tables: ${attempts.map(describeMeasurement).join("; then ")}`;
   console.log(line);
+  if (attempts.length > 1) {
+    console.log(`Its long frames: ${JSON.stringify(attempts.at(-1)!.longFrames)}`);
+  }
   await testInfo.attach("docs-speed", {
     body: JSON.stringify(attempts, null, 2),
     contentType: "application/json",

@@ -124,7 +124,7 @@
       id="{fieldId}-results"
       role="listbox"
       aria-label={labels.results}
-      class="max-h-80 overflow-y-auto p-1.5"
+      class="max-h-80 overflow-y-auto overscroll-contain p-1.5"
     >
       {#each groups as group (group.id)}
         <div role="group" aria-labelledby={group.id}>

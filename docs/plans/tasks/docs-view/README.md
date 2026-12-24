@@ -90,10 +90,14 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D7 (2026-12-24, part 1): `totalGzipBytes` goes from 620,000 to 630,000 (627,059 measured). Reason: `develop` had 656 bytes left and the docs' pages are 7.7 kB.
 - D8 (2026-12-24, part 1): a table named `.` or `..` is encoded twice in its address (`%252E`), since a browser takes a dot segment for a step in the path even when it is percent-encoded.
 - D9 (2026-12-24, part 2): `totalGzipBytes` goes from 630,000 to 640,000 (631,667 measured). Reason: the table pages are 4.6 kB and part 1 left 2.9 kB.
+- D10 (2026-12-25, part 3): the `docs` budgets are 1,250 ms to open 2,000 tables, 50 ms for an answer and no task over 50 ms. Reason: 874 ms and 17 ms at worst on CI, the first times the spread of CI's runners (as the DBML import's budget), plus about 10%.
+- D11 (2026-12-25, part 3): the docs' search is its own, over the description on the page, and lists the first 50 tables and the first 50 columns with the count of all. A text with a dot also finds `table.column` and `schema.table`. Reason: 2 ms at most for 22,000 columns on the laptop, so the core would add only a wait.
+- D12 (2026-12-25, part 3): long lists (the overview's tables and enums, the list at the side) draw 50 rows a frame, nearest to the window first, with the height of the rest kept free, and not only the rows in view. Reason: everything is in the page after about 3 seconds for 2,000 tables, so the browser's own search finds it.
+- D13 (2026-12-25, part 3): on the page of a table that is not there the search is part of the page, not the dialog. Reason: a dialog would cover the message and the link to the overview.
 
 ## Handoff
 
-- Part 3 under way (2026-12-25): the search, the steps and their tests are pushed; the `docs` budgets are first guesses until CI has measured them.
+- Part 3 under way (2026-12-25): the search, the steps and their tests are pushed; CI is to confirm the `docs` budgets and that the search opens without a long task.
 - Done: parts 1 and 2. Every table has its page at `<docs>/<table>` or `<docs>/<schema>/<table>`: schema, group, comment, columns, indexes, checks, References and Referenced by. Keys and relationships link to the column they join, a column's link brings its row into view and marks it (`data-docs-linked`) until the next click, and Copy link is beside each column and the table's name.
 - Checked by the adviser on 2026-12-25: every check on `640d8071` (part 1) and `39678841` (part 2) passed; the budgets of D7 and D9 are accepted.
 - Left: parts 3 to 7.
