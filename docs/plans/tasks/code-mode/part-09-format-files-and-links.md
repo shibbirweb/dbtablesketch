@@ -15,6 +15,10 @@ The text is formatted, filled by imports, downloaded and shared as a link.
 - `#dbml=` links open since #975, with their rules for a bare `&` and `?driver=`; `docs/plans/archive/links-and-tools/README.md` has them.
 - Export > DBML writes the writer's output through `core.wasm` today.
 - Snapshot links (PG-07) do not exist yet: CM-11.2's message offers Save to file alone until they do, and the fold says so.
+- `core.wasm` is at 446,458 of 450,000 bytes and all JavaScript at 768,681 of 770,000: what this part adds to the core has to be small, and either budget rises only by its rule with the numbers in Handoff. All four WebAssembly modules stay under 2,000,000.
+- The snapshot links' plan comes after this task, so CM-11.2 offers Save to file alone; its last part adds the snapshot link.
+- Sharing's `copy-text.ts` (on the docs view's branch) and `share-link.ts` copy and say so, with the way around a refused clipboard.
+- Begin with the check runs of the branch's newest commit (the handover after `ef55bd23`; its push cancels the run of the one before).
 
 ## Code
 
