@@ -82,10 +82,10 @@ Phase 1b. Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-
 
 Phase 2 (server mode); static mode has no visibility (SH-01.9). Plan: [02-feature-inventory.md](../02-feature-inventory.md#12-diagram-management), visibility: [SH-01](05-sharing-teams.md#sh-01-visibility). The design preview gets the badge first for the owner's look.
 
-- [ ] DM-09.1 A public diagram shows a Public badge with a globe icon beside its name in the editor's top bar, and a private one shows none; the badge appears and goes at once when the visibility changes (SH-02.2), without a reload (Playwright on the server build).
-- [ ] DM-09.2 The badge is a button named "Public diagram, manage access" that opens Manage access (SH-02.2) on a click, Enter or Space.
-- [ ] DM-09.3 Each dashboard card shows Public or Private (DM-11's Later line) from a `visibility` field the list (SV-06.12) gains, so the dashboard loads no document for it, and the card's screen reader name (DM-11.5) gains it ("orders, MySQL, 7 tables, public, edited 5 minutes ago"); a Rust test reads the field and Playwright finds both badges.
-- [ ] DM-09.4 In static mode neither the diagram list nor the editor shows a visibility badge (Playwright on the static build).
+- [x] DM-09.1 A public diagram shows a Public badge with a globe icon beside its name in the editor's top bar, and a private one shows none; the badge appears and goes at once when the visibility changes (SH-02.2), without a reload (Playwright on the server build). (#1014)
+- [x] DM-09.2 The badge is a button named "Public diagram, manage access" that opens Manage access (SH-02.2) on a click, Enter or Space. (#1014)
+- [x] DM-09.3 Each dashboard card shows Public or Private (DM-11's Later line) from a `visibility` field the list (SV-06.12) gains, so the dashboard loads no document for it, and the card's screen reader name (DM-11.5) gains it ("orders, MySQL, 7 tables, public, edited 5 minutes ago"); a Rust test reads the field and Playwright finds both badges. (#1014)
+- [x] DM-09.4 In static mode neither the diagram list nor the editor shows a visibility badge (Playwright on the static build). (#1014)
 
 ## DM-10 Favorite diagrams
 
@@ -287,9 +287,9 @@ Phase 2, static and server mode. Plan: [02-feature-inventory.md](../02-feature-i
 
 Phase 2, server mode; static mode has no public diagrams (SH-01.9). Plan: [02-feature-inventory.md](../02-feature-inventory.md#17-version-history), sharing: [SH-01](05-sharing-teams.md#sh-01-visibility), decision: [D23](../04-decisions.md#d23-version-history). Read through the share id (D21), never through `/api/diagrams/`.
 
-- [ ] VH-06.1 The shared view `/s/<share id>` has History, which lists the versions' names and the dates they were tagged and nothing else: no author, no note, no Tag a version, Restore or Delete version (Playwright on the server build, signed out).
-- [ ] VH-06.2 `GET /api/shared/{share_id}/versions` answers `version_id`, `name` and `created_at` for each version and never `note`, `author` or `revision`, and `GET /api/shared/{share_id}/versions/{version_id}` answers the version's document; once the diagram is private or has a new link, both answer 404 `not_found` for the old share id, and both send `X-Robots-Tag: noindex` (Rust tests).
-- [ ] VH-06.3 A version opened from the shared view shows at `/s/<share id>/versions/<version id>` read-only as VH-03.1 with Compare with current (VH-05) and without Restore; the embed (SH-03) shows no history (Playwright on the server build, signed out).
+- [x] VH-06.1 The shared view `/s/<share id>` has History, which lists the versions' names and the dates they were tagged and nothing else: no author, no note, no Tag a version, Restore or Delete version (Playwright on the server build, signed out). (#1014)
+- [x] VH-06.2 `GET /api/shared/{share_id}/versions` answers `version_id`, `name` and `created_at` for each version and never `note`, `author` or `revision`, and `GET /api/shared/{share_id}/versions/{version_id}` answers the version's document; once the diagram is private or has a new link, both answer 404 `not_found` for the old share id, and both send `X-Robots-Tag: noindex` (Rust tests). (#1014)
+- [x] VH-06.3 A version opened from the shared view shows at `/s/<share id>/versions/<version id>` read-only as VH-03.1 with Compare with current (VH-05) and without Restore; the embed (SH-03) shows no history (Playwright on the server build, signed out). (#1014)
 
 ## VH-08 Compare two versions side by side
 
