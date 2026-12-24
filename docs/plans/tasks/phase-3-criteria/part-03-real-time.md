@@ -15,6 +15,11 @@ Editing together is specified down to what happens when two people change one th
 
 - The Rust core holds the document and applies operations with undo steps; the server runs the same core; saves carry a revision and a conflict is refused (SV-06).
 - Two ways are open: a Yjs document (`yrs`) that the core is built from, or operations sent to the server, ordered there and applied by the same core everywhere. Code mode's text, undo of only one's own steps, validation and offline work weigh differently in each.
+- Code mode is about to be merged (#1005, branch `feat/code-mode`, contract in its `docs/plans/09-core-interface.md`, Code mode): the document keeps a DBML text beside the schema; an edit of the text is one operation on the schema, a change of the schema becomes edits of the text, and undo moves both. Two people, one typing and one drawing, is the case to work through.
+- The core's operations have undo steps with their inverse, ids made by the client, and the same result in both cores for the same input; the server holds the Rust core already (`dbtablesketch-core`), and `document_diff` compares two documents by id.
+- The laptop and CI measure 2,000 tables at 1 to 4 MB a document: say what goes over the wire for one change and for joining.
+- Who may do what follows D24: a level can end while a person is connected, and a viewer receives and never sends.
+- Begin with the check runs of the branch's newest commit (the handover after `851cce9c`; its push cancels the run of the one before).
 
 ## Code
 
