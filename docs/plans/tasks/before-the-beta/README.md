@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 Import
 - [x] Part 2 PostgreSQL over TLS
 - [x] Part 3 Typing in large code
-- [ ] Part 4 Files and shortcuts
+- [x] Part 4 Files and shortcuts
 
 ## Decisions
 
@@ -86,14 +86,17 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 to 3, and of part 4 all but the tests of EX-11.
-- Left: part 4's tests of EX-11.2 and EX-11.4.
+- Done: parts 1 to 4.
+- Left: nothing in the plan; the adviser checks part 4, merges and folds.
 - Part 4, all in the app and its tests, no Rust:
   - The far jump of part 3 goes at once only in a diagram of more than 100 tables; a smaller one glides at any distance, as the preview does (`4d1e10cf`, D7; unit tests for both sizes).
   - New window works without `crypto.randomUUID` (PG-09.10; the test failed before).
   - The notices about a linked file: autosave tells once for each change of the file, with Decide...; opening from the list tells when the browser may read the file without asking, with Open the file's version (D10). `file-changed-notice.ts` is shared with the preview, which shows them with `?show=file-changed` and `?show=newer-file`. Unit tests under PG-17.4 and PG-09.7, end to end in `saving-file-changed-notice.spec.ts` on both pages.
   - The eight shortcuts are in the sheet on both pages (NV-11.1, reworded) and on the docs page (D11).
+  - EX-11.2: `export-every-format.spec.ts` checks the name, the media type and the start of every format, and SQL from a diagram of each of the five dialects; the server's spec names the criterion too.
+  - EX-11.4: `scripts/acceptance.ts` reads `crates/**/*.test.ts` as the suite `crates`; the `rust` job uploads two reports for it (`junit-crates`). Only EX-11.4 had no other test: every other criterion those files name was covered already, and none of their names is unknown.
   - Prisma: D9, the criterion IM-08.1 names it too.
+- For the fold: EX-11.2 and EX-11.4 can be ticked, which makes all of EX-11 ticked.
 - Sizes after part 4: no Rust changed, so the modules and the server are as after part 3.
   - Part 1: partitioned MySQL and MariaDB tables come in, `INCLUDE` columns are named in the import log, DBML groups clash as a diagram file's do (tests under IM-07.1 and IM-11.2).
   - Part 2: the server connects to PostgreSQL over TLS. Without `sslmode` it encrypts when the database offers it; `require`, `verify-ca`, `verify-full` and `sslrootcert` work. A refused certificate, a missing certificate file and a database without TLS are named in the error at startup, without the password.

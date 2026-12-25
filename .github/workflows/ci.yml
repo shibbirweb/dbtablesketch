@@ -105,7 +105,9 @@ jobs:
         run: bun scripts/build-wasm.ts
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: The WebAssembly modules answer through their glue (CR-04.1)
-        run: bun test crates/dbtablesketch-wasm/tests/
+        run: |
+          mkdir -p test-reports
+          bun test crates/dbtablesketch-wasm/tests/ --reporter=junit --reporter-outfile=test-reports/crates-wasm-junit.xml
       - if: needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
         name: Crate licenses
         run: bun scripts/ci/crate-licenses.ts
@@ -132,7 +134,8 @@ jobs:
         name: Conformance suite against the native Rust core (CR-03.3)
         run: |
           cargo build -p dbtablesketch-core-harness --profile conformance --locked
-          bun test crates/dbtablesketch-core-harness/tests/
+          mkdir -p test-reports
+          bun test crates/dbtablesketch-core-harness/tests/ --reporter=junit --reporter-outfile=test-reports/crates-harness-junit.xml
         env:
           DBTABLESKETCH_CORE_HARNESS: target/conformance/dbtablesketch-core-harness
       # The JUnit report for the acceptance job; its file name marks it as the rust suite.
@@ -142,6 +145,16 @@ jobs:
         with:
           name: junit-rust
           path: target/nextest/ci/rust-junit.xml
+          retention-days: 1
+          if-no-files-found: ignore
+      # The Bun tests in the crates have reports of their own, in an artifact of their own, so that
+      # rust-junit.xml stays at the root of its artifact.
+      - if: always() && needs.changes.outputs.rust == 'true' && matrix.os == 'ubuntu-latest'
+        name: JUnit reports of the Bun tests in the crates
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-crates
+          path: test-reports/crates-*-junit.xml
           retention-days: 1
           if-no-files-found: ignore
 

@@ -198,6 +198,7 @@ describe("reading", () => {
         "apps/web/tests/docker/docker-smoke.spec.ts",
         "website/tests/e2e/site.spec.ts",
         "crates/dbtablesketch-core/src/lib.rs",
+        "crates/dbtablesketch-wasm/tests/wasm-core.test.ts",
       ].map(testFileSuite),
     ).toEqual([
       "bun",
@@ -211,6 +212,7 @@ describe("reading", () => {
       "docker",
       "website",
       "rust",
+      "crates",
     ]);
     const bunReport =
       '<testcase name="TB-11.1 a" classname="reading" file="scripts/a.test.ts" line="3" />';
@@ -272,6 +274,24 @@ describe("reading", () => {
         junitResults('<testcase name="a" classname="src/a.test.ts" />', "test-reports/web.xml"),
       ),
     ).toBe(null);
+  });
+
+  test("DR-06.1 the reports of the Bun tests in the crates are a suite of their own", () => {
+    const xml =
+      '<testcase name="TB-11.1 a" classname="" file="crates/dbtablesketch-wasm/tests/a.test.ts" />';
+    for (const crate of ["wasm", "harness"]) {
+      const reportPath = `test-reports/artifacts/junit-crates/crates-${crate}-junit.xml`;
+      expect(junitResults(xml, reportPath).map((result) => result.suite)).toEqual(["crates"]);
+    }
+    const [namedTest] = typescriptTests(
+      "crates/dbtablesketch-wasm/tests/a.test.ts",
+      'test("TB-11.1 a", () => {});',
+    );
+    // Without a Rust change the crates' tests do not run, which is no failure.
+    expect(criterionPassed([namedTest!], junitResults(xml, "test-reports/scripts.xml"))).toBeNull();
+    expect(
+      criterionPassed([namedTest!], junitResults(xml, "test-reports/crates-wasm-junit.xml")),
+    ).toBe(true);
   });
 
   test("DR-06.1 a website report is read as the website suite", () => {
