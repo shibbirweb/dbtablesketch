@@ -209,7 +209,8 @@ export class ViewportState {
       Math.abs(target.x - this.x) > this.width * longestGlideInScreens ||
       Math.abs(target.y - this.y) > this.height * longestGlideInScreens;
     if (isFar) {
-      this.#jump(target);
+      // The canvas takes its drawing away first; until then the view counts as being there.
+      this.#headFor(target, 0);
     } else {
       this.#move(target);
     }
@@ -234,11 +235,15 @@ export class ViewportState {
       this.#jump(viewport);
       return;
     }
+    this.#headFor(viewport, duration);
+  }
+
+  #headFor(viewport: Viewport, duration: number): void {
     this.#glideTarget = viewport;
     if (this.#glideTimer) {
       clearTimeout(this.#glideTimer);
     }
-    this.#glideTimer = setTimeout(() => (this.#glideTarget = null), duration + 50);
+    this.#glideTimer = setTimeout(() => (this.#glideTarget = null), glideMilliseconds + 50);
     this.#driver?.setViewport(viewport, duration);
   }
 

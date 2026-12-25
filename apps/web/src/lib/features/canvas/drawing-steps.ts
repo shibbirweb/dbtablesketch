@@ -8,20 +8,21 @@ export const firstStepSize = 2;
 const largestStepSize = 150;
 /** A frame shorter than this had room for more. */
 const shortFrameMilliseconds = 20;
-/** A frame longer than this missed the next one, so it had too many. */
+/** A frame longer than this missed more than one, so it had far too many. */
 const longFrameMilliseconds = 34;
 
 /**
- * The size of the next step, from the last one's and how long its frame took. It grows by half, so
- * a step that just fitted a frame is followed by one that leaves room for the browser's cleaning up.
+ * The size of the next step, from the last one's and how long its frame took. It changes by one
+ * table, so a step stays near one frame's work, and the browser's cleaning up (about 20 ms on a slow
+ * computer, at any time) still fits beside it.
  */
 export function nextStepSize(lastStepSize: number, frameMilliseconds: number): number {
   if (frameMilliseconds < shortFrameMilliseconds) {
-    return Math.min(largestStepSize, Math.ceil(lastStepSize * 1.5));
+    return Math.min(largestStepSize, lastStepSize + 1);
   }
-  return frameMilliseconds > longFrameMilliseconds
-    ? Math.max(1, Math.floor(lastStepSize / 2))
-    : lastStepSize;
+  const smallerStepSize =
+    frameMilliseconds > longFrameMilliseconds ? Math.floor(lastStepSize / 2) : lastStepSize - 1;
+  return Math.max(1, smallerStepSize);
 }
 
 /** Whether two rectangles have a point in common. */

@@ -52,3 +52,16 @@ export function visibleRows(
     end: Math.min(rowCount, last + overscan + 1),
   };
 }
+
+/** At most `limit` rows from the middle of a range, so the ones in view come before the ones around them. */
+export function middleRows(
+  range: { start: number; end: number },
+  limit: number,
+): { start: number; end: number } {
+  const count = range.end - range.start;
+  if (count <= limit) {
+    return range;
+  }
+  const start = range.start + Math.floor((count - limit) / 2);
+  return { start, end: start + limit };
+}

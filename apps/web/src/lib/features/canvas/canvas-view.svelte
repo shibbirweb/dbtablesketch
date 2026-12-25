@@ -46,6 +46,7 @@
   import type { CoreSession } from "#lib/state/core-session.svelte.ts";
   import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
+  import { afterFrame } from "#lib/state/after-frame.ts";
   import type { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { useTableSearch } from "#lib/state/table-search.svelte.ts";
@@ -338,29 +339,53 @@
     );
   }
 
+  /** Whether a view shows nothing of what the core's last answer covers. */
+  function isFarFromDrawing(view: Viewport): boolean {
+    return (
+      isReady &&
+      nodes.length > 0 &&
+      lastRequest !== null &&
+      localBoxes.size === 0 &&
+      !areTouching(viewRectWithMargin(view, 0), lastRequest.rect)
+    );
+  }
+
+  /** Counts the moves asked for, so a later one replaces a jump that is still on its way. */
+  let moveCount = 0;
+
   /**
-   * Takes the drawing away before a jump to a part the core's last answer has nothing of. Its far
-   * ends of lines would become full tables there, and its long lines cross the new view, all in the
-   * first frame (CM-03.6); without them all of the new part comes in steps.
+   * Jumps to a part the core's last answer has nothing of, after taking the drawing away: lines
+   * first, then the tables in two halves, a frame each, since removing a whole screen of them is
+   * much work too (CM-03.6). Kept, its far ends of lines would become full tables in the new view
+   * and its long lines would cross it, all in the first frame.
    */
-  function leaveViewFor(next: Viewport): void {
-    if (
-      !isReady ||
-      lastRequest === null ||
-      localBoxes.size > 0 ||
-      areTouching(viewRectWithMargin(next, 0), lastRequest.rect)
-    ) {
-      return;
-    }
+  function leaveAndJump(next: Viewport): void {
+    const move = moveCount;
     drawGeneration += 1;
     leftObjects = renderCache.objects;
     // So the way back asks again too.
     lastRequest = null;
     isFillingIn = true;
     canvas.drawingProgress = null;
-    nodes = [];
-    edges = [];
-    plainLines = [];
+    const steps = [
+      () => {
+        edges = [];
+        plainLines = [];
+      },
+      () => (nodes = nodes.filter((_node, position) => position % 2 === 0)),
+      () => (nodes = []),
+      () => void flow.setViewport(next),
+    ];
+    const runStep = () => {
+      if (move !== moveCount) {
+        return;
+      }
+      steps.shift()!();
+      if (steps.length > 0) {
+        afterFrame(runStep);
+      }
+    };
+    runStep();
   }
 
   /** One request in flight; the newest view wins. */
@@ -2364,8 +2389,10 @@
         // Svelte Flow's own glide zooms far out and back in on a long way, which restyles every
         // element of the canvas in each frame (CM-03.6). A jump keeps its zoom (CM-07.2), as the
         // design preview's scrolling does.
-        if (duration === 0) {
-          leaveViewFor(next);
+        moveCount += 1;
+        if (duration === 0 && isFarFromDrawing(next)) {
+          leaveAndJump(next);
+          return;
         }
         const isSameZoom = Math.abs(next.zoom - flow.getViewport().zoom) < zoomRoundingError;
         const interpolate = isSameZoom ? "linear" : "smooth";
@@ -2414,6 +2441,7 @@
   });
 
   onDestroy(() => {
+    moveCount += 1;
     stopScrollAtEdge();
     cancelAnimationFrame(laserFrame);
     if (throttleTimer) {

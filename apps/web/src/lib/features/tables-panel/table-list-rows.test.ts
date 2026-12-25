@@ -5,6 +5,7 @@ import {
   buildListRows,
   estimatedRowHeights,
   groupRowOf,
+  middleRows,
   rowAt,
   rowOffsets,
   visibleRows,
@@ -83,6 +84,14 @@ describe("the Tables list's rows", () => {
       expect(offsets[start]!).toBeLessThanOrEqual(scrollTop);
       expect(offsets[end]!).toBeGreaterThanOrEqual(Math.min(total, scrollTop + 900));
     }
+  });
+
+  test("CM-03.6 a list that went far away draws the middle of its window first, then all of it", () => {
+    const range = { start: 100, end: 130 };
+    expect(middleRows(range, 8)).toEqual({ start: 111, end: 119 });
+    expect(middleRows(range, 16)).toEqual({ start: 107, end: 123 });
+    expect(middleRows(range, 30)).toEqual(range);
+    expect(middleRows(range, Infinity)).toEqual(range);
   });
 
   test("PF-01.3 a row is found by its distance from the top, and a table row knows its folder's header", () => {

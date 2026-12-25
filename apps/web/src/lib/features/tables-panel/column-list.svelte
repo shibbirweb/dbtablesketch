@@ -12,6 +12,7 @@
   import { useIndexActions } from "#lib/commands/index-actions.svelte.ts";
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { afterFrame } from "#lib/state/after-frame.ts";
   import { useCoreSession } from "#lib/state/core-session.svelte.ts";
   import { useTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
 
@@ -47,16 +48,15 @@
   /** Rows drawn in each frame while the table opens: a row has many controls (CM-03.6). */
   const rowsPerStep = 4;
   /** The rows drawn so far; every one, also those added later, once the table is open. */
-  let drawnRowCount = $state(rowsPerStep);
+  let drawnRowCount = $state(0);
   $effect(() => {
     if (drawnRowCount === Infinity) {
       return;
     }
-    const nextStep = requestAnimationFrame(() => {
+    return afterFrame(() => {
       const nextRowCount = drawnRowCount + rowsPerStep;
       drawnRowCount = nextRowCount < table.columns.length ? nextRowCount : Infinity;
     });
-    return () => cancelAnimationFrame(nextStep);
   });
 
   let columnList = $state<HTMLUListElement | null>(null);

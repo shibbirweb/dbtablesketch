@@ -6,7 +6,7 @@
 import type { Id, IndexEntry } from "@dbtablesketch/core-protocol";
 
 // The window itself is shared with the Issues panel.
-export { rowAt, rowOffsets, visibleRows } from "#lib/features/shell/virtual-window.ts";
+export { middleRows, rowAt, rowOffsets, visibleRows } from "#lib/features/shell/virtual-window.ts";
 
 export type GroupRow = {
   kind: "group";
