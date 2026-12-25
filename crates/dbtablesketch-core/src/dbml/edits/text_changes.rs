@@ -94,6 +94,24 @@ impl<'text> TextChanges<'text> {
         &line[..length]
     }
 
+    /// Whether an item of a list has a comment beside it that would go with it, or one on the line
+    /// above that is about it (`remove_items`).
+    pub(super) fn has_comment_beside(&self, item: &Range<usize>) -> bool {
+        let is_comment = |text: &str| text.starts_with("//") || text.starts_with("/*");
+        let is_space = [' ', '\t'];
+        let rest = self.text[item.end..].trim_start_matches(is_space);
+        if is_comment(rest) {
+            return true;
+        }
+        if !self.is_first_on_line(item.start) {
+            return false;
+        }
+        let after_comma = rest.strip_prefix(',').unwrap_or(rest);
+        let lines_above = self.text[..self.line_start(item.start)].trim_end();
+        let line_above = lines_above.rsplit('\n').next().unwrap_or_default();
+        is_comment(after_comma.trim_start_matches(is_space)) || is_comment(line_above.trim_start())
+    }
+
     /// The indentation of a line inside the block at `block_start`: that of `sibling`, a line
     /// there, else one level more than the block's.
     pub(super) fn indentation_inside(&self, block_start: usize, sibling: Option<usize>) -> String {

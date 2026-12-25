@@ -148,7 +148,7 @@ fn a_replaced_document_is_the_versions_text_and_undo_and_redo_are_exact() {
 #[test]
 fn every_older_version_is_upgraded_and_a_newer_one_is_refused() {
     let current = fixture("file-format/fixtures/valid/empty.dbts.json");
-    for version in 1..=6 {
+    for version in 1..=7 {
         let older = fixture(&format!(
             "file-format/fixtures/upgrade/blog-version-{version}.dbts.json"
         ));
@@ -169,11 +169,11 @@ fn every_older_version_is_upgraded_and_a_newer_one_is_refused() {
     let before = session.text();
     for (file, message) in [
         (
-            "newer/blog-version-8.dbts.json",
+            "newer/blog-version-9.dbts.json",
             "This version was tagged by a newer app.",
         ),
         (
-            "newer/tables-as-map-version-8.dbts.json",
+            "newer/tables-as-map-version-9.dbts.json",
             "cannot be shown. Update DBTableSketch to open it.",
         ),
         // No shipped step reads the synthetic version 0 (fixtures/README.md).

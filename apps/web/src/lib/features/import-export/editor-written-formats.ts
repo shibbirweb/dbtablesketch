@@ -19,6 +19,7 @@ export const coreWrittenFormats: Record<string, CoreExportFormat> = {
   markdownForAi: "markdown_ai",
   laravelMigrations: "laravel",
   laravelBlueprint: "laravel_blueprint",
+  adonisMigrations: "adonis",
 };
 
 /** The registry's formats that the page writes from the whole document, not from the core. */

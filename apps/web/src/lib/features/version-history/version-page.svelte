@@ -12,6 +12,7 @@
   import { CodePaneState } from "#lib/features/code-mode/code-pane-state.svelte.ts";
   import CodeSplit from "#lib/features/code-mode/code-split.svelte";
   import { sessionCodeSource } from "#lib/features/code-mode/session-code-source.ts";
+  import { ViewPreferences } from "#lib/features/diagrams/view-preferences.svelte.ts";
   import ReadOnlyCanvas from "#lib/features/shell/read-only-canvas.svelte";
   import { focusNextRegion } from "#lib/features/shell/region-cycle.ts";
   import { messages } from "#lib/i18n/en.ts";
@@ -43,6 +44,8 @@
   // Canvas, Code and Split (CM-02.4): it starts with the view this browser remembers and changes
   // nothing of that, as the canvas does (VH-03.2).
   const layout = new LayoutState({ isRemembered: false });
+  /** The code editor's side in Split (CM-01.5), as in the editor. */
+  const viewPreferences = new ViewPreferences();
   const codePaneState = new CodePaneState(sessionCodeSource(session));
   let shownCanvas = $state<ReadOnlyCanvas | null>(null);
   /** Where the canvas looked when it left the page for Code. */
@@ -108,10 +111,11 @@
       layout={{ shownView: layout.shownView, setView }}
     />
     <main class="flex min-h-0 min-w-0 flex-1">
-      <CodeSplit {layout}>
+      <CodeSplit {layout} editorSide={viewPreferences.codeEditorSide}>
         {#snippet codePane(divider: Snippet)}
           <CodePane
             {divider}
+            editorSide={viewPreferences.codeEditorSide}
             code={codePaneState}
             documentVersion={1}
             isReadOnly

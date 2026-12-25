@@ -12,7 +12,7 @@ use crate::protocol::{Bytes, CoreFailure, ErrorCode};
 
 /// A diagram file from a newer `format_version`, which opens read-only.
 const NEWER_DIAGRAM_FILE: &str =
-    include_str!("../../../../packages/file-format/fixtures/newer/blog-version-8.dbts.json");
+    include_str!("../../../../packages/file-format/fixtures/newer/blog-version-9.dbts.json");
 
 /// A core with a MySQL diagram holding a `users` table.
 struct WaitingSession {
@@ -243,7 +243,13 @@ fn our_own_file_and_dbml_are_written_in_the_core_and_the_other_formats_wait() {
         assert_eq!(response_in(&answered)["ok"], json!(true), "{format}");
         assert!(session.core.take_export_request().is_none(), "{format}");
     }
-    for format in ["sql", "markdown_ai", "laravel", "laravel_blueprint"] {
+    for format in [
+        "sql",
+        "markdown_ai",
+        "laravel",
+        "laravel_blueprint",
+        "adonis",
+    ] {
         let options = json!({ "include_records": "yes" });
         let started = session.send(
             "export",

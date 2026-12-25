@@ -29,6 +29,8 @@ type OpenSession = {
   core: Diagram;
   /** The preview's document as the core last had it. */
   last: Diagram;
+  /** What `last` was before the core's newest step, when that step came from the preview. */
+  beforeStep: string | null;
 };
 
 async function readCore(session: CoreSession): Promise<Diagram> {
@@ -79,6 +81,7 @@ export class PreviewCodeSource implements CodeSource {
   edit(edit: Parameters<CodeSource["edit"]>[0]): ReturnType<CodeSource["edit"]> {
     return this.#enqueue(async () => {
       const opened = await this.#sendDiagram();
+      opened.beforeStep = null;
       const edited = await opened.session.editCode({ ...edit, snap_step: this.#layout.gridStep });
       if (edited.errors.length === 0) {
         await this.#takeOverCode(opened);
@@ -158,15 +161,24 @@ export class PreviewCodeSource implements CodeSource {
         new TextEncoder().encode(writeDiagramFile(current)).buffer as ArrayBuffer,
         "dbtablesketch",
       );
-      this.#opened = { session, core: await readCore(session), last: current };
+      this.#opened = { session, core: await readCore(session), last: current, beforeStep: null };
       return this.#opened;
     }
     const opened = this.#opened;
-    if (JSON.stringify(current) !== JSON.stringify(opened.last)) {
-      const document = withCoreDetails(current, opened.last, opened.core);
-      await opened.session.apply("Edit the design preview", [
-        { op: "document.replace", json: writeDiagramFile(document) },
-      ]);
+    const currentText = JSON.stringify(current);
+    const lastText = JSON.stringify(opened.last);
+    if (currentText !== lastText) {
+      if (currentText === opened.beforeStep) {
+        // The preview went one step back: the core's own undo gives every line back as it was.
+        await opened.session.undo();
+        opened.beforeStep = null;
+      } else {
+        const document = withCoreDetails(current, opened.last, opened.core);
+        await opened.session.apply("Edit the design preview", [
+          { op: "document.replace", json: writeDiagramFile(document) },
+        ]);
+        opened.beforeStep = lastText;
+      }
       opened.last = current;
       opened.core = await readCore(opened.session);
     }
@@ -203,6 +215,7 @@ export class PreviewCodeSource implements CodeSource {
       );
       Object.assign(schema, { [kind]: objects });
     }
-    return { ...shown, schema };
+    // The code changes no setting, so one chosen meanwhile is still to be sent.
+    return { ...shown, settings: last.settings, schema };
   }
 }

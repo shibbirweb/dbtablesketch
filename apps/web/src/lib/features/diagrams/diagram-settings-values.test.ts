@@ -52,6 +52,7 @@ const storedSettings: Settings = {
   comments_collapsed: false,
   autosave_seconds: 20,
   relationship_style: "labels",
+  code_relationships: "separate",
 };
 
 const storedValues: DiagramSettingsValues = {
@@ -61,6 +62,7 @@ const storedValues: DiagramSettingsValues = {
   defaultTableColor: "auto",
   defaultColumnType: "bigint",
   areCommentsCollapsed: false,
+  codeRelationships: "separate",
   autosaveSeconds: 20,
 };
 
@@ -86,6 +88,7 @@ describe("settingsValuesOf", () => {
           default_column_type: { name: "decimal", params: [10, 2], array_dims: 0 },
           comments_collapsed: true,
           relationship_style: "crows_foot",
+          code_relationships: "in_column",
         },
       },
       (columnType) => typeText(columnType),
@@ -94,6 +97,7 @@ describe("settingsValuesOf", () => {
     expect(values.defaultColumnType).toBe("decimal(10, 2)");
     expect(values.areCommentsCollapsed).toBe(true);
     expect(values.relationshipStyle).toBe("crows_foot");
+    expect(values.codeRelationships).toBe("in_column");
   });
 
   test("DM-05.1 a color outside the palette reads as Auto and is not written back unchanged", () => {
@@ -133,6 +137,7 @@ describe("settingsChangesOf", () => {
         defaultTableColor: "green",
         defaultColumnType: "varchar(100)",
         areCommentsCollapsed: true,
+        codeRelationships: "in_column",
         autosaveSeconds: 60,
       },
       parseType,
@@ -148,6 +153,7 @@ describe("settingsChangesOf", () => {
           default_table_color: green.hex,
           default_column_type: { name: "varchar", params: [100], array_dims: 0 },
           comments_collapsed: true,
+          code_relationships: "in_column",
           autosave_seconds: 60,
         },
       },

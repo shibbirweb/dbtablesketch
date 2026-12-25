@@ -19,7 +19,7 @@ use crate::protocol::Bytes;
 
 /// A diagram file from a newer `format_version`, which opens read-only.
 const NEWER_DIAGRAM_FILE: &str =
-    include_str!("../../../../packages/file-format/fixtures/newer/blog-version-8.dbts.json");
+    include_str!("../../../../packages/file-format/fixtures/newer/blog-version-9.dbts.json");
 
 struct ExportSession {
     core: Core,
@@ -344,13 +344,11 @@ fn hello_lists_the_export_request_and_every_format() {
             &json!("export:dbml"),
             &json!("export:markdown_ai"),
             &json!("export:laravel"),
-            &json!("export:laravel_blueprint")
+            &json!("export:laravel_blueprint"),
+            &json!("export:adonis")
         ]
     );
-    assert_eq!(
-        capabilities.last(),
-        Some(&json!("export:laravel_blueprint"))
-    );
+    assert_eq!(capabilities.last(), Some(&json!("export:adonis")));
 }
 
 #[test]
@@ -371,7 +369,13 @@ fn a_format_has_its_exporter_here_or_in_the_module_beside_the_core() {
     let left_to_the_module: &[&str] = if cfg!(feature = "file-exports") {
         &[]
     } else {
-        &["sql", "markdown_ai", "laravel", "laravel_blueprint"]
+        &[
+            "sql",
+            "markdown_ai",
+            "laravel",
+            "laravel_blueprint",
+            "adonis",
+        ]
     };
     assert_eq!(formats_without_exporter, left_to_the_module);
 }

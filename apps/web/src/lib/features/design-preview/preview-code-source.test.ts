@@ -16,6 +16,7 @@ import {
   relationshipForms,
   relationshipFormsCode,
 } from "../../../../tests/e2e/relationship-forms.ts";
+import { libraryCode, libraryCodeInColumns } from "../../../../tests/e2e/relationship-places.ts";
 
 import { PreviewCodeSource } from "./preview-code-source.ts";
 import { PreviewDiagram } from "./preview-diagram.svelte.ts";
@@ -106,6 +107,37 @@ describe("the design preview's code", () => {
       expect(sync.text()).toContain("Table purchases");
       expect(sync.text()).toContain("Table vouchers");
     }, 20_000);
+  }, 60_000);
+
+  test("CM-13.4 the other place for relationships moves them, and undo brings the text back", async () => {
+    const { diagram, source, sync, type } = await shownCode();
+    await type(0, libraryCode, sync.text().length);
+    const lines = JSON.stringify(diagram.relationships);
+    diagram.applySettings({ ...diagram.settings, codeRelationships: "in_column" });
+    source.followDiagram();
+    await vi.waitFor(() => expect(sync.text()).toBe(libraryCodeInColumns), 20_000);
+    expect(JSON.stringify(diagram.relationships)).toBe(lines);
+    diagram.undo();
+    expect(diagram.settings.codeRelationships).toBe("separate");
+    source.followDiagram();
+    await vi.waitFor(() => expect(sync.text()).toBe(libraryCode), 20_000);
+  }, 60_000);
+
+  test("CM-13.4 a choice made while an edit of the code is on its way is not lost", async () => {
+    const { diagram, source, sync, type } = await shownCode();
+    await type(0, libraryCode, sync.text().length);
+    const end = sync.text().length;
+    sync.type(ChangeSet.of({ from: end, insert: "\nTable shelves {\n  id int\n}\n" }, end, "\n"));
+    const sent = sync.whenSent();
+    diagram.applySettings({ ...diagram.settings, codeRelationships: "in_column" });
+    source.followDiagram();
+    await sent;
+    await vi.waitFor(() => {
+      expect(sync.text()).toContain("mentor_id int [ref: > authors.id]");
+      expect(sync.text()).toContain("Table shelves");
+      expect(tableNamed(diagram, "shelves")).toBeDefined();
+    }, 20_000);
+    expect(diagram.settings.codeRelationships).toBe("in_column");
   }, 60_000);
 
   test("CM-07.1 CM-07.2 the blocks have the preview's own ids", async () => {

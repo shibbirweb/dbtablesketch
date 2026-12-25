@@ -29,9 +29,11 @@ async function shopClient(): Promise<{ client: CoreClient; textRevision: number 
   const client = startCoreWorker();
   await client.request("new", { name: "Shop", dialect: "postgresql" });
   const written = await client.request("dbml.get", {});
-  expect(written).toMatchObject({ text: "", diagnostics: [] });
+  // Only the comment that shows the syntax (CM-14.1), which the typed text takes the place of.
+  expect(written.text).toMatch(/^(\/\/.*\n)+\n$/);
+  expect(written.diagnostics).toEqual([]);
   const edited = await client.request("dbml.edit", {
-    changes: [{ from: 0, to: 0, insert: shopText }],
+    changes: [{ from: 0, to: written.text.length, insert: shopText }],
     editor_revision: written.text_revision,
   });
   expect(edited.errors).toEqual([]);
@@ -190,7 +192,7 @@ describe("code mode in the WebAssembly core's workers", () => {
   test("CM-02.4 a file of a newer app shows its text, and no edit is taken", async () => {
     const client = startCoreWorker();
     const file = new URL(
-      "../../../../../packages/file-format/fixtures/newer/blog-version-8.dbts.json",
+      "../../../../../packages/file-format/fixtures/newer/blog-version-9.dbts.json",
       import.meta.url,
     );
     const bytes = new Uint8Array(readFileSync(file)).buffer;

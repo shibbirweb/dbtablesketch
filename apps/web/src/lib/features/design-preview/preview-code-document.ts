@@ -21,10 +21,14 @@ function byId<Item extends WithId>(items: readonly Item[]): Map<string, Item> {
 /** The preview's diagram as a document of the current file format. */
 export function previewDocument(diagram: PreviewDiagram): Diagram {
   const { dialect, tables, relationships, groups, notes, enums, schemas, settings } = diagram;
-  return documentFromSample(
+  const document = documentFromSample(
     { dialect, tables, relationships, groups, notes, enums, schemas },
     { id: "design-preview", name: settings.name, description: settings.description },
   );
+  return {
+    ...document,
+    settings: { ...document.settings, code_relationships: settings.codeRelationships },
+  };
 }
 
 /** The object as the preview has it now, with what the preview did not change from the core's. */

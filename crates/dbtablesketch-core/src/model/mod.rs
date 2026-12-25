@@ -13,7 +13,8 @@ mod relationship;
 mod table;
 
 pub use diagram::{
-    Diagram, Dialect, Enum, EnumValue, Meta, RelationshipStyle, Schema, SchemaSection, Settings,
+    CodeRelationships, Diagram, Dialect, Enum, EnumValue, Meta, RelationshipStyle, Schema,
+    SchemaSection, Settings,
 };
 pub use group::Group;
 pub use layout::{

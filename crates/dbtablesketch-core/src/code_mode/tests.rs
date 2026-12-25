@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
 
+use super::syntax_comment::SYNTAX_COMMENT;
 use super::{CodeReader, OutsideCodeReading};
 use crate::dbml::{ReadText, differing_ids, map_to_schema, parse, write_dbml};
 use crate::file_format::read_document;
@@ -83,7 +84,8 @@ impl Editor {
     pub(super) fn with_text(is_outside: bool, text: &str) -> Self {
         let mut editor = Self::new(is_outside);
         editor.get();
-        assert_eq!(editor.replace("", text)["errors"], json!([]));
+        let shown = editor.text.clone();
+        assert_eq!(editor.replace(&shown, text)["errors"], json!([]));
         editor
     }
 
@@ -302,6 +304,11 @@ impl Editor {
     }
 }
 
+/// What an editor shows of a diagram never edited in code.
+pub(super) fn shown_code(diagram: &Diagram) -> String {
+    format!("{SYNTAX_COMMENT}\n{}", write_dbml(&diagram.schema))
+}
+
 /// The last answer; the issues of an edit come after it.
 pub(super) fn answer_in(messages: &[Value]) -> &Value {
     let mut answers = messages.iter().rev();
@@ -357,7 +364,7 @@ fn a_diagram_without_a_text_shows_the_writers_and_keeps_none() {
         let file_text = serde_json::to_string(&diagram).expect("a file");
         editor.open_file(&file_text);
         let messages = editor.get();
-        assert_eq!(editor.text, write_dbml(&diagram.schema));
+        assert_eq!(editor.text, shown_code(&diagram));
         let answer = result_of(answer_in(&messages));
         assert_eq!(answer["diagnostics"], json!([]));
         assert_eq!(editor.diagram().dbml_text, None);
@@ -917,7 +924,8 @@ fn a_reading_ends_with_its_diagram() {
             .deliver_code_reading_failure(reading_id, failure)
     );
     editor.get();
-    assert_eq!(editor.text, "");
+    let shown = shown_code(&editor.diagram());
+    assert_eq!(editor.text, shown);
 }
 
 /// Numbers that look random and are the same every run.
@@ -1090,7 +1098,7 @@ fn undo_brings_a_deleted_table_back_with_its_comments() {
         // The step before it, made by typing, follows too.
         editor.step("undo");
         editor.step("undo");
-        assert_eq!(editor.text, "");
+        assert_eq!(editor.text, format!("{SYNTAX_COMMENT}\n"));
         assert_eq!(editor.diagram().schema.tables.len(), 0);
         assert_eq!(editor.sent_schemas, usize::from(is_outside));
     }

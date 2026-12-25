@@ -11,8 +11,8 @@ use super::{
 };
 use crate::dbml::{
     Diagnostic, FollowedText, KnownText, ParsedText, ProjectDetails, ReadText, Severity, diagnose,
-    differing_ids, follow_schema, format_dbml, keep_known_objects, map_to_schema, parse, place_at,
-    place_of_table,
+    differing_ids, follow_schema, format_dbml, keep_known_objects, map_to_schema,
+    move_relationships, parse, place_at, place_of_table,
 };
 use crate::model::{Dialect, Id, SchemaSection};
 use crate::protocol::{CoreFailure, DbmlDiagnostic, DbmlSeverity, ErrorCode};
@@ -267,12 +267,26 @@ impl CodeReader {
             rewritten_objects: 0,
             is_written_again: false,
         };
+        let mut code_relationships = writing.code_relationships;
         for change in writing.changes {
+            let is_moving = change.code_relationships.is_some();
+            code_relationships = change.code_relationships.unwrap_or(code_relationships);
             let project = previous.take_in(change);
             let mut text = read.text.clone();
-            let Some(followed) = follow_schema(read, &previous.schema, &project, dialect, new_id)
-            else {
+            let Some(followed) = follow_schema(
+                read,
+                &previous.schema,
+                &project,
+                dialect,
+                code_relationships,
+                new_id,
+            ) else {
                 return CodeReadingAnswer::CannotWrite;
+            };
+            let followed = if is_moving {
+                move_relationships(followed, dialect, code_relationships, new_id)
+            } else {
+                followed
             };
             let FollowedText {
                 read: new_read,

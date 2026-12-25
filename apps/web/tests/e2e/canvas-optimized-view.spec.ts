@@ -7,25 +7,11 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { columnRowOnCanvas, openSample, sides } from "./canvas-behavior-pages";
 import { generateDiagram, openDiagramFile } from "./canvas-diagrams";
+import { closePreferences, openPreferences, preferencesDialog } from "./preferences-pages";
 
-const preferencesDialog = (page: Page) => page.getByRole("dialog", { name: "Preferences" });
 const optimizedViewSwitch = (page: Page) =>
   preferencesDialog(page).getByRole("switch", { name: "Optimized view" });
 const zoomLevel = (page: Page) => page.locator("[data-zoom-level]");
-
-async function openPreferences(page: Page): Promise<void> {
-  await page
-    .getByRole("navigation", { name: "Menu" })
-    .getByRole("button", { name: "File" })
-    .click();
-  await page.getByRole("menuitem", { name: /^Preferences\.\.\./ }).click();
-  await expect(preferencesDialog(page)).toBeVisible();
-}
-
-async function closePreferences(page: Page): Promise<void> {
-  await preferencesDialog(page).getByRole("button", { name: "Done" }).click();
-  await expect(preferencesDialog(page)).toBeHidden();
-}
 
 /** Zooms out with the canvas controls, one step at a time, until the readout is `percent` or less. */
 async function zoomOutTo(page: Page, percent: number): Promise<void> {

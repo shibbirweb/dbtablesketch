@@ -8,11 +8,14 @@ use super::diagnostics::{Severity, diagnose};
 use super::mapping::map_to_schema;
 use super::mapping_tests::fixtures_folder;
 use super::parser::parse;
-use super::write_dbml;
+use super::syntax_view::{RelationshipSyntax, blocks_at_the_top};
+use super::write_dbml::{DbmlWriter, fits_in_column};
+use super::write_dbml_as;
 use crate::model::{
-    Check, Column, ColumnDefault, ColumnType, Dialect, Enum, EnumValue, FontSize, Group, Id, Index,
-    IndexKind, IndexPart, Note, RecordValue, Records, ReferentialAction, Relationship,
-    RelationshipEnd, RelationshipKind, Schema, SchemaSection, SortOrder, Table, TypeParameter,
+    Check, CodeRelationships, Column, ColumnDefault, ColumnType, Dialect, Enum, EnumValue,
+    FontSize, Group, Id, Index, IndexKind, IndexPart, Note, RecordValue, Records,
+    ReferentialAction, Relationship, RelationshipEnd, RelationshipKind, Schema, SchemaSection,
+    SortOrder, Table, TypeParameter,
 };
 
 /// An empty text is written as none.
@@ -298,12 +301,47 @@ pub(crate) fn first_difference(read: &SchemaSection, expected: &SchemaSection) -
     ))
 }
 
+/// The schema with its relationships in the order of their `Ref` lines: a text with some of them in
+/// columns has them in another order than the schema.
+fn with_sorted_relationships(mut schema: SchemaSection) -> SchemaSection {
+    let mut relationships = std::mem::take(&mut schema.relationships);
+    let writer = DbmlWriter::new(&schema);
+    relationships.sort_by_cached_key(|one| writer.relationship_line(one));
+    schema.relationships = relationships;
+    schema
+}
+
+/// `check_round_trip_as` for both places of a relationship (CM-13.2).
+fn check_round_trip(name: &str, schema: &SchemaSection, dialect: Dialect) {
+    check_round_trip_as(name, schema, dialect, CodeRelationships::Separate);
+    let schema = with_sorted_relationships(schema.clone());
+    check_round_trip_as(name, &schema, dialect, CodeRelationships::InColumn);
+}
+
 /// Writes and reads `schema`, and checks that nothing DBML can say was lost and that the text has
 /// no error.
-fn check_round_trip(name: &str, schema: &SchemaSection, dialect: Dialect) {
+fn check_round_trip_as(
+    name: &str,
+    schema: &SchemaSection,
+    dialect: Dialect,
+    code_relationships: CodeRelationships,
+) {
+    let write_dbml = |schema: &SchemaSection| write_dbml_as(schema, code_relationships);
+    let is_in_column = code_relationships == CodeRelationships::InColumn;
+    let read_text = |text: &str| {
+        let schema = map_to_schema(&parse(text), dialect).schema;
+        if is_in_column {
+            with_sorted_relationships(schema)
+        } else {
+            schema
+        }
+    };
     let first_text = write_dbml(schema);
-    let first_read = map_to_schema(&parse(&first_text), dialect).schema;
-    let sayable = as_dbml_can_say(schema.clone());
+    let first_read = read_text(&first_text);
+    let mut sayable = as_dbml_can_say(schema.clone());
+    if is_in_column {
+        sayable = with_sorted_relationships(sayable);
+    }
     let difference = first_difference(&first_read, &sayable);
     assert_eq!(difference, None, "{name}\n{first_text}");
     // The first text can name columns that are gone; the second one names only what there is.
@@ -317,7 +355,13 @@ fn check_round_trip(name: &str, schema: &SchemaSection, dialect: Dialect) {
         .map(|diagnostic| diagnostic.message)
         .collect();
     assert_eq!(errors, Vec::<String>::new(), "{name}\n{second_text}");
-    assert_eq!(write_dbml(&mapped.schema), second_text, "{name}");
+    assert_eq!(write_dbml(&read_text(&second_text)), second_text, "{name}");
+    // Only what a column's setting cannot say in full is left as a `Ref`.
+    let fitting = first_read.relationships.iter();
+    let fitting = fitting.filter(|one| is_in_column && fits_in_column(one));
+    let ref_count = first_read.relationships.len() - fitting.count();
+    let refs = blocks_at_the_top::<RelationshipSyntax>(&parsed.tree);
+    assert_eq!(refs.count(), ref_count, "{name}\n{second_text}");
 }
 
 pub(crate) fn schema_in_json(text: &str) -> SchemaSection {
@@ -327,7 +371,7 @@ pub(crate) fn schema_in_json(text: &str) -> SchemaSection {
     serde_json::from_value(schema.unwrap_or(document)).expect("a schema")
 }
 
-// AC: CM-03.3
+// AC: CM-03.3, CM-13.2
 #[test]
 fn every_fixture_comes_back_from_its_text() {
     let documents = std::fs::read_dir(fixtures_folder().join("documents")).expect("the documents");

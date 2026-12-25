@@ -15,7 +15,7 @@
 
   import { readDocsTableName } from "./docs-addresses.ts";
   import {
-    describeDocs,
+    describeDocsInTasks,
     findDocsTable,
     shownDocsName,
     type DocsDescription,
@@ -83,7 +83,7 @@
       const document = await readDocument();
       markStep("read");
       await nextTask();
-      const described = describeDocs(document);
+      const described = await describeDocsInTasks(document);
       markStep("described");
       await nextTask();
       const kept = await keepUnchangedDocs(description, described);

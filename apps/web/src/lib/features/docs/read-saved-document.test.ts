@@ -41,16 +41,16 @@ describe("reading a saved diagram for its docs", () => {
       async () => fixtureBytes("upgrade/blog-version-1.dbts.json"),
       startSession,
     );
-    expect(document.format_version).toBe(7);
+    expect(document.format_version).toBe(8);
     expect(document.schema.tables).toHaveLength(2);
     expect(closed).toHaveBeenCalledOnce();
   });
 
   test("DC-01.4 a file of a newer app is shown as it is", async () => {
     const document = await readSavedDocument(async () =>
-      fixtureBytes("newer/blog-version-8.dbts.json"),
+      fixtureBytes("newer/blog-version-9.dbts.json"),
     );
-    expect(document.format_version).toBe(8);
+    expect(document.format_version).toBe(9);
     expect(document.schema.tables).toHaveLength(2);
   });
 

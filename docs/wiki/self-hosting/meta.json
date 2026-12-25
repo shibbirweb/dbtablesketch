@@ -1,0 +1,13 @@
+{
+  "title": "Self-hosting",
+  "defaultOpen": true,
+  "pages": [
+    "docker",
+    "binaries",
+    "configuration",
+    "https-and-proxy",
+    "database",
+    "backup-and-upgrade",
+    "accounts-and-settings"
+  ]
+}

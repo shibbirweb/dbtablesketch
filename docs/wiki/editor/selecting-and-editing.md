@@ -1,80 +1,59 @@
 ---
 title: Selecting and editing
-description: Selecting several tables, the lasso, copy, cut, paste and duplicate, undo and redo, right-click menus, Arrange, nudging and the keyboard shortcuts in DBTableSketch.
+description: Select several tables, line them up, copy and paste, undo and redo, and use the right-click menus.
 ---
 
-## Select several tables
+## Select
 
+- **Click** a table, a group's header, a note or a line.
 - **Shift-click** a table to add it to the selection, or to take it out.
-- **Shift-drag** on empty canvas to draw a box: every table it touches is
-  highlighted while you draw, and selected when you let go. Tables outside
-  the view count too.
-- **Ctrl/Cmd + A** (or **Edit > Select all**) selects every table.
-- **Escape** clears the selection, and so does a click on empty canvas.
+- **Shift-drag** on empty canvas to draw a box. Every table it touches is
+  selected.
+- **Ctrl+A** (Cmd+A on a Mac) selects every table.
+- **Escape**, or a click on empty canvas, clears the selection.
 
-A plain drag on empty canvas still moves the view, and a right-click starts
-neither.
-
-Drag one of the selected tables to move them all together, as one step for
-undo. A click on one of them without moving selects only that one.
-
-With several tables selected, the **Inspector** tab shows how many there
-are, **Arrange**, their list (click a name to select that table and bring
-it into view) and **Delete N tables**.
+Drag one of the selected tables to move all of them. With several selected,
+the **Inspector** has their group, their schema, **Arrange** and a button to
+delete them.
 
 ## Arrange and nudge
 
-**Arrange** (in the Inspector, or the right-click menu of several tables)
-lines up the selected tables' left edges, centers, right edges, tops,
-middles or bottoms, or spaces three or more evenly across or down. Each is
-one step for undo.
+**Arrange**, in the Inspector or the right-click menu, lines up the selected
+tables by their left edges, centers, right edges, tops, middles or bottoms.
+With three or more, it can also put equal gaps between them, across or down.
 
-The **arrow keys** move the selected tables by one grid step, four with
-Shift held. Presses in quick succession are one step for undo.
+The **arrow keys** move the selection by one step of the grid, or by four
+with Shift.
 
-## Copy, cut, paste and duplicate
+[Locked tables](./tables.md#collapse-and-lock) stay where they are.
 
-- **Ctrl/Cmd + C** copies the selected tables, with the relationships
-  between them. Relationships to tables you did not copy stay behind.
-- **Ctrl/Cmd + X** cuts them: they are copied, then deleted.
-- **Ctrl/Cmd + V** pastes the copies a little below and to the right, a bit
-  further with each paste, named as copies (`users_copy`, then
-  `users_copy_2`), also after a cut. The pasted tables are selected.
-- **Ctrl/Cmd + D** duplicates the selection in one step.
+## Copy and paste
 
-What you copy is also on your computer's clipboard as DBML text, so you can
-paste it into a text editor or a chat. Pasting that text back into
-DBTableSketch, in this browser, restores the exact copy.
+| Action    | Windows and Linux | Mac   |
+| --------- | ----------------- | ----- |
+| Copy      | Ctrl+C            | Cmd+C |
+| Cut       | Ctrl+X            | Cmd+X |
+| Paste     | Ctrl+V            | Cmd+V |
+| Duplicate | Ctrl+D            | Cmd+D |
+
+This works for tables and for a note. Relationships between the tables you
+copy come along; those to other tables do not. A pasted table gets a new
+name when its own is taken: `users_copy`, then `users_copy_2`.
+
+You can paste into another diagram in the same browser. In a text editor or
+a chat, the same copy pastes as [DBML](../reference/dbml.md) text.
 
 ## Undo and redo
 
-Every change can be undone with **Ctrl/Cmd + Z** and redone with
-**Ctrl/Cmd + Shift + Z** (or Ctrl + Y). The **Edit** menu names what the
-next undo or redo changes, for example "Undo Table users moved". After an
-undo or redo, a message says what changed ("Undone: Table users moved"),
-with a button for the opposite action.
+Ctrl+Z (Cmd+Z) undoes the last change and Ctrl+Shift+Z (Cmd+Shift+Z) redoes
+it. A message says what changed, and the **Edit** menu names what comes
+next. Dragging several tables, an import and Reset all positions are one
+step each.
 
-## Zoom to the selection
-
-**Shift + 2** fits the selected tables, or a selected line's two tables, in
-the view. Click the zoom level at the bottom right for zoom steps (50% to
-200%), **Fit to view** and **Zoom to selection**; **Ctrl/Cmd + 0** sets 100%.
+The steps are kept while the diagram is open. To return to an earlier state
+later, [tag a version](./versions.md) with **File > Tag a version**.
 
 ## Right-click menus
 
-Right-click a table, several selected tables, a line or empty canvas for
-the actions there, each with its shortcut. The menus work with the arrow
-keys, Enter and Escape.
-
-- **A table:** Rename, Color, Zoom to it, Copy, Duplicate and Delete.
-- **Several tables:** Arrange, Zoom to it, Copy, Duplicate and Delete.
-  Right-clicking one of them keeps them all selected.
-- **A line:** Reset line (for a line you bent), Reverse the flow, Zoom to
-  it and Delete.
-- **Empty canvas:** Add a table here, Paste, Select every table and Fit to
-  view.
-
-## Keyboard shortcuts
-
-**Help > Keyboard shortcuts** (or **Ctrl/Cmd + /**) lists the shortcuts by
-area. Canvas keys do nothing while you type in a field.
+Right-click a table, several selected tables, a group, a note, a line or
+empty canvas to see what you can do there, with the shortcut of each action.

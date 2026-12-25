@@ -7,6 +7,15 @@ export const editorMessages = {
     lengthOrWord: (words: string) => `The length must be a whole number of 1 or more, or ${words}.`,
     precisionFromZero: "The precision must be a whole number of 0 or more.",
   },
+  // Diagram settings: where code mode writes relationships (CM-13)
+  codeRelationships: {
+    label: "Relationships in code",
+    hint: "In the column, a relationship with a name, a color, a note, an action, more than one column or a comment of its own stays a Ref line.",
+    choices: {
+      separate: { name: "Separate", example: "Ref: posts.user_id > users.id" },
+      in_column: { name: "In the column", example: "user_id bigint [ref: > users.id]" },
+    },
+  },
   // SQLite takes any type name and gives it an affinity (DB-10.3)
   sqliteTypes: {
     affinityOf: (typeText: string, affinity: string) => `${typeText}: ${affinity} affinity`,
@@ -206,7 +215,7 @@ export const editorMessages = {
       json: "Everything in the diagram, to open again later.",
       laravelMigrations: "A zip with one migration class per table.",
       laravelBlueprint: "A draft.yaml file for Laravel Blueprint.",
-      adonisMigrations: "A zip with one Knex migration per table.",
+      adonisMigrations: "A zip with one Lucid migration per table.",
       markdownForAi: "The schema as Markdown, ready to paste into an AI assistant.",
       dataDictionaryPdf: "Every table and column with its type and comment, as a PDF.",
     },
@@ -234,7 +243,7 @@ export const editorMessages = {
       `This browser cannot write ${formatLabel} images. Pick PNG or JPG.`,
     laravelNote: "Foreign key checks are turned off while the migrations run, and on again after.",
     adonisVersion: "AdonisJS version",
-    adonisVersions: { v5: "AdonisJS 5", v4: "AdonisJS 4" },
+    adonisVersions: { v7: "AdonisJS 7", v6: "AdonisJS 6" },
     noOptions: "This format has no options.",
     fileName: "File",
     comesWithEditor: (formatLabel: string) =>

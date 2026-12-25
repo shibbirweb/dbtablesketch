@@ -33,7 +33,7 @@ schemas, check constraints).
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 7,
+  "format_version": 8,
   "id": "0193b2c4-...",
   "name": "Blog",
   "description": "",
@@ -76,7 +76,7 @@ schemas, check constraints).
 | `comments_collapsed` | boolean | false | DM-05 |
 | `autosave_seconds` | integer or null | 20 | DM-03: in server mode the most an autosave waits while editing goes on (a save also runs about a second after editing stops, as PG-17.1); `null` is autosave off. Diagram settings offers 20, 60 and 300 (DM-05.6). Static mode ignores it and keeps its File menu switch (PG-17.2). From format version 6 (Phase 1b); its upgrade step turns an older file's `null`, which no app could set, into 20 (DM-03.5, decided 2026-12-12) |
 | `relationship_style` | enum | `crows_foot` | RL-10: `labels` (`1`, `0..*`) or `crows_foot`. A diagram setting, not a user preference, so exports and shared views look the same for everyone. New diagrams start with crow's foot, as the design preview draws every line (owner, 2026-12-02; it was `labels`) |
-| `code_relationships` | enum | `separate` | CM-13: where code mode writes a relationship, `separate` (a `Ref`) or `in_column` (a column's `ref` setting). From the format version of its task (8 when nothing else came first); the upgrade step adds `separate` |
+| `code_relationships` | enum | `separate` | CM-13: where code mode writes a relationship, `separate` (a `Ref`) or `in_column` (a column's `ref` setting). A relationship a column cannot say in full stays a `Ref` (CM-13.3). From format version 8 (2026-12-25); its upgrade step gives every older file `separate` |
 
 ## Schema section
 
@@ -608,7 +608,7 @@ compresses about 10x for saving and transfer.
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 7,
+  "format_version": 8,
   "id": "d1",
   "name": "Blog",
   "description": "",
@@ -618,7 +618,8 @@ compresses about 10x for saving and transfer.
     "default_column_type": { "name": "bigint", "params": [], "array_dims": 0 },
     "comments_collapsed": false,
     "autosave_seconds": 20,
-    "relationship_style": "labels"
+    "relationship_style": "labels",
+    "code_relationships": "separate"
   },
   "schema": {
     "schemas": [],

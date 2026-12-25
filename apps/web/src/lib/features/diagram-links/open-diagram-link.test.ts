@@ -266,7 +266,7 @@ describe("opening a snapshot link", () => {
     "file-format/fixtures/valid/dbml-text.dbts.json",
     "file-format/fixtures/valid/empty.dbts.json",
     "file-format/fixtures/upgrade/blog-version-1.dbts.json",
-    "file-format/fixtures/newer/blog-version-8.dbts.json",
+    "file-format/fixtures/newer/blog-version-9.dbts.json",
   ])("PG-07.1 %s opens as a new diagram that differs only in its id", async (path) => {
     const document = readDiagramFixture(path);
     const result = await open(await snapshotAddressEnd(document));

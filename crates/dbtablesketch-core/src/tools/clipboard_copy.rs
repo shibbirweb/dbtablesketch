@@ -5,7 +5,7 @@ use serde_json::{Map, Value, json};
 
 use crate::clipboard::{build_clipboard, clipboard_json_text};
 use crate::core::CoreEnvironment;
-use crate::dbml::write_dbml;
+use crate::dbml::write_dbml_as;
 use crate::protocol::CoreFailure;
 use crate::session::CoreState;
 
@@ -24,6 +24,6 @@ pub(super) fn clipboard_copy_request(
     let schema = clipboard.schema.into_schema_section()?;
     Ok(json!({
         "json": clipboard_json_text(document.dialect, &schema, &clipboard.layout),
-        "dbml": write_dbml(&schema),
+        "dbml": write_dbml_as(&schema, document.settings.code_relationships),
     }))
 }

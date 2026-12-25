@@ -575,7 +575,9 @@ core, except the live position of a node during and right after a gesture
 | Keyboard shortcuts, About | from the registry; version and channel, source link (SV-09) |
 
 Notifications use toasts (Sonner): saved, undo hints, import results,
-errors.
+errors. The undo message is raised above the canvas controls
+(`canvas-ui/undo-message.ts`), so it never covers their Undo and Redo
+(owner, 2026-12-24).
 
 ### Image export
 

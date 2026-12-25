@@ -201,3 +201,34 @@ export function sqlserverDiagram(databaseName: string): Diagram {
     layout: { ...diagram.layout, groups: {}, notes: {}, relationships: {}, tables: {} },
   };
 }
+
+/**
+ * What SQL Server has that the schema's outline does not say; `impliedKeySuffix` is what the
+ * framework's own names of primary keys end in, which are left out.
+ */
+export function sqlserverObjects(name: string, impliedKeySuffix: string) {
+  const namesOf = (query: string) =>
+    (sqlserverJson<{ line: string }[]>(name, `${query} FOR JSON PATH`) ?? []).map(
+      ({ line }) => line,
+    );
+  return {
+    counters: namesOf(
+      "SELECT CONCAT(OBJECT_NAME(object_id), N'.', name, N' ', CONVERT(int, seed_value), N' ', CONVERT(int, increment_value)) AS line FROM sys.identity_columns WHERE OBJECT_NAME(object_id) IN (N'receipts', N'stops', N'visits', N'tickets') ORDER BY line",
+    ),
+    primaryKeys: namesOf(
+      `SELECT i.name AS line FROM sys.key_constraints k JOIN sys.indexes i ON i.object_id = k.parent_object_id AND i.index_id = k.unique_index_id WHERE k.type = N'PK' AND k.is_system_named = 0 AND k.name NOT LIKE N'%[_]${impliedKeySuffix}' ORDER BY line`,
+    ),
+    descendingKeys: namesOf(
+      "SELECT i.name AS line FROM sys.indexes i JOIN sys.index_columns c ON c.object_id = i.object_id AND c.index_id = i.index_id WHERE i.is_primary_key = 1 AND c.is_descending_key = 1 ORDER BY line",
+    ),
+    filteredIndexes: namesOf(
+      "SELECT CONCAT(name, N' ', filter_definition) AS line FROM sys.indexes WHERE has_filter = 1 ORDER BY line",
+    ),
+    schemaComments: namesOf(
+      "SELECT CONVERT(nvarchar(max), value) AS line FROM sys.extended_properties WHERE class = 3",
+    ),
+    untrustedForeignKeys: namesOf(
+      "SELECT name AS line FROM sys.foreign_keys WHERE is_disabled = 1 OR is_not_trusted = 1 ORDER BY line",
+    ),
+  };
+}

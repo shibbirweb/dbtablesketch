@@ -22,8 +22,8 @@ dbml-import = ["import-parsers"]
 # import requests, sessions, detection and applying are always built; without this feature an
 # import job waits for the parse done outside the core (`import/outside_parse.rs`).
 import-parsers = []
-# The exporters of SQL, Markdown for AI, Laravel migrations and Laravel Blueprint: `export.wasm` has
-# them, `core.wasm` is built without them (D11). Our own file and DBML are always built. The core
+# The exporters of SQL, Markdown for AI, Laravel migrations, Laravel Blueprint and AdonisJS
+# migrations: `export.wasm` has them, `core.wasm` is built without them (D11). Our own file and DBML are always built. The core
 # still lists every format and checks its request; without this feature such an export waits for
 # the one written outside the core (`export/outside_export.rs`).
 file-exports = []

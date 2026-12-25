@@ -13,9 +13,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Deserializer};
 
 use crate::model::{
-    Bend, Check, ColumnDefault, ColumnType, Dialect, Enum, EnumValue, FontSize, Id, Identity,
-    Index, IndexKind, IndexPart, RecordValue, Records, ReferentialAction, RelationshipEnd,
-    RelationshipKind, RelationshipRoute, RelationshipStyle, Schema,
+    Bend, Check, CodeRelationships, ColumnDefault, ColumnType, Dialect, Enum, EnumValue, FontSize,
+    Id, Identity, Index, IndexKind, IndexPart, RecordValue, Records, ReferentialAction,
+    RelationshipEnd, RelationshipKind, RelationshipRoute, RelationshipStyle, Schema,
 };
 
 /// Reads a field that is present as `Some`, even when its value is `null` (`Some(None)`), so a
@@ -257,6 +257,10 @@ pub struct SettingsChanges {
     #[serde(default)]
     #[cfg_attr(feature = "typescript", ts(optional))]
     pub relationship_style: Option<RelationshipStyle>,
+    /// Where code mode writes a relationship.
+    #[serde(default)]
+    #[cfg_attr(feature = "typescript", ts(optional))]
+    pub code_relationships: Option<CodeRelationships>,
 }
 
 /// Changes the diagram's dialect.

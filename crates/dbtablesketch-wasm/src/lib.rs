@@ -6,7 +6,7 @@
 //!   `WasmImportParser` (`import_parser.rs`) and `WasmSqlFormatter` (`sql_formatter.rs`);
 //! - `dbml.wasm` with `dbml-import` (the DBML parser) exports only `WasmImportParser` and
 //!   `WasmCodeReader` (`code_reader.rs`);
-//! - `export.wasm` with `export` (SQL, Markdown for AI, Laravel, Blueprint) exports only `WasmExportWriter`
+//! - `export.wasm` with `export` (SQL, Markdown for AI, Laravel, Blueprint, AdonisJS) exports only `WasmExportWriter`
 //!   (`export_writer.rs`).
 //!
 //! The last three run in their own import worker (D1 of the rust-core-wasm plan).

@@ -11,12 +11,13 @@ use crate::protocol::{CoreFailure, ErrorCode};
 pub type FieldCheck = fn(&Value) -> bool;
 
 /// The fields of `Settings` and what each one accepts (`settingsFieldChecks`).
-pub const SETTINGS_FIELD_CHECKS: [(&str, FieldCheck); 5] = [
+pub const SETTINGS_FIELD_CHECKS: [(&str, FieldCheck); 6] = [
     ("default_table_color", is_table_color_setting),
     ("default_column_type", is_column_type),
     ("comments_collapsed", Value::is_boolean),
     ("autosave_seconds", is_whole_number_or_null),
     ("relationship_style", is_relationship_style),
+    ("code_relationships", is_code_relationships),
 ];
 
 /// The fields `diagram.update` can set (`diagramFieldChecks`).
@@ -232,6 +233,10 @@ fn is_table_color_setting(value: &Value) -> bool {
 
 fn is_relationship_style(value: &Value) -> bool {
     matches!(value.as_str(), Some("labels" | "crows_foot"))
+}
+
+fn is_code_relationships(value: &Value) -> bool {
+    matches!(value.as_str(), Some("separate" | "in_column"))
 }
 
 fn is_text_or_null(value: &Value) -> bool {

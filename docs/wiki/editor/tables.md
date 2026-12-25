@@ -1,88 +1,113 @@
 ---
 title: Tables
-description: Adding, renaming, coloring, commenting, duplicating, resizing, collapsing and deleting tables in DBTableSketch, and the Tables list.
+description: Add, name, color, comment, resize, collapse, lock, copy and delete tables, put them in schemas, give them checks, and find them in the Tables list.
 ---
 
 ## Add a table
 
-Press `T` (or **Table** at the top of the canvas, or **Edit > Add table**)
-to add a table in the middle of the view. To add one somewhere else,
-double-click empty canvas there, or right-click it and choose **Add a table
-here**.
+- Press `T`, or click **Table** above the canvas, to add a table in the
+  middle of the view.
+- Double-click empty canvas, or right-click it and choose **Add a table
+  here**, to add one in that place.
 
-A new table is named `table_1`, `table_2` and so on, and starts with an
-`id` column as its primary key, of the diagram's default column type
-(`bigint` unless you changed it). It gets the next of the 12 table colors
-in turn (blue, sky, cyan, teal and so on, after the color of the table added
-last), so new tables are easy to tell apart. It is selected, and its name is
-ready to type over in the Tables list.
+A new table is called `table_1`, `table_2` and so on, with its name ready to
+type over in the Tables list. It has an `id` column as its primary key, and
+takes the next of 12 colors. The type of that column and the color of new
+tables can be changed in
+[Diagram settings](./databases.md#diagram-settings).
 
-## Select, move and resize
+## Move and resize
 
-- Point at a table to lift it with a stronger shadow and show the connection
-  points on its rows. Click a table to select it: it gets a blue border with
-  a small square mark at each corner. Shift-click adds tables to the
-  selection or takes them out. Click empty space to clear it, or press
-  Escape.
-- Drag a table by any part of it to move it. A selected table is drawn above
-  the tables it overlaps.
-- Drag a corner mark of a selected table, or the left or right edge of its
-  header, to change its width from that side; the edges of the column rows
-  keep their connection points. The width snaps to the grid and never gets
-  narrower than the table's name (at least 120). Double-click a corner mark
-  to fit the width to the widest row.
-- While you drag one table, a dashed guide shows when its edge or center
-  lines up with another table's, and the table lines up with it. To select
-  and move several tables at once, see [Selecting and editing](./selecting-and-editing.md).
+- Click a table to select it, and drag it to move it.
+- Drag a corner of a selected table, or a side of its header, to change its
+  width. Double-click a corner to fit the width to the content. The height
+  follows the columns.
 
-Every move, resize and change is one step you can undo with Ctrl/Cmd + Z
-and redo with Ctrl/Cmd + Shift + Z.
+To move several tables at once, see
+[Selecting and editing](./selecting-and-editing.md).
 
-## Rename a table
+## Rename
 
-- Click the pencil next to the table in the Tables list (or press `F2`),
-  type the new name and press Enter (Escape keeps the old name), or change
-  **Name** in the Inspector.
-- Double-click a table on the canvas to open it in the Tables list, scrolled
-  into view.
+Select the table and press `F2`, or click the pencil beside its name in the
+Tables list. Type the name and press Enter; Escape keeps the old one.
 
-Two tables cannot have the same name: the editor says so and keeps the old
-name. An empty name gives the table the next free `table_N` name.
+Two tables cannot have the same name, unless they are in different
+[schemas](#schemas). Relationships stay when you rename a table.
 
-## Color and comment
+## Table settings
 
-Select a table and open the **Inspector** tab on the left:
+Select a table and open the **Inspector** tab on the left, or choose **Table
+settings** in the table's `...` menu in the Tables list. There you set its:
 
-- **Color** offers 12 colors for the table's header. Each one stays
-  readable in the light and dark themes.
-- **Comment** describes the table. A table with a comment shows a small
-  comment icon on its header (point at it to read the comment), and SQL
-  export writes the comment.
+- **Name**
+- **Color**, one of 12, for the header
+- **Group**, see [Groups and notes](./groups-and-notes.md)
+- **Schema**, on PostgreSQL and SQL Server
+- **Collapsed on the canvas** and **Locked in place**
+- **Comment**: the table then shows a comment icon. Point at it, or click
+  it, to read the comment.
+
+## Schemas
+
+On PostgreSQL and SQL Server, a table can be in a schema of its own. The
+**Schema** field in the Inspector lists the default schema (`public` or
+`dbo`) and the ones you made.
+
+- **New schema** makes one and moves the table into it.
+- **Rename** and **Delete** change the chosen schema. If a schema you delete
+  still has tables, the editor asks first and moves them to the default one.
+- With several tables selected, the field moves all of them.
+
+A table outside the default schema shows the schema before its name, as in
+`core.users`. Searching the Tables list for `core.` finds all its tables.
+
+The other databases have no schemas. [Databases](./databases.md) says what
+happens when you switch to one of them.
+
+## Checks
+
+A check is a rule every row must follow, such as `end_date > start_date`. In
+the Tables list, open the table's `...` menu and choose **Add check**. Type
+the expression, and a name if you like. The table's checks are listed under
+its indexes, where you can change or delete them.
+
+A rule about one column can also go
+[on that column](./columns.md#attributes).
+
+## Collapse and lock
+
+- **Collapse** shrinks a table to its header: click the arrow in the header,
+  or right-click the table. Its lines then meet the header.
+- **Lock in place**, in the right-click menu, keeps a table where it is.
+  Dragging, the arrow keys, Arrange and Reset all positions leave it alone.
+  Click the lock icon in its header to unlock it.
+
+Both are saved with the diagram.
 
 ## Duplicate and delete
 
-- **Duplicate** (Ctrl/Cmd + D, or the button in the Inspector, or the
-  table's `...` menu in the Tables list) makes a copy just below and to the
-  right of the original with every column, index and setting, named like
-  `users_copy` (then `users_copy_2`). A single table's relationships are not
-  copied; duplicating several tables copies the lines between them.
-- **Delete** (the Delete key, or **Delete table** in the Inspector or the
-  `...` menu) removes the table with its columns, indexes and every
-  relationship to it. Undo brings all of it back.
-
-## Collapse and expand all tables
-
-**View > Collapse all tables** shows every table as its header only, with
-its number of columns, and **View > Expand all tables** shows the columns
-again. Lines to a collapsed table meet its header. The choice is saved in the diagram.
+- **Duplicate** (Ctrl+D, or Cmd+D on a Mac) makes a copy beside the table,
+  with its columns, indexes and checks. Its relationships are not copied.
+- **Delete** (the Delete key) removes the table and every relationship to
+  it. Undo brings all of it back.
 
 ## The Tables list
 
-The **Tables** tab on the left lists every table, including the ones
-outside the view. Type in the search box to find tables by their name or by
-a column's name.
+The **Tables** tab on the left lists every table, with those in a group
+under the group's name.
 
-Click a table to select it, bring it into view and open it in the list,
-where you edit its columns (see [Columns](./columns.md)). Open tables stay
-open the next time you open the diagram; click a table's name to close it
-again.
+- Click a table to select it, bring it into view and open its columns. One
+  table is open at a time; click its name to close it. Double-clicking a
+  table on the canvas opens it here too.
+- Type in **Search tables** to find a table or a column by a part of its
+  name.
+- The buttons beside the search close or open every group, and show or hide
+  the columns of every table.
+
+The header of an open table has buttons to rename it, to show a comment
+field under every column, to show its links and to locate it on the canvas,
+and a `...` menu.
+
+A warning icon with a number in a table's header on the canvas means that
+the [Issues panel](./issues.md) has something about it. Click it to see
+what.

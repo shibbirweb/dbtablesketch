@@ -276,6 +276,8 @@ test.describe("axe on every screen", () => {
     });
 
     test(`TH-04.4 the code editor in Code and Split (${side})`, async ({ page }) => {
+      // Eight axe runs on a full editor take longer than the default 30 seconds on a slow runner.
+      test.setTimeout(120_000);
       await openSample(page, side);
       await inBothThemes(page, async () => {
         for (const view of ["Code", "Split"] as const) {

@@ -5,8 +5,8 @@ use serde_json::Value;
 use super::schema_change::{OrderHashes, order_hashes};
 use super::text_sync::PendingText;
 use super::{CodeReadingAnswer, DiagramChange, SchemaChange, TextEdit};
-use crate::model::{Diagram, Dialect, Id, Note, SchemaSection};
-use crate::protocol::{CoreFailure, DbmlDiagnostic};
+use crate::model::{CodeRelationships, Diagram, Dialect, Id, Note, SchemaSection};
+use crate::protocol::{CoreFailure, DbmlDiagnostic, DbmlSeverity};
 
 /// A request that is answered once the text was read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,6 +122,7 @@ pub struct CodeSession {
     last_step_number: u64,
     known_notes: Vec<Note>,
     known_dialect: Option<Dialect>,
+    known_code_relationships: CodeRelationships,
     known_name: String,
     known_description: String,
     known_orders: OrderHashes,
@@ -294,6 +295,7 @@ impl CodeSession {
     fn see_document(&mut self, diagram: &Diagram) {
         self.known_notes.clone_from(&diagram.schema.notes);
         self.known_dialect = Some(diagram.dialect);
+        self.known_code_relationships = diagram.settings.code_relationships;
         self.known_name.clone_from(&diagram.name);
         self.known_description.clone_from(&diagram.description);
         self.known_orders = order_hashes(&diagram.schema);
@@ -317,18 +319,27 @@ impl CodeSession {
             || self.known_dialect != Some(diagram.dialect)
             || self.known_notes != diagram.schema.notes;
         let is_other = |known: &str, text: &String| (known != text).then(|| text.clone());
+        let code_relationships = diagram.settings.code_relationships;
         let mut change = DiagramChange {
             schema: SchemaChange::default(),
             name: is_other(&self.known_name, &diagram.name),
             description: is_other(&self.known_description, &diagram.description),
+            code_relationships: (self.known_code_relationships != code_relationships)
+                .then_some(code_relationships),
         };
         if is_changed {
             change.schema = SchemaChange::of_touched(&diagram.schema, touched, &self.known_orders);
-        } else if change.name.is_none() && change.description.is_none() {
+        } else if change == DiagramChange::default() {
             return None;
         }
         self.see_document(diagram);
         Some(change)
+    }
+
+    /// Whether the last reading of this very text found a mistake.
+    pub(crate) fn has_errors(&self) -> bool {
+        let mut diagnostics = self.diagnostics.iter().flatten();
+        diagnostics.any(|found| found.severity == DbmlSeverity::Error)
     }
 
     /// The reader's last reading is no use any more.

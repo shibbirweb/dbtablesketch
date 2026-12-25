@@ -10,7 +10,7 @@ use super::super::write_dbml;
 use super::text_changes::replaced;
 use super::{FollowedText, ReadText, differing_ids, follow_schema};
 use crate::editing::run_operations;
-use crate::model::{Diagram, Dialect, SchemaSection};
+use crate::model::{CodeRelationships, Diagram, Dialect, SchemaSection};
 
 /// Comments, blank lines and uneven spacing everywhere.
 const SHOP: &str = "\
@@ -153,6 +153,7 @@ impl Sheet {
             &self.diagram.schema,
             &self.project,
             dialect,
+            self.diagram.settings.code_relationships,
             &mut make_id,
         )
         .expect("a text that can be edited");
@@ -909,11 +910,12 @@ pub(super) fn comments_in(text: &str) -> usize {
 fn check_random_commands(
     name: &str,
     text: &str,
-    dialect: Dialect,
+    code_relationships: CodeRelationships,
     seed: u64,
     count: usize,
 ) -> usize {
-    let mut sheet = Sheet::new(text, dialect);
+    let mut sheet = Sheet::new(text, Dialect::Postgresql);
+    sheet.diagram.settings.code_relationships = code_relationships;
     let mut commands = Commands {
         maker: schema_maker(seed),
     };
@@ -958,7 +960,11 @@ fn check_random_commands(
     run_count
 }
 
-// AC: CM-04.1
+/// Both places of a new relationship.
+pub(super) const BOTH_PLACES: [CodeRelationships; 2] =
+    [CodeRelationships::Separate, CodeRelationships::InColumn];
+
+// AC: CM-04.1, CM-13.2
 #[test]
 fn random_commands_on_every_fixture_leave_a_text_that_says_the_diagram() {
     let mut run_count = 0;
@@ -974,11 +980,13 @@ fn random_commands_on_every_fixture_leave_a_text_that_says_the_diagram() {
         }
         // The texts of whole databases are long, so they get fewer commands.
         let count = if text.len() > 20_000 { 6 } else { 40 };
-        for seed in 0..3 {
-            run_count += check_random_commands(&name, &text, Dialect::Postgresql, seed, count);
+        for place in BOTH_PLACES {
+            for seed in 0..3 {
+                run_count += check_random_commands(&name, &text, place, seed, count);
+            }
         }
     }
-    assert!(run_count > 1_000, "only {run_count} commands ran");
+    assert!(run_count > 2_000, "only {run_count} commands ran");
 }
 
 // AC: CM-04.1
@@ -990,7 +998,9 @@ fn random_commands_on_the_shop_leave_a_text_that_says_the_diagram() {
             shop().replace("    ", "\t"),
             shop().replace('\n', "\r\n"),
         ] {
-            check_random_commands("shop", &text, Dialect::Postgresql, seed, 30);
+            for place in BOTH_PLACES {
+                check_random_commands("shop", &text, place, seed, 30);
+            }
         }
     }
 }
@@ -1008,7 +1018,9 @@ fn random_commands_on_random_schemas_leave_a_text_that_says_the_diagram() {
             id_count.to_string()
         });
         if !read.has_errors() {
-            check_random_commands("random schema", &text, Dialect::Postgresql, seed, 25);
+            for place in BOTH_PLACES {
+                check_random_commands("random schema", &text, place, seed, 25);
+            }
         }
     }
 }

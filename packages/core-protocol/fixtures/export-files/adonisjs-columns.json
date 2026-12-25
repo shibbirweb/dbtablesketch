@@ -1,0 +1,2317 @@
+[
+  {
+    "call": "table.tinyint('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql tinyint"
+  },
+  {
+    "call": "table.smallint('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql smallint"
+  },
+  {
+    "call": "table.mediumint('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql mediumint"
+  },
+  {
+    "call": "table.integer('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql int"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql bigint"
+  },
+  {
+    "call": "table.decimal('value', 10, 0).notNullable()",
+    "is_increments": false,
+    "name": "mysql decimal"
+  },
+  {
+    "call": "table.decimal('value', 10, 2).notNullable()",
+    "is_increments": false,
+    "name": "mysql decimal(10, 2)"
+  },
+  {
+    "call": "table.specificType('value', 'float').notNullable()",
+    "is_increments": false,
+    "name": "mysql float"
+  },
+  {
+    "call": "table.double('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql double"
+  },
+  {
+    "call": "table.specificType('value', 'bit').notNullable()",
+    "is_increments": false,
+    "name": "mysql bit"
+  },
+  {
+    "call": "table.specificType('value', 'bit(1)').notNullable()",
+    "is_increments": false,
+    "name": "mysql bit(1)"
+  },
+  {
+    "call": "table.boolean('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql boolean"
+  },
+  {
+    "call": "table.string('value', 255).notNullable()",
+    "is_increments": false,
+    "name": "mysql varchar"
+  },
+  {
+    "call": "table.string('value', 255).notNullable()",
+    "is_increments": false,
+    "name": "mysql varchar(255)"
+  },
+  {
+    "call": "table.specificType('value', 'char').notNullable()",
+    "is_increments": false,
+    "name": "mysql char"
+  },
+  {
+    "call": "table.specificType('value', 'char(1)').notNullable()",
+    "is_increments": false,
+    "name": "mysql char(1)"
+  },
+  {
+    "call": "table.specificType('value', 'tinytext').notNullable()",
+    "is_increments": false,
+    "name": "mysql tinytext"
+  },
+  {
+    "call": "table.text('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql text"
+  },
+  {
+    "call": "table.text('value', 'mediumtext').notNullable()",
+    "is_increments": false,
+    "name": "mysql mediumtext"
+  },
+  {
+    "call": "table.text('value', 'longtext').notNullable()",
+    "is_increments": false,
+    "name": "mysql longtext"
+  },
+  {
+    "call": "table.specificType('value', 'binary').notNullable()",
+    "is_increments": false,
+    "name": "mysql binary"
+  },
+  {
+    "call": "table.specificType('value', 'binary(1)').notNullable()",
+    "is_increments": false,
+    "name": "mysql binary(1)"
+  },
+  {
+    "call": "table.binary('value', 255).notNullable()",
+    "is_increments": false,
+    "name": "mysql varbinary"
+  },
+  {
+    "call": "table.binary('value', 255).notNullable()",
+    "is_increments": false,
+    "name": "mysql varbinary(255)"
+  },
+  {
+    "call": "table.specificType('value', 'tinyblob').notNullable()",
+    "is_increments": false,
+    "name": "mysql tinyblob"
+  },
+  {
+    "call": "table.binary('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql blob"
+  },
+  {
+    "call": "table.specificType('value', 'mediumblob').notNullable()",
+    "is_increments": false,
+    "name": "mysql mediumblob"
+  },
+  {
+    "call": "table.specificType('value', 'longblob').notNullable()",
+    "is_increments": false,
+    "name": "mysql longblob"
+  },
+  {
+    "call": "table.enu('value', ['new', 'paid']).notNullable()",
+    "is_increments": false,
+    "name": "mysql enum"
+  },
+  {
+    "call": "table.specificType('value', 'set(\\'new\\', \\'paid\\')').notNullable()",
+    "is_increments": false,
+    "name": "mysql set"
+  },
+  {
+    "call": "table.date('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql date"
+  },
+  {
+    "call": "table.dateTime('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql datetime"
+  },
+  {
+    "call": "table.timestamp('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql timestamp"
+  },
+  {
+    "call": "table.time('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql time"
+  },
+  {
+    "call": "table.specificType('value', 'year').notNullable()",
+    "is_increments": false,
+    "name": "mysql year"
+  },
+  {
+    "call": "table.json('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql json"
+  },
+  {
+    "call": "table.geometry('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql geometry"
+  },
+  {
+    "call": "table.point('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql point"
+  },
+  {
+    "call": "table.specificType('value', 'linestring').notNullable()",
+    "is_increments": false,
+    "name": "mysql linestring"
+  },
+  {
+    "call": "table.specificType('value', 'polygon').notNullable()",
+    "is_increments": false,
+    "name": "mysql polygon"
+  },
+  {
+    "call": "table.specificType('value', 'multipoint').notNullable()",
+    "is_increments": false,
+    "name": "mysql multipoint"
+  },
+  {
+    "call": "table.specificType('value', 'multilinestring').notNullable()",
+    "is_increments": false,
+    "name": "mysql multilinestring"
+  },
+  {
+    "call": "table.specificType('value', 'multipolygon').notNullable()",
+    "is_increments": false,
+    "name": "mysql multipolygon"
+  },
+  {
+    "call": "table.specificType('value', 'geometrycollection').notNullable()",
+    "is_increments": false,
+    "name": "mysql geometrycollection"
+  },
+  {
+    "call": "table.specificType('value', 'vector').notNullable()",
+    "is_increments": false,
+    "name": "mysql vector"
+  },
+  {
+    "call": "table.specificType('value', 'vector(2048)').notNullable()",
+    "is_increments": false,
+    "name": "mysql vector(2048)"
+  },
+  {
+    "call": "table.tinyint('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb tinyint"
+  },
+  {
+    "call": "table.smallint('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb smallint"
+  },
+  {
+    "call": "table.mediumint('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb mediumint"
+  },
+  {
+    "call": "table.integer('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb int"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb bigint"
+  },
+  {
+    "call": "table.decimal('value', 10, 0).notNullable()",
+    "is_increments": false,
+    "name": "mariadb decimal"
+  },
+  {
+    "call": "table.decimal('value', 10, 2).notNullable()",
+    "is_increments": false,
+    "name": "mariadb decimal(10, 2)"
+  },
+  {
+    "call": "table.specificType('value', 'float').notNullable()",
+    "is_increments": false,
+    "name": "mariadb float"
+  },
+  {
+    "call": "table.double('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb double"
+  },
+  {
+    "call": "table.specificType('value', 'bit').notNullable()",
+    "is_increments": false,
+    "name": "mariadb bit"
+  },
+  {
+    "call": "table.specificType('value', 'bit(1)').notNullable()",
+    "is_increments": false,
+    "name": "mariadb bit(1)"
+  },
+  {
+    "call": "table.boolean('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb boolean"
+  },
+  {
+    "call": "table.string('value', 255).notNullable()",
+    "is_increments": false,
+    "name": "mariadb varchar"
+  },
+  {
+    "call": "table.string('value', 255).notNullable()",
+    "is_increments": false,
+    "name": "mariadb varchar(255)"
+  },
+  {
+    "call": "table.specificType('value', 'char').notNullable()",
+    "is_increments": false,
+    "name": "mariadb char"
+  },
+  {
+    "call": "table.specificType('value', 'char(1)').notNullable()",
+    "is_increments": false,
+    "name": "mariadb char(1)"
+  },
+  {
+    "call": "table.specificType('value', 'tinytext').notNullable()",
+    "is_increments": false,
+    "name": "mariadb tinytext"
+  },
+  {
+    "call": "table.text('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb text"
+  },
+  {
+    "call": "table.text('value', 'mediumtext').notNullable()",
+    "is_increments": false,
+    "name": "mariadb mediumtext"
+  },
+  {
+    "call": "table.text('value', 'longtext').notNullable()",
+    "is_increments": false,
+    "name": "mariadb longtext"
+  },
+  {
+    "call": "table.specificType('value', 'binary').notNullable()",
+    "is_increments": false,
+    "name": "mariadb binary"
+  },
+  {
+    "call": "table.specificType('value', 'binary(1)').notNullable()",
+    "is_increments": false,
+    "name": "mariadb binary(1)"
+  },
+  {
+    "call": "table.binary('value', 255).notNullable()",
+    "is_increments": false,
+    "name": "mariadb varbinary"
+  },
+  {
+    "call": "table.binary('value', 255).notNullable()",
+    "is_increments": false,
+    "name": "mariadb varbinary(255)"
+  },
+  {
+    "call": "table.specificType('value', 'tinyblob').notNullable()",
+    "is_increments": false,
+    "name": "mariadb tinyblob"
+  },
+  {
+    "call": "table.binary('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb blob"
+  },
+  {
+    "call": "table.specificType('value', 'mediumblob').notNullable()",
+    "is_increments": false,
+    "name": "mariadb mediumblob"
+  },
+  {
+    "call": "table.specificType('value', 'longblob').notNullable()",
+    "is_increments": false,
+    "name": "mariadb longblob"
+  },
+  {
+    "call": "table.enu('value', ['new', 'paid']).notNullable()",
+    "is_increments": false,
+    "name": "mariadb enum"
+  },
+  {
+    "call": "table.specificType('value', 'set(\\'new\\', \\'paid\\')').notNullable()",
+    "is_increments": false,
+    "name": "mariadb set"
+  },
+  {
+    "call": "table.date('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb date"
+  },
+  {
+    "call": "table.dateTime('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb datetime"
+  },
+  {
+    "call": "table.timestamp('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb timestamp"
+  },
+  {
+    "call": "table.time('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb time"
+  },
+  {
+    "call": "table.specificType('value', 'year').notNullable()",
+    "is_increments": false,
+    "name": "mariadb year"
+  },
+  {
+    "call": "table.json('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb json"
+  },
+  {
+    "call": "table.specificType('value', 'uuid').notNullable()",
+    "is_increments": false,
+    "name": "mariadb uuid"
+  },
+  {
+    "call": "table.specificType('value', 'inet6').notNullable()",
+    "is_increments": false,
+    "name": "mariadb inet6"
+  },
+  {
+    "call": "table.specificType('value', 'inet4').notNullable()",
+    "is_increments": false,
+    "name": "mariadb inet4"
+  },
+  {
+    "call": "table.geometry('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb geometry"
+  },
+  {
+    "call": "table.point('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb point"
+  },
+  {
+    "call": "table.specificType('value', 'linestring').notNullable()",
+    "is_increments": false,
+    "name": "mariadb linestring"
+  },
+  {
+    "call": "table.specificType('value', 'polygon').notNullable()",
+    "is_increments": false,
+    "name": "mariadb polygon"
+  },
+  {
+    "call": "table.specificType('value', 'multipoint').notNullable()",
+    "is_increments": false,
+    "name": "mariadb multipoint"
+  },
+  {
+    "call": "table.specificType('value', 'multilinestring').notNullable()",
+    "is_increments": false,
+    "name": "mariadb multilinestring"
+  },
+  {
+    "call": "table.specificType('value', 'multipolygon').notNullable()",
+    "is_increments": false,
+    "name": "mariadb multipolygon"
+  },
+  {
+    "call": "table.specificType('value', 'geometrycollection').notNullable()",
+    "is_increments": false,
+    "name": "mariadb geometrycollection"
+  },
+  {
+    "call": "table.specificType('value', 'vector').notNullable()",
+    "is_increments": false,
+    "name": "mariadb vector"
+  },
+  {
+    "call": "table.specificType('value', 'vector(2048)').notNullable()",
+    "is_increments": false,
+    "name": "mariadb vector(2048)"
+  },
+  {
+    "call": "table.specificType('value', 'xmltype').notNullable()",
+    "is_increments": false,
+    "name": "mariadb xmltype"
+  },
+  {
+    "call": "table.smallint('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql smallint"
+  },
+  {
+    "call": "table.specificType('value', 'smallint[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql smallint[]"
+  },
+  {
+    "call": "table.integer('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql integer"
+  },
+  {
+    "call": "table.specificType('value', 'integer[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql integer[]"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql bigint"
+  },
+  {
+    "call": "table.specificType('value', 'bigint[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql bigint[]"
+  },
+  {
+    "call": "table.decimal('value', null).notNullable()",
+    "is_increments": false,
+    "name": "postgresql decimal"
+  },
+  {
+    "call": "table.decimal('value', 10, 2).notNullable()",
+    "is_increments": false,
+    "name": "postgresql decimal(10, 2)"
+  },
+  {
+    "call": "table.specificType('value', 'decimal[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql decimal[]"
+  },
+  {
+    "call": "table.float('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql real"
+  },
+  {
+    "call": "table.specificType('value', 'real[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql real[]"
+  },
+  {
+    "call": "table.double('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql double precision"
+  },
+  {
+    "call": "table.specificType('value', 'double precision[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql double precision[]"
+  },
+  {
+    "call": "table.specificType('value', 'smallserial').notNullable()",
+    "is_increments": false,
+    "name": "postgresql smallserial"
+  },
+  {
+    "call": "table.specificType('value', 'serial').notNullable()",
+    "is_increments": false,
+    "name": "postgresql serial"
+  },
+  {
+    "call": "table.specificType('value', 'bigserial').notNullable()",
+    "is_increments": false,
+    "name": "postgresql bigserial"
+  },
+  {
+    "call": "table.specificType('value', 'money').notNullable()",
+    "is_increments": false,
+    "name": "postgresql money"
+  },
+  {
+    "call": "table.specificType('value', 'money[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql money[]"
+  },
+  {
+    "call": "table.specificType('value', 'varchar').notNullable()",
+    "is_increments": false,
+    "name": "postgresql varchar"
+  },
+  {
+    "call": "table.string('value', 255).notNullable()",
+    "is_increments": false,
+    "name": "postgresql varchar(255)"
+  },
+  {
+    "call": "table.specificType('value', 'varchar[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql varchar[]"
+  },
+  {
+    "call": "table.specificType('value', 'char').notNullable()",
+    "is_increments": false,
+    "name": "postgresql char"
+  },
+  {
+    "call": "table.specificType('value', 'char(1)').notNullable()",
+    "is_increments": false,
+    "name": "postgresql char(1)"
+  },
+  {
+    "call": "table.specificType('value', 'char[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql char[]"
+  },
+  {
+    "call": "table.text('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql text"
+  },
+  {
+    "call": "table.specificType('value', 'text[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql text[]"
+  },
+  {
+    "call": "table.date('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql date"
+  },
+  {
+    "call": "table.specificType('value', 'date[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql date[]"
+  },
+  {
+    "call": "table.time('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql time"
+  },
+  {
+    "call": "table.specificType('value', 'time[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql time[]"
+  },
+  {
+    "call": "table.specificType('value', 'timetz').notNullable()",
+    "is_increments": false,
+    "name": "postgresql timetz"
+  },
+  {
+    "call": "table.specificType('value', 'timetz[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql timetz[]"
+  },
+  {
+    "call": "table.timestamp('value', { useTz: false }).notNullable()",
+    "is_increments": false,
+    "name": "postgresql timestamp"
+  },
+  {
+    "call": "table.specificType('value', 'timestamp[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql timestamp[]"
+  },
+  {
+    "call": "table.timestamp('value', { useTz: true }).notNullable()",
+    "is_increments": false,
+    "name": "postgresql timestamptz"
+  },
+  {
+    "call": "table.specificType('value', 'timestamptz[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql timestamptz[]"
+  },
+  {
+    "call": "table.specificType('value', 'interval').notNullable()",
+    "is_increments": false,
+    "name": "postgresql interval"
+  },
+  {
+    "call": "table.specificType('value', 'interval[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql interval[]"
+  },
+  {
+    "call": "table.boolean('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql boolean"
+  },
+  {
+    "call": "table.specificType('value', 'boolean[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql boolean[]"
+  },
+  {
+    "call": "table.uuid('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql uuid"
+  },
+  {
+    "call": "table.specificType('value', 'uuid[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql uuid[]"
+  },
+  {
+    "call": "table.jsonb('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql jsonb"
+  },
+  {
+    "call": "table.specificType('value', 'jsonb[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql jsonb[]"
+  },
+  {
+    "call": "table.json('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql json"
+  },
+  {
+    "call": "table.specificType('value', 'json[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql json[]"
+  },
+  {
+    "call": "table.binary('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql bytea"
+  },
+  {
+    "call": "table.specificType('value', 'bytea[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql bytea[]"
+  },
+  {
+    "call": "table.specificType('value', 'inet').notNullable()",
+    "is_increments": false,
+    "name": "postgresql inet"
+  },
+  {
+    "call": "table.specificType('value', 'inet[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql inet[]"
+  },
+  {
+    "call": "table.specificType('value', 'cidr').notNullable()",
+    "is_increments": false,
+    "name": "postgresql cidr"
+  },
+  {
+    "call": "table.specificType('value', 'cidr[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql cidr[]"
+  },
+  {
+    "call": "table.specificType('value', 'macaddr').notNullable()",
+    "is_increments": false,
+    "name": "postgresql macaddr"
+  },
+  {
+    "call": "table.specificType('value', 'macaddr[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql macaddr[]"
+  },
+  {
+    "call": "table.specificType('value', 'xml').notNullable()",
+    "is_increments": false,
+    "name": "postgresql xml"
+  },
+  {
+    "call": "table.specificType('value', 'xml[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql xml[]"
+  },
+  {
+    "call": "table.specificType('value', 'tsvector').notNullable()",
+    "is_increments": false,
+    "name": "postgresql tsvector"
+  },
+  {
+    "call": "table.specificType('value', 'tsvector[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql tsvector[]"
+  },
+  {
+    "call": "table.specificType('value', 'point').notNullable()",
+    "is_increments": false,
+    "name": "postgresql point"
+  },
+  {
+    "call": "table.specificType('value', 'point[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql point[]"
+  },
+  {
+    "call": "table.specificType('value', 'bit').notNullable()",
+    "is_increments": false,
+    "name": "postgresql bit"
+  },
+  {
+    "call": "table.specificType('value', 'bit(1)').notNullable()",
+    "is_increments": false,
+    "name": "postgresql bit(1)"
+  },
+  {
+    "call": "table.specificType('value', 'bit[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql bit[]"
+  },
+  {
+    "call": "table.specificType('value', 'varbit').notNullable()",
+    "is_increments": false,
+    "name": "postgresql varbit"
+  },
+  {
+    "call": "table.specificType('value', 'varbit[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql varbit[]"
+  },
+  {
+    "call": "table.specificType('value', 'line').notNullable()",
+    "is_increments": false,
+    "name": "postgresql line"
+  },
+  {
+    "call": "table.specificType('value', 'line[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql line[]"
+  },
+  {
+    "call": "table.specificType('value', 'lseg').notNullable()",
+    "is_increments": false,
+    "name": "postgresql lseg"
+  },
+  {
+    "call": "table.specificType('value', 'lseg[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql lseg[]"
+  },
+  {
+    "call": "table.specificType('value', 'box').notNullable()",
+    "is_increments": false,
+    "name": "postgresql box"
+  },
+  {
+    "call": "table.specificType('value', 'box[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql box[]"
+  },
+  {
+    "call": "table.specificType('value', 'path').notNullable()",
+    "is_increments": false,
+    "name": "postgresql path"
+  },
+  {
+    "call": "table.specificType('value', 'path[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql path[]"
+  },
+  {
+    "call": "table.specificType('value', 'polygon').notNullable()",
+    "is_increments": false,
+    "name": "postgresql polygon"
+  },
+  {
+    "call": "table.specificType('value', 'polygon[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql polygon[]"
+  },
+  {
+    "call": "table.specificType('value', 'circle').notNullable()",
+    "is_increments": false,
+    "name": "postgresql circle"
+  },
+  {
+    "call": "table.specificType('value', 'circle[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql circle[]"
+  },
+  {
+    "call": "table.geometry('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql geometry"
+  },
+  {
+    "call": "table.specificType('value', 'geometry[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql geometry[]"
+  },
+  {
+    "call": "table.geography('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql geography"
+  },
+  {
+    "call": "table.specificType('value', 'geography[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql geography[]"
+  },
+  {
+    "call": "table.specificType('value', 'macaddr8').notNullable()",
+    "is_increments": false,
+    "name": "postgresql macaddr8"
+  },
+  {
+    "call": "table.specificType('value', 'macaddr8[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql macaddr8[]"
+  },
+  {
+    "call": "table.specificType('value', 'tsquery').notNullable()",
+    "is_increments": false,
+    "name": "postgresql tsquery"
+  },
+  {
+    "call": "table.specificType('value', 'tsquery[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql tsquery[]"
+  },
+  {
+    "call": "table.specificType('value', 'jsonpath').notNullable()",
+    "is_increments": false,
+    "name": "postgresql jsonpath"
+  },
+  {
+    "call": "table.specificType('value', 'jsonpath[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql jsonpath[]"
+  },
+  {
+    "call": "table.specificType('value', 'pg_lsn').notNullable()",
+    "is_increments": false,
+    "name": "postgresql pg_lsn"
+  },
+  {
+    "call": "table.specificType('value', 'pg_lsn[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql pg_lsn[]"
+  },
+  {
+    "call": "table.specificType('value', 'pg_snapshot').notNullable()",
+    "is_increments": false,
+    "name": "postgresql pg_snapshot"
+  },
+  {
+    "call": "table.specificType('value', 'pg_snapshot[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql pg_snapshot[]"
+  },
+  {
+    "call": "table.specificType('value', 'txid_snapshot').notNullable()",
+    "is_increments": false,
+    "name": "postgresql txid_snapshot"
+  },
+  {
+    "call": "table.specificType('value', 'txid_snapshot[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql txid_snapshot[]"
+  },
+  {
+    "call": "table.specificType('value', 'int4range').notNullable()",
+    "is_increments": false,
+    "name": "postgresql int4range"
+  },
+  {
+    "call": "table.specificType('value', 'int4range[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql int4range[]"
+  },
+  {
+    "call": "table.specificType('value', 'int8range').notNullable()",
+    "is_increments": false,
+    "name": "postgresql int8range"
+  },
+  {
+    "call": "table.specificType('value', 'int8range[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql int8range[]"
+  },
+  {
+    "call": "table.specificType('value', 'numrange').notNullable()",
+    "is_increments": false,
+    "name": "postgresql numrange"
+  },
+  {
+    "call": "table.specificType('value', 'numrange[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql numrange[]"
+  },
+  {
+    "call": "table.specificType('value', 'tsrange').notNullable()",
+    "is_increments": false,
+    "name": "postgresql tsrange"
+  },
+  {
+    "call": "table.specificType('value', 'tsrange[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql tsrange[]"
+  },
+  {
+    "call": "table.specificType('value', 'tstzrange').notNullable()",
+    "is_increments": false,
+    "name": "postgresql tstzrange"
+  },
+  {
+    "call": "table.specificType('value', 'tstzrange[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql tstzrange[]"
+  },
+  {
+    "call": "table.specificType('value', 'daterange').notNullable()",
+    "is_increments": false,
+    "name": "postgresql daterange"
+  },
+  {
+    "call": "table.specificType('value', 'daterange[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql daterange[]"
+  },
+  {
+    "call": "table.specificType('value', 'int4multirange').notNullable()",
+    "is_increments": false,
+    "name": "postgresql int4multirange"
+  },
+  {
+    "call": "table.specificType('value', 'int4multirange[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql int4multirange[]"
+  },
+  {
+    "call": "table.specificType('value', 'int8multirange').notNullable()",
+    "is_increments": false,
+    "name": "postgresql int8multirange"
+  },
+  {
+    "call": "table.specificType('value', 'int8multirange[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql int8multirange[]"
+  },
+  {
+    "call": "table.specificType('value', 'nummultirange').notNullable()",
+    "is_increments": false,
+    "name": "postgresql nummultirange"
+  },
+  {
+    "call": "table.specificType('value', 'nummultirange[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql nummultirange[]"
+  },
+  {
+    "call": "table.specificType('value', 'tsmultirange').notNullable()",
+    "is_increments": false,
+    "name": "postgresql tsmultirange"
+  },
+  {
+    "call": "table.specificType('value', 'tsmultirange[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql tsmultirange[]"
+  },
+  {
+    "call": "table.specificType('value', 'tstzmultirange').notNullable()",
+    "is_increments": false,
+    "name": "postgresql tstzmultirange"
+  },
+  {
+    "call": "table.specificType('value', 'tstzmultirange[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql tstzmultirange[]"
+  },
+  {
+    "call": "table.specificType('value', 'datemultirange').notNullable()",
+    "is_increments": false,
+    "name": "postgresql datemultirange"
+  },
+  {
+    "call": "table.specificType('value', 'datemultirange[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql datemultirange[]"
+  },
+  {
+    "call": "table.enu('value', null, { useNative: true, existingType: true, enumName: 'products_value' }).notNullable()",
+    "is_increments": false,
+    "name": "postgresql enum"
+  },
+  {
+    "call": "table.specificType('value', 'products_value[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql enum[]"
+  },
+  {
+    "call": "table.integer('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite integer"
+  },
+  {
+    "call": "table.float('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite real"
+  },
+  {
+    "call": "table.text('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite text"
+  },
+  {
+    "call": "table.binary('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite blob"
+  },
+  {
+    "call": "table.specificType('value', 'numeric').notNullable()",
+    "is_increments": false,
+    "name": "sqlite numeric"
+  },
+  {
+    "call": "table.specificType('value', 'numeric(10, 2)').notNullable()",
+    "is_increments": false,
+    "name": "sqlite numeric(10, 2)"
+  },
+  {
+    "call": "table.integer('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite int"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite bigint"
+  },
+  {
+    "call": "table.specificType('value', 'varchar').notNullable()",
+    "is_increments": false,
+    "name": "sqlite varchar"
+  },
+  {
+    "call": "table.string('value', 255).notNullable()",
+    "is_increments": false,
+    "name": "sqlite varchar(255)"
+  },
+  {
+    "call": "table.boolean('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite boolean"
+  },
+  {
+    "call": "table.date('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite date"
+  },
+  {
+    "call": "table.dateTime('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite datetime"
+  },
+  {
+    "call": "table.specificType('value', 'decimal').notNullable()",
+    "is_increments": false,
+    "name": "sqlite decimal"
+  },
+  {
+    "call": "table.specificType('value', 'decimal(10, 2)').notNullable()",
+    "is_increments": false,
+    "name": "sqlite decimal(10, 2)"
+  },
+  {
+    "call": "table.double('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite double"
+  },
+  {
+    "call": "table.float('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite float"
+  },
+  {
+    "call": "table.tinyint('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver tinyint"
+  },
+  {
+    "call": "table.smallint('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver smallint"
+  },
+  {
+    "call": "table.integer('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver int"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver bigint"
+  },
+  {
+    "call": "table.decimal('value', 18, 0).notNullable()",
+    "is_increments": false,
+    "name": "sqlserver decimal"
+  },
+  {
+    "call": "table.decimal('value', 10, 2).notNullable()",
+    "is_increments": false,
+    "name": "sqlserver decimal(10, 2)"
+  },
+  {
+    "call": "table.boolean('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver bit"
+  },
+  {
+    "call": "table.specificType('value', 'money').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver money"
+  },
+  {
+    "call": "table.specificType('value', 'smallmoney').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver smallmoney"
+  },
+  {
+    "call": "table.float('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver float"
+  },
+  {
+    "call": "table.specificType('value', 'real').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver real"
+  },
+  {
+    "call": "table.string('value', 1).notNullable()",
+    "is_increments": false,
+    "name": "sqlserver nvarchar"
+  },
+  {
+    "call": "table.string('value', 255).notNullable()",
+    "is_increments": false,
+    "name": "sqlserver nvarchar(255)"
+  },
+  {
+    "call": "table.specificType('value', 'varchar').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver varchar"
+  },
+  {
+    "call": "table.specificType('value', 'varchar(255)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver varchar(255)"
+  },
+  {
+    "call": "table.specificType('value', 'nchar').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver nchar"
+  },
+  {
+    "call": "table.specificType('value', 'nchar(1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver nchar(1)"
+  },
+  {
+    "call": "table.specificType('value', 'char').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver char"
+  },
+  {
+    "call": "table.specificType('value', 'char(1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver char(1)"
+  },
+  {
+    "call": "table.date('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver date"
+  },
+  {
+    "call": "table.time('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver time"
+  },
+  {
+    "call": "table.dateTime('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver datetime2"
+  },
+  {
+    "call": "table.timestamp('value', { useTz: true }).notNullable()",
+    "is_increments": false,
+    "name": "sqlserver datetimeoffset"
+  },
+  {
+    "call": "table.specificType('value', 'datetime').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver datetime"
+  },
+  {
+    "call": "table.specificType('value', 'smalldatetime').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver smalldatetime"
+  },
+  {
+    "call": "table.uuid('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver uniqueidentifier"
+  },
+  {
+    "call": "table.binary('value', 1).notNullable()",
+    "is_increments": false,
+    "name": "sqlserver varbinary"
+  },
+  {
+    "call": "table.binary('value', 255).notNullable()",
+    "is_increments": false,
+    "name": "sqlserver varbinary(255)"
+  },
+  {
+    "call": "table.specificType('value', 'binary').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver binary"
+  },
+  {
+    "call": "table.specificType('value', 'binary(1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver binary(1)"
+  },
+  {
+    "call": "table.specificType('value', 'xml').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver xml"
+  },
+  {
+    "call": "table.specificType('value', 'text').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver text"
+  },
+  {
+    "call": "table.specificType('value', 'ntext').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver ntext"
+  },
+  {
+    "call": "table.specificType('value', 'image').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver image"
+  },
+  {
+    "call": "table.specificType('value', 'rowversion').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver rowversion"
+  },
+  {
+    "call": "table.specificType('value', 'sql_variant').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver sql_variant"
+  },
+  {
+    "call": "table.specificType('value', 'hierarchyid').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver hierarchyid"
+  },
+  {
+    "call": "table.geometry('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver geometry"
+  },
+  {
+    "call": "table.geography('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver geography"
+  },
+  {
+    "call": "table.specificType('value', 'json').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver json"
+  },
+  {
+    "call": "table.specificType('value', 'vector').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver vector"
+  },
+  {
+    "call": "table.specificType('value', 'vector(1998)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver vector(1998)"
+  },
+  {
+    "call": "table.bigIncrements('id').comment('The key')",
+    "is_increments": true,
+    "name": "mysql: id() is the unsigned counting bigint key id"
+  },
+  {
+    "call": "table.bigIncrements('id').comment('The key')",
+    "is_increments": true,
+    "name": "mariadb: id() is the unsigned counting bigint key id"
+  },
+  {
+    "call": "table.specificType('id', 'bigint AUTO_INCREMENT').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a signed counting id"
+  },
+  {
+    "call": "table.specificType('number', 'tinyint UNSIGNED AUTO_INCREMENT').notNullable()",
+    "is_increments": false,
+    "name": "mysql: an unsigned counting tinyint key"
+  },
+  {
+    "call": "table.specificType('number', 'tinyint AUTO_INCREMENT').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a signed counting tinyint key"
+  },
+  {
+    "call": "table.specificType('number', 'smallint UNSIGNED AUTO_INCREMENT').notNullable()",
+    "is_increments": false,
+    "name": "mysql: an unsigned counting smallint key"
+  },
+  {
+    "call": "table.specificType('number', 'smallint AUTO_INCREMENT').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a signed counting smallint key"
+  },
+  {
+    "call": "table.specificType('number', 'mediumint UNSIGNED AUTO_INCREMENT').notNullable()",
+    "is_increments": false,
+    "name": "mysql: an unsigned counting mediumint key"
+  },
+  {
+    "call": "table.specificType('number', 'mediumint AUTO_INCREMENT').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a signed counting mediumint key"
+  },
+  {
+    "call": "table.increments('number')",
+    "is_increments": true,
+    "name": "mysql: an unsigned counting int key"
+  },
+  {
+    "call": "table.specificType('number', 'int AUTO_INCREMENT').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a signed counting int key"
+  },
+  {
+    "call": "table.bigIncrements('number')",
+    "is_increments": true,
+    "name": "mysql: an unsigned counting bigint key"
+  },
+  {
+    "call": "table.specificType('number', 'bigint AUTO_INCREMENT').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a signed counting bigint key"
+  },
+  {
+    "call": "table.specificType('id', 'tinyint(1) AUTO_INCREMENT').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a counting tinyint(1) is no boolean"
+  },
+  {
+    "call": "table.specificType('value', 'int UNSIGNED AUTO_INCREMENT').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a counting column of a key of two"
+  },
+  {
+    "call": "table.specificType('value', 'int AUTO_INCREMENT').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a counting column next to the key, with a default it drops"
+  },
+  {
+    "call": "table.text('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a text does not count"
+  },
+  {
+    "call": "table.specificType('id', 'smallint GENERATED BY DEFAULT AS IDENTITY').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting smallint key"
+  },
+  {
+    "call": "table.specificType('value', 'smallint GENERATED BY DEFAULT AS IDENTITY').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting smallint of a key of two"
+  },
+  {
+    "call": "table.specificType('value', 'smallint GENERATED BY DEFAULT AS IDENTITY').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting smallint without a key"
+  },
+  {
+    "call": "table.increments('id')",
+    "is_increments": true,
+    "name": "postgresql: a counting integer key"
+  },
+  {
+    "call": "table.specificType('value', 'integer GENERATED BY DEFAULT AS IDENTITY').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting integer of a key of two"
+  },
+  {
+    "call": "table.specificType('value', 'integer GENERATED BY DEFAULT AS IDENTITY').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting integer without a key"
+  },
+  {
+    "call": "table.bigIncrements('id')",
+    "is_increments": true,
+    "name": "postgresql: a counting bigint key"
+  },
+  {
+    "call": "table.specificType('value', 'bigint GENERATED BY DEFAULT AS IDENTITY').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting bigint of a key of two"
+  },
+  {
+    "call": "table.specificType('value', 'bigint GENERATED BY DEFAULT AS IDENTITY').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting bigint without a key"
+  },
+  {
+    "call": "table.specificType('id', 'smallserial').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting smallserial key"
+  },
+  {
+    "call": "table.specificType('value', 'smallserial').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting smallserial of a key of two"
+  },
+  {
+    "call": "table.specificType('value', 'smallserial').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting smallserial without a key"
+  },
+  {
+    "call": "table.increments('id')",
+    "is_increments": true,
+    "name": "postgresql: a counting serial key"
+  },
+  {
+    "call": "table.specificType('value', 'serial').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting serial of a key of two"
+  },
+  {
+    "call": "table.specificType('value', 'serial').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting serial without a key"
+  },
+  {
+    "call": "table.bigIncrements('id')",
+    "is_increments": true,
+    "name": "postgresql: a counting bigserial key"
+  },
+  {
+    "call": "table.specificType('value', 'bigserial').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting bigserial of a key of two"
+  },
+  {
+    "call": "table.specificType('value', 'bigserial').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a counting bigserial without a key"
+  },
+  {
+    "call": "table.increments('id')",
+    "is_increments": true,
+    "name": "sqlite: a counting integer key id"
+  },
+  {
+    "call": "table.increments('value')",
+    "is_increments": true,
+    "name": "sqlite: a counting integer key of another name"
+  },
+  {
+    "call": "table.increments('id')",
+    "is_increments": true,
+    "name": "sqlite: a counting int key id"
+  },
+  {
+    "call": "table.increments('value')",
+    "is_increments": true,
+    "name": "sqlite: a counting int key of another name"
+  },
+  {
+    "call": "table.increments('id')",
+    "is_increments": true,
+    "name": "sqlite: a counting bigint key id"
+  },
+  {
+    "call": "table.increments('value')",
+    "is_increments": true,
+    "name": "sqlite: a counting bigint key of another name"
+  },
+  {
+    "call": "table.increments('id')",
+    "is_increments": true,
+    "name": "sqlite: a counting mediumint key id"
+  },
+  {
+    "call": "table.increments('value')",
+    "is_increments": true,
+    "name": "sqlite: a counting mediumint key of another name"
+  },
+  {
+    "call": "table.integer('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite: only the whole key counts"
+  },
+  {
+    "call": "table.increments('id')",
+    "is_increments": true,
+    "name": "sqlite: a counting key with a check"
+  },
+  {
+    "call": "table.boolean('value').notNullable().defaultTo(true)",
+    "is_increments": false,
+    "name": "mysql: tinyint(1) is a boolean"
+  },
+  {
+    "call": "table.tinyint('value').unsigned().notNullable()",
+    "is_increments": false,
+    "name": "mysql: an unsigned tinyint(1) is not"
+  },
+  {
+    "call": "table.integer('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a display width is left out"
+  },
+  {
+    "call": "table.bigInteger('value').unsigned().notNullable()",
+    "is_increments": false,
+    "name": "mysql: an unsigned bigint"
+  },
+  {
+    "call": "table.decimal('value', 8, 3).unsigned().nullable().defaultTo(0.5).comment('In kilograms')",
+    "is_increments": false,
+    "name": "mysql: an unsigned decimal"
+  },
+  {
+    "call": "table.decimal('value', 5, 0).notNullable()",
+    "is_increments": false,
+    "name": "mysql: a decimal with a precision alone"
+  },
+  {
+    "call": "table.specificType('value', 'float(7, 3) UNSIGNED').notNullable()",
+    "is_increments": false,
+    "name": "mysql: an unsigned float with digits"
+  },
+  {
+    "call": "table.text('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql: unsigned means nothing on a text"
+  },
+  {
+    "call": "table.specificType('value', 'text(500)').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a text with a length"
+  },
+  {
+    "call": "table.specificType('value', 'nvarchar(40)').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a national type keeps its character set"
+  },
+  {
+    "call": "table.specificType('value', 'varchar(0)').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a varchar(0), which Laravel would make 255"
+  },
+  {
+    "call": "table.specificType('value', 'varchar(max)').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a word as a length"
+  },
+  {
+    "call": "table.json('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql: an array is json"
+  },
+  {
+    "call": "table.specificType('value', 'my type').notNullable()",
+    "is_increments": false,
+    "name": "mysql: an unknown type"
+  },
+  {
+    "call": "table.enu('value', ['new', 'in transit']).notNullable()",
+    "is_increments": false,
+    "name": "mysql: a named enum"
+  },
+  {
+    "call": "table.specificType('value', 'enum(\\'it\\'\\'s\\', \\'a\\\\\\\\b\\')').notNullable().defaultTo('it\\'s')",
+    "is_increments": false,
+    "name": "mysql: enum values that need escaping"
+  },
+  {
+    "call": "table.enu('value', null, { useNative: true, existingType: true, enumName: 'Status', schemaName: 'shop' }).notNullable().defaultTo('new')",
+    "is_increments": false,
+    "name": "postgresql: a named enum with its schema"
+  },
+  {
+    "call": "table.specificType('value', 'status[][]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: an array of a named enum"
+  },
+  {
+    "call": "table.text('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a set is text"
+  },
+  {
+    "call": "table.decimal('value', 5, 0).notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a decimal with a precision alone"
+  },
+  {
+    "call": "table.specificType('value', 'bpchar').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: bpchar has no limit"
+  },
+  {
+    "call": "table.specificType('value', '\"Name\"').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a type name in quotes"
+  },
+  {
+    "call": "table.specificType('value', 'sales.\"Owner\\'s name\"[]').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: an array of a type of another schema, in quotes"
+  },
+  {
+    "call": "table.specificType('value', 'vector(1536)').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a vector"
+  },
+  {
+    "call": "table.specificType('value', 'geometry(Point, 4326)').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a shape with its coordinate system"
+  },
+  {
+    "call": "table.specificType('value', 'geography(Point)').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a shape without one"
+  },
+  {
+    "call": "table.text('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite: an enum is text"
+  },
+  {
+    "call": "table.specificType('value', 'Money(10, 2)').notNullable()",
+    "is_increments": false,
+    "name": "sqlite: another type name, as typed"
+  },
+  {
+    "call": "table.specificType('value', `\"a?>\nb\"`).notNullable()",
+    "is_increments": false,
+    "name": "sqlite: a type name that would end the comment"
+  },
+  {
+    "call": "table.specificType('price', 'numeric(10, 2)').notNullable().defaultTo(0)",
+    "is_increments": false,
+    "name": "sqlite: a checked column"
+  },
+  {
+    "call": "table.dateTime('value').notNullable().defaultTo(this.raw('CURRENT_TIMESTAMP'))",
+    "is_increments": false,
+    "name": "sqlite: a checked column of now, where useCurrent() does nothing"
+  },
+  {
+    "call": "table.boolean('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite: a checked column of a type without a method"
+  },
+  {
+    "call": "table.specificType('id', 'tinyint IDENTITY(1,1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a counting tinyint key"
+  },
+  {
+    "call": "table.specificType('value', 'tinyint IDENTITY(1,1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a counting tinyint of a key of two"
+  },
+  {
+    "call": "table.specificType('value', 'tinyint IDENTITY(1,1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a counting tinyint without a key"
+  },
+  {
+    "call": "table.specificType('id', 'smallint IDENTITY(1,1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a counting smallint key"
+  },
+  {
+    "call": "table.specificType('value', 'smallint IDENTITY(1,1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a counting smallint of a key of two"
+  },
+  {
+    "call": "table.specificType('value', 'smallint IDENTITY(1,1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a counting smallint without a key"
+  },
+  {
+    "call": "table.increments('id')",
+    "is_increments": true,
+    "name": "sqlserver: a counting int key"
+  },
+  {
+    "call": "table.specificType('value', 'int IDENTITY(1,1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a counting int of a key of two"
+  },
+  {
+    "call": "table.specificType('value', 'int IDENTITY(1,1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a counting int without a key"
+  },
+  {
+    "call": "table.bigIncrements('id')",
+    "is_increments": true,
+    "name": "sqlserver: a counting bigint key"
+  },
+  {
+    "call": "table.specificType('value', 'bigint IDENTITY(1,1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a counting bigint of a key of two"
+  },
+  {
+    "call": "table.specificType('value', 'bigint IDENTITY(1,1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a counting bigint without a key"
+  },
+  {
+    "call": "table.specificType('value', 'bigint IDENTITY(1000,10)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a counter's own steps"
+  },
+  {
+    "call": "table.specificType('value', 'numeric(12, 0) IDENTITY(1,1)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a counting decimal"
+  },
+  {
+    "call": "table.specificType('value', 'text').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a text does not count"
+  },
+  {
+    "call": "table.text('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: nvarchar(max)"
+  },
+  {
+    "call": "table.binary('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: varbinary(max)"
+  },
+  {
+    "call": "table.specificType('value', 'varchar(MAX)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: varchar(max)"
+  },
+  {
+    "call": "table.text('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: national character varying(max)"
+  },
+  {
+    "call": "table.specificType('value', 'time(0)').notNullable().defaultTo(this.raw('(CURRENT_TIMESTAMP)'))",
+    "is_increments": false,
+    "name": "sqlserver: a time(0) of now"
+  },
+  {
+    "call": "table.specificType('value', 'time(3)').notNullable().defaultTo(this.raw('(CURRENT_TIMESTAMP)'))",
+    "is_increments": false,
+    "name": "sqlserver: a time(3) of now"
+  },
+  {
+    "call": "table.specificType('value', 'time(7)').notNullable().defaultTo(this.raw('(CURRENT_TIMESTAMP)'))",
+    "is_increments": false,
+    "name": "sqlserver: a time(7) of now"
+  },
+  {
+    "call": "table.specificType('value', 'datetime2(0)').notNullable().defaultTo(this.raw('(CURRENT_TIMESTAMP)'))",
+    "is_increments": false,
+    "name": "sqlserver: a datetime2(0) of now"
+  },
+  {
+    "call": "table.specificType('value', 'datetime2(3)').notNullable().defaultTo(this.raw('(CURRENT_TIMESTAMP)'))",
+    "is_increments": false,
+    "name": "sqlserver: a datetime2(3) of now"
+  },
+  {
+    "call": "table.specificType('value', 'datetime2(7)').notNullable().defaultTo(this.raw('(CURRENT_TIMESTAMP)'))",
+    "is_increments": false,
+    "name": "sqlserver: a datetime2(7) of now"
+  },
+  {
+    "call": "table.specificType('value', 'datetimeoffset(0)').notNullable().defaultTo(this.raw('(CURRENT_TIMESTAMP)'))",
+    "is_increments": false,
+    "name": "sqlserver: a datetimeoffset(0) of now"
+  },
+  {
+    "call": "table.specificType('value', 'datetimeoffset(3)').notNullable().defaultTo(this.raw('(CURRENT_TIMESTAMP)'))",
+    "is_increments": false,
+    "name": "sqlserver: a datetimeoffset(3) of now"
+  },
+  {
+    "call": "table.specificType('value', 'datetimeoffset(7)').notNullable().defaultTo(this.raw('(CURRENT_TIMESTAMP)'))",
+    "is_increments": false,
+    "name": "sqlserver: a datetimeoffset(7) of now"
+  },
+  {
+    "call": "table.specificType('value', 'datetime').notNullable().defaultTo(this.raw('(current_timestamp)'))",
+    "is_increments": false,
+    "name": "sqlserver: a datetime of now"
+  },
+  {
+    "call": "table.specificType('value', 'float(30)').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a float with digits"
+  },
+  {
+    "call": "table.float('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a type of several words"
+  },
+  {
+    "call": "table.text('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: an array"
+  },
+  {
+    "call": "table.text('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a set"
+  },
+  {
+    "call": "table.string('value', 255).notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: an enum with values"
+  },
+  {
+    "call": "table.string('value', 255).notNullable().defaultTo('new')",
+    "is_increments": false,
+    "name": "sqlserver: a named enum"
+  },
+  {
+    "call": "table.string('value', 20).notNullable().defaultTo(this.raw('N\\'it\\'\\'s café\\''))",
+    "is_increments": false,
+    "name": "sqlserver: a text default beyond ASCII"
+  },
+  {
+    "call": "table.binary('value', 8).notNullable().defaultTo(this.raw('1'))",
+    "is_increments": false,
+    "name": "sqlserver: a number of a type that takes no text"
+  },
+  {
+    "call": "table.decimal('value', 8, 2).notNullable().defaultTo(9.5)",
+    "is_increments": false,
+    "name": "sqlserver: a number of a decimal"
+  },
+  {
+    "call": "table.boolean('value').notNullable().defaultTo(true)",
+    "is_increments": false,
+    "name": "sqlserver: a true bit"
+  },
+  {
+    "call": "table.dateTime('value').notNullable().defaultTo(this.raw('CURRENT_TIMESTAMP'))",
+    "is_increments": false,
+    "name": "mysql: a datetime of now"
+  },
+  {
+    "call": "table.dateTime('value', { precision: 3 }).notNullable().defaultTo(this.raw('current_timestamp(3)'))",
+    "is_increments": false,
+    "name": "mysql: a datetime(3) of now"
+  },
+  {
+    "call": "table.dateTime('value', { precision: 0 }).notNullable().defaultTo(this.raw('current_timestamp'))",
+    "is_increments": false,
+    "name": "mysql: a datetime(0) of a now without digits"
+  },
+  {
+    "call": "table.timestamp('value').notNullable().defaultTo(this.raw('CURRENT_TIMESTAMP'))",
+    "is_increments": false,
+    "name": "mysql: a timestamp of now"
+  },
+  {
+    "call": "table.timestamp('value', { precision: 3 }).notNullable().defaultTo(this.raw('current_timestamp(3)'))",
+    "is_increments": false,
+    "name": "mysql: a timestamp(3) of now"
+  },
+  {
+    "call": "table.timestamp('value', { precision: 0 }).notNullable().defaultTo(this.raw('current_timestamp'))",
+    "is_increments": false,
+    "name": "mysql: a timestamp(0) of a now without digits"
+  },
+  {
+    "call": "table.time('value').notNullable().defaultTo(this.raw('CURRENT_TIMESTAMP'))",
+    "is_increments": false,
+    "name": "mysql: a time of now"
+  },
+  {
+    "call": "table.specificType('value', 'time(3)').notNullable().defaultTo(this.raw('current_timestamp(3)'))",
+    "is_increments": false,
+    "name": "mysql: a time(3) of now"
+  },
+  {
+    "call": "table.specificType('value', 'time(0)').notNullable().defaultTo(this.raw('current_timestamp'))",
+    "is_increments": false,
+    "name": "mysql: a time(0) of a now without digits"
+  },
+  {
+    "call": "table.timestamp('value', { useTz: false }).notNullable().defaultTo(this.raw('CURRENT_TIMESTAMP'))",
+    "is_increments": false,
+    "name": "postgresql: a timestamp of now"
+  },
+  {
+    "call": "table.timestamp('value', { useTz: false, precision: 3 }).notNullable().defaultTo(this.raw('current_timestamp(3)'))",
+    "is_increments": false,
+    "name": "postgresql: a timestamp(3) of now"
+  },
+  {
+    "call": "table.timestamp('value', { useTz: false, precision: 0 }).notNullable().defaultTo(this.raw('current_timestamp'))",
+    "is_increments": false,
+    "name": "postgresql: a timestamp(0) of a now without digits"
+  },
+  {
+    "call": "table.timestamp('value', { useTz: true }).notNullable().defaultTo(this.raw('CURRENT_TIMESTAMP'))",
+    "is_increments": false,
+    "name": "postgresql: a timestamptz of now"
+  },
+  {
+    "call": "table.timestamp('value', { useTz: true, precision: 3 }).notNullable().defaultTo(this.raw('current_timestamp(3)'))",
+    "is_increments": false,
+    "name": "postgresql: a timestamptz(3) of now"
+  },
+  {
+    "call": "table.timestamp('value', { useTz: true, precision: 0 }).notNullable().defaultTo(this.raw('current_timestamp'))",
+    "is_increments": false,
+    "name": "postgresql: a timestamptz(0) of a now without digits"
+  },
+  {
+    "call": "table.time('value').notNullable().defaultTo(this.raw('CURRENT_TIMESTAMP'))",
+    "is_increments": false,
+    "name": "postgresql: a time of now"
+  },
+  {
+    "call": "table.specificType('value', 'time(3)').notNullable().defaultTo(this.raw('current_timestamp(3)'))",
+    "is_increments": false,
+    "name": "postgresql: a time(3) of now"
+  },
+  {
+    "call": "table.specificType('value', 'time(0)').notNullable().defaultTo(this.raw('current_timestamp'))",
+    "is_increments": false,
+    "name": "postgresql: a time(0) of a now without digits"
+  },
+  {
+    "call": "table.specificType('value', 'timetz').notNullable().defaultTo(this.raw('CURRENT_TIMESTAMP'))",
+    "is_increments": false,
+    "name": "postgresql: a timetz of now"
+  },
+  {
+    "call": "table.specificType('value', 'timetz(3)').notNullable().defaultTo(this.raw('current_timestamp(3)'))",
+    "is_increments": false,
+    "name": "postgresql: a timetz(3) of now"
+  },
+  {
+    "call": "table.specificType('value', 'timetz(0)').notNullable().defaultTo(this.raw('current_timestamp'))",
+    "is_increments": false,
+    "name": "postgresql: a timetz(0) of a now without digits"
+  },
+  {
+    "call": "table.dateTime('value').notNullable().defaultTo(this.raw('CURRENT_TIMESTAMP'))",
+    "is_increments": false,
+    "name": "sqlite: a datetime of now"
+  },
+  {
+    "call": "table.specificType('value', 'datetime(0)').notNullable().defaultTo(this.raw('current_timestamp'))",
+    "is_increments": false,
+    "name": "sqlite: a datetime(0) of a now without digits"
+  },
+  {
+    "call": "table.date('value').notNullable().defaultTo(this.raw('CURRENT_TIMESTAMP'))",
+    "is_increments": false,
+    "name": "sqlite: a date of now"
+  },
+  {
+    "call": "table.specificType('value', 'date(0)').notNullable().defaultTo(this.raw('current_timestamp'))",
+    "is_increments": false,
+    "name": "sqlite: a date(0) of a now without digits"
+  },
+  {
+    "call": "table.string('value', 40).nullable().defaultTo('it\\'s').comment(`It\\\\'s a \\\\\\\\ name\nof two lines`)",
+    "is_increments": false,
+    "name": "mysql: nullable with a text default and a comment"
+  },
+  {
+    "call": "table.specificType('value', 'text').nullable()",
+    "is_increments": false,
+    "name": "mysql: a null default is not written"
+  },
+  {
+    "call": "table.specificType('value', 'text').notNullable().defaultTo('')",
+    "is_increments": false,
+    "name": "mysql: an empty text"
+  },
+  {
+    "call": "table.specificType('value', 'text').notNullable().defaultTo('a\\\\b')",
+    "is_increments": false,
+    "name": "mysql: a backslash in a default"
+  },
+  {
+    "call": "table.double('value').notNullable().defaultTo(1e+21)",
+    "is_increments": false,
+    "name": "mysql: a large number"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable().defaultTo(-5)",
+    "is_increments": false,
+    "name": "mysql: a negative number"
+  },
+  {
+    "call": "table.boolean('value').notNullable().defaultTo(false)",
+    "is_increments": false,
+    "name": "mysql: a false default"
+  },
+  {
+    "call": "table.specificType('value', 'text').notNullable().defaultTo(this.raw('(lower(\\'A\\'))'))",
+    "is_increments": false,
+    "name": "mysql: an expression"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable()",
+    "is_increments": false,
+    "name": "mysql: a column of the key is never nullable"
+  },
+  {
+    "call": "table.string('value', 40).nullable().defaultTo('it\\'s').comment(`It\\\\'s a \\\\\\\\ name\nof two lines`)",
+    "is_increments": false,
+    "name": "mariadb: nullable with a text default and a comment"
+  },
+  {
+    "call": "table.specificType('value', 'text').nullable()",
+    "is_increments": false,
+    "name": "mariadb: a null default is not written"
+  },
+  {
+    "call": "table.specificType('value', 'text').notNullable().defaultTo('')",
+    "is_increments": false,
+    "name": "mariadb: an empty text"
+  },
+  {
+    "call": "table.specificType('value', 'text').notNullable().defaultTo('a\\\\b')",
+    "is_increments": false,
+    "name": "mariadb: a backslash in a default"
+  },
+  {
+    "call": "table.double('value').notNullable().defaultTo(1e+21)",
+    "is_increments": false,
+    "name": "mariadb: a large number"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable().defaultTo(-5)",
+    "is_increments": false,
+    "name": "mariadb: a negative number"
+  },
+  {
+    "call": "table.boolean('value').notNullable().defaultTo(false)",
+    "is_increments": false,
+    "name": "mariadb: a false default"
+  },
+  {
+    "call": "table.specificType('value', 'text').notNullable().defaultTo(this.raw('(lower(\\'A\\'))'))",
+    "is_increments": false,
+    "name": "mariadb: an expression"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable()",
+    "is_increments": false,
+    "name": "mariadb: a column of the key is never nullable"
+  },
+  {
+    "call": "table.string('value', 40).nullable().defaultTo('it\\'s').comment(`It's a \\\\ name\nof two lines`)",
+    "is_increments": false,
+    "name": "postgresql: nullable with a text default and a comment"
+  },
+  {
+    "call": "table.text('value').nullable()",
+    "is_increments": false,
+    "name": "postgresql: a null default is not written"
+  },
+  {
+    "call": "table.text('value').notNullable().defaultTo('')",
+    "is_increments": false,
+    "name": "postgresql: an empty text"
+  },
+  {
+    "call": "table.text('value').notNullable().defaultTo('a\\\\b')",
+    "is_increments": false,
+    "name": "postgresql: a backslash in a default"
+  },
+  {
+    "call": "table.double('value').notNullable().defaultTo(1e+21)",
+    "is_increments": false,
+    "name": "postgresql: a large number"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable().defaultTo(-5)",
+    "is_increments": false,
+    "name": "postgresql: a negative number"
+  },
+  {
+    "call": "table.boolean('value').notNullable().defaultTo(false)",
+    "is_increments": false,
+    "name": "postgresql: a false default"
+  },
+  {
+    "call": "table.text('value').notNullable().defaultTo(this.raw('lower(\\'A\\')'))",
+    "is_increments": false,
+    "name": "postgresql: an expression"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable()",
+    "is_increments": false,
+    "name": "postgresql: a column of the key is never nullable"
+  },
+  {
+    "call": "table.string('value', 40).nullable().defaultTo('it\\'s')",
+    "is_increments": false,
+    "name": "sqlite: nullable with a text default and a comment"
+  },
+  {
+    "call": "table.text('value').nullable()",
+    "is_increments": false,
+    "name": "sqlite: a null default is not written"
+  },
+  {
+    "call": "table.text('value').notNullable().defaultTo('')",
+    "is_increments": false,
+    "name": "sqlite: an empty text"
+  },
+  {
+    "call": "table.text('value').notNullable().defaultTo('a\\\\b')",
+    "is_increments": false,
+    "name": "sqlite: a backslash in a default"
+  },
+  {
+    "call": "table.double('value').notNullable().defaultTo(1e+21)",
+    "is_increments": false,
+    "name": "sqlite: a large number"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable().defaultTo(-5)",
+    "is_increments": false,
+    "name": "sqlite: a negative number"
+  },
+  {
+    "call": "table.boolean('value').notNullable().defaultTo(false)",
+    "is_increments": false,
+    "name": "sqlite: a false default"
+  },
+  {
+    "call": "table.text('value').notNullable().defaultTo(this.raw('(lower(\\'A\\'))'))",
+    "is_increments": false,
+    "name": "sqlite: an expression"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlite: a column of the key is never nullable"
+  },
+  {
+    "call": "table.specificType('value', 'varchar(40)').nullable().defaultTo('it\\'s').comment(`It's a \\\\ name\nof two lines`)",
+    "is_increments": false,
+    "name": "sqlserver: nullable with a text default and a comment"
+  },
+  {
+    "call": "table.specificType('value', 'text').nullable()",
+    "is_increments": false,
+    "name": "sqlserver: a null default is not written"
+  },
+  {
+    "call": "table.specificType('value', 'text').notNullable().defaultTo('')",
+    "is_increments": false,
+    "name": "sqlserver: an empty text"
+  },
+  {
+    "call": "table.specificType('value', 'text').notNullable().defaultTo('a\\\\b')",
+    "is_increments": false,
+    "name": "sqlserver: a backslash in a default"
+  },
+  {
+    "call": "table.specificType('value', '[double]').notNullable().defaultTo(this.raw('1e+21'))",
+    "is_increments": false,
+    "name": "sqlserver: a large number"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable().defaultTo(-5)",
+    "is_increments": false,
+    "name": "sqlserver: a negative number"
+  },
+  {
+    "call": "table.specificType('value', 'boolean').notNullable().defaultTo(this.raw('0'))",
+    "is_increments": false,
+    "name": "sqlserver: a false default"
+  },
+  {
+    "call": "table.specificType('value', 'text').notNullable().defaultTo(this.raw('(lower(\\'A\\'))'))",
+    "is_increments": false,
+    "name": "sqlserver: an expression"
+  },
+  {
+    "call": "table.bigInteger('value').notNullable()",
+    "is_increments": false,
+    "name": "sqlserver: a column of the key is never nullable"
+  },
+  {
+    "call": "table.specificType('value', 'bit').notNullable().defaultTo(this.raw('1'))",
+    "is_increments": false,
+    "name": "mysql: a bit's number is not quoted"
+  },
+  {
+    "call": "table.binary('value').notNullable().defaultTo(this.raw('1'))",
+    "is_increments": false,
+    "name": "sqlite: a blob's number is not quoted"
+  },
+  {
+    "call": "table.specificType('value', 'uuid').notNullable().defaultTo(this.raw('uuid()'))",
+    "is_increments": false,
+    "name": "mariadb: a uuid function"
+  }
+]

@@ -13,7 +13,7 @@ use std::time::Instant;
 use dbtablesketch_core::dbml::{
     ProjectDetails, ReadText, diagnose, follow_schema, keep_known_objects, map_to_schema, parse,
 };
-use dbtablesketch_core::model::{Dialect, SchemaSection};
+use dbtablesketch_core::model::{CodeRelationships, Dialect, SchemaSection};
 use dbtablesketch_core::{Core, CoreEnvironment};
 use serde_json::{Value, json};
 
@@ -215,6 +215,7 @@ fn main() {
                 &schema,
                 &ProjectDetails::default(),
                 dialect,
+                CodeRelationships::Separate,
                 &mut new_id,
             )
         });

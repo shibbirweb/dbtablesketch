@@ -1,7 +1,7 @@
 // What the Diagram settings dialog (DM-05) shows and changes, shared by the design preview and
 // the real editor: the values as the diagram holds them, the types the Default column type
 // picker offers, and the small helpers the dialog's form needs.
-import type { RelationshipStyle } from "@dbtablesketch/core-protocol";
+import type { CodeRelationships, RelationshipStyle } from "@dbtablesketch/core-protocol";
 
 import type { TableColorName } from "#lib/features/canvas/table-colors.ts";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
@@ -17,6 +17,8 @@ export type DiagramSettingsValues = {
   /** As people type it: `bigint`, `varchar(100)`, `decimal(10,2)`. */
   defaultColumnType: string;
   areCommentsCollapsed: boolean;
+  /** Where code mode writes a relationship (CM-13). */
+  codeRelationships: CodeRelationships;
   /** Server mode only (DM-05.6): the interval in seconds, or null when autosave is off. */
   autosaveSeconds: number | null;
   /**
@@ -137,6 +139,7 @@ export function areSettingsValuesEqual(
     first.defaultTableColor === second.defaultTableColor &&
     first.defaultColumnType === second.defaultColumnType &&
     first.areCommentsCollapsed === second.areCommentsCollapsed &&
+    first.codeRelationships === second.codeRelationships &&
     first.autosaveSeconds === second.autosaveSeconds &&
     first.visibility === second.visibility
   );

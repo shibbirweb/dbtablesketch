@@ -1,0 +1,15 @@
+{
+  "name": "adonisjs-6-migrations",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@adonisjs/core": "6.21.0",
+    "@adonisjs/lucid": "21.8.2",
+    "better-sqlite3": "13.2.0",
+    "luxon": "3.7.2",
+    "mysql2": "3.27.0",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "tedious": "20.6.0"
+  }
+}

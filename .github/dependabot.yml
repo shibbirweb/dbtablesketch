@@ -21,7 +21,11 @@ updates:
       - dependencies
 
   - package-ecosystem: bun
-    directory: /
+    directories:
+      - /
+      # The AdonisJS apps the exported migrations run in, each with a lockfile of its own.
+      - /apps/web/tests/adonisjs/v6
+      - /apps/web/tests/adonisjs/v7
     target-branch: develop
     schedule:
       interval: weekly

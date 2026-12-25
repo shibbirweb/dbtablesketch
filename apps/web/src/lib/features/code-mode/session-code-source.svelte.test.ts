@@ -22,7 +22,8 @@ async function shopWithCode() {
   await sync.start();
   const type = (from: number, insert: string, to = from) =>
     sync.type(ChangeSet.of({ from, to, insert }, sync.text().length, "\n"));
-  type(0, shop);
+  // In the place of the comment that shows the syntax (CM-14.3).
+  type(0, shop, sync.text().length);
   await sync.whenSent();
   return { session, sync, type };
 }

@@ -15,6 +15,8 @@ import { join, resolve } from "node:path";
 
 import type { ExportedFile } from "../../../apps/web/src/lib/core/ts-core/export/exporter";
 import { zipOf } from "../../../apps/web/src/lib/core/ts-core/export/zip-file";
+import { coreWrittenFormats } from "../../../apps/web/src/lib/features/import-export/editor-written-formats";
+import { exportFormats } from "../../../apps/web/src/lib/features/import-export/export-formats";
 
 /** What the tests use of a module's generated glue (`<module>.js`, `<module>.d.ts`). */
 type OutgoingMessages = { messagesJson: string; bytes: Uint8Array; byteLengths: Uint32Array };
@@ -209,6 +211,22 @@ test("core.wasm answers hello as the Rust core, with the import requests and for
   expect(glue.WasmCore.memoryBytes()).toBeGreaterThan(0);
   expect(glue.WasmCore.memoryBytes() % 65_536).toBe(0);
   core.free();
+});
+
+test("EX-11.4 hello lists an exporter for every format of the export dialog the browser does not render", async () => {
+  const glue = await loadModule("core");
+  const core = new glue.WasmCore("9.9.9");
+  const capabilities = call(core, 1, "hello", {}).result?.capabilities as string[];
+  core.free();
+  const listedFormats = exportFormats.filter(
+    ({ id, category }) => category !== "image" && id !== "dataDictionaryPdf",
+  );
+  expect(listedFormats.length).toBeGreaterThan(0);
+  for (const { id, category } of listedFormats) {
+    const coreFormat = category === "sql" ? "sql" : coreWrittenFormats[id];
+    expect(coreFormat, id).toBeDefined();
+    expect(capabilities).toContain(`export:${coreFormat}`);
+  }
 });
 
 test("core.wasm drops text that is not JSON with a log event", async () => {
@@ -655,6 +673,45 @@ for (const { diagram, golden, scope } of goldenExports) {
   });
 }
 
+for (const { diagram, golden, scope } of goldenExports) {
+  test(`EX-05.4 an export through both modules is the zip of ${golden.replace("laravel", "adonisjs")} for each version`, async () => {
+    const coreGlue = await loadModule("core");
+    const exportGlue = await loadModule("export");
+    const core = coreWithDiagram(coreGlue, diagram);
+    const goldenFiles = JSON.parse(
+      readFileSync(
+        join(fixturesFolder, "export-files", golden.replace("laravel", "adonisjs")),
+        "utf8",
+      ),
+    ) as ExportedFile[];
+    for (const [index, version] of ["7", "6"].entries()) {
+      const id = index + 2;
+      const { exportRequest, documentBytes } = startOutsideExport(core, id, scope, "adonis", {
+        adonis_version: `v${version}`,
+      });
+      const answer = exportGlue.WasmExportWriter.write(
+        JSON.stringify({ ...exportRequest, exported_at: goldenExportedAt }),
+        documentBytes,
+      );
+      expect(answer.failureJson).toBeUndefined();
+      expect(
+        core.deliverExportResult(exportRequest.job_id, answer.filename, answer.mime, answer.bytes),
+      ).toBe(true);
+      answer.free();
+      const outgoing = core.runPendingWork();
+      const response = parseMessages(outgoing).find((message) => message.id === id);
+      expect(response?.result?.filename).toEndWith("-adonis-migrations.zip");
+      // The golden files are those of version 7, which each names at the top.
+      const files = goldenFiles.map(({ path, text }) => ({
+        path,
+        text: text.replace("// AdonisJS 7 migration", `// AdonisJS ${version} migration`),
+      }));
+      expect(Buffer.from(outgoing.bytes).equals(zipOf(files, goldenExportedAt))).toBe(true);
+    }
+    core.free();
+  });
+}
+
 const goldenDrafts = [
   ...["mysql", "mariadb", "postgresql", "sqlite", "sqlserver"].flatMap((dialect) => [
     {
@@ -858,7 +915,7 @@ test("a read-only diagram of a newer version exports as SQL and Markdown, and js
   const core = new coreGlue.WasmCore("9.9.9");
   const opened = call(core, 1, "open", { bytes: { $bytes: 0 } }, [
     readFileSync(
-      join(repositoryRoot, "packages/file-format/fixtures/newer/blog-version-8.dbts.json"),
+      join(repositoryRoot, "packages/file-format/fixtures/newer/blog-version-9.dbts.json"),
     ),
   ]);
   expect(opened.result?.read_only).toBe(true);

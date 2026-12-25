@@ -688,3 +688,7 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   preference for the editor's side in Split: CM-01.5 and CM-01.6, 808 / 1092.
 - 2026-12-25: Merged snapshot links (#1035, four parts): 14 criteria ticked,
   822 / 1092; archived. The docs' save in short steps merged (#1049).
+- 2026-12-25: The docs of 2,000 tables in shorter steps (#1072 for #146,
+  DC-01.4 and DC-01.6): the first rows are drawn at once and the rest in
+  steps, and the page cuts the document out of the server's answer as
+  bytes instead of reading it and writing it out again.
