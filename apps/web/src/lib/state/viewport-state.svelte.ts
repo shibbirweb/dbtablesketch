@@ -10,6 +10,8 @@ export type Viewport = { x: number; y: number; zoom: number };
 export type ViewportDriver = {
   /** Moves the view, gliding over `duration` milliseconds (0 moves at once). */
   setViewport(viewport: Viewport, duration: number): void;
+  /** Whether the whole diagram has too many tables to glide past whole screens of them. */
+  isLargeDiagram(): boolean;
 };
 
 /** Pinch and wheel zoom anywhere between these (CV-01.2). */
@@ -35,8 +37,8 @@ const fitCentreLift = 24;
 export const lowestFitZoom = 0.45;
 const glideMilliseconds = 180;
 /**
- * A box further away than this many screens is gone to at once: a glide would pass whole screens of
- * tables in each frame, all drawn for nothing (CM-03.6).
+ * In a large diagram a box further away than this many screens is gone to at once: a glide would
+ * pass whole screens of tables in each frame, all drawn for nothing (CM-03.6).
  */
 const longestGlideInScreens = 2;
 const contextKey = Symbol("viewport-state");
@@ -197,7 +199,10 @@ export class ViewportState {
     });
   }
 
-  /** Puts a box in the middle of the view at the current zoom; gliding, unless it is far away. */
+  /**
+   * Puts a box in the middle of the view at the current zoom. It glides at any distance, as the
+   * design preview does, except to a box far away in a large diagram.
+   */
   centerOn(box: Rect): void {
     const zoom = this.#currentZoom();
     const target = {
@@ -208,7 +213,7 @@ export class ViewportState {
     const isFar =
       Math.abs(target.x - this.x) > this.width * longestGlideInScreens ||
       Math.abs(target.y - this.y) > this.height * longestGlideInScreens;
-    if (isFar) {
+    if (isFar && this.#driver?.isLargeDiagram()) {
       // The canvas takes its drawing away first; until then the view counts as being there.
       this.#headFor(target, 0);
     } else {

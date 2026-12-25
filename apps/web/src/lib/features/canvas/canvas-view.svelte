@@ -2391,6 +2391,7 @@
     viewport.resize(element.clientWidth, element.clientHeight);
     viewSize = { width: element.clientWidth, height: element.clientHeight };
     viewport.attach({
+      isLargeDiagram: () => session.counts.tables > mostTablesOfSmallView,
       setViewport: (next, duration) => {
         // Svelte Flow's own glide zooms far out and back in on a long way, which restyles every
         // element of the canvas in each frame (CM-03.6). A jump keeps its zoom (CM-07.2), as the

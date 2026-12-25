@@ -8,7 +8,7 @@ import { lowestFitZoom, ViewportState, type Viewport } from "./viewport-state.sv
 function fittedView() {
   const viewport = new ViewportState("fit-to-view");
   const moves: Viewport[] = [];
-  viewport.attach({ setViewport: (move) => moves.push(move) });
+  viewport.attach({ setViewport: (move) => moves.push(move), isLargeDiagram: () => false });
   viewport.resize(1000, 800);
   return { viewport, moves };
 }
@@ -57,24 +57,34 @@ describe("fit to view", () => {
 
 describe("a box in the middle of the view", () => {
   /** A 1000 by 800 canvas at 0, 0, with how long each move takes. */
-  function viewWithDurations() {
+  function viewWithDurations(isLargeDiagram: boolean) {
     vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
     const viewport = new ViewportState(null);
     const durations: number[] = [];
-    viewport.attach({ setViewport: (_move, duration) => durations.push(duration) });
+    viewport.attach({
+      setViewport: (_move, duration) => durations.push(duration),
+      isLargeDiagram: () => isLargeDiagram,
+    });
     viewport.resize(1000, 800);
     return { viewport, durations };
   }
   afterEach(() => vi.unstubAllGlobals());
 
-  test("CM-07.2 the view glides to a box up to two screens away", () => {
-    const { viewport, durations } = viewWithDurations();
+  test("CM-07.2 the view glides to a box up to two screens away in a large diagram", () => {
+    const { viewport, durations } = viewWithDurations(true);
     viewport.centerOn({ x: 2300, y: 300, w: 200, h: 100 });
     expect(durations).toEqual([180]);
   });
 
-  test("CM-03.6 the view goes at once to a box further away, across or down", () => {
-    const { viewport, durations } = viewWithDurations();
+  test("CM-07.2 the view glides to a box at any distance in a small diagram", () => {
+    const { viewport, durations } = viewWithDurations(false);
+    viewport.centerOn({ x: 9000, y: 300, w: 200, h: 100 });
+    viewport.centerOn({ x: 300, y: 9000, w: 200, h: 100 });
+    expect(durations).toEqual([180, 180]);
+  });
+
+  test("CM-03.6 the view goes at once to a box further away in a large diagram", () => {
+    const { viewport, durations } = viewWithDurations(true);
     viewport.centerOn({ x: 9000, y: 300, w: 200, h: 100 });
     viewport.centerOn({ x: 300, y: 9000, w: 200, h: 100 });
     expect(durations).toEqual([0, 0]);
