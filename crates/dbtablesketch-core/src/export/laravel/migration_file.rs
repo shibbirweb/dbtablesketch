@@ -142,7 +142,7 @@ fn file_time(milliseconds_since_epoch: u64) -> String {
 }
 
 /// A name for a file: small letters, digits and `_`, everything else as `_`.
-fn safe_file_name(name: &str) -> String {
+pub(in crate::export) fn safe_file_name(name: &str) -> String {
     name.chars()
         .map(|character| {
             if character.is_ascii_alphanumeric() {
@@ -171,7 +171,7 @@ pub(super) fn migration_files(migrations: &[Migration], exported_at: u64) -> Vec
 }
 
 /// The name, or with `_2`, `_3` and so on when it is taken in any letter case; it is taken then.
-pub(super) fn free_name(wanted_name: &str, taken_names: &mut HashSet<String>) -> String {
+pub(in crate::export) fn free_name(wanted_name: &str, taken_names: &mut HashSet<String>) -> String {
     let mut name = wanted_name.to_owned();
     let mut number = 2;
     while !taken_names.insert(name.to_lowercase()) {

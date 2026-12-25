@@ -15,8 +15,8 @@ decisions D10 and D11). One crate, built four times:
   the same import worker, beside `import`, and is fetched only when a DBML
   text is read. Exports only `WasmImportParser`.
 - `export`: with the `export` feature, every export but our own file and
-  DBML, which `core` writes: SQL, Markdown for AI, Laravel migrations and
-  Laravel Blueprint. It runs in the same import worker and is fetched at
+  DBML, which `core` writes: SQL, Markdown for AI, Laravel migrations,
+  Laravel Blueprint and AdonisJS migrations. It runs in the same import worker and is fetched at
   idle after `import`, or on such an export. Exports only `WasmExportWriter`.
 
 `WasmCore` has the same entry points as `dbtablesketch_core::Core`, through

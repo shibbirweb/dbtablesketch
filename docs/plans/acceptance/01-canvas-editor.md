@@ -836,7 +836,7 @@ Phase 1.
 - [x] SE-04.1 Every change (move, edit, add, delete, import, paste) can be undone with Ctrl/Cmd+Z and redone with Ctrl/Cmd+Shift+Z. (#577)
 - [x] SE-04.2 An edit in a text field is one undo step when it commits (Enter or leaving the field); a drag is one undo step; a run of arrow-key nudges is one undo step. (#421)
 - [x] SE-04.3 The Edit menu shows the next undo and redo by name, in the design preview's wording ("Undo Column email added to users", owner 2026-12-02). (#404)
-- [x] SE-04.4 Undo and redo show a message naming what changed ("Undone: Table users moved") with the opposite action as its button. (#404)
+- [x] SE-04.4 Undo and redo show a message naming what changed ("Undone: Table users moved") with the opposite action as its button. The message stands above the canvas controls, so it never covers their Undo and Redo (owner 2026-12-24). (#404)
 
 ## SE-05 Context menus
 

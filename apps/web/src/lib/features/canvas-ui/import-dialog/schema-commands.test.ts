@@ -50,11 +50,12 @@ const documentedCommands = [
     documentation: "https://laravel.com/docs/13.x/migrations#squashing-migrations",
   },
   {
-    // Prisma 7 renamed --to-schema-datamodel to --to-schema.
+    // Prisma 7 renamed --to-schema-datamodel to --to-schema, and Prisma 8 has no `migrate diff`
+    // (its CLI reference, 2026-12-25).
     id: "prisma-migrate-diff",
     dialects: ["mysql", "mariadb", "postgresql"],
-    command: "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script",
-    documentation: "https://www.prisma.io/docs/cli/migrate/diff",
+    command: "npx prisma@7 migrate diff --from-empty --to-schema prisma/schema.prisma --script",
+    documentation: "https://www.prisma.io/docs/cli/v7/migrate/diff",
   },
   {
     id: "rails-schema-dump",

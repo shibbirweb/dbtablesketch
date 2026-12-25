@@ -1,5 +1,5 @@
-//! The exports in `export.wasm` (D11): SQL, Markdown for AI, Laravel migrations and Laravel
-//! Blueprint. `core.wasm` checks an `export` of such a format
+//! The exports in `export.wasm` (D11): SQL, Markdown for AI, Laravel migrations, Laravel
+//! Blueprint and AdonisJS migrations. `core.wasm` checks an `export` of such a format
 //! and hands out its request with the open document (`takeExportRequest`); the import worker calls
 //! `WasmExportWriter.write` with both, and hands the answer to `deliverExportResult` or
 //! `deliverExportFailure`. The export is written in one call.

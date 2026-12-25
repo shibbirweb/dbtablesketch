@@ -622,7 +622,8 @@ jobs:
   # migrations then run and roll back on the same database, in the Laravel app of
   # apps/web/tests/laravel with the runner's own PHP, which reaches the container by its port.
   # EX-04.5: Blueprint then builds the exported drafts in the same app, and the migrations it writes
-  # run on the same database.
+  # run on the same database. EX-05.5: the exported AdonisJS migrations run and roll back there in the
+  # apps of apps/web/tests/adonisjs, one for each version, with the Node of .nvmrc.
   sql:
     name: sql (${{ matrix.database.name }})
     needs: changes
@@ -726,6 +727,25 @@ jobs:
         name: Exported Laravel Blueprint drafts build and migrate on ${{ matrix.database.name }}
         working-directory: apps/web
         run: bunx --bun vitest run --silent=false src/lib/core/ts-core/export/blueprint-on-databases.test.ts
+        env:
+          SQL_DATABASE_CONTAINER: ${{ job.services.database.id }}
+          SQL_DATABASE_DIALECT: ${{ matrix.database.dialect }}
+          SQL_DATABASE_NAME: ${{ matrix.database.name }}
+          SQL_DATABASE_PORT: ${{ job.services.database.ports[matrix.database.port] }}
+      - if: needs.changes.outputs.js == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - if: needs.changes.outputs.js == 'true'
+        name: Install the AdonisJS apps
+        working-directory: apps/web/tests/adonisjs
+        run: |
+          bun install --frozen-lockfile --cwd v7
+          bun install --frozen-lockfile --cwd v6
+      - if: needs.changes.outputs.js == 'true'
+        name: Exported AdonisJS migrations run on ${{ matrix.database.name }}
+        working-directory: apps/web
+        run: bunx --bun vitest run --silent=false src/lib/core/ts-core/export/adonisjs-on-databases.test.ts
         env:
           SQL_DATABASE_CONTAINER: ${{ job.services.database.id }}
           SQL_DATABASE_DIALECT: ${{ matrix.database.dialect }}

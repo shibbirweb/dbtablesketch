@@ -125,6 +125,11 @@ export const exportFormats: readonly ProductFormat[] = [
     name: "Laravel Blueprint",
     detail: "A draft.yaml with one model per table, for Laravel Blueprint.",
   },
+  {
+    id: "adonisMigrations",
+    name: "AdonisJS migrations",
+    detail: "A zip with one Lucid migration per table, for AdonisJS 7 or 6.",
+  },
   { id: "webp", name: "WebP", detail: "A small, sharp image for docs and chats." },
   {
     id: "png",

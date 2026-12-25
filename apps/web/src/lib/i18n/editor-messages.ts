@@ -206,7 +206,7 @@ export const editorMessages = {
       json: "Everything in the diagram, to open again later.",
       laravelMigrations: "A zip with one migration class per table.",
       laravelBlueprint: "A draft.yaml file for Laravel Blueprint.",
-      adonisMigrations: "A zip with one Knex migration per table.",
+      adonisMigrations: "A zip with one Lucid migration per table.",
       markdownForAi: "The schema as Markdown, ready to paste into an AI assistant.",
       dataDictionaryPdf: "Every table and column with its type and comment, as a PDF.",
     },
@@ -234,7 +234,7 @@ export const editorMessages = {
       `This browser cannot write ${formatLabel} images. Pick PNG or JPG.`,
     laravelNote: "Foreign key checks are turned off while the migrations run, and on again after.",
     adonisVersion: "AdonisJS version",
-    adonisVersions: { v5: "AdonisJS 5", v4: "AdonisJS 4" },
+    adonisVersions: { v7: "AdonisJS 7", v6: "AdonisJS 6" },
     noOptions: "This format has no options.",
     fileName: "File",
     comesWithEditor: (formatLabel: string) =>

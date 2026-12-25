@@ -1,5 +1,5 @@
 // The real editor's export source against the temporary TypeScript core in a real Web Worker.
-import type { Diagram } from "@dbtablesketch/core-protocol";
+import type { Diagram, Dialect } from "@dbtablesketch/core-protocol";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import everyFieldFileText from "../../../../../../packages/file-format/fixtures/valid/every-field.dbts.json?raw";
@@ -11,12 +11,13 @@ import type {
 import * as imageColors from "#lib/features/canvas-ui/image-export/image-colors.ts";
 import { writeDataDictionaryFile } from "#lib/features/docs/pdf/data-dictionary-file.ts";
 import { editorMessages } from "#lib/i18n/editor-messages.ts";
+import { messages } from "#lib/i18n/en.ts";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 import { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
 
 import * as downloads from "./download-file.ts";
 import { createEditorExportSource } from "./editor-export-source.ts";
-import { exportFileName, findExportFormat } from "./export-formats.ts";
+import { exportFileName, exportFormats, findExportFormat } from "./export-formats.ts";
 
 vi.mock("#lib/features/docs/pdf/data-dictionary-file.ts", () => ({
   writeDataDictionaryFile: vi.fn(),
@@ -38,7 +39,7 @@ const defaultOptions: ExportOptions = {
   imageStyle: "online",
   pngBackground: "transparent",
   svgBackground: "transparent",
-  adonisVersion: "v5",
+  adonisVersion: "v7",
 };
 
 function formatNamed(formatId: string) {
@@ -65,7 +66,7 @@ async function openEveryFieldSession(): Promise<CoreSession> {
 }
 
 /** The editor's session with the every-field diagram open as a diagram of another dialect. */
-async function openSessionIn(dialect: "mariadb" | "sqlite" | "sqlserver"): Promise<CoreSession> {
+async function openSessionIn(dialect: Dialect): Promise<CoreSession> {
   const session = new CoreSession(startCoreWorker());
   sessions.push(session);
   await session.start("test");
@@ -144,15 +145,11 @@ describe("editor export source", () => {
     expect(source.canWrite(formatNamed("dbml"))).toBe(true);
     expect(source.canWrite(formatNamed("png"))).toBe(true);
     expect(source.canWrite(formatNamed("svg"))).toBe(true);
-    expect(source.canWrite(formatNamed("adonisMigrations"))).toBe(false);
     expect(source.downloadNote(formatNamed("postgresql"), "PostgreSQL")).toBe(
       editorMessages.exportDialog.editorNote,
     );
     expect(source.downloadNote(formatNamed("png"), "PNG")).toBe(
       editorMessages.exportDialog.editorNote,
-    );
-    expect(source.downloadNote(formatNamed("adonisMigrations"), "AdonisJS migrations")).toBe(
-      editorMessages.exportDialog.notInEditorYet("AdonisJS migrations"),
     );
   });
 
@@ -240,6 +237,62 @@ describe("editor export source", () => {
     expect(files[0]!.mediaType).toBe("application/zip");
     // "PK", 3, 4: the signature a zip's first file starts with.
     expect([...files[0]!.bytes.slice(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
+  });
+
+  test("EX-05.2 AdonisJS migrations are written for the chosen version", async () => {
+    const session = await openEveryFieldSession();
+    const source = await editorExportSource(session);
+    // The TypeScript core has no AdonisJS exporter (D6): what it is asked for is the point here.
+    const exportFile = vi.spyOn(session, "exportFile").mockResolvedValue({
+      bytes: bytesOf("PK"),
+      filename: "every-field-adonis-migrations.zip",
+      mime: "application/zip",
+    });
+    const files = catchDownloads();
+    const format = formatNamed("adonisMigrations");
+
+    expect(source.canWrite(format)).toBe(true);
+    for (const adonisVersion of ["v7", "v6"]) {
+      await source.write({
+        format,
+        fileName: exportFileName("Every field", format),
+        diagramName: "Every field",
+        scope: wholeDiagram,
+        options: { ...defaultOptions, adonisVersion },
+      });
+      expect(exportFile).toHaveBeenLastCalledWith("adonis", "all", {
+        adonis_version: adonisVersion,
+      });
+    }
+    expect(files.map((file) => file.fileName)).toEqual([
+      "every-field-adonis-migrations.zip",
+      "every-field-adonis-migrations.zip",
+    ]);
+  });
+
+  test("EX-11.3 only SQL of another dialect asks to switch, for every format and dialect", async () => {
+    const sqlDialects: Record<string, string> = {
+      mysql: "mysql",
+      mariadb: "mariadb",
+      postgresql: "postgresql",
+      sqlServer: "sqlserver",
+      sqlite: "sqlite",
+    };
+    const labels = editorMessages.exportDialog;
+    for (const dialect of ["mysql", "mariadb", "postgresql", "sqlserver", "sqlite"] as const) {
+      const source = await editorExportSource(await openSessionIn(dialect));
+      for (const format of exportFormats) {
+        const formatLabel = labels.formats[format.id];
+        const isOtherDialect = format.category === "sql" && sqlDialects[format.id] !== dialect;
+        const place = `${formatLabel} of a ${dialect} diagram`;
+        expect(source.canWrite(format), place).toBe(!isOtherDialect);
+        expect(source.downloadNote(format, formatLabel), place).toBe(
+          isOtherDialect
+            ? `This diagram is ${messages.dialectNames[dialect]}. Switch its dialect to export ${formatLabel}.`
+            : labels.editorNote,
+        );
+      }
+    }
   });
 
   test("EX-04.1 a diagram writes a Laravel Blueprint draft", async () => {

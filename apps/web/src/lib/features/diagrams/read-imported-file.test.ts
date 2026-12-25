@@ -96,14 +96,16 @@ describe("readImportedFile", () => {
     ]);
   });
 
-  test("PG-09.1 a .rb file that is no schema.rb is refused by the core, and the session closes", async () => {
+  test("PG-09.1 a .rb file that is no schema.rb is refused with what can be opened, and the session closes", async () => {
     const starter = sessionStarter();
     await expect(
       readImportedFile(
         { name: "customer.rb", bytes: bytesOf("class Customer\nend\n"), handle: null, stamp: null },
         () => starter.startSession(),
       ),
-    ).rejects.toMatchObject({ name: "CoreRequestError" });
+    ).rejects.toThrow(
+      "Nothing in customer.rb was recognized. Open a .dbts.json diagram, SQL with CREATE TABLE statements, DBML or a Rails schema.rb.",
+    );
     expect(starter.started).toEqual([{ isClosed: true }]);
   });
 });

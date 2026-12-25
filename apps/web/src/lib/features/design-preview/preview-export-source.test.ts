@@ -83,7 +83,7 @@ describe("design preview export source", () => {
         imageStyle: "onlineDocs",
         pngBackground: "style",
         svgBackground: "transparent",
-        adonisVersion: "v5",
+        adonisVersion: "v7",
       },
     });
     expect(downloadSpy).toHaveBeenCalledTimes(1);

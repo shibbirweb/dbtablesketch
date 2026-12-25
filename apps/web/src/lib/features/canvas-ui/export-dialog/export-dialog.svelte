@@ -64,7 +64,7 @@
   let imageStyle = $state("onlineDocs");
   let pngBackground = $state("style");
   let svgBackground = $state("transparent");
-  let adonisVersion = $state("v5");
+  let adonisVersion = $state("v7");
   /** True while a file is written, so Download cannot start a second one (images take a moment). */
   let isWriting = $state(false);
 
@@ -414,8 +414,8 @@
             labels.adonisVersion,
             "export-adonis-version",
             [
-              { value: "v5", label: labels.adonisVersions.v5 },
-              { value: "v4", label: labels.adonisVersions.v4 },
+              { value: "v7", label: labels.adonisVersions.v7 },
+              { value: "v6", label: labels.adonisVersions.v6 },
             ],
             adonisVersion,
             (value) => (adonisVersion = value),

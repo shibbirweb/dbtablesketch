@@ -180,17 +180,24 @@ describe("Issues panel fixes", () => {
     ]);
   });
 
-  test("EX-12.5 Add an id primary key on MySQL still adds a uuid id", async () => {
-    const reviews = table("reviews", [column("rating")]);
-    const { context, applied } = fakeContext([reviews], ["reviews"], "mysql");
+  for (const dialect of ["mysql", "mariadb"] as const) {
+    test(`EX-12.5 Add an id primary key on ${dialect} adds an int unsigned id that counts up`, async () => {
+      const reviews = table("reviews", [column("rating")]);
+      const { context, applied } = fakeContext([reviews], ["reviews"], dialect);
 
-    issueFix(issue("table_without_primary_key", ["reviews"]), context)?.apply();
+      issueFix(issue("table_without_primary_key", ["reviews"]), context)?.apply();
 
-    await vi.waitFor(() => expect(applied).toHaveLength(1));
-    expect(applied[0]!.operations).toEqual([
-      { op: "column.add", table_id: "reviews", index: 0, column: uuidColumn("new-1", "id") },
-    ]);
-  });
+      await vi.waitFor(() => expect(applied).toHaveLength(1));
+      const unsignedKey = {
+        ...countingColumn("new-1", "id"),
+        type: { name: "int", params: [], array_dims: 0 },
+        unsigned: true,
+      };
+      expect(applied[0]!.operations).toEqual([
+        { op: "column.add", table_id: "reviews", index: 0, column: unsignedKey },
+      ]);
+    });
+  }
 
   test("EX-12.5 Link to names the suggested column and links the two columns", async () => {
     const users = table("users", [column("id", { primary_key: true })]);

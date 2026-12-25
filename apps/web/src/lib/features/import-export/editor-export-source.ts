@@ -176,6 +176,21 @@ function imageBackgroundOf(
   return "style";
 }
 
+/** The options the core's exporter of a format takes, from the dialog's choices. */
+function coreOptionsFor(format: ExportFormat, options: ExportOptions): Record<string, unknown> {
+  if (format.optionsKind === "sql") {
+    return {
+      include_comments: options.includeComments,
+      include_drop_statements: options.includeDropStatements,
+      ...(format.hasTransactionalDdl ? { wrap_in_transaction: options.wrapInTransaction } : {}),
+    };
+  }
+  if (format.optionsKind === "adonisMigrations") {
+    return { adonis_version: options.adonisVersion };
+  }
+  return {};
+}
+
 export function createEditorExportSource(dependencies: EditorExportDependencies): ExportSource {
   const { session, index, canvasLook, readDocument } = dependencies;
   const labels = editorMessages.exportDialog;
@@ -254,17 +269,11 @@ export function createEditorExportSource(dependencies: EditorExportDependencies)
       if (!coreFormat) {
         throw new Error(labels.notInEditorYet(format.id));
       }
-      const coreOptions =
-        coreFormat === "sql"
-          ? {
-              include_comments: options.includeComments,
-              include_drop_statements: options.includeDropStatements,
-              ...(format.hasTransactionalDdl
-                ? { wrap_in_transaction: options.wrapInTransaction }
-                : {}),
-            }
-          : {};
-      const file = await session.exportFile(coreFormat, coreScopeFor(scope), coreOptions);
+      const file = await session.exportFile(
+        coreFormat,
+        coreScopeFor(scope),
+        coreOptionsFor(format, options),
+      );
       downloadFile(fileName, file.bytes, file.mime);
     },
   };

@@ -187,10 +187,15 @@ export async function importedDiagram(database: FreshDatabase): Promise<Diagram>
   return JSON.parse(new TextDecoder().decode(bytes)) as Diagram;
 }
 
-/** The outline without Laravel's own table of the migrations that ran. */
-export function outlineWithoutMigrations(diagram: Diagram): SchemaOutline {
+/** The outline without the framework's own tables of the migrations that ran. */
+export function outlineWithoutMigrations(
+  diagram: Diagram,
+  migrationTables: readonly string[] = ["migrations"],
+): SchemaOutline {
   const outline = schemaOutline(diagram);
-  expect(Object.keys(outline.tables)).toContain("migrations");
-  delete outline.tables.migrations;
+  for (const migrationTable of migrationTables) {
+    expect(Object.keys(outline.tables)).toContain(migrationTable);
+    delete outline.tables[migrationTable];
+  }
   return outline;
 }
