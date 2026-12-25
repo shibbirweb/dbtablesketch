@@ -59,5 +59,7 @@ saved with the diagram and is the same for everyone who opens it:
   on SQLite.
 - **Table comments collapsed**: the diagram opens with the comments on the
   canvas hidden
+- **Relationships in code**: whether [code mode](./code-mode.md#where-relationships-are-written)
+  writes a relationship on a line of its own or in its column
 
 On your own server, **Autosave** is here too.

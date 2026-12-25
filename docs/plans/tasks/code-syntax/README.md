@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 The setting in the core (2026-12-25)
 - [x] Part 2 The comment and the change (2026-12-25; CI on its commit still open)
 - [x] Part 3 The side of the editor (2026-12-25; CI on its commit still open)
-- [ ] Part 4 On both pages
+- [x] Part 4 On both pages (2026-12-25; #1070 is marked ready once every check on its commit has passed)
 
 ## Decisions
 
@@ -91,11 +91,12 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: part 4, but for CI. Diagram settings has "Relationships in code" (Separate, In the column) with an example each, the hint and, while the code has errors, CM-04.7's message with the choice disabled. The dialog is shared: `codeRelationships` in `DiagramSettingsValues`, the words in `editor-messages.ts`. The preview keeps the setting in its own settings and sends it with its document (`preview-code-document.ts`, `preview-code-source.ts`). A run of `//` lines folds (`dbml-language.ts`).
+- Done: part 4. Diagram settings has "Relationships in code" (Separate, In the column) with an example each, the hint and, while the code has errors, CM-04.7's message with the choice disabled. The dialog is shared: `codeRelationships` in `DiagramSettingsValues`, the words in `editor-messages.ts`. The preview keeps the setting in its own settings and sends it with its document (`preview-code-document.ts`, `preview-code-source.ts`). A run of `//` lines folds (`dbml-language.ts`).
 - Tests: CM-13.1, CM-13.4, CM-14.1 and CM-14.3 in `apps/web/tests/e2e/code-mode-syntax.spec.ts` on both pages, with a save and a reload in the real editor; the code they use is in `relationship-places.ts`, which `preview-code-source.test.ts` reads too. The Diagram settings steps, on a server too, know the new field. The web unit tests, the format, the linter and the types pass locally; the e2e tests were not run locally.
-- CI: the run of `38254dab` was the first with e2e results for the whole branch. It failed in two places: the bundle total (D17), and two tests in `app 2/6`, both mended in the tests: CM-04.6 in `code-mode-sync.spec.ts` typed a line break with `insertText`, which makes the editor read all it has drawn again, and pastes now; CM-13.4 looked for a typed table by its id, and then by a class that only the real canvas has (`tableNames` works on both pages). The checks of the commit after it are open.
-- Left: read the checks of the newest commit, fix what fails, write the pull request description and run `gh pr ready 1070`. The adviser then merges.
+- CI: the run of `868c2a85` passed but for two that the merge of `develop` (`d3fe99f3`) and this commit mend: DC-01.6 by #1072, and TH-04.4 for the code editor, eight axe runs that a slow runner did not finish in 30 seconds and that have 120 now. The checks of the merge are open.
+- User docs (D16): `docs/wiki/` has version 8 of the file format, both places of a relationship, the syntax on top and the side of the editor. `user-docs-dbml-examples.test.ts` puts its examples in the place of the comment.
+- Left: nothing in the plan. While #1070 is a draft, its checks are still open or one failed; the adviser merges once it is ready.
 - Open questions: none that block. Kept from part 2 for the adviser: code opened from a file with errors and never shown in the editor has not been read, so the choice is not refused there; the setting changes and the text stays as it is.
-- Sizes, gzip, of the budget (no Rust changed in part 4): `core.wasm` 449,962 of 452,000 bytes, `dbml.wasm` 399,537 of 406,600, `export.wasm` 244,433 of 250,360. All JavaScript: 820,029 of 830,000.
+- Sizes, gzip, of the budget, with AdonisJS merged in: `core.wasm` 449,987 of 452,000 bytes, `import.wasm` 756,314 of 820,000, `dbml.wasm` 399,537 of 406,600, `export.wasm` 256,945 of 269,700, all JavaScript 821,151 of 830,000. No budget rose for the merge.
 - Decisions: D1 to D17.
 - Files: part 4 `apps/web/src/lib/features/canvas-ui/diagram-settings*`, `features/diagrams/diagram-settings*`, `features/design-preview/` (`diagram-settings-dialog.svelte`, `preview-code-document.ts`, `preview-code-source.ts`), `features/code-mode/dbml-language.ts`, `i18n/editor-messages.ts`.

@@ -20,7 +20,7 @@ This is a whole file, a PostgreSQL diagram with one table:
 ```json
 {
   "format": "dbtablesketch",
-  "format_version": 7,
+  "format_version": 8,
   "id": "my-shop",
   "name": "Shop",
   "description": "",
@@ -30,7 +30,8 @@ This is a whole file, a PostgreSQL diagram with one table:
     "default_column_type": { "name": "bigint", "params": [], "array_dims": 0 },
     "comments_collapsed": false,
     "autosave_seconds": 20,
-    "relationship_style": "crows_foot"
+    "relationship_style": "crows_foot",
+    "code_relationships": "separate"
   },
   "schema": {
     "schemas": [],
@@ -91,11 +92,11 @@ This is a whole file, a PostgreSQL diagram with one table:
 | Field | What it holds |
 | --- | --- |
 | `format` | Always `dbtablesketch`. A diagram file is recognized by it |
-| `format_version` | The [version of the format](#versions-of-the-format), now `7` |
+| `format_version` | The [version of the format](#versions-of-the-format), now `8` |
 | `id` | The diagram's own id |
 | `name`, `description` | As in [Diagram settings](../editor/databases.md#diagram-settings) |
 | `dialect` | The database: `mysql`, `mariadb`, `postgresql`, `sqlserver` or `sqlite` |
-| `settings` | The other diagram settings |
+| `settings` | The other diagram settings. `code_relationships` is where the code has [relationships](./dbml.md#relationships): `separate` or `in_column` |
 | `schema` | Schemas, enums, tables with their columns and indexes, relationships, groups and notes |
 | `layout` | Where things are on the canvas, and the lines you shaped |
 | `dbml_text` | The text of [code mode](../editor/code-mode.md) as you wrote it, or `null` if you have not written any |

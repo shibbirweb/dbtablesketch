@@ -43,7 +43,8 @@ describe("the DBML examples of the user docs", () => {
         await client.request("new", { name: "Docs", dialect: "postgresql" });
         const written = await client.request("dbml.get", {});
         await client.request("dbml.edit", {
-          changes: [{ from: 0, to: 0, insert: text }],
+          // In the place of the comment with the syntax (CM-14.1).
+          changes: [{ from: 0, to: written.text.length, insert: text }],
           editor_revision: written.text_revision,
         });
         const read = await client.request("dbml.get", {});

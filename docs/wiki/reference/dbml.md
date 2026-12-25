@@ -144,8 +144,10 @@ Table posts {
 }
 ```
 
-When you draw a relationship on the canvas, the app always writes a `Ref`
-line. One that you wrote in a column stays there.
+When you draw a relationship on the canvas, the app writes a `Ref` line, or a
+`ref` in the column if you choose that in
+[Diagram settings](../editor/code-mode.md#where-relationships-are-written). One
+that you wrote yourself stays as you wrote it until you apply the other choice.
 
 Write each relationship once. If the same columns are linked twice, the
 diagram shows the first one and tells you where the other is.
