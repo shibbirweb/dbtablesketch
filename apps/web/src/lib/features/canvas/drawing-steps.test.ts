@@ -1,7 +1,7 @@
 // The steps in which a jump's tables are drawn (CM-03.6).
 import { expect, test } from "vitest";
 
-import { nextStepSize, rectangleAround, splitByArea } from "./drawing-steps.ts";
+import { drawingOrder, nextStepSize, rectangleAround } from "./drawing-steps.ts";
 
 const tableAt = (id: string, x: number, y: number) => ({
   id,
@@ -12,30 +12,31 @@ const tableAt = (id: string, x: number, y: number) => ({
 const idsOf = (tables: { id: string }[]) => tables.map(({ id }) => id);
 
 test("CM-03.6 a step grows while frames are short and shrinks after a long one", () => {
-  expect(nextStepSize(3, 16.7)).toBe(6);
+  expect(nextStepSize(2, 16.7)).toBe(3);
+  expect(nextStepSize(6, 16.7)).toBe(9);
   expect(nextStepSize(6, 25)).toBe(6);
   expect(nextStepSize(6, 50)).toBe(3);
 });
 
 test("CM-03.6 a step always has a table, and never more than 150", () => {
   expect(nextStepSize(1, 400)).toBe(1);
-  expect(nextStepSize(100, 16.7)).toBe(150);
+  expect(nextStepSize(120, 16.7)).toBe(150);
 });
 
 test("CM-03.6 tables in the area come first, nearest to the middle of the view first", () => {
   const view = { x: 0, y: 0, w: 1000, h: 800 };
-  const { inArea, elsewhere } = splitByArea(
-    [tableAt("corner", 0, 0), tableAt("away", 3000, 0), tableAt("middle", 400, 350)],
+  const { ordered, countInArea } = drawingOrder(
+    [tableAt("away", 3000, 0), tableAt("corner", 0, 0), tableAt("middle", 400, 350)],
     view,
     view,
   );
-  expect(idsOf(inArea)).toEqual(["middle", "corner"]);
-  expect(idsOf(elsewhere)).toEqual(["away"]);
+  expect(idsOf(ordered)).toEqual(["middle", "corner", "away"]);
+  expect(countInArea).toBe(2);
 });
 
 test("CM-03.6 a table that reaches into the area by its edge is in it", () => {
   const view = { x: 100, y: 100, w: 500, h: 500 };
-  expect(idsOf(splitByArea([tableAt("edge", -50, 50)], view, view).inArea)).toEqual(["edge"]);
+  expect(drawingOrder([tableAt("edge", -50, 50)], view, view).countInArea).toBe(1);
 });
 
 test("CM-03.6 a glide's area holds where it is, where it ends and what lies between", () => {

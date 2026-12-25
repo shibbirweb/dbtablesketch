@@ -4,17 +4,20 @@
 import type { Rect } from "@dbtablesketch/core-protocol";
 
 /** Tables in the first step, and always added at once when there are no more. */
-export const firstStepSize = 3;
+export const firstStepSize = 2;
 const largestStepSize = 150;
-/** A frame shorter than this had room for twice as many. */
+/** A frame shorter than this had room for more. */
 const shortFrameMilliseconds = 20;
 /** A frame longer than this missed the next one, so it had too many. */
 const longFrameMilliseconds = 34;
 
-/** The size of the next step, from the last one's and how long its frame took. */
+/**
+ * The size of the next step, from the last one's and how long its frame took. It grows by half, so
+ * a step that just fitted a frame is followed by one that leaves room for the browser's cleaning up.
+ */
 export function nextStepSize(lastStepSize: number, frameMilliseconds: number): number {
   if (frameMilliseconds < shortFrameMilliseconds) {
-    return Math.min(largestStepSize, lastStepSize * 2);
+    return Math.min(largestStepSize, Math.ceil(lastStepSize * 1.5));
   }
   return frameMilliseconds > longFrameMilliseconds
     ? Math.max(1, Math.floor(lastStepSize / 2))
@@ -36,14 +39,15 @@ export function rectangleAround(first: Rect, second: Rect): Rect {
 type PlacedNode = { position: { x: number; y: number }; width?: number; height?: number };
 
 /**
- * The nodes that touch the area, nearest to the middle of the view first, and the others, which
- * Svelte Flow does not put on the page, so they cost nearly nothing.
+ * The nodes in the order to draw them: the ones that touch the area, nearest to the middle of the
+ * view first, then the others. Those are not free either: a line across the view puts the tables at
+ * both its ends on the page, wherever they are.
  */
-export function splitByArea<Element extends PlacedNode>(
+export function drawingOrder<Element extends PlacedNode>(
   nodes: readonly Element[],
   area: Rect,
   view: Rect,
-): { inArea: Element[]; elsewhere: Element[] } {
+): { ordered: Element[]; countInArea: number } {
   const middleX = view.x + view.w / 2;
   const middleY = view.y + view.h / 2;
   const inArea: { node: Element; distance: number }[] = [];
@@ -62,5 +66,8 @@ export function splitByArea<Element extends PlacedNode>(
     }
   }
   inArea.sort((first, second) => first.distance - second.distance);
-  return { inArea: inArea.map(({ node }) => node), elsewhere };
+  return {
+    ordered: [...inArea.map(({ node }) => node), ...elsewhere],
+    countInArea: inArea.length,
+  };
 }

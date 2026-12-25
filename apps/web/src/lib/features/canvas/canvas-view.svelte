@@ -104,7 +104,7 @@
   } from "./canvas-geometry.ts";
   import { useCanvasState } from "./canvas-state.svelte.ts";
   import RelationshipEdgeView from "./edges/relationship-edge.svelte";
-  import { firstStepSize, nextStepSize, rectangleAround, splitByArea } from "./drawing-steps.ts";
+  import { drawingOrder, firstStepSize, nextStepSize, rectangleAround } from "./drawing-steps.ts";
   import {
     buildFlowElements,
     drawnBoxOf,
@@ -707,14 +707,15 @@
     if (added.length <= nodesPerBatch) {
       const view = viewport.viewRect();
       const area = rectangleAround(viewRectWithMargin(flow.getViewport(), 0), view);
-      const { inArea, elsewhere } = splitByArea(added, area, view);
-      if (inArea.length <= firstStepSize) {
+      const { ordered, countInArea } = drawingOrder(added, area, view);
+      // A pan by hand has nothing new in view yet: what it nears is added at once.
+      if (countInArea <= firstStepSize) {
         showAll();
         return;
       }
       isFillingIn = true;
       canvas.drawingProgress = null;
-      showPart(elsewhere);
+      showPart([]);
       let shownCount = 0;
       let stepSize = firstStepSize;
       let steppedAt: number | null = null;
@@ -727,11 +728,11 @@
         }
         steppedAt = time;
         shownCount += stepSize;
-        if (shownCount >= inArea.length) {
+        if (shownCount >= ordered.length) {
           showAll();
           return;
         }
-        const waitingNodes = new Set(inArea.slice(shownCount));
+        const waitingNodes = new Set(ordered.slice(shownCount));
         // In the order of the build, so nothing that is drawn moves in the page.
         showPart(added.filter((node) => !waitingNodes.has(node)));
         requestAnimationFrame(drawStep);
