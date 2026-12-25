@@ -16,6 +16,13 @@ The app says what it does with a file.
 - `openFileInNewWindow` in `features/diagrams/file-transfer.ts` uses `crypto.randomUUID`, which needs HTTPS or localhost; `newObjectId` of `#lib/core` does not.
 - NV-11.1 fixes the app's list of shortcuts to the preview's: the eight that are missing go into both.
 - A test compares `docs/wiki/editor/keyboard-shortcuts.md` with the app's list.
+- **Do this first, in a commit of its own (a fault of part 3).** `ViewportState.centerOn` goes to a table more than two screens away at once in every diagram. The design preview glides at any distance (`centerOn` in `design-preview/canvas/preview-canvas.svelte`, `behavior: "smooth"`), and the canvas has to match it. Go at once only in a diagram with more than `mostTablesOfSmallView` (100) tables, counted in the whole diagram and not in the core's last answer; in a smaller one glide at any distance, at one zoom as now. Keep the state class free of the canvas's imports: hand it the answer (the driver it is attached to, or a parameter). Unit tests for both sizes in `viewport-state.svelte.test.ts`; `code-mode-far-jump.spec.ts` (400 tables) stays as it is. Correct D7, `docs/plans/11-ui-architecture.md` where it tells of the jump, and Handoff.
+- That commit must leave CM-03.6 passing in `performance` (2,000 tables, so nothing should change there).
+- This is the last part: it waits for every check on its head commit, then writes the description and runs `gh pr ready`. The adviser merges.
+- To read an older attempt's log use `gh api --allow-escape-sequences repos/shibbirweb/dbtablesketch/actions/jobs/<id>/logs`: `gh run view --job` answers with the newest attempt for any of them.
+- `core.wasm` has about 1,900 bytes left; nothing in this part should touch it.
+- `docs/wiki/` changes only where this part's own work makes a page wrong (the shortcuts page, the Prisma command).
+- Begin with the check runs of the branch's newest commit (the handover after `892065ac`; its push cancels the run of the one before).
 
 ## Code
 
