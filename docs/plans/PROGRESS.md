@@ -5,7 +5,7 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-25
 
 ## Current position
 
@@ -648,3 +648,9 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-24: Sharing (#1014, seven parts) merged: 32 criteria ticked,
   733 / 843; the plan archived. Code mode's core side is done (parts 1 to 5
   of #1005), its editor in work.
+- 2026-12-25: The docs of 2,000 tables in shorter steps (#1072 for #146,
+  DC-01.4 and DC-01.6): the first rows are drawn at once and the rest in
+  steps, and the page cuts the document out of the server's answer as
+  bytes instead of reading it and writing it out again. It merges first;
+  then #1039, #1048, #1070 and #1071, one after another (owner: one task
+  at a time).

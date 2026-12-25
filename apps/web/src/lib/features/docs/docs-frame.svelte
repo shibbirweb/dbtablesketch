@@ -16,6 +16,7 @@
   import { shownDocsName, type DocsDescription, type DocsTable } from "./docs-description.ts";
   import DownloadPdfButton from "./download-pdf-button.svelte";
   import DocsSteppedList from "./docs-stepped-list.svelte";
+  import { rowsAtOnce } from "./list-steps.ts";
 
   type Props = {
     description: DocsDescription;
@@ -118,7 +119,12 @@
           ? 'block'
           : 'hidden'}"
       >
-        <DocsSteppedList rows={description.tables} estimateHeight={() => tableLinkHeight}>
+        <!-- Drawn after the page itself, which is what a person came for (DC-01.6). -->
+        <DocsSteppedList
+          rows={description.tables}
+          rowsBefore={rowsAtOnce}
+          estimateHeight={() => tableLinkHeight}
+        >
           {#snippet row(table)}
             <li>
               <a

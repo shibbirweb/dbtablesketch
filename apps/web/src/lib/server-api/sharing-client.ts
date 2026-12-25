@@ -4,6 +4,8 @@ import { nextTask } from "#lib/state/next-task.ts";
 import { documentBytes } from "#lib/storage/diagram-document.ts";
 import type { LoadedVersion, VersionSummary } from "#lib/storage/version-storage.ts";
 
+import { cutDocumentOut } from "./document-in-answer.ts";
+
 /** What `GET /api/shared/{share_id}` says. */
 export type SharedDiagramAnswer =
   | {
@@ -51,10 +53,15 @@ export class SharingClient {
   }
 
   async #readDiagram(path: string, entityTag: string | null): Promise<SharedDiagramAnswer> {
-    const { response, body } = await this.#read(path, entityTag);
+    const { response, bytes: answerBytes } = await this.#readBytes(path, entityTag);
     if (response.status === 304) {
       return { kind: "unchanged" };
     }
+    const cutDocument = response.ok ? cutDocumentOut(answerBytes) : null;
+    if (cutDocument !== null) {
+      return { kind: "diagram", entityTag: response.headers.get("ETag"), ...cutDocument };
+    }
+    const body = parseJson(new TextDecoder().decode(answerBytes));
     if (isNotFound(response, body)) {
       return { kind: "not_shared" };
     }
@@ -99,11 +106,16 @@ export class SharingClient {
     return { summary: summaryOf(body), bytes: documentBytes(document) };
   }
 
+  async #read(path: string): Promise<{ response: Response; body: unknown }> {
+    const { response, bytes } = await this.#readBytes(path);
+    return { response, body: parseJson(new TextDecoder().decode(bytes)) };
+  }
+
   /** Asks once; throws when no answer came. */
-  async #read(
+  async #readBytes(
     path: string,
     entityTag: string | null = null,
-  ): Promise<{ response: Response; body: unknown }> {
+  ): Promise<{ response: Response; bytes: ArrayBuffer }> {
     const headers: Record<string, string> = { Accept: "application/json" };
     if (entityTag !== null) {
       headers["If-None-Match"] = entityTag;
@@ -114,7 +126,7 @@ export class SharingClient {
         headers,
         signal: AbortSignal.timeout(answerWaitMilliseconds),
       });
-      return { response, body: parseJson(await response.text()) };
+      return { response, bytes: await response.arrayBuffer() };
     } catch (error) {
       throw new Error(this.#messages.unreachable, { cause: error });
     }
