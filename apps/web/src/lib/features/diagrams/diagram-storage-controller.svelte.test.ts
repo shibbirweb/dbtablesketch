@@ -23,6 +23,7 @@ import { StorageError, type StorageAdapter } from "#lib/storage/storage-adapter.
 import { StoragePersistence } from "#lib/storage/storage-persistence.svelte.ts";
 
 import { DiagramStorageController } from "./diagram-storage-controller.svelte.ts";
+import type { FileChangedNotice } from "./file-changed-notice.ts";
 import { makeDiagramCopy } from "./make-diagram-copy.ts";
 import { describeSaveStatus } from "./save-places.ts";
 import { describeSavedTime } from "./saved-time.ts";
@@ -43,8 +44,11 @@ function textOf(bytes: ArrayBuffer | Uint8Array): string {
 }
 
 type FakeHandleOptions = {
-  /** granted: allowed already; asked: the browser asks and the user allows; denied: refused. */
-  permission?: "granted" | "asked" | "denied";
+  /**
+   * granted: allowed already; read_only: allowed to read, asked to write; asked: the browser asks
+   * and the user allows; denied: refused.
+   */
+  permission?: "granted" | "read_only" | "asked" | "denied";
   /** The file was moved or deleted: writing fails with NotFoundError. */
   isMissing?: boolean;
   /** Where "permission" (a request) and "write" are noted, to check their order. */
@@ -57,7 +61,7 @@ type FakeHandleOptions = {
  */
 function fakeFileHandle(name: string, options: FakeHandleOptions = {}) {
   const writes: string[] = [];
-  const disk = { text: "", lastModified: 1_000 };
+  const disk = { text: "", lastModified: Date.parse("2026-11-30T12:00:01.000Z") };
   const handle = {
     kind: "file",
     name,
@@ -80,8 +84,11 @@ function fakeFileHandle(name: string, options: FakeHandleOptions = {}) {
         abort: async () => undefined,
       };
     },
-    queryPermission: async () =>
-      (options.permission ?? "granted") === "granted" ? "granted" : "prompt",
+    queryPermission: async ({ mode }: { mode: string }) =>
+      (options.permission ?? "granted") === "granted" ||
+      (options.permission === "read_only" && mode === "read")
+        ? "granted"
+        : "prompt",
     requestPermission: async () => {
       options.events?.push("permission");
       return options.permission === "denied" ? "denied" : "granted";
@@ -203,6 +210,8 @@ function browser(
     autosaveSecondMilliseconds?: number;
     /** Server mode: called after each successful server save (DM-01.6). */
     afterServerSave?: (diagramId: string) => void;
+    /** Called when the linked file is found changed on disk. */
+    onFileChanged?: (notice: FileChangedNotice) => void;
   } = {},
 ) {
   const databaseFactory = new IDBFactory();
@@ -241,6 +250,7 @@ function browser(
         autosaveSecondMilliseconds: options.autosaveSecondMilliseconds ?? 10,
         isServerStorage: server !== undefined,
         afterServerSave: options.afterServerSave,
+        onFileChanged: options.onFileChanged,
       });
       return { session, storage, controller };
     },
@@ -1047,6 +1057,69 @@ describe("DiagramStorageController", () => {
     expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
     expect(linked.writes).toHaveLength(2);
     expect(linked.writes[1]).toContain('"name": "Team blog"');
+  });
+
+  test("PG-09.7 a diagram opened from the list tells that its file changed on disk", async () => {
+    const notices: FileChangedNotice[] = [];
+    const thisBrowser = browser({
+      canWriteFiles: true,
+      onFileChanged: (notice) => notices.push(notice),
+    });
+    const firstPage = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(firstPage.controller, linked, blogFileText);
+    expect(await firstPage.controller.save()).toEqual({ ok: true, fileProblem: null });
+
+    const openFromList = async () => {
+      const { controller } = await thisBrowser.openPage();
+      await controller.openSaved(blogId);
+      await controller.tellWhenFileChanged();
+      return controller;
+    };
+    await openFromList();
+    expect(notices).toEqual([]);
+
+    linked.changeOnDisk(blogFileText.replace('"name": "Blog"', '"name": "Blog from elsewhere"'));
+    // Without permission to read the file nothing is said, and the browser is not asked.
+    linked.options.events = [];
+    linked.options.permission = "asked";
+    await openFromList();
+    expect(notices).toEqual([]);
+    expect(linked.options.events).toEqual([]);
+
+    linked.options.permission = "read_only";
+    const controller = await openFromList();
+    expect(notices).toEqual([{ foundBy: "opening", fileName: "blog.dbts.json" }]);
+    expect(linked.options.events).toEqual([]);
+    expect(controller.diagramName).toBe("Blog");
+    // Everything in the browser was in the file, so its version can open at once.
+    expect(controller.hasChangesMissingFromFile).toBe(false);
+    await controller.openFileVersion();
+    expect(controller.diagramName).toBe("Blog from elsewhere");
+    await openFromList();
+    expect(notices).toHaveLength(1);
+  });
+
+  test("PG-09.7 changes that only the browser holds are not dropped without asking", async () => {
+    const thisBrowser = browser({ canWriteFiles: true, isAutosaveOn: () => true });
+    const firstPage = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(firstPage.controller, linked, blogFileText);
+    expect(await firstPage.controller.save()).toEqual({ ok: true, fileProblem: null });
+    linked.changeOnDisk(blogFileText.replace('"Blog"', '"Blog from elsewhere"'));
+    // Autosave leaves the changed file alone, so this name is in the browser only.
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+    await firstPage.controller.rename("Company blog");
+    firstPage.controller.noteChange();
+    await vi.waitFor(() => {
+      expect(firstPage.controller.savedAt).toBe("2026-11-30T12:05:00.000Z");
+      expect(firstPage.controller.isSaving).toBe(false);
+    });
+
+    const { controller } = await thisBrowser.openPage();
+    await controller.openSaved(blogId);
+    expect(controller.hasUnsavedChanges).toBe(false);
+    expect(controller.hasChangesMissingFromFile).toBe(true);
   });
 
   test("PG-09.8 Unlink file stops writing to the file and removes the link", async () => {
@@ -1962,6 +2035,74 @@ describe("DiagramStorageController", () => {
     expect(await controller.save()).toMatchObject({ ok: false, reason: "file_changed" });
     // No autosave runs while the question waits.
     expect(controller.canAutosave).toBe(false);
+  });
+
+  test("PG-17.4 autosave tells once of each change of the linked file on disk", async () => {
+    const notices: FileChangedNotice[] = [];
+    const thisBrowser = browser({
+      canWriteFiles: true,
+      isAutosaveOn: () => true,
+      onFileChanged: (notice) => notices.push(notice),
+    });
+    const { controller } = await thisBrowser.openPage();
+    const linked = fakeFileHandle("blog.dbts.json");
+    await openLinkedFile(controller, linked, blogFileText);
+    expect(await controller.save()).toEqual({ ok: true, fileProblem: null });
+    let minute = 0;
+    const renameAndAutosave = async (diagramName: string) => {
+      minute += 1;
+      const savedAt = `2026-11-30T12:0${minute}:00.000Z`;
+      thisBrowser.clock.time = savedAt;
+      await controller.rename(diagramName);
+      controller.noteChange();
+      await vi.waitFor(() => {
+        expect(controller.savedAt).toBe(savedAt);
+        expect(controller.isSaving).toBe(false);
+      });
+    };
+    await renameAndAutosave("Company blog");
+    expect(notices).toEqual([]);
+
+    linked.changeOnDisk(blogFileText.replace('"Blog"', '"Blog from elsewhere"'));
+    await renameAndAutosave("Team blog");
+    await renameAndAutosave("Our blog");
+    const notice = { foundBy: "autosave", fileName: "blog.dbts.json" };
+    expect(notices).toEqual([notice]);
+
+    linked.changeOnDisk(blogFileText.replace('"Blog"', '"Blog changed once more"'));
+    await renameAndAutosave("The blog");
+    expect(notices).toEqual([notice, notice]);
+
+    // The notice's button asks what Save asks.
+    await controller.askAboutChangedFile();
+    expect(controller.fileChangedQuestion).toEqual({ fileName: "blog.dbts.json" });
+    controller.cancelFileChanged();
+
+    // What Save asked about is known already.
+    linked.changeOnDisk(blogFileText.replace('"Blog"', '"Blog changed a third time"'));
+    expect(await controller.save()).toMatchObject({ ok: false, reason: "file_changed" });
+    controller.cancelFileChanged();
+    await renameAndAutosave("Blog again");
+    expect(notices).toHaveLength(2);
+  });
+
+  test("PG-17.4 autosave says nothing of a diagram without a linked file", async () => {
+    const notices: FileChangedNotice[] = [];
+    const thisBrowser = browser({
+      isAutosaveOn: () => true,
+      onFileChanged: (notice) => notices.push(notice),
+    });
+    const { controller } = await thisBrowser.openPage();
+    await controller.openFile(openedFile("blog.dbts.json", blogFileText));
+    await saveInBrowser(controller);
+    thisBrowser.clock.time = "2026-11-30T12:05:00.000Z";
+    await controller.rename("Company blog");
+    controller.noteChange();
+    await vi.waitFor(() => expect(controller.savedAt).toBe("2026-11-30T12:05:00.000Z"));
+    await controller.tellWhenFileChanged();
+    await controller.askAboutChangedFile();
+    expect(notices).toEqual([]);
+    expect(controller.fileChangedQuestion).toBeNull();
   });
 
   test("PG-17.4 autosave pauses while the diagram is read-only and is off for a diagram never saved", async () => {

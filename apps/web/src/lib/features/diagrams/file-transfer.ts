@@ -1,6 +1,7 @@
 // A file opened for a new window (PG-09.10): the new tab asks for it on a BroadcastChannel by a
 // one-time id in its address, and this tab answers. The page memory hand-off cannot cross tabs.
 // File handles survive structured cloning in Chromium, so the new tab keeps the file's link.
+import { newObjectId } from "#lib/core";
 import { createDiagramPlace, type DiagramPlace } from "#lib/storage/diagram-place.ts";
 import type { OpenedFile } from "#lib/storage/file-storage.ts";
 
@@ -27,7 +28,8 @@ export function openFileInNewWindow(
   openWindow: (url: string) => void = (url) => void window.open(url, "_blank"),
   place: Pick<DiagramPlace, "diagramPath"> = createDiagramPlace("browser"),
 ): void {
-  const transferId = crypto.randomUUID();
+  // Not crypto.randomUUID, which a page over plain HTTP does not have (a server on a home network).
+  const transferId = newObjectId();
   const channel = new BroadcastChannel(channelName);
   const closeTimer = setTimeout(() => channel.close(), keepMilliseconds);
   channel.onmessage = (event: MessageEvent<TransferMessage>) => {

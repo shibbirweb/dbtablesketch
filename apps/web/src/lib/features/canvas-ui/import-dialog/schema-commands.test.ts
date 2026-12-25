@@ -2,6 +2,8 @@
 // documentation of the tool it belongs to, whose address is beside it.
 import { expect, test } from "vitest";
 
+import { editorMessages } from "#lib/i18n/editor-messages.ts";
+
 import { schemaCommandsFor } from "./schema-commands";
 
 const documentedCommands = [
@@ -74,6 +76,13 @@ test("IM-08.1 the help has one command per source, with its exact text and its d
     .map(({ id, dialects, command }) => ({ id, dialects, command }))
     .toSorted((first, second) => first.id.localeCompare(second.id));
   expect(listed).toEqual(documented);
+});
+
+test("IM-08.1 the help says what Prisma 7 needs before its command prints anything", () => {
+  // Run on 2026-12-26 with Prisma 7.10.1: without datasource.url in prisma.config.ts the command
+  // ends with code 0 and prints nothing; with an address no server answers it prints the SQL.
+  const { detail } = editorMessages.importDialog.schemaHelp.sources["prisma-migrate-diff"];
+  expect(detail).toContain("datasource.url set in prisma.config.ts");
 });
 
 test("IM-08.1 the commands for the open diagram's database come first", () => {

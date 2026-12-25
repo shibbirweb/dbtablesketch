@@ -80,10 +80,21 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D6 (2026-12-25, part 2): the TLS tests use a second PostgreSQL that lets only encrypted connections in, started by a script, not the service container. Reason: a service container cannot be given a certificate made in the run, and the other tests go on proving that a database without TLS works.
 - D7 (2026-12-26, part 3; corrected in part 4): in a diagram of more than 100 tables, counted in the whole diagram, a jump to a table more than two screens away moves the view at once. Nearer ones, and every jump in a smaller diagram, glide as before and as in the design preview, now at one zoom. Reason: a glide that far passes whole screens of tables in each frame, which cost tasks of over 50 ms, and nobody can follow it.
 - D8 (2026-12-26, part 3): lines keep putting their tables out of view on the page up to 100 tables, and stop above. Reason: about 20 real-canvas tests click such tables in small diagrams (tried for every diagram in `031f0716` and taken back), and only in large ones do they cost anything a person feels. The same limit holds for drawing in steps: on `33e38406` a diagram of 16 tables filled in over a few frames when it opened, and SV-05.8 counted its tables meanwhile.
+- D9 (2026-12-26, part 4): the Prisma command stays and its help says what it needs. Reason: with Prisma 7.10.1 it writes the SQL as soon as `prisma.config.ts` names a `datasource.url`, also one no server answers, and prints nothing with code 0 without it; no flag stands in for that file, and Prisma 6 refuses a schema written for 7.
+- D10 (2026-12-26, part 4): the notice after opening from the list opens the file's version at once only when the browser holds nothing the file lacks (no unsaved changes, no waiting draft, no save in the browser after the file was last read or written); otherwise its button asks what Save asks. Reason: autosave leaves a changed file alone, so the newest changes can be in the browser only.
+- D11 (2026-12-26, part 4): the sheet's Help area is now File and help, with six of the eight shortcuts; Focus on the selection and Fullscreen are under Canvas. Save as is left out where the server keeps the diagrams, since it has none.
 
 ## Handoff
 
-- Done: parts 1, 2 and 3.
+- Done: parts 1 to 3, and of part 4 all but the tests of EX-11.
+- Left: part 4's tests of EX-11.2 and EX-11.4.
+- Part 4, all in the app and its tests, no Rust:
+  - The far jump of part 3 goes at once only in a diagram of more than 100 tables; a smaller one glides at any distance, as the preview does (`4d1e10cf`, D7; unit tests for both sizes).
+  - New window works without `crypto.randomUUID` (PG-09.10; the test failed before).
+  - The notices about a linked file: autosave tells once for each change of the file, with Decide...; opening from the list tells when the browser may read the file without asking, with Open the file's version (D10). `file-changed-notice.ts` is shared with the preview, which shows them with `?show=file-changed` and `?show=newer-file`. Unit tests under PG-17.4 and PG-09.7, end to end in `saving-file-changed-notice.spec.ts` on both pages.
+  - The eight shortcuts are in the sheet on both pages (NV-11.1, reworded) and on the docs page (D11).
+  - Prisma: D9, the criterion IM-08.1 names it too.
+- Sizes after part 4: no Rust changed, so the modules and the server are as after part 3.
   - Part 1: partitioned MySQL and MariaDB tables come in, `INCLUDE` columns are named in the import log, DBML groups clash as a diagram file's do (tests under IM-07.1 and IM-11.2).
   - Part 2: the server connects to PostgreSQL over TLS. Without `sslmode` it encrypts when the database offers it; `require`, `verify-ca`, `verify-full` and `sslrootcert` work. A refused certificate, a missing certificate file and a database without TLS are named in the error at startup, without the password.
 - Tests of part 2: seven in `crates/dbtablesketch-server/tests/postgres_tls.rs`, under SV-07.2 and SV-07.7. All seven failed before the change. Six need the database of `scripts/ci/tls-only-postgres.ts` (a new step in CI's `server tests (PostgreSQL 15)` job): without its variables they end early, except in that job, where they fail. To run them on the laptop, export the two lines the script prints and remove its container afterwards.
@@ -100,13 +111,11 @@ None: the output is the code and its tests. Handoff carries what the next part n
   6. The whole diagram's render data sent after every edit for the open row's links. `CoreSession.joinedColumns` keeps it until a relationship changes.
 - The test of part 3 (`code-typing-speed.spec.ts`) judges the first typing and the second, listens for 5 s after the last letter (1.2 s ended before the drawing did), prints both rounds with their long frames, and tries once more on a new page. New: `code-mode-far-jump.spec.ts` (CM-07.2, the zoom stays), and unit tests under CM-03.6.
 - Longest task of the first typing: 262 ms before, 243 ms with steps, 177 to 220 ms with a straight glide, 163 to 171 ms with far jumps at once, 58 ms without the old drawing. On `e5949406`, the last commit with code, three attempts of `performance` in a row had none over 50 ms in the first round and none in the second, each on its first try.
-- CI: all 62 checks passed on `e5949406`. CI on the commit of this handover (only this README) is open; part 4 reads it first.
+- CI: all 62 checks passed on `e5949406`. Part 4 pushed before the run of that handover had ended, so nothing of it was left to mend.
 - Not measured: a slower computer than CI's runner. The code of the editor itself did not change (colors, folds, completion), so it was not tested again by hand.
-- Checked by the adviser on 2026-12-26: part 3 was checked from its diff, the 62 check runs on `e5949406` and the logs of its three `performance` attempts: no task over 50 ms in the first round or the second. One fault was found, given to part 4: the far jump in small diagrams.
-- Left: part 4.
-- For part 4: start from this README and the part's Code section. Nothing of part 3 touches the notices, New window or the shortcuts.
+- Checked by the adviser on 2026-12-26: part 3 was checked from its diff, the 62 check runs on `e5949406` and the logs of its three `performance` attempts: no task over 50 ms in the first round or the second. One fault was found and mended in part 4: the far jump in small diagrams.
 - Local machine: `cargo` beside `bun run check` runs out of memory, so run them one after the other.
-- Decisions: D1 to D8.
+- Decisions: D1 to D11.
 - Files: `crates/dbtablesketch-server/Cargo.toml`, `src/infrastructure/db/postgres.rs` and `tests/postgres_tls.rs` in that crate; `scripts/ci/tls-only-postgres.ts` (new), `scripts/ci/server-tests-on-both-databases.ts`, `.github/workflows/ci.yml`, `docs/wiki/self-hosting/database.md`, `CHANGELOG.md`.
 - Files of part 3: in `apps/web/src/lib/`, `features/canvas/` (`canvas-view.svelte`, `drawing-steps.ts` new, `flow-elements.ts`), `features/tables-panel/` (`tables-panel.svelte`, `column-list.svelte`, `table-list-item.svelte`), `features/shell/virtual-window.ts`, `features/code-mode/session-jump-canvas.ts`, `state/` (`after-frame.ts` new, `core-session.svelte.ts`, `viewport-state.svelte.ts`); `patches/@xyflow%2Fsvelte@2.0.3.patch` (run `bun install` after pulling); `docs/plans/11-ui-architecture.md`, `CHANGELOG.md`.
 - Open questions: none.

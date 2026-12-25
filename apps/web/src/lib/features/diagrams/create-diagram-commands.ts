@@ -18,6 +18,11 @@ import type {
   SaveAsOutcome,
   SaveResult,
 } from "./diagram-storage-controller.svelte.ts";
+import {
+  dismissFileChangedNotice,
+  showFileChangedNotice,
+  type FileChangedNotice,
+} from "./file-changed-notice.ts";
 import type { MakeCopyChoice } from "./make-copy-dialog.svelte";
 import { copyIntoDiagram, makeDiagramCopy } from "./make-diagram-copy.ts";
 import { openFileInEditor, type OpenFilePlace } from "./open-file-command.ts";
@@ -240,6 +245,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
     if (!controller) {
       return;
     }
+    dismissFileChangedNotice();
     reportSaveResult(controller, await controller.overwriteChangedFile());
   }
 
@@ -248,13 +254,32 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
     if (!controller || !linkedFile) {
       return;
     }
+    dismissFileChangedNotice();
     await controller.openFileVersion();
     if (controller.status === "ready") {
       toast.success(messages.fileChanged.opened(linkedFilePath(linkedFile)));
     }
   }
 
+  /**
+   * The notice about a linked file changed on disk. Its button asks what Save asks; after opening
+   * from the list it opens the file's version at once, when that drops nothing.
+   */
+  function tellFileChanged(notice: FileChangedNotice): void {
+    showFileChangedNotice(notice, () => {
+      if (!controller || isReadOnly()) {
+        return;
+      }
+      if (notice.foundBy === "opening" && !controller.hasChangesMissingFromFile) {
+        void openFileVersion();
+      } else {
+        void controller.askAboutChangedFile();
+      }
+    });
+  }
+
   async function unlinkFile(): Promise<void> {
+    dismissFileChangedNotice();
     const path = await controller?.unlinkFile();
     if (path) {
       toast(messages.saving.unlinked(path));
@@ -383,6 +408,7 @@ export function createDiagramCommands(options: CommandOptions): DiagramCommands 
     canSave: () => controller === null || (controller.status === "ready" && !isReadOnly()),
     overwriteChangedFile,
     openFileVersion,
+    tellFileChanged,
     cancelFileChanged: () => controller?.cancelFileChanged(),
     reloadStoredVersion,
     saveConflictAsCopy,

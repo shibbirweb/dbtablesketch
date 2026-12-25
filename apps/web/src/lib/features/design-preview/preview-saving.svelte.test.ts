@@ -234,6 +234,34 @@ describe("preview saving", () => {
     });
   });
 
+  test("PG-17.4 the preview tells once that the pretend file changed, when autosave finds it", async () => {
+    const notices: unknown[] = [];
+    const saving = new PreviewSaving({
+      canWriteFiles: true,
+      now: () => now,
+      saveDelayMilliseconds: 0,
+      isFileChangedOnDisk: true,
+      onFileChanged: (notice) => notices.push(notice),
+    });
+    vi.useFakeTimers();
+    // Not linked to a file yet: autosave saves in the browser and says nothing.
+    saving.noteChange();
+    await vi.advanceTimersByTimeAsync(5000);
+    saving.tellFileChanged("opening");
+    expect(notices).toEqual([]);
+
+    const savedAs = saving.saveAs({ place: "device", fileName: "orders" });
+    await vi.advanceTimersByTimeAsync(0);
+    await savedAs;
+    for (let edit = 0; edit < 2; edit += 1) {
+      saving.noteChange();
+      await vi.advanceTimersByTimeAsync(5000);
+    }
+    expect(notices).toEqual([{ foundBy: "autosave", fileName: "orders.dbts.json" }]);
+    saving.askAboutChangedFile();
+    expect(saving.isFileChangedOpen).toBe(true);
+  });
+
   test("every recorded step, undo and redo raises the preview diagram's change count", () => {
     const diagram = new PreviewDiagram(previewSampleFor("blog"));
     expect(diagram.changeCount).toBe(0);

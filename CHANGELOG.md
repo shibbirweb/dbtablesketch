@@ -133,12 +133,15 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Fixed
 
-- Going to a table far away on a large diagram, from the code, the Tables list or the search, no longer stops the page for a moment: its tables are drawn a few at a time, the ones in the middle first, so typing goes on meanwhile.
+- Going to a table far away on a large diagram (more than 100 tables), from the code, the Tables list or the search, no longer stops the page for a moment: its tables are drawn a few at a time, the ones in the middle first, so typing goes on meanwhile.
 - Importing a partitioned table of MySQL or MariaDB (`PARTITION BY`, also in the comment `mysqldump` writes it in) no longer skips the whole table: it comes in without its partitions, and the import log names them with their line.
 - The import log names the columns in the `INCLUDE (...)` of a PostgreSQL or SQL Server index, which were left out without a word.
 - Importing DBML with a table group whose name the diagram already has lists the group as a name clash, as a diagram file does: Keep both gives the imported group a new name, and Override existing replaces the one that was there. Before, there were two groups with one name.
+- When another program changed the file a diagram is linked to, the editor says so: once when autosave leaves the file alone, with a button to decide which version to keep, and when you open the diagram from the list and see this browser's older copy, with a button to open the file's version.
+- File > Open in a new window works on a self-hosted server reached over plain HTTP. Before, nothing opened.
+- Help > Keyboard shortcuts lists the eight shortcuts it left out: the command palette, focus on the selection, new diagram, open, import, save as, diagram settings and fullscreen.
 - Opening an `.sql`, `.dbml` or `.rb` file in which nothing is recognized says what can be opened, not that the file is not valid JSON.
-- File > Import's help names Prisma 7 in its Prisma command, since Prisma 8 has no command that writes the schema as SQL.
+- File > Import's help names Prisma 7 in its Prisma command, since Prisma 8 has no command that writes the schema as SQL, and says that the command prints nothing until `prisma.config.ts` names a database address.
 - On a self-hosted server with `DBTABLESKETCH_TRUST_PROXY=true`, the limit on failed sign-ins can no longer be dodged by sending an `X-Forwarded-For` header: the server now counts by the last address in it, the one your proxy added, instead of the first. If you run more than one proxy in a row, the last one must pass the visitor's address on as the last address, or all visitors count as one. IPv6 addresses now count by network (the first 64 bits), with or without a proxy.
 - When an enum gets a new name or schema, also when its schema is renamed or deleted or an import renames the enum because the name is taken, the column defaults that cast to it (`'pending'::order_status`) follow it. When a diagram or an imported file changes from PostgreSQL to a database without named enums, such a default becomes the plain text `'pending'`, and a longer default that still casts to the enum is kept and listed, in the Issues panel or the import log. Before, they kept the old name, so the exported SQL named a type that did not exist.
 - SQL export for SQLite runs when a table has no columns yet, which SQLite refuses: the table is left out, and a comment in its place says so.

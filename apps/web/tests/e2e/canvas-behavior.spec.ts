@@ -635,6 +635,12 @@ for (const side of sides) {
       await expect(sheet.getByRole("region", { name: "Selection" })).toContainText(
         "Select every table",
       );
+      for (const action of ["Focus on the selection", "Fullscreen"]) {
+        await expect(sheet.getByRole("region", { name: "Canvas" })).toContainText(action);
+      }
+      await expect(sheet.getByRole("region", { name: "File and help" })).toContainText(
+        /Command palette.*New diagram.*Open a file.*Import.*Export.*Save.*Save as.*Diagram settings/,
+      );
       await page.keyboard.press("Escape");
       await expect(sheet).toHaveCount(0);
       await page.getByRole("button", { name: "Help", exact: true }).click();

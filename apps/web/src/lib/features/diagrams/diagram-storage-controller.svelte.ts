@@ -17,6 +17,7 @@ import {
   type SaveStatusPlace,
 } from "./save-places.ts";
 import { AutosaveTimer } from "./autosave-timer.ts";
+import type { FileChangedNotice } from "./file-changed-notice.ts";
 import {
   settingsChangesOf,
   settingsOperationsOf,
@@ -37,6 +38,7 @@ import {
 import {
   askWritePermission,
   hasFileNamed,
+  hasReadPermission,
   hasWritePermission,
   linkedFileProblemOf,
   readFileStamp,
@@ -128,6 +130,11 @@ type ControllerOptions = {
    * thumbnail work. What it does never changes the save's result or status.
    */
   afterServerSave?: (diagramId: string) => void;
+  /**
+   * Called when autosave, or opening the diagram from the list, finds the linked file changed on
+   * disk: once for each change of the file, and not for one that Save already asked about.
+   */
+  onFileChanged?: (notice: FileChangedNotice) => void;
 };
 
 export class DiagramStorageController {
@@ -144,6 +151,9 @@ export class DiagramStorageController {
   readonly #isServerStorage: boolean;
   readonly #autosaveSecondMilliseconds: number;
   readonly #afterServerSave: ((diagramId: string) => void) | null;
+  readonly #onFileChanged: ((notice: FileChangedNotice) => void) | null;
+  /** The changed file the user was last told or asked about, by its stamp on disk. */
+  #toldFileStamp: FileStamp | null = null;
   /** The `autosave_seconds` the timer was last set to follow (server mode, DM-05.6). */
   #followedAutosaveSeconds: number | null | undefined = undefined;
 
@@ -229,6 +239,7 @@ export class DiagramStorageController {
     this.#persistence = options.persistence ?? null;
     this.#isServerStorage = options.isServerStorage ?? false;
     this.#afterServerSave = options.afterServerSave ?? null;
+    this.#onFileChanged = options.onFileChanged ?? null;
     // Server mode: autosave is a setting of the diagram, the same in every browser (DM-03.4).
     this.#isAutosaveOn = this.#isServerStorage
       ? () => this.#session.autosaveSeconds !== null
@@ -739,19 +750,20 @@ export class DiagramStorageController {
       this.isWaitingForFilePermission = link !== null && !mayWriteFile;
     }
     // Autosave that finds the linked file changed on disk writes only browser storage (PG-17.4).
-    let isFileChangedOnDisk = false;
-    if (link && mayWriteFile && link.stamp && !options.isOverwriteAllowed) {
-      // A missing file (null) goes on to the write, which reports it as file_missing.
-      const currentStamp = await readFileStamp(link.fileHandle).catch(() => null);
-      isFileChangedOnDisk = currentStamp !== null && !isSameStamp(currentStamp, link.stamp);
-      if (isFileChangedOnDisk && !isAutosave) {
-        const fileName = this.linkedFile ? linkedFilePath(this.linkedFile) : link.fileName;
+    let changedStamp: FileStamp | null = null;
+    if (link && mayWriteFile && !options.isOverwriteAllowed) {
+      // A missing file goes on to the write, which reports it as file_missing.
+      changedStamp = await this.#changedStampOf(link);
+      if (changedStamp !== null && !isAutosave) {
+        const fileName = this.#linkedPathOf(link);
+        this.#toldFileStamp = changedStamp;
         this.fileChangedQuestion = { fileName };
         // Nothing was serialized or written: the recovery draft keeps the work.
         this.#hasUnwrittenChanges = true;
         return { ok: false, reason: "file_changed", fileName };
       }
     }
+    const isFileChangedOnDisk = changedStamp !== null;
     this.isSaving = true;
     try {
       const bytes = await this.#session.serialize();
@@ -788,6 +800,9 @@ export class DiagramStorageController {
       }
       this.#hasUnwrittenChanges = fileProblem !== null || isFileChangedOnDisk;
       this.#rememberBytes(bytes, summary.id);
+      if (link && changedStamp !== null) {
+        this.#tellFileChanged(link, changedStamp, "autosave");
+      }
       if (fileProblem === null && !isFileChangedOnDisk) {
         // Every change is in browser storage and the file: the draft is no longer needed.
         this.#draftWriter.cancel();
@@ -947,6 +962,77 @@ export class DiagramStorageController {
     await this.#recoveryDrafts.remove(summary.id).catch(() => undefined);
   }
 
+  /**
+   * After the diagram was opened from the list, which shows this browser's copy: tells when the
+   * linked file changed on disk since the app last read or wrote it. It never asks for permission,
+   * so without it nothing is said.
+   */
+  async tellWhenFileChanged(): Promise<void> {
+    const link = this.link;
+    if (!link || this.status !== "ready" || this.#session.isReadOnly) {
+      return;
+    }
+    if (!(await hasReadPermission(link))) {
+      return;
+    }
+    const changedStamp = await this.#changedStampOf(link);
+    // The diagram may have been saved or unlinked meanwhile.
+    if (changedStamp !== null && this.link === link) {
+      this.#tellFileChanged(link, changedStamp, "opening");
+    }
+  }
+
+  /** The notice's Decide: asks what Save asks (PG-09.7), when the file still differs. */
+  async askAboutChangedFile(): Promise<void> {
+    const link = this.link;
+    if (link && (await this.#changedStampOf(link)) !== null) {
+      this.fileChangedQuestion = { fileName: this.#linkedPathOf(link) };
+    }
+  }
+
+  /**
+   * Whether this browser may hold changes that are not in the linked file, so that opening the
+   * file's version would drop them: unsaved ones, a draft that waits, or a save in the browser
+   * after the file was last read or written.
+   */
+  get hasChangesMissingFromFile(): boolean {
+    const stamp = this.link?.stamp ?? null;
+    return (
+      this.hasUnsavedChanges ||
+      this.recoveryDraft !== null ||
+      stamp === null ||
+      (this.savedAt !== null && Date.parse(this.savedAt) > stamp.lastModified)
+    );
+  }
+
+  /** The linked file's stamp on disk when it changed since the app last read or wrote it. */
+  async #changedStampOf(link: FileLink): Promise<FileStamp | null> {
+    if (!link.stamp) {
+      return null;
+    }
+    const currentStamp = await readFileStamp(link.fileHandle).catch(() => null);
+    return currentStamp !== null && !isSameStamp(currentStamp, link.stamp) ? currentStamp : null;
+  }
+
+  #tellFileChanged(
+    link: FileLink,
+    changedStamp: FileStamp,
+    foundBy: FileChangedNotice["foundBy"],
+  ): void {
+    if (this.#toldFileStamp !== null && isSameStamp(this.#toldFileStamp, changedStamp)) {
+      return;
+    }
+    this.#toldFileStamp = changedStamp;
+    this.#onFileChanged?.({ foundBy, fileName: this.#linkedPathOf(link) });
+  }
+
+  #linkedPathOf(link: FileLink): string {
+    return linkedFilePath({
+      folderName: link.folderHandle?.name ?? null,
+      fileName: link.fileName,
+    });
+  }
+
   /** Cancel in the file changed question (PG-09.7): nothing is written. */
   cancelFileChanged(): void {
     this.fileChangedQuestion = null;
@@ -1103,6 +1189,7 @@ export class DiagramStorageController {
   /** Links the diagram to the file and keeps the link in browser storage (PG-09.5). */
   async #keepLink(link: FileLink): Promise<void> {
     this.link = link;
+    this.#toldFileStamp = null;
     // Blocked storage keeps the link for this visit only.
     await this.#fileLinks.write(link).catch(() => undefined);
   }

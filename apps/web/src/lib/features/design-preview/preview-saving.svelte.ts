@@ -2,11 +2,14 @@
 // behave as they will on the real editor, so the owner can try every state on /d/online-shop,
 // but nothing is written anywhere. Part 7 puts the same dialog and status on the real editor.
 // Autosave and Unlink file (PG-17, PG-09.8) are simulated too; parts 6 and 9 build them for real.
-// A linked file changed on disk (PG-09.7) is pretended with `?show=file-changed`; part 6 checks it.
+// A linked file changed on disk (PG-09.7) is pretended with `?show=file-changed`, and one that
+// changed before the diagram was opened with `?show=newer-file`.
 // Save as > This device asks for a real folder (D9) only to show its name and to ask before
 // replacing a file already there; it never writes into it.
+import type { FileChangedNotice } from "#lib/features/diagrams/file-changed-notice.ts";
 import {
   diagramFileName,
+  linkedFilePath,
   savePlacesFor,
   type LinkedFile,
   type SavePlace,
@@ -49,6 +52,9 @@ export class PreviewSaving {
   readonly #saveDelayMilliseconds: number;
   readonly #autosaveDelayMilliseconds: number;
   readonly #chooseFolder: (() => Promise<PreviewFolder | null>) | null;
+  readonly #onFileChanged: ((notice: FileChangedNotice) => void) | null;
+  /** Whether the pretend change of the file was already told or asked about. */
+  #isFileChangeTold = false;
   /** The Save as choice waiting for the Replace answer, with its folder's name. */
   #choiceToReplace: { choice: SaveAsChoice; folderName: string } | null = null;
   #autosaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -64,6 +70,8 @@ export class PreviewSaving {
     isFileChangedOnDisk?: boolean;
     /** Save as > This device's folder window (D9); without it the file has no folder. */
     chooseFolder?: () => Promise<PreviewFolder | null>;
+    /** Called once when autosave, or opening the diagram, finds the pretend file changed. */
+    onFileChanged?: (notice: FileChangedNotice) => void;
   }) {
     this.places = savePlacesFor(options.canWriteFiles);
     this.#now = options.now ?? currentTimeIso;
@@ -71,6 +79,7 @@ export class PreviewSaving {
     this.#autosaveDelayMilliseconds = options.autosaveDelayMilliseconds ?? 1000;
     this.isFileChangedOnDisk = options.isFileChangedOnDisk ?? false;
     this.#chooseFolder = options.chooseFolder ?? null;
+    this.#onFileChanged = options.onFileChanged ?? null;
     this.savedAt = timeIsoBefore(this.#now(), twoMinutes);
   }
 
@@ -108,6 +117,9 @@ export class PreviewSaving {
       this.#autosaveTimer = null;
       // Autosave never overwrites a file changed on disk (PG-17.4); Save asks instead.
       const isBlockedByChangedFile = this.isLinked && this.isFileChangedOnDisk;
+      if (isBlockedByChangedFile && this.isAutosaveOn && this.hasUnsavedChanges) {
+        this.tellFileChanged("autosave");
+      }
       if (
         this.isAutosaveOn &&
         this.hasUnsavedChanges &&
@@ -158,11 +170,26 @@ export class PreviewSaving {
       return null;
     }
     if (this.isLinked && this.isFileChangedOnDisk) {
+      this.#isFileChangeTold = true;
       this.isFileChangedOpen = true;
       return null;
     }
     await this.#pretendWrite();
     return place;
+  }
+
+  /** Says once that the pretend linked file changed on disk, as the real editor does. */
+  tellFileChanged(foundBy: FileChangedNotice["foundBy"]): void {
+    if (this.linkedFile === null || !this.isFileChangedOnDisk || this.#isFileChangeTold) {
+      return;
+    }
+    this.#isFileChangeTold = true;
+    this.#onFileChanged?.({ foundBy, fileName: linkedFilePath(this.linkedFile) });
+  }
+
+  /** The notice's Decide: asks what Save asks (PG-09.7). */
+  askAboutChangedFile(): void {
+    this.isFileChangedOpen = this.isLinked && this.isFileChangedOnDisk;
   }
 
   /** Overwrite in the changed file question: the file takes this version. */
