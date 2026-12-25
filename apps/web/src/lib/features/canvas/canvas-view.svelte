@@ -163,6 +163,8 @@
   /** New nodes added per frame while a large view fills in (CV-16). */
   const nodesPerBatch = 150;
   const viewportThrottleMilliseconds = 100;
+  /** Zooms that differ by less are the same one, calculated twice. */
+  const zoomRoundingError = 0.0001;
 
   const flow = useSvelteFlow();
   const canvas = useCanvasState();
@@ -187,6 +189,8 @@
   /** The lines drawn on the plain lines layer, not as edges (PF-01.4). */
   let plainLines = $state.raw<PlainLine[]>([]);
   let flowViewport = $state<Viewport>({ x: 0, y: 0, zoom: 1 });
+  /** Rounded, so a glide at one zoom changes no style: each change restyles the whole canvas. */
+  const styledZoom = $derived(Number(flowViewport.zoom.toFixed(4)));
   let isSpaceHeld = $state(false);
   let isReady = $state(false);
   let reusableNodes: BuiltElements["reusableNodes"] = new Map();
@@ -2318,8 +2322,14 @@
     viewport.resize(element.clientWidth, element.clientHeight);
     viewSize = { width: element.clientWidth, height: element.clientHeight };
     viewport.attach({
-      setViewport: (next, duration) =>
-        void flow.setViewport(next, duration > 0 ? { duration } : undefined),
+      setViewport: (next, duration) => {
+        // Svelte Flow's own glide zooms far out and back in on a long way, which restyles every
+        // element of the canvas in each frame (CM-03.6). A jump keeps its zoom (CM-07.2), as the
+        // design preview's scrolling does.
+        const isSameZoom = Math.abs(next.zoom - flow.getViewport().zoom) < zoomRoundingError;
+        const interpolate = isSameZoom ? "linear" : "smooth";
+        void flow.setViewport(next, duration > 0 ? { duration, interpolate } : undefined);
+      },
     });
     // The whole page, so Tab into the tables from the left panel or the canvas tools starts at
     // the first (or last) table in reading order.
@@ -2413,7 +2423,7 @@
     : ''} {flowViewport.zoom < restingDotsUnpaintedBelowZoom
     ? 'resting-dots-unpainted'
     : ''} {presentationCursor}"
-  style="--canvas-zoom: {flowViewport.zoom};"
+  style="--canvas-zoom: {styledZoom};"
   data-detail={detail}
   data-testid="diagram-canvas"
   onpointerdowncapture={handlePointerDownCapture}
