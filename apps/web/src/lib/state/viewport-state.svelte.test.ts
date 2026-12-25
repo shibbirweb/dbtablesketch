@@ -1,6 +1,6 @@
 // ViewportState's fit to view: the whole box with the design preview's margins (40 px across, 64
 // px down), between its 45% and 100%, centred 24 diagram units high as it centres (CV-17.1).
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { lowestFitZoom, ViewportState, type Viewport } from "./viewport-state.svelte.ts";
 
@@ -52,5 +52,31 @@ describe("fit to view", () => {
     const { viewport, moves } = fittedView();
     viewport.fitTo({ x: 0, y: 0, w: 200, h: 100 }, true);
     expect(moves.at(-1)!.zoom).toBe(1);
+  });
+});
+
+describe("a box in the middle of the view", () => {
+  /** A 1000 by 800 canvas at 0, 0, with how long each move takes. */
+  function viewWithDurations() {
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+    const viewport = new ViewportState(null);
+    const durations: number[] = [];
+    viewport.attach({ setViewport: (_move, duration) => durations.push(duration) });
+    viewport.resize(1000, 800);
+    return { viewport, durations };
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("CM-07.2 the view glides to a box up to two screens away", () => {
+    const { viewport, durations } = viewWithDurations();
+    viewport.centerOn({ x: 2300, y: 300, w: 200, h: 100 });
+    expect(durations).toEqual([180]);
+  });
+
+  test("CM-03.6 the view goes at once to a box further away, across or down", () => {
+    const { viewport, durations } = viewWithDurations();
+    viewport.centerOn({ x: 9000, y: 300, w: 200, h: 100 });
+    viewport.centerOn({ x: 300, y: 9000, w: 200, h: 100 });
+    expect(durations).toEqual([0, 0]);
   });
 });

@@ -644,7 +644,7 @@
   }
 
   /**
-   * Hands the nodes to Svelte Flow. When many are new (opening a big diagram, zooming far out),
+   * Hands the nodes to Svelte Flow. When many are new in view (opening a big diagram zoomed out),
    * they are added a batch per frame so the page keeps responding, with a progress note (CV-16).
    * Fewer new ones in view (a jump to a table far away) come in smaller steps without a note, so no
    * frame draws a whole screen of tables (CM-03.6).
@@ -704,15 +704,15 @@
       isFillingIn = false;
       canvas.drawingProgress = null;
     };
-    if (added.length <= nodesPerBatch) {
-      const view = viewport.viewRect();
-      const area = rectangleAround(viewRectWithMargin(flow.getViewport(), 0), view);
-      const { ordered, countInArea } = drawingOrder(added, area, view);
-      // A pan by hand has nothing new in view yet: what it nears is added at once.
-      if (countInArea <= firstStepSize) {
-        showAll();
-        return;
-      }
+    const view = viewport.viewRect();
+    const area = rectangleAround(viewRectWithMargin(flow.getViewport(), 0), view);
+    const { ordered, countInArea } = drawingOrder(added, area, view);
+    // A pan by hand has nothing new in view yet: what it nears is added at once.
+    if (added.length <= nodesPerBatch && countInArea <= firstStepSize) {
+      showAll();
+      return;
+    }
+    if (countInArea <= nodesPerBatch) {
       isFillingIn = true;
       canvas.drawingProgress = null;
       showPart([]);

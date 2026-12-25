@@ -1,6 +1,6 @@
-// A jump from the code to a table far away keeps the canvas's zoom all the way (CM-07.2), as the
-// design preview's scrolling does: a glide that zoomed out and back in restyled every element of
-// the canvas in each frame (CM-03.6).
+// A jump from the code keeps the canvas's zoom all the way (CM-07.2), as the design preview's
+// scrolling does, to a table far away and to one nearby: a glide that zoomed out and back in
+// restyled every element of the canvas in each frame (CM-03.6).
 import { expect, test } from "@playwright/test";
 
 import { generateDiagram, openDiagramFile } from "./canvas-diagrams";
@@ -8,7 +8,7 @@ import { putCursorBehind, selectedTableNode, showView } from "./code-mode-pages"
 
 type ZoomWindow = { shownZooms: Set<string> };
 
-test("CM-07.2 the canvas glides to a table far away without zooming, and draws its whole view", async ({
+test("CM-07.2 the canvas goes to a table far away and glides to one nearby without zooming", async ({
   page,
 }) => {
   await openDiagramFile(page, generateDiagram(400));
@@ -37,6 +37,10 @@ test("CM-07.2 the canvas glides to a table far away without zooming, and draws i
   await expect
     .poll(() => page.locator(".svelte-flow__node").filter({ visible: true }).count())
     .toBeGreaterThan(5);
+  // A few tables to the side: out of view, and near enough to glide to.
+  await putCursorBehind(page, "Table table_0394");
+  await expect(selectedTableNode(page)).toContainText("table_0394");
+  await expect(selectedTableNode(page)).toBeInViewport();
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => [...(window as unknown as ZoomWindow).shownZooms])).toHaveLength(
     1,

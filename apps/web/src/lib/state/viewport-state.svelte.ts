@@ -34,6 +34,11 @@ const fitCentreLift = 24;
  */
 export const lowestFitZoom = 0.45;
 const glideMilliseconds = 180;
+/**
+ * A box further away than this many screens is gone to at once: a glide would pass whole screens of
+ * tables in each frame, all drawn for nothing (CM-03.6).
+ */
+const longestGlideInScreens = 2;
 const contextKey = Symbol("viewport-state");
 
 function storageKey(diagramId: string): string {
@@ -192,14 +197,22 @@ export class ViewportState {
     });
   }
 
-  /** Puts a box in the middle of the view at the current zoom. */
+  /** Puts a box in the middle of the view at the current zoom; gliding, unless it is far away. */
   centerOn(box: Rect): void {
     const zoom = this.#currentZoom();
-    this.#move({
+    const target = {
       x: this.width / 2 - (box.x + box.w / 2) * zoom,
       y: this.height / 2 - (box.y + box.h / 2) * zoom,
       zoom,
-    });
+    };
+    const isFar =
+      Math.abs(target.x - this.x) > this.width * longestGlideInScreens ||
+      Math.abs(target.y - this.y) > this.height * longestGlideInScreens;
+    if (isFar) {
+      this.#jump(target);
+    } else {
+      this.#move(target);
+    }
   }
 
   /**
