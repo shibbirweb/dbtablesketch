@@ -104,7 +104,13 @@
   } from "./canvas-geometry.ts";
   import { useCanvasState } from "./canvas-state.svelte.ts";
   import RelationshipEdgeView from "./edges/relationship-edge.svelte";
-  import { drawingOrder, firstStepSize, nextStepSize, rectangleAround } from "./drawing-steps.ts";
+  import {
+    areTouching,
+    drawingOrder,
+    firstStepSize,
+    nextStepSize,
+    rectangleAround,
+  } from "./drawing-steps.ts";
   import {
     buildFlowElements,
     drawnBoxOf,
@@ -204,6 +210,8 @@
   let drawGeneration = 0;
   /** Nodes are still being added, a step or a batch per frame. */
   let isFillingIn = false;
+  /** What was drawn before a jump to a part it has nothing of; the core's next answer replaces it. */
+  let leftObjects: RenderCache["objects"] | null = null;
 
   const detail = $derived<Detail>(detailForZoom(flowViewport.zoom, isOptimizedViewOn));
   const areTablesDraggable = $derived(
@@ -328,6 +336,31 @@
       needed.x + needed.w <= covered.x + covered.w &&
       needed.y + needed.h <= covered.y + covered.h
     );
+  }
+
+  /**
+   * Takes the drawing away before a jump to a part the core's last answer has nothing of. Its far
+   * ends of lines would become full tables there, and its long lines cross the new view, all in the
+   * first frame (CM-03.6); without them all of the new part comes in steps.
+   */
+  function leaveViewFor(next: Viewport): void {
+    if (
+      !isReady ||
+      lastRequest === null ||
+      localBoxes.size > 0 ||
+      areTouching(viewRectWithMargin(next, 0), lastRequest.rect)
+    ) {
+      return;
+    }
+    drawGeneration += 1;
+    leftObjects = renderCache.objects;
+    // So the way back asks again too.
+    lastRequest = null;
+    isFillingIn = true;
+    canvas.drawingProgress = null;
+    nodes = [];
+    edges = [];
+    plainLines = [];
   }
 
   /** One request in flight; the newest view wins. */
@@ -460,6 +493,10 @@
     const selectedIds = selection.selectedIdSet;
     const selectedRelationshipId = selection.selectedRelationshipId;
     untrack(() => {
+      if (leftObjects === source.objects) {
+        return;
+      }
+      leftObjects = null;
       // A change of selection alone builds again only the tables it changed and their lines,
       // and swaps them in where they are shown (PF-01.5), unless a large view is still filling in.
       if (buildContext && builtFrom && isSameSource(builtFrom, source) && !isFillingIn) {
@@ -2327,6 +2364,9 @@
         // Svelte Flow's own glide zooms far out and back in on a long way, which restyles every
         // element of the canvas in each frame (CM-03.6). A jump keeps its zoom (CM-07.2), as the
         // design preview's scrolling does.
+        if (duration === 0) {
+          leaveViewFor(next);
+        }
         const isSameZoom = Math.abs(next.zoom - flow.getViewport().zoom) < zoomRoundingError;
         const interpolate = isSameZoom ? "linear" : "smooth";
         void flow.setViewport(next, duration > 0 ? { duration, interpolate } : undefined);

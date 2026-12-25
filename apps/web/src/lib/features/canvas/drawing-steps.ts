@@ -24,6 +24,16 @@ export function nextStepSize(lastStepSize: number, frameMilliseconds: number): n
     : lastStepSize;
 }
 
+/** Whether two rectangles have a point in common. */
+export function areTouching(first: Rect, second: Rect): boolean {
+  return (
+    first.x <= second.x + second.w &&
+    first.x + first.w >= second.x &&
+    first.y <= second.y + second.h &&
+    first.y + first.h >= second.y
+  );
+}
+
 /** The smallest rectangle around both: what a glide from one view to the other passes. */
 export function rectangleAround(first: Rect, second: Rect): Rect {
   const x = Math.min(first.x, second.x);
@@ -56,9 +66,7 @@ export function drawingOrder<Element extends PlacedNode>(
     const { x, y } = node.position;
     const width = node.width ?? 0;
     const height = node.height ?? 0;
-    const isTouching =
-      x <= area.x + area.w && x + width >= area.x && y <= area.y + area.h && y + height >= area.y;
-    if (isTouching) {
+    if (areTouching({ x, y, w: width, h: height }, area)) {
       const distance = Math.hypot(x + width / 2 - middleX, y + height / 2 - middleY);
       inArea.push({ node, distance });
     } else {

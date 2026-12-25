@@ -228,6 +228,9 @@
       closedGroupIds.delete(groupId);
     }
     await tick();
+    // Where the list is scrolled to is read in the next frame: at once, it would lay out the page
+    // in the middle of what else follows the selection (a jump on the canvas, CM-03.6).
+    await new Promise((resolve) => requestAnimationFrame(resolve));
     const position = rows.findIndex((row) => row.kind === "table" && row.table.id === tableId);
     if (!scroller || position < 0) {
       return;

@@ -1,7 +1,7 @@
 // The steps in which a jump's tables are drawn (CM-03.6).
 import { expect, test } from "vitest";
 
-import { drawingOrder, nextStepSize, rectangleAround } from "./drawing-steps.ts";
+import { areTouching, drawingOrder, nextStepSize, rectangleAround } from "./drawing-steps.ts";
 
 const tableAt = (id: string, x: number, y: number) => ({
   id,
@@ -37,6 +37,13 @@ test("CM-03.6 tables in the area come first, nearest to the middle of the view f
 test("CM-03.6 a table that reaches into the area by its edge is in it", () => {
   const view = { x: 100, y: 100, w: 500, h: 500 };
   expect(drawingOrder([tableAt("edge", -50, 50)], view, view).countInArea).toBe(1);
+});
+
+test("CM-03.6 a view that only shares a corner with what is drawn touches it, one beside it does not", () => {
+  const drawn = { x: 0, y: 0, w: 100, h: 100 };
+  expect(areTouching({ x: 100, y: 100, w: 50, h: 50 }, drawn)).toBe(true);
+  expect(areTouching({ x: 101, y: 0, w: 50, h: 50 }, drawn)).toBe(false);
+  expect(areTouching({ x: 0, y: -51, w: 50, h: 50 }, drawn)).toBe(false);
 });
 
 test("CM-03.6 a glide's area holds where it is, where it ends and what lies between", () => {
