@@ -96,6 +96,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
   - EX-11.2: `export-every-format.spec.ts` checks the name, the media type and the start of every format, and SQL from a diagram of each of the five dialects; the server's spec names the criterion too.
   - EX-11.4: `scripts/acceptance.ts` reads `crates/**/*.test.ts` as the suite `crates`; the `rust` job uploads two reports for it (`junit-crates`). Only EX-11.4 had no other test: every other criterion those files name was covered already, and none of their names is unknown.
   - Prisma: D9, the criterion IM-08.1 names it too.
+- CI on `0ba7f28e` found two races in tests, both mended: CV-19.4's open table was compared before its name had taken the focus (since part 3 the rows come four a frame), and the preview's notice test edited while the pretend save still ran.
 - For the fold: EX-11.2 and EX-11.4 can be ticked, which makes all of EX-11 ticked.
 - Sizes after part 4: no Rust changed, so the modules and the server are as after part 3.
   - Part 1: partitioned MySQL and MariaDB tables come in, `INCLUDE` columns are named in the import log, DBML groups clash as a diagram file's do (tests under IM-07.1 and IM-11.2).

@@ -33,6 +33,10 @@ for (const theme of themes) {
         .locator('[data-table-node="users"] [data-column-row="users.email"]')
         .dblclick();
       await expect(side.page.locator(templatesButton)).toBeVisible();
+      // The rows come a frame later than the button, and the name then takes the focus.
+      await expect(
+        side.page.getByRole("textbox", { name: "Name of column email", exact: true }),
+      ).toBeFocused();
       await side.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await side.page.mouse.move(side.canvasBox.x + 4, side.canvasBox.y + 4);
       await side.page.waitForTimeout(300);

@@ -25,6 +25,16 @@ const columnList = 'ul[aria-label="Columns of orders"]';
 const commentFieldsButton = `${openTable} button[aria-label="Show a comment field under every column"]`;
 const linkDetailsButton = `${openTable} button[aria-label="4 links, show relationship details"]`;
 
+/**
+ * Waits until the double-clicked column's name has taken the focus: the rows are drawn over a few
+ * frames, and a blur before that would leave the field focused in the comparison.
+ */
+async function expectNameFocused(side: CanvasSide) {
+  await expect(
+    side.page.getByRole("textbox", { name: "Name of column placed_at", exact: true }),
+  ).toBeFocused();
+}
+
 /** Leaves the page still: nothing focused, the pointer over empty canvas. */
 async function settle(side: CanvasSide) {
   await side.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -53,6 +63,7 @@ for (const theme of themes) {
         .locator('[data-table-node="orders"] [data-column-row="orders.placed_at"]')
         .dblclick();
       await expect(side.page.locator(linkDetailsButton)).toBeVisible();
+      await expectNameFocused(side);
       await settle(side);
     }
     const comparisons = await compareOpenTable("both off");
@@ -100,6 +111,7 @@ for (const theme of themes) {
       await expect(
         side.page.locator(`${buttonRow} button`, { hasText: "Add index" }),
       ).toBeVisible();
+      await expectNameFocused(side);
       await settle(side);
     }
     // orders has no composite index, so neither side shows an index list: the buttons follow

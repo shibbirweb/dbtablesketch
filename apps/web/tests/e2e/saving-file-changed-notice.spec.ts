@@ -99,7 +99,9 @@ test("PG-17.4 autosave says that the linked file changed, with the way to decide
   await page.keyboard.press("ControlOrMeta+Shift+s");
   await saveAsDialog(page).getByLabel("File name").fill("orders");
   await saveAsDialog(page).getByRole("button", { name: "Save", exact: true }).click();
-  await expect(saveAsDialog(page)).toBeHidden();
+  // The pretend save takes a moment, and would count an edit made meanwhile as saved.
+  await expect(saveStatus(page)).toHaveText("saved now");
+  await expect(page.getByTestId("linked-file")).toHaveText("Projects/orders.dbts.json");
   await chooseMenuItem(page, "Edit", /^Add table/);
 
   const notice = noticeOf(page, "Projects/orders.dbts.json");
