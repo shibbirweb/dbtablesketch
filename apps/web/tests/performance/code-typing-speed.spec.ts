@@ -12,7 +12,6 @@ import { basePath } from "../../playwright.config";
 
 import { codeText, putCursorBehind, showView } from "../e2e/code-mode-pages";
 import { withoutFileSystemAccess } from "../e2e/diagram-files";
-import { longestTaskWorkOf, savedTraceCategories } from "./canvas-speed-pages";
 import { generateLargeDbml } from "./large-dbml";
 
 const { tableCount: tableTotal, longestTypingTaskMilliseconds: longestTaskMilliseconds } = (
@@ -198,26 +197,4 @@ test(`CM-03.6 typing in a DBML text of ${tableTotal} tables makes no main-thread
     contentType: "application/json",
   });
   expect(isWithinBudget(attempts.at(-1)!), line).toBe(true);
-});
-
-test("CM-03.6 the first typing in a large text, with a trace that names its work", async ({
-  page,
-}, testInfo) => {
-  test.setTimeout(240_000);
-  const filePath = testInfo.outputPath("large.dbml");
-  writeFileSync(filePath, generateLargeDbml(tableTotal));
-  await openLargeCode(page, filePath);
-  const browser = page.context().browser()!;
-  await browser.startTracing(page, {
-    categories: savedTraceCategories,
-    path: testInfo.outputPath("first-typing-trace.json"),
-  });
-  const rounds = [await typeAndMeasure(page, 0), await typeAndMeasure(page, 1)];
-  const { traceEvents } = JSON.parse((await browser.stopTracing()).toString("utf8")) as {
-    traceEvents: Parameters<typeof longestTaskWorkOf>[0];
-  };
-  console.log(`Longest tasks: ${longestTaskWorkOf(traceEvents).join(" | ")}`);
-  console.log(
-    `Tasks over 50 ms while typing, traced: ${rounds.map(describeRound).join("; second ")}`,
-  );
 });

@@ -354,8 +354,8 @@
   let moveCount = 0;
 
   /**
-   * Jumps to a part the core's last answer has nothing of, after taking the drawing away: lines
-   * first, then the tables in two halves, a frame each, since removing a whole screen of them is
+   * Jumps to a part the core's last answer has nothing of, after taking the drawing away: the
+   * lines, then the tables, each in two halves, a frame each, since removing a whole screen of them is
    * much work too (CM-03.6). Kept, its far ends of lines would become full tables in the new view
    * and its long lines would cross it, all in the first frame.
    */
@@ -369,9 +369,10 @@
     canvas.drawingProgress = null;
     const steps = [
       () => {
-        edges = [];
+        edges = edges.filter((_edge, position) => position % 2 === 0);
         plainLines = [];
       },
+      () => (edges = []),
       () => (nodes = nodes.filter((_node, position) => position % 2 === 0)),
       () => (nodes = []),
       () => void flow.setViewport(next),

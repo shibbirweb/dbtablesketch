@@ -265,7 +265,7 @@ const traceCategories = [
  * The categories of a trace saved as a file (#694): what a browser's performance panel records,
  * with the sampling CPU profile and garbage collection, without invalidation tracking (heavy).
  */
-export const savedTraceCategories = [
+const savedTraceCategories = [
   "toplevel",
   "devtools.timeline",
   "disabled-by-default-devtools.timeline",
