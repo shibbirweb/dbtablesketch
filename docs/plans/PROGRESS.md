@@ -705,4 +705,5 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   (#1070): 19 criteria ticked, 841 / 1092; the three plans archived, the
   roadmap synced.
 - 2026-12-26: Merged the repairs before the beta (#1078, four parts): 2
-  criteria ticked, 843 / 1092; archived. CM-03.6's margin is #1079.
+  criteria ticked, 843 / 1092; archived, the roadmap synced. CM-03.6's margin
+  is #1079.
