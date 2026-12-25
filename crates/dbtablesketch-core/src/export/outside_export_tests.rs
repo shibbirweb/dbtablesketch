@@ -12,7 +12,7 @@ use crate::protocol::{Bytes, CoreFailure, ErrorCode};
 
 /// A diagram file from a newer `format_version`, which opens read-only.
 const NEWER_DIAGRAM_FILE: &str =
-    include_str!("../../../../packages/file-format/fixtures/newer/blog-version-8.dbts.json");
+    include_str!("../../../../packages/file-format/fixtures/newer/blog-version-9.dbts.json");
 
 /// A core with a MySQL diagram holding a `users` table.
 struct WaitingSession {

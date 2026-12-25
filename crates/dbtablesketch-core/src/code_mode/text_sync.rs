@@ -6,14 +6,14 @@
 //! need no reader: they turn the edits their step has.
 
 use super::code_requests::{current_text, keep_text, tell_rewritten, write_text_if_needed};
-use super::code_session::{StartedReading, StepDirection, StepText};
+use super::code_session::{CodeSession, StartedReading, StepDirection, StepText};
+use super::syntax_comment::shown_text;
 use super::{
     CodeReadingRequest, CodeWriting, DiagramChange, OutsideCodeReading, TextEdit, WrittenCode,
 };
 use crate::core::CoreEnvironment;
-use crate::dbml::write_dbml;
 use crate::file_format::write_compact_json;
-use crate::model::Id;
+use crate::model::{CodeRelationships, Id};
 use crate::protocol::{DbmlDiagnostic, DbmlDiagnosticsEvent, DbmlEditsEvent, DbmlSeverity};
 use crate::session::CoreState;
 
@@ -39,6 +39,17 @@ pub(super) enum PendingText {
         texts: Vec<StepText>,
         direction: StepDirection,
     },
+}
+
+impl CodeSession {
+    /// The new places of relationships among the changes that wait, oldest first.
+    fn waiting_choices(&self) -> impl Iterator<Item = CodeRelationships> {
+        self.pending.iter().filter_map(|pending| match pending {
+            PendingText::Write { change, .. } | PendingText::Turn { change, .. } => {
+                change.code_relationships
+            }
+        })
+    }
 }
 
 /// Where a change of the document comes from.
@@ -118,7 +129,7 @@ impl CoreState {
         }
         if !keeps_text {
             // The writer's text has no `Project`.
-            if change.schema.is_empty() {
+            if change.schema.is_empty() && change.code_relationships.is_none() {
                 return;
             }
             if self.code.is_followed && self.code.written_text.is_some() {
@@ -167,7 +178,7 @@ impl CoreState {
         let Some(open) = &self.open else {
             return;
         };
-        let text = write_dbml(&open.diagram.schema);
+        let text = shown_text(&open.diagram);
         let text_before = self.code.written_text.replace(text).unwrap_or_default();
         let edit = TextEdit::between(&text_before, current_text(self));
         if !edit.is_empty() {
@@ -181,8 +192,10 @@ impl CoreState {
     /// mistake stays too.
     fn take_imported_text(&mut self, text: String) {
         if let Some(open) = &mut self.open {
-            // Nothing says as much as no text: an undo gives that back.
-            open.diagram.dbml_text.get_or_insert_default();
+            // An undo gives back what an editor showed, or nothing, which says as much as no text.
+            let shown_text = self.code.written_text.take();
+            let text_before = &mut open.diagram.dbml_text;
+            text_before.get_or_insert_with(|| shown_text.unwrap_or_default());
         }
         self.replace_text(text);
         self.code.is_checked = false;
@@ -305,9 +318,15 @@ impl CoreState {
         }
         write_text_if_needed(self);
         let is_first_look = !self.code.is_checked;
+        // The changes before a waiting choice still follow the other one.
+        let code_relationships = match self.code.waiting_choices().next() {
+            Some(choice) => choice.other(),
+            None => self.open.as_ref()?.diagram.settings.code_relationships,
+        };
         let writing = self.code.needs_writing().then(|| CodeWriting {
             changes: self.take_changes_to_write(),
             is_first_look: is_first_look && self.code.base_schema.is_some(),
+            code_relationships,
         });
         let mut text = current_text(self).to_string();
         if writing.is_some() {
@@ -347,10 +366,12 @@ impl CoreState {
     /// them compares again.
     fn take_changes_to_write(&mut self) -> Vec<DiagramChange> {
         if self.code.known_reading.is_none() && self.code.base_schema.is_none() {
-            self.code.pending = vec![PendingText::Write {
-                change: DiagramChange::default(),
-                number: None,
-            }];
+            let change = DiagramChange {
+                code_relationships: self.code.waiting_choices().last(),
+                ..DiagramChange::default()
+            };
+            let number = None;
+            self.code.pending = vec![PendingText::Write { change, number }];
         }
         let changes = self.code.pending.iter().map_while(|pending| match pending {
             PendingText::Write { change, .. } => Some(change.clone()),

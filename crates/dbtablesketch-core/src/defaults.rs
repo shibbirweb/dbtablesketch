@@ -9,8 +9,8 @@ use crate::field_checks::{
 };
 use crate::file_format::{CURRENT_FORMAT_VERSION, FORMAT_NAME};
 use crate::model::{
-    Column, ColumnType, Diagram, Dialect, Id, Layout, Meta, RelationshipStyle, SchemaSection,
-    Settings, Table,
+    CodeRelationships, Column, ColumnType, Diagram, Dialect, Id, Layout, Meta, RelationshipStyle,
+    SchemaSection, Settings, Table,
 };
 use crate::protocol::{CoreFailure, ErrorCode};
 
@@ -42,6 +42,7 @@ pub fn default_settings(dialect: Dialect) -> Settings {
         autosave_seconds: Some(20.0),
         // Crow's foot, as the design preview draws every line (owner, 2026-12-02).
         relationship_style: RelationshipStyle::CrowsFoot,
+        code_relationships: CodeRelationships::Separate,
     }
 }
 

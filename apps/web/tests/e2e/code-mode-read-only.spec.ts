@@ -11,7 +11,7 @@ import { withoutFileSystemAccess } from "./diagram-files";
 import { drawnTables, openHistoryTab, openVersionPreview } from "./version-pages";
 
 const newerFile = new URL(
-  "../../../../packages/file-format/fixtures/newer/blog-version-8.dbts.json",
+  "../../../../packages/file-format/fixtures/newer/blog-version-9.dbts.json",
   import.meta.url,
 );
 

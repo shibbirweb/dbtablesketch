@@ -12,6 +12,7 @@ mod from_3_to_4;
 mod from_4_to_5;
 mod from_5_to_6;
 mod from_6_to_7;
+mod from_7_to_8;
 
 pub use from_1_to_2::FromVersion1To2;
 pub use from_2_to_3::FromVersion2To3;
@@ -19,6 +20,7 @@ pub use from_3_to_4::FromVersion3To4;
 pub use from_4_to_5::FromVersion4To5;
 pub use from_5_to_6::{DEFAULT_AUTOSAVE_SECONDS, FromVersion5To6};
 pub use from_6_to_7::FromVersion6To7;
+pub use from_7_to_8::FromVersion7To8;
 
 /// Every step the app ships, from format version 1 (the first) on.
 pub const SHIPPED_UPGRADE_STEPS: &[&dyn UpgradeStep] = &[
@@ -28,4 +30,5 @@ pub const SHIPPED_UPGRADE_STEPS: &[&dyn UpgradeStep] = &[
     &FromVersion4To5,
     &FromVersion5To6,
     &FromVersion6To7,
+    &FromVersion7To8,
 ];

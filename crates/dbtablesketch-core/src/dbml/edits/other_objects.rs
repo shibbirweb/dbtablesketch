@@ -336,15 +336,12 @@ impl Editing<'_> {
                 .map(|block| bytes(block.text_range()))
                 .collect()
         };
-        let new_relationships: Vec<String> = {
-            let known: HashSet<&Id> = before.relationships.iter().map(|one| &one.id).collect();
-            after
-                .relationships
-                .iter()
-                .filter(|one| !known.contains(&one.id) || moved.to_write.contains(&one.id))
-                .filter_map(|one| writer.relationship_line(one))
-                .collect()
-        };
+        let new_relationships: Vec<String> = after
+            .relationships
+            .iter()
+            .filter(|one| moved.to_write.contains(&one.id) && !writer.is_in_column(one))
+            .filter_map(|one| writer.relationship_line(one))
+            .collect();
         let enums = NewBlocks {
             nodes: nodes(SyntaxKind::Enum),
             known: before.enums.iter().map(|one| &one.id).collect(),

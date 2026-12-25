@@ -5,13 +5,13 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
-use super::super::write_dbml;
+use super::super::write_dbml_as;
 use super::tests::{Sheet, comments_in, schema_maker, shop};
 use super::{ReadText, differing_ids};
 use crate::clipboard::{build_clipboard, clipboard_json_text};
 use crate::dbml::round_trip_tests::SchemaMaker;
 use crate::file_format::write_document;
-use crate::model::{Diagram, Dialect, Id};
+use crate::model::{CodeRelationships, Diagram, Dialect, Id};
 use crate::operations::OPERATION_TYPES;
 
 /// What the shop does not have: a schema, an enum, a group of its own, notes, records, a project and
@@ -340,7 +340,7 @@ fn can_be_said(sheet: &Sheet) -> bool {
     let schema = sheet.schema();
     let mut count = 0;
     let read = ReadText::new(
-        write_dbml(schema),
+        write_dbml_as(schema, sheet.diagram.settings.code_relationships),
         sheet.diagram.dialect,
         schema,
         &mut || {
@@ -352,8 +352,15 @@ fn can_be_said(sheet: &Sheet) -> bool {
 }
 
 /// Runs `count` operations on a text and checks it after each; counts them by name.
-fn check_rows(text: &str, seed: u64, count: usize, run_counts: &mut BTreeMap<String, usize>) {
+fn check_rows(
+    text: &str,
+    code_relationships: CodeRelationships,
+    seed: u64,
+    count: usize,
+    run_counts: &mut BTreeMap<String, usize>,
+) {
     let mut sheet = Sheet::new(text, Dialect::Postgresql);
+    sheet.diagram.settings.code_relationships = code_relationships;
     sheet.diagram.name = "shop".to_owned();
     let mut operations = Operations::new(seed);
     for number in 0..count {
@@ -421,14 +428,14 @@ fn check_rows(text: &str, seed: u64, count: usize, run_counts: &mut BTreeMap<Str
 ///
 /// Runs every operation on the text as `variant` makes it. One test for each, so they run beside
 /// each other.
-fn check_every_operation(variant: fn(&str) -> String) {
+fn check_every_operation(code_relationships: CodeRelationships, variant: fn(&str) -> String) {
     let text = variant(&whole_text());
     let mut run_counts = BTreeMap::new();
     let seed_count: Option<u64> = std::env::var("DBML_EDIT_ROWS")
         .ok()
         .and_then(|count| count.parse().ok());
     for seed in 0..seed_count.unwrap_or(60) {
-        check_rows(&text, seed, 60, &mut run_counts);
+        check_rows(&text, code_relationships, seed, 60, &mut run_counts);
     }
     for name in OPERATION_TYPES {
         let count = run_counts.get(name).copied().unwrap_or_default();
@@ -439,17 +446,27 @@ fn check_every_operation(variant: fn(&str) -> String) {
 // AC: CM-04.1
 #[test]
 fn every_operation_leaves_a_text_that_says_the_diagram() {
-    check_every_operation(str::to_owned);
+    check_every_operation(CodeRelationships::Separate, str::to_owned);
+}
+
+// AC: CM-13.2
+#[test]
+fn every_operation_follows_with_relationships_in_columns() {
+    check_every_operation(CodeRelationships::InColumn, str::to_owned);
 }
 
 // AC: CM-04.1, CM-04.3
 #[test]
 fn every_operation_follows_a_text_with_tabs() {
-    check_every_operation(|text| text.replace("    ", "\t"));
+    check_every_operation(CodeRelationships::Separate, |text| {
+        text.replace("    ", "\t")
+    });
 }
 
 // AC: CM-04.1
 #[test]
 fn every_operation_follows_a_text_with_the_line_ends_of_windows() {
-    check_every_operation(|text| text.replace('\n', "\r\n"));
+    check_every_operation(CodeRelationships::Separate, |text| {
+        text.replace('\n', "\r\n")
+    });
 }

@@ -27,6 +27,7 @@ const onlineShopSettings: ShownSettings = {
   tableColor: "Auto",
   columnType: "bigint",
   areCommentsCollapsed: false,
+  codeRelationships: "Separate",
   autosave: "20 seconds",
 };
 
@@ -38,6 +39,7 @@ const changedSettings: ShownSettings = {
   tableColor: "Teal",
   columnType: "varchar(100)",
   areCommentsCollapsed: true,
+  codeRelationships: "In the column",
   autosave: "off",
 };
 

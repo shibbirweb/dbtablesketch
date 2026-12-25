@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 
 import type { RequestPayload } from "@dbtablesketch/core-protocol";
-import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-8.dbts.json?raw";
+import newerBlogFile from "../../../../../packages/file-format/fixtures/newer/blog-version-9.dbts.json?raw";
 import blogFile from "../../../../../packages/file-format/fixtures/valid/blog.dbts.json?raw";
 import everyFieldFile from "../../../../../packages/file-format/fixtures/valid/every-field.dbts.json?raw";
 

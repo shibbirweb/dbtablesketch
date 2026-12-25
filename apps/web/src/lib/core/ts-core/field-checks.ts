@@ -148,6 +148,7 @@ export const settingsFieldChecks: Record<keyof Settings, FieldCheck> = {
   comments_collapsed: isBoolean,
   autosave_seconds: orNull(isWholeNumber),
   relationship_style: oneOf(["labels", "crows_foot"]),
+  code_relationships: oneOf(["separate", "in_column"]),
 };
 
 export const tableFieldChecks: FieldChecks = {

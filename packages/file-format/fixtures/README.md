@@ -10,9 +10,9 @@ output, so reading it and writing it again must give the same bytes.
 
 | Folder | What every file must do |
 | --- | --- |
-| `valid/` | Follow `../schema/dbtablesketch.schema.json` (format version 7), read without warnings and write back byte for byte |
+| `valid/` | Follow `../schema/dbtablesketch.schema.json` (format version 8), read without warnings and write back byte for byte |
 | `upgrade/` | Upgrade to the matching `valid/` file (see below) |
-| `newer/` | Come from a newer format version: `blog-version-8` opens read-only with a warning; `tables-as-map-version-8` changed a known part's shape and cannot be opened |
+| `newer/` | Come from a newer format version: `blog-version-9` opens read-only with a warning; `tables-as-map-version-9` changed a known part's shape and cannot be opened |
 | `invalid/` | Be refused; the tests list the problem code expected for each file |
 
 ## Files
@@ -51,8 +51,12 @@ output, so reading it and writing it again must give the same bytes.
   version must give `valid/blog.dbts.json` byte for byte
 - `upgrade/blog-version-6.dbts.json`: `valid/blog.dbts.json` as format
   version 6 saved it; the shipped step to version 7 (`dbml_text`, the code
-  mode text, null in every older file, CM-03.7) must give
-  `valid/blog.dbts.json` byte for byte
+  mode text, null in every older file, CM-03.7) and on to the current
+  version must give `valid/blog.dbts.json` byte for byte
+- `upgrade/blog-version-7.dbts.json`: `valid/blog.dbts.json` as format
+  version 7 saved it; the shipped step to version 8
+  (`settings.code_relationships`, `separate` in every older file, CM-13)
+  must give `valid/blog.dbts.json` byte for byte
 
 ## The synthetic version 0
 

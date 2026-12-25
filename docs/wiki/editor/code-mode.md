@@ -14,18 +14,32 @@ The buttons in the top bar choose what you see:
 
 - **Canvas**: only the diagram.
 - **Code**: only the code.
-- **Split**: the code on the left, the canvas on the right. Drag the line
-  between them to change their widths. A narrow window has no Split.
+- **Split**: the code and the canvas side by side. Drag the line between them
+  to change their widths. A narrow window has no Split.
 
 **View > Canvas view**, **Code view** and **Split view** do the same. This
 browser remembers your choice.
 
+In Split the code is on the left. To have it on the right, choose **Right** in
+**File > Preferences > View > Code editor in Split**. This browser remembers
+that too.
+
 A diagram that you drew has code too: open Code or Split to see it.
+
+## The syntax on top
+
+Until you edit a diagram's code for the first time, it starts with a comment
+that shows the syntax by example: tables, columns, an enum, an index, a note, a
+group and both ways to write a relationship.
+
+It is a comment like any other. Fold it with the arrow beside its first line,
+change it or delete it. Once deleted, it does not come back. It is not in
+exports and links of a diagram whose code you never edited.
 
 ## Write your first table
 
 1. Open a new diagram and choose **Split**.
-2. Type this:
+2. Type this below the comment, or in its place:
 
    ```dbml
    Table users {
@@ -46,7 +60,8 @@ typing.
   Press Ctrl+Space to ask for them.
 - **Find and replace**: Ctrl+F, or Cmd+F on a Mac.
 - **Comment lines out**, or back in: Ctrl+/ or Cmd+/.
-- **Fold a block** with the arrow beside its first line.
+- **Fold a block**, or comment lines below each other, with the arrow beside
+  the first line.
 - **Tab** indents. To leave the editor with the keyboard, press Escape and
   then Tab.
 
@@ -80,6 +95,27 @@ Outside it, it takes back the last change of the diagram, whichever side it
 came from.
 
 The code is [saved](./saving.md) with the diagram, as you wrote it.
+
+## Where relationships are written
+
+DBML can say a relationship in two ways, and you can type either one at any
+time. **Relationships in code**, in
+[**File > Diagram settings**](./databases.md#diagram-settings), chooses the one
+the app writes, for example when you draw a relationship on the canvas:
+
+- **Separate**: a line of its own, `Ref: posts.user_id > users.id`. New
+  diagrams have this.
+- **In the column**: in the settings of its column,
+  `user_id bigint [ref: > users.id]`.
+
+When you apply the other choice, the relationships already in the code move
+too. Every other line stays as you wrote it, and one undo takes it all back.
+
+A relationship stays a `Ref` line in both choices when it has a name, a color,
+a note, an action such as `delete: cascade`, more than one column, or a comment
+of its own in the code.
+
+While the code has errors, you cannot change this setting.
 
 ## Errors
 

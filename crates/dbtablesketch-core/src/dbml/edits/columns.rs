@@ -153,7 +153,9 @@ impl Editing<'_> {
             let settings = syntax.settings();
             let is_moved =
                 |setting: &SettingSyntax| moved_settings.contains(&bytes(setting.range()).start);
-            if column == new_column && are_keys_same && !settings.iter().any(is_moved) {
+            let new_refs = self.writer.ref_settings(&after.id, &new_column.id);
+            let is_same = column == new_column && are_keys_same && new_refs.is_empty();
+            if is_same && !settings.iter().any(is_moved) {
                 continue;
             }
             if column.name != new_column.name
@@ -167,6 +169,7 @@ impl Editing<'_> {
             edits.remove_where(is_moved);
             let is_key = new_column.primary_key || key_ids.contains(&new_column.id);
             self.edit_column_settings(&mut edits, column, new_column, is_key);
+            new_refs.into_iter().for_each(|setting| edits.add(setting));
             let list_place = syntax
                 .column_type()
                 .map_or(syntax.range(), |column_type| column_type.range());

@@ -9,6 +9,7 @@ use dbtablesketch_core::file_format::{
     UpgradeStep, read_document, read_document_with_upgrade_steps, upgrade_document,
     upgrade_step_problems, write_document,
 };
+use dbtablesketch_core::model::CodeRelationships;
 use serde_json::{Value, json};
 
 /// The format version 0 that never shipped (`fixtures/README.md`, The synthetic version 0): a
@@ -108,6 +109,7 @@ fn every_upgrade_fixture_is_upgraded_to_the_current_version() {
             "blog-version-4.dbts.json",
             "blog-version-5.dbts.json",
             "blog-version-6.dbts.json",
+            "blog-version-7.dbts.json",
         ]
     );
     let blog_text = fixture_text("valid", "blog.dbts.json");
@@ -139,7 +141,7 @@ fn every_upgrade_fixture_is_upgraded_to_the_current_version() {
 // AC: CR-03.2
 #[test]
 fn the_shipped_steps_upgrade_from_version_1_on_without_a_test_step() {
-    for version in 1..=6 {
+    for version in 1..=7 {
         let name = format!("blog-version-{version}.dbts.json");
         let read_result = read_document(&fixture_bytes("upgrade", &name))
             .unwrap_or_else(|problem| panic!("{name} reads: {problem}"));
@@ -181,7 +183,7 @@ fn a_version_5_document_upgrades_with_autosave_on_every_20_seconds() {
     assert_eq!(
         read_result.warnings,
         [
-            "The diagram was saved in file format version 5; it was upgraded to version 7 and will be saved in that version."
+            "The diagram was saved in file format version 5; it was upgraded to version 8 and will be saved in that version."
         ]
     );
     assert_eq!(
@@ -216,15 +218,35 @@ fn a_current_documents_null_autosave_stays_null_autosave_off() {
 
 // AC: CM-03.7
 #[test]
-fn a_version_6_document_upgrades_to_version_7_without_a_code_mode_text() {
+fn a_version_6_document_upgrades_without_a_code_mode_text() {
     let version_6_text = fixture_text("upgrade", "blog-version-6.dbts.json");
     assert!(!version_6_text.contains("dbml_text"));
     let read_result = read_document(version_6_text.as_bytes())
         .unwrap_or_else(|problem| panic!("blog-version-6 reads: {problem}"));
     assert!(!read_result.is_read_only);
     assert_eq!(read_result.upgraded_from, Some(6));
-    assert_eq!(read_result.diagram.format_version, 7);
+    assert_eq!(read_result.diagram.format_version, CURRENT_FORMAT_VERSION);
     assert_eq!(read_result.diagram.dbml_text, None);
+    assert_eq!(
+        write_document(&read_result.diagram),
+        fixture_text("valid", "blog.dbts.json")
+    );
+}
+
+// AC: CM-13.1
+#[test]
+fn a_version_7_document_upgrades_to_version_8_with_separate_relationships_in_code() {
+    let version_7_text = fixture_text("upgrade", "blog-version-7.dbts.json");
+    assert!(!version_7_text.contains("code_relationships"));
+    let read_result = read_document(version_7_text.as_bytes())
+        .unwrap_or_else(|problem| panic!("blog-version-7 reads: {problem}"));
+    assert!(!read_result.is_read_only);
+    assert_eq!(read_result.upgraded_from, Some(7));
+    assert_eq!(read_result.diagram.format_version, 8);
+    assert_eq!(
+        read_result.diagram.settings.code_relationships,
+        CodeRelationships::Separate
+    );
     assert_eq!(
         write_document(&read_result.diagram),
         fixture_text("valid", "blog.dbts.json")

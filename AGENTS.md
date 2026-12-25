@@ -195,8 +195,9 @@ Small parts, one session each (owner, 2026-12-03; split-plan-skill since 2026-12
 - A part session follows the skill's `references/running-a-part.md` and
   the project steps in `docs/plans/tasks/README.md`: it reads the plan
   README, its part file and only the files that part lists, does only its
-  part, commits and pushes to the task branch, waits for CI on its commit
-  and fixes the failures it caused before it ends, ticks its part in
+  part, commits and pushes to the task branch without waiting for CI (owner,
+  2026-12-25: the next part first reads those check runs and fixes what
+  failed; only the last part waits for every check), ticks its part in
   Status, rewrites Handoff and ends with `Part N done: <one fact>` or
   `Part N blocked: <reason>`. It never merges, never ticks acceptance
   criteria and never edits `PROGRESS.md`.

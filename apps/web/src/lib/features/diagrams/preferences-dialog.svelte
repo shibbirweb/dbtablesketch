@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Preferences dialog (PG-11.4, PG-17.2, D6 of the saving plan; CV-25.1): where new diagrams
   // are saved, whether the app asks on the first visit, autosave, and the View section's Optimized
-  // view. Each change is remembered at once in this browser, so there is no Save button; Done
+  // view and side of the code editor (CM-01.5). Each change is remembered at once in this browser, so there is no Save button; Done
   // closes. The server build has no save places to choose, so it shows only View (D2 of the
   // canvas-lines-and-detail plan).
   import { Button } from "@dbtablesketch/ui/components/ui/button/index.js";
@@ -14,7 +14,11 @@
     type NewDiagramPlace,
     type SavingPreferences,
   } from "./saving-preferences.svelte.ts";
-  import type { ViewPreferences } from "./view-preferences.svelte.ts";
+  import {
+    codeEditorSides,
+    type CodeEditorSide,
+    type ViewPreferences,
+  } from "./view-preferences.svelte.ts";
 
   type Props = {
     isOpen: boolean;
@@ -132,6 +136,23 @@
             </span>
           </span>
         </label>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="preferences-code-editor-side" class="text-sm font-medium">
+            {labels.codeEditorSide}
+          </label>
+          <select
+            id="preferences-code-editor-side"
+            class="h-8 rounded-md border bg-background px-2 text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            value={viewPreferences.codeEditorSide}
+            onchange={(event) =>
+              viewPreferences.setCodeEditorSide(event.currentTarget.value as CodeEditorSide)}
+          >
+            {#each codeEditorSides as side (side)}
+              <option value={side}>{labels.codeEditorSides[side]}</option>
+            {/each}
+          </select>
+        </div>
       </section>
     </div>
 

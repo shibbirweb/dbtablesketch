@@ -415,7 +415,7 @@ fn a_file_of_every_older_version_imports_after_its_upgrade() {
     assert_eq!(current_warnings, json!([]));
     // Version 0 never shipped: only the format's own tests have an upgrade step for it.
     let older_files = files_in("upgrade");
-    assert_eq!(older_files.len(), 7);
+    assert_eq!(older_files.len(), 8);
     for (version, file) in older_files.iter().enumerate().skip(1) {
         let (objects, warnings) = imported_objects(file);
         assert_eq!(objects, current_objects, "{file}");

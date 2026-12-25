@@ -2026,10 +2026,11 @@
       {/if}
 
       <main class="flex min-w-0 flex-1">
-        <CodeSplit {layout}>
+        <CodeSplit {layout} editorSide={viewPreferences.codeEditorSide}>
           {#snippet codePane(divider: Snippet)}
             <CodePane
               {divider}
+              editorSide={viewPreferences.codeEditorSide}
               code={codePaneState}
               jump={codeJump}
               actions={codeActions}
@@ -2110,6 +2111,7 @@
       {controller}
       {isOnServer}
       {access}
+      codeRelationshipsProblem={schemaPause()}
       isOpen={isSettingsOpen}
       onClose={() => (isSettingsOpen = false)}
     />

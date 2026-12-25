@@ -79,6 +79,36 @@ describe("DBML in the code editor", () => {
     ]);
   });
 
+  test("CM-14.3 comment lines below each other fold at the first of them", () => {
+    const text = [
+      "// The syntax",
+      "// Table a {",
+      "// }",
+      "",
+      "// alone",
+      "Table a { // counted",
+      "  // one",
+      "  // two",
+      "  id int // the key",
+      "}",
+      "/*",
+      "// in a block",
+      "// comment",
+      "*/",
+    ].join("\n");
+    const state = stateOf(text);
+    const folded = Array.from({ length: state.doc.lines }, (_, index) => {
+      const line = state.doc.line(index + 1);
+      const range = foldable(state, line.from, line.to);
+      return range && [line.number, state.sliceDoc(range.from, range.to)];
+    }).filter((fold) => fold !== null);
+    expect(folded).toEqual([
+      [1, "\n// Table a {\n// }"],
+      [6, " // counted\n  // one\n  // two\n  id int // the key\n"],
+      [7, "\n  // two"],
+    ]);
+  });
+
   test("CM-06.3 a bracket matches its other one, and none inside a string", () => {
     const text = "Table a {\n  note text [note: 'a } in it']\n}\n";
     const state = stateOf(text);

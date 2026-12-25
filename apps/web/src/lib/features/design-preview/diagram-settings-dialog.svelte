@@ -37,6 +37,7 @@
         defaultTableColor: chosenValues.defaultTableColor,
         defaultColumnType: chosenValues.defaultColumnType,
         areCommentsCollapsed: chosenValues.areCommentsCollapsed,
+        codeRelationships: chosenValues.codeRelationships,
       });
     }
     editor.isDiagramSettingsDialogOpen = false;
@@ -49,5 +50,6 @@
   {values}
   columnTypes={dialectTypes(diagram.dialect)}
   isOnServer={false}
+  codeRelationshipsProblem={diagram.schemaPauseReason}
   onApply={applySettings}
 />

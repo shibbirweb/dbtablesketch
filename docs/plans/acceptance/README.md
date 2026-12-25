@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 187 / 276 features, 733 / 1081 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 187 / 278 features, 808 / 1092 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams, access, email, single sign-on, real-time editing and discussions of Phase 3; later phases get theirs before they start.
 
@@ -158,7 +158,7 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams, access
 | [CO-13](01-canvas-editor.md#co-13-reorder-columns) | Reorder columns | Phase 1 | 3 | Accepted 2026-12-24 |
 | [CO-14](01-canvas-editor.md#co-14-delete-a-column) | Delete a column | Phase 1 | 2 | Accepted 2026-12-24 |
 | [CO-15](01-canvas-editor.md#co-15-type-change-clears-attributes) | Type change clears attributes | Phase 1 | 1 | Accepted 2026-12-24 |
-| [CO-16](01-canvas-editor.md#co-16-copy-a-link-to-a-column) | Copy a link to a column | Phase 2 | 2 | Not started |
+| [CO-16](01-canvas-editor.md#co-16-copy-a-link-to-a-column) | Copy a link to a column | Phase 2 | 2 | In progress |
 | [CO-17](01-canvas-editor.md#co-17-selected-column-highlight) | Selected column highlight | Phase 1 | 1 | Accepted 2026-12-24 |
 | [CO-18](01-canvas-editor.md#co-18-default-lengths-and-default-column-type) | Default lengths and default column type | Phase 1 | 2 | Accepted 2026-12-24 |
 | [CO-19](01-canvas-editor.md#co-19-clipboard-in-text-fields) | Clipboard in text fields | Phase 1 | 1 | Accepted 2026-12-24 |
@@ -287,30 +287,32 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams, access
 | [EX-03](03-import-export.md#ex-03-laravel-migrations) | Laravel migrations | Phase 2 | 6 | In progress |
 | [EX-04](03-import-export.md#ex-04-laravel-blueprint) | Laravel Blueprint | Phase 2 | 6 | In progress |
 | [EX-05](03-import-export.md#ex-05-adonisjs-migrations) | AdonisJS migrations | Phase 2 | 6 | Not started |
-| [EX-09](03-import-export.md#ex-09-data-dictionary-pdf) | Data dictionary PDF | Phase 2 | 3 | Not started |
+| [EX-09](03-import-export.md#ex-09-data-dictionary-pdf) | Data dictionary PDF | Phase 2 | 3 | In progress |
 | [EX-10](03-import-export.md#ex-10-markdown-for-ai) | Markdown for AI | Phase 2 | 5 | Accepted 2026-12-24 |
 | [EX-11](03-import-export.md#ex-11-export-dialog-formats) | Export dialog formats | Phase 2 | 4 | Not started |
 | [EX-12](03-import-export.md#ex-12-schema-issue-detection) | Schema issue detection | Phase 1 | 5 | Accepted 2026-12-24 |
-| [DC-01](03-import-export.md#dc-01-docs-view-per-diagram) | Docs view per diagram | Phase 2 | 6 | Not started |
-| [DC-02](03-import-export.md#dc-02-one-page-per-table) | One page per table | Phase 2 | 5 | Not started |
-| [DC-03](03-import-export.md#dc-03-search-and-follow-foreign-keys) | Search and follow foreign keys | Phase 2 | 3 | Not started |
-| [DC-04](03-import-export.md#dc-04-copy-a-link-to-a-column) | Copy a link to a column | Phase 2 | 2 | Not started |
-| [DC-05](03-import-export.md#dc-05-data-dictionary-pdf) | Data dictionary PDF | Phase 2 | 5 | Not started |
-| [DC-06](03-import-export.md#dc-06-public-and-private-docs) | Public and private docs | Phase 2 | 4 | Not started |
-| [DC-07](03-import-export.md#dc-07-open-the-docs-from-the-editor) | Open the docs from the editor | Phase 2 | 3 | Not started |
+| [DC-01](03-import-export.md#dc-01-docs-view-per-diagram) | Docs view per diagram | Phase 2 | 6 | In progress |
+| [DC-02](03-import-export.md#dc-02-one-page-per-table) | One page per table | Phase 2 | 5 | In progress |
+| [DC-03](03-import-export.md#dc-03-search-and-follow-foreign-keys) | Search and follow foreign keys | Phase 2 | 3 | In progress |
+| [DC-04](03-import-export.md#dc-04-copy-a-link-to-a-column) | Copy a link to a column | Phase 2 | 2 | In progress |
+| [DC-05](03-import-export.md#dc-05-data-dictionary-pdf) | Data dictionary PDF | Phase 2 | 5 | In progress |
+| [DC-06](03-import-export.md#dc-06-public-and-private-docs) | Public and private docs | Phase 2 | 4 | In progress |
+| [DC-07](03-import-export.md#dc-07-open-the-docs-from-the-editor) | Open the docs from the editor | Phase 2 | 3 | In progress |
 | [TL-01](03-import-export.md#tl-01-sql-formatter) | SQL formatter | Phase 2 | 6 | In progress |
-| [CM-01](04-code-mode.md#cm-01-split-view) | Split view | Phase 2 | 4 | Not started |
-| [CM-02](04-code-mode.md#cm-02-view-switch) | View switch | Phase 2 | 4 | Not started |
+| [CM-01](04-code-mode.md#cm-01-split-view) | Split view | Phase 2 | 6 | In progress |
+| [CM-02](04-code-mode.md#cm-02-view-switch) | View switch | Phase 2 | 4 | In progress |
 | [CM-03](04-code-mode.md#cm-03-live-sync-from-code) | Live sync from code | Phase 2 | 8 | In progress |
-| [CM-04](04-code-mode.md#cm-04-live-sync-from-canvas) | Live sync from canvas | Phase 2 | 7 | Not started |
+| [CM-04](04-code-mode.md#cm-04-live-sync-from-canvas) | Live sync from canvas | Phase 2 | 7 | In progress |
 | [CM-05](04-code-mode.md#cm-05-errors) | Errors | Phase 2 | 6 | In progress |
-| [CM-06](04-code-mode.md#cm-06-code-editor-features) | Code editor features | Phase 2 | 4 | Not started |
-| [CM-07](04-code-mode.md#cm-07-jump-between-code-and-canvas) | Jump between code and canvas | Phase 2 | 2 | Not started |
-| [CM-08](04-code-mode.md#cm-08-format-document) | Format document | Phase 2 | 2 | Not started |
-| [CM-09](04-code-mode.md#cm-09-import-fills-the-editor) | Import fills the editor | Phase 2 | 3 | Not started |
-| [CM-10](04-code-mode.md#cm-10-export-the-dbml-as-a-file) | Export the DBML as a file | Phase 2 | 3 | Not started |
-| [CM-11](04-code-mode.md#cm-11-shareable-dbml-link) | Shareable DBML link | Phase 2 | 3 | Not started |
-| [CM-12](04-code-mode.md#cm-12-relationship-names-and-cardinality-labels) | Relationship names and cardinality labels | Phase 2 | 3 | Not started |
+| [CM-06](04-code-mode.md#cm-06-code-editor-features) | Code editor features | Phase 2 | 4 | In progress |
+| [CM-07](04-code-mode.md#cm-07-jump-between-code-and-canvas) | Jump between code and canvas | Phase 2 | 2 | In progress |
+| [CM-08](04-code-mode.md#cm-08-format-document) | Format document | Phase 2 | 2 | In progress |
+| [CM-09](04-code-mode.md#cm-09-import-fills-the-editor) | Import fills the editor | Phase 2 | 3 | In progress |
+| [CM-10](04-code-mode.md#cm-10-export-the-dbml-as-a-file) | Export the DBML as a file | Phase 2 | 3 | In progress |
+| [CM-11](04-code-mode.md#cm-11-shareable-dbml-link) | Shareable DBML link | Phase 2 | 3 | In progress |
+| [CM-12](04-code-mode.md#cm-12-relationship-names-and-cardinality-labels) | Relationship names and cardinality labels | Phase 2 | 3 | In progress |
+| [CM-13](04-code-mode.md#cm-13-where-relationships-are-written) | Where relationships are written | Phase 2 | 5 | Not started |
+| [CM-14](04-code-mode.md#cm-14-the-syntax-at-the-top-of-the-code) | The syntax at the top of the code | Phase 2 | 4 | Not started |
 | [SH-01](05-sharing-teams.md#sh-01-visibility) | Visibility | Phase 2 | 9 | In progress |
 | [SH-02](05-sharing-teams.md#sh-02-manage-access-dialog) | Manage access dialog | Phase 2 | 6 | In progress |
 | [SH-03](05-sharing-teams.md#sh-03-embeds) | Embeds | Phase 2 | 7 | In progress |

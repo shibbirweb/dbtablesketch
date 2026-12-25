@@ -148,7 +148,7 @@ for (const side of sides) {
       await putCursorBehind(page, firstLine);
       const columnTotal = Number(/(\d+) columns/.exec(await tableCount(page).innerText())![1]);
       // Both within the pause: typed and renamed in one task of the page.
-      await page.keyboard.insertText("\n  capacity int");
+      await pasteCode(page, "\n  capacity int");
       await inspectorName(page).evaluate((field: HTMLInputElement) => {
         field.value = "people";
         field.dispatchEvent(new Event("change", { bubbles: true }));

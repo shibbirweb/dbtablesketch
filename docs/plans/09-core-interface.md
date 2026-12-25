@@ -778,7 +778,7 @@ Types are pasted as they were copied.
 
 | Request / event | Payload |
 | --- | --- |
-| `dbml.get` | returns `{ text, text_revision, diagnostics }`: the diagram's DBML text (the kept `dbml_text`, or the writer's while there is none), its revision and what to tell about it; `diagnostics` is null when the text could not be read (`dbml.wasm` did not load) |
+| `dbml.get` | returns `{ text, text_revision, diagnostics }`: the diagram's DBML text (the kept `dbml_text`, or while there is none the writer's below the comment that shows the syntax, CM-14), its revision and what to tell about it; `diagnostics` is null when the text could not be read (`dbml.wasm` did not load) |
 | `dbml.edit` | `{ changes: [{ from, to, insert }], editor_revision, snap_step? }`: text edits from CodeMirror on the text at `editor_revision` (a `text_revision`); returns `{ revision, text_revision, errors }` once the whole text was read again. New objects go on the `snap_step` grid |
 | `dbml.close` | returns `{}`: no editor shows the text any more, so `dbml.edits` stop until the next `dbml.get` |
 | `dbml.format` | `{ editor_revision }`: how the text at that `text_revision` is laid out as the writer does (CM-08); returns `{ changes, text_revision }`, changes of white space alone, and changes nothing itself |
@@ -819,6 +819,15 @@ Details (settled 2026-12-24, #291):
   the change, so undoing a deleted table brings its comments back. Changes made
   meanwhile come together in the next event, each still in its own step. Layout
   commands send nothing.
+- A `settings.update` that changes `code_relationships` moves the
+  relationships of the text to the other place in the same way, as edits of its
+  own undo step (CM-13.4). One that a column cannot say, one with a comment of
+  its own and one written twice stay. While the last reading of the text found
+  errors, `apply` with such a change fails with `invalid_op` and changes
+  nothing; every other setting, and the same choice again, is taken.
+- The comment that shows the syntax is in the text of `dbml.get` alone: exports,
+  links and files of a diagram without a `dbml_text` are without it. The first
+  `dbml.edit` keeps the text with it, as the person's own.
 - What was typed while the text follows is moved behind the edits, so neither
   is lost; where both change the same place, what was typed stays and is read
   as an edit of the diagram after the change. `dbml.edits` raises

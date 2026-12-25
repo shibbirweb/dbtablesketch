@@ -915,7 +915,7 @@ test("a read-only diagram of a newer version exports as SQL and Markdown, and js
   const core = new coreGlue.WasmCore("9.9.9");
   const opened = call(core, 1, "open", { bytes: { $bytes: 0 } }, [
     readFileSync(
-      join(repositoryRoot, "packages/file-format/fixtures/newer/blog-version-8.dbts.json"),
+      join(repositoryRoot, "packages/file-format/fixtures/newer/blog-version-9.dbts.json"),
     ),
   ]);
   expect(opened.result?.read_only).toBe(true);

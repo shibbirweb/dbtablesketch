@@ -8,6 +8,7 @@
 //! in a queue until the same reader has made it edits of the text (`text_sync`). `code_session`
 //! knows how far the text was read and moves it through undo and redo. `code_formatting` lays the
 //! text out for the editor and `code_finding` finds a block of it; both change nothing.
+//! `syntax_comment` is what stands on top of a text that was never edited.
 
 mod code_finding;
 mod code_formatting;
@@ -19,6 +20,7 @@ mod code_session;
 mod document_change;
 mod new_object_places;
 mod schema_change;
+mod syntax_comment;
 mod text_edit;
 mod text_sync;
 
@@ -28,6 +30,10 @@ mod finding_tests;
 mod following_tests;
 #[cfg(all(test, feature = "dbml-import"))]
 mod import_tests;
+#[cfg(all(test, feature = "dbml-import"))]
+mod relationship_choice_tests;
+#[cfg(all(test, feature = "dbml-import"))]
+mod syntax_comment_tests;
 #[cfg(all(test, feature = "dbml-import"))]
 mod tests;
 
