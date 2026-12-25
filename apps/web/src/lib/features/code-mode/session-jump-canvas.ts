@@ -54,7 +54,12 @@ export function sessionJumpCanvas(editor: {
     show: ({ kind, id }) => {
       if (kind === "table") {
         selection.select(id);
-        panTo([index.get(id)]);
+        // In a frame of its own, since both are much work on a large diagram (CM-03.6).
+        requestAnimationFrame(() => {
+          if (selection.selectedIds.length === 1 && selection.isSelected(id)) {
+            panTo([index.get(id)]);
+          }
+        });
       } else {
         selection.selectRelationship(id);
         void panToRelationship(id);

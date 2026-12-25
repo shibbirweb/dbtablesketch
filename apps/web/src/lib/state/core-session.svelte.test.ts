@@ -50,6 +50,32 @@ describe("CoreSession", () => {
     expect(session.isDirty).toBe(false);
   });
 
+  test("CM-03.6 the joined columns are read once, and again when a relationship changes", async () => {
+    const session = await startedSession();
+    await session.open(bytesOf(blogFileText));
+    const { schema } = JSON.parse(blogFileText) as {
+      schema: { tables: { id: string }[]; relationships: { id: string }[] };
+    };
+
+    const first = session.joinedColumns();
+    expect((await first).map(({ id }) => id).sort()).toEqual(
+      schema.relationships.map(({ id }) => id).sort(),
+    );
+
+    await session.apply("Rename table", [
+      { op: "table.update", id: schema.tables[0]!.id, set: { name: "renamed" } },
+    ]);
+    expect(session.joinedColumns()).toBe(first);
+
+    const removedId = schema.relationships[0]!.id;
+    await session.apply("Delete relationship", [{ op: "relationship.delete", id: removedId }]);
+    const withoutRemoved = await session.joinedColumns();
+    expect(withoutRemoved.map(({ id }) => id)).not.toContain(removedId);
+
+    await session.undo();
+    expect((await session.joinedColumns()).map(({ id }) => id)).toContain(removedId);
+  });
+
   test("the diagram's name and dialect follow the core through a rename, undo and redo", async () => {
     const session = await startedSession();
     await session.open(bytesOf(blogFileText));

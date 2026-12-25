@@ -63,6 +63,12 @@ const emptyHistory: HistoryState = {
 const noCounts: ObjectCounts = { tables: 0, columns: 0, relationships: 0 };
 const noIssues: IssueList = { errors: [], warnings: [] };
 
+/** Relationships read for the columns they join; without ids until the answer is there. */
+type JoinedColumns = {
+  relationshipIds: ReadonlySet<Id> | null;
+  relationships: Promise<readonly RelationshipRender[]>;
+};
+
 export class CoreSession {
   #client: CoreClient;
   #stopListening: (() => void)[];
@@ -105,6 +111,8 @@ export class CoreSession {
   areCommentsCollapsed = $state(false);
   /** Counts documents opened in this session (open, new, restore), so views reload their data. */
   openCount = $state(0);
+  /** The last answer of `joinedColumns`, while it is right. */
+  #joinedColumns: JoinedColumns | null = null;
   readonly #codeListeners = new Set<CodeEventListeners>();
   readonly #changeListeners = new Set<(change: EventPayload<"changed">) => void>();
   /** Edits sent and not answered yet: undo and redo wait for them, so they undo the latest. */
@@ -604,6 +612,42 @@ export class CoreSession {
     return render.filter((data): data is RelationshipRender => data.kind === "relationship");
   }
 
+  /**
+   * Every relationship for the columns it joins, and nothing else of it: kept until a relationship
+   * is added, changed or removed, so typing with a table open in the list does not send the whole
+   * diagram again after each pause (CM-03.6).
+   */
+  joinedColumns(): Promise<readonly RelationshipRender[]> {
+    if (this.#joinedColumns === null) {
+      const read: JoinedColumns = { relationshipIds: null, relationships: this.relationshipEnds() };
+      read.relationships.then(
+        (relationships) => {
+          read.relationshipIds = new Set(relationships.map(({ id }) => id));
+        },
+        () => this.#forgetJoinedColumns(read),
+      );
+      this.#joinedColumns = read;
+    }
+    return this.#joinedColumns.relationships;
+  }
+
+  #forgetJoinedColumns(read: JoinedColumns): void {
+    if (this.#joinedColumns === read) {
+      this.#joinedColumns = null;
+    }
+  }
+
+  /** Whether the relationships read before are still all there are, with the same columns. */
+  #areJoinedColumnsKept(change: EventPayload<"changed">): boolean {
+    const knownIds = this.#joinedColumns?.relationshipIds;
+    return (
+      knownIds !== undefined &&
+      knownIds !== null &&
+      (change.counts?.relationships ?? knownIds.size) === knownIds.size &&
+      ![...change.ids, ...change.removed].some((id) => knownIds.has(id))
+    );
+  }
+
   /** Stops listening and stops the core. */
   close(): void {
     this.#isClosed = true;
@@ -622,6 +666,9 @@ export class CoreSession {
         }
       }),
       client.on("changed", (payload) => {
+        if (!this.#areJoinedColumnsKept(payload)) {
+          this.#joinedColumns = null;
+        }
         this.revision = payload.revision;
         if (payload.counts) {
           this.counts = payload.counts;
@@ -661,6 +708,7 @@ export class CoreSession {
 
   async #adopt(documentId: string, isReadOnly: boolean, warnings: string[]): Promise<void> {
     const stats = await this.#client.request("stats", {});
+    this.#joinedColumns = null;
     this.documentId = documentId;
     this.isReadOnly = isReadOnly;
     this.warnings = warnings;

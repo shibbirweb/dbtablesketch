@@ -210,10 +210,12 @@ test("CM-03.6 the first typing in a large text, with a trace that names its work
     categories: savedTraceCategories,
     path: testInfo.outputPath("first-typing-trace.json"),
   });
-  const round = await typeAndMeasure(page, 0);
+  const rounds = [await typeAndMeasure(page, 0), await typeAndMeasure(page, 1)];
   const { traceEvents } = JSON.parse((await browser.stopTracing()).toString("utf8")) as {
     traceEvents: Parameters<typeof longestTaskWorkOf>[0];
   };
   console.log(`Longest tasks: ${longestTaskWorkOf(traceEvents).join(" | ")}`);
-  console.log(`Tasks over 50 ms while typing, traced: ${describeRound(round)}`);
+  console.log(
+    `Tasks over 50 ms while typing, traced: ${rounds.map(describeRound).join("; second ")}`,
+  );
 });
