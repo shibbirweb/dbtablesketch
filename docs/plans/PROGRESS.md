@@ -242,11 +242,10 @@ Only what is open or needed next. Finished work and older log lines are
 in [HISTORY.md](HISTORY.md).
 
 - Phase 2 building, one task, one worktree and one part session at a time
-  (owner, 2026-12-25: "go one by one at a time"). Next, in this order: the
-  update of `taiki-e/install-action` (#1073, redone as our own pull
-  request), typing in large code further from its limit (#1079), then
-  identity columns with switching diagrams (CO-07, NV-08); then 0.3.0 is
-  complete and its beta goes out. Milestone 0.4.0 follows in the order of
+  (owner, 2026-12-25: "go one by one at a time"). Next, in this order:
+  typing in large code further from its limit (#1079), then identity
+  columns with switching diagrams (CO-07, NV-08); then 0.3.0 is complete
+  and its beta goes out. Milestone 0.4.0 follows in the order of
   `03-feature-scope.md`: `teams-and-levels` and `own-undo` first.
 - The repairs before the beta merged and folded (#1078 for #1050, part
   issues #1074 to #1077; plan in `archive/before-the-beta/`, choices in its
@@ -707,3 +706,5 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-26: Merged the repairs before the beta (#1078, four parts): 2
   criteria ticked, 843 / 1092; archived, the roadmap synced. CM-03.6's margin
   is #1079.
+- 2026-12-26: `taiki-e/install-action` 2.91.7 in CI, in place of Dependabot's
+  #1073.
