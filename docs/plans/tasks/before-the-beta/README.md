@@ -89,6 +89,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Known limits, from sqlx: `require` does not check the certificate even with `sslrootcert` (the docs page says so), and `allow` never encrypts (not on the page).
 - Sizes: the release binary on macOS ARM went from 9,220,944 to 9,419,632 bytes (gzip 4,570,323 to 4,654,236). No new crate. The server's image was 17,340,682 bytes gzip of 17,670,000 before TLS (CI on `57fcfa34`); the size after it is in the `docker image` job of this part's commit, not read yet. The WebAssembly modules are untouched: `core.wasm` 450,114 of 452,000 bytes, `import.wasm` 757,209 of 820,000, `dbml.wasm` 399,537 of 406,600, `export.wasm` 256,945 of 269,700.
 - CI: on `57fcfa34`, where this part began, nothing had failed; `server e2e` was still running when last read. CI on this part's commit is open. Part 3 reads its check runs first, `server tests (PostgreSQL 15)`, `docker image` and the release builds (Windows and ARM) above all, and fixes what failed there in a commit of its own.
+- Checked by the adviser on 2026-12-26: part 2 was checked from its diff and its check runs: all 62 passed on `8edaf145`, and the seven TLS tests ran there against the TLS-only database.
 - Left: parts 3 and 4.
 - For part 3: start from this README and the part's Code section. Nothing of part 2 touches the app.
 - Local machine: `cargo` beside `bun run check` runs out of memory, so run them one after the other.

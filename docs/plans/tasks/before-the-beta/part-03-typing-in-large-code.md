@@ -15,6 +15,11 @@ A person who opens large code and types feels nothing.
 
 - In every run the first round has 4 or 5 tasks of 120 to 290 ms and the second none; the test judges the second.
 - Two guesses at the cause of a slow step of the docs were wrong before the long frame's data named it (#1049): measure first, change after.
+- Part 2 was reviewed and nothing is open from it. The Docker image went from 17,340,682 to 17,437,024 bytes gzip of 17,670,000 with TLS.
+- `performance` passed on `8edaf145` with `code-typing-speed.spec.ts` as it is: it judges the second round, so a green check says nothing yet about the first.
+- `core.wasm` has 1,886 bytes left: a fix in the Rust core has to fit in that, or be made in the app.
+- Three runs in a row means three attempts of CI's `performance` job on one commit (`gh run rerun --job <id>`), with both rounds printed in each; write the numbers in Handoff.
+- Begin with the check runs of the branch's newest commit (the handover after `8edaf145`; its push cancels the run of the one before).
 
 ## Code
 
