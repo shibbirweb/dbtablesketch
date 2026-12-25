@@ -589,3 +589,86 @@ fn only_the_first_thousand_missing_names_get_a_suggestion() {
     );
     assert_eq!(warnings[1_000]["message"], sentence);
 }
+
+/// A canvas with a group `Sales` around `orders` and an enum `status`.
+fn canvas_with_a_group() -> Canvas {
+    let mut canvas = empty_canvas("postgresql");
+    let text = "Enum status {\n  open\n}\nTable orders {\n  id int [pk]\n  state status\n}\nTableGroup Sales {\n  orders\n}\n";
+    let parsed = parse_dbml(&mut canvas, text);
+    canvas.apply_import(&parsed, &json!("keep_both"));
+    canvas
+}
+
+/// Another text with a group and an enum of those names.
+const TEXT_WITH_A_TAKEN_GROUP: &str = "Enum status {\n  open\n}\nTable invoices {\n  id int [pk]\n  state status\n}\nTableGroup sales {\n  invoices\n}\n";
+
+/// Each group with the names of its tables.
+fn groups_with_tables(diagram: &Diagram) -> Vec<(String, Vec<String>)> {
+    let groups = diagram.schema.groups.iter();
+    groups
+        .map(|group| {
+            let tables = diagram.schema.tables.iter();
+            let names = tables
+                .filter(|table| table.group_id.as_ref() == Some(&group.id))
+                .map(|table| table.name.clone());
+            (group.name.clone(), names.collect())
+        })
+        .collect()
+}
+
+fn named_group(group_name: &str, table_name: &str) -> (String, Vec<String>) {
+    (group_name.to_string(), vec![table_name.to_string()])
+}
+
+// AC: IM-11.2
+#[test]
+fn a_group_of_a_text_whose_name_is_taken_is_a_clash_and_keep_both_renames_it() {
+    let mut canvas = canvas_with_a_group();
+    let before = canvas.content();
+    let parsed = parse_dbml(&mut canvas, TEXT_WITH_A_TAKEN_GROUP);
+    assert_eq!(parsed["conflicts"], json!([]));
+    assert_eq!(parsed["conflicting_groups"], json!(["sales"]));
+    assert_eq!(parsed["conflicting_enums"], json!([]));
+    canvas.apply_import(&parsed, &json!("keep_both"));
+    let diagram = canvas.diagram();
+    assert_eq!(
+        groups_with_tables(&diagram),
+        [
+            named_group("Sales", "orders"),
+            named_group("sales_copy", "invoices")
+        ]
+    );
+    // The enum of the text joins the one with its name, as without a clash.
+    assert_eq!(diagram.schema.enums.len(), 1);
+    let imported = canvas.content();
+    canvas.call("undo", json!({}));
+    assert_eq!(canvas.content(), before);
+    canvas.call("redo", json!({}));
+    assert_eq!(canvas.content(), imported);
+}
+
+// AC: IM-11.2
+#[test]
+fn override_puts_the_group_of_a_text_in_place_of_the_one_with_its_name() {
+    let mut canvas = canvas_with_a_group();
+    let parsed = parse_dbml(&mut canvas, TEXT_WITH_A_TAKEN_GROUP);
+    canvas.apply_import(&parsed, &json!("override"));
+    let diagram = canvas.diagram();
+    assert_eq!(
+        groups_with_tables(&diagram),
+        [named_group("sales", "invoices")]
+    );
+    assert_eq!(diagram.schema.tables.len(), 2);
+    assert_eq!(diagram.schema.enums.len(), 1);
+}
+
+// AC: IM-11.2
+#[test]
+fn a_text_without_groups_asks_nothing_new() {
+    let mut canvas = canvas_with_a_group();
+    let text = "Enum status {\n  open\n}\nTable invoices {\n  id int [pk]\n}\n";
+    let parsed = parse_dbml(&mut canvas, text);
+    for clashes in ["conflicts", "conflicting_groups", "conflicting_enums"] {
+        assert_eq!(parsed[clashes], json!([]), "{clashes}");
+    }
+}

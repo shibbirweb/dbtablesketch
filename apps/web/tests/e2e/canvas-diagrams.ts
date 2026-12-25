@@ -43,6 +43,8 @@ export function generateDiagram(
   tableCount: number,
   options: {
     name?: string;
+    /** PostgreSQL when left out; the columns' types exist in every dialect. */
+    dialect?: string;
     farLinks?: number[];
     /** Puts every run of this many tables in a group (`group_001` and up), in order. */
     groupSize?: number;
@@ -228,7 +230,7 @@ export function generateDiagram(
     id,
     name: options.name ?? `Generated ${tableCount}`,
     description: "",
-    dialect: "postgresql",
+    dialect: options.dialect ?? "postgresql",
     settings: {
       default_table_color: "auto",
       default_column_type: { name: "bigint", params: [], array_dims: 0 },

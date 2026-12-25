@@ -82,8 +82,9 @@ clashes**:
 - **Keep both** gives the imported table a new name, such as `users_copy`.
 - **Override existing** replaces the table that was there.
 
-Tables that are not in the import always stay. A diagram file can also clash
-with groups and enums, and the same choice covers them.
+Tables that are not in the import always stay. The groups of a DBML text or a
+diagram file can clash too, and so can the enums of a diagram file. The same
+choice covers them.
 
 ### 3. Review
 
@@ -142,6 +143,8 @@ These come in changed, with a line in the log:
 | A computed column | A plain column |
 | A unique index for some rows (`WHERE`) | A plain index, not unique |
 | An index for some rows (`WHERE`) | An index for every row |
+| An index with `INCLUDE (...)` | The index without the included columns |
+| A partitioned table of MySQL or MariaDB | The table without its partitions |
 | `ON UPDATE CURRENT_TIMESTAMP` on a column | The column without it |
 | `WITHOUT ROWID` and `STRICT` on SQLite | The table without them |
 
@@ -153,9 +156,8 @@ imported.
 
 ### Partitioned tables
 
-- **MySQL and MariaDB**: a table with `PARTITION BY` is skipped as a whole.
-  Delete the partition part at the end of its `CREATE TABLE`, keep the
-  semicolon, and import again.
+- **MySQL and MariaDB**: a table with `PARTITION BY` comes in as one table.
+  Its partitions are left out, and the log names them.
 - **PostgreSQL**: in a file from `pg_dump`, each partition comes in as a table
   of its own.
 

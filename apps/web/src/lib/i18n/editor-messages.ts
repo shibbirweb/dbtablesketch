@@ -70,9 +70,11 @@ export const editorMessages = {
           ["Mod+0", "Zoom to 100%"],
           ["Shift+1", "Fit the diagram in view"],
           ["Shift+2", "Zoom to the selection"],
+          ["F", "Focus on the selection"],
           ["Space", "Hold and drag to pan"],
           ["H or V", "Hand or select tool"],
           ["Alt+M", "Show or hide the minimap"],
+          ["F11", "Fullscreen"],
           ["F6", "Move between the bars, panels and canvas (Shift+F6 back)"],
         ],
       },
@@ -133,11 +135,17 @@ export const editorMessages = {
         ],
       },
       {
-        title: "Help",
+        title: "File and help",
         shortcuts: [
-          ["Mod+/", "Keyboard shortcuts"],
+          ["Mod+K", "Command palette"],
+          ["Mod+Alt+N", "New diagram"],
+          ["Mod+O", "Open a file"],
+          ["Mod+I", "Import"],
           ["Mod+E", "Export"],
           ["Mod+S", "Save"],
+          ["Mod+Shift+S", "Save as"],
+          ["Mod+,", "Diagram settings"],
+          ["Mod+/", "Keyboard shortcuts"],
         ],
       },
     ] as { title: string; shortcuts: [string, string][] }[],
@@ -342,7 +350,7 @@ export const editorMessages = {
         "prisma-migrate-diff": {
           name: "Prisma",
           detail:
-            "For Prisma 7. In Prisma 6 and older, write --to-schema-datamodel in place of --to-schema.",
+            "For Prisma 7, with datasource.url set in prisma.config.ts: without it the command prints nothing. Any address will do, since it connects to none. In Prisma 6 and older, write npx prisma and --to-schema-datamodel.",
         },
         "rails-schema-dump": {
           name: "Rails",

@@ -47,6 +47,19 @@ describe("file transfer", () => {
     expect(await receiveTransferredFile(transferId, 200)).toBeNull();
   });
 
+  test("PG-09.10 a page over plain HTTP, without crypto.randomUUID, sends the file too", async () => {
+    vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    try {
+      expect(crypto.randomUUID).toBeUndefined();
+      const openedUrls: string[] = [];
+      openFileInNewWindow("diagram-1", shopFile, (url) => openedUrls.push(url));
+      const received = await receiveTransferredFile(transferIdOf(openedUrls.join("")));
+      expect(received?.name).toBe("shop.dbts.json");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test("PG-09.10 nobody answering gives null after the wait", async () => {
     expect(await receiveTransferredFile("unknown-transfer", 100)).toBeNull();
   });

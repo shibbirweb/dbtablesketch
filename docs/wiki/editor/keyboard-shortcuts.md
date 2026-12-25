@@ -3,8 +3,8 @@ title: Keyboard shortcuts
 description: Every keyboard shortcut of the editor for Windows, Linux and Mac, and how to work without a mouse or with a screen reader.
 ---
 
-**Help > Keyboard shortcuts** shows this list in the editor, apart from
-[More shortcuts](#more-shortcuts). The shortcuts for the canvas work when you are not typing in a field.
+**Help > Keyboard shortcuts** shows this list in the editor. The shortcuts for
+the canvas work when you are not typing in a field.
 
 On a Mac, `⌘` is Command, `⌥` is Option, `⇧` is Shift, `⌃` is Control, `⌫`
 is Delete and `↩` is Return.
@@ -18,9 +18,11 @@ is Delete and `↩` is Return.
 | Zoom to 100% | `Ctrl+0` | `⌘0` |
 | Fit the diagram in view | `Shift+1` | `⇧1` |
 | Zoom to the selection | `Shift+2` | `⇧2` |
+| Focus on the selection | `F` | `F` |
 | Hold and drag to pan | `Space` | `Space` |
 | Hand or select tool | `H` or `V` | `H` or `V` |
 | Show or hide the minimap | `Alt+M` | `⌥M` |
+| Fullscreen | `F11` | `F11` |
 | Move between the bars, panels and canvas (Shift+F6 back) | `F6` | `F6` |
 
 ## Selection
@@ -79,28 +81,21 @@ is Delete and `↩` is Return.
 | Undo a drawing | `Ctrl+Z` | `⌘Z` |
 | Finish a text (Shift+Enter adds a line) | `Enter` | `↩` |
 
-## Help
-
-| Action | Windows and Linux | Mac |
-| --- | --- | --- |
-| Keyboard shortcuts | `Ctrl+/` | `⌘/` |
-| Export | `Ctrl+E` | `⌘E` |
-| Save | `Ctrl+S` | `⌘S` |
-
-## More shortcuts
-
-These work too, but are not in the editor's own list:
+## File and help
 
 | Action | Windows and Linux | Mac |
 | --- | --- | --- |
 | Command palette | `Ctrl+K` | `⌘K` |
-| Focus on the selection | `F` | `F` |
 | New diagram | `Ctrl+Alt+N` | `⌘⌥N` |
 | Open a file | `Ctrl+O` | `⌘O` |
 | Import | `Ctrl+I` | `⌘I` |
-| Save as (not on your own server) | `Ctrl+Shift+S` | `⌘⇧S` |
+| Export | `Ctrl+E` | `⌘E` |
+| Save | `Ctrl+S` | `⌘S` |
+| Save as | `Ctrl+Shift+S` | `⌘⇧S` |
 | Diagram settings | `Ctrl+,` | `⌘,` |
-| Fullscreen | `F11` | `F11` |
+| Keyboard shortcuts | `Ctrl+/` | `⌘/` |
+
+A diagram kept on your own server has no **Save as**.
 
 ## Without a mouse
 

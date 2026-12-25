@@ -1,8 +1,9 @@
 // Typing in a DBML text of 2,000 tables makes no main-thread task over 50 ms (CM-03.6, CR-02.2's
 // rule): the text is read in the workers, and the page only takes the letters and what changed.
 // Letters are typed into a comment and a column's name beside the canvas in the real editor, with
-// pauses in which the edit is read and the diagram follows. May be measured once more when a task is
-// too long.
+// pauses in which the edit is read and the diagram follows. The first typing on a page counts, in
+// which the canvas also goes to the table the cursor enters. May be measured once more, on a new
+// page, when a task is too long.
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
@@ -28,49 +29,132 @@ async function openDbmlFile(page: Page, filePath: string): Promise<void> {
   await (await chooser).setFiles(filePath);
 }
 
-/** Types in the middle of the text and returns the tasks over 50 ms. */
-async function typeAndMeasure(page: Page, attempt: number): Promise<number[]> {
+/** A script of a long frame: what called it, the function and its place, and forced layout. */
+type FrameScript = {
+  invoker: string;
+  functionName: string;
+  place: string;
+  milliseconds: number;
+  forcedLayoutMilliseconds: number;
+};
+type LongFrame = { startedAt: number; milliseconds: number; scripts: FrameScript[] };
+type LongTask = { startedAt: number; milliseconds: number };
+type TypingRound = {
+  /** When each step of the typing began, on the page's clock. */
+  steps: { name: string; startedAt: number }[];
+  longTasks: LongTask[];
+  longFrames: LongFrame[];
+};
+type TypingRecorder = TypingRound & { stop: () => void };
+type RecorderWindow = { typingRecorder: TypingRecorder };
+
+/** Keeps the tasks over 50 ms and, for their causes, the scripts of the long frames. */
+function startRecorder(): void {
+  type FrameEntry = PerformanceEntry & {
+    scripts: (PerformanceEntry & {
+      invoker: string;
+      sourceFunctionName: string;
+      sourceURL: string;
+      sourceCharPosition: number;
+      forcedStyleAndLayoutDuration: number;
+    })[];
+  };
+  const longTasks: LongTask[] = [];
+  const longFrames: LongFrame[] = [];
+  const keepTasks = (entries: PerformanceEntryList) => {
+    for (const { startTime, duration } of entries) {
+      longTasks.push({ startedAt: Math.round(startTime), milliseconds: Math.round(duration) });
+    }
+  };
+  const keepFrames = (entries: PerformanceEntryList) => {
+    for (const { startTime, duration, scripts } of entries as FrameEntry[]) {
+      longFrames.push({
+        startedAt: Math.round(startTime),
+        milliseconds: Math.round(duration),
+        scripts: scripts.map((script) => ({
+          invoker: script.invoker,
+          functionName: script.sourceFunctionName,
+          place: `${script.sourceURL.split("/").at(-1)}:${script.sourceCharPosition}`,
+          milliseconds: Math.round(script.duration),
+          forcedLayoutMilliseconds: Math.round(script.forcedStyleAndLayoutDuration),
+        })),
+      });
+    }
+  };
+  const taskObserver = new PerformanceObserver((list) => keepTasks(list.getEntries()));
+  const frameObserver = new PerformanceObserver((list) => keepFrames(list.getEntries()));
+  taskObserver.observe({ type: "longtask", buffered: false });
+  frameObserver.observe({ type: "long-animation-frame", buffered: false });
+  (window as unknown as RecorderWindow).typingRecorder = {
+    steps: [],
+    longTasks,
+    longFrames,
+    stop: () => {
+      keepTasks(taskObserver.takeRecords());
+      keepFrames(frameObserver.takeRecords());
+      taskObserver.disconnect();
+      frameObserver.disconnect();
+    },
+  };
+}
+
+/** Types in the middle of the text and returns the long tasks with what they ran. */
+async function typeAndMeasure(page: Page, attempt: number): Promise<TypingRound> {
+  const startStep = (name: string) =>
+    page.evaluate((stepName) => {
+      const startedAt = Math.round(performance.now());
+      (window as unknown as RecorderWindow).typingRecorder.steps.push({
+        name: stepName,
+        startedAt,
+      });
+    }, name);
   const table = 1000 + attempt;
   await putCursorBehind(page, `// Records of kind ${table}`);
   // Until the cursor's lines are drawn.
   await page.waitForTimeout(1000);
-  await page.evaluate(() => {
-    const recorder = { tasks: [] as number[], observer: null as PerformanceObserver | null };
-    recorder.observer = new PerformanceObserver((list) => {
-      recorder.tasks.push(...list.getEntries().map((entry) => entry.duration));
-    });
-    recorder.observer.observe({ type: "longtask", buffered: false });
-    (window as unknown as { typingRecorder: typeof recorder }).typingRecorder = recorder;
-  });
+  await page.evaluate(startRecorder);
   for (const word of [" one", " two"]) {
+    await startStep(`typing${word}`);
     await page.keyboard.type(word, { delay: 40 });
+    await startStep(`pause after${word}`);
     // The pause, and the edit's way to the diagram and back.
     await page.waitForTimeout(1200);
   }
+  await startStep("moving the cursor");
   // Down to `  details text [null]`, and behind the name of the column.
   for (let line = 0; line < 10; line++) {
     await page.keyboard.press("ArrowDown");
   }
   await page.keyboard.press("Home");
   await page.keyboard.press("ControlOrMeta+ArrowRight");
+  await startStep("typing _long");
   await page.keyboard.type("_long", { delay: 40 });
-  await page.waitForTimeout(1200);
+  await startStep("pause after _long");
+  // The canvas goes to the table and draws around it, a few tables a frame, for a few seconds on a
+  // slow computer; all of it counts.
+  await page.waitForTimeout(5000);
   return page.evaluate(() => {
-    const { typingRecorder } = window as unknown as {
-      typingRecorder: { tasks: number[]; observer: PerformanceObserver };
-    };
-    const last = typingRecorder.observer.takeRecords().map((entry) => entry.duration);
-    typingRecorder.observer.disconnect();
-    return [...typingRecorder.tasks, ...last];
+    const { typingRecorder } = window as unknown as RecorderWindow;
+    typingRecorder.stop();
+    const { steps, longTasks, longFrames } = typingRecorder;
+    return { steps, longTasks, longFrames };
   });
 }
 
-test(`CM-03.6 typing in a DBML text of ${tableTotal} tables makes no main-thread task over ${longestTaskMilliseconds} ms`, async ({
-  page,
-}, testInfo) => {
-  test.setTimeout(240_000);
-  const filePath = testInfo.outputPath("large.dbml");
-  writeFileSync(filePath, generateLargeDbml(tableTotal));
+const longestTaskOf = ({ longTasks }: TypingRound) =>
+  Math.max(0, ...longTasks.map(({ milliseconds }) => milliseconds));
+
+/** The tasks over 50 ms of a round, each with the step it began in. */
+function describeRound({ steps, longTasks }: TypingRound): string {
+  const tasks = longTasks.map(({ startedAt, milliseconds }) => {
+    const step = steps.findLast((candidate) => candidate.startedAt <= startedAt);
+    return `${milliseconds} ms (${step?.name ?? "before the typing"})`;
+  });
+  return tasks.join(", ") || "none";
+}
+
+/** Opens the text beside the canvas, ready for typing. */
+async function openLargeCode(page: Page, filePath: string): Promise<void> {
   await openDbmlFile(page, filePath);
   await expect(page.getByTestId("status-bar")).toContainText(`${tableTotal} tables`, {
     timeout: 60_000,
@@ -79,17 +163,38 @@ test(`CM-03.6 typing in a DBML text of ${tableTotal} tables makes no main-thread
   await expect(codeText(page)).not.toHaveAttribute("aria-readonly", "true");
   // The first reading of the text ends before the measurement.
   await page.waitForTimeout(3000);
-  let tasks = await typeAndMeasure(page, 0);
-  const attempts = [tasks];
-  if (Math.max(0, ...tasks) > longestTaskMilliseconds) {
-    tasks = await typeAndMeasure(page, 1);
-    attempts.push(tasks);
+}
+
+test(`CM-03.6 typing in a DBML text of ${tableTotal} tables makes no main-thread task over ${longestTaskMilliseconds} ms`, async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(240_000);
+  const filePath = testInfo.outputPath("large.dbml");
+  writeFileSync(filePath, generateLargeDbml(tableTotal));
+  const attempts: TypingRound[][] = [];
+  const isWithinBudget = (rounds: TypingRound[]) =>
+    rounds.every((round) => longestTaskOf(round) <= longestTaskMilliseconds);
+  while (attempts.length < 2 && !attempts.some(isWithinBudget)) {
+    // A page of its own for each try, so its first typing is the first one there.
+    const { baseURL, viewport, storageState } = testInfo.project.use;
+    const context = await browser.newContext({ baseURL, viewport, storageState });
+    try {
+      const page = await context.newPage();
+      await openLargeCode(page, filePath);
+      attempts.push([await typeAndMeasure(page, 0), await typeAndMeasure(page, 1)]);
+    } finally {
+      await context.close();
+    }
   }
-  const line = `Tasks over 50 ms while typing: ${JSON.stringify(attempts)}`;
+  const line = `Tasks over 50 ms while typing: ${attempts
+    .map(([first, second]) => `first ${describeRound(first!)}; second ${describeRound(second!)}`)
+    .join("; then on a new page ")}`;
   console.log(line);
+  const longFrames = attempts.flat().map((round) => round.longFrames);
+  console.log(`Their long frames: ${JSON.stringify(longFrames)}`);
   await testInfo.attach("code-typing-long-tasks", {
-    body: JSON.stringify(attempts),
+    body: JSON.stringify(attempts, null, 2),
     contentType: "application/json",
   });
-  expect(Math.max(0, ...tasks), line).toBeLessThanOrEqual(longestTaskMilliseconds);
+  expect(isWithinBudget(attempts.at(-1)!), line).toBe(true);
 });

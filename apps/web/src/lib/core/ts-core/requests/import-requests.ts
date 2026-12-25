@@ -37,9 +37,9 @@ function nameKeysOf(
 
 type ClashKind = "tables" | "enums" | "groups";
 
-/** The kinds whose names can clash: groups and enums only for our own files. */
+/** The kinds whose names can clash: enums only for our own files, those of SQL join. */
 function canClash(parsed: ParsedImport, kind: ClashKind): boolean {
-  return kind === "tables" || parsed.format === "dbtablesketch";
+  return kind !== "enums" || parsed.format === "dbtablesketch";
 }
 
 /** Imported names of a kind that already exist in the diagram (IM-03.1, IM-11.2). */

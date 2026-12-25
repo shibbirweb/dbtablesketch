@@ -123,7 +123,8 @@ describe("whole scripts", () => {
     expect(warningsLike(/^Type \w+ is not kept; its columns are imported as /)).toHaveLength(6);
     expect(warningsLike(/ is computed from .* of type sql_variant, /)).toHaveLength(10);
     expect(warningsLike(/: the XML schema .* is not kept$/)).toHaveLength(6);
-    expect(parsed.warnings).toHaveLength(22);
+    expect(warningsLike(/^Index .*: INCLUDE \(.*\) is not kept$/)).toHaveLength(1);
+    expect(parsed.warnings).toHaveLength(23);
     expect(issueCodes).not.toContain("unknown_type");
   });
 
@@ -251,6 +252,7 @@ describe("whole scripts", () => {
         message:
           "Column Books.AddedOn is computed from (CONVERT([date],[AddedAt])); it is imported as a plain column",
       },
+      { line: 126, message: "Index IX_Loans_BookId: INCLUDE (Fee) is not kept" },
     ]);
     expect(issueCodes).not.toContain("unknown_type");
   });
@@ -540,6 +542,7 @@ CREATE CLUSTERED COLUMNSTORE INDEX i6 ON a`);
         line: 3,
         message: "Index i2 is unique only for rows where c > 0; it was imported as a plain index",
       },
+      { line: 6, message: "Index i4: INCLUDE (b) is not kept" },
       {
         line: 6,
         message: "Index i4 only covers rows where (b > 0); it was imported for every row",

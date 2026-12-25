@@ -649,6 +649,40 @@ CREATE INDEX returned_loans ON loans (member_id) WHERE returned_at IS NOT NULL;`
   });
 });
 
+describe("what an import leaves out", () => {
+  test("IM-07.1 a partitioned MySQL table comes in and the log names its first ten partitions", async () => {
+    const partitions = Array.from(
+      { length: 12 },
+      (_, index) => `PARTITION p${index + 1} VALUES LESS THAN (${index + 1})`,
+    );
+    const sql = `CREATE TABLE days (id int)\nPARTITION BY RANGE (id) (${partitions.join(", ")});`;
+    const { parsed, document } = await importSql(sql, "mysql");
+    expect(document.schema.tables.map((owned) => owned.name)).toEqual(["days"]);
+    expect(parsed.warnings).toEqual([
+      {
+        line: 2,
+        message:
+          "Table days: its partitions p1, p2, p3, p4, p5, p6, p7, p8, p9, p10 and 2 more are not kept",
+      },
+    ]);
+  });
+
+  test("IM-07.1 the log names the included columns of a PostgreSQL index", async () => {
+    const sql = [
+      'CREATE TABLE orders (id integer, number text, "Total" numeric,',
+      "  CONSTRAINT orders_pkey PRIMARY KEY (id) INCLUDE (number),",
+      "  UNIQUE (number, id) INCLUDE (id));",
+      'CREATE INDEX orders_number ON orders (number) INCLUDE (id, "Total");',
+    ].join("\n");
+    const { parsed } = await importSql(sql, "postgresql");
+    expect(parsed.warnings).toEqual([
+      { line: 2, message: "Index orders_pkey: INCLUDE (number) is not kept" },
+      { line: 3, message: "Index on orders: INCLUDE (id) is not kept" },
+      { line: 4, message: "Index orders_number: INCLUDE (id, Total) is not kept" },
+    ]);
+  });
+});
+
 describe("applying an import", () => {
   test("IM-03.1 clashing table names are listed; Keep both renames the imported tables, Override replaces the existing ones", async () => {
     const client = startCore();

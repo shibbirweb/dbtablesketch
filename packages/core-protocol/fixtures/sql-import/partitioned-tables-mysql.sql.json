@@ -1,0 +1,542 @@
+{
+ "dialect": "mysql",
+ "payload": {
+  "format": "dbtablesketch-clipboard",
+  "format_version": 1,
+  "dialect": "mysql",
+  "schema": {
+   "schemas": [],
+   "enums": [],
+   "tables": [
+    {
+     "id": "sql-import-1",
+     "schema_id": null,
+     "name": "alarms",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-2",
+       "name": "id",
+       "type": {
+        "name": "int",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-3",
+       "name": "raised_at",
+       "type": {
+        "name": "datetime",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-4",
+       "name": "message",
+       "type": {
+        "name": "text",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-5",
+       "name": null,
+       "kind": "primary",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-2",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-3",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-6",
+     "schema_id": null,
+     "name": "meters",
+     "alias": null,
+     "comment": "Meters in the field",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-7",
+       "name": "id",
+       "type": {
+        "name": "bigint",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": true,
+       "identity": null,
+       "unsigned": true,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-8",
+       "name": "serial_number",
+       "type": {
+        "name": "varchar",
+        "params": [
+         40
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": true,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-9",
+     "schema_id": null,
+     "name": "readings",
+     "alias": null,
+     "comment": "One row per meter and day",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-10",
+       "name": "id",
+       "type": {
+        "name": "bigint",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": true,
+       "identity": null,
+       "unsigned": true,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-11",
+       "name": "meter_id",
+       "type": {
+        "name": "bigint",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": true,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-12",
+       "name": "read_on",
+       "type": {
+        "name": "date",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-13",
+       "name": "kilowatt_hours",
+       "type": {
+        "name": "decimal",
+        "params": [
+         10,
+         3
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-14",
+       "name": null,
+       "kind": "primary",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-10",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-12",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-15",
+       "name": "readings_meter_id_index",
+       "kind": "index",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-11",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-16",
+     "schema_id": null,
+     "name": "sessions",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-17",
+       "name": "id",
+       "type": {
+        "name": "int",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-18",
+       "name": "user_name",
+       "type": {
+        "name": "varchar",
+        "params": [
+         80
+        ],
+        "array_dims": 0
+       },
+       "nullable": true,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": {
+        "kind": "null"
+       },
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-19",
+     "schema_id": null,
+     "name": "tariffs",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-20",
+       "name": "id",
+       "type": {
+        "name": "int",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-21",
+       "name": "region",
+       "type": {
+        "name": "varchar",
+        "params": [
+         20
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-22",
+       "name": "valid_from",
+       "type": {
+        "name": "date",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [
+      {
+       "id": "sql-import-23",
+       "name": null,
+       "kind": "primary",
+       "method": null,
+       "parts": [
+        {
+         "column_id": "sql-import-20",
+         "order": "asc"
+        },
+        {
+         "column_id": "sql-import-21",
+         "order": "asc"
+        }
+       ],
+       "comment": ""
+      }
+     ],
+     "checks": [],
+     "records": null
+    },
+    {
+     "id": "sql-import-24",
+     "schema_id": null,
+     "name": "tokens",
+     "alias": null,
+     "comment": "",
+     "color": null,
+     "group_id": null,
+     "columns": [
+      {
+       "id": "sql-import-25",
+       "name": "id",
+       "type": {
+        "name": "int",
+        "params": [],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": true,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      },
+      {
+       "id": "sql-import-26",
+       "name": "token",
+       "type": {
+        "name": "char",
+        "params": [
+         64
+        ],
+        "array_dims": 0
+       },
+       "nullable": false,
+       "primary_key": false,
+       "unique": false,
+       "auto_increment": false,
+       "identity": null,
+       "unsigned": false,
+       "default": null,
+       "checks": [],
+       "comment": ""
+      }
+     ],
+     "indexes": [],
+     "checks": [],
+     "records": null
+    }
+   ],
+   "relationships": [],
+   "groups": [],
+   "notes": []
+  },
+  "layout": {
+   "tables": {
+    "sql-import-1": {
+     "x": 0,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-6": {
+     "x": 320,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-9": {
+     "x": 640,
+     "y": 0,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-16": {
+     "x": 0,
+     "y": 218,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-19": {
+     "x": 320,
+     "y": 218,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    },
+    "sql-import-24": {
+     "x": 640,
+     "y": 218,
+     "width": 240,
+     "collapsed": false,
+     "locked": false
+    }
+   },
+   "groups": {},
+   "notes": {},
+   "relationships": {}
+  }
+ },
+ "warnings": [
+  {
+   "line": 31,
+   "message": "Table alarms: its partitions p_old, p_new are not kept"
+  },
+  {
+   "line": 68,
+   "message": "Table readings: its partitions p2024, p2025, p_later are not kept"
+  },
+  {
+   "line": 86,
+   "message": "Table sessions: its partitions are not kept"
+  },
+  {
+   "line": 103,
+   "message": "Table tariffs: its partitions p_brackets, p_plain are not kept"
+  },
+  {
+   "line": 120,
+   "message": "Table tokens: its partitions are not kept"
+  }
+ ],
+ "skipped": [],
+ "outside_foreign_keys": []
+}

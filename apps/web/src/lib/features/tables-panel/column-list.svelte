@@ -12,6 +12,7 @@
   import { useIndexActions } from "#lib/commands/index-actions.svelte.ts";
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { afterFrame } from "#lib/state/after-frame.ts";
   import { useCoreSession } from "#lib/state/core-session.svelte.ts";
   import { useTypeCatalog } from "#lib/state/type-catalog.svelte.ts";
 
@@ -44,6 +45,20 @@
     catalog.catalog ? messages.dialectNames[catalog.catalog.dialect as Dialect] : "",
   );
 
+  /** Rows drawn in each frame while the table opens: a row has many controls (CM-03.6). */
+  const rowsPerStep = 4;
+  /** The rows drawn so far; every one, also those added later, once the table is open. */
+  let drawnRowCount = $state(0);
+  $effect(() => {
+    if (drawnRowCount === Infinity) {
+      return;
+    }
+    return afterFrame(() => {
+      const nextRowCount = drawnRowCount + rowsPerStep;
+      drawnRowCount = nextRowCount < table.columns.length ? nextRowCount : Infinity;
+    });
+  });
+
   let columnList = $state<HTMLUListElement | null>(null);
   const columnDrag = new RowReorderDrag(":scope > [data-column-editor]", (columnId, toIndex) => {
     const column = table.columns.find((candidate) => candidate.id === columnId);
@@ -58,7 +73,7 @@
   class="relative space-y-1 pr-2 pl-0.5"
   aria-label={messages.columnsOf(table.name)}
 >
-  {#each table.columns as column, columnPosition (column.id)}
+  {#each table.columns.slice(0, drawnRowCount) as column, columnPosition (column.id)}
     <ColumnRow
       {table}
       {column}
@@ -75,6 +90,10 @@
         }
       }}
     />
+  {/each}
+  <!-- The place of the rows still to be drawn, so what is below them does not move. -->
+  {#each table.columns.slice(drawnRowCount) as column (column.id)}
+    <li role="presentation" aria-hidden="true" class="h-8"></li>
   {/each}
   {#if columnDrag.rowId}
     <!-- The open slot where the column will land. -->

@@ -759,3 +759,120 @@ fn a_check_without_an_expression_is_left_out() {
         assert_eq!(checks[0]["expression"], json!("id > 0"));
     }
 }
+
+fn table_names(imported: &serde_json::Value) -> Vec<&str> {
+    let tables = imported["schema"]["tables"].as_array().expect("tables");
+    tables
+        .iter()
+        .filter_map(|table| table["name"].as_str())
+        .collect()
+}
+
+// AC: IM-07.1
+#[test]
+fn im_07_1_the_partitioned_tables_of_a_dump_come_in_and_the_log_names_their_partitions() {
+    let dumps = [
+        (
+            Dialect::Mysql,
+            include_str!(
+                "../../../../../apps/web/src/lib/core/ts-core/import/sql/fixtures/partitioned-tables/mysql.sql"
+            ),
+        ),
+        (
+            Dialect::Mariadb,
+            include_str!(
+                "../../../../../apps/web/src/lib/core/ts-core/import/sql/fixtures/partitioned-tables/mariadb.sql"
+            ),
+        ),
+    ];
+    for (dialect, text) in dumps {
+        let imported = import_json(text, dialect);
+        assert_eq!(
+            table_names(&imported),
+            [
+                "alarms", "meters", "readings", "sessions", "tariffs", "tokens"
+            ],
+            "{dialect:?}"
+        );
+        assert_eq!(imported["skipped"], json!([]), "{dialect:?}");
+        assert_eq!(
+            imported["schema"]["tables"][2]["comment"],
+            json!("One row per meter and day"),
+            "{dialect:?}"
+        );
+        let partition_lines: Vec<usize> = text
+            .lines()
+            .enumerate()
+            .filter(|(_, line)| line.contains(" PARTITION BY "))
+            .map(|(index, _)| index + 1)
+            .collect();
+        let messages = [
+            "Table alarms: its partitions p_old, p_new are not kept",
+            "Table readings: its partitions p2024, p2025, p_later are not kept",
+            "Table sessions: its partitions are not kept",
+            "Table tariffs: its partitions p_brackets, p_plain are not kept",
+            "Table tokens: its partitions are not kept",
+        ];
+        let expected: Vec<_> = partition_lines
+            .iter()
+            .zip(messages)
+            .map(|(line, message)| json!({ "line": line, "message": message }))
+            .collect();
+        assert_eq!(expected.len(), 5, "{dialect:?}");
+        assert_eq!(imported["warnings"], json!(expected), "{dialect:?}");
+    }
+}
+
+// AC: IM-07.1
+#[test]
+fn im_07_1_a_table_with_many_partitions_names_the_first_ten() {
+    let partitions: Vec<String> = (1..=12)
+        .map(|number| format!("PARTITION p{number} VALUES LESS THAN ({number})"))
+        .collect();
+    let text = format!(
+        "CREATE TABLE days (id int)\nPARTITION BY RANGE (id) ({});",
+        partitions.join(", ")
+    );
+    assert_eq!(
+        import_json(&text, Dialect::Mysql)["warnings"],
+        json!([{
+            "line": 2,
+            "message": "Table days: its partitions p1, p2, p3, p4, p5, p6, p7, p8, p9, p10 and 2 more are not kept",
+        }])
+    );
+}
+
+// AC: IM-07.1
+#[test]
+fn im_07_1_the_included_columns_of_an_index_are_named_in_the_log() {
+    let text = "CREATE TABLE orders (
+  id integer,
+  number text,
+  \"Total\" numeric,
+  placed_on date,
+  CONSTRAINT orders_pkey PRIMARY KEY (id) INCLUDE (number),
+  UNIQUE (number, placed_on) INCLUDE (id)
+);
+CREATE INDEX orders_placed_on ON orders USING btree (placed_on, id)
+  INCLUDE (number, \"Total\") WHERE id > 0;";
+    let imported = import_json(text, Dialect::Postgresql);
+    assert_eq!(imported["skipped"], json!([]));
+    let orders = &imported["schema"]["tables"][0];
+    assert_eq!(orders["columns"][0]["primary_key"], json!(true));
+    let part_counts: Vec<_> = orders["indexes"]
+        .as_array()
+        .expect("indexes")
+        .iter()
+        .map(|index| index["parts"].as_array().map(Vec::len))
+        .collect();
+    assert_eq!(part_counts, [Some(2), Some(2)]);
+    assert_eq!(
+        imported["warnings"],
+        json!([
+            { "line": 6, "message": "Index orders_pkey: INCLUDE (number) is not kept" },
+            { "line": 7, "message": "Index on orders: INCLUDE (id) is not kept" },
+            { "line": 10, "message": "Index orders_placed_on: INCLUDE (number, Total) is not kept" },
+            { "line": 10, "message": "Index orders_placed_on only covers rows where id > 0; it was imported for every row" },
+        ])
+    );
+}

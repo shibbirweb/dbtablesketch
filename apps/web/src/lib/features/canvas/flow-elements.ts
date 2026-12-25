@@ -108,11 +108,11 @@ export type RelationshipEdgeData = {
    */
   visibleSpan?: VisibleSpan;
   /**
-   * Whether both tables are stubs: the line crosses the view with both tables outside the
-   * core's rectangle (CV-03.3). Svelte Flow then draws it without mounting the two far cards
-   * (patched, CV-03.1).
+   * Whether Svelte Flow draws the line without mounting its tables that are out of view (patched,
+   * CV-03.1): when both are stubs, so the line crosses the view with both tables outside the core's
+   * rectangle (CV-03.3), and for every line of a large view (`mostTablesOfSmallView`).
    */
-  isBetweenStubs: boolean;
+  isWithoutTables: boolean;
 };
 
 /** A margin around a line's two tables' box, and the x and y of its stored runs (RL-12). */
@@ -641,6 +641,13 @@ export function plainLinePath(plainLine: PlainLine): string {
   return path;
 }
 
+/**
+ * With more tables than this from the core, the canvas draws what a jump brings into view in steps,
+ * and a line no longer brings its tables that are out of view onto the page: each of them would cost
+ * as much as one in view, and there are several for each (CM-03.6).
+ */
+export const mostTablesOfSmallView = 100;
+
 /** A line's edge, the previous object while what it is drawn from is the same. */
 function relationshipEdgeFor(
   relationship: RelationshipRender,
@@ -668,12 +675,13 @@ function relationshipEdgeFor(
     relationship.bend || (isSelected && relationship.route) ? context.tableBoxes : [];
   const { isPickable, showsEnds, style } = context;
   const label = relationshipLabel(relationship, context);
-  const isBetweenStubs =
-    context.tableById.get(relationship.from.table_id)?.stub === true &&
-    context.tableById.get(relationship.to.table_id)?.stub === true;
+  const isWithoutTables =
+    context.tableById.size > mostTablesOfSmallView ||
+    (context.tableById.get(relationship.from.table_id)?.stub === true &&
+      context.tableById.get(relationship.to.table_id)?.stub === true);
   const edgeKey = [
     label,
-    isBetweenStubs,
+    isWithoutTables,
     sourceHandle,
     targetHandle,
     isPickable,
@@ -720,7 +728,7 @@ function relationshipEdgeFor(
             obstacles,
             label,
             visibleSpan: visibleSpanOf(relationship),
-            isBetweenStubs,
+            isWithoutTables,
           },
           selectable: false,
           focusable: false,

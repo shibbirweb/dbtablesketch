@@ -11,7 +11,8 @@ use super::schema_builder::{SqlSchemaBuilder, WrittenIndex, find_column_position
 use super::sqlserver_columns::skip_clustering;
 use super::sqlserver_statements::{CreateScriptType, ExtendedProperty, ScriptControl};
 use super::table_constraint::{
-    read_index_condition, read_index_parts, read_table_constraint, starts_table_constraint,
+    read_included_columns, read_index_condition, read_index_parts, read_table_constraint,
+    starts_table_constraint,
 };
 use super::token_reader::{QualifiedName, TokenReader, has_value, split_at_commas};
 use crate::model::{ColumnType, IndexKind};
@@ -137,7 +138,46 @@ impl StatementKind for CreateTable {
     }
 }
 
-/// `ENGINE=InnoDB COMMENT='...'`, PostgreSQL's `INHERITS (...)` and SQLite's `WITHOUT ROWID` and
+/// How many partitions of a table the import log names; a table can have thousands.
+const NAMED_PARTITION_COUNT: usize = 10;
+
+/// Reads what follows the `PARTITION BY` of MySQL and MariaDB, the last part of the statement, and
+/// warns that the table comes in without its partitions, naming those that have a name.
+fn read_partitions(
+    reader: &mut TokenReader<'_, '_>,
+    builder: &mut SqlSchemaBuilder,
+    table_position: usize,
+    line: u64,
+) {
+    let mut names = Vec::new();
+    while !reader.is_at_end() {
+        let Some(group) = reader.read_parenthesized() else {
+            reader.next_token();
+            continue;
+        };
+        // `RANGE (expression)` has brackets too.
+        for part in split_at_commas(group) {
+            let mut part_reader = reader.reader_for(part);
+            if part_reader.accept_words(&["PARTITION"]) {
+                names.extend(part_reader.read_name());
+            }
+        }
+    }
+    let further_count = names.len().saturating_sub(NAMED_PARTITION_COUNT);
+    names.truncate(NAMED_PARTITION_COUNT);
+    let mut partitions = String::from("partitions");
+    if !names.is_empty() {
+        partitions = format!("{partitions} {}", names.join(", "));
+    }
+    if further_count > 0 {
+        partitions = format!("{partitions} and {further_count} more");
+    }
+    let table_name = &builder.table_mut(table_position).table.name;
+    let message = format!("Table {table_name}: its {partitions} are not kept");
+    builder.warn(line, message);
+}
+
+/// `ENGINE=InnoDB COMMENT='...'`, the partitions of MySQL, PostgreSQL's `INHERITS (...)` and SQLite's `WITHOUT ROWID` and
 /// `STRICT` after the columns.
 fn read_table_options(
     reader: &mut TokenReader<'_, '_>,
@@ -150,6 +190,8 @@ fn read_table_options(
             reader.accept_symbol("=");
             let comment = reader.read_string().unwrap_or_default();
             builder.table_mut(table_position).table.comment = comment;
+        } else if reader.flavor == SqlFlavor::MySql && reader.accept_words(&["PARTITION", "BY"]) {
+            read_partitions(reader, builder, table_position, line);
         } else if reader.accept_words(&["INHERITS"]) {
             reader.read_parenthesized();
             let table_name = builder.table_mut(table_position).table.name.clone();
@@ -261,6 +303,14 @@ impl StatementKind for CreateIndex {
                 read_using_method(reader, &mut method);
             } else if reader.accept_words(&["COMMENT"]) {
                 comment = reader.read_string().unwrap_or_default();
+            } else if reader.accept_words(&["INCLUDE"]) {
+                read_included_columns(
+                    reader,
+                    builder,
+                    table_position,
+                    index_name.as_deref(),
+                    option_line,
+                );
             } else if reader.accept_words(&["WHERE"]) {
                 kind = read_index_condition(
                     reader,

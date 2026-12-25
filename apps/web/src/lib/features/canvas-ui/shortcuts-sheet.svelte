@@ -7,10 +7,19 @@
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
 
-  let { isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void } =
-    $props();
+  let {
+    isOpen,
+    onOpenChange,
+    hasSaveAs = true,
+  }: {
+    isOpen: boolean;
+    onOpenChange: (isOpen: boolean) => void;
+    /** False where the server keeps the diagrams: its only save place, so there is no Save as. */
+    hasSaveAs?: boolean;
+  } = $props();
 
   const labels = editorMessages.shortcutsSheet;
+  const saveAsKeys = "Mod+Shift+S";
 </script>
 
 <Dialog.Root open={isOpen} {onOpenChange}>
@@ -28,7 +37,7 @@
             {section.title}
           </h3>
           <dl class="space-y-1 text-sm">
-            {#each section.shortcuts as [keys, action] (action)}
+            {#each section.shortcuts.filter(([keys]) => hasSaveAs || keys !== saveAsKeys) as [keys, action] (action)}
               <div class="flex items-baseline justify-between gap-3">
                 <dt>{action}</dt>
                 <dd class="shrink-0 font-mono text-xs">

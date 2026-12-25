@@ -81,6 +81,7 @@
     provideDiagramStorageController,
   } from "#lib/features/diagrams/diagram-storage-controller.svelte.ts";
   import { DiagramTabLock } from "#lib/features/diagrams/diagram-tab-lock.svelte.ts";
+  import { dismissFileChangedNotice } from "#lib/features/diagrams/file-changed-notice.ts";
   import FileChangedDialog from "#lib/features/diagrams/file-changed-dialog.svelte";
   import RevisionConflictDialog from "#lib/features/diagrams/revision-conflict-dialog.svelte";
   import {
@@ -250,6 +251,7 @@
       isAutosaveOn: () => savingPreferences.isAutosaveOn,
       isServerStorage: isOnServer,
       afterServerSave: (savedDiagramId) => noteServerSave(savedDiagramId),
+      onFileChanged: (notice) => diagramCommands.tellFileChanged(notice),
     }),
   );
   crashRecovery.attach({
@@ -1393,6 +1395,10 @@
         if (controller.status === "ready") {
           rememberLastDiagram(diagramId, place);
           await tabLock.start();
+          if (tabLock.isEditingHere) {
+            // A file just opened has nothing newer on disk, so this speaks for the list's copy.
+            void controller.tellWhenFileChanged();
+          }
           if (pendingImport) {
             openPendingImport(pendingImport);
           }
@@ -1432,6 +1438,7 @@
     stopListening();
     tabLock.close();
     controller.stopAutosave();
+    dismissFileChangedNotice();
     session.close();
   });
 
@@ -1481,6 +1488,7 @@
       await tabLock.takeOver();
       if (controller.savedAt) {
         await controller.openSaved(diagramId);
+        void controller.tellWhenFileChanged();
       }
     } finally {
       isTakingOverEditing = false;
@@ -2123,6 +2131,7 @@
     <ShortcutsSheet
       isOpen={isShortcutsSheetOpen}
       onOpenChange={(isOpen) => (isShortcutsSheetOpen = isOpen)}
+      hasSaveAs={!isOnServer}
     />
     <AboutDialog
       isOpen={isAboutDialogOpen}

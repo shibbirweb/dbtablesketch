@@ -79,8 +79,8 @@
   let isRenameCancelled = false;
   /** Add check in the `...` menu opens a new check under the table's indexes (CO-20.2). */
   let isCheckDraftOpen = $state(false);
-  /** Every relationship's ends, read while the table is open. */
-  let relationships = $state.raw<RelationshipRender[]>([]);
+  /** Every relationship with the columns it joins, read while the table is open. */
+  let relationships = $state.raw<readonly RelationshipRender[]>([]);
   /** Relationships that touch the open table, for its Show link details button (RL-08.2). */
   const linkCount = $derived(linkCountOfTable(tableId, relationships));
   /** The open table's foreign keys, marked with a link in their name fields as in the preview. */
@@ -94,11 +94,11 @@
     void session.revision;
     let isCurrent = true;
     void session
-      .relationshipEnds()
+      .joinedColumns()
       .catch(() => [])
-      .then((relationshipEnds) => {
+      .then((joined) => {
         if (isCurrent) {
-          relationships = relationshipEnds;
+          relationships = joined;
         }
       });
     return () => {

@@ -111,9 +111,19 @@ const statusValues = ["Not started", "In progress", "Accepted", "Dropped"];
  * tests, its performance tests and its tests against the real server are all Playwright but run
  * in different jobs on different changes, so they are separate suites; so are the website's
  * end-to-end tests and the smoke spec against the Docker image, which run in their own workflows.
+ * The Bun tests in the crates, of the built WebAssembly modules and the native core, run in the
+ * jobs that build them.
  */
 export type TestSuite =
-  "bun" | "vitest" | "playwright" | "performance" | "server" | "docker" | "website" | "rust";
+  | "bun"
+  | "crates"
+  | "vitest"
+  | "playwright"
+  | "performance"
+  | "server"
+  | "docker"
+  | "website"
+  | "rust";
 
 export type NamedTest = { id: string; name: string; file: string; suite: TestSuite };
 
@@ -121,8 +131,8 @@ export type NamedTest = { id: string; name: string; file: string; suite: TestSui
  * The suite of a test file, from its path: Rust files are Rust; `.spec.ts` files are Playwright
  * (the website's, the app's performance tests, the app's tests against the real server, the
  * smoke spec against the Docker image or the app's end-to-end tests); other TypeScript
- * tests under `scripts/` and `website/` run with Bun, and those in the apps and packages with
- * Vitest.
+ * tests under `scripts/`, `website/` and `crates/` run with Bun, and those in the apps and
+ * packages with Vitest.
  */
 export function testFileSuite(file: string): TestSuite {
   if (file.endsWith(".rs")) {
@@ -139,6 +149,9 @@ export function testFileSuite(file: string): TestSuite {
       return "docker";
     }
     return file.includes("/tests/server/") ? "server" : "playwright";
+  }
+  if (file.startsWith("crates/")) {
+    return "crates";
   }
   if (file.startsWith("scripts/") || file.startsWith("website/")) {
     return "bun";
@@ -200,7 +213,8 @@ function decodeXml(text: string): string {
 /**
  * The suite of a test case, from the report's file name or format: `rust-junit.xml` is the
  * cargo-nextest report (.config/nextest.toml), whose bare integration test names have no `::`;
- * `website-junit.xml` is the website's Playwright report (website/playwright.config.ts) and
+ * `crates-wasm-junit.xml` and `crates-harness-junit.xml` are Bun's reports of the tests in the crates
+ * (ci.yml); `website-junit.xml` is the website's Playwright report (website/playwright.config.ts) and
  * `docker-smoke-junit.xml` the smoke spec's against the Docker image
  * (apps/web/playwright.docker.config.ts), whose class names are spec files like the app's; Bun alone writes a `file` attribute on
  * each test case; Playwright's class name is the spec file (`canvas-speed.spec.ts`), from the
@@ -213,6 +227,9 @@ function resultSuite(attributes: string, name: string, reportFile: string): Test
   const className = decodeXml(/\bclassname="([^"]*)"/.exec(attributes)?.[1] ?? "");
   if (/(^|\/)rust-junit\.xml$/.test(reportFile)) {
     return "rust";
+  }
+  if (/(^|\/)crates-\w+-junit\.xml$/.test(reportFile)) {
+    return "crates";
   }
   if (/(^|\/)website-junit\.xml$/.test(reportFile)) {
     return "website";
@@ -495,7 +512,7 @@ function filesUnder(folder: string, keep: (path: string) => boolean): string[] {
 function collectTests(): NamedTest[] {
   const tests: NamedTest[] = [];
   const isTypescriptTest = (path: string) => /\.(test|spec)\.(ts|js|mts)$/.test(path);
-  for (const folder of ["scripts", "apps", "packages", "website"]) {
+  for (const folder of ["scripts", "apps", "packages", "website", "crates"]) {
     for (const path of filesUnder(join(root, folder), isTypescriptTest)) {
       tests.push(...typescriptTests(relative(root, path), readFileSync(path, "utf8")));
     }

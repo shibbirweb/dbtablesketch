@@ -46,6 +46,7 @@
   import type { CoreSession } from "#lib/state/core-session.svelte.ts";
   import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
+  import { afterFrame } from "#lib/state/after-frame.ts";
   import type { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { useTableSearch } from "#lib/state/table-search.svelte.ts";
@@ -105,6 +106,14 @@
   import { useCanvasState } from "./canvas-state.svelte.ts";
   import RelationshipEdgeView from "./edges/relationship-edge.svelte";
   import {
+    areTouching,
+    drawingOrder,
+    firstStepSize,
+    nextStepSize,
+    rectangleAround,
+  } from "./drawing-steps.ts";
+  import {
+    mostTablesOfSmallView,
     buildFlowElements,
     drawnBoxOf,
     groupRegionFor,
@@ -162,6 +171,8 @@
   /** New nodes added per frame while a large view fills in (CV-16). */
   const nodesPerBatch = 150;
   const viewportThrottleMilliseconds = 100;
+  /** Zooms that differ by less are the same one, calculated twice. */
+  const zoomRoundingError = 0.0001;
 
   const flow = useSvelteFlow();
   const canvas = useCanvasState();
@@ -186,6 +197,8 @@
   /** The lines drawn on the plain lines layer, not as edges (PF-01.4). */
   let plainLines = $state.raw<PlainLine[]>([]);
   let flowViewport = $state<Viewport>({ x: 0, y: 0, zoom: 1 });
+  /** Rounded, so a glide at one zoom changes no style: each change restyles the whole canvas. */
+  const styledZoom = $derived(Number(flowViewport.zoom.toFixed(4)));
   let isSpaceHeld = $state(false);
   let isReady = $state(false);
   let reusableNodes: BuiltElements["reusableNodes"] = new Map();
@@ -197,6 +210,10 @@
   const localBoxes = new Map<Id, { x: number; y: number; width?: number }>();
   let localBoxesVersion = $state(0);
   let drawGeneration = 0;
+  /** Nodes are still being added, a step or a batch per frame. */
+  let isFillingIn = false;
+  /** What was drawn before a jump to a part it has nothing of; the core's next answer replaces it. */
+  let leftObjects: RenderCache["objects"] | null = null;
 
   const detail = $derived<Detail>(detailForZoom(flowViewport.zoom, isOptimizedViewOn));
   const areTablesDraggable = $derived(
@@ -321,6 +338,56 @@
       needed.x + needed.w <= covered.x + covered.w &&
       needed.y + needed.h <= covered.y + covered.h
     );
+  }
+
+  /** Whether a view shows nothing of the many tables the core's last answer covers. */
+  function isFarFromDrawing(view: Viewport): boolean {
+    return (
+      isReady &&
+      nodes.length > mostTablesOfSmallView &&
+      lastRequest !== null &&
+      localBoxes.size === 0 &&
+      !areTouching(viewRectWithMargin(view, 0), lastRequest.rect)
+    );
+  }
+
+  /** Counts the moves asked for, so a later one replaces a jump that is still on its way. */
+  let moveCount = 0;
+
+  /**
+   * Jumps to a part the core's last answer has nothing of, after taking the drawing away: the
+   * lines, then the tables, each in two halves, a frame each, since removing a whole screen of them is
+   * much work too (CM-03.6). Kept, its far ends of lines would become full tables in the new view
+   * and its long lines would cross it, all in the first frame.
+   */
+  function leaveAndJump(next: Viewport): void {
+    const move = moveCount;
+    drawGeneration += 1;
+    leftObjects = renderCache.objects;
+    // So the way back asks again too.
+    lastRequest = null;
+    isFillingIn = true;
+    canvas.drawingProgress = null;
+    const steps = [
+      () => {
+        edges = edges.filter((_edge, position) => position % 2 === 0);
+        plainLines = [];
+      },
+      () => (edges = []),
+      () => (nodes = nodes.filter((_node, position) => position % 2 === 0)),
+      () => (nodes = []),
+      () => void flow.setViewport(next),
+    ];
+    const runStep = () => {
+      if (move !== moveCount) {
+        return;
+      }
+      steps.shift()!();
+      if (steps.length > 0) {
+        afterFrame(runStep);
+      }
+    };
+    runStep();
   }
 
   /** One request in flight; the newest view wins. */
@@ -453,14 +520,13 @@
     const selectedIds = selection.selectedIdSet;
     const selectedRelationshipId = selection.selectedRelationshipId;
     untrack(() => {
+      if (leftObjects === source.objects) {
+        return;
+      }
+      leftObjects = null;
       // A change of selection alone builds again only the tables it changed and their lines,
       // and swaps them in where they are shown (PF-01.5), unless a large view is still filling in.
-      if (
-        buildContext &&
-        builtFrom &&
-        isSameSource(builtFrom, source) &&
-        canvas.drawingProgress === null
-      ) {
+      if (buildContext && builtFrom && isSameSource(builtFrom, source) && !isFillingIn) {
         const update = updateSelection(
           { reusableNodes, reusableEdges, reusablePlainLines, context: buildContext },
           { selectedIds, selectedRelationshipId },
@@ -642,8 +708,10 @@
   }
 
   /**
-   * Hands the nodes to Svelte Flow. When many are new (opening a big diagram, zooming far out),
+   * Hands the nodes to Svelte Flow. When many are new in view (opening a big diagram zoomed out),
    * they are added a batch per frame so the page keeps responding, with a progress note (CV-16).
+   * Fewer new ones in view (a jump to a table far away) come in smaller steps without a note, so no
+   * frame draws a whole screen of tables (CM-03.6).
    */
   function showInBatches(
     builtNodes: CanvasNode[],
@@ -673,7 +741,19 @@
     );
     const added = fromBuild.filter((node) => !shownPositions.has(node.id));
     const allNodes = [...kept, ...added];
-    if (added.length <= nodesPerBatch) {
+    /** Shows the first of the new nodes with the lines whose tables are both there. */
+    const showPart = (addedNodes: readonly CanvasNode[]) => {
+      const partial = [...kept, ...addedNodes];
+      const partialIds = new Set(partial.map((node) => node.id));
+      nodes = partial;
+      edges = allEdges.filter((edge) => partialIds.has(edge.source) && partialIds.has(edge.target));
+      plainLines = allPlainLines.filter(
+        (plainLine) =>
+          partialIds.has(plainLine.relationship.from.table_id) &&
+          partialIds.has(plainLine.relationship.to.table_id),
+      );
+    };
+    const showAll = () => {
       // An answer that changed nothing on the canvas (a pan inside what is drawn already) leaves
       // Svelte Flow alone, so it does not walk every node and line again (PF-01.4).
       if (!isSameList(allNodes, nodes)) {
@@ -685,24 +765,58 @@
       if (!isSameList(allPlainLines, plainLines)) {
         plainLines = allPlainLines;
       }
+      isFillingIn = false;
       canvas.drawingProgress = null;
+    };
+    const view = viewport.viewRect();
+    const area = rectangleAround(viewRectWithMargin(flow.getViewport(), 0), view);
+    const { ordered, countInArea } = drawingOrder(added, area, view);
+    // A pan by hand has nothing new in view yet: what it nears is added at once.
+    // A small view is drawn at once.
+    if (
+      builtNodes.length <= mostTablesOfSmallView ||
+      (added.length <= nodesPerBatch && countInArea <= firstStepSize)
+    ) {
+      showAll();
       return;
     }
+    if (countInArea <= nodesPerBatch) {
+      isFillingIn = true;
+      canvas.drawingProgress = null;
+      showPart([]);
+      let shownCount = 0;
+      let stepSize = firstStepSize;
+      let steppedAt: number | null = null;
+      const drawStep = (time: number) => {
+        if (generation !== drawGeneration) {
+          return;
+        }
+        if (steppedAt !== null) {
+          stepSize = nextStepSize(stepSize, time - steppedAt);
+        }
+        steppedAt = time;
+        shownCount += stepSize;
+        if (shownCount >= ordered.length) {
+          showAll();
+          return;
+        }
+        const waitingNodes = new Set(ordered.slice(shownCount));
+        // In the order of the build, so nothing that is drawn moves in the page.
+        showPart(added.filter((node) => !waitingNodes.has(node)));
+        requestAnimationFrame(drawStep);
+      };
+      requestAnimationFrame(drawStep);
+      return;
+    }
+    isFillingIn = true;
     let drawn = 0;
     const drawBatch = () => {
       if (generation !== drawGeneration) {
         return;
       }
       drawn = Math.min(added.length, drawn + nodesPerBatch);
-      const partial = [...kept, ...added.slice(0, drawn)];
-      const partialIds = new Set(partial.map((node) => node.id));
-      nodes = partial;
-      edges = allEdges.filter((edge) => partialIds.has(edge.source) && partialIds.has(edge.target));
-      plainLines = allPlainLines.filter(
-        (plainLine) =>
-          partialIds.has(plainLine.relationship.from.table_id) &&
-          partialIds.has(plainLine.relationship.to.table_id),
-      );
+      showPart(added.slice(0, drawn));
+      isFillingIn = drawn < added.length;
       canvas.drawingProgress = drawn < added.length ? { drawn, total: added.length } : null;
       if (drawn < added.length) {
         requestAnimationFrame(drawBatch);
@@ -2277,8 +2391,20 @@
     viewport.resize(element.clientWidth, element.clientHeight);
     viewSize = { width: element.clientWidth, height: element.clientHeight };
     viewport.attach({
-      setViewport: (next, duration) =>
-        void flow.setViewport(next, duration > 0 ? { duration } : undefined),
+      isLargeDiagram: () => session.counts.tables > mostTablesOfSmallView,
+      setViewport: (next, duration) => {
+        // Svelte Flow's own glide zooms far out and back in on a long way, which restyles every
+        // element of the canvas in each frame (CM-03.6). A jump keeps its zoom (CM-07.2), as the
+        // design preview's scrolling does.
+        moveCount += 1;
+        if (duration === 0 && isFarFromDrawing(next)) {
+          leaveAndJump(next);
+          return;
+        }
+        const isSameZoom = Math.abs(next.zoom - flow.getViewport().zoom) < zoomRoundingError;
+        const interpolate = isSameZoom ? "linear" : "smooth";
+        void flow.setViewport(next, duration > 0 ? { duration, interpolate } : undefined);
+      },
     });
     // The whole page, so Tab into the tables from the left panel or the canvas tools starts at
     // the first (or last) table in reading order.
@@ -2322,6 +2448,7 @@
   });
 
   onDestroy(() => {
+    moveCount += 1;
     stopScrollAtEdge();
     cancelAnimationFrame(laserFrame);
     if (throttleTimer) {
@@ -2372,7 +2499,7 @@
     : ''} {flowViewport.zoom < restingDotsUnpaintedBelowZoom
     ? 'resting-dots-unpainted'
     : ''} {presentationCursor}"
-  style="--canvas-zoom: {flowViewport.zoom};"
+  style="--canvas-zoom: {styledZoom};"
   data-detail={detail}
   data-testid="diagram-canvas"
   onpointerdowncapture={handlePointerDownCapture}

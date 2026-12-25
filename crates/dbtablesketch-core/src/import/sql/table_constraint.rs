@@ -230,6 +230,31 @@ pub fn read_index_condition(
     IndexKind::Index
 }
 
+/// Reads the `INCLUDE (columns)` of an index in PostgreSQL and SQL Server. They are only stored
+/// beside the index's own columns, so the index comes in without them and the log names them.
+pub fn read_included_columns(
+    reader: &mut TokenReader<'_, '_>,
+    builder: &mut SqlSchemaBuilder,
+    table_position: usize,
+    name: Option<&str>,
+    line: u64,
+) {
+    let column_names: Vec<String> =
+        split_at_commas(reader.read_parenthesized().unwrap_or_default())
+            .into_iter()
+            .filter_map(|part| reader.reader_for(part).read_name())
+            .collect();
+    let table_name = &builder.table_mut(table_position).table.name;
+    let named = name.map_or_else(|| format!("on {table_name}"), str::to_owned);
+    builder.warn(
+        line,
+        format!(
+            "Index {named}: INCLUDE ({}) is not kept",
+            column_names.join(", ")
+        ),
+    );
+}
+
 /// SQL Server's `DEFAULT value FOR column` in `ALTER TABLE ... ADD`.
 fn read_default_for_column(
     reader: &mut TokenReader<'_, '_>,
@@ -284,6 +309,8 @@ fn read_index_options(
             if let Some(method) = read_method(reader) {
                 index.method = Some(method);
             }
+        } else if reader.accept_words(&["INCLUDE"]) {
+            read_included_columns(reader, builder, table_position, index.name.as_deref(), line);
         } else if reader.accept_words(&["COMMENT"]) {
             index.comment = reader.read_string().unwrap_or_default();
         } else if reader.is_word(&["KEY_BLOCK_SIZE"]) || reader.is_word(&["WITH", "PARSER"]) {

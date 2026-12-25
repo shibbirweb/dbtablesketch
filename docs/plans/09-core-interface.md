@@ -463,9 +463,9 @@ Import details (settled 2026-11-30, while building the TypeScript core):
   `import.apply` converts again when the diagram's dialect changed in between.
   The file's name, dialect and settings are never applied
 - `conflicting_groups` and `conflicting_enums` (IM-11.2) hold the names the
-  diagram already has, groups by name and enums by schema and name; only our own
-  files have them, both are empty for other formats, whose enums join the ones
-  with the same name
+  diagram already has, groups by name and enums by schema and name. Groups clash
+  in DBML too (#1050); enums only in our own files, since those of the other
+  formats join the ones with the same name
 - A file from a newer format version fails with `unsupported` and one message
   that names its version and the version this app reads; an invalid one with
   `parse_error`, its first problem and JSON path in the message and all of them

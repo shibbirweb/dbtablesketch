@@ -38,7 +38,9 @@ rust-embed = { version = "=8.14.0", default-features = false }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = { version = "=1.0.157", features = ["raw_value"] }
 sha2 = { version = "=0.11.3", default-features = false }
-sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "sqlite-bundled", "postgres", "migrate", "macros"] }
+# TLS to PostgreSQL uses the update check's provider and CA roots, for the same reason: the roots
+# built into a binary (`webpki-roots`) have a license the allow list does not take.
+sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-native-roots", "sqlite-bundled", "postgres", "migrate", "macros"] }
 thiserror = "=2.0.21"
 time = { version = "=0.3.55", default-features = false, features = ["std", "formatting", "parsing"] }
 tokio = { version = "=1.54.2", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }

@@ -1,0 +1,22 @@
+[
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {},
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for mysql, exported from DBTableSketch\n\nCREATE TABLE `alarms` (\n  `id` int NOT NULL,\n  `raised_at` datetime NOT NULL,\n  `message` text,\n  PRIMARY KEY (`id`, `raised_at`)\n);\n\nCREATE TABLE `meters` (\n  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,\n  `serial_number` varchar(40) NOT NULL UNIQUE,\n  PRIMARY KEY (`id`)\n) COMMENT='Meters in the field';\n\nCREATE TABLE `readings` (\n  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,\n  `meter_id` bigint UNSIGNED NOT NULL,\n  `read_on` date NOT NULL,\n  `kilowatt_hours` decimal(10, 3) NOT NULL,\n  PRIMARY KEY (`id`, `read_on`),\n  KEY `readings_meter_id_index` (`meter_id`)\n) COMMENT='One row per meter and day';\n\nCREATE TABLE `sessions` (\n  `id` int NOT NULL,\n  `user_name` varchar(80) DEFAULT NULL,\n  PRIMARY KEY (`id`)\n);\n\nCREATE TABLE `tariffs` (\n  `id` int NOT NULL,\n  `region` varchar(20) NOT NULL,\n  `valid_from` date NOT NULL,\n  PRIMARY KEY (`id`, `region`)\n);\n\nCREATE TABLE `tokens` (\n  `id` int NOT NULL,\n  `token` char(64) NOT NULL,\n  PRIMARY KEY (`id`)\n);\n"
+  },
+  {
+    "format": "sql",
+    "scope": "all",
+    "options": {
+      "include_records": true,
+      "include_drop_statements": true,
+      "include_comments": true
+    },
+    "filename": "Imported diagram.sql",
+    "mime": "application/sql",
+    "text": "-- Imported diagram\n-- SQL for mysql, exported from DBTableSketch\n\nSET FOREIGN_KEY_CHECKS = 0;\nDROP TABLE IF EXISTS `tokens`, `tariffs`, `sessions`, `readings`, `meters`, `alarms`;\nSET FOREIGN_KEY_CHECKS = 1;\n\nCREATE TABLE `alarms` (\n  `id` int NOT NULL,\n  `raised_at` datetime NOT NULL,\n  `message` text,\n  PRIMARY KEY (`id`, `raised_at`)\n);\n\nCREATE TABLE `meters` (\n  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,\n  `serial_number` varchar(40) NOT NULL UNIQUE,\n  PRIMARY KEY (`id`)\n) COMMENT='Meters in the field';\n\nCREATE TABLE `readings` (\n  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,\n  `meter_id` bigint UNSIGNED NOT NULL,\n  `read_on` date NOT NULL,\n  `kilowatt_hours` decimal(10, 3) NOT NULL,\n  PRIMARY KEY (`id`, `read_on`),\n  KEY `readings_meter_id_index` (`meter_id`)\n) COMMENT='One row per meter and day';\n\nCREATE TABLE `sessions` (\n  `id` int NOT NULL,\n  `user_name` varchar(80) DEFAULT NULL,\n  PRIMARY KEY (`id`)\n);\n\nCREATE TABLE `tariffs` (\n  `id` int NOT NULL,\n  `region` varchar(20) NOT NULL,\n  `valid_from` date NOT NULL,\n  PRIMARY KEY (`id`, `region`)\n);\n\nCREATE TABLE `tokens` (\n  `id` int NOT NULL,\n  `token` char(64) NOT NULL,\n  PRIMARY KEY (`id`)\n);\n"
+  }
+]

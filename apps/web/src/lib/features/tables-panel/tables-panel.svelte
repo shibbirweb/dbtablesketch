@@ -27,6 +27,7 @@
   import { useNoteAndGroupActions } from "#lib/commands/note-and-group-actions.ts";
   import { tableColorStyle } from "#lib/features/canvas/table-colors.ts";
   import { messages } from "#lib/i18n/en.ts";
+  import { afterFrame } from "#lib/state/after-frame.ts";
   import { useDiagramIndex } from "#lib/state/diagram-index.svelte.ts";
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { useTableSearch } from "#lib/state/table-search.svelte.ts";
@@ -39,6 +40,7 @@
     estimatedRowHeights,
     groupRowOf,
     rowOffsets,
+    middleRows,
     visibleRows,
     type GroupRow,
     type ListRow,
@@ -126,7 +128,30 @@
     void heightsVersion;
     return rowOffsets(rows, heightOf);
   });
-  const drawnRange = $derived(visibleRows(offsets, scrollTop, viewHeight, overscanRows));
+  /** Rows added in each frame after the list went to a far place (CM-03.6). */
+  const rowsPerStep = 8;
+  /** How many rows may be drawn now; all in view but for the first frames at a far place. */
+  let rowLimit = $state(Infinity);
+  const rangeInView = $derived(visibleRows(offsets, scrollTop, viewHeight, overscanRows));
+  const drawnRange = $derived(middleRows(rangeInView, rowLimit));
+
+  $effect(() => {
+    if (rowLimit === Infinity) {
+      return;
+    }
+    return afterFrame(() => {
+      const nextLimit = rowLimit + rowsPerStep;
+      rowLimit = nextLimit < rangeInView.end - rangeInView.start ? nextLimit : Infinity;
+    });
+  });
+
+  function followScroll(nextScrollTop: number): void {
+    const next = visibleRows(offsets, nextScrollTop, viewHeight, overscanRows);
+    if (next.start >= rangeInView.end || next.end <= rangeInView.start) {
+      rowLimit = rowsPerStep;
+    }
+    scrollTop = nextScrollTop;
+  }
 
   /** The rows drawn, in folder blocks as the preview draws them, with the spacer above. */
   const drawn = $derived.by(() => {
@@ -228,6 +253,9 @@
       closedGroupIds.delete(groupId);
     }
     await tick();
+    // Where the list is scrolled to is read in the next frame: at once, it would lay out the page
+    // in the middle of what else follows the selection (a jump on the canvas, CM-03.6).
+    await new Promise((resolve) => requestAnimationFrame(resolve));
     const position = rows.findIndex((row) => row.kind === "table" && row.table.id === tableId);
     if (!scroller || position < 0) {
       return;
@@ -364,7 +392,7 @@
     bind:this={scroller}
     class="relative min-h-0 flex-1 overflow-y-auto pb-6"
     data-testid="tables-list"
-    onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
+    onscroll={(event) => followScroll(event.currentTarget.scrollTop)}
   >
     <div aria-hidden="true" style="height: {drawn.spaceAbove}px;"></div>
     {#each drawn.blocks as block (block.key)}

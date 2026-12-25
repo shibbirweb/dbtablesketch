@@ -9,6 +9,7 @@ import type { SqlStatement, Token } from "./sql-statements";
 import { skipClustering } from "./sqlserver-columns";
 import { sqlserverStatementKinds } from "./sqlserver-statements";
 import {
+  readIncludedColumns,
   readIndexCondition,
   readIndexParts,
   readTableConstraint,
@@ -103,8 +104,45 @@ const createTable: StatementKind = {
   },
 };
 
+/** How many partitions of a table the import log names; a table can have thousands. */
+const namedPartitionCount = 10;
+
 /**
- * `ENGINE=InnoDB COMMENT='...'`, PostgreSQL's `INHERITS (...)` and SQLite's `WITHOUT ROWID` and
+ * Reads what follows the `PARTITION BY` of MySQL and MariaDB, the last part of the statement, and
+ * warns that the table comes in without its partitions, naming those that have a name.
+ */
+function readPartitions(
+  reader: TokenReader,
+  builder: SqlSchemaBuilder,
+  tableName: string,
+  line: number,
+): void {
+  const names: string[] = [];
+  while (!reader.isAtEnd) {
+    const group = reader.readParenthesized();
+    if (!group) {
+      reader.next();
+      continue;
+    }
+    // `RANGE (expression)` has brackets too.
+    for (const part of splitAtCommas(group)) {
+      const partReader = reader.readerFor(part);
+      if (partReader.acceptWords("PARTITION")) {
+        const name = partReader.readName();
+        if (name !== null) {
+          names.push(name);
+        }
+      }
+    }
+  }
+  const furtherCount = Math.max(names.length - namedPartitionCount, 0);
+  const named = names.length > 0 ? ` ${names.slice(0, namedPartitionCount).join(", ")}` : "";
+  const more = furtherCount > 0 ? ` and ${furtherCount} more` : "";
+  builder.warn(line, `Table ${tableName}: its partitions${named}${more} are not kept`);
+}
+
+/**
+ * `ENGINE=InnoDB COMMENT='...'`, the partitions of MySQL, PostgreSQL's `INHERITS (...)` and SQLite's `WITHOUT ROWID` and
  * `STRICT` after the columns.
  */
 function readTableOptions(
@@ -118,6 +156,8 @@ function readTableOptions(
     if (reader.acceptWords("COMMENT")) {
       reader.acceptSymbol("=");
       setComment(reader.readString() ?? "");
+    } else if (reader.flavor === "mysql" && reader.acceptWords("PARTITION", "BY")) {
+      readPartitions(reader, builder, tableName, line);
     } else if (reader.acceptWords("INHERITS")) {
       reader.readParenthesized();
       builder.warn(
@@ -188,6 +228,8 @@ const createIndex: StatementKind = {
         method = reader.next()?.value.toLowerCase() ?? method;
       } else if (reader.acceptWords("COMMENT")) {
         comment = reader.readString() ?? "";
+      } else if (reader.acceptWords("INCLUDE")) {
+        readIncludedColumns(reader, { imported, builder }, indexName, line);
       } else if (reader.acceptWords("WHERE")) {
         const index = { name: indexName, kind, parts: indexParts };
         kind = readIndexCondition(reader, { imported, builder }, index, line);

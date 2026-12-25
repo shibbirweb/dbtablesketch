@@ -471,6 +471,15 @@ storage.
   pointer, a mouse wheel notch zooms, a trackpad scroll pans (CV-01).
   Opening a diagram fits at once; zoom steps and fit glide, and a step
   pressed during a glide continues from its target
+- A glide at one zoom is straight: Svelte Flow's own zooms out and back in,
+  which restyles the whole canvas in each frame. In a diagram of more than
+  100 tables, a table more than two screens away is gone to at once: the old
+  drawing is taken away first, then the tables in view come a few a frame
+  (`drawing-steps.ts`), as many as the last frame had room for (CM-03.6). A
+  smaller diagram glides at any distance, as the design preview does
+- With more than 100 tables from the core (`mostTablesOfSmallView`) the
+  tables are drawn in those steps, and a line does not put its tables that
+  are out of view on the page. A smaller view is drawn at once, with them
 - Until the groups slice, groups and notes are drawn behind and beside the
   tables as plain nodes (`group-region`, `sticky-note`), not as parents; the
   `table-group` parent node comes with GR-01

@@ -4,6 +4,7 @@
 // shortcuts).
 
 import type { SaveAsChoice, SaveResult } from "./diagram-storage-controller.svelte.ts";
+import type { FileChangedNotice } from "./file-changed-notice.ts";
 import type { MakeCopyChoice } from "./make-copy-dialog.svelte";
 import type { OpenFilePlace } from "./open-file-command.ts";
 
@@ -43,6 +44,8 @@ export type DiagramCommands = {
   overwriteChangedFile: () => Promise<void>;
   /** Open the file's version in the file changed on disk question (PG-09.7). */
   openFileVersion: () => Promise<void>;
+  /** Says that the linked file changed on disk, with the way to decide. */
+  tellFileChanged: (notice: FileChangedNotice) => void;
   /** Cancel in the file changed on disk question (PG-09.7): nothing is written. */
   cancelFileChanged: () => void;
   /** Reload in the revision conflict question (SV-06.10): opens the version the server holds. */

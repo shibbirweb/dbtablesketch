@@ -91,9 +91,10 @@ computer, **Save** does not write over it. It asks:
 - **Overwrite** replaces the file with the diagram you see.
 - **Cancel** writes nothing.
 
-Autosave never asks. It leaves the changed file alone, saves in the browser
-only, and the top bar keeps saying `unsaved changes` until you press
-**Save**.
+Autosave never asks. It leaves the changed file alone and saves in the browser
+only. A message says so once for each change of the file, and its **Decide...**
+button asks the question above. Until you answer it, the top bar keeps saying
+`unsaved changes`.
 
 ### Use a folder that syncs
 
@@ -103,7 +104,8 @@ program does the rest.
 
 On the other computer, open the file with **File > Open > This device**. A
 diagram opened from the list shows that browser's own copy, which can be
-older than the file. Let the program finish syncing before you switch
+older than the file. When the browser may read the file without asking you, a
+message says that the file changed, with **Open the file's version**. Let the program finish syncing before you switch
 computers, and do not edit the diagram on both at the same time.
 
 ## Open a diagram

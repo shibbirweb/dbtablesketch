@@ -159,7 +159,7 @@ async function openedFileFromHandle(handle: FileSystemFileHandle): Promise<Opene
 }
 
 type PermissionHandle = FileSystemHandle & {
-  queryPermission?: (descriptor: { mode: "readwrite" }) => Promise<PermissionState>;
+  queryPermission?: (descriptor: { mode: "read" | "readwrite" }) => Promise<PermissionState>;
   requestPermission?: (descriptor: { mode: "readwrite" }) => Promise<PermissionState>;
 };
 
@@ -195,15 +195,29 @@ export async function askWritePermission(
  * Whether the browser already lets the app write the link's folder, or its file when it has no
  * folder. It only queries and never asks (PG-17.3), so autosave can call it outside a click.
  */
-export async function hasWritePermission(
+export function hasWritePermission(
   link: Pick<FileLink, "fileHandle" | "folderHandle">,
+): Promise<boolean> {
+  return hasPermission(link, "readwrite");
+}
+
+/** Whether the browser lets the app read the linked file without asking the user. */
+export function hasReadPermission(
+  link: Pick<FileLink, "fileHandle" | "folderHandle">,
+): Promise<boolean> {
+  return hasPermission(link, "read");
+}
+
+async function hasPermission(
+  link: Pick<FileLink, "fileHandle" | "folderHandle">,
+  mode: "read" | "readwrite",
 ): Promise<boolean> {
   const permissionHandle = (link.folderHandle ?? link.fileHandle) as PermissionHandle;
   if (!permissionHandle.queryPermission) {
     return true;
   }
   try {
-    return (await permissionHandle.queryPermission({ mode: "readwrite" })) === "granted";
+    return (await permissionHandle.queryPermission({ mode })) === "granted";
   } catch {
     return false;
   }

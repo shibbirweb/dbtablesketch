@@ -33,6 +33,11 @@
   import { withCanvasShown } from "#lib/features/code-mode/show-canvas-beside-code.ts";
   import CodeSplit from "#lib/features/code-mode/code-split.svelte";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
+  import {
+    dismissFileChangedNotice,
+    showFileChangedNotice,
+    type FileChangedNotice,
+  } from "#lib/features/diagrams/file-changed-notice.ts";
   import FileChangedDialog from "#lib/features/diagrams/file-changed-dialog.svelte";
   import FileDropTarget from "#lib/features/diagrams/file-drop-target.svelte";
   import FirstVisitDialog from "#lib/features/diagrams/first-visit-dialog.svelte";
@@ -251,7 +256,8 @@
   /**
    * States the preview cannot reach on its own, for the owner's review (D3 of the saving plan):
    * `?show=first-visit` asks the first-visit question again, `?show=file-changed` pretends a
-   * linked file changed on disk, `?show=opened-file` starts linked to a file opened from the
+   * linked file changed on disk, `?show=newer-file` opens the diagram with its linked file changed
+   * since, `?show=opened-file` starts linked to a file opened from the
    * computer, which has no folder (D10), `?show=playground` is a server's playground, with Save to
    * account (PG-03.1) and its snapshot links (PG-07.3), `?show=sharing` is a diagram on a server, with Share (SH-02). Read once, when
    * the preview opens.
@@ -279,14 +285,19 @@
   /** Save, Save as and the save status pretend to save (D3 of the saving plan): nothing is written. */
   const saving = new PreviewSaving({
     canWriteFiles: storage.files.canWriteFiles,
-    isFileChangedOnDisk: shownOnOpen === "file-changed",
+    isFileChangedOnDisk: shownOnOpen === "file-changed" || shownOnOpen === "newer-file",
     chooseFolder: choosePreviewFolder,
+    onFileChanged: tellFileChanged,
   });
-  if (shownOnOpen === "opened-file") {
+  if (shownOnOpen === "opened-file" || shownOnOpen === "newer-file") {
     saving.place = "device";
     saving.fileName = "orders.dbts.json";
     saving.folderName = null;
   }
+  onMount(() => {
+    saving.tellFileChanged("opening");
+    return dismissFileChangedNotice;
+  });
   /** Where new diagrams are saved and autosave, remembered in this browser (PG-11.4, PG-17.2). */
   const preferences = new SavingPreferences();
   /** Optimized view (CV-25.1), remembered in this browser; the canvas follows it at once. */
@@ -341,11 +352,24 @@
 
   /** Overwrite in the changed file question (PG-09.7): the pretend file takes this version. */
   async function overwriteChangedFile() {
+    dismissFileChangedNotice();
     await saving.overwriteChangedFile();
     toast(messages.saving.savedToFile(saving.fileName ?? ""));
   }
 
+  /** The notice about the pretend file, with the real editor's words and buttons. */
+  function tellFileChanged(notice: FileChangedNotice) {
+    showFileChangedNotice(notice, () => {
+      if (notice.foundBy === "opening" && !saving.hasUnsavedChanges) {
+        openFileVersion();
+      } else {
+        saving.askAboutChangedFile();
+      }
+    });
+  }
+
   function openFileVersion() {
+    dismissFileChangedNotice();
     saving.openFileVersion();
     toast(messages.fileChanged.opened(saving.fileName ?? ""));
   }

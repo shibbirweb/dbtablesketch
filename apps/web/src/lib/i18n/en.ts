@@ -360,6 +360,11 @@ export const messages = {
     openFileVersion: "Open the file's version",
     overwrite: "Overwrite",
     opened: (fileName: string) => `Opened the version of ${fileName} on disk`,
+    noticeTitle: (fileName: string) => `${fileName} changed on disk`,
+    autosaveLeftIt:
+      "Autosave does not write over it. Your changes are saved in this browser only, until you decide which version to keep.",
+    openedBrowserCopy: "You see the copy in this browser, without the changes in the file.",
+    decide: "Decide...",
   },
   linkedFile: {
     label: (path: string) => `Linked file: ${path}`,

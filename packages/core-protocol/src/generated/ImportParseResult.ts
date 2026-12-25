@@ -38,7 +38,7 @@ skipped: Array<SkippedStatement>,
  */
 conflicts: Array<string>, 
 /**
- * The names of groups the diagram already has; only for our own files (IM-11.2).
+ * The names of groups the diagram already has (IM-11.2).
  */
 conflicting_groups: Array<string>, 
 /**

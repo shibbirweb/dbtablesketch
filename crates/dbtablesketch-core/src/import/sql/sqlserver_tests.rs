@@ -360,6 +360,7 @@ CREATE CLUSTERED COLUMNSTORE INDEX i6 ON a",
                 3,
                 "Index i2 is unique only for rows where c > 0; it was imported as a plain index"
             ),
+            (6, "Index i4: INCLUDE (b) is not kept"),
             (
                 6,
                 "Index i4 only covers rows where (b > 0); it was imported for every row"
