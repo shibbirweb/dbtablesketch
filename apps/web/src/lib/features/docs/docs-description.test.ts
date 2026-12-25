@@ -8,7 +8,13 @@ import { startCoreWorker } from "#lib/core";
 import { cardColumnOf } from "#lib/features/canvas/table-card-values.ts";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 
-import { describeDocs, findDocsTable, shownDocsName, type DocsTable } from "./docs-description.ts";
+import {
+  describeDocs,
+  describeDocsInTasks,
+  findDocsTable,
+  shownDocsName,
+  type DocsTable,
+} from "./docs-description.ts";
 
 const packagesFolder = new URL("../../../../../../packages/", import.meta.url);
 
@@ -207,4 +213,22 @@ describe("the docs' description", () => {
     expect(users.summary).toBe("First line");
     expect(users.comment).toContain("Second line");
   });
+});
+
+test("DC-01.6 a large diagram is described in several tasks, and says the same as at once", async () => {
+  const document = onlineShop();
+  const [firstTable] = document.schema.tables;
+  document.schema.tables.push(
+    ...Array.from({ length: 600 }, (_, position) => ({
+      ...firstTable!,
+      id: `table-${position}`,
+      name: `table_${position}`,
+    })),
+  );
+  let taskCount = 0;
+  const counting = setInterval(() => (taskCount += 1), 0);
+  const description = await describeDocsInTasks(document);
+  clearInterval(counting);
+  expect(taskCount).toBeGreaterThan(0);
+  expect(description).toEqual(describeDocs(document));
 });

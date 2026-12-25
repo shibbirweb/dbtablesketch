@@ -1,6 +1,9 @@
 // The steps a long list of the docs is drawn in (docs-stepped-list.svelte).
 
-/** The rows of a page that are drawn with it, and the most a step draws. */
+/** The rows of a page that are drawn with it: about what a window shows, since they are one task. */
+export const rowsAtOnce = 25;
+
+/** The most rows a later step draws. */
 export const rowsPerStep = 50;
 
 export type ListStep<Row> = { rows: readonly Row[]; isDrawnAtOnce: boolean };
@@ -14,11 +17,15 @@ export function listSteps<Row>(
   rowsBefore: number,
   previous: readonly ListStep<Row>[],
 ): ListStep<Row>[] {
-  return Array.from({ length: Math.ceil(rows.length / rowsPerStep) }, (_, position) => {
-    const start = position * rowsPerStep;
+  if (rows.length === 0) {
+    return [];
+  }
+  const laterStepCount = Math.ceil(Math.max(0, rows.length - rowsAtOnce) / rowsPerStep);
+  return Array.from({ length: 1 + laterStepCount }, (_, position) => {
+    const start = position === 0 ? 0 : rowsAtOnce + (position - 1) * rowsPerStep;
     const step: ListStep<Row> = {
-      rows: rows.slice(start, start + rowsPerStep),
-      isDrawnAtOnce: rowsBefore + start < rowsPerStep,
+      rows: rows.slice(start, position === 0 ? rowsAtOnce : start + rowsPerStep),
+      isDrawnAtOnce: rowsBefore + start < rowsAtOnce,
     };
     const known = previous[position];
     const isSame =

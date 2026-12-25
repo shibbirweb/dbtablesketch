@@ -1,7 +1,7 @@
 // The data dictionary of a document that no docs page has described yet: the export dialog's (EX-09).
 import type { Diagram, Id } from "@dbtablesketch/core-protocol";
 
-import { describeDocs } from "../docs-description.ts";
+import { describeDocsInTasks } from "../docs-description.ts";
 import { nextTask } from "#lib/state/next-task.ts";
 import { writeDataDictionaryFile } from "./data-dictionary-file.ts";
 import { documentInScope } from "./document-in-scope.ts";
@@ -15,7 +15,7 @@ export async function writeDocumentDataDictionary(
   tableIds: readonly Id[] | "all",
 ): Promise<WrittenDataDictionary> {
   await nextTask();
-  const description = describeDocs(
+  const description = await describeDocsInTasks(
     tableIds === "all" ? document : documentInScope(document, tableIds),
   );
   await nextTask();
