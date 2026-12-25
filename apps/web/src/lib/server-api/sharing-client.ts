@@ -1,5 +1,6 @@
 // A shared diagram as anyone with its link reads it (SH-01.2, SH-03.6), and whether the visitor
 // owns it (SH-01.6), and its versions (VH-06.1), on a `fetch` that tests can replace.
+import { nextTask } from "#lib/state/next-task.ts";
 import { documentBytes } from "#lib/storage/diagram-document.ts";
 import type { LoadedVersion, VersionSummary } from "#lib/storage/version-storage.ts";
 
@@ -62,6 +63,8 @@ export class SharingClient {
     if (!response.ok || typeof diagramId !== "string") {
       throw new Error(this.#messages.unexpectedAnswer);
     }
+    // Reading the answer and writing its document are a task each: a page may be open (DC-01.4).
+    await nextTask();
     return {
       kind: "diagram",
       entityTag: response.headers.get("ETag"),

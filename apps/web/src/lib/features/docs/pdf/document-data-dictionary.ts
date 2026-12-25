@@ -2,7 +2,7 @@
 import type { Diagram, Id } from "@dbtablesketch/core-protocol";
 
 import { describeDocs } from "../docs-description.ts";
-import { nextTask } from "../draw-in-steps.ts";
+import { nextTask } from "#lib/state/next-task.ts";
 import { writeDataDictionaryFile } from "./data-dictionary-file.ts";
 import { documentInScope } from "./document-in-scope.ts";
 import type { WrittenDataDictionary } from "./write-data-dictionary.ts";
