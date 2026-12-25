@@ -223,11 +223,10 @@ Small parts, one session each (owner, 2026-12-03; split-plan-skill since 2026-12
   with the installer (`bunx --bun @shibbirweb/split-plan-skill --agents claude-code --scope project --yes`),
   never edited by hand, and the naming, writing and AI-reference rules
   below do not apply to its files.
-- At most two feature worktrees at a time, each with one part session
-  (owner, 2026-12-23, "for now"; the laptop has 8 GB of memory), and only
-  for tasks that share no files or behavior: never two canvas tasks.
-  Upkeep (syncing the roadmap, CI or tooling fixes, docs no feature owns)
-  waits for a task to merge, or goes on its branch when it unblocks it.
+- One task at a time (owner, 2026-12-25): one worktree and one part
+  session, docs and small fixes included. Nothing new starts until the open
+  pull requests are merged. While a task's last part waits for its checks,
+  the adviser may write the next plan, not start it.
 - Bring `develop` into a branch only with a merge message:
   `git fetch && git merge origin/develop -m "chore:[#N] merge develop into <branch>"`
   (git's default merge message fails the `pr` check).
