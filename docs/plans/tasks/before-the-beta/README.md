@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/before-the-beta` | 2026-12-25 |
 | Branch | `feat/before-the-beta` from `origin/develop` at `fb5fbfce`; each part pulls it first | 2026-12-25 |
 | Commits | `<type>:[#1050] summary` | 2026-12-25 |
-| Pull request | PULL_REQUEST (draft; part 4 marks it ready) | 2026-12-25 |
+| Pull request | #1078 (draft; part 4 marks it ready) | 2026-12-25 |
 | CI | every part | 2026-12-25 |
 | Issues | #1050; part sub-issues #1074 to #1077 (label `part`) | 2026-12-25 |
 | Criteria | none new: each fault gets a test under the criterion of its feature (IM-07, IM-13, SV-07, PG-11), and EX-11.2 and EX-11.4 get the tests they lack (tests name them; the adviser ticks them at the fold) | 2026-12-25 |
