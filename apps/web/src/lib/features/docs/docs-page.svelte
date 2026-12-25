@@ -2,7 +2,7 @@
   // The docs of a diagram (DC-01), wherever they are shown: the caller gives the document and the two
   // addresses, and nothing else differs between a diagram's own docs, the shared ones, an embed and
   // the design preview. It reads only: nothing here changes the diagram.
-  import { untrack, type Snippet } from "svelte";
+  import { tick, untrack, type Snippet } from "svelte";
 
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -25,7 +25,7 @@
   import DocsSearchDialog from "./docs-search-dialog.svelte";
   import DocsSearchField from "./docs-search-field.svelte";
   import DocsTablePage from "./docs-table.svelte";
-  import { nextTask } from "./draw-in-steps.ts";
+  import { nextTask } from "#lib/state/next-task.ts";
   import { keepUnchangedDocs } from "./keep-unchanged-docs.ts";
 
   type Props = {
@@ -72,17 +72,27 @@
 
   let lastReading = 0;
 
-  /** Reading, describing and drawing a large diagram are a task each (DC-01.6). */
+  /** Tells the speed tests when a step of taking in a document ended. */
+  const markStep = (step: string) => performance.mark(`docs-${step}`);
+
+  /** Reading, describing, comparing and drawing a large diagram are a task each (DC-01.6). */
   async function openDocument() {
     lastReading += 1;
     const reading = lastReading;
     try {
       const document = await readDocument();
+      markStep("read");
       await nextTask();
       const described = describeDocs(document);
+      markStep("described");
+      await nextTask();
+      const kept = await keepUnchangedDocs(description, described);
+      markStep("compared");
       await nextTask();
       if (reading === lastReading) {
-        description = keepUnchangedDocs(description, described);
+        description = kept;
+        await tick();
+        markStep("drawn");
       }
     } catch (error) {
       if (reading === lastReading) {

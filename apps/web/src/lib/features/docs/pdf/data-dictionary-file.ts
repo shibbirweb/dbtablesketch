@@ -3,7 +3,7 @@
 import { downloadPdfMessages } from "#lib/i18n/download-pdf-messages.ts";
 
 import type { DocsDescription } from "../docs-description.ts";
-import { nextTask } from "../draw-in-steps.ts";
+import { nextTask } from "#lib/state/next-task.ts";
 import { dataDictionaryContent } from "./data-dictionary-content.ts";
 import type { DataDictionaryAnswer, DataDictionaryRequest } from "./data-dictionary-worker.ts";
 import type { DataDictionaryProgress, WrittenDataDictionary } from "./write-data-dictionary.ts";

@@ -1,6 +1,11 @@
 // What a newer save left as it was keeps its objects, so the docs that are open draw only what
 // changed (DC-01.4): most saves of a large diagram change one table, or only where tables are.
+import { nextTask } from "#lib/state/next-task.ts";
+
 import type { DocsDescription, DocsTable } from "./docs-description.ts";
+
+/** The most tables a task compares, so that a page that is open never waits long. */
+const tablesPerTask = 500;
 
 /** Whether two pieces of a description, which is plain data, say the same. */
 function isSame(one: unknown, other: unknown): boolean {
@@ -27,24 +32,27 @@ function isSame(one: unknown, other: unknown): boolean {
   );
 }
 
-/** The newer description, with every table, or all of it, that says the same as before kept. */
-export function keepUnchangedDocs(
+/**
+ * The newer description, with every table, or all of it, that says the same as before kept. A large
+ * diagram is compared in several tasks.
+ */
+export async function keepUnchangedDocs(
   shown: DocsDescription | null,
   newer: DocsDescription,
-): DocsDescription {
+): Promise<DocsDescription> {
   if (shown === null) {
     return newer;
   }
   const shownTables = new Map(shown.tables.map((table) => [table.id, table]));
-  const keptTables = new Map(
-    newer.tables.map((table) => {
-      const shownTable = shownTables.get(table.id);
-      return [
-        table.id,
-        shownTable !== undefined && isSame(shownTable, table) ? shownTable : table,
-      ] as const;
-    }),
-  );
+  const keptTables = new Map<string, DocsTable>();
+  for (const [position, table] of newer.tables.entries()) {
+    if (position > 0 && position % tablesPerTask === 0) {
+      await nextTask();
+    }
+    const shownTable = shownTables.get(table.id);
+    const isKept = shownTable !== undefined && isSame(shownTable, table);
+    keptTables.set(table.id, isKept ? shownTable : table);
+  }
   const keep = (tables: readonly DocsTable[]) => tables.map(({ id }) => keptTables.get(id)!);
   const kept: DocsDescription = {
     ...newer,
