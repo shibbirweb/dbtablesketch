@@ -14870,6 +14870,10 @@
   {
    "line": 1773,
    "message": "Column WorkOrder.StockedQty is computed from (ISNULL([OrderQty] - [ScrappedQty], 0)); it is imported as a plain column of type sql_variant, since the script does not write its type"
+  },
+  {
+   "line": 3346,
+   "message": "Index IX_ProductReview_ProductID_Name: INCLUDE (Comments) is not kept"
   }
  ],
  "skipped": [

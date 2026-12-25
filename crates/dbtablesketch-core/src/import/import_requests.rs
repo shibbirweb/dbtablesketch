@@ -3,7 +3,7 @@
 //! until they are applied or discarded. Applying adds them through `objects.paste` as one undo
 //! step (IM-03.3), with Keep both (clashing imported tables get `_copy` names) or Override
 //! existing (the clashing tables are deleted first in the same step); nothing outside the import
-//! is removed (IM-03.2). The groups and enums of our own files clash too (IM-11.2, D7 of the
+//! is removed (IM-03.2). Groups clash too, and the enums of our own files (IM-11.2, D7 of the
 //! import-into-diagram plan).
 
 use std::collections::HashSet;
@@ -20,7 +20,7 @@ use crate::clipboard::{ClipboardLayout, ClipboardPayload, ClipboardSchema};
 use crate::core::{CoreEnvironment, RequestHandler};
 use crate::editing::apply_import_as_one_step;
 use crate::model::{Diagram, Dialect, Id, Layout, SchemaSection};
-use crate::operations::require_position;
+use crate::operations::{TakenNames, require_position};
 use crate::protocol::{CoreFailure, ErrorCode, javascript_text};
 use crate::schema_names::schema_keys_by_id;
 use crate::session::CoreState;
@@ -91,14 +91,14 @@ fn named_objects(
         .collect()
 }
 
-/// The imported objects of a kind that can clash in a diagram of the dialect: groups and enums only
-/// for our own files.
+/// The imported objects of a kind that can clash in a diagram of the dialect: enums only for our
+/// own files, since those of the other formats join the ones with their names.
 fn clashing_candidates(
     dialect: Dialect,
     parsed: &ParsedImport,
     kind: ClashKind,
 ) -> Vec<NamedObject<'_>> {
-    if matches!(kind, ClashKind::Tables) || parsed.is_our_own_file() {
+    if !matches!(kind, ClashKind::Enums) || parsed.is_our_own_file() {
         named_objects(dialect, &parsed.schema, kind)
     } else {
         Vec::new()
@@ -135,6 +135,25 @@ fn overridden_ids(document: &Diagram, parsed: &ParsedImport, kind: ClashKind) ->
         .filter(|object| imported.contains(&object.key))
         .map(|object| object.id.clone())
         .collect()
+}
+
+/// Keep both of a format whose enums join the ones with their names, so `renames_clashes` is not
+/// for it: the import with a copy's name for each group whose name is taken; `None` when no group's
+/// name is.
+fn with_renamed_groups(document: &Diagram, parsed: &ParsedImport) -> Option<ParsedImport> {
+    if parsed.is_our_own_file() || conflicts_of(document, parsed, ClashKind::Groups).is_empty() {
+        return None;
+    }
+    let mut taken_names = TakenNames::default();
+    for group in &document.schema.groups {
+        taken_names.add(None, &group.name);
+    }
+    let mut renamed = parsed.clone();
+    for group in &mut renamed.schema.groups {
+        group.name = taken_names.unique_name(None, &group.name);
+        taken_names.add(None, &group.name);
+    }
+    Some(renamed)
 }
 
 /// Override of an enum: it takes the file's values and comment and keeps its id, so the columns
@@ -325,8 +344,14 @@ fn import_apply_request(
     // Converted again: the diagram's dialect may have changed since the input was parsed.
     let converted = convert_import(read, document, &mut || environment.new_id())?;
     let parsed = converted.as_ref().map_or(read, |(parsed, _)| parsed);
-    let layout = laid_out(parsed, state.view, snap_step);
     let is_override = on_conflict == Some("override");
+    let renamed = if is_override {
+        None
+    } else {
+        with_renamed_groups(document, parsed)
+    };
+    let parsed = renamed.as_ref().unwrap_or(parsed);
+    let layout = laid_out(parsed, state.view, snap_step);
     let mut overridden = Vec::new();
     let mut enum_updates = Vec::new();
     if is_override {

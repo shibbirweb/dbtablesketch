@@ -65,7 +65,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-25.
-- [ ] Part 1 Import
+- [x] Part 1 Import
 - [ ] Part 2 PostgreSQL over TLS
 - [ ] Part 3 Typing in large code
 - [ ] Part 4 Files and shortcuts
@@ -74,12 +74,23 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - D1 (2026-12-25, adviser): standing approvals apply (owner, 2026-12-03, 2026-12-05): parts commit and push to `feat/before-the-beta`, CI on every part, a draft pull request and part issues; the adviser merges on green. Reason: delivery mode.
 - D2 (2026-12-25, adviser): partitions are not kept in the model: the table comes in and the log says that its partitions were left out. Reason: a diagram has no place for them, and losing the table is the fault.
+- D3 (2026-12-25, part 1): the groups of a DBML text clash, its enums do not: they go on joining the ones with their names. Keep both therefore renames the groups before the paste (`with_renamed_groups`) and does not set `renames_clashes`, which would rename the enums too. Reason: the plan names groups only.
+- D4 (2026-12-25, part 1): the log names the first ten partitions of a table and counts the rest. Reason: a table can have thousands.
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
-- Left: parts 1 to 4.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D2.
-- Files: none yet.
+- Done: part 1.
+  - MySQL and MariaDB tables with `PARTITION BY` come in; `partition_pre_pass.rs` cuts the partitions off for sqlparser only, and the reader names them: `Table readings: its partitions p2024, p2025, p_later are not kept`.
+  - `INCLUDE (...)` of PostgreSQL and SQL Server, on an index and on a key: `Index orders_pkey: INCLUDE (number) is not kept`.
+  - DBML groups are in `conflicting_groups`; Keep both and Override work on them (D3).
+  - The TypeScript core reads the same, since the shared fixtures hold both cores to one result.
+- Fixtures: `partitioned-tables/mysql.sql` and `mariadb.sql`, real dumps of `mysqldump` 8.4.13 and `mariadb-dump` 12.3.4 made in local containers, so CI's `sql` job has no new step. There are now 28 SQL fixtures. Every new test failed before the change for the reason the issue names. The only logs of older fixtures that changed are the two SQL Server scripts that have an `INCLUDE`, one new line each.
+- Tests are under IM-07.1, and the ones for groups under IM-11.2, the criterion on clashing groups (IM-13 is about foreign keys).
+- Sizes, gzip, of the budget: `core.wasm` 450,114 of 452,000 bytes, `import.wasm` 757,209 of 820,000, `dbml.wasm` 399,537 of 406,600, `export.wasm` 256,945 of 269,700. `core.wasm` has 1,886 bytes left. The server's image size was not measured here: CI's Docker job checks it against its budget (`scripts/ci/docker-image-size.ts`), so part 2 reads it there.
+- CI: open on this part's commit. Part 2 reads its check runs first and fixes what failed there in a commit of its own.
+- Left: parts 2 to 4.
+- For part 2: start from this README and the part's Code section.
+- Local machine: `cargo` beside `bun run check` runs out of memory (`tsc` was killed), so run them one after the other.
+- Decisions: D1 to D4.
+- Files: `crates/dbtablesketch-core/src/import/sql/partition_pre_pass.rs` (new), `sql_parse.rs`, `statement_kinds.rs`, `table_constraint.rs` and `import_requests.rs`; `statement-kinds.ts`, `table-constraint.ts` and `import-requests.ts` in the TypeScript core; `docs/wiki/editor/import.md`, `docs/plans/09-core-interface.md`, `CHANGELOG.md`.
 - Open questions: none.

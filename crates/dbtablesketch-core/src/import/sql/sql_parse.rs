@@ -1,5 +1,5 @@
 //! The SQL parse itself (behind the `import` feature, so `core.wasm` builds without sqlparser):
-//! the dialect to read with, sqlparser on each statement after the PostgreSQL pre-passes, and the
+//! the dialect to read with, sqlparser on each statement after the pre-passes of its flavor, and the
 //! parse in slices that the SQL importer starts.
 
 use std::fmt;
@@ -15,7 +15,8 @@ use super::statement_kinds::statement_kind_of;
 use super::token_reader::TokenReader;
 use super::{
     SqlFlavor, SqlStatement, add_stored_to_generated_columns, detect_sql_dialect,
-    drop_identity_sequence_name, drop_index_on_only, flavor_of_dialect, split_statements,
+    drop_identity_sequence_name, drop_index_on_only, drop_table_partitions, flavor_of_dialect,
+    split_statements,
 };
 use crate::import::{
     FailedStatement, ImportInput, ImportParse, ImportStep, ParsedImport, StatementWatch,
@@ -91,7 +92,7 @@ pub struct ParsedStatement {
     pub result: Result<Vec<Statement>, String>,
 }
 
-/// Reads one statement: the pre-passes for PostgreSQL, then sqlparser.
+/// Reads one statement: the pre-passes of its flavor, then sqlparser.
 pub fn parse_statement(statement: SqlStatement, flavor: SqlFlavor) -> ParsedStatement {
     let result = match &statement.tokenizer_error {
         Some(message) => Err(message.clone()),
@@ -116,13 +117,19 @@ const POSTGRESQL_PRE_PASSES: [ParsePrePass; 3] = [
     drop_index_on_only,
 ];
 
+/// The pre-pass of MySQL and MariaDB: a table without its partitions.
+const MYSQL_PRE_PASSES: [ParsePrePass; 1] = [drop_table_partitions];
+
 /// Parses one statement's tokens with sqlparser, after the flavor's pre-passes.
 fn parse_tokens(tokens: &[TokenWithSpan], flavor: SqlFlavor) -> Result<Vec<Statement>, String> {
     let mut tokens = tokens.to_vec();
-    if flavor == SqlFlavor::PostgreSql {
-        for pre_pass in POSTGRESQL_PRE_PASSES {
-            tokens = pre_pass(tokens);
-        }
+    let pre_passes: &[ParsePrePass] = match flavor {
+        SqlFlavor::MySql => &MYSQL_PRE_PASSES,
+        SqlFlavor::PostgreSql => &POSTGRESQL_PRE_PASSES,
+        SqlFlavor::Sqlite | SqlFlavor::SqlServer => &[],
+    };
+    for pre_pass in pre_passes {
+        tokens = pre_pass(tokens);
     }
     Parser::new(flavor.sqlparser_dialect())
         .with_tokens_with_locations(tokens)

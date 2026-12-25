@@ -132,6 +132,9 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Fixed
 
+- Importing a partitioned table of MySQL or MariaDB (`PARTITION BY`, also in the comment `mysqldump` writes it in) no longer skips the whole table: it comes in without its partitions, and the import log names them with their line.
+- The import log names the columns in the `INCLUDE (...)` of a PostgreSQL or SQL Server index, which were left out without a word.
+- Importing DBML with a table group whose name the diagram already has lists the group as a name clash, as a diagram file does: Keep both gives the imported group a new name, and Override existing replaces the one that was there. Before, there were two groups with one name.
 - Opening an `.sql`, `.dbml` or `.rb` file in which nothing is recognized says what can be opened, not that the file is not valid JSON.
 - File > Import's help names Prisma 7 in its Prisma command, since Prisma 8 has no command that writes the schema as SQL.
 - On a self-hosted server with `DBTABLESKETCH_TRUST_PROXY=true`, the limit on failed sign-ins can no longer be dodged by sending an `X-Forwarded-For` header: the server now counts by the last address in it, the one your proxy added, instead of the first. If you run more than one proxy in a row, the last one must pass the visitor's address on as the last address, or all visitors count as one. IPv6 addresses now count by network (the first 64 bits), with or without a proxy.

@@ -734,6 +734,10 @@
   {
    "line": 48,
    "message": "Column Books.AddedOn is computed from (CONVERT([date],[AddedAt])); it is imported as a plain column"
+  },
+  {
+   "line": 126,
+   "message": "Index IX_Loans_BookId: INCLUDE (Fee) is not kept"
   }
  ],
  "skipped": [

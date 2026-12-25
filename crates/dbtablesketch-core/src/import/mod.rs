@@ -174,7 +174,7 @@ struct ImportClipboardText<'parsed> {
 }
 
 impl ParsedImport {
-    /// Whether the input was a file of our own format, whose groups and enums clash by name and
+    /// Whether the input was a file of our own format, whose enums clash by name as groups do and
     /// whose types are converted (IM-11).
     pub fn is_our_own_file(&self) -> bool {
         self.format == JsonImporter.format()

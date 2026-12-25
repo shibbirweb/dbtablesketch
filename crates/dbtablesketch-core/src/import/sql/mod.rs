@@ -17,6 +17,8 @@ mod identity_pre_pass;
 #[cfg(feature = "import")]
 mod index_on_only_pre_pass;
 #[cfg(feature = "import")]
+mod partition_pre_pass;
+#[cfg(feature = "import")]
 pub(super) mod schema_builder;
 #[cfg(feature = "import")]
 pub(super) mod source_text;
@@ -52,6 +54,8 @@ pub use generated_column_pre_pass::add_stored_to_generated_columns;
 pub use identity_pre_pass::drop_identity_sequence_name;
 #[cfg(feature = "import")]
 pub use index_on_only_pre_pass::drop_index_on_only;
+#[cfg(feature = "import")]
+pub use partition_pre_pass::drop_table_partitions;
 #[cfg(feature = "import")]
 pub use source_text::statement_summary_of;
 #[cfg(feature = "import")]

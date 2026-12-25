@@ -161,6 +161,23 @@ export function readIndexCondition(
   return "index";
 }
 
+/**
+ * Reads the `INCLUDE (columns)` of an index in PostgreSQL and SQL Server. They are only stored
+ * beside the index's own columns, so the index comes in without them and the log names them.
+ */
+export function readIncludedColumns(
+  reader: TokenReader,
+  { imported, builder }: ColumnContext,
+  indexName: string | null,
+  line: number,
+): void {
+  const columnNames = splitAtCommas(reader.readParenthesized() ?? []).flatMap(
+    (part) => reader.readerFor(part).readName() ?? [],
+  );
+  const named = `Index ${indexName ?? "on " + imported.table.name}`;
+  builder.warn(line, `${named}: INCLUDE (${columnNames.join(", ")}) is not kept`);
+}
+
 /** SQL Server's `DEFAULT value FOR column` in `ALTER TABLE ... ADD`. */
 function readDefaultForColumn(reader: TokenReader, { imported, builder }: ColumnContext): void {
   const line = reader.line;
@@ -195,6 +212,8 @@ function readIndexOptions(reader: TokenReader, index: WrittenIndex, context: Col
       index.kind = readIndexCondition(reader, context, index, line);
     } else if (reader.isWord("USING")) {
       index.method = readMethod(reader) ?? index.method;
+    } else if (reader.acceptWords("INCLUDE")) {
+      readIncludedColumns(reader, context, index.name, line);
     } else if (reader.acceptWords("COMMENT")) {
       index.comment = reader.readString() ?? "";
     } else if (reader.isWord("KEY_BLOCK_SIZE") || reader.isWord("WITH", "PARSER")) {

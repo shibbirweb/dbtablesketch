@@ -869,7 +869,7 @@ const exportCases = [
 
 test("the export fixtures are all in the cases below", () => {
   const sqlImportFixtures = jsonFilesIn(join(fixturesFolder, "export", "sql-import"));
-  expect(sqlImportFixtures.length).toBe(26);
+  expect(sqlImportFixtures.length).toBe(28);
   const checked = exportCases.map(({ fixture }) => fixture);
   expect(checked).toEqual(
     expect.arrayContaining(sqlImportFixtures.map((fileName) => `sql-import/${fileName}`)),

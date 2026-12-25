@@ -366,7 +366,7 @@ fn every_sql_file_of_the_importer_keeps_its_tokens_and_formats_the_same_twice() 
         .join("../../apps/web/src/lib/core/ts-core/import/sql/fixtures");
     let mut files = Vec::new();
     sql_files(&folder, &mut files);
-    assert_eq!(files.len(), 26, "a new file belongs in this test too");
+    assert_eq!(files.len(), 28, "a new file belongs in this test too");
     std::thread::scope(|scope| {
         for path in files {
             scope.spawn(move || {
