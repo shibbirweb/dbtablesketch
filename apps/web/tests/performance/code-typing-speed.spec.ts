@@ -11,6 +11,7 @@ import { basePath } from "../../playwright.config";
 
 import { codeText, putCursorBehind, showView } from "../e2e/code-mode-pages";
 import { withoutFileSystemAccess } from "../e2e/diagram-files";
+import { longestTaskWorkOf, savedTraceCategories } from "./canvas-speed-pages";
 import { generateLargeDbml } from "./large-dbml";
 
 const { tableCount: tableTotal, longestTypingTaskMilliseconds: longestTaskMilliseconds } = (
@@ -180,19 +181,22 @@ test(`CM-03.6 typing in a DBML text of ${tableTotal} tables makes no main-thread
   expect(longestTaskOf(rounds.at(-1)!), line).toBeLessThanOrEqual(longestTaskMilliseconds);
 });
 
-test("CM-03.6 the first typing in a large text, with a CPU profile that names its functions", async ({
+test("CM-03.6 the first typing in a large text, with a trace that names its work", async ({
   page,
 }, testInfo) => {
   test.setTimeout(240_000);
   const filePath = testInfo.outputPath("large.dbml");
   writeFileSync(filePath, generateLargeDbml(tableTotal));
   await openLargeCode(page, filePath);
-  const profiler = await page.context().newCDPSession(page);
-  await profiler.send("Profiler.enable");
-  await profiler.send("Profiler.setSamplingInterval", { interval: 500 });
-  await profiler.send("Profiler.start");
+  const browser = page.context().browser()!;
+  await browser.startTracing(page, {
+    categories: savedTraceCategories,
+    path: testInfo.outputPath("first-typing-trace.json"),
+  });
   const round = await typeAndMeasure(page, 0);
-  const { profile } = await profiler.send("Profiler.stop");
-  writeFileSync(testInfo.outputPath("first-typing.cpuprofile"), JSON.stringify(profile));
-  console.log(`Tasks over 50 ms while typing, profiled: ${describeRound(round)}`);
+  const { traceEvents } = JSON.parse((await browser.stopTracing()).toString("utf8")) as {
+    traceEvents: Parameters<typeof longestTaskWorkOf>[0];
+  };
+  console.log(`Longest tasks: ${longestTaskWorkOf(traceEvents).join(" | ")}`);
+  console.log(`Tasks over 50 ms while typing, traced: ${describeRound(round)}`);
 });

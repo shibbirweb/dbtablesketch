@@ -104,6 +104,7 @@
   } from "./canvas-geometry.ts";
   import { useCanvasState } from "./canvas-state.svelte.ts";
   import RelationshipEdgeView from "./edges/relationship-edge.svelte";
+  import { firstStepSize, nextStepSize, rectangleAround, splitByArea } from "./drawing-steps.ts";
   import {
     buildFlowElements,
     drawnBoxOf,
@@ -197,6 +198,8 @@
   const localBoxes = new Map<Id, { x: number; y: number; width?: number }>();
   let localBoxesVersion = $state(0);
   let drawGeneration = 0;
+  /** Nodes are still being added, a step or a batch per frame. */
+  let isFillingIn = false;
 
   const detail = $derived<Detail>(detailForZoom(flowViewport.zoom, isOptimizedViewOn));
   const areTablesDraggable = $derived(
@@ -455,12 +458,7 @@
     untrack(() => {
       // A change of selection alone builds again only the tables it changed and their lines,
       // and swaps them in where they are shown (PF-01.5), unless a large view is still filling in.
-      if (
-        buildContext &&
-        builtFrom &&
-        isSameSource(builtFrom, source) &&
-        canvas.drawingProgress === null
-      ) {
+      if (buildContext && builtFrom && isSameSource(builtFrom, source) && !isFillingIn) {
         const update = updateSelection(
           { reusableNodes, reusableEdges, reusablePlainLines, context: buildContext },
           { selectedIds, selectedRelationshipId },
@@ -644,6 +642,8 @@
   /**
    * Hands the nodes to Svelte Flow. When many are new (opening a big diagram, zooming far out),
    * they are added a batch per frame so the page keeps responding, with a progress note (CV-16).
+   * Fewer new ones in view (a jump to a table far away) come in smaller steps without a note, so no
+   * frame draws a whole screen of tables (CM-03.6).
    */
   function showInBatches(
     builtNodes: CanvasNode[],
@@ -673,7 +673,19 @@
     );
     const added = fromBuild.filter((node) => !shownPositions.has(node.id));
     const allNodes = [...kept, ...added];
-    if (added.length <= nodesPerBatch) {
+    /** Shows the first of the new nodes with the lines whose tables are both there. */
+    const showPart = (addedNodes: readonly CanvasNode[]) => {
+      const partial = [...kept, ...addedNodes];
+      const partialIds = new Set(partial.map((node) => node.id));
+      nodes = partial;
+      edges = allEdges.filter((edge) => partialIds.has(edge.source) && partialIds.has(edge.target));
+      plainLines = allPlainLines.filter(
+        (plainLine) =>
+          partialIds.has(plainLine.relationship.from.table_id) &&
+          partialIds.has(plainLine.relationship.to.table_id),
+      );
+    };
+    const showAll = () => {
       // An answer that changed nothing on the canvas (a pan inside what is drawn already) leaves
       // Svelte Flow alone, so it does not walk every node and line again (PF-01.4).
       if (!isSameList(allNodes, nodes)) {
@@ -685,24 +697,53 @@
       if (!isSameList(allPlainLines, plainLines)) {
         plainLines = allPlainLines;
       }
+      isFillingIn = false;
       canvas.drawingProgress = null;
+    };
+    if (added.length <= nodesPerBatch) {
+      const view = viewport.viewRect();
+      const area = rectangleAround(viewRectWithMargin(flow.getViewport(), 0), view);
+      const { inArea, elsewhere } = splitByArea(added, area, view);
+      if (inArea.length <= firstStepSize) {
+        showAll();
+        return;
+      }
+      isFillingIn = true;
+      canvas.drawingProgress = null;
+      showPart(elsewhere);
+      let shownCount = 0;
+      let stepSize = firstStepSize;
+      let steppedAt: number | null = null;
+      const drawStep = (time: number) => {
+        if (generation !== drawGeneration) {
+          return;
+        }
+        if (steppedAt !== null) {
+          stepSize = nextStepSize(stepSize, time - steppedAt);
+        }
+        steppedAt = time;
+        shownCount += stepSize;
+        if (shownCount >= inArea.length) {
+          showAll();
+          return;
+        }
+        const waitingNodes = new Set(inArea.slice(shownCount));
+        // In the order of the build, so nothing that is drawn moves in the page.
+        showPart(added.filter((node) => !waitingNodes.has(node)));
+        requestAnimationFrame(drawStep);
+      };
+      requestAnimationFrame(drawStep);
       return;
     }
+    isFillingIn = true;
     let drawn = 0;
     const drawBatch = () => {
       if (generation !== drawGeneration) {
         return;
       }
       drawn = Math.min(added.length, drawn + nodesPerBatch);
-      const partial = [...kept, ...added.slice(0, drawn)];
-      const partialIds = new Set(partial.map((node) => node.id));
-      nodes = partial;
-      edges = allEdges.filter((edge) => partialIds.has(edge.source) && partialIds.has(edge.target));
-      plainLines = allPlainLines.filter(
-        (plainLine) =>
-          partialIds.has(plainLine.relationship.from.table_id) &&
-          partialIds.has(plainLine.relationship.to.table_id),
-      );
+      showPart(added.slice(0, drawn));
+      isFillingIn = drawn < added.length;
       canvas.drawingProgress = drawn < added.length ? { drawn, total: added.length } : null;
       if (drawn < added.length) {
         requestAnimationFrame(drawBatch);
