@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 187 / 278 features, 808 / 1092 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 187 / 278 features, 822 / 1092 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams, access, email, single sign-on, real-time editing and discussions of Phase 3; later phases get theirs before they start.
 
@@ -245,9 +245,9 @@ Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams, access
 | [PG-02](02-diagrams-and-storage.md#pg-02-optional-table-cap-in-the-playground) | Optional table cap in the playground | Phase 2 | 4 | In progress |
 | [PG-03](02-diagrams-and-storage.md#pg-03-save-a-playground-diagram-to-an-account) | Save a playground diagram to an account | Phase 2 | 4 | In progress |
 | [PG-04](02-diagrams-and-storage.md#pg-04-open-a-diagram-from-a-link) | Open a diagram from a link | Phase 2 | 6 | In progress |
-| [PG-05](02-diagrams-and-storage.md#pg-05-optional-expiry-for-snapshot-links) | Optional expiry for snapshot links | Phase 2 | 4 | Not started |
+| [PG-05](02-diagrams-and-storage.md#pg-05-optional-expiry-for-snapshot-links) | Optional expiry for snapshot links | Phase 2 | 4 | In progress |
 | [PG-06](02-diagrams-and-storage.md#pg-06-imports-without-an-account) | Imports without an account | Phase 2 | 2 | In progress |
-| [PG-07](02-diagrams-and-storage.md#pg-07-snapshot-links-without-an-account) | Snapshot links without an account | Phase 2 | 6 | Not started |
+| [PG-07](02-diagrams-and-storage.md#pg-07-snapshot-links-without-an-account) | Snapshot links without an account | Phase 2 | 6 | In progress |
 | [PG-08](02-diagrams-and-storage.md#pg-08-save-to-browser-storage) | Save to browser storage | Phase 1 | 9 | Accepted 2026-12-24 |
 | [PG-09](02-diagrams-and-storage.md#pg-09-open-upload-and-save-to-file) | Open, upload and save to file | Phase 1 | 10 | Accepted 2026-12-24 |
 | [PG-10](02-diagrams-and-storage.md#pg-10-static-mode-on-github-pages) | Static mode on GitHub Pages | Phase 1 | 3 | Accepted 2026-12-24 |

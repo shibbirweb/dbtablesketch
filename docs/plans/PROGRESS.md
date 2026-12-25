@@ -5,7 +5,7 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-25
 
 ## Current position
 
@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | a beta at the end of milestone 0.3.0 (the adviser publishes it; owner, 2026-12-24) |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 187 / 278 features accepted, 808 / 1092 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
+| **Feature acceptance** | 187 / 278 features accepted, 822 / 1092 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -244,11 +244,12 @@ in [HISTORY.md](HISTORY.md).
 - Phase 2 building (owner, 2026-12-22 and 2026-12-23: "keep going until
   the milestone is done"), independent tasks in at most two worktrees
   (owner, 2026-12-23). In work:
-  snapshot links (#1035: PG-05, PG-07) and AdonisJS (#1039: EX-05, EX-11).
-  Next: where code mode writes relationships and the syntax at the top of
-  the code, with the editor left or right in Split (CM-13, CM-14, CM-01.5,
-  CM-01.6; owner, 2026-12-25); then identity columns with
-  switching diagrams (CO-07, NV-08); then 0.3.0
+  AdonisJS (#1039: EX-05, EX-11), where code mode writes relationships, the
+  syntax at the top of the code and the editor left or right in Split
+  (#1070: CM-13, CM-14, CM-01.5, CM-01.6; owner, 2026-12-25), and the user
+  docs (#1048, docs only, after #1039). Next: the repairs of #1050 (faults
+  found while writing the docs) and identity columns with switching
+  diagrams (CO-07, NV-08); then 0.3.0
   is complete and its beta goes out. Milestone 0.4.0 follows in the order of
   `03-feature-scope.md`: `teams-and-levels` and `own-undo` first.
 - The owner answered every open question up to 1.0.0 (2026-12-24), so
@@ -267,9 +268,17 @@ in [HISTORY.md](HISTORY.md).
   -f tag=v0.1.0-beta.1` adds the macOS files once GitHub has Macs. **Before
   1.0.0 macOS must pass.** A test that names version 0.0.0 fails only on a
   release branch: read the version instead.
+- Snapshot links merged and folded (#1035 for #120 and #118, part issues
+  #1031 to #1034; plan in `archive/snapshot-links/`, choices in its D1 to
+  D17). For the owner: a look at `/d/online-shop?show=playground` and
+  `/design-preview/shared-view/snapshot`. The next beta ships its fix of
+  the client address behind a proxy (SV-04.12).
+- Taking a save into the open docs of 2,000 tables held the page for 53 to
+  72 ms on slow runners, so DC-01.4 failed there (#1049): a list now draws
+  only its changed rows. When the test fails again, its log has the time of
+  each step.
 - Code mode merged and folded (#1005 for #289 to #300, part issues #995 to
-  #1004; plan in `archive/code-mode/`, its Decisions). CM-11.2 waits for
-  snapshot links. Files have format version 7: an older app opens them
+  #1004; plan in `archive/code-mode/`, its Decisions). Files have format version 7: an older app opens them
   read-only and an older server refuses them. For the owner: a look at Code
   and Split on `/d/online-shop`. `core.wasm` is nearly full (446,809 of
   450,000).
@@ -287,7 +296,7 @@ in [HISTORY.md](HISTORY.md).
   the owner may want to change is listed in that plan's Handoff.
 - Sharing merged and folded (#1014 for #161 to #164, #109 and #158, part
   issues #1007 to #1013; plan in `archive/sharing/`, choices in its D1 to
-  D23). SH-01.9 waits for snapshot links, SH-03.1 for the docs view. For the
+  D23). For the
   owner: a look at `/d/online-shop?show=sharing` and
   `/design-preview/shared-view`. The first load is 164,677 bytes now, with a
   budget of 190,000 (the file's validator loads later); all JavaScript is at
@@ -295,7 +304,7 @@ in [HISTORY.md](HISTORY.md).
   tables still holds the page up for 55 to 74 ms at a time.
 - The playground merged and folded (#988 for #114 to #117 and #119, part
   issues #983 to #987; plan in `archive/playground/`, choices in its D1 to
-  D9). PG-01.5 and PG-02.3 wait for snapshot links (PG-07). For the owner:
+  D9). For the owner:
   D7 (tagged versions stay in the browser when a diagram moves to an
   account) and a look at `/d/online-shop?show=playground`.
 - Checks and schemas merged and folded (#994 for #234 and #235, part issues
@@ -677,3 +686,5 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   code and a setting for where relationships are written: CM-13 and CM-14
   added to 0.3.0, nine criteria; and a
   preference for the editor's side in Split: CM-01.5 and CM-01.6, 808 / 1092.
+- 2026-12-25: Merged snapshot links (#1035, four parts): 14 criteria ticked,
+  822 / 1092; archived. The docs' save in short steps merged (#1049).

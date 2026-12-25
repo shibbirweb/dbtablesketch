@@ -26,7 +26,7 @@ Phase 2, server mode. Plan: [02-feature-inventory.md](../02-feature-inventory.md
 - [x] SH-01.6 The owner opening their own `/s/<share id>` sees the same view with Open in editor, which opens `/d/<id>`; another signed-in user sees the view without it (Playwright with two users). (#1014)
 - [x] SH-01.7 The shared view, its docs, the embed (SH-03) and every `/api/shared/` answer send `X-Robots-Tag: noindex`, so a public link is not listed by search engines (a Rust test reads the header on each). (#1014)
 - [x] SH-01.8 Deleting a public diagram (SV-06.5) makes its share id answer 404 and deletes its share image (SH-04.3); a Rust test finds no row left holding the share id. (#1014)
-- [ ] SH-01.9 In static mode Share in the top bar gives only the snapshot link of PG-07: no visibility choice, Manage access, Embed or Copy as Markdown, and `/s/<anything>` and `/embed/<anything>` show the not found page (Playwright on the static build). (All but the snapshot link in #1014; that comes with PG-07.)
+- [x] SH-01.9 In static mode Share in the top bar gives only the snapshot link of PG-07: no visibility choice, Manage access, Embed or Copy as Markdown, and `/s/<anything>` and `/embed/<anything>` show the not found page (Playwright on the static build). (#1035)
 
 Later: per-diagram roles and team access deciding who opens a private diagram (Phase 3, TM-03 and TM-04).
 

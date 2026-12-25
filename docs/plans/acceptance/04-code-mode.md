@@ -120,7 +120,7 @@ Phase 2, static and server mode. Plan: [05-code-mode.md](../05-code-mode.md#user
 Phase 2, static and server mode. Plan: [05-code-mode.md](../05-code-mode.md#user-experience). Opening the link is PG-04.2's; this feature makes it.
 
 - [x] CM-11.1 Copy DBML link, in the editor's menu and the command palette, puts `<app url>/?driver=<dialect>#dbml=<url-encoded code>` on the clipboard; opening it (PG-04.2) makes a new diagram whose code is the text byte for byte and whose schema equals the source diagram's, layout aside (Playwright on both builds). (#1005)
-- [ ] CM-11.2 A link that would pass 64000 characters (PG-07.2's limit) is not made: the message says the diagram is too large for a link and offers a snapshot link (PG-07) and Save to file. (All but the snapshot link in #1005; that comes with PG-07.)
+- [x] CM-11.2 A link that would pass 64000 characters (PG-07.2's limit) is not made: the message says the diagram is too large for a link and offers a snapshot link (PG-07) and Save to file. (#1035)
 - [x] CM-11.3 A `#dbml=` link's text never reaches the server: Playwright opens one holding a marker string on the server build and finds the marker in no request's address or body (as PG-04.6 does for `#ddl=`). (#1005)
 
 ## CM-12 Relationship names and cardinality labels
