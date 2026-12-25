@@ -10,9 +10,9 @@ import {
   openSample,
   sides,
   tableCount,
+  tableNames,
   waitUntilStill,
 } from "./canvas-behavior-pages";
-import { tableNode } from "./canvas-diagrams";
 import {
   codeErrorCount,
   codeRegion,
@@ -74,7 +74,7 @@ async function showLibraryOnCanvas(page: Page): Promise<void> {
   await page.mouse.click(x, y);
   await expect(codeText(page)).not.toBeFocused();
   await page.keyboard.press("Shift+Digit1");
-  await waitUntilStill(tableNode(page, "books"));
+  await waitUntilStill(tableNames(page).filter({ hasText: "books" }));
 }
 
 /** The ids of the lines on the canvas. */
