@@ -36,7 +36,7 @@ and work like SendMock's. The app stays Svelte.
 | Path | Content | When |
 | --- | --- | --- |
 | `/` | Landing page | first public release |
-| `/docs/` | User docs | the pages live today stay; every feature is written for the first stable release (owner, 2026-12-03) |
+| `/docs/` | User docs | since the first public release; they describe what works today (owner, 2026-12-25) |
 | `/app/` | The real app in static mode (works fully in the browser) | first public release |
 | `/changelog/` | Rendered `CHANGELOG.md` | first public release |
 | `/download/` | Self-host install: Docker, binaries per OS, detected OS first | Phase 1b |
@@ -155,17 +155,18 @@ previous / next links against these files.
 | Section | Folder | Pages (file names) |
 | --- | --- | --- |
 | Getting started | `docs/wiki/` (root) | `index.md` (Introduction), `getting-started.md` |
-| Using the editor | `editor/` | `canvas.md`, `import.md`, `export.md`, `saving.md`, `keyboard-shortcuts.md`; later `code-mode.md`, `large-diagrams.md` |
-| Self-hosting | `self-hosting/` | `docker.md`, `binaries.md`, `configuration.md` and the rest from Phase 1b (owner, 2026-12-12: no GitHub Pages guide) |
+| Using the editor | `editor/` | `canvas.md`, `tables.md`, `columns.md`, `indexes.md`, `relationships.md`, `selecting-and-editing.md`, `groups-and-notes.md`, `databases.md`, `issues.md`, `code-mode.md`, `docs-view.md`, `saving.md`, `versions.md`, `import.md`, `export.md`, `links-and-tools.md`, `large-diagrams.md`, `keyboard-shortcuts.md` |
+| Sharing | `sharing/` | `public-link.md`, `embeds.md`, `snapshot-links.md` |
+| Self-hosting | `self-hosting/` | `docker.md`, `binaries.md`, `configuration.md`, `https-and-proxy.md`, `database.md`, `backup-and-upgrade.md`, `accounts-and-settings.md` (owner, 2026-12-12: no GitHub Pages guide) |
 | Working with a team | `teams/` | server mode pages, later phases |
-| Reference | `reference/` | `file-format.md`, `data-types.md`, later the REST API and MCP references |
+| Reference | `reference/` | `dbml.md`, `file-format.md`; later `data-types.md`, the REST API and MCP references |
 | Contributing | `contributing/` | `dev-setup.md`, `architecture.md`, later phases |
 
-The Phase 1 pages WS-03.4 asks for are getting started, `editor/canvas.md`,
-`editor/import.md`, `editor/export.md`, `editor/saving.md` and
-`editor/keyboard-shortcuts.md` (the GitHub Pages guide was removed,
-owner 2026-12-12). The feature that builds a
-page writes it; the website worktree adds it to the sidebar.
+The pages were written by the plan `user-docs` (2026-12-25). A docs task
+brings them up to date after a milestone and adds a new page to its folder's
+`meta.json` (Rules, below). Unit tests in `website/lib/docs/` compare three
+pages with the source: the keyboard shortcuts, the server's settings, and the
+file format with its example.
 
 ## Install with AI
 
@@ -216,9 +217,9 @@ As in SendMock:
 
 ## Rules
 
-- User docs are written for the first stable release (1.0.0), covering every
-  feature (owner, 2026-12-03); until then feature pull requests leave
-  `docs/wiki/` as it is
+- User docs describe what works today (owner, 2026-12-25; before, they waited
+  for 1.0.0). Feature pull requests leave `docs/wiki/` as it is, and a docs
+  task brings it up to date after a milestone
 - Animations only on the landing page, all respecting reduced motion
 - No tracking and no cookies of our own; the live site's host adds
   Cloudflare Web Analytics, which the owner keeps on (2026-12-16), and the

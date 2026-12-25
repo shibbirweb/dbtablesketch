@@ -1,4 +1,13 @@
 {
   "title": "Docs",
-  "pages": ["index", "getting-started", "editor", "[Changelog](/changelog)"]
+  "pages": [
+    "---Getting started---",
+    "index",
+    "getting-started",
+    "editor",
+    "sharing",
+    "self-hosting",
+    "reference",
+    "[Changelog](/changelog)"
+  ]
 }

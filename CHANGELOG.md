@@ -89,6 +89,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - If the editor stops unexpectedly, it restarts by itself and opens the diagram again from its recovery draft, or as it was last opened or saved, and says the work is restored but the undo history was lost. If it keeps stopping, it asks you to reload the page.
 - File > Export writes Laravel migrations for SQL Server diagrams too, with the names and the order of the primary keys, `IDENTITY` with its own start and step, comments as SQL Server keeps them, and unique keys that leave out the rows without a value.
 - File > Export writes a Laravel Blueprint draft for SQL Server diagrams too. The comments at the top also name what Laravel does otherwise on SQL Server, such as unique keys that take only one empty value, and foreign keys that lose their actions where SQL Server refuses them.
+- The documentation on the website covers everything the app and the server do today: drawing, code mode and DBML, saving and versions, import and export, a diagram's docs, sharing, running and configuring a server, and the format of `.dbts.json` files.
 
 ### Changed
 

@@ -1,81 +1,144 @@
 ---
 title: Getting started
-description: Open DBTableSketch in your browser and follow its development.
+description: Make your first diagram by hand or from SQL, save it, and run DBTableSketch on your own server.
 ---
 
-## Open the app
+The first four sections use
+[the app on this site](https://shibbir.me/dbtablesketch/app/), with nothing
+to install. The last ones put DBTableSketch on a server of your own.
 
-The app runs in your browser, with nothing to install. Open it from the
-**Open the app** button at the top of this site.
+## Create a diagram
 
-The diagram editor is still in development. For now the app shows a design
-preview on a sample diagram that you can edit; nothing is saved yet, and a
-reload starts over.
+1. Open [the app](https://shibbir.me/dbtablesketch/app/).
+2. The first time, it asks **Where should new diagrams be saved?** Pick
+   **Browser** and click **Save choice**. You can change this later in
+   **Preferences**.
+3. Click **New diagram**, type a name, pick **PostgreSQL** under
+   **Database** and click **Create**.
 
-- **Tables list:** click a table to open it in place. Type a column's name,
-  press Enter for its type, Enter again for the next column. The type field
-  lists the PostgreSQL types by group with a short description; typing
-  filters it (aliases work: `int8` finds `bigint`), parameters you type are
-  kept (`varchar(80)`), and an unknown name is kept as a custom type. The `?` button
-  makes a column nullable, the key button picks Primary key, Unique, Index
-  or no key, and `...` has Link to, Add comment, move and delete; a column with a comment
-  shows a comment icon you can click to edit it. The comments button in an
-  open table's header shows a comment field under every column; Enter moves
-  down to the next one. Add column and Add
-  index sit under the columns; an index's columns are picked, in order,
-  from a dropdown. To reorder columns, drag the grip at the left of a row
-  (it shows when you point at the row, and always on touch screens), or
-  press Alt and the up or down arrow in the row. Escape cancels a drag,
-  and undo puts the old order back.
-- **Relationships:** hover a table on the canvas and drag from the dot beside
-  a column to a column of another table. A column named like `user_id`
-  offers a one-click link to `users.id`. Click a line to select it, then
-  drag its grip (or the line itself) any way you like: the line reroutes
-  through that point at right angles and keeps clear of other tables.
-  Double-click it or use Reset line to put it back. The selected line also
-  opens a small bar with its kind; its Options button shows the rest: one-to-one, one-to-many or many-to-one (with a sentence
-  saying what that means), whether each end is optional, what happens on
-  delete and on update, swap ends and delete. In the Tables list, the link
-  button in an open table's header shows a chip under each linked column
-  with the other end, the kind and its on delete and on update; click a
-  chip to open the details.
-- **Canvas:** drag tables, notes and group headers to move them anywhere
-  (drag to an edge of the view and it scrolls along),
-  double-click empty space to add a table, and use the bar at the bottom
-  right for the select and pan tools, undo and redo, zoom, fit, the
-  comments button (shows table and column comments on the canvas) and the
-  minimap. Pinch on a trackpad (or hold Ctrl or Cmd and scroll) to zoom
-  smoothly around the pointer; scrolling with two fingers pans.
-- **Notes:** select a note to resize it from its edges and corners; the
-  palette button by its corner opens its colors (8), text size (S to XL)
-  and Delete.
-- **Issues:** the panel on the right lists problems as they appear, most
-  with a button that fixes them.
-- **Export:** **File > Export** lists the formats by group: SQL (MySQL,
-  MariaDB, PostgreSQL, SQL Server, SQLite), images (WebP, PNG, JPG, SVG),
-  code (DBML, JSON, Laravel migrations, Laravel Blueprint, AdonisJS
-  migrations) and docs (Markdown for AI, a data dictionary PDF). Pick one, or
-  press Ctrl+E (Cmd+E on a Mac) to start from the format you used last. The
-  export dialog asks what to export first (the whole diagram, the selected
-  table or a group), then the format and its options. In the preview only
-  JSON downloads; the other formats come with the editor.
+The empty diagram opens in the editor. The canvas is in the middle, and the
+**Tables** list, where you edit columns, is on the left.
 
-The [changelog](../../CHANGELOG.md) lists what changed in each release.
+## Draw two tables
 
-## Light and dark theme
+This makes a `users` table and a `posts` table that belongs to it.
 
-The app and this site follow your system's light or dark setting. Use the
-sun and moon button in the header to switch, or in the editor pick System,
-Light or Dark under **View > Theme**. The app remembers your choice.
+1. Press `T`. A table appears with an `id` primary key, and its name is
+   ready to type over in the Tables list. Type `users` and press Enter.
+2. Click **Add column**, type `email` and press Enter. In the type field,
+   type `varchar(255)` and press Tab.
+3. Click an empty part of the canvas and press `T` again. Name this table
+   `posts`.
+4. Click **Add column**, type `user_id` and press Enter. New columns are
+   `bigint`, the same type as `users.id`, so leave the type as it is.
+5. Under the column, click **Link to users.id?**. A line now joins the two
+   tables: `user_id` is a foreign key.
 
-## Follow the development
+Drag a table by its header to move it. To draw a line yourself, point at a
+table and drag from the dot beside a column to a column of another table.
+Click a line to change what kind of relationship it is and what happens on
+delete.
 
-DBTableSketch is developed in the open on
-[GitHub](https://github.com/shibbirweb/dbtablesketch). Questions and ideas
-are welcome in its Discussions.
+Made a mistake? Ctrl+Z (Cmd+Z on a Mac) undoes any step. [Keyboard
+shortcuts](./editor/keyboard-shortcuts.md) lists what else the keyboard does.
 
-## Back to the introduction
+## Start from SQL instead
 
-Read the [introduction](./index.md) for what DBTableSketch is and how it runs.
+If the database already exists, let DBTableSketch draw it.
+
+1. In a diagram, choose **File > Import** (Ctrl+I, or Cmd+I on a Mac).
+2. Choose **Paste text** and paste your `CREATE TABLE` statements. To try
+   it, use these:
+
+   ```sql
+   CREATE TABLE users (
+     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+     email varchar(255) NOT NULL UNIQUE
+   );
+
+   CREATE TABLE posts (
+     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+     user_id bigint NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+     title varchar(200) NOT NULL
+   );
+   ```
+
+3. Click **Next**. The format and the database are detected; correct them if
+   they are wrong.
+4. Click **Next** again to review what will be imported, then **Import**.
+
+The tables are placed for you, with their relationships drawn. One undo
+takes the whole import back.
+
+For a database with many tables, open **How to get your schema** in the
+first step. It has the command that writes the schema of each database to
+copy. You can also drop an `.sql` file on the list of your diagrams, which
+makes a new diagram from it. [Import](./editor/import.md) has the details.
+
+## Save it and take it with you
+
+A diagram kept in the browser saves itself about a second after you stop
+editing. The top bar says whether everything is saved, and where.
+
+- **To keep a file**, choose **File > Save as**. In Chrome and Edge, **This
+  device** writes a `.dbts.json` file to a folder you pick, and later saves
+  update that file. In Firefox and Safari, **Download** downloads it.
+- **To get SQL, code or an image**, choose **File > Export** (Ctrl+E, or
+  Cmd+E on a Mac) and pick a format. [Export](./editor/export.md) says what
+  each one holds.
+- **To go back to the list of your diagrams**, click the logo at the top
+  left.
+
+[Your diagrams and saving](./editor/saving.md) explains the rest.
+
+## Pick a light or dark theme
+
+The app and this site follow your system. The sun and moon button in the
+header switches between light and dark. In the editor, **View > Theme** also
+has **System**, which follows your system again.
+
+## Run your own server
+
+A server gives everyone an account and saves diagrams in one place. With
+[Docker](https://docs.docker.com/get-started/get-docker/) installed, run:
+
+```sh
+docker run -d -p 8080:8080 -v dbtablesketch-data:/data ghcr.io/shibbirweb/dbtablesketch:beta
+```
+
+1. Open `http://localhost:8080`. The first time, it shows **Set up this
+   server**.
+2. Enter your name, your email and a password of at least 12 characters, and
+   click **Create admin account**. This account is the server's admin.
+3. Click **New diagram**. Under **Start with**, choose an empty diagram, an
+   import or a diagram file.
+
+Diagrams, accounts and settings are kept in the `dbtablesketch-data` volume,
+so they are still there when you replace the container. Do not delete that
+volume.
+
+Until the admin account exists, anyone who can open the address can create
+it. Do the setup right away, and before other people can reach the server.
+
+Without Docker, use the [single file](./self-hosting/binaries.md) for your
+system. **Self-host** on this site's home page opens the Download page, which
+has the files of the newest release, how to check them and how to start them.
+
+Then:
+
+- [Run it with Docker](./self-hosting/docker.md) has a Compose file and a
+  setup token.
+- [Accounts and settings](./self-hosting/accounts-and-settings.md) lets other
+  people in.
+- [HTTPS and a proxy](./self-hosting/https-and-proxy.md) comes before people
+  use it over a network.
+- [Backup and upgrade](./self-hosting/backup-and-upgrade.md) keeps it safe.
 
 <InstallWithAi />
+
+## Get help
+
+Questions and ideas are welcome in the
+[Discussions on GitHub](https://github.com/shibbirweb/dbtablesketch/discussions).
+Problems go to the
+[issues](https://github.com/shibbirweb/dbtablesketch/issues).

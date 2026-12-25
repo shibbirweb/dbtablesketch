@@ -1,96 +1,75 @@
 ---
 title: Relationships
-description: Drawing, editing, bending and deleting relationships between columns in DBTableSketch, and how their ends are drawn.
+description: Link columns with foreign keys, choose the kind and what happens on delete, and shape, color and label the lines.
 ---
 
-A relationship links a column that refers to another table (the foreign
-key) to the column it refers to. On the canvas it is a line between the two
-rows, drawn at right angles with rounded corners.
+A relationship links a column of one table (the foreign key) to the column
+it refers to in another, for example `posts.user_id` to `users.id`. On the
+canvas it is a line between the two rows.
 
-## Draw a relationship
+## Link two columns
 
-- Zoom in until tables show all their columns (50% and above). Point at a
-  table: a round connection point shows at each end of every row, the same
-  size at any zoom. Drag from
-  one to a column of another table, or to another column of the same table
-  for a self-reference such as `parent_id`. The row under the pointer is
-  highlighted, and a dashed line follows the pointer.
-- When one of the two columns is a primary key, the other one holds the
-  foreign key. Otherwise the column you dragged from does.
-- Dropping on empty canvas, or on the column you started from, makes
-  nothing. Two columns that are linked already are not linked again.
-- From the keyboard: in the Tables list, a column's `...` menu has
-  **Link to...**. Type a table or column name (`users.id`), pick a column
-  with the arrow keys and press Enter.
+- **On the canvas**: point at a table. A dot shows at both ends of each
+  column. Drag from a dot to a column of another table, or of the same table
+  for a column such as `parent_id`.
+- **From the Tables list**: choose **Link to** in the column's `...` menu,
+  type a table or column name such as `users.id` and press Enter.
+- **With one click**: when a column looks like a foreign key, such as
+  `user_id` beside a `users` table, **Link to users.id?** shows under it.
 
-A new relationship is many-to-one, and is selected so you can change it
-right away. Every change to a relationship is one step for undo.
+If one of the two columns is a primary key, the other becomes the foreign
+key. Otherwise the column you started from does. The new relationship is
+many-to-one.
 
-## The relationship popup
+## Change a relationship
 
-Click a line to select it. It is drawn dashed and stronger, its dashes run
-the way it points (from the foreign key to the column it refers to; they
-stand still when your system asks for less motion), a round grip shows at
-its bend point, its two columns are
-highlighted on their tables, and a small popup opens beside it, placed so
-it does not cover the two tables when there is room.
+Click a line to open its popup. Pick the kind there:
 
-- The popup's bar picks the kind: **1:1**, **1:N** or **N:1**, read from
-  the two tables as they are shown, left and right. A one-to-many is kept
-  as a many-to-one with its ends the other way round, so a kind can swap
-  which column holds the foreign key.
-- **Options** shows the rest, and the editor remembers whether you keep it
-  open:
-  - each end, with **optional** or **required**: optional means rows on
-    that side may have no match on the other side;
-  - the arrow between the ends, which points the way the selected line's
-    dashes flow (from the foreign key to the column it refers to). Click it
-    to reverse the flow; the choice is saved with the diagram;
-  - **On delete** and **On update**: cascade, restrict, set null, set
-    default, no action, or the database's default;
-  - **Swap ends** for a one-to-one, which moves the foreign key to the other
-    table; **Reset line** for a line you bent; and **Delete**.
-- Escape or the close button closes the popup and clears the selection.
+- **1:1**: each row matches at most one row on the other side.
+- **N:1** and **1:N**: many rows of one table can point at the same row of
+  the other. The letters stand for the left and the right table.
 
-Right-click a line for its menu: **Reset line** (for a line you bent),
-**Reverse the flow**, **Zoom to it** and **Delete**. The Delete key deletes
-a selected line too.
+**Options** opens the rest:
 
-Selecting a table highlights every line attached to it and the columns at
-both ends of those lines; the other lines stay as they are.
+- **optional** or **required** at each end: at an optional end, rows may
+  have no match on the other side.
+- **On delete** and **On update**: what the database does with the rows that
+  point at a row you delete or change. **default** leaves it to the
+  database.
+- **Line color**: Default, or one of 12 colors.
+- **Swap ends**, for 1:1: moves the foreign key to the other table.
+- The arrow between the two ends: changes which way the dashes of the
+  selected line run. This is only for the eye.
+- **Delete**. The Delete key works too.
 
-## Several lines on one column
+You can also open a relationship from the Tables list: the `...` menu of a
+column has **Edit link to** for each of its links. In the header of an open
+table, the button with the number of links lists them under the columns.
 
-When several lines end on the same row, they meet at the middle of the row.
-Each line still has a part of its own you can click; bend one (below) to
-run two lines between the same tables apart.
+## Read the lines
 
-## Bend a line
+Point at a line to highlight it and its two columns, with a tooltip such as
+`posts.user_id → users.id (N:1)`. Select a table to highlight all its lines.
 
-Lines find their own way: each leaves its table from the side facing the
-other table and follows the tables while you move them. To route one
-yourself, drag the line (or, once it is selected, the round grip on it) in
-any direction. The line goes through that point at right angles, and the
-point moves with the line when its tables move. Moving it snaps to the grid
-when snapping is on, and is one step for undo. Double-click the line or the
-grip to go back to the automatic route.
-
-## Line notation
-
-**File > Diagram settings** sets how the ends of every line are drawn, for
+**File > Diagram settings > Line notation** sets how the ends are drawn, for
 everyone who opens the diagram:
 
-- **Labels**: `1`, `0..1`, `1..*` or `0..*` at each end.
-- **Crow's foot**: a crow's foot at the many end, a bar at the one end, and
-  a small circle when that end may have no rows.
+- **Crow's foot**: a fork at the many side and a bar at the one side, with a
+  circle when that end is optional.
+- **Labels**: `1`, `0..1`, `1..*` or `0..*`.
 
-An optional side shows at its own end. When the foreign key may be empty
-(a post may have no author), the foreign key's end reads `0..*`, or has the
-small circle with crow's foot. When the referenced side is optional, its
-end reads `0..1`, or has the circle next to its bar.
+To write the kind or the constraint name on every line, use
+[Line labels](./canvas.md#choose-what-tables-show).
 
-## Opening SQL
+## Shape a line
 
-Foreign keys in a `.sql` file you open come in as relationships: many-to-one,
-or one-to-one when the foreign key columns are unique or the primary key,
-with their on delete and on update.
+Lines find their own way and follow their tables. To shape one yourself,
+drag it, or select it and drag one of its handles:
+
+- a handle on a straight part slides that part sideways
+- a dot on a corner moves the corner
+
+The shape is saved with the diagram. In the popup or the right-click menu,
+**Tidy line** redraws a line you shaped with fewer corners, near where it
+is, and **Reset line** gives it back its automatic route. Double-clicking
+the line resets it too.

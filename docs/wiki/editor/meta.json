@@ -4,10 +4,21 @@
   "pages": [
     "canvas",
     "tables",
-    "selecting-and-editing",
     "columns",
-    "relationships",
     "indexes",
-    "saving"
+    "relationships",
+    "selecting-and-editing",
+    "groups-and-notes",
+    "databases",
+    "issues",
+    "code-mode",
+    "docs-view",
+    "saving",
+    "versions",
+    "import",
+    "export",
+    "links-and-tools",
+    "large-diagrams",
+    "keyboard-shortcuts"
   ]
 }
