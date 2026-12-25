@@ -239,11 +239,11 @@ index 0a70c5190699111bd3fc73be0b3ae5e5402d735b..911157428882bad6e4eca21988c52b74
 +            if (!isVisible) {
 +                continue;
 +            }
-+            // DBTableSketch patch (CV-03.1, CV-03.3): an edge marked `data.isBetweenStubs` (a line
-+            // crossing the view with both its tables outside the core's rectangle) does not mount
-+            // its two nodes, cards far outside the view. Every node brings its own handles
++            // DBTableSketch patch (CV-03.1, CV-03.3): an edge marked `data.isWithoutTables` (a line
++            // between two tables outside the core's rectangle, and any line of a large view) does
++            // not mount its two nodes when they are out of view. Every node brings its own handles
 +            // (`node.handles`), so the edge is placed without its nodes in the page.
-+            if (!edge.data?.isBetweenStubs) {
++            if (!edge.data?.isWithoutTables) {
                  visibleNodes.set(sourceNode.id, sourceNode);
                  visibleNodes.set(targetNode.id, targetNode);
              }

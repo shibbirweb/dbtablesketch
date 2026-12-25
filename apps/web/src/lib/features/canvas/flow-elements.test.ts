@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   buildFlowElements,
+  mostTablesWithFarEnds,
   plainLinePath,
   tableAccessibleLabel,
   updateSelection,
@@ -792,8 +793,22 @@ describe("visibleSpan", () => {
     const usersStub = table("users", 0, { columns: [], stub: true });
     const postsStub = table("posts", 20000, { columns: [], stub: true });
     const betweenStubs = buildFlowElements([usersStub, postsStub, line], options()).edges[0]!;
-    expect(betweenStubs.data!.isBetweenStubs).toBe(true);
+    expect(betweenStubs.data!.isWithoutTables).toBe(true);
     const oneInView = buildFlowElements([table("users", 0), postsStub, line], options()).edges[0]!;
-    expect(oneInView.data!.isBetweenStubs).toBe(false);
+    expect(oneInView.data!.isWithoutTables).toBe(false);
+  });
+
+  test("CM-03.6 in a large view no line brings its tables that are out of view onto the page", () => {
+    const edgeAmong = (tableCount: number) => {
+      const others = Array.from({ length: tableCount - 2 }, (_, position) =>
+        table(`other_${position}`, position * 300),
+      );
+      return buildFlowElements(
+        [table("users", 0), table("posts", 20000), ...others, line],
+        options(),
+      ).edges[0]!;
+    };
+    expect(edgeAmong(mostTablesWithFarEnds).data!.isWithoutTables).toBe(false);
+    expect(edgeAmong(mostTablesWithFarEnds + 1).data!.isWithoutTables).toBe(true);
   });
 });

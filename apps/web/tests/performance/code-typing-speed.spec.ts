@@ -131,7 +131,9 @@ async function typeAndMeasure(page: Page, attempt: number): Promise<TypingRound>
   await startStep("typing _long");
   await page.keyboard.type("_long", { delay: 40 });
   await startStep("pause after _long");
-  await page.waitForTimeout(1200);
+  // The canvas goes to the table and draws around it, a few tables a frame, for a few seconds on a
+  // slow computer; all of it counts.
+  await page.waitForTimeout(5000);
   return page.evaluate(() => {
     const { typingRecorder } = window as unknown as RecorderWindow;
     typingRecorder.stop();
