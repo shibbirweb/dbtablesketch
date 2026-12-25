@@ -86,6 +86,8 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D13 (2026-12-25, part 3): on the right the divider is the first thing in the editor's region, not the last. Reason: it is at the editor's left edge, and Tab goes from left to right (CM-01.6).
 - D14 (2026-12-25, part 4): the preview's undo of its newest change is the undo of its core. Reason: sent as a new change, it gave the relationships back in another order, and CM-13.4 wants every line as it was.
 - D15 (2026-12-25, part 4): lines with only a `//` comment that stand below each other fold at the first one, anywhere in the code. Reason: CM-14.3 calls the syntax ordinary code, so any comment folds as it does.
+- D16 (2026-12-25, adviser): once the user docs (#1048) are on `develop`, part 4 merges them in and updates `reference/file-format.md`, `reference/dbml.md`, `editor/code-mode.md` and `editor/databases.md` in `docs/wiki/`. Reason: they describe what works, and the file format page's test reads the current version.
+- D17 (2026-12-25, part 4): `totalGzipBytes` of the bundle goes from 820,000 to 830,000. Reason: CI measured 820,029 bytes with the choice in Diagram settings and the folding of comments, 29 over, and `develop` was that close already; both are a few hundred bytes from parts that are there.
 
 ## Handoff
 
@@ -93,7 +95,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Tests: CM-13.1, CM-13.4, CM-14.1 and CM-14.3 in `apps/web/tests/e2e/code-mode-syntax.spec.ts` on both pages, with a save and a reload in the real editor; the code they use is in `relationship-places.ts`, which `preview-code-source.test.ts` reads too. The Diagram settings steps, on a server too, know the new field. The web unit tests, the format, the linter and the types pass locally; the e2e tests were not run locally.
 - CI: no e2e result of parts 1 to 3 was seen before this part's first push, whose run covers them all.
 - Left: read the checks of the newest commit, fix what fails, write the pull request description and run `gh pr ready 1070`. The adviser then merges.
-- Open question of part 2, kept for the adviser: code opened from a file with errors and never shown in the editor has not been read, so the choice is not refused there; the setting changes and the text stays as it is.
-- Sizes, gzip, of the budget (no Rust changed in part 4): `core.wasm` 449,962 of 452,000 bytes, `dbml.wasm` 399,537 of 406,600, `export.wasm` 244,433 of 250,360.
-- Decisions: D1 to D15.
+- Open questions: none that block. Kept from part 2 for the adviser: code opened from a file with errors and never shown in the editor has not been read, so the choice is not refused there; the setting changes and the text stays as it is.
+- Sizes, gzip, of the budget (no Rust changed in part 4): `core.wasm` 449,962 of 452,000 bytes, `dbml.wasm` 399,537 of 406,600, `export.wasm` 244,433 of 250,360. All JavaScript: 820,029 of 830,000.
+- Decisions: D1 to D17.
 - Files: part 4 `apps/web/src/lib/features/canvas-ui/diagram-settings*`, `features/diagrams/diagram-settings*`, `features/design-preview/` (`diagram-settings-dialog.svelte`, `preview-code-document.ts`, `preview-code-source.ts`), `features/code-mode/dbml-language.ts`, `i18n/editor-messages.ts`.
