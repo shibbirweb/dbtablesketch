@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-25.
 - [x] Part 1 Import
 - [x] Part 2 PostgreSQL over TLS
-- [ ] Part 3 Typing in large code
+- [x] Part 3 Typing in large code
 - [ ] Part 4 Files and shortcuts
 
 ## Decisions
@@ -83,7 +83,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 and 2.
+- Done: parts 1, 2 and 3.
   - Part 1: partitioned MySQL and MariaDB tables come in, `INCLUDE` columns are named in the import log, DBML groups clash as a diagram file's do (tests under IM-07.1 and IM-11.2).
   - Part 2: the server connects to PostgreSQL over TLS. Without `sslmode` it encrypts when the database offers it; `require`, `verify-ca`, `verify-full` and `sslrootcert` work. A refused certificate, a missing certificate file and a database without TLS are named in the error at startup, without the password.
 - Tests of part 2: seven in `crates/dbtablesketch-server/tests/postgres_tls.rs`, under SV-07.2 and SV-07.7. All seven failed before the change. Six need the database of `scripts/ci/tls-only-postgres.ts` (a new step in CI's `server tests (PostgreSQL 15)` job): without its variables they end early, except in that job, where they fail. To run them on the laptop, export the two lines the script prints and remove its container afterwards.
@@ -92,7 +92,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Sizes: the release binary on macOS ARM went from 9,220,944 to 9,419,632 bytes (gzip 4,570,323 to 4,654,236). No new crate. The server's image was 17,340,682 bytes gzip of 17,670,000 before TLS (CI on `57fcfa34`); 17,437,024 after it. The WebAssembly modules are untouched: `core.wasm` 450,114 of 452,000 bytes, `import.wasm` 757,209 of 820,000, `dbml.wasm` 399,537 of 406,600, `export.wasm` 256,945 of 269,700.
 - Sizes after part 3 (CI on `b8f4b8ce`, gzip): `core.wasm` 450,099 bytes, `import.wasm` 757,280, `dbml.wasm` 399,536, `export.wasm` 256,972; no Rust changed. Every size budget passes unchanged.
 - Checked by the adviser on 2026-12-26: part 2 was checked from its diff and its check runs: all 62 passed on `8edaf145`, and the seven TLS tests ran there against the TLS-only database.
-- Part 3, the code is final and waits for its three runs. The freeze was not the editor: the cursor entering a table's block selects the table and moves the canvas there. CPU profiles and traces of CI's `performance` job named, one after another:
+- Part 3: the first typing in a text of 2,000 tables has no task over 50 ms. The freeze was not the editor: the cursor entering a table's block selects the table and moves the canvas there. CPU profiles and traces of CI's `performance` job named, one after another:
   1. Svelte Flow's glide zooms out and back in, and each zoom restyled about 15,000 elements (162 ms). It is straight at one zoom now, and a table more than two screens away is gone to at once (D7).
   2. A whole screen of tables drawn in one task. New tables in view come a few a frame (`canvas/drawing-steps.ts`); CV-16's batches of 150 stay for more than 150 in view.
   3. The old drawing carried along into the new view. It is taken away first, over four frames (`leaveAndJump` in `canvas-view.svelte`).
@@ -100,10 +100,13 @@ None: the output is the code and its tests. Handoff carries what the next part n
   5. The Tables list: its rows at a far place come eight a frame, and an opened table's columns four a frame.
   6. The whole diagram's render data sent after every edit for the open row's links. `CoreSession.joinedColumns` keeps it until a relationship changes.
 - The test of part 3 (`code-typing-speed.spec.ts`) judges the first typing and the second, listens for 5 s after the last letter (1.2 s ended before the drawing did), prints both rounds with their long frames, and tries once more on a new page. New: `code-mode-far-jump.spec.ts` (CM-07.2, the zoom stays), and unit tests under CM-03.6.
-- Longest task of the first typing: 262 ms before, 243 ms with steps, 177 to 220 ms with a straight glide, 163 to 171 ms with far jumps at once, 58 ms without the old drawing, none over 50 ms on `b8f4b8ce` (both rounds).
-- Left: parts 3 and 4.
-- For part 3: start from this README and the part's Code section. Nothing of part 2 touches the app.
+- Longest task of the first typing: 262 ms before, 243 ms with steps, 177 to 220 ms with a straight glide, 163 to 171 ms with far jumps at once, 58 ms without the old drawing. On `e5949406`, the last commit with code, three attempts of `performance` in a row had none over 50 ms in the first round and none in the second, each on its first try.
+- CI: all 62 checks passed on `e5949406`. CI on the commit of this handover (only this README) is open; part 4 reads it first.
+- Not measured: a slower computer than CI's runner. The code of the editor itself did not change (colors, folds, completion), so it was not tested again by hand.
+- Left: part 4.
+- For part 4: start from this README and the part's Code section. Nothing of part 3 touches the notices, New window or the shortcuts.
 - Local machine: `cargo` beside `bun run check` runs out of memory, so run them one after the other.
 - Decisions: D1 to D8.
 - Files: `crates/dbtablesketch-server/Cargo.toml`, `src/infrastructure/db/postgres.rs` and `tests/postgres_tls.rs` in that crate; `scripts/ci/tls-only-postgres.ts` (new), `scripts/ci/server-tests-on-both-databases.ts`, `.github/workflows/ci.yml`, `docs/wiki/self-hosting/database.md`, `CHANGELOG.md`.
+- Files of part 3: in `apps/web/src/lib/`, `features/canvas/` (`canvas-view.svelte`, `drawing-steps.ts` new, `flow-elements.ts`), `features/tables-panel/` (`tables-panel.svelte`, `column-list.svelte`, `table-list-item.svelte`), `features/shell/virtual-window.ts`, `features/code-mode/session-jump-canvas.ts`, `state/` (`after-frame.ts` new, `core-session.svelte.ts`, `viewport-state.svelte.ts`); `patches/@xyflow%2Fsvelte@2.0.3.patch` (run `bun install` after pulling); `docs/plans/11-ui-architecture.md`, `CHANGELOG.md`.
 - Open questions: none.
