@@ -98,7 +98,7 @@ On top of its own criteria, a feature is done only when:
 
 ## Status
 
-**Accepted: 187 / 278 features, 841 / 1092 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
+**Accepted: 187 / 278 features, 843 / 1092 criteria ticked.** `bun scripts/acceptance.ts` fails when this line disagrees with the acceptance files.
 
 Criteria exist for Phase 0, Phase 1, Phase 1b and Phase 2, and for teams, access, email, single sign-on, real-time editing and discussions of Phase 3; later phases get theirs before they start.
 

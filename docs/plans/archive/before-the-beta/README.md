@@ -11,7 +11,7 @@ The advisor (the adviser session in the main folder) starts each part in a new s
 To start a part by hand, start a new session with one line:
 
 ```
-Continue before-the-beta part N from docs/plans/tasks/before-the-beta/README.md.
+Continue before-the-beta part N from docs/plans/archive/before-the-beta/README.md.
 ```
 
 The session then:
