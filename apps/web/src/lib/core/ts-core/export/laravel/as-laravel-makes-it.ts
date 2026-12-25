@@ -1,6 +1,6 @@
-// The diagram whose schema the Laravel migrations of another one make (EX-03.5): every difference
-// the export makes on purpose or the database makes by itself, and no other. Anything else a test
-// finds is a fault of the exporter. For tests.
+// The diagram whose schema the Laravel migrations of another one make (EX-03.5), or those of another
+// framework (EX-05.5): every difference the export makes on purpose or the database makes by itself,
+// and no other. Anything else a test finds is a fault of the exporter. For tests.
 import type {
   Check,
   Column,
@@ -16,10 +16,24 @@ import { primaryKeyColumnIds } from "../primary-key";
 import { documentWithoutRefused } from "../refused-by-database";
 import { SqlWriter } from "../sql/write-sql";
 import { catalogTypeName, laravelDialectFor } from "./laravel-column-types";
-import { isForeignKey, keyNames } from "./laravel-keys";
+import { type ImpliedKeyName, isForeignKey, keyNames } from "./laravel-keys";
 import { withoutSqlserverQuotes } from "./sqlserver-schema";
 
-/** PostgreSQL's types whose digits of a second Laravel always writes (D9). */
+/** What the migrations of another framework make otherwise than Laravel's. */
+export type MigrationFramework = {
+  impliedKeyName?: ImpliedKeyName;
+  /** Laravel always writes the digits of a second for PostgreSQL (D9). */
+  writesMomentDigits: boolean;
+  /** Laravel cannot give a foreign key its name on SQLite. */
+  namesSqliteForeignKeys: boolean;
+};
+
+const laravelFramework: MigrationFramework = {
+  writesMomentDigits: true,
+  namesSqliteForeignKeys: false,
+};
+
+/** PostgreSQL's types with digits of a second. */
 const postgresqlMoments = new Set(["time", "timetz", "timestamp", "timestamptz"]);
 
 /** SQL Server's types whose digits of a second are 7 when none are given. */
@@ -46,7 +60,10 @@ function hasNoParams(type: ColumnType): type is ColumnType & { name: string } {
   return "name" in type && type.array_dims === 0 && type.params.length === 0;
 }
 
-export function asLaravelMakesIt(diagram: Diagram): Diagram {
+export function asLaravelMakesIt(
+  diagram: Diagram,
+  framework: MigrationFramework = laravelFramework,
+): Diagram {
   const laravel = laravelDialectFor(diagram.dialect)!;
   const { sql } = laravel;
   const isMysqlFamily = laravel.hasUnsigned;
@@ -56,7 +73,7 @@ export function asLaravelMakesIt(diagram: Diagram): Diagram {
   const document = documentWithoutRefused(diagram, sql);
   const writer = new SqlWriter(document, sql);
   // The names of the keys that have none, and on SQLite of the indexes whose name is taken.
-  const names = keyNames(document, writer);
+  const names = keyNames(document, writer, framework.impliedKeyName);
 
   // An enum with its values on the column is a type of its own in PostgreSQL (CO-09.2).
   const inlineEnums: Enum[] = [];
@@ -85,7 +102,11 @@ export function asLaravelMakesIt(diagram: Diagram): Diagram {
       return type;
     }
     const typeName = catalogTypeName(laravel, type.name);
-    if (diagram.dialect === "postgresql" && postgresqlMoments.has(typeName)) {
+    if (
+      framework.writesMomentDigits &&
+      diagram.dialect === "postgresql" &&
+      postgresqlMoments.has(typeName)
+    ) {
       return { ...type, params: [6] };
     }
     return isMariadb && typeName === "json" ? { ...type, name: "longtext" } : type;
@@ -200,8 +221,10 @@ export function asLaravelMakesIt(diagram: Diagram): Diagram {
 
   const madeRelationship = (relationship: Relationship): Relationship => ({
     ...relationship,
-    // SQLite keeps no names of foreign keys that Laravel could write.
-    name: sql.foreignKeysInTable ? null : (names.foreignKeys.get(relationship)?.name ?? null),
+    name:
+      sql.foreignKeysInTable && !framework.namesSqliteForeignKeys
+        ? null
+        : (names.foreignKeys.get(relationship)?.name ?? null),
     on_delete: madeAction(relationship.on_delete),
     on_update: madeAction(relationship.on_update),
   });

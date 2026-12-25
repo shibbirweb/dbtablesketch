@@ -436,6 +436,30 @@ impl<'writer> SqlWriter<'writer> {
             .collect()
     }
 
+    /// The `COMMENT ON` statements of a table and its columns, none where comments are written
+    /// otherwise.
+    pub fn comment_on_statements(&self, table: &Table) -> Vec<String> {
+        if self.sql.has_descriptions() || self.sql.comments_inline() || self.sql.comment_lines() {
+            return Vec::new();
+        }
+        let table_name = self.table_name(table);
+        let table_comment = std::iter::once((format!("TABLE {table_name}"), &table.comment));
+        let column_comments = table.columns.iter().map(|column| {
+            let column_name = self.sql.quote_name(&column.name);
+            (
+                format!("COLUMN {table_name}.{column_name}"),
+                &column.comment,
+            )
+        });
+        table_comment
+            .chain(column_comments)
+            .filter(|(_, comment)| !comment.is_empty())
+            .map(|(place, comment)| {
+                format!("COMMENT ON {place} IS {};", self.sql.quote_text(comment))
+            })
+            .collect()
+    }
+
     /// The `CREATE TABLE` with what goes around it: comments and the indexes outside of it.
     pub fn table_statement_list(&self, table: &Table) -> Vec<TableStatement> {
         let table_name = self.table_name(table);
@@ -568,23 +592,9 @@ impl<'writer> SqlWriter<'writer> {
         if self.sql.has_descriptions() {
             let described = self.describe_statements(table, &described_keys);
             statements.extend(described.into_iter().map(TableStatement::sql));
-        } else if !self.sql.comments_inline() && !self.sql.comment_lines() {
-            if !table.comment.is_empty() {
-                statements.push(TableStatement::sql(format!(
-                    "COMMENT ON TABLE {table_name} IS {};",
-                    self.sql.quote_text(&table.comment)
-                )));
-            }
-            for column in &table.columns {
-                if !column.comment.is_empty() {
-                    statements.push(TableStatement::sql(format!(
-                        "COMMENT ON COLUMN {table_name}.{} IS {};",
-                        self.sql.quote_name(&column.name),
-                        self.sql.quote_text(&column.comment)
-                    )));
-                }
-            }
         }
+        let comments = self.comment_on_statements(table);
+        statements.extend(comments.into_iter().map(TableStatement::sql));
         statements
     }
 

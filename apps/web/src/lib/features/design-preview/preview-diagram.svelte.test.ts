@@ -13,6 +13,20 @@ function blogDiagram(): PreviewDiagram {
   return new PreviewDiagram(previewSampleFor("blog"));
 }
 
+describe("preview Add an id primary key", () => {
+  test("EX-12.5 Add an id primary key adds an int unsigned id that counts up on MySQL", () => {
+    const diagram = blogDiagram();
+    diagram.addPrimaryKey("users");
+    expect(diagram.table("users")!.columns[0]).toMatchObject({
+      name: "users_id",
+      type: "int",
+      keyType: "primary",
+      isUnsigned: true,
+      isAutoIncrement: true,
+    });
+  });
+});
+
 describe("preview attributes on a type change", () => {
   test("CO-08.1 a text type clears auto increment and unsigned, and undo brings them back", () => {
     const diagram = blogDiagram();

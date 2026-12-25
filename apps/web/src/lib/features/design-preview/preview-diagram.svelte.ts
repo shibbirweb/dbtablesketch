@@ -760,7 +760,10 @@ export class PreviewDiagram {
       table.columns.unshift({
         id: newId("column"),
         name,
-        type: "uuid",
+        // MySQL has no `uuid`: there it is the id template's key (owner, 2026-12-24).
+        ...(this.dialect === "mysql"
+          ? { type: "int", isUnsigned: true, isAutoIncrement: true }
+          : { type: "uuid" }),
         keyType: "primary",
         isNullable: false,
       });

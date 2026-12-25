@@ -6,6 +6,8 @@
 //! (D11, `outside_export.rs`).
 
 #[cfg(feature = "file-exports")]
+pub mod adonisjs;
+#[cfg(feature = "file-exports")]
 pub mod blueprint;
 mod dbml_exporter;
 mod export_file_name;
@@ -16,6 +18,8 @@ mod json_exporter;
 pub mod laravel;
 #[cfg(feature = "file-exports")]
 mod markdown_ai_exporter;
+#[cfg(feature = "file-exports")]
+mod migration_order;
 #[cfg(not(feature = "file-exports"))]
 mod outside_export;
 #[cfg(all(test, not(feature = "file-exports")))]
@@ -38,6 +42,8 @@ use serde_json::{Map, Value};
 use crate::model::Diagram;
 use crate::protocol::CoreFailure;
 
+#[cfg(feature = "file-exports")]
+pub use adonisjs::AdonisJsExporter;
 #[cfg(feature = "file-exports")]
 pub use blueprint::BlueprintExporter;
 pub use dbml_exporter::DbmlExporter;
@@ -107,14 +113,16 @@ pub trait Exporter: Sync {
     fn write(&self, input: &ExportInput<'_>) -> Result<ExportOutput, CoreFailure>;
 }
 
-/// Every format the `export` request takes, in the TypeScript core's order, whatever the build.
-pub const EXPORT_FORMATS: [&str; 6] = [
+/// Every format the `export` request takes, whatever the build: first the TypeScript core's, in its
+/// order, then `adonis`, which only the Rust core writes.
+pub const EXPORT_FORMATS: [&str; 7] = [
     "sql",
     "json",
     "dbml",
     "markdown_ai",
     "laravel",
     "laravel_blueprint",
+    "adonis",
 ];
 
 /// The exporters every build has: the formats the clipboard writes too.
@@ -127,6 +135,7 @@ pub static FILE_EXPORTERS: &[&dyn Exporter] = &[
     &MarkdownAiExporter,
     &LaravelExporter,
     &BlueprintExporter,
+    &AdonisJsExporter,
 ];
 
 /// The exporter for a format name, if this build has one.

@@ -55,7 +55,7 @@ On top of the skill's runner steps:
    stands alone (AGENTS.md, Small e2e files).
 3. Name the criterion in each test title (`test("CV-20.1 ...")`), add a
    CHANGELOG.md line under Unreleased if users would notice the change, and
-   leave `docs/wiki/` alone before 1.0.0. Never edit `PROGRESS.md` or tick
+   leave `docs/wiki/` alone unless the plan is about it. Never edit `PROGRESS.md` or tick
    acceptance criteria.
 4. Commits are authored as `MD. Shibbir Ahmed <shibbirweb@gmail.com>`,
    with no AI references or trailers and no em-dash.

@@ -1,0 +1,10 @@
+[
+  {
+    "path": "database/migrations/1798070398000_create_orders_table.ts",
+    "text": "// Online shop\n// AdonisJS 7 migration for MySQL, exported from DBTableSketch\n// The foreign key (user_id) to users (id) is left out, since users is not in this export\n\nimport { BaseSchema } from '@adonisjs/lucid/schema'\n\nexport default class extends BaseSchema {\n  protected tableName = 'orders'\n\n  async up() {\n    this.schema.createTable(this.tableName, (table) => {\n      table.specificType('id', 'char(36)').notNullable().primary()\n      table.specificType('user_id', 'char(36)').notNullable()\n      table.string('status', 32).notNullable().comment('pending, paid, shipped or cancelled')\n      table.integer('total_cents').notNullable().comment('Sum of the order items, in cents')\n      table.text('note').nullable()\n      table.dateTime('placed_at').notNullable()\n      table.index('user_id', 'orders_user_id_index')\n    })\n  }\n\n  async down() {\n    this.schema.dropTable(this.tableName)\n  }\n}\n"
+  },
+  {
+    "path": "database/migrations/1798070399000_create_order_items_table.ts",
+    "text": "// Online shop\n// AdonisJS 7 migration for MySQL, exported from DBTableSketch\n// The foreign key (product_id) to products (id) is left out, since products is not in this export\n\nimport { BaseSchema } from '@adonisjs/lucid/schema'\n\nexport default class extends BaseSchema {\n  protected tableName = 'order_items'\n\n  async up() {\n    this.schema.createTable(this.tableName, (table) => {\n      table.specificType('id', 'char(36)').notNullable().primary()\n      table.specificType('order_id', 'char(36)').notNullable().references('id').inTable('orders').onDelete('CASCADE')\n      table.specificType('product_id', 'char(36)').notNullable()\n      table.integer('quantity').notNullable()\n      table.integer('price_cents').notNullable()\n    })\n  }\n\n  async down() {\n    this.schema.dropTable(this.tableName)\n  }\n}\n"
+  }
+]

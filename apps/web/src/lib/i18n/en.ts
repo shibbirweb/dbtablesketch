@@ -129,6 +129,8 @@ export const messages = {
   fileOpening: {
     notOpenable: (fileName: string) =>
       `${fileName} is not a file DBTableSketch opens. Open a .dbts.json, .sql, .dbml or schema.rb file.`,
+    notRecognized: (fileName: string) =>
+      `Nothing in ${fileName} was recognized. Open a .dbts.json diagram, SQL with CREATE TABLE statements, DBML or a Rails schema.rb.`,
     openedWithWarnings: (diagramName: string, warningCount: number) =>
       `Opened ${diagramName} with ${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`,
     moreWarnings: (count: number) => `and ${count} more`,

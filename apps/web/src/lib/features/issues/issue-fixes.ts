@@ -73,16 +73,12 @@ function linkEndOf(table: Table, column: Column): LinkEnd {
 /**
  * A first column `id` (or `<table>_id` when a column `id` exists), primary and not null; the
  * primary key comes off any other column, as the design preview's `addPrimaryKey` does. Its type
- * is `uuid` (D6), except on SQLite and SQL Server, which the preview does not have: there it is
- * the id template's whole number that counts up. On SQLite a column losing the key stops counting
- * (D19).
+ * is `uuid` on PostgreSQL (D6); elsewhere it is the id template's whole number that counts up,
+ * `int unsigned` on MySQL and MariaDB. On SQLite a column losing the key stops counting (D19).
  */
 export function primaryKeyColumnName(table: Table): string {
   return table.columns.some((column) => column.name === "id") ? `${table.name}_id` : "id";
 }
-
-/** Dialects whose added key is the id template's counting column (D32). */
-const dialectsWithCountingKey: readonly (Dialect | "")[] = ["sqlite", "sqlserver"];
 
 /** The operations of "Add an id primary key", as one batch. */
 export function primaryKeyOperations(
@@ -90,9 +86,8 @@ export function primaryKeyOperations(
   newColumnId: Id,
   dialect: Dialect | "",
 ): Operation[] {
-  const countingType = dialectsWithCountingKey.includes(dialect)
-    ? templateColumns("id", templateRulesOf(dialect))[0]?.type
-    : undefined;
+  const rules = templateRulesOf(dialect);
+  const countingColumn = rules === "postgresql" ? undefined : templateColumns("id", rules)[0];
   const operations: Operation[] = table.columns
     .filter((column) => column.primary_key)
     .map((column) => ({ op: "column.update", id: column.id, set: { primary_key: false } }));
@@ -106,10 +101,11 @@ export function primaryKeyOperations(
     column: {
       id: newColumnId,
       name: primaryKeyColumnName(table),
-      type: { name: countingType ?? "uuid", params: [], array_dims: 0 },
+      type: { name: countingColumn?.type ?? "uuid", params: [], array_dims: 0 },
       primary_key: true,
       nullable: false,
-      ...(countingType ? { auto_increment: true } : {}),
+      ...(countingColumn ? { auto_increment: true } : {}),
+      ...(countingColumn?.isUnsigned ? { unsigned: true } : {}),
     },
   });
   return operations;

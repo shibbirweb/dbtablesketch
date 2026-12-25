@@ -6,23 +6,23 @@ use std::collections::{HashMap, HashSet};
 use super::column_types::{INDEX_METHOD, LaravelDialect, SQL_METHOD};
 use super::migration_file::{database_statement, free_name, has_placeholder};
 use super::php_text::{php_comment_lines, php_text, php_text_list};
+use crate::export::migration_order::is_foreign_key;
 use crate::export::primary_key::{ordered_key_column_ids, primary_key_name};
 use crate::export::sql::{SqlDialect, SqlWriter, written_action_words};
 use crate::index_names::shortened_name;
 use crate::model::{
-    Diagram, Id, Index, IndexKind, IndexPart, ReferentialAction, Relationship, RelationshipKind,
-    SortOrder, Table,
+    Diagram, Id, Index, IndexKind, IndexPart, ReferentialAction, Relationship, SortOrder, Table,
 };
 
 /// The name of a unique column or a foreign key.
-pub(super) struct KeyName {
+pub(in crate::export) struct KeyName {
     pub name: String,
     /// Laravel makes the same name itself.
     pub is_implied: bool,
 }
 
 /// The names of all keys.
-pub(super) struct KeyNames<'document> {
+pub(in crate::export) struct KeyNames<'document> {
     /// By table and index id.
     indexes: HashMap<(&'document str, &'document str), String>,
     /// The names of the columns' own unique keys, by table and column id.
@@ -31,7 +31,7 @@ pub(super) struct KeyNames<'document> {
     pub primary_keys: HashMap<&'document str, KeyName>,
     /// By relationship id; left out where the database keeps no names of foreign keys and it has
     /// none (SQLite).
-    foreign_keys: HashMap<&'document str, KeyName>,
+    pub foreign_keys: HashMap<&'document str, KeyName>,
 }
 
 /// What every statement is written from.
@@ -66,7 +66,7 @@ pub(super) fn is_split_table(table: &Table, writer: &SqlWriter<'_>) -> bool {
             .is_some_and(is_split_table_name)
 }
 
-pub(super) fn column_names_of<'table>(
+pub(in crate::export) fn column_names_of<'table>(
     table: &'table Table,
     column_ids: &'table [Id],
 ) -> Vec<&'table str> {
@@ -90,8 +90,18 @@ pub(super) fn php_names(names: &[&str]) -> String {
     }
 }
 
-pub(in crate::export) fn is_foreign_key(relationship: &Relationship) -> bool {
-    relationship.kind != RelationshipKind::ManyToMany
+/// How a framework names the key of a table's columns that has none: the table, the columns and what
+/// the name ends in.
+pub(in crate::export) type ImpliedKeyName = fn(&Table, &SqlWriter<'_>, &[&str], &str) -> String;
+
+/// The name Laravel gives a key of the table without one.
+pub(super) fn implied_table_name(
+    table: &Table,
+    writer: &SqlWriter<'_>,
+    column_names: &[&str],
+    suffix: &str,
+) -> String {
+    implied_name(&table_reference(table, writer), column_names, suffix)
 }
 
 /// The name Laravel gives a key without one.
@@ -105,16 +115,17 @@ pub(in crate::export) fn implied_name(
         .replace(['-', '.'], "_")
 }
 
-/// The name of a key without one: Laravel's own, cut to the database's limit and numbered when
+/// The name of a key without one: the framework's own, cut to the database's limit and numbered when
 /// another key has it.
 fn implied_key_name(
     table: &Table,
     column_names: &[&str],
     suffix: &str,
     writer: &SqlWriter<'_>,
+    implied_name: ImpliedKeyName,
     taken_names: &mut HashSet<String>,
 ) -> KeyName {
-    let implied = implied_name(&table_reference(table, writer), column_names, suffix);
+    let implied = implied_name(table, writer, column_names, suffix);
     let shortened = shortened_name(&implied, writer.sql.maximum_name_length());
     let name = free_name(&shortened, taken_names);
     KeyName {
@@ -124,9 +135,13 @@ fn implied_key_name(
 }
 
 impl<'document> KeyNames<'document> {
-    /// The names the keys have, those of the SQL export for indexes without one, and Laravel's own
-    /// for the rest.
-    pub(super) fn new(document: &'document Diagram, writer: &SqlWriter<'document>) -> Self {
+    /// The names the keys have, those of the SQL export for indexes without one, and the
+    /// framework's own for the rest.
+    pub(in crate::export) fn new(
+        document: &'document Diagram,
+        writer: &SqlWriter<'document>,
+        implied_name: ImpliedKeyName,
+    ) -> Self {
         let tables = &document.schema.tables;
         let mut taken_index_names: HashSet<String> = tables
             .iter()
@@ -162,6 +177,7 @@ impl<'document> KeyNames<'document> {
                         &[&column.name],
                         "unique",
                         writer,
+                        implied_name,
                         &mut taken_index_names,
                     );
                     unique_columns.insert((table.id.as_str(), column.id.as_str()), name);
@@ -171,13 +187,13 @@ impl<'document> KeyNames<'document> {
         Self {
             indexes,
             unique_columns,
-            primary_keys: primary_key_names(tables, writer),
-            foreign_keys: foreign_key_names(document, writer),
+            primary_keys: primary_key_names(tables, writer, implied_name),
+            foreign_keys: foreign_key_names(document, writer, implied_name),
         }
     }
 
     /// The name of an index that is not the primary one.
-    pub(super) fn index<'names>(
+    pub(in crate::export) fn index<'names>(
         &'names self,
         table: &'names Table,
         index: &'names Index,
@@ -188,7 +204,7 @@ impl<'document> KeyNames<'document> {
     }
 
     /// The name of a foreign key, empty when the database keeps none.
-    pub(super) fn foreign_key(&self, relationship: &Relationship) -> &str {
+    pub(in crate::export) fn foreign_key(&self, relationship: &Relationship) -> &str {
         self.foreign_keys
             .get(relationship.id.as_str())
             .map_or("", |key_name| key_name.name.as_str())
@@ -204,13 +220,14 @@ impl<'document> KeyNames<'document> {
 }
 
 /// The name a relationship has of its own.
-pub(super) fn own_name(relationship: &Relationship) -> Option<&str> {
+pub(in crate::export) fn own_name(relationship: &Relationship) -> Option<&str> {
     relationship.name.as_deref().filter(|name| !name.is_empty())
 }
 
 fn primary_key_names<'document>(
     tables: &'document [Table],
     writer: &SqlWriter<'document>,
+    implied_name: ImpliedKeyName,
 ) -> HashMap<&'document str, KeyName> {
     let mut taken_names: HashSet<String> = tables
         .iter()
@@ -228,7 +245,14 @@ fn primary_key_names<'document>(
             } else {
                 let column_ids = ordered_key_column_ids(table, writer.sql);
                 let column_names = column_names_of(table, &column_ids);
-                implied_key_name(table, &column_names, "primary", writer, &mut taken_names)
+                implied_key_name(
+                    table,
+                    &column_names,
+                    "primary",
+                    writer,
+                    implied_name,
+                    &mut taken_names,
+                )
             };
             (table.id.as_str(), key_name)
         })
@@ -238,6 +262,7 @@ fn primary_key_names<'document>(
 fn foreign_key_names<'document>(
     document: &'document Diagram,
     writer: &SqlWriter<'document>,
+    implied_name: ImpliedKeyName,
 ) -> HashMap<&'document str, KeyName> {
     let foreign_keys = || {
         document
@@ -263,7 +288,14 @@ fn foreign_key_names<'document>(
                 continue;
             };
             let column_names = column_names_of(from, &relationship.from.column_ids);
-            implied_key_name(from, &column_names, "foreign", writer, &mut taken_names)
+            implied_key_name(
+                from,
+                &column_names,
+                "foreign",
+                writer,
+                implied_name,
+                &mut taken_names,
+            )
         };
         names.insert(relationship.id.as_str(), key_name);
     }
@@ -271,7 +303,7 @@ fn foreign_key_names<'document>(
 }
 
 /// The names of an index's columns, or `None` when a part says more than its column.
-fn plain_column_names<'table>(
+pub(in crate::export) fn plain_column_names<'table>(
     table: &'table Table,
     index: &'table Index,
     writer: &SqlWriter<'_>,

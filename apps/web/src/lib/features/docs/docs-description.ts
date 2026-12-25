@@ -21,6 +21,7 @@ import { defaultShownText } from "#lib/features/canvas/table-card-values.ts";
 import { typeText } from "#lib/features/tables-panel/column-type-text.ts";
 import { docsMessages } from "#lib/i18n/docs-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
+import { nextTask } from "#lib/state/next-task.ts";
 
 /** What names a table in the docs' addresses: its schema only where people see one (DB-09.3). */
 export type DocsTableName = { schemaName: string | null; name: string };
@@ -195,8 +196,35 @@ function groupBy<Key, Value>(
   return groups;
 }
 
+/** The most tables described in one step. */
+const tablesPerStep = 250;
+
 /** Describes a diagram's document; every list keeps the diagram's order. */
 export function describeDocs(document: Diagram): DocsDescription {
+  const steps = describeInSteps(document);
+  let step = steps.next();
+  while (step.done !== true) {
+    step = steps.next();
+  }
+  return step.value;
+}
+
+/**
+ * The same for a page that is open: each step is a task of its own, so a diagram of thousands of
+ * tables never holds the page (DC-01.6).
+ */
+export async function describeDocsInTasks(document: Diagram): Promise<DocsDescription> {
+  const steps = describeInSteps(document);
+  let step = steps.next();
+  while (step.done !== true) {
+    await nextTask();
+    step = steps.next();
+  }
+  return step.value;
+}
+
+/** Describes the document and stops between its steps, so that the caller can let the page go on. */
+function* describeInSteps(document: Diagram): Generator<void, DocsDescription, void> {
   const { dialect, schema } = document;
   const schemaNames = shownSchemaNames(document);
   const enumsById = new Map(schema.enums.map((namedEnum) => [namedEnum.id, namedEnum]));
@@ -315,7 +343,16 @@ export function describeDocs(document: Diagram): DocsDescription {
     };
   }
 
-  const describedTables = new Map(schema.tables.map((table) => [table.id, describeTable(table)]));
+  // What the tables need of each other is known.
+  yield;
+  const describedTables = new Map<Id, DocsTable>();
+  for (const [position, table] of schema.tables.entries()) {
+    if (position > 0 && position % tablesPerStep === 0) {
+      yield;
+    }
+    describedTables.set(table.id, describeTable(table));
+  }
+  yield;
 
   function groupsOf(tables: readonly Table[]): DocsTableGroup[] {
     const tablesByGroup = groupBy(tables, ({ group_id: groupId }) =>

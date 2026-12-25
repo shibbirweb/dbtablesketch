@@ -38,9 +38,10 @@ const schemaCommands: readonly SchemaCommand[] = [
     command: "php artisan schema:dump",
   },
   {
+    // Prisma 8 has no command that writes the schema as SQL, so the version is named.
     id: "prisma-migrate-diff",
     dialects: ["mysql", "mariadb", "postgresql"],
-    command: "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script",
+    command: "npx prisma@7 migrate diff --from-empty --to-schema prisma/schema.prisma --script",
   },
   {
     id: "rails-schema-dump",

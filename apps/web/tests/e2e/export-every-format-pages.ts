@@ -15,6 +15,7 @@ const writtenFormats: { formatLabel: string; fileStart: RegExp; loadsWithFirstFi
   { formatLabel: "JSON", fileStart: /^\{/ },
   { formatLabel: "Laravel migrations", fileStart: /^PK/ },
   { formatLabel: "Laravel Blueprint", fileStart: /^[\s\S]*\nmodels:\n/ },
+  { formatLabel: "AdonisJS migrations", fileStart: /^PK/ },
   { formatLabel: "Markdown for AI", fileStart: /^# / },
   // Its writer is not loaded ahead (DC-05.4), so a first one needs the network.
   { formatLabel: "Data dictionary (PDF)", fileStart: /^%PDF-/, loadsWithFirstFile: true },

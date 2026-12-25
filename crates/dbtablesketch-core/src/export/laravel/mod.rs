@@ -6,7 +6,7 @@ pub mod column_types;
 pub mod columns;
 pub(super) mod keys;
 mod laravel_exporter;
-mod migration_file;
+pub(super) mod migration_file;
 mod migration_writer;
 pub mod php_text;
 

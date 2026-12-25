@@ -5,7 +5,7 @@ Where DBTableSketch stands, what is done and what is left. The plan is in
 [03-feature-scope.md](03-feature-scope.md); this file only tracks status.
 Format copied from our SendMock project.
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-25
 
 ## Current position
 
@@ -17,7 +17,7 @@ Format copied from our SendMock project.
 | **Next release** | a beta at the end of milestone 0.3.0 (the adviser publishes it; owner, 2026-12-24) |
 | **Blockers** | none |
 | **Live preview** | https://shibbir.me/dbtablesketch/ (`shibbirweb.github.io/dbtablesketch/` redirects there) |
-| **Feature acceptance** | 187 / 278 features accepted, 808 / 1092 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
+| **Feature acceptance** | 187 / 241 features accepted, 733 / 843 criteria ticked (Phase 0, Phase 1, Phase 1b and Phase 2 criteria written, Phase 2 in #852, 2026-12-19; #658, 2026-12-12; CR-04 ticked, #713, SV-01 ticked, #720, SV-03 and SV-04 ticked, #729, 2026-12-13; SV-07 but SV-07.6 ticked, #735, 2026-12-14; SV-06 and SV-07.6 ticked, #747, SV-05 and AC-01 ticked, #757, DM-03, DM-05.6 and DM-07 ticked, #773, SV-02 ticked, #765, 2026-12-16; SV-08 ticked, #781, AC-02 ticked, #785, DR-05 ticked, #790, SV-09 ticked, #795, DM-01, DM-08 but DM-08.3, DM-10 and DM-11 ticked, #813, DM-05 and DM-08.3 ticked, #801, WS-07 and WS-05.2 ticked, #821, 2026-12-17; CV-03.3 and CV-25 ticked, #832, RL-13 ticked, #840, 2026-12-18; DB-02 and DB-11 ticked, #864, 2026-12-22) |
 | **Repository** | https://github.com/shibbirweb/dbtablesketch (public; `develop` is the default branch, `main` created from the same first commit `c0ae25f`; both protected by the "Core Protection" ruleset since W10) |
 | **Roadmap** | 339 issues (328 features, 11 tasks; PLAN-05 #650 added 2026-12-12) in 7 milestones on the [project board](https://github.com/users/shibbirweb/projects/8), synced by `scripts/roadmap/sync.ts`; board Status follows the acceptance status (#358): 179 Todo, 154 In Progress, 5 Done (PG-11 to PG-16 added as #409 to #414, 2026-12-02; PG-17 to PG-19, DM-12, EX-13 and EX-14 as #415 to #420, 2026-12-03) |
 
@@ -244,13 +244,9 @@ in [HISTORY.md](HISTORY.md).
 - Phase 2 building (owner, 2026-12-22 and 2026-12-23: "keep going until
   the milestone is done"), independent tasks in at most two worktrees
   (owner, 2026-12-23). In work:
-  snapshot links (#1035: PG-05, PG-07) and AdonisJS (#1039: EX-05, EX-11).
-  Next: where code mode writes relationships and the syntax at the top of
-  the code, with the editor left or right in Split (CM-13, CM-14, CM-01.5,
-  CM-01.6; owner, 2026-12-25); then identity columns with
-  switching diagrams (CO-07, NV-08); then 0.3.0
-  is complete and its beta goes out. Milestone 0.4.0 follows in the order of
-  `03-feature-scope.md`: `teams-and-levels` and `own-undo` first.
+  code mode (#1005 for #289 to #300, ten parts), planned on its branch.
+  Next: the docs view (DC, EX-09), snapshot links (PG-05, PG-07), identity
+  columns (CO-07), CO-16, NV-08 and AdonisJS (EX-05).
 - The owner answered every open question up to 1.0.0 (2026-12-24), so
   nothing below waits for them: SQL Server's container is accepted, in CI
   only (DB-15.7, EX-03.4, EX-04.4 can be built); the adviser publishes the
@@ -267,24 +263,6 @@ in [HISTORY.md](HISTORY.md).
   -f tag=v0.1.0-beta.1` adds the macOS files once GitHub has Macs. **Before
   1.0.0 macOS must pass.** A test that names version 0.0.0 fails only on a
   release branch: read the version instead.
-- Code mode merged and folded (#1005 for #289 to #300, part issues #995 to
-  #1004; plan in `archive/code-mode/`, its Decisions). CM-11.2 waits for
-  snapshot links. Files have format version 7: an older app opens them
-  read-only and an older server refuses them. For the owner: a look at Code
-  and Split on `/d/online-shop`. `core.wasm` is nearly full (446,809 of
-  450,000).
-- The docs view merged and folded (#1023 for #146 to #152, #143 and #46,
-  part issues #1016 to #1022; plan in `archive/docs-view/`, its Decisions).
-  DC-06.4 reworded: a private diagram's whole Embed entry is disabled. For
-  the owner: a look at `/d/online-shop/docs`; the PDF draws Bengali, Arabic
-  and Chinese letters as boxes, since they need a font engine.
-- A part no longer waits for CI at its end (owner, 2026-12-25): it pushes,
-  the next part starts at once and first fixes what the checks found; a
-  task's last part and every merge still wait for all of them.
-- The criteria of milestone 0.4.0 merged (#1030 for #1024; plan in
-  `archive/phase-3-criteria/`): 238 criteria for 35 features, D24 to D27 in
-  `04-decisions.md`, and 18 tasks in two lanes in `03-feature-scope.md`. What
-  the owner may want to change is listed in that plan's Handoff.
 - Sharing merged and folded (#1014 for #161 to #164, #109 and #158, part
   issues #1007 to #1013; plan in `archive/sharing/`, choices in its D1 to
   D23). SH-01.9 waits for snapshot links, SH-03.1 for the docs view. For the
@@ -670,10 +648,9 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
 - 2026-12-24: Sharing (#1014, seven parts) merged: 32 criteria ticked,
   733 / 843; the plan archived. Code mode's core side is done (parts 1 to 5
   of #1005), its editor in work.
-- 2026-12-25: Merged code mode (#1005, ten parts) and the docs view (#1023, seven parts):
-  75 criteria ticked, 808 / 843; archived.
-- 2026-12-25: The criteria of milestone 0.4.0 merged (#1030): 808 / 1081 now.
-- 2026-12-25: The owner asked for a comment with the syntax at the top of the
-  code and a setting for where relationships are written: CM-13 and CM-14
-  added to 0.3.0, nine criteria; and a
-  preference for the editor's side in Split: CM-01.5 and CM-01.6, 808 / 1092.
+- 2026-12-25: The docs of 2,000 tables in shorter steps (#1072 for #146,
+  DC-01.4 and DC-01.6): the first rows are drawn at once and the rest in
+  steps, and the page cuts the document out of the server's answer as
+  bytes instead of reading it and writing it out again. It merges first;
+  then #1039, #1048, #1070 and #1071, one after another (owner: one task
+  at a time).
