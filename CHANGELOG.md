@@ -93,6 +93,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 - File > Export writes Laravel migrations for SQL Server diagrams too, with the names and the order of the primary keys, `IDENTITY` with its own start and step, comments as SQL Server keeps them, and unique keys that leave out the rows without a value.
 - File > Export writes a Laravel Blueprint draft for SQL Server diagrams too. The comments at the top also name what Laravel does otherwise on SQL Server, such as unique keys that take only one empty value, and foreign keys that lose their actions where SQL Server refuses them.
 - The documentation on the website covers everything the app and the server do today: drawing, code mode and DBML, saving and versions, import and export, a diagram's docs, sharing, running and configuring a server, and the format of `.dbts.json` files.
+- The self-hosted server connects to a PostgreSQL over TLS, so a hosted database that accepts only encrypted connections can hold its data. `sslmode` in the database's address says whether to encrypt and whether to check the certificate, and `sslrootcert` names the certificate of an authority of your own.
 
 ### Changed
 

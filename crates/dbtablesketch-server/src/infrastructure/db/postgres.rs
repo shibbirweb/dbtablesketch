@@ -5,6 +5,7 @@ use std::str::FromStr;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use rustls::CertificateError;
 use sqlx::PgPool;
 use sqlx::migrate::Migrator;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
@@ -130,15 +131,38 @@ pub async fn open_postgres_database(
 }
 
 /// Why one try to connect failed, in words that never hold the URL or the password: the server's
-/// own message (`password authentication failed for user "ada"`), the network error, or the kind
-/// of failure.
+/// own message (`password authentication failed for user "ada"`), what is wrong with its
+/// certificate, the network error, or the kind of failure.
 fn connect_failure_reason(error: &sqlx::Error) -> String {
     match error {
         sqlx::Error::Database(database_error) => database_error.message().to_owned(),
-        sqlx::Error::Io(io_error) => io_error.to_string(),
-        sqlx::Error::Tls(_) => "the TLS connection failed".to_owned(),
+        sqlx::Error::Io(io_error) => io_failure_reason(io_error),
+        sqlx::Error::Tls(tls_error) => format!("the TLS connection failed: {tls_error}"),
         sqlx::Error::PoolTimedOut => "no answer".to_owned(),
         _ => "the connection failed".to_owned(),
+    }
+}
+
+/// Why reading or writing failed while connecting. A TLS handshake reports a certificate it
+/// refuses this way too, as a rustls error inside the I/O error.
+fn io_failure_reason(io_error: &std::io::Error) -> String {
+    if io_error.kind() == std::io::ErrorKind::NotFound {
+        return "a certificate or key file the address names was not found, or its socket"
+            .to_owned();
+    }
+    let tls_error = io_error
+        .get_ref()
+        .and_then(|source| source.downcast_ref::<rustls::Error>());
+    match tls_error {
+        Some(rustls::Error::InvalidCertificate(CertificateError::UnknownIssuer)) => {
+            "the database's certificate is not signed by an authority this server trusts; \
+             `sslrootcert` in the address names the certificate of another one"
+                .to_owned()
+        }
+        Some(rustls::Error::InvalidCertificate(
+            CertificateError::NotValidForName | CertificateError::NotValidForNameContext { .. },
+        )) => "the database's certificate is for another host name".to_owned(),
+        _ => io_error.to_string(),
     }
 }
 

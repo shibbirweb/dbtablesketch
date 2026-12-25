@@ -62,11 +62,15 @@ export const databaseTestFiles = [
   "version_repository",
 ];
 
-/** The server's test files whose tests use only fakes, settings or pure functions. */
+/**
+ * The server's test files whose tests use only fakes, settings or pure functions, and
+ * `postgres_tls`, whose tests open the TLS-only database of `tls-only-postgres.ts`.
+ */
 export const otherTestFiles = [
   "app",
   "health",
   "healthcheck",
+  "postgres_tls",
   "router",
   "settings",
   "source_url",

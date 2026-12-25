@@ -31,9 +31,38 @@ The parts are `postgres://user:password@host:port/database`. Write special
 characters in the password percent-encoded: `@` is `%40`, `/` is `%2F` and `#`
 is `%23`.
 
-The connection is not encrypted, so keep the database on the same machine or
-in a private network. A database that accepts only TLS connections cannot be
-used.
+### Encrypted connections
+
+The server encrypts the connection with TLS when the database offers it, so
+a hosted PostgreSQL that accepts only TLS works with its plain address. To
+decide it yourself, add `?sslmode=` to the end of the address:
+
+| `sslmode` | What it does |
+|---|---|
+| `disable` | Never encrypts. |
+| `prefer` | Encrypts when the database offers TLS. This is what happens without `sslmode`. |
+| `require` | Encrypts, or does not connect. The certificate is not checked. |
+| `verify-ca` | As `require`, and the certificate must be signed by an authority the server trusts. |
+| `verify-full` | As `verify-ca`, and the certificate must be for the host in the address. |
+
+Over the internet use `verify-full`: only it makes sure that the answer comes
+from your database.
+
+The server trusts the authorities the system trusts; the Docker image brings
+the usual public ones. If your database's certificate comes from an authority
+of its own, as with many hosted databases, download that authority's
+certificate as a `.pem` file and name it with `sslrootcert`:
+
+```text
+DBTABLESKETCH_DATABASE_URL=postgres://dbtablesketch:change-me@db.example.com:5432/dbtablesketch?sslmode=verify-full&sslrootcert=/certificates/authority.pem
+```
+
+In Docker the path is the one inside the container, so mount the file, for
+example with `-v ./authority.pem:/certificates/authority.pem:ro`. The user the
+server runs as, number 65532, must be able to read it.
+
+When the certificate is refused, the server stops at startup and its last
+line says why.
 
 ### With Compose
 

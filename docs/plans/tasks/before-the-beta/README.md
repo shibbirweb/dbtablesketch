@@ -66,7 +66,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-25.
 - [x] Part 1 Import
-- [ ] Part 2 PostgreSQL over TLS
+- [x] Part 2 PostgreSQL over TLS
 - [ ] Part 3 Typing in large code
 - [ ] Part 4 Files and shortcuts
 
@@ -76,22 +76,22 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D2 (2026-12-25, adviser): partitions are not kept in the model: the table comes in and the log says that its partitions were left out. Reason: a diagram has no place for them, and losing the table is the fault.
 - D3 (2026-12-25, part 1): the groups of a DBML text clash, its enums do not: they go on joining the ones with their names. Keep both therefore renames the groups before the paste (`with_renamed_groups`) and does not set `renames_clashes`, which would rename the enums too. Reason: the plan names groups only.
 - D4 (2026-12-25, part 1): the log names the first ten partitions of a table and counts the rest. Reason: a table can have thousands.
+- D5 (2026-12-25, part 2): the server trusts the system's root certificates (`tls-rustls-ring-native-roots`), not ones built into the binary. Reason: `webpki-roots` is CDLA-Permissive-2.0, which the license check does not take, while `rustls-native-certs` is in the binary already for the update check; the Docker image has `/etc/ssl/certs/ca-certificates.crt`.
+- D6 (2026-12-25, part 2): the TLS tests use a second PostgreSQL that lets only encrypted connections in, started by a script, not the service container. Reason: a service container cannot be given a certificate made in the run, and the other tests go on proving that a database without TLS works.
 
 ## Handoff
 
-- Done: part 1.
-  - MySQL and MariaDB tables with `PARTITION BY` come in; `partition_pre_pass.rs` cuts the partitions off for sqlparser only, and the reader names them: `Table readings: its partitions p2024, p2025, p_later are not kept`.
-  - `INCLUDE (...)` of PostgreSQL and SQL Server, on an index and on a key: `Index orders_pkey: INCLUDE (number) is not kept`.
-  - DBML groups are in `conflicting_groups`; Keep both and Override work on them (D3).
-  - The TypeScript core reads the same, since the shared fixtures hold both cores to one result.
-- Fixtures: `partitioned-tables/mysql.sql` and `mariadb.sql`, real dumps of `mysqldump` 8.4.13 and `mariadb-dump` 12.3.4 made in local containers, so CI's `sql` job has no new step. There are now 28 SQL fixtures. Every new test failed before the change for the reason the issue names. The only logs of older fixtures that changed are the two SQL Server scripts that have an `INCLUDE`, one new line each.
-- Tests are under IM-07.1, and the ones for groups under IM-11.2, the criterion on clashing groups (IM-13 is about foreign keys).
-- Sizes, gzip, of the budget: `core.wasm` 450,114 of 452,000 bytes, `import.wasm` 757,209 of 820,000, `dbml.wasm` 399,537 of 406,600, `export.wasm` 256,945 of 269,700. `core.wasm` has 1,886 bytes left. The server's image size was not measured here: CI's Docker job checks it against its budget (`scripts/ci/docker-image-size.ts`), so part 2 reads it there.
-- CI: open on this part's commit. Part 2 reads its check runs first and fixes what failed there in a commit of its own.
-- Checked by the adviser on 2026-12-25: the diff of part 1 was read: partitions cut on tokens, INCLUDE and groups named, SQL enums as before.
-- Left: parts 2 to 4.
-- For part 2: start from this README and the part's Code section.
-- Local machine: `cargo` beside `bun run check` runs out of memory (`tsc` was killed), so run them one after the other.
-- Decisions: D1 to D4.
-- Files: `crates/dbtablesketch-core/src/import/sql/partition_pre_pass.rs` (new), `sql_parse.rs`, `statement_kinds.rs`, `table_constraint.rs` and `import_requests.rs`; `statement-kinds.ts`, `table-constraint.ts` and `import-requests.ts` in the TypeScript core; `docs/wiki/editor/import.md`, `docs/plans/09-core-interface.md`, `CHANGELOG.md`.
+- Done: parts 1 and 2.
+  - Part 1: partitioned MySQL and MariaDB tables come in, `INCLUDE` columns are named in the import log, DBML groups clash as a diagram file's do (tests under IM-07.1 and IM-11.2).
+  - Part 2: the server connects to PostgreSQL over TLS. Without `sslmode` it encrypts when the database offers it; `require`, `verify-ca`, `verify-full` and `sslrootcert` work. A refused certificate, a missing certificate file and a database without TLS are named in the error at startup, without the password.
+- Tests of part 2: seven in `crates/dbtablesketch-server/tests/postgres_tls.rs`, under SV-07.2 and SV-07.7. All seven failed before the change. Six need the database of `scripts/ci/tls-only-postgres.ts` (a new step in CI's `server tests (PostgreSQL 15)` job): without its variables they end early, except in that job, where they fail. To run them on the laptop, export the two lines the script prints and remove its container afterwards.
+- Checked locally: the server's 346 tests on PostgreSQL 15 without TLS, with the TLS database beside it, and on SQLite; clippy for the server; `bun run check`; `bun test scripts/ci`; the crate licenses.
+- Known limits, from sqlx: `require` does not check the certificate even with `sslrootcert` (the docs page says so), and `allow` never encrypts (not on the page).
+- Sizes: the release binary on macOS ARM went from 9,220,944 to 9,419,632 bytes (gzip 4,570,323 to 4,654,236). No new crate. The server's image was 17,340,682 bytes gzip of 17,670,000 before TLS (CI on `57fcfa34`); the size after it is in the `docker image` job of this part's commit, not read yet. The WebAssembly modules are untouched: `core.wasm` 450,114 of 452,000 bytes, `import.wasm` 757,209 of 820,000, `dbml.wasm` 399,537 of 406,600, `export.wasm` 256,945 of 269,700.
+- CI: on `57fcfa34`, where this part began, nothing had failed; `server e2e` was still running when last read. CI on this part's commit is open. Part 3 reads its check runs first, `server tests (PostgreSQL 15)`, `docker image` and the release builds (Windows and ARM) above all, and fixes what failed there in a commit of its own.
+- Left: parts 3 and 4.
+- For part 3: start from this README and the part's Code section. Nothing of part 2 touches the app.
+- Local machine: `cargo` beside `bun run check` runs out of memory, so run them one after the other.
+- Decisions: D1 to D6.
+- Files: `crates/dbtablesketch-server/Cargo.toml`, `src/infrastructure/db/postgres.rs` and `tests/postgres_tls.rs` in that crate; `scripts/ci/tls-only-postgres.ts` (new), `scripts/ci/server-tests-on-both-databases.ts`, `.github/workflows/ci.yml`, `docs/wiki/self-hosting/database.md`, `CHANGELOG.md`.
 - Open questions: none.
