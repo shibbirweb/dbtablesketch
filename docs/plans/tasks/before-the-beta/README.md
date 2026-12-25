@@ -47,6 +47,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Each repair starts with a test that fails for the reason the issue names. When it does not fail, write that in Handoff and leave the code alone.
 - The page in `docs/wiki/` that describes a fault changes in the same part.
 - `core.wasm`, `import.wasm` and the server's size are measured and written in Handoff.
+- Do not wait for CI at the end of a part (owner, 2026-12-25). This goes before what the rules above and the part files say about waiting: run the local checks, push, tick the part, write in Handoff that CI on the commit is still open, and end. A part begins with the check runs of the commit it starts from: it fixes what failed there first, in a commit of its own, and says so in Handoff. The last part waits until every check on the head commit has passed before `gh pr ready`.
 
 ## Shared result files
 
