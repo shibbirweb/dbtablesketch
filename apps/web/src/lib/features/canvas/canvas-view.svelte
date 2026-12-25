@@ -113,6 +113,7 @@
     rectangleAround,
   } from "./drawing-steps.ts";
   import {
+    mostTablesOfSmallView,
     buildFlowElements,
     drawnBoxOf,
     groupRegionFor,
@@ -339,11 +340,11 @@
     );
   }
 
-  /** Whether a view shows nothing of what the core's last answer covers. */
+  /** Whether a view shows nothing of the many tables the core's last answer covers. */
   function isFarFromDrawing(view: Viewport): boolean {
     return (
       isReady &&
-      nodes.length > 0 &&
+      nodes.length > mostTablesOfSmallView &&
       lastRequest !== null &&
       localBoxes.size === 0 &&
       !areTouching(viewRectWithMargin(view, 0), lastRequest.rect)
@@ -771,7 +772,11 @@
     const area = rectangleAround(viewRectWithMargin(flow.getViewport(), 0), view);
     const { ordered, countInArea } = drawingOrder(added, area, view);
     // A pan by hand has nothing new in view yet: what it nears is added at once.
-    if (added.length <= nodesPerBatch && countInArea <= firstStepSize) {
+    // A small view is drawn at once.
+    if (
+      builtNodes.length <= mostTablesOfSmallView ||
+      (added.length <= nodesPerBatch && countInArea <= firstStepSize)
+    ) {
       showAll();
       return;
     }

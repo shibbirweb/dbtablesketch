@@ -110,7 +110,7 @@ export type RelationshipEdgeData = {
   /**
    * Whether Svelte Flow draws the line without mounting its tables that are out of view (patched,
    * CV-03.1): when both are stubs, so the line crosses the view with both tables outside the core's
-   * rectangle (CV-03.3), and for every line of a large view (`mostTablesWithFarEnds`).
+   * rectangle (CV-03.3), and for every line of a large view (`mostTablesOfSmallView`).
    */
   isWithoutTables: boolean;
 };
@@ -642,11 +642,11 @@ export function plainLinePath(plainLine: PlainLine): string {
 }
 
 /**
- * With more tables than this from the core, a line no longer brings its tables that are out of view
- * onto the page: each of them would cost as much as one in view, and there are several for each
- * (CM-03.6).
+ * With more tables than this from the core, the canvas draws what a jump brings into view in steps,
+ * and a line no longer brings its tables that are out of view onto the page: each of them would cost
+ * as much as one in view, and there are several for each (CM-03.6).
  */
-export const mostTablesWithFarEnds = 100;
+export const mostTablesOfSmallView = 100;
 
 /** A line's edge, the previous object while what it is drawn from is the same. */
 function relationshipEdgeFor(
@@ -676,7 +676,7 @@ function relationshipEdgeFor(
   const { isPickable, showsEnds, style } = context;
   const label = relationshipLabel(relationship, context);
   const isWithoutTables =
-    context.tableById.size > mostTablesWithFarEnds ||
+    context.tableById.size > mostTablesOfSmallView ||
     (context.tableById.get(relationship.from.table_id)?.stub === true &&
       context.tableById.get(relationship.to.table_id)?.stub === true);
   const edgeKey = [

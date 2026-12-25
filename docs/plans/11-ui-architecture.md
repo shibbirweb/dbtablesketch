@@ -476,8 +476,9 @@ storage.
   screens away is gone to at once: the old drawing is taken away first, then
   the tables in view come a few a frame (`drawing-steps.ts`), as many as the
   last frame had room for (CM-03.6)
-- With more than 100 tables from the core, a line does not put its tables
-  that are out of view on the page (`mostTablesWithFarEnds`)
+- Both the steps and this hold only with more than 100 tables from the core
+  (`mostTablesOfSmallView`): a line then does not put its tables that are out
+  of view on the page. A smaller view is drawn at once, with them
 - Until the groups slice, groups and notes are drawn behind and beside the
   tables as plain nodes (`group-region`, `sticky-note`), not as parents; the
   `table-group` parent node comes with GR-01

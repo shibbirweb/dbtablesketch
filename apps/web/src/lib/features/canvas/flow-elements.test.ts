@@ -6,7 +6,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   buildFlowElements,
-  mostTablesWithFarEnds,
+  mostTablesOfSmallView,
   plainLinePath,
   tableAccessibleLabel,
   updateSelection,
@@ -808,7 +808,7 @@ describe("visibleSpan", () => {
         options(),
       ).edges[0]!;
     };
-    expect(edgeAmong(mostTablesWithFarEnds).data!.isWithoutTables).toBe(false);
-    expect(edgeAmong(mostTablesWithFarEnds + 1).data!.isWithoutTables).toBe(true);
+    expect(edgeAmong(mostTablesOfSmallView).data!.isWithoutTables).toBe(false);
+    expect(edgeAmong(mostTablesOfSmallView + 1).data!.isWithoutTables).toBe(true);
   });
 });
