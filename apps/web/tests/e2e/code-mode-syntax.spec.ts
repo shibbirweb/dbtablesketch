@@ -6,13 +6,13 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { staticBuildDiagrams } from "./browser-diagrams";
 import {
   boxOf,
-  card,
   emptyCanvasPoint,
   openSample,
   sides,
   tableCount,
   waitUntilStill,
 } from "./canvas-behavior-pages";
+import { tableNode } from "./canvas-diagrams";
 import {
   codeErrorCount,
   codeRegion,
@@ -74,7 +74,7 @@ async function showLibraryOnCanvas(page: Page): Promise<void> {
   await page.mouse.click(x, y);
   await expect(codeText(page)).not.toBeFocused();
   await page.keyboard.press("Shift+Digit1");
-  await waitUntilStill(card(page, "books"));
+  await waitUntilStill(tableNode(page, "books"));
 }
 
 /** The ids of the lines on the canvas. */
