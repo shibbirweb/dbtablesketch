@@ -15,6 +15,11 @@ A hosted PostgreSQL can hold the server's data.
 
 - `sqlx` 0.9.1 in `crates/dbtablesketch-server/Cargo.toml` has no TLS feature; `crates/dbtablesketch-server/src/infrastructure/db/postgres.rs` builds `PgConnectOptions` from the address, which reads `sslmode` and `sslrootcert`.
 - The Linux binaries are static (musl), so rustls fits and OpenSSL does not. The image has no shell; whether it has root certificates has to be looked up.
+- Part 1 was reviewed and nothing is open from it. `core.wasm` has 1,886 bytes left, and part 2 should not touch it.
+- The server's image size is in CI's `docker image` job: write it before and after TLS in Handoff.
+- Prefer the root certificates built into the binary, as the part file says, and check their crates' licenses against the repository's license check before you add them.
+- `cargo` and `bun run check` do not fit in memory together: run them one after the other, then `cargo clean`.
+- Begin with the check runs of the branch's newest commit (the handover after `5fd2da9a`; its push cancels the run of the one before).
 
 ## Code
 

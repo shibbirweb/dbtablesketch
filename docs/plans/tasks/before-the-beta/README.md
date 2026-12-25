@@ -88,6 +88,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Tests are under IM-07.1, and the ones for groups under IM-11.2, the criterion on clashing groups (IM-13 is about foreign keys).
 - Sizes, gzip, of the budget: `core.wasm` 450,114 of 452,000 bytes, `import.wasm` 757,209 of 820,000, `dbml.wasm` 399,537 of 406,600, `export.wasm` 256,945 of 269,700. `core.wasm` has 1,886 bytes left. The server's image size was not measured here: CI's Docker job checks it against its budget (`scripts/ci/docker-image-size.ts`), so part 2 reads it there.
 - CI: open on this part's commit. Part 2 reads its check runs first and fixes what failed there in a commit of its own.
+- Checked by the adviser on 2026-12-25: the diff of part 1 was read: partitions cut on tokens, INCLUDE and groups named, SQL enums as before.
 - Left: parts 2 to 4.
 - For part 2: start from this README and the part's Code section.
 - Local machine: `cargo` beside `bun run check` runs out of memory (`tsc` was killed), so run them one after the other.
