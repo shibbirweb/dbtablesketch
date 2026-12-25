@@ -696,4 +696,5 @@ Recent entries; older ones are in [HISTORY.md](HISTORY.md#update-log).
   steps, and the page cuts the document out of the server's answer as
   bytes instead of reading it and writing it out again.
 - 2026-12-25: Merged AdonisJS (#1039), the user docs (#1048) and code-syntax
-  (#1070): 19 criteria ticked, 841 / 1092; the three plans archived.
+  (#1070): 19 criteria ticked, 841 / 1092; the three plans archived, the
+  roadmap synced.
