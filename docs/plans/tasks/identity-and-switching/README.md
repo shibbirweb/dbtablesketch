@@ -86,6 +86,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - Done: parts 1 to 3. Of the 62 check runs of `98e2ac8e`, the commit part 3 began from, only `e2e (app 1/6)` failed (with `passed`, which sums them up): CV-02.3 on the real page read a dot radius of 0.7500000000000002, since the zoom animation ended a rounding error away from 1. The test now compares closely (a commit of its own).
 - CO-07.5 is proven: in the job `sql (SQL Server 2022)` of `98e2ac8e` all 4 tests of `sqlserver-on-database.test.ts` ran against the server and passed, none skipped (the one skip in that step is SQLite's, in the other file).
+- Checked by the adviser on 2026-12-26: the diff read, both pages; CO-07.5 passed on SQL Server 2022 (log of `98e2ac8e`); CI on `8e41fbf2` was still open (25 passed, none failed), so the new end-to-end tests are not yet proven.
 - Left: part 4.
 - For part 4: first read the check runs of the head commit; CI on part 3's commit is still open. The new end-to-end tests have never run (no Playwright on the laptop): `columns-identity.spec.ts` (12 tests, both pages), `design-parity-identity.spec.ts` (both themes) and the changed `design-parity-dialect-change.spec.ts` (the preview's menu now has 3 entries).
 - What part 3 made:
