@@ -221,7 +221,28 @@ fn a_files_column_with_only_an_identity_counts_on_the_canvas_of_sql_server_alone
         let context = RenderContext::new(&diagram, Default::default());
         let table = table_render(&context, &diagram.schema.tables[0], Detail::Full, false);
         assert_eq!(table.columns[0].auto_increment, counts, "{dialect}");
+        let column = serde_json::to_value(&table.columns[0]).expect("a column as JSON");
+        let shown = counts.then(|| json!({ "seed": 100.0, "increment": 5.0 }));
+        assert_eq!(column.get("identity"), shown.as_ref(), "{dialect}");
     }
+}
+
+// AC: CO-07.3
+#[test]
+fn a_files_column_with_only_auto_increment_shows_the_first_identity_on_the_canvas() {
+    let columns = json!([
+        { "id": "c-id", "name": "id", "type": { "name": "int", "params": [], "array_dims": 0 },
+          "auto_increment": true },
+        { "id": "c-total", "name": "total",
+          "type": { "name": "int", "params": [], "array_dims": 0 } },
+    ]);
+    let diagram: Diagram =
+        serde_json::from_value(diagram_with_columns("sqlserver", &columns)).expect("a diagram");
+    let context = RenderContext::new(&diagram, Default::default());
+    let table = table_render(&context, &diagram.schema.tables[0], Detail::Full, false);
+    let identity = table.columns[0].identity.as_ref().expect("an identity");
+    assert_eq!((identity.seed, identity.increment), (1.0, 1.0));
+    assert_eq!(table.columns[1].identity, None);
 }
 
 // AC: CO-07.5

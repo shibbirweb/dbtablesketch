@@ -1,14 +1,20 @@
 <script lang="ts">
   // A column's attributes row under its row in the Tables list (CO-04.2), shared by the editor
   // and the design preview: the default value, auto increment (an identity column on PostgreSQL
-  // and SQL Server)
-  // and unsigned where the caller says the column takes them. The caller saves each change as
+  // and SQL Server, where it has a seed and an increment, CO-07) and unsigned where the caller says
+  // the column takes them. The caller saves each change as
   // one undo step. The default saves when the field is left or on Enter.
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import XIcon from "@lucide/svelte/icons/x";
   import type { Snippet } from "svelte";
 
   import { messages } from "#lib/i18n/en.ts";
+
+  import IdentityFields from "./identity-fields.svelte";
+  import type { Identity } from "./identity-rules.ts";
+
+  /** Whether the change was made; nothing means it was. */
+  type Outcome = boolean | void | Promise<boolean | void>;
 
   type Props = {
     columnId: string;
@@ -21,9 +27,12 @@
     showsUnsigned: boolean;
     /** Whether it is called auto increment; PostgreSQL and SQL Server make it an identity column. */
     saysAutoIncrement: boolean;
+    /** An identity column's seed and increment on SQL Server; null hides them. */
+    identity?: Identity | null;
     isDisabled?: boolean;
     onDefaultValueChange: (defaultValue: string) => void;
-    onAutoIncrementChange: (isAutoIncrement: boolean) => void;
+    onAutoIncrementChange: (isAutoIncrement: boolean) => Outcome;
+    onIdentityChange?: (identity: Identity) => Outcome;
     onUnsignedChange: (isUnsigned: boolean) => void;
     onClose: () => void;
     /** The column's checks (CO-20.1), on a line of their own. */
@@ -39,14 +48,23 @@
     showsAutoIncrement,
     showsUnsigned,
     saysAutoIncrement,
+    identity = null,
     isDisabled = false,
     onDefaultValueChange,
     onAutoIncrementChange,
+    onIdentityChange = () => {},
     onUnsignedChange,
     onClose,
     children,
   }: Props = $props();
   const labels = messages.columnAttributes;
+
+  /** Saves the checkbox; one that was refused goes back to what the column has (CO-07.4). */
+  async function changeAutoIncrement(checkbox: HTMLInputElement) {
+    if ((await onAutoIncrementChange(checkbox.checked)) === false) {
+      checkbox.checked = isAutoIncrement;
+    }
+  }
 
   const checkboxClass =
     "size-3.5 rounded border accent-(--blueprint) focus-visible:ring-3 focus-visible:ring-ring/40";
@@ -82,10 +100,13 @@
         class={checkboxClass}
         checked={isAutoIncrement}
         disabled={isDisabled}
-        onchange={(event) => onAutoIncrementChange(event.currentTarget.checked)}
+        onchange={(event) => void changeAutoIncrement(event.currentTarget)}
       />
       {saysAutoIncrement ? labels.autoIncrement : labels.identity}
     </label>
+    {#if isAutoIncrement && identity}
+      <IdentityFields {columnId} {columnName} {identity} {isDisabled} onChange={onIdentityChange} />
+    {/if}
   {/if}
   {#if showsUnsigned}
     <label class="flex items-center gap-1.5">

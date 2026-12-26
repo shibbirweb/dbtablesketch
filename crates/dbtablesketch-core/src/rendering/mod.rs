@@ -12,7 +12,7 @@ mod render_scope;
 use serde::{Deserialize, Serialize};
 
 use crate::model::{
-    Bend, Color, ColumnDefault, FontSize, Id, IndexKind, NoteColor, RelationshipKind,
+    Bend, Color, ColumnDefault, FontSize, Id, Identity, IndexKind, NoteColor, RelationshipKind,
     RelationshipRoute,
 };
 
@@ -66,6 +66,11 @@ pub struct ColumnRender {
     pub enum_values: Option<Vec<String>>,
     /// Whether the column counts up by itself.
     pub auto_increment: bool,
+    /// An identity column's seed and increment on SQL Server (CO-07.3); the key is left out for
+    /// every other column.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "typescript", ts(optional))]
+    pub identity: Option<Identity>,
     /// The default value, if any.
     pub default: Option<ColumnDefault>,
     /// The expressions of the column's own checks, in order (CO-20.3).

@@ -75,6 +75,7 @@ export function cardColumnOf(column: ColumnRender): TableCardColumn {
       : {}),
     // The AI and `=` badges (CO-04.3), as the design preview shows them.
     isAutoIncrement: column.auto_increment,
+    ...(column.identity ? { identity: column.identity } : {}),
     ...(column.default ? { defaultValue: defaultShownText(column.default) } : {}),
     // The CK badge (CO-20.3).
     checks: column.checks,

@@ -32,7 +32,7 @@
   import Settings2Icon from "@lucide/svelte/icons/settings-2";
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
-  import type { Column, Dialect, Id, SuggestedLink, Table } from "@dbtablesketch/core-protocol";
+  import type { Column, Id, SuggestedLink, Table } from "@dbtablesketch/core-protocol";
   import { tick } from "svelte";
 
   import { page } from "$app/state";
@@ -69,6 +69,7 @@
   import { catalogTypeOf, typeSupports, typeText } from "./column-type-text.ts";
   import { defaultText } from "./default-values.ts";
   import EnumValuesRow from "./enum-values-row.svelte";
+  import { callsItIdentity, canBeIdentity, identityOf } from "./identity-rules.ts";
   import { loadCheckEditor } from "./load-check-editor.ts";
   import { usesMysqlRules } from "./mysql-rules.ts";
   import { canCountInSqlite, sqliteAffinity } from "./sqlite-rules.ts";
@@ -162,10 +163,18 @@
   const isLast = $derived(columnPosition === table.columns.length - 1);
 
   const isMySql = $derived(usesMysqlRules(catalog.catalog?.dialect));
-  /** Dialects that call a counting column an identity column. */
-  const identityDialects: readonly (Dialect | undefined)[] = ["postgresql", "sqlserver"];
   const isSqlite = $derived(catalog.catalog?.dialect === "sqlite");
   const columnTypeText = $derived(typeText(column.type, namedEnums.names));
+  /** On SQL Server, the column's seed and increment when it is an identity column (CO-07). */
+  const isSqlserver = $derived(catalog.catalog?.dialect === "sqlserver");
+  const identity = $derived(isSqlserver ? identityOf(column) : null);
+  const isCounting = $derived(column.auto_increment || identity !== null);
+  /** SQLite counts in one key only, and SQL Server in whole numbers (DB-10.4, CO-07.1). */
+  const canCount = $derived(
+    typeSupports(catalog.catalog, column.type, "auto_increment") &&
+      (!isSqlite || canCountInSqlite(table, column)) &&
+      (!isSqlserver || canBeIdentity(columnTypeText)),
+  );
   /** On SQLite the type field's tooltip says the affinity its name gives (DB-10.3). */
   const typeTooltip = $derived(
     isSqlite && "name" in column.type
@@ -204,7 +213,7 @@
   const attributeSummary = $derived(
     columnAttributeSummary({
       defaultValue: defaultValueText,
-      isAutoIncrement: column.auto_increment,
+      isAutoIncrement: isCounting,
       isUnsigned: column.unsigned && isMySql,
       checks: column.checks.map((check) => check.expression),
     }),
@@ -644,16 +653,17 @@
       columnId={column.id}
       columnName={column.name}
       defaultValue={defaultValueText}
-      isAutoIncrement={column.auto_increment}
+      isAutoIncrement={isCounting}
+      {identity}
       isUnsigned={column.unsigned}
-      showsAutoIncrement={typeSupports(catalog.catalog, column.type, "auto_increment") &&
-        (!isSqlite || canCountInSqlite(table, column))}
+      showsAutoIncrement={canCount}
       showsUnsigned={typeSupports(catalog.catalog, column.type, "unsigned")}
-      saysAutoIncrement={!identityDialects.includes(catalog.catalog?.dialect)}
+      saysAutoIncrement={!callsItIdentity(catalog.catalog?.dialect)}
       isDisabled={!actions.isEditable}
       onDefaultValueChange={(defaultValue) => void actions.setDefault(table, column, defaultValue)}
       onAutoIncrementChange={(isAutoIncrement) =>
-        void actions.setAutoIncrement(table, column, isAutoIncrement)}
+        actions.setAutoIncrement(table, column, isAutoIncrement)}
+      onIdentityChange={(newIdentity) => actions.setIdentity(table, column, newIdentity)}
       onUnsignedChange={(isUnsigned) => void actions.setUnsigned(table, column, isUnsigned)}
       onClose={() => (areAttributesOpen = false)}
     >

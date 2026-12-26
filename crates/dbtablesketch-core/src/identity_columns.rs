@@ -44,6 +44,12 @@ pub fn is_identity_column(column: &Column) -> bool {
     column.auto_increment || column.identity.is_some()
 }
 
+/// The seed and increment the canvas shows for a SQL Server identity column (CO-07.3).
+pub fn shown_identity(column: &Column, dialect: Dialect) -> Option<Identity> {
+    (has_identity_columns(dialect) && is_identity_column(column))
+        .then(|| column.identity.clone().unwrap_or(DEFAULT_IDENTITY))
+}
+
 /// The table's identity columns that the database takes as such, by their types.
 pub fn identity_columns(table: &Table) -> impl Iterator<Item = &Column> {
     let columns = table.columns.iter();

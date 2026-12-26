@@ -111,12 +111,23 @@ describe("identity columns", () => {
 
   test("CO-07.3 a file's column with only an identity counts on the canvas of SQL Server alone", () => {
     const identity = { seed: 100, increment: 5 };
-    const countsOn = (dialect: Dialect) => {
+    const renderedOn = (dialect: Dialect) => {
       const diagram = diagramWithColumns(dialect, [columnOf("id", typeOf("int"), { identity })]);
       const table = diagram.schema.tables[0]!;
-      return tableRender(new RenderContext(diagram), table, "full").columns[0]!.auto_increment;
+      return tableRender(new RenderContext(diagram), table, "full").columns[0]!;
     };
-    expect(countsOn("sqlserver")).toBe(true);
-    expect(countsOn("mysql")).toBe(false);
+    expect(renderedOn("sqlserver")).toMatchObject({ auto_increment: true, identity });
+    expect(renderedOn("mysql").auto_increment).toBe(false);
+    expect(renderedOn("mysql")).not.toHaveProperty("identity");
+  });
+
+  test("CO-07.3 a file's column with only auto increment shows the first identity on the canvas", () => {
+    const diagram = diagramWithColumns("sqlserver", [
+      columnOf("id", typeOf("int"), { auto_increment: true }),
+      columnOf("total", typeOf("int")),
+    ]);
+    const { columns } = tableRender(new RenderContext(diagram), diagram.schema.tables[0]!, "full");
+    expect(columns[0]!.identity).toEqual({ seed: 1, increment: 1 });
+    expect(columns[1]).not.toHaveProperty("identity");
   });
 });

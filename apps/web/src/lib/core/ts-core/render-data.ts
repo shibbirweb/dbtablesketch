@@ -20,7 +20,7 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { defaultViewOptions, indexEntryFor, type ViewOptions } from "./geometry";
-import { hasIdentityColumns } from "./identity-columns";
+import { shownIdentity } from "./identity-columns";
 import { indexDisplayName } from "./index-names";
 
 /** What every render call needs once per document state: key columns and relationship counts. */
@@ -126,24 +126,26 @@ export function tableRender(
 ): TableRender {
   const entry = indexEntryFor(context.document, table.id, context.view)!;
   const collapsed = context.document.layout.tables[table.id]?.collapsed ?? false;
-  const columns: ColumnRender[] = table.columns.map((column) => ({
-    id: column.id,
-    name: column.name,
-    type: context.canvasType(column.type, column.unsigned),
-    primary_key: context.primaryKeyColumns.has(column.id),
-    foreign_key: context.foreignKeyColumns.has(column.id),
-    unique: column.unique,
-    indexed: context.indexedColumns.has(column.id),
-    nullable: column.nullable,
-    has_comment: column.comment.length > 0,
-    comment: column.comment,
-    enum_values: context.enumValuesOf(column.type),
-    auto_increment:
-      column.auto_increment ||
-      (hasIdentityColumns(context.document.dialect) && column.identity !== null),
-    default: structuredClone(column.default),
-    checks: column.checks.map((check) => check.expression),
-  }));
+  const columns: ColumnRender[] = table.columns.map((column) => {
+    const identity = shownIdentity(column, context.document.dialect);
+    return {
+      id: column.id,
+      name: column.name,
+      type: context.canvasType(column.type, column.unsigned),
+      primary_key: context.primaryKeyColumns.has(column.id),
+      foreign_key: context.foreignKeyColumns.has(column.id),
+      unique: column.unique,
+      indexed: context.indexedColumns.has(column.id),
+      nullable: column.nullable,
+      has_comment: column.comment.length > 0,
+      comment: column.comment,
+      enum_values: context.enumValuesOf(column.type),
+      auto_increment: column.auto_increment || identity !== null,
+      ...(identity ? { identity } : {}),
+      default: structuredClone(column.default),
+      checks: column.checks.map((check) => check.expression),
+    };
+  });
   const shownColumns =
     detail === "full"
       ? columns

@@ -35,6 +35,13 @@ export function isIdentityColumn(column: IdentityFields): boolean {
   return column.auto_increment || column.identity !== null;
 }
 
+/** The seed and increment the canvas shows for a SQL Server identity column (CO-07.3). */
+export function shownIdentity(column: IdentityFields, dialect: Dialect): Column["identity"] {
+  return hasIdentityColumns(dialect) && isIdentityColumn(column)
+    ? { ...(column.identity ?? defaultIdentity) }
+    : null;
+}
+
 /** The table's identity columns that the database takes as such, by their types. */
 export function identityColumns(table: Table): Column[] {
   return table.columns.filter((column) => isIdentityColumn(column) && canBeIdentity(column.type));

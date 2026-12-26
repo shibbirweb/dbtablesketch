@@ -21,6 +21,8 @@ export type TableCardColumn = {
   enumTypeName?: string;
   /** The AI badge (CO-04.3). */
   isAutoIncrement?: boolean;
+  /** A SQL Server identity column's seed and increment, for the badge's tooltip (CO-07.3). */
+  identity?: { seed: number; increment: number };
   /** The `=` badge with the default in its tooltip (CO-04.3). */
   defaultValue?: string;
   /** The CK badge with the expressions of the column's checks in its tooltip (CO-20.3). */

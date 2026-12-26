@@ -111,6 +111,17 @@ describe("enum columns on the real canvas", () => {
     expect(withBoth).toBeGreaterThanOrEqual(withAutoIncrement + 20);
   });
 
+  test("CO-07.3 an identity column has its seed and increment for the badge's tooltip, at the badge's width", () => {
+    const identity = { seed: 100, increment: 5 };
+    const counting = columnRender({ auto_increment: true });
+    const identityColumn = columnRender({ auto_increment: true, identity });
+    expect(cardColumnOf(identityColumn).identity).toEqual(identity);
+    expect(cardColumnOf(counting)).not.toHaveProperty("identity");
+    const widthOf = (column: ColumnRender) =>
+      tableContentWidth(widthTableOf(tableRender([column])));
+    expect(widthOf(identityColumn)).toBe(widthOf(counting));
+  });
+
   test("CO-20.3 a column with checks has their expressions for its badge, and a fitted table counts the badge", () => {
     const checked = columnRender({ checks: ["price > 0", "price < 100"] });
     expect(cardColumnOf(checked).checks).toEqual(["price > 0", "price < 100"]);

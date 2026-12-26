@@ -17,6 +17,7 @@ import type {
 
 import { tableColorName as paletteColorName } from "#lib/features/canvas/table-colors.ts";
 import { noteFontSizeFromCore } from "#lib/features/canvas-ui/note-styles.ts";
+import { identityOf } from "#lib/features/tables-panel/identity-rules.ts";
 
 import {
   groupColorNames,
@@ -164,9 +165,11 @@ function previewChecks(checks: readonly SampleCheck[]): { checks?: SampleCheck[]
 function previewColumn(column: Column, table: Table, document: Diagram): SampleColumn {
   const comment = column.comment === "" ? {} : { comment: column.comment };
   const defaultValue = defaultText(column.default);
+  const identity = document.dialect === "sqlserver" ? identityOf(column) : null;
   const attributes = {
     ...(column.unsigned ? { isUnsigned: true } : {}),
     ...(column.auto_increment || column.identity !== null ? { isAutoIncrement: true } : {}),
+    ...(identity ? { identity: { ...identity } } : {}),
     ...(defaultValue === undefined ? {} : { defaultValue }),
     ...previewChecks(column.checks),
   };

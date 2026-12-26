@@ -68,7 +68,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Plan drafted 2026-12-26.
 - [x] Part 1 A margin for typing in large code
 - [x] Part 2 Identity in the core
-- [ ] Part 3 Identity on both pages
+- [x] Part 3 Identity on both pages
 - [ ] Part 4 Switching diagrams
 
 ## Decisions
@@ -79,24 +79,23 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D4 (2026-12-26, part 2): when one request sets both fields, `auto_increment` decides. Turning an identity on for a type that cannot count is refused, and so is `column.add` of a second identity; a new type that cannot count turns it off without a message. `table.add` and `objects.paste` refuse nothing, since imports go through them, and only fill in the missing field. Reason: CO-07.1 and CO-07.4, and what the primary key rule does with files that have two.
 - D5 (2026-12-26, part 2): an identity whose type cannot count in the new dialect (a decimal on MySQL, MariaDB or PostgreSQL) stops counting and is listed, in place of an `auto_increment` those databases refuse; so does `auto_increment` of a type that cannot be an identity (a float) on the way to SQL Server. Reason: CO-07.6 speaks of columns the other database can count in.
 - D6 (2026-12-26, part 2): SQL Server's catalog types have both `auto_increment` and `identity` in `supports`, since the column has both fields. Reason: today's control keeps working until part 3 reads `identity`.
+- D7 (2026-12-26, part 3): the design preview's dialect menu gains SQL Server, with its types and conversions, checked against the core for every type it lists; MariaDB and SQLite stay out. Reason: the preview had no SQL Server diagram, so neither the control nor CO-07.6 could be shown there, and the plan asks for both (D2).
+- D8 (2026-12-26, part 3): the seed and increment fields are saved together, on Enter or when they are left; Escape keeps what there was, and a refused text stays with its reason. Numbers beyond what the file's JSON numbers keep exactly (2^53) are refused as not whole. Reason: the check fields work the same way, and one undo step needs both.
 
 ## Handoff
 
-- Done: parts 1 and 2. All 62 check runs of `3b444b57`, the commit part 2 began from, passed; nothing had to be fixed there.
-- Checked by the adviser on 2026-12-26: the diff read in full, both cores; CI on `7d8ddd04` was still open (21 passed, none failed), so CO-07.5 on SQL Server is not yet proven.
-- Part 3 has begun: of the check runs of `98e2ac8e` only `e2e (app 1/6)` failed, on a rounding error in CV-02.3's test, which is fixed.
-- Left: parts 3 and 4.
-- For part 3: first read the check runs of the head commit. CI on part 2's commit is still open, and the test of CO-07.5 on a SQL Server (`sqlserver-on-database.test.ts`, the `sql` job) has only ever been skipped locally.
-- What the core does now, in both cores (`identity_columns.rs`, `identity-columns.ts`):
-  1. `column.update` with only `auto_increment` or only `identity` sets both fields. The control can send `{ auto_increment: true }`, `{ auto_increment: false }` or `{ identity: { seed, increment } }`; each is one undo step.
-  2. A second identity, or a type that cannot count, fails with `conflict` and a message for people ("Table orders already has an identity column (id); a table can have only one"). The templates and the Issues panel's Add primary key send `column.add` with `auto_increment`, so on a table with an identity they are refused too.
-  3. The core does not refuse an increment of 0 or numbers with decimals; CO-07.2's fields have to.
-  4. The catalog marks the types with `identity`, `decimal` whatever its scale: the control has to look at the scale itself (`canBeIdentity` in the TypeScript core is the rule).
-  5. Render data's `auto_increment` is true for a file's column with only an identity. It has no seed and increment yet, which the badge's tooltip (CO-07.3) needs.
-  6. The dialect report says `int identity(100,5)` became `int auto_increment`. The design preview's own switch (`setDialect`) does not do this yet.
-- Tests named CO-07.1 and CO-07.3 now exist for the core's side only; the page's side of both is part 3's.
-- Sizes on this laptop, gzip level 9: `core.wasm` 451,554 of 452,000 bytes (about 1,400 more than before), `import.wasm` 757,214, `dbml.wasm` 399,598, `export.wasm` 256,978. No budget was raised, but 446 bytes are left, so render data with a seed probably needs a higher one.
-- Checked locally: the Rust core with and without its features, clippy, the WebAssembly glue, every vitest of the app and `bun run check`.
-- Decisions: D1 to D6.
-- Files: the two identity files; in both cores column, table and paste operations, the error rules, the dialect change, the SQL Server dialect and catalog, `refused_by_database`, render data; in Rust also the DBML mapping and matching. Fixtures: `packages/core-protocol/fixtures/identity-columns/` (30 shared cases and a script), `issues/sqlserver-identities`. Docs: `06-data-model.md`, `09-core-interface.md`, `CHANGELOG.md`.
+- Done: parts 1 to 3. Of the 62 check runs of `98e2ac8e`, the commit part 3 began from, only `e2e (app 1/6)` failed (with `passed`, which sums them up): CV-02.3 on the real page read a dot radius of 0.7500000000000002, since the zoom animation ended a rounding error away from 1. The test now compares closely (a commit of its own).
+- CO-07.5 is proven: in the job `sql (SQL Server 2022)` of `98e2ac8e` all 4 tests of `sqlserver-on-database.test.ts` ran against the server and passed, none skipped (the one skip in that step is SQLite's, in the other file).
+- Left: part 4.
+- For part 4: first read the check runs of the head commit; CI on part 3's commit is still open. The new end-to-end tests have never run (no Playwright on the laptop): `columns-identity.spec.ts` (12 tests, both pages), `design-parity-identity.spec.ts` (both themes) and the changed `design-parity-dialect-change.spec.ts` (the preview's menu now has 3 entries).
+- What part 3 made:
+  1. The shared `identity-fields.svelte` in the attributes row: `(1,1)`, which opens Seed and Increment. The caller passes `identity` only on SQL Server, so other dialects' rows are as before. A refused checkbox goes back to what the column has.
+  2. `tables-panel/identity-rules.ts`: which types take an identity (tested against the shared catalog), whether a table has one, what the fields accept. The words are in `i18n/identity-messages.ts`.
+  3. Render data has `identity` on a SQL Server identity column only, in both cores; the badge's title says `IDENTITY(100,5)`, its look and width are the same.
+  4. The id template and Add an id primary key add a key that does not count when a SQL Server table has an identity, on both pages. No other action of the page sends `column.add` with `auto_increment`.
+  5. The design preview knows SQL Server (D7): `sqlserver-types.ts`, `preview-dialects.ts`, `setDialect`.
+- Sizes on this laptop, gzip level 9: `core.wasm` 451,677 of 452,000 bytes, `import.wasm` 757,216, `dbml.wasm` 399,592, `export.wasm` 256,977; first load 168,589 of 190,000, code editor 136,274 of 150,000, all JavaScript 828,143 of 830,000. No budget was raised, but part 4 has only about 1,850 bytes of JavaScript left and probably needs `totalGzipBytes` raised.
+- Checked locally: the whole Rust workspace and clippy, every vitest of the app (3,139 passed), the built app's sizes and `bun run check`. The Rust core without its features was run before the last rerun and passed too.
+- Decisions: D1 to D8.
+- Files: those above, `column-row.svelte`, `column-attributes-row.svelte` (both), `column-actions.svelte.ts`, `issue-fixes.ts`, `table-card.svelte`, `table-card-values.ts`, `preview-objects.ts`, `preview-document.ts`, `object_render.rs`, `render-data.ts`, the generated `ColumnRender.ts`, `09-core-interface.md`, `CHANGELOG.md`.
 - Open questions: none.

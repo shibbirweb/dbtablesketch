@@ -1,7 +1,7 @@
 // The status bar's dialect menu and the Issues panel's entries after a switch match the design
-// preview pixel for pixel (DB-14.1, DB-14.2): the closed menu button, the open menu's PostgreSQL
-// and MySQL entries (the real editor also lists MariaDB, DB-02.1, SQLite, DB-10.1, and SQL
-// Server, DB-15.1, which the preview does not),
+// preview pixel for pixel (DB-14.1, DB-14.2): the closed menu button, the open menu's PostgreSQL,
+// MySQL and SQL Server entries (the real editor also lists MariaDB, DB-02.1, and SQLite, DB-10.1,
+// which the preview does not),
 // and the entries for users.id (uuid to char(36)) and audit_events.ip_address (inet to
 // varchar(45)) after switching the online shop to MySQL, light and dark.
 import { expect, test } from "@playwright/test";
@@ -44,7 +44,7 @@ for (const theme of themes) {
     ];
 
     for (const { side, entryCount } of [
-      { side: preview, entryCount: 2 },
+      { side: preview, entryCount: 3 },
       { side: real, entryCount: 5 },
     ]) {
       await side.page.locator(menuButton).click();
@@ -52,7 +52,7 @@ for (const theme of themes) {
       await expect(side.page.getByRole("menuitemradio")).toHaveCount(entryCount);
       await side.page.waitForTimeout(300);
     }
-    for (const dialectName of ["PostgreSQL", "MySQL"]) {
+    for (const dialectName of ["PostgreSQL", "MySQL", "SQL Server"]) {
       const entry = dialectEntry(dialectName);
       comparisons.push(
         await compareElements(testInfo, preview, real, `${dialectName} entry`, entry, entry),

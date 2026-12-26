@@ -118,6 +118,7 @@
         enumValues,
         enumTypeName: column.type,
         isAutoIncrement: column.isAutoIncrement,
+        identity: column.identity,
         defaultValue: column.defaultValue,
         checks: column.checks?.map((check) => check.expression),
       };

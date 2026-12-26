@@ -408,7 +408,7 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
   type, so the canvas shows its icon (added 2026-12-01, IX-01.1). It also carries
   `enum_values`: an enum or set column's values (its own on MySQL, its named enum's on
   PostgreSQL), null for any other type, and its `type` writes inline values without spaces
-  (`enum('draft','paid')`, `enum()` with no values yet), as the design preview draws them (added 2026-12-02, CV-19). It also carries `auto_increment` and `default` for the canvas's AI and `=` badges, `checks` (the expressions of the column's own checks) for its check badge (added 2026-12-24, CO-20.3), and on MySQL and MariaDB `type` ends in `unsigned` for an unsigned column (added 2026-12-02, CO-04.3, the preview's). Relationship render data
+  (`enum('draft','paid')`, `enum()` with no values yet), as the design preview draws them (added 2026-12-02, CV-19). It also carries `auto_increment` and `default` for the canvas's AI and `=` badges, `checks` (the expressions of the column's own checks) for its check badge (added 2026-12-24, CO-20.3), `identity` (`{ seed, increment }`, only on a SQL Server identity column, left out for every other) for the AI badge's tooltip (added 2026-12-26, CO-07.3), and on MySQL and MariaDB `type` ends in `unsigned` for an unsigned column (added 2026-12-02, CO-04.3, the preview's). Relationship render data
   carries `bend` (`{ dx, dy }` or null), the bend point from `layout.relationships`, so the
   canvas routes the line through it (added 2026-12-01, RL-09.2), and `route` (the hand-shaped
   route as stored, or null; added 2026-12-04, RL-12)

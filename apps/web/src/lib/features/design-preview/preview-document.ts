@@ -101,7 +101,7 @@ function fixtureColumn(column: SampleColumn, isCompositeKeyPart: boolean): Colum
     primary_key: column.keyType === "primary" && !isCompositeKeyPart,
     unique: column.keyType === "unique",
     auto_increment: column.isAutoIncrement ?? false,
-    identity: null,
+    identity: column.identity ? { ...column.identity } : null,
     unsigned: column.isUnsigned ?? false,
     default: columnDefault(column.defaultValue),
     checks: (column.checks ?? []).map((check) => ({ ...check })),
