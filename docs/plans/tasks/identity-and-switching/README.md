@@ -80,6 +80,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Handoff
 
 - Done: part 1.
+- Checked by the adviser on 2026-12-26: checked from the diff and the logs of all three `performance` attempts on `60b67978` (longest tasks 36.7, 28.6 and 35.9 ms); every check there passed.
 - Left: parts 2 to 4.
 - For part 2: first read the check runs of the head commit, which were still open when part 1 ended. It only took the measuring out of `60b67978`; there every check but `acceptance`, still running, had passed.
 - Part 1: the guess in its Known facts was wrong. The message of 35 to 38 ms was not `viewport.set` (reading it, `replace` and building the elements take 16 to 33 ms together) but the answer to `serialize`: the page then stored the recovery draft in IndexedDB. Traces and CPU profiles of CI's `performance` job named the causes, and each got a fix:
