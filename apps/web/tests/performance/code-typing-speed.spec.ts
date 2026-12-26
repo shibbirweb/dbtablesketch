@@ -141,6 +141,68 @@ async function typeAndMeasure(page: Page, attempt: number): Promise<TypingRound>
   });
 }
 
+type TraceEvent = {
+  name: string;
+  ph: string;
+  ts: number;
+  dur?: number;
+  pid: number;
+  tid: number;
+  id2?: { local?: string };
+  id?: string;
+};
+
+/** Temporary (#1079): every task over 25 ms, with the work of 2 ms and more inside it. */
+function describeTrace(events: TraceEvent[]): string {
+  const measureStarts = new Map<string, TraceEvent>();
+  const measures: { name: string; from: number; to: number }[] = [];
+  const threads = new Set<string>();
+  for (const event of [...events].sort((first, second) => first.ts - second.ts)) {
+    if (!event.name.startsWith("measured ")) {
+      continue;
+    }
+    threads.add(`${event.pid}|${event.tid}`);
+    const key = `${event.name}|${event.id2?.local ?? event.id}`;
+    if (event.ph === "b") {
+      measureStarts.set(key, event);
+    } else if (event.ph === "e") {
+      const started = measureStarts.get(key);
+      if (started) {
+        measures.push({ name: event.name, from: started.ts, to: event.ts });
+      }
+    }
+  }
+  const onThread = events.filter(
+    (event) =>
+      event.ph === "X" && event.dur !== undefined && threads.has(`${event.pid}|${event.tid}`),
+  );
+  const tasks = onThread
+    .filter((event) => event.name === "RunTask" && event.dur! >= 25_000)
+    .sort((first, second) => first.ts - second.ts);
+  return tasks
+    .map((task) => {
+      const end = task.ts + task.dur!;
+      const inside = [
+        ...onThread
+          .filter(
+            (event) =>
+              event !== task && event.dur! >= 2000 && event.ts >= task.ts && event.ts < end,
+          )
+          .map((event) => ({ name: event.name, from: event.ts, to: event.ts + event.dur! })),
+        ...measures.filter((measure) => measure.from >= task.ts && measure.from < end),
+      ].sort((first, second) => first.from - second.from || second.to - first.to);
+      const parts = inside.map(
+        ({ name, from, to }) =>
+          `    +${((from - task.ts) / 1000).toFixed(1)} ${name} ${((to - from) / 1000).toFixed(1)}`,
+      );
+      return [
+        `  TASK ${(task.dur! / 1000).toFixed(1)} ms at ${(task.ts / 1000).toFixed(0)}`,
+        ...parts,
+      ].join("\n");
+    })
+    .join("\n");
+}
+
 const longestTaskOf = ({ longTasks }: TypingRound) =>
   Math.max(0, ...longTasks.map(({ milliseconds }) => milliseconds));
 
@@ -168,20 +230,38 @@ async function openLargeCode(page: Page, filePath: string): Promise<void> {
 test(`CM-03.6 typing in a DBML text of ${tableTotal} tables makes no main-thread task over ${longestTaskMilliseconds} ms`, async ({
   browser,
 }, testInfo) => {
-  test.setTimeout(240_000);
+  test.setTimeout(500_000);
   const filePath = testInfo.outputPath("large.dbml");
   writeFileSync(filePath, generateLargeDbml(tableTotal));
   const attempts: TypingRound[][] = [];
   const isWithinBudget = (rounds: TypingRound[]) =>
     rounds.every((round) => longestTaskOf(round) <= longestTaskMilliseconds);
-  while (attempts.length < 2 && !attempts.some(isWithinBudget)) {
+  while (attempts.length < 5) {
     // A page of its own for each try, so its first typing is the first one there.
     const { baseURL, viewport, storageState } = testInfo.project.use;
     const context = await browser.newContext({ baseURL, viewport, storageState });
     try {
       const page = await context.newPage();
       await openLargeCode(page, filePath);
+      // The last pages carry a CPU profile too, which makes every task somewhat longer.
+      const isProfiled = attempts.length >= 3;
+      await browser.startTracing(page, {
+        path: testInfo.outputPath(`typing-${attempts.length}.json`),
+        categories: [
+          "blink.user_timing",
+          "devtools.timeline",
+          "disabled-by-default-devtools.timeline",
+          "v8",
+          ...(isProfiled ? ["disabled-by-default-v8.cpu_profiler"] : []),
+        ],
+      });
       attempts.push([await typeAndMeasure(page, 0), await typeAndMeasure(page, 1)]);
+      const trace = JSON.parse((await browser.stopTracing()).toString("utf8")) as {
+        traceEvents: TraceEvent[];
+      };
+      console.log(
+        `Page ${attempts.length}, profiled ${isProfiled}:\n${describeTrace(trace.traceEvents)}`,
+      );
     } finally {
       await context.close();
     }

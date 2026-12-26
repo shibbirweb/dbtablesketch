@@ -5,6 +5,8 @@ import type { Transport } from "@dbtablesketch/core-protocol/conformance";
 
 import { transferablesOf } from "./transferables";
 
+import { measured } from "#lib/state/measured.ts";
+
 export type WorkerTransport = Transport & {
   /** Called when the worker fails (an uncaught error or a message it cannot read). */
   onFailure(listener: (problem: string) => void): () => void;
@@ -30,7 +32,11 @@ export function workerTransport(worker: Worker): WorkerTransport {
       worker.postMessage(message, transferablesOf(message.payload));
     },
     onMessage(listener) {
-      const onWorkerMessage = (event: MessageEvent<CoreMessage>) => listener(event.data);
+      const onWorkerMessage = (event: MessageEvent<CoreMessage>) => {
+        const message = measured("reading the message", () => event.data);
+        const name = "event" in message ? message.event : "answer";
+        measured(`hearing ${name}`, () => listener(message));
+      };
       worker.addEventListener("message", onWorkerMessage);
       return () => worker.removeEventListener("message", onWorkerMessage);
     },

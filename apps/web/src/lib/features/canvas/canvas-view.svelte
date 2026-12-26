@@ -47,6 +47,7 @@
   import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
   import { afterFrame } from "#lib/state/after-frame.ts";
+  import { measured } from "#lib/state/measured.ts";
   import type { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { useTableSearch } from "#lib/state/table-search.svelte.ts";
@@ -407,7 +408,7 @@
     lastRequest = { rect, detail: level };
     try {
       const render = await session.setViewport({ rect, zoom: view.zoom, detail: level });
-      renderCache.replace(render, rect, level);
+      measured(`replace ${render.length}`, () => renderCache.replace(render, rect, level));
     } catch {
       // No document (closing) or a refused request: the next move asks again.
     } finally {
@@ -545,29 +546,33 @@
             (data) => data.kind === "group" || data.kind === "note",
           )
         : source.objects.values();
-      const built = buildFlowElements(shownObjects, {
-        detail: source.level,
-        selectedIds,
-        selectedRelationshipId,
-        relationshipStyle: source.relationshipStyle,
-        areCommentsShown: source.areCommentsShown,
-        columnDisplay: source.columnDisplay,
-        lineLabels: source.lineLabels,
-        dialect: source.dialect,
-        tableChanges: canvas.changeMarks?.table,
-        groups: groupSources(),
-        rect: renderCache.rect,
-        localBoxes,
-        previousNodes: reusableNodes,
-        previousEdges: reusableEdges,
-        previousPlainLines: reusablePlainLines,
-      });
+      const built = measured("buildFlowElements", () =>
+        buildFlowElements(shownObjects, {
+          detail: source.level,
+          selectedIds,
+          selectedRelationshipId,
+          relationshipStyle: source.relationshipStyle,
+          areCommentsShown: source.areCommentsShown,
+          columnDisplay: source.columnDisplay,
+          lineLabels: source.lineLabels,
+          dialect: source.dialect,
+          tableChanges: canvas.changeMarks?.table,
+          groups: groupSources(),
+          rect: renderCache.rect,
+          localBoxes,
+          previousNodes: reusableNodes,
+          previousEdges: reusableEdges,
+          previousPlainLines: reusablePlainLines,
+        }),
+      );
       reusableNodes = built.reusableNodes;
       reusableEdges = built.reusableEdges;
       reusablePlainLines = built.reusablePlainLines;
       builtFrom = source;
       buildContext = built.context;
-      showInBatches(built.nodes, built.edges, built.plainLines);
+      measured(`showInBatches ${built.nodes.length} ${built.edges.length}`, () =>
+        showInBatches(built.nodes, built.edges, built.plainLines),
+      );
     });
   });
 
@@ -802,7 +807,9 @@
         }
         const waitingNodes = new Set(ordered.slice(shownCount));
         // In the order of the build, so nothing that is drawn moves in the page.
-        showPart(added.filter((node) => !waitingNodes.has(node)));
+        measured(`step of ${stepSize}, ${shownCount} shown`, () =>
+          showPart(added.filter((node) => !waitingNodes.has(node))),
+        );
         requestAnimationFrame(drawStep);
       };
       requestAnimationFrame(drawStep);

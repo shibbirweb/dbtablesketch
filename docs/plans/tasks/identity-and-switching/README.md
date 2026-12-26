@@ -78,7 +78,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: nothing yet; the plan is written.
+- Done: nothing yet. Part 1 is measuring: temporary marks (`state/measured.ts`) and traces in `code-typing-speed.spec.ts` name what the long task does; they are taken out before the part ends.
 - Left: parts 1 to 4.
 - For part 1: start from this README and the part's Code section.
 - Decisions: D1 to D2.

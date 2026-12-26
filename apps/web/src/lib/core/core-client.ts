@@ -14,6 +14,8 @@ import {
 } from "@dbtablesketch/core-protocol";
 import type { Transport } from "@dbtablesketch/core-protocol/conformance";
 
+import { measured } from "#lib/state/measured.ts";
+
 /** A request the core refused, with the protocol error code (`not_found`, `unsupported`, ...). */
 export class CoreRequestError extends Error {
   constructor(
@@ -113,6 +115,7 @@ export class CoreClient {
       return;
     }
     this.pending.delete(message.id);
+    measured(`answer to ${request.type}`, () => {});
     if (message.ok) {
       request.resolve(message.result);
     } else {
