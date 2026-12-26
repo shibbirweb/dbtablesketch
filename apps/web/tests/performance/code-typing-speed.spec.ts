@@ -50,6 +50,7 @@ type RecorderWindow = { typingRecorder: TypingRecorder };
 
 /** Keeps the tasks over 50 ms and, for their causes, the scripts of the long frames. */
 function startRecorder(): void {
+  performance.mark("round starts");
   type FrameEntry = PerformanceEntry & {
     scripts: (PerformanceEntry & {
       invoker: string;
@@ -136,6 +137,7 @@ async function typeAndMeasure(page: Page, attempt: number): Promise<TypingRound>
   return page.evaluate(() => {
     const { typingRecorder } = window as unknown as RecorderWindow;
     typingRecorder.stop();
+    performance.mark("round ends");
     const { steps, longTasks, longFrames } = typingRecorder;
     return { steps, longTasks, longFrames };
   });
@@ -176,6 +178,23 @@ function describeTrace(events: TraceEvent[]): string {
     (event) =>
       event.ph === "X" && event.dur !== undefined && threads.has(`${event.pid}|${event.tid}`),
   );
+  const marksOf = (name: string) =>
+    events
+      .filter((event) => event.name === name)
+      .map((event) => event.ts)
+      .sort((first, second) => first - second);
+  const roundEnds = marksOf("round ends");
+  const longestOfRounds = marksOf("round starts").map((start, round) =>
+    Math.max(
+      0,
+      ...onThread
+        .filter(
+          (event) => event.name === "RunTask" && event.ts >= start && event.ts <= roundEnds[round]!,
+        )
+        .map((event) => event.dur! / 1000),
+    ).toFixed(1),
+  );
+  console.log(`Longest task of each round: ${longestOfRounds.join(" ms, ")} ms`);
   const tasks = onThread
     .filter((event) => event.name === "RunTask" && event.dur! >= 25_000)
     .sort((first, second) => first.ts - second.ts);
@@ -236,7 +255,7 @@ test(`CM-03.6 typing in a DBML text of ${tableTotal} tables makes no main-thread
   const attempts: TypingRound[][] = [];
   const isWithinBudget = (rounds: TypingRound[]) =>
     rounds.every((round) => longestTaskOf(round) <= longestTaskMilliseconds);
-  while (attempts.length < 5) {
+  while (attempts.length < 3) {
     // A page of its own for each try, so its first typing is the first one there.
     const { baseURL, viewport, storageState } = testInfo.project.use;
     const context = await browser.newContext({ baseURL, viewport, storageState });
@@ -244,7 +263,7 @@ test(`CM-03.6 typing in a DBML text of ${tableTotal} tables makes no main-thread
       const page = await context.newPage();
       await openLargeCode(page, filePath);
       // The last pages carry a CPU profile too, which makes every task somewhat longer.
-      const isProfiled = attempts.length >= 3;
+      const isProfiled = false;
       await browser.startTracing(page, {
         path: testInfo.outputPath(`typing-${attempts.length}.json`),
         categories: [

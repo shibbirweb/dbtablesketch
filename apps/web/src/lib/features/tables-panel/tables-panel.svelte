@@ -214,11 +214,34 @@
             }
           }
           if (hasChanged) {
-            heightsVersion += 1;
+            useMeasuredHeights();
           }
         });
 
-  onDestroy(() => rowObserver?.disconnect());
+  /** Lists of more rows than this use new heights in a task of their own. */
+  const mostRowsOfShortList = 100;
+  let heightsTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * Places the rows by their new heights. In a long list that waits for the frame that measured
+   * them to be drawn: at once, the rows it brings are drawn and measured in the same frame, and
+   * what those bring too (CM-03.6).
+   */
+  function useMeasuredHeights(): void {
+    if (rows.length <= mostRowsOfShortList) {
+      heightsVersion += 1;
+      return;
+    }
+    heightsTimer ??= setTimeout(() => {
+      heightsTimer = undefined;
+      heightsVersion += 1;
+    }, 0);
+  }
+
+  onDestroy(() => {
+    rowObserver?.disconnect();
+    clearTimeout(heightsTimer);
+  });
 
   /** Measures a drawn row (an attachment), so the rows not drawn keep the right space. */
   function measured(element: HTMLElement) {
