@@ -51,7 +51,8 @@ test.describe("export design preview", () => {
     await page.getByRole("button", { name: "File", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("menuitem", { name: "New diagram" })).toBeFocused();
-    for (let step = 0; step < 3; step += 1) {
+    // Past Open, Switch diagram and Import.
+    for (let step = 0; step < 4; step += 1) {
       await page.keyboard.press("ArrowDown");
     }
     await expect(page.getByRole("menuitem", { name: "Export", exact: true })).toBeFocused();
