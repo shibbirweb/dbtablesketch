@@ -84,19 +84,5 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: parts 1 to 3. Of the 62 check runs of `98e2ac8e`, the commit part 3 began from, only `e2e (app 1/6)` failed (with `passed`, which sums them up): CV-02.3 on the real page read a dot radius of 0.7500000000000002, since the zoom animation ended a rounding error away from 1. The test now compares closely (a commit of its own).
-- CO-07.5 is proven: in the job `sql (SQL Server 2022)` of `98e2ac8e` all 4 tests of `sqlserver-on-database.test.ts` ran against the server and passed, none skipped (the one skip in that step is SQLite's, in the other file).
-- Checked by the adviser on 2026-12-26: the diff read, both pages; CO-07.5 passed on SQL Server 2022 (log of `98e2ac8e`); CI on `8e41fbf2` was still open (25 passed, none failed), so the new end-to-end tests are not yet proven.
-- Left: part 4.
-- For part 4: first read the check runs of the head commit; CI on part 3's commit is still open. The new end-to-end tests have never run (no Playwright on the laptop): `columns-identity.spec.ts` (12 tests, both pages), `design-parity-identity.spec.ts` (both themes) and the changed `design-parity-dialect-change.spec.ts` (the preview's menu now has 3 entries).
-- What part 3 made:
-  1. The shared `identity-fields.svelte` in the attributes row: `(1,1)`, which opens Seed and Increment. The caller passes `identity` only on SQL Server, so other dialects' rows are as before. A refused checkbox goes back to what the column has.
-  2. `tables-panel/identity-rules.ts`: which types take an identity (tested against the shared catalog), whether a table has one, what the fields accept. The words are in `i18n/identity-messages.ts`.
-  3. Render data has `identity` on a SQL Server identity column only, in both cores; the badge's title says `IDENTITY(100,5)`, its look and width are the same.
-  4. The id template and Add an id primary key add a key that does not count when a SQL Server table has an identity, on both pages. No other action of the page sends `column.add` with `auto_increment`.
-  5. The design preview knows SQL Server (D7): `sqlserver-types.ts`, `preview-dialects.ts`, `setDialect`.
-- Sizes on this laptop, gzip level 9: `core.wasm` 451,677 of 452,000 bytes, `import.wasm` 757,216, `dbml.wasm` 399,592, `export.wasm` 256,977; first load 168,589 of 190,000, code editor 136,274 of 150,000, all JavaScript 828,143 of 830,000. No budget was raised, but part 4 has only about 1,850 bytes of JavaScript left and probably needs `totalGzipBytes` raised.
-- Checked locally: the whole Rust workspace and clippy, every vitest of the app (3,139 passed), the built app's sizes and `bun run check`. The Rust core without its features was run before the last rerun and passed too.
-- Decisions: D1 to D8.
-- Files: those above, `column-row.svelte`, `column-attributes-row.svelte` (both), `column-actions.svelte.ts`, `issue-fixes.ts`, `table-card.svelte`, `table-card-values.ts`, `preview-objects.ts`, `preview-document.ts`, `object_render.rs`, `render-data.ts`, the generated `ColumnRender.ts`, `09-core-interface.md`, `CHANGELOG.md`.
-- Open questions: none.
+- Part 4 has begun. Of the check runs of `6cdfcabc` only `e2e (app 3/6)` failed (with `passed`): CO-07.2 at 360 px, on both pages, clicked a control that the open right panel covers on a phone. The test now closes that panel first. Every other new test of part 3 passed.
+- Left: the rest of part 4.

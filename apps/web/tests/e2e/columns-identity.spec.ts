@@ -17,6 +17,7 @@ import {
   switchDialect,
   typeColumnType,
 } from "./columns-identity-pages";
+import { closeIssuesPanel } from "./design-parity-pages";
 import { issueAbout, openIssuesPanel, undo } from "./issues-pages";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -177,6 +178,8 @@ for (const side of sides) {
       await openSample(page, side, "blog");
       await switchDialect(page, "MySQL", "SQL Server");
       const row = await openAttributesRow(page, "users", "id");
+      // On a phone the open right panel lies over the Tables list.
+      await closeIssuesPanel(page);
       await page.setViewportSize({ width: 360, height: 760 });
       if (!(await page.getByRole("tabpanel", { name: "Tables" }).isVisible())) {
         await page.getByRole("button", { name: "Toggle the left panel" }).click();
