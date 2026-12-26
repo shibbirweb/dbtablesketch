@@ -30,6 +30,7 @@ import {
   templateUndoLabel,
   type ColumnTemplateName,
 } from "#lib/features/tables-panel/column-templates.ts";
+import { hasIdentityColumn, type Identity } from "#lib/features/tables-panel/identity-rules.ts";
 import { inferDefault } from "#lib/features/tables-panel/default-values.ts";
 import { stopCountingOperations } from "#lib/features/tables-panel/sqlite-rules.ts";
 import { messages } from "#lib/i18n/en.ts";
@@ -165,7 +166,8 @@ export class ColumnActions {
    * A column template from the Templates menu (CO-21.1): the template's columns the table does
    * not have yet, in the diagram's types, as one undo step. The id key goes first and takes the
    * primary key from any other column, as in the design preview. Returns how many were added, so
-   * none (the table has them all) shows the "already there" message.
+   * none (the table has them all) shows the "already there" message. A SQL Server table that has
+   * an identity column keeps it, and the id key is added without counting (CO-07.4).
    */
   async addTemplateColumns(tableId: Id, template: ColumnTemplateName): Promise<number> {
     const table = await this.#table(tableId);
@@ -195,6 +197,8 @@ export class ColumnActions {
       }
     }
     const allOperations = this.#withCountersStopped(table, operations);
+    const canCount =
+      this.#dependencies.session.dialect !== "sqlserver" || !hasIdentityColumn(table);
     newColumns.forEach((column, columnPosition) => {
       allOperations.push({
         op: "column.add",
@@ -207,7 +211,7 @@ export class ColumnActions {
           nullable: column.isNullable,
           primary_key: column.isPrimaryKey,
           unsigned: column.isUnsigned,
-          auto_increment: column.isAutoIncrement,
+          auto_increment: column.isAutoIncrement && canCount,
           default:
             column.defaultFunction === null
               ? null
@@ -359,10 +363,20 @@ export class ColumnActions {
     );
   }
 
-  async setAutoIncrement(table: Table, column: Column, isOn: boolean): Promise<void> {
-    await this.#apply(
+  /** Returns whether the core took it: a second identity is refused with a message (CO-07.4). */
+  setAutoIncrement(table: Table, column: Column, isOn: boolean): Promise<boolean> {
+    return this.#apply(
       labels.attributes(table.name, column.name),
       [{ op: "column.update", id: column.id, set: { auto_increment: isOn } }],
+      table.id,
+    );
+  }
+
+  /** A SQL Server identity column's seed and increment, as one undo step (CO-07.2). */
+  setIdentity(table: Table, column: Column, identity: Identity): Promise<boolean> {
+    return this.#apply(
+      labels.attributes(table.name, column.name),
+      [{ op: "column.update", id: column.id, set: { identity } }],
       table.id,
     );
   }

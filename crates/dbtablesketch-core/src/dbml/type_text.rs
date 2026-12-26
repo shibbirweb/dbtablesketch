@@ -78,6 +78,11 @@ impl TypeNames {
         }
     }
 
+    /// The dialect the names are read for.
+    pub fn dialect(&self) -> Dialect {
+        self.dialect
+    }
+
     /// A name the catalog knows in lower case, any other as it is written, and whether it said
     /// `unsigned`.
     fn read(&mut self, written_name: String) -> (String, bool) {

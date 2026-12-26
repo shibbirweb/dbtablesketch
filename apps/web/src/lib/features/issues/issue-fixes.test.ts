@@ -161,6 +161,25 @@ describe("Issues panel fixes", () => {
     ]);
   });
 
+  test("CO-07.4 Add an id primary key on SQL Server leaves the table's identity and adds an id that does not count", async () => {
+    const intType = { name: "int", params: [], array_dims: 0 };
+    const identity = column("number", { type: intType, identity: { seed: 100, increment: 5 } });
+    const reviews = table("reviews", [identity]);
+    const { context, applied } = fakeContext([reviews], ["reviews"], "sqlserver");
+
+    issueFix(issue("table_without_primary_key", ["reviews"]), context)?.apply();
+
+    await vi.waitFor(() => expect(applied).toHaveLength(1));
+    expect(applied[0]!.operations).toEqual([
+      {
+        op: "column.add",
+        table_id: "reviews",
+        index: 0,
+        column: { ...uuidColumn("new-1", "id"), type: intType },
+      },
+    ]);
+  });
+
   test("EX-12.5 Add an id primary key on SQLite stops the old key counting", async () => {
     const oldKey = column("code", {
       type: { name: "integer", params: [], array_dims: 0 },

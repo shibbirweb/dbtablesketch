@@ -9,6 +9,11 @@ use crate::model::{
     RelationshipKind, Table, TypeParameter,
 };
 
+/// Whether the column counts: SQL Server's by either field of an identity column (CO-07).
+fn counts(column: &Column, sql: &dyn SqlDialect) -> bool {
+    column.auto_increment || (sql.counts_one_column() && column.identity.is_some())
+}
+
 /// The actions of a foreign key that the database refuses.
 #[derive(Clone, Copy, Default)]
 struct RefusedActions {
@@ -29,7 +34,7 @@ fn refused_actions(
     let primary_key = primary_key_column_ids(from);
     let is_required = from.columns.iter().any(|column| {
         relationship.from.column_ids.contains(&column.id)
-            && (!column.nullable || column.auto_increment || primary_key.contains(&column.id))
+            && (!column.nullable || counts(column, sql) || primary_key.contains(&column.id))
     });
     let is_refused = |action| is_required && action == Some(ReferentialAction::SetNull);
     RefusedActions {
@@ -74,7 +79,7 @@ fn refused_counters(table: &Table, sql: &dyn SqlDialect) -> Vec<usize> {
         .columns
         .iter()
         .enumerate()
-        .filter(|(_, column)| column.auto_increment && sql.auto_increment(column).is_some())
+        .filter(|(_, column)| counts(column, sql) && sql.auto_increment(column).is_some())
         .map(|(position, _)| position)
         .skip(1)
         .collect()
@@ -223,8 +228,9 @@ pub(super) fn refused_texts(
 pub(super) fn document_without_refused(document: &Diagram, sql: &dyn SqlDialect) -> Diagram {
     let mut taken = document.clone();
     for table in &mut taken.schema.tables {
-        for position in refused_counters(table, sql) {
-            table.columns[position].auto_increment = false;
+        let refused_positions = refused_counters(table, sql);
+        for (position, column) in table.columns.iter_mut().enumerate() {
+            column.auto_increment = counts(column, sql) && !refused_positions.contains(&position);
         }
         for column in &mut table.columns {
             if is_refused_enum(column, &document.schema.enums, sql) {

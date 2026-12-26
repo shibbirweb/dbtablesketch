@@ -21,6 +21,7 @@ they report every rule's code at least once, and `clean` reports none.
 | `mysql-types` | Index names over 64 UTF-16 units, unknown types, enums without values (inline, a set, a named enum) |
 | `sqlserver` | An unknown type, the 128 character limit |
 | `sqlserver-cascades` | Cascading foreign keys SQL Server refuses: two keys between the same tables, a diamond, a circle, a table that references itself, updates followed apart from deletes; no action and restrict end a path |
+| `sqlserver-identities` | Three identity columns in one table, by either field; columns whose type cannot count are none |
 | `sqlite` | No type catalog, no limit |
 | `schemas-postgresql` | One table name in the default schema, in `core`, in `Core` (another schema there) and in a schema named `public`, which is the default one |
 | `schemas-sqlserver` | `core` and `Core` are one schema |

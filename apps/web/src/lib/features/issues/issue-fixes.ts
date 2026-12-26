@@ -16,6 +16,7 @@ import type {
 import type { LinkEnd } from "#lib/features/canvas/relationship-kinds.ts";
 import { templateColumns, templateRulesOf } from "#lib/features/tables-panel/column-templates.ts";
 import { keyTypeOperations, type ColumnKeyType } from "#lib/features/tables-panel/column-keys.ts";
+import { hasIdentityColumn } from "#lib/features/tables-panel/identity-rules.ts";
 import { stopCountingOperations } from "#lib/features/tables-panel/sqlite-rules.ts";
 import { messages } from "#lib/i18n/en.ts";
 
@@ -74,7 +75,8 @@ function linkEndOf(table: Table, column: Column): LinkEnd {
  * A first column `id` (or `<table>_id` when a column `id` exists), primary and not null; the
  * primary key comes off any other column, as the design preview's `addPrimaryKey` does. Its type
  * is `uuid` on PostgreSQL (D6); elsewhere it is the id template's whole number that counts up,
- * `int unsigned` on MySQL and MariaDB. On SQLite a column losing the key stops counting (D19).
+ * `int unsigned` on MySQL and MariaDB. On SQLite a column losing the key stops counting (D19); a
+ * SQL Server table keeps the identity column it has, and the new id does not count (CO-07.4).
  */
 export function primaryKeyColumnName(table: Table): string {
   return table.columns.some((column) => column.name === "id") ? `${table.name}_id` : "id";
@@ -88,6 +90,7 @@ export function primaryKeyOperations(
 ): Operation[] {
   const rules = templateRulesOf(dialect);
   const countingColumn = rules === "postgresql" ? undefined : templateColumns("id", rules)[0];
+  const canCount = dialect !== "sqlserver" || !hasIdentityColumn(table);
   const operations: Operation[] = table.columns
     .filter((column) => column.primary_key)
     .map((column) => ({ op: "column.update", id: column.id, set: { primary_key: false } }));
@@ -104,7 +107,7 @@ export function primaryKeyOperations(
       type: { name: countingColumn?.type ?? "uuid", params: [], array_dims: 0 },
       primary_key: true,
       nullable: false,
-      ...(countingColumn ? { auto_increment: true } : {}),
+      ...(countingColumn && canCount ? { auto_increment: true } : {}),
       ...(countingColumn?.isUnsigned ? { unsigned: true } : {}),
     },
   });

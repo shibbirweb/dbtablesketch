@@ -66,6 +66,54 @@ describe("preview attributes on a type change", () => {
   });
 });
 
+describe("preview identity columns", () => {
+  function sqlserverBlog(): PreviewDiagram {
+    const diagram = blogDiagram();
+    diagram.setDialect("sqlserver");
+    return diagram;
+  }
+
+  test("CO-07.1 CO-07.2 an identity is turned off and on and gets its numbers, each in one undo step", () => {
+    const diagram = sqlserverBlog();
+    const identityNow = () => diagram.column("users", "users.id")?.identity;
+    expect(identityNow()).toEqual({ seed: 1, increment: 1 });
+    diagram.setColumnAttributes("users", "users.id", { identity: { seed: 100, increment: 5 } });
+    expect(identityNow()).toEqual({ seed: 100, increment: 5 });
+    diagram.setColumnAttributes("users", "users.id", { isAutoIncrement: false });
+    expect(identityNow()).toBeUndefined();
+    diagram.undo();
+    expect(identityNow()).toEqual({ seed: 100, increment: 5 });
+    diagram.undo();
+    expect(identityNow()).toEqual({ seed: 1, increment: 1 });
+  });
+
+  test("CO-07.4 a second identity is refused, and a type that cannot count turns the first off", () => {
+    const diagram = sqlserverBlog();
+    diagram.setColumnType("users", "users.display_name", "int");
+    const turnOn = () =>
+      diagram.setColumnAttributes("users", "users.display_name", { isAutoIncrement: true });
+    expect(turnOn()).toBe(false);
+    expect(diagram.column("users", "users.display_name")?.isAutoIncrement).toBeFalsy();
+    diagram.setColumnType("users", "users.id", "decimal(10,2)");
+    expect(diagram.column("users", "users.id")?.identity).toBeUndefined();
+    expect(turnOn()).toBe(true);
+  });
+
+  test("CO-07.4 the id template and the key fix keep the table's identity and add a key that does not count", () => {
+    const diagram = sqlserverBlog();
+    diagram.updateColumn("users", "users.id", { name: "number" });
+    diagram.addColumnsFromTemplate("users", "id");
+    const addedByTemplate = diagram.table("users")!.columns[0]!;
+    expect(addedByTemplate).toMatchObject({ name: "id", type: "int", keyType: "primary" });
+    expect(addedByTemplate.isAutoIncrement).toBeFalsy();
+    diagram.addPrimaryKey("posts");
+    const addedByFix = diagram.table("posts")!.columns[0]!;
+    expect(addedByFix).toMatchObject({ name: "posts_id", type: "int", keyType: "primary" });
+    expect(addedByFix.isAutoIncrement).toBeFalsy();
+    expect(diagram.column("posts", "posts.id")?.identity).toEqual({ seed: 1, increment: 1 });
+  });
+});
+
 describe("preview fitted width", () => {
   test("TB-11.4 fitting a MySQL table counts unsigned after a number type", () => {
     const diagram = blogDiagram();

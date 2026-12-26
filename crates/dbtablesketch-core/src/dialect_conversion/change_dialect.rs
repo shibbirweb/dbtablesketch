@@ -4,7 +4,8 @@
 //! types are kept), known default functions are rewritten, and enums move between named enums,
 //! values on the column and a check of the values, where a default's cast to the enum goes too. A
 //! column also loses `unsigned` and auto increment where the dialect has no place for them
-//! (DB-10.8). Reports every column whose type had no exact match, that lost one of these or whose
+//! (DB-10.8), and an identity column becomes an auto increment one or the other way (CO-07.6).
+//! Reports every column whose type had no exact match, that lost one of these or whose
 //! default still casts to its enum. Every change goes through the recorder, so the switch is one
 //! undo step.
 
@@ -19,9 +20,13 @@ use super::conversions::{
 };
 use super::values_check::values_check_expression;
 use crate::column_type_text::{column_type_text, type_parameter_text};
+use crate::file_format::javascript_number_text;
+use crate::identity_columns::{
+    DEFAULT_IDENTITY, can_be_identity, has_identity_columns, set_identity,
+};
 use crate::model::{
-    Check, Column, ColumnDefault, ColumnType, Diagram, Dialect, Enum, EnumValue, Id, IndexKind,
-    IndexPart, Table, TypeParameter,
+    Check, Column, ColumnDefault, ColumnType, Diagram, Dialect, Enum, EnumValue, Id, Identity,
+    IndexKind, IndexPart, Table, TypeParameter,
 };
 use crate::operations::{DefaultWithoutEnum, EnumTypeName, OperationContext, default_without_enum};
 use crate::protocol::{CoreFailure, ErrorCode};
@@ -263,6 +268,15 @@ fn is_whole_primary_key(table: &Table, column: &Column) -> bool {
     })
 }
 
+/// Whether the dialect counts in a column of this type; a type it does not know is left as it is.
+fn can_count_by_itself(dialect: Dialect, column_type: &ColumnType) -> bool {
+    match column_type {
+        ColumnType::Named { name, .. } => find_catalog_type(dialect, name)
+            .is_none_or(|found| found.is_supported(TypeAttribute::AutoIncrement)),
+        ColumnType::NamedEnum { .. } => false,
+    }
+}
+
 /// The state of one switch: enum names for the report, the named enums' values and the
 /// columns found so far without an exact match.
 struct DialectChange {
@@ -457,7 +471,11 @@ impl DialectChange {
         };
         let converted = self.convert_type(context, table_position, &column);
         let table = &context.document.schema.tables[table_position];
-        let is_counting_key = column.auto_increment
+        let had_identities = has_identity_columns(self.conversion.from);
+        let gets_identities = has_identity_columns(self.conversion.to);
+        let counts = column.auto_increment
+            || ((had_identities || gets_identities) && column.identity.is_some());
+        let is_counting_key = counts
             && is_whole_primary_key(table, &column)
             && has_integer_affinity(&converted.column_type);
         let counts_only_integer_key = self.conversion.counts_only_integer_primary_key;
@@ -481,42 +499,53 @@ impl DialectChange {
             }
         };
         let loses_unsigned = self.conversion.drops_unsigned && column.unsigned;
-        let stops_counting = counts_only_integer_key && column.auto_increment && !is_counting_key;
+        let can_count = if counts_only_integer_key {
+            is_counting_key
+        } else if gets_identities {
+            can_be_identity(&new_type)
+        } else {
+            !had_identities || can_count_by_itself(self.conversion.to, &new_type)
+        };
+        let stops_counting = counts && !can_count;
+        // The seed and increment only SQL Server has (CO-07.6).
+        let lost_identity = column
+            .identity
+            .as_ref()
+            .filter(|identity| had_identities && **identity != DEFAULT_IDENTITY);
+        let mut new_type_text = column_type_text(&new_type, &self.enum_names);
+        if loses_unsigned {
+            old_type_text.push_str(" unsigned");
+        }
+        if let Some(Identity { seed, increment }) = lost_identity {
+            old_type_text.push_str(&format!(
+                " identity({},{})",
+                javascript_number_text(*seed),
+                javascript_number_text(*increment)
+            ));
+            if !stops_counting {
+                new_type_text.push_str(" auto_increment");
+            }
+        } else if stops_counting {
+            old_type_text.push_str(" auto_increment");
+        }
+        let has_lost_identity = lost_identity.is_some();
+        let mut new_column = column.clone();
+        new_column.column_type = new_type;
+        new_column.unsigned &= !loses_unsigned;
+        set_identity(&mut new_column, counts && can_count);
+        if !gets_identities {
+            new_column.identity = column.identity.clone().filter(|_| !had_identities);
+        }
+        if new_default.is_some() {
+            new_column.default = new_default;
+        }
         let touched = [column.id.clone(), table.id.clone()];
         let table_name = table.name.clone();
         let column_of = column_at(table_position, column_position);
-        if new_type != column.column_type {
-            context.recorder.replace(
-                context.document,
-                move |document| &mut column_of(document).column_type,
-                new_type.clone(),
-            );
-            context.change.touch(touched.iter().map(String::as_str));
-        }
-        if loses_unsigned {
-            context.recorder.replace(
-                context.document,
-                move |document| &mut column_of(document).unsigned,
-                false,
-            );
-            context.change.touch(touched.iter().map(String::as_str));
-            old_type_text.push_str(" unsigned");
-        }
-        if stops_counting {
-            context.recorder.replace(
-                context.document,
-                move |document| &mut column_of(document).auto_increment,
-                false,
-            );
-            context.change.touch(touched.iter().map(String::as_str));
-            old_type_text.push_str(" auto_increment");
-        }
-        if let Some(new_default) = new_default {
-            context.recorder.replace(
-                context.document,
-                move |document| &mut column_of(document).default,
-                Some(new_default),
-            );
+        if new_column != column {
+            context
+                .recorder
+                .replace(context.document, column_of, new_column);
             context.change.touch(touched.iter().map(String::as_str));
         }
         if let Some(as_checks) = self.conversion.values_become_checks
@@ -541,7 +570,12 @@ impl DialectChange {
                 check,
             );
         }
-        if !converted.is_exact || loses_unsigned || stops_counting || !kept_default.is_empty() {
+        if !converted.is_exact
+            || loses_unsigned
+            || stops_counting
+            || has_lost_identity
+            || !kept_default.is_empty()
+        {
             let [column_id, table_id] = touched;
             self.columns_without_exact_match
                 .push(ColumnWithoutExactMatch {
@@ -550,10 +584,7 @@ impl DialectChange {
                     table_name,
                     column_name: column.name,
                     old_type: format!("{old_type_text}{kept_default}"),
-                    new_type: format!(
-                        "{}{kept_default}",
-                        column_type_text(&new_type, &self.enum_names)
-                    ),
+                    new_type: format!("{new_type_text}{kept_default}"),
                 });
         }
     }

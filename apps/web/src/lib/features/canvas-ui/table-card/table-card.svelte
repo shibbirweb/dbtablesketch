@@ -14,6 +14,7 @@
 
   import InfoTooltip from "#lib/components/info-tooltip.svelte";
   import { messages } from "#lib/i18n/en.ts";
+  import { identityMessages } from "#lib/i18n/identity-messages.ts";
 
   import type { ChangeMark } from "../change-marks.ts";
   import { columnRowHeight, commentLineHeight, tableHeaderHeight } from "../table-geometry.ts";
@@ -506,7 +507,9 @@
             aria-hidden="true"
             data-auto-increment
             class="shrink-0 rounded-[3px] bg-muted px-1 font-sans text-[9px] leading-[14px] font-semibold text-muted-foreground"
-            title={messages.columnAttributes.autoIncrementBadge}>AI</span
+            title={column.identity
+              ? identityMessages.badge(column.identity.seed, column.identity.increment)
+              : messages.columnAttributes.autoIncrementBadge}>AI</span
           >
         {/if}
         {#if column.defaultValue}

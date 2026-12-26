@@ -9,6 +9,7 @@ import {
   requireUnusedIds,
 } from "../document-lookup";
 import { applyFieldChanges, columnFieldChecks, isWholeNumber } from "../field-checks";
+import { settledNewIdentity, settleUpdatedIdentity } from "../identity-columns";
 import { renameColumnInChecks } from "./check-expressions";
 import type { OperationHandlers } from "./operation-context";
 import { deleteColumn } from "./delete-objects";
@@ -30,13 +31,14 @@ function requireListPosition(value: unknown, largest: number, where: string): nu
 export const columnOperations: OperationHandlers = {
   "column.add": (operation, { document, recorder, change }) => {
     const table = requireTable(document, operation.table_id);
-    const column = buildColumn(
+    const built = buildColumn(
       operation.column,
       "column.add",
       document.settings.default_column_type,
     );
-    requireUnusedIds(document, [column.id, ...column.checks.map((check) => check.id)]);
-    requireEnumReference(document, column);
+    requireUnusedIds(document, [built.id, ...built.checks.map((check) => check.id)]);
+    requireEnumReference(document, built);
+    const column = settledNewIdentity(table, built, document.dialect);
     const position =
       operation.index === undefined
         ? table.columns.length
@@ -51,12 +53,13 @@ export const columnOperations: OperationHandlers = {
     if (operation.set?.primary_key === true && !column.primary_key) {
       requireNoOtherPrimaryKey(table, { columnId: column.id });
     }
-    const previousName = column.name;
+    const before = { ...column };
     applyFieldChanges(column, operation.set, columnFieldChecks, recorder, "column.update");
     requireEnumReference(document, column);
+    settleUpdatedIdentity(table, before, column, operation.set, document.dialect, recorder);
     change.touch(column.id, table.id);
     // A new name is written in the table's checks too (CO-20.6).
-    renameColumnInChecks(context, table, column, previousName);
+    renameColumnInChecks(context, table, column, before.name);
     change.markSchemaChanged();
   },
   "column.delete": (operation, context) => {

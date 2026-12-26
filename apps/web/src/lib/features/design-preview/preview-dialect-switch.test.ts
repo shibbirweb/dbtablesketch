@@ -11,7 +11,7 @@ import { startCoreWorker } from "#lib/core";
 import { CoreSession } from "#lib/state/core-session.svelte.ts";
 
 import { PreviewDiagram } from "./preview-diagram.svelte.ts";
-import { convertedType, type PreviewDialect } from "./preview-dialects.ts";
+import { convertedType, dialectTypes, type PreviewDialect } from "./preview-dialects.ts";
 import { diagramIssues } from "./preview-issues.ts";
 import { previewSampleFor } from "./preview-samples.ts";
 
@@ -57,6 +57,8 @@ async function switchInCore(sampleId: string, dialects: Dialect[]) {
       column: `${table.name}.${column.name}`,
       type: typeTextOf(column, document),
       default: column.default?.kind === "expression" ? column.default.value : undefined,
+      counter: [column.auto_increment, column.identity],
+      checks: column.checks.map((check) => check.expression),
     })),
   );
   const report = (applied?.dialect_change?.columns_without_exact_match ?? []).map(
@@ -77,6 +79,8 @@ function switchInPreview(sampleId: string, dialects: PreviewDialect[]) {
       column: `${table.name}.${column.name}`,
       type: column.type,
       default: column.defaultValue,
+      counter: [Boolean(column.isAutoIncrement), column.identity ?? null],
+      checks: (column.checks ?? []).map((check) => check.expression),
     })),
   );
   const report = (diagram.dialectSwitchReport?.columns ?? []).map(
@@ -91,6 +95,10 @@ describe("the preview's switch matches the core's", () => {
     ["blog", ["postgresql"]],
     ["online-shop", ["mysql", "postgresql"]],
     ["blog", ["postgresql", "mysql"]],
+    ["online-shop", ["sqlserver"]],
+    ["blog", ["sqlserver"]],
+    ["online-shop", ["sqlserver", "postgresql"]],
+    ["blog", ["sqlserver", "mysql"]],
   ] as const) {
     const switches = dialects.join(" then ");
     test(`DB-14.1 the ${sampleId} sample gets the same types and default functions switched to ${switches}`, async () => {
@@ -98,6 +106,12 @@ describe("the preview's switch matches the core's", () => {
       const preview = switchInPreview(sampleId, [...dialects]);
       expect(preview.columns.map(({ column, type }) => `${column} ${type}`)).toEqual(
         core.columns.map(({ column, type }) => `${column} ${type}`),
+      );
+      expect(preview.columns.map(({ column, counter }) => ({ column, counter }))).toEqual(
+        core.columns.map(({ column, counter }) => ({ column, counter })),
+      );
+      expect(preview.columns.map(({ column, checks }) => ({ column, checks }))).toEqual(
+        core.columns.map(({ column, checks }) => ({ column, checks })),
       );
       const coreFunctionDefaults = core.columns.filter((column) => column.default !== undefined);
       expect(coreFunctionDefaults.length).toBeGreaterThan(0);
@@ -110,10 +124,89 @@ describe("the preview's switch matches the core's", () => {
     test(`DB-14.2 the ${sampleId} sample lists the same columns without an exact match switched to ${switches}`, async () => {
       const core = await switchInCore(sampleId, [...dialects]);
       const preview = switchInPreview(sampleId, [...dialects]);
-      expect(core.report.length).toBeGreaterThan(0);
+      // From SQL Server the samples' types all have an exact match; to it, some do not.
+      if (dialects.at(0) !== "sqlserver" || dialects.length === 1) {
+        expect(core.report.length).toBeGreaterThan(0);
+      }
       expect(preview.report).toEqual(core.report);
     });
   }
+});
+
+describe("the preview's types to and from SQL Server", () => {
+  for (const [fromDialect, toDialect] of [
+    ["postgresql", "sqlserver"],
+    ["mysql", "sqlserver"],
+    ["sqlserver", "postgresql"],
+    ["sqlserver", "mysql"],
+  ] as const) {
+    test(`DB-15.9 every type of the picker on ${fromDialect} converts to ${toDialect} as in the core`, async () => {
+      const typeTexts = dialectTypes(fromDialect)
+        .filter(({ name }) => name !== "enum" && name !== "set")
+        .flatMap(({ name, defaultParams }) =>
+          defaultParams ? [name, `${name}(${defaultParams})`] : [name],
+        );
+      const session = new CoreSession(startCoreWorker());
+      sessions.push(session);
+      await session.start("test");
+      await session.create("Types", fromDialect);
+      const columns = typeTexts.map((typeText, position) => {
+        const [, name, params] = /^([^(]*)(?:\((.*)\))?$/.exec(typeText)!;
+        return {
+          id: `column-${position}`,
+          name: `column_${position}`,
+          type: { name: name!, params: params ? params.split(",").map(Number) : [], array_dims: 0 },
+        };
+      });
+      await session.apply("Add", [
+        { op: "table.add", table: { id: "types", name: "types", columns } },
+      ]);
+      const applied = await session.apply("Switch", [{ op: "dialect.change", dialect: toDialect }]);
+      const inexactIds = applied.dialect_change!.columns_without_exact_match.map(
+        ({ column_id }) => column_id,
+      );
+      const document: Diagram = decodeDocument(await session.serialize());
+      const inCore = document.schema.tables[0]!.columns.map((column, position) => ({
+        from: typeTexts[position]!,
+        typeText: typeTextOf(column, document),
+        isExact: !inexactIds.includes(column.id),
+      }));
+      expect(
+        typeTexts.map((from) => ({ from, ...convertedType(from, toDialect, fromDialect) })),
+      ).toEqual(inCore);
+    });
+  }
+});
+
+describe("the preview's identity columns", () => {
+  test("CO-07.6 a seed and increment lost to another database is listed as the core lists it", async () => {
+    const session = new CoreSession(startCoreWorker());
+    sessions.push(session);
+    await session.start("test");
+    const sampleBytes = new TextEncoder().encode(fixtureTexts.blog).buffer as ArrayBuffer;
+    await session.open(sampleBytes);
+    await session.apply("Switch", [{ op: "dialect.change", dialect: "sqlserver" }]);
+    const document: Diagram = decodeDocument(await session.serialize());
+    const key = document.schema.tables.find((table) => table.name === "users")!.columns[0]!;
+    const identity = { seed: 100, increment: 5 };
+    await session.apply("Identity", [{ op: "column.update", id: key.id, set: { identity } }]);
+    const applied = await session.apply("Switch", [{ op: "dialect.change", dialect: "mysql" }]);
+    const listed = applied.dialect_change!.columns_without_exact_match.map(
+      ({ old_type, new_type }) => `${old_type} -> ${new_type}`,
+    );
+
+    const diagram = new PreviewDiagram(previewSampleFor("blog"));
+    diagram.setDialect("sqlserver");
+    diagram.setColumnAttributes("users", "users.id", { identity });
+    diagram.setDialect("mysql");
+    expect(diagram.column("users", "users.id")).toMatchObject({ isAutoIncrement: true });
+    expect(diagram.column("users", "users.id")?.identity).toBeUndefined();
+    const listedInPreview = diagram.dialectSwitchReport!.columns.map(
+      ({ oldType, newType }) => `${oldType} -> ${newType}`,
+    );
+    expect(listedInPreview).toEqual(listed);
+    expect(listed).toContain("int identity(100,5) -> int auto_increment");
+  });
 });
 
 describe("the preview's type conversion", () => {

@@ -13,6 +13,7 @@ use super::{
     DefinedKind, DefinedName, MappedTable, Mapping, MappingProblemKind, NamedColumn, QualifiedName,
     comment_of, last_setting, setting_text, single_name,
 };
+use crate::identity_columns::complete_identity;
 use crate::model::{
     Check, Column, ColumnDefault, ColumnType, Id, Index, IndexKind, IndexPart, SortOrder, Table,
 };
@@ -167,7 +168,7 @@ impl Mapping {
             .filter(|setting| setting.name() == "check")
             .filter_map(|setting| self.new_check(setting.value()?.expression(), None))
             .collect();
-        Some(Column {
+        let mut column = Column {
             id,
             name,
             column_type: read_type.column_type,
@@ -181,7 +182,9 @@ impl Mapping {
                 .and_then(|setting| default_value(&setting.value()?)),
             checks,
             comment: setting_text(settings, "note").unwrap_or_default(),
-        })
+        };
+        complete_identity(&mut column, self.type_names.dialect());
+        Some(column)
     }
 
     /// The column's type: an enum of the text when it names one, else a type of the dialect.

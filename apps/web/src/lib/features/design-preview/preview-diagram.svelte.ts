@@ -11,6 +11,7 @@ import type { DiagramSettingsValues } from "#lib/features/canvas-ui/diagram-sett
 import { noteMinimumSize } from "#lib/features/canvas-ui/note-styles.ts";
 import { nameWithSchema } from "#lib/features/canvas-ui/name-with-schema.ts";
 import { checkMessages } from "#lib/i18n/check-messages.ts";
+import { identityMessages } from "#lib/i18n/identity-messages.ts";
 import { schemaMessages } from "#lib/i18n/schema-messages.ts";
 import { messages } from "#lib/i18n/en.ts";
 import {
@@ -19,6 +20,12 @@ import {
   templateUndoLabel,
   type ColumnTemplateName,
 } from "#lib/features/tables-panel/column-templates.ts";
+import {
+  canBeIdentity,
+  defaultIdentity,
+  isSameIdentity,
+  type Identity,
+} from "#lib/features/tables-panel/identity-rules.ts";
 import type {
   ColumnTypeChange,
   DialectSwitchReport,
@@ -28,13 +35,14 @@ import { baseTypeName } from "./postgresql-types.ts";
 import type { ImportedPreviewObjects, ReplacedPreviewObjects } from "./preview-objects.ts";
 import { previewSampleFor } from "./preview-samples.ts";
 import {
+  canCount,
   convertedType,
   defaultInDialect,
   defaultSchemaNames,
   dialectNames,
-  isIntegerType,
   isNumberType,
   type PreviewDialect,
+  valuesCheck,
 } from "./preview-dialects.ts";
 
 import {
@@ -619,7 +627,8 @@ export class PreviewDiagram {
 
   /**
    * Column templates (feature 30): an id primary key, created_at and updated_at, or deleted_at,
-   * in this dialect's types, as one undo step. Columns the table already has are skipped.
+   * in this dialect's types, as one undo step. Columns the table already has are skipped. A SQL
+   * Server table that has an identity column keeps it, and the id key does not count (CO-07.4).
    */
   addColumnsFromTemplate(tableId: string, template: ColumnTemplateName): number {
     const table = this.table(tableId);
@@ -628,7 +637,7 @@ export class PreviewDiagram {
     }
     const newColumns: Omit<SampleColumn, "id">[] = missingTemplateColumns(
       template,
-      this.dialect === "mysql" ? "mysql" : "postgresql",
+      this.dialect,
       table.columns.map((column) => column.name),
     ).map((column) => ({
       name: column.name,
@@ -636,7 +645,7 @@ export class PreviewDiagram {
       keyType: column.isPrimaryKey ? "primary" : "none",
       isNullable: column.isNullable,
       ...(column.isUnsigned ? { isUnsigned: true } : {}),
-      ...(column.isAutoIncrement ? { isAutoIncrement: true } : {}),
+      ...(column.isAutoIncrement ? this.countingFields(table) : {}),
       ...(column.defaultFunction === null ? {} : { defaultValue: column.defaultFunction }),
     }));
     if (newColumns.length === 0) {
@@ -763,7 +772,9 @@ export class PreviewDiagram {
         // MySQL has no `uuid`: there it is the id template's key (owner, 2026-12-24).
         ...(this.dialect === "mysql"
           ? { type: "int", isUnsigned: true, isAutoIncrement: true }
-          : { type: "uuid" }),
+          : this.dialect === "sqlserver"
+            ? { type: "int", ...this.countingFields(table) }
+            : { type: "uuid" }),
         keyType: "primary",
         isNullable: false,
       });
@@ -1089,14 +1100,15 @@ export class PreviewDiagram {
 
   /**
    * Changes a column's type as one undo step, clearing auto increment and unsigned when the new
-   * type cannot have them (auto increment on integer types, unsigned on MySQL number types), as
-   * the real editor does.
+   * type cannot have them (auto increment on integer types, and on SQL Server a decimal without
+   * decimals; unsigned on MySQL number types), as the real editor does.
    */
   private changeColumnType(column: SampleColumn, label: string, setType: () => void) {
     this.change(label, () => {
       setType();
-      if (!isIntegerType(column.type)) {
+      if (!canCount(column.type, this.dialect)) {
         column.isAutoIncrement = undefined;
+        column.identity = undefined;
       }
       if (this.dialect !== "mysql" || !isNumberType(column.type)) {
         column.isUnsigned = undefined;
@@ -1144,7 +1156,7 @@ export class PreviewDiagram {
         });
         return true;
       }
-    } else if (baseName === "enum" || baseName === "set") {
+    } else if (this.dialect === "mysql" && (baseName === "enum" || baseName === "set")) {
       if (column.type !== baseName || column.enumValues === undefined) {
         this.changeColumnType(column, label, () => {
           column.type = baseName;
@@ -1226,17 +1238,22 @@ export class PreviewDiagram {
    * Switches the dialect, as one undo step, as the core's `dialect.change` does. Types map to the
    * other dialect's nearest ones. To MySQL, each enum column takes a copy of its enum type's
    * values (the types go); to PostgreSQL, each column's values become a named enum type of its
-   * own. Every column whose type had no exact match is kept for the Issues panel.
+   * own; to SQL Server, they become a check. A counting column becomes an identity column there,
+   * and the other way round (CO-07.6). Every column whose type had no exact match, or that lost
+   * its seed and increment, is kept for the Issues panel.
    */
   setDialect(dialect: PreviewDialect) {
     if (dialect === this.dialect) {
       return;
     }
+    const fromDialect = this.dialect;
     const columnsWithoutExactMatch: ColumnTypeChange[] = [];
     this.change(`Dialect changed to ${dialectNames[dialect]}`, () => {
       for (const table of this.tables) {
         for (const column of table.columns) {
           const oldType = column.type;
+          const values = this.enumValuesOf(column);
+          const isSet = baseTypeName(column.type) === "set";
           let isExact: boolean;
           if (dialect === "mysql" && column.enumId) {
             column.enumValues = [...(this.enumOf(column)?.values ?? [])];
@@ -1252,27 +1269,45 @@ export class PreviewDiagram {
             column.type = name;
             column.enumId = enumId;
             column.enumValues = undefined;
+          } else if (dialect === "sqlserver" && values !== undefined && !isSet) {
+            column.type = "nvarchar(255)";
+            if (values.length > 0) {
+              const check = { id: newId("check"), name: null, expression: "" };
+              check.expression = valuesCheck(column.name, values);
+              column.checks = [...(column.checks ?? []), check];
+            }
+            isExact = false;
           } else {
-            const converted = convertedType(column.type, dialect);
+            const converted = convertedType(column.type, dialect, fromDialect);
             column.type = converted.typeText;
             isExact = converted.isExact;
           }
           if (column.defaultValue) {
-            column.defaultValue = defaultInDialect(column.defaultValue, dialect);
+            column.defaultValue = defaultInDialect(
+              column.defaultValue,
+              dialect,
+              fromDialect,
+              column.type,
+            );
           }
-          if (!isExact) {
+          if (dialect === "sqlserver") {
+            column.enumId = undefined;
+            column.enumValues = undefined;
+          }
+          const lost = this.convertCounter(column, dialect);
+          if (!isExact || lost.oldText !== "") {
             columnsWithoutExactMatch.push({
               tableId: table.id,
               columnId: column.id,
               tableName: table.name,
               columnName: column.name,
-              oldType,
-              newType: column.type,
+              oldType: `${oldType}${lost.oldText}`,
+              newType: `${column.type}${lost.newText}`,
             });
           }
         }
       }
-      if (dialect === "mysql") {
+      if (dialect !== "postgresql") {
         this.enums = [];
       }
       this.dialect = dialect;
@@ -1281,18 +1316,73 @@ export class PreviewDiagram {
   }
 
   /**
-   * A column's attributes (feature 13): default value (empty removes it), auto increment and
-   * unsigned, as one undo step.
+   * Turns a counting column into an identity column or back (CO-07.6), and takes `unsigned` off
+   * for SQL Server, which has none. Returns what the column lost, as the Issues panel's entry
+   * writes it after the old and the new type; empty for nothing.
+   */
+  private convertCounter(
+    column: SampleColumn,
+    dialect: PreviewDialect,
+  ): { oldText: string; newText: string } {
+    const lostIdentity =
+      column.identity && !isSameIdentity(column.identity, defaultIdentity) ? column.identity : null;
+    const isWithSqlserver = dialect === "sqlserver" || this.dialect === "sqlserver";
+    const stopsCounting =
+      Boolean(column.isAutoIncrement) && isWithSqlserver && !canCount(column.type, dialect);
+    const losesUnsigned = dialect === "sqlserver" && Boolean(column.isUnsigned);
+    if (stopsCounting) {
+      column.isAutoIncrement = undefined;
+    }
+    if (losesUnsigned) {
+      column.isUnsigned = undefined;
+    }
+    column.identity =
+      dialect === "sqlserver" && column.isAutoIncrement ? { ...defaultIdentity } : undefined;
+    const oldCounter = lostIdentity
+      ? ` identity(${lostIdentity.seed},${lostIdentity.increment})`
+      : stopsCounting
+        ? " auto_increment"
+        : "";
+    return {
+      oldText: `${losesUnsigned ? " unsigned" : ""}${oldCounter}`,
+      newText: lostIdentity && !stopsCounting ? " auto_increment" : "",
+    };
+  }
+
+  /** The table's identity column on SQL Server, which can have only one (CO-07.4). */
+  private identityColumnOf(table: SampleTable): SampleColumn | undefined {
+    return table.columns.find((column) => column.identity && canBeIdentity(column.type));
+  }
+
+  /** What a new column that counts gets; nothing when a SQL Server table has its identity. */
+  private countingFields(table: SampleTable): Pick<SampleColumn, "isAutoIncrement" | "identity"> {
+    if (this.dialect !== "sqlserver") {
+      return { isAutoIncrement: true };
+    }
+    return this.identityColumnOf(table)
+      ? {}
+      : { isAutoIncrement: true, identity: { ...defaultIdentity } };
+  }
+
+  /**
+   * A column's attributes (feature 13): default value (empty removes it), auto increment (on SQL
+   * Server an identity with its seed and increment, CO-07) and unsigned, as one undo step.
+   * Returns false when the change was refused: a second identity column, or a schema that waits.
    */
   setColumnAttributes(
     tableId: string,
     columnId: string,
-    attributes: { defaultValue?: string; isAutoIncrement?: boolean; isUnsigned?: boolean },
-  ) {
+    attributes: {
+      defaultValue?: string;
+      isAutoIncrement?: boolean;
+      identity?: Identity;
+      isUnsigned?: boolean;
+    },
+  ): boolean {
     const table = this.table(tableId);
     const column = this.column(tableId, columnId);
     if (!table || !column) {
-      return;
+      return false;
     }
     const defaultValue =
       attributes.defaultValue === undefined
@@ -1300,18 +1390,38 @@ export class PreviewDiagram {
         : attributes.defaultValue.trim() || undefined;
     const isAutoIncrement = attributes.isAutoIncrement ?? column.isAutoIncrement ?? false;
     const isUnsigned = attributes.isUnsigned ?? column.isUnsigned ?? false;
+    const identity =
+      this.dialect === "sqlserver" && isAutoIncrement
+        ? (attributes.identity ?? column.identity ?? defaultIdentity)
+        : undefined;
+    const isIdentityKept =
+      identity === undefined ||
+      (column.identity !== undefined && isSameIdentity(identity, column.identity));
     if (
       defaultValue === column.defaultValue &&
       isAutoIncrement === Boolean(column.isAutoIncrement) &&
+      isIdentityKept &&
       isUnsigned === Boolean(column.isUnsigned)
     ) {
-      return;
+      return true;
+    }
+    const existing = this.identityColumnOf(table);
+    if (identity && existing && existing.id !== column.id) {
+      toast.error(messages.tableEditing.notChanged, {
+        description: identityMessages.tableHasOne(table.name, existing.name),
+      });
+      return false;
+    }
+    if (this.isSchemaPaused()) {
+      return false;
     }
     this.change(`Attributes of ${table.name}.${column.name} changed`, () => {
       column.defaultValue = defaultValue;
       column.isAutoIncrement = isAutoIncrement || undefined;
+      column.identity = identity ? { ...identity } : undefined;
       column.isUnsigned = isUnsigned || undefined;
     });
+    return true;
   }
 
   /** Sets or clears a column's comment (CO-12); an empty comment removes it. */

@@ -1,11 +1,14 @@
 <script lang="ts">
-  // The command palette, Ctrl/Cmd+K (NV-03, feature 26): one search over actions, tables and
-  // columns, given by the editor that renders it. Up and Down move, Enter runs or goes there,
-  // Escape closes. A table opens in the Tables list and the canvas scrolls to it; a column also
-  // puts the cursor in its name.
+  // The command palette, Ctrl/Cmd+K (NV-03, NV-08.2, feature 26): one search over actions, tables,
+  // columns and other diagrams, given by the editor that renders it. Up and Down move, Enter runs
+  // or goes there, Escape closes. A table opens in the Tables list and the canvas scrolls to it; a
+  // column also puts the cursor in its name.
+  import { untrack } from "svelte";
+
   import * as Dialog from "@dbtablesketch/ui/components/ui/dialog/index.js";
 
   import { formatShortcut } from "#lib/commands/shortcut-format.ts";
+  import type { DiagramSwitch, OtherDiagram } from "#lib/features/diagrams/diagram-switch.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   import type {
@@ -23,15 +26,25 @@
     findColumns: PaletteColumnFinder;
     onGoToTable: (tableId: string) => void;
     onGoToColumn: (tableId: string, columnId: string) => void;
+    /** The diagrams a search can open (NV-08.2). */
+    diagramSwitch: DiagramSwitch;
   };
 
-  let { isOpen, onOpenChange, actions, tables, findColumns, onGoToTable, onGoToColumn }: Props =
-    $props();
+  let {
+    isOpen,
+    onOpenChange,
+    actions,
+    tables,
+    findColumns,
+    onGoToTable,
+    onGoToColumn,
+    diagramSwitch,
+  }: Props = $props();
   const labels = messages.commandPalette;
 
   type PaletteEntry = {
     key: string;
-    group: "actions" | "tables" | "columns";
+    group: "actions" | "tables" | "columns" | "diagrams";
     label: string;
     detail?: string;
     shortcut?: string;
@@ -42,6 +55,7 @@
   let activeIndex = $state(0);
   let searchField = $state<HTMLInputElement | null>(null);
   let columnMatches = $state<PaletteColumn[]>([]);
+  let diagrams = $state.raw<OtherDiagram[]>([]);
 
   // Columns come from the editor's finder, which may answer later: only the latest search's
   // answer is kept.
@@ -79,6 +93,13 @@
       detail: column.type,
       run: () => onGoToColumn(column.tableId, column.id),
     }));
+    const diagramEntries: PaletteEntry[] = diagrams.map((diagram) => ({
+      key: `diagram:${diagram.id}`,
+      group: "diagrams",
+      label: diagram.name,
+      detail: diagram.detail,
+      run: () => diagramSwitch.open(diagram.id),
+    }));
     const search = query.trim().toLowerCase();
     const matches = (entry: PaletteEntry) =>
       search === "" || entry.label.toLowerCase().includes(search);
@@ -87,6 +108,7 @@
       ...limit(actionEntries, search === "" ? 8 : 10),
       ...limit(tableEntries, search === "" ? 6 : 10),
       ...(search === "" ? [] : limit(columnEntries, 10)),
+      ...(search === "" ? [] : limit(diagramEntries, 10)),
     ];
   });
 
@@ -99,9 +121,15 @@
   $effect(() => {
     if (isOpen) {
       query = "";
+      untrack(() => void readDiagrams());
       requestAnimationFrame(() => searchField?.focus());
     }
   });
+
+  /** Once per opening, not per letter; the palette goes on without a list that cannot be read. */
+  async function readDiagrams() {
+    diagrams = await diagramSwitch.readOthers().catch(() => []);
+  }
 
   /** The entry chosen with Enter or a click; it runs once the dialog has closed (D5). */
   let pendingEntry: PaletteEntry | null = null;
@@ -186,8 +214,12 @@
           onpointermove={() => (activeIndex = index)}
           onclick={() => runEntry(entry)}
         >
-          <span class="min-w-0 flex-1 truncate {entry.group === 'actions' ? '' : 'font-mono'}"
-            >{entry.label}</span
+          <span
+            class={[
+              "min-w-0 flex-1 truncate",
+              (entry.group === "tables" || entry.group === "columns") && "font-mono",
+            ]}
+            dir={entry.group === "diagrams" ? "auto" : undefined}>{entry.label}</span
           >
           {#if entry.detail}
             <span class="shrink-0 font-mono text-xs text-muted-foreground">{entry.detail}</span>

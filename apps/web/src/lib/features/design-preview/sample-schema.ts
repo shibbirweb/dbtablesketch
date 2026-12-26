@@ -56,6 +56,8 @@ export type SampleColumn = {
    * (`AUTO_INCREMENT`, or an identity column on PostgreSQL) and a default value as written. */
   isUnsigned?: boolean;
   isAutoIncrement?: boolean;
+  /** The seed and increment of every column that counts on SQL Server (CO-07), and only there. */
+  identity?: { seed: number; increment: number };
   defaultValue?: string;
   /** The column's checks (CO-20.1). */
   checks?: SampleCheck[];
@@ -172,7 +174,7 @@ export type { ManualRoute };
  * both.
  */
 export type SampleDiagramData = {
-  dialect: "postgresql" | "mysql";
+  dialect: "postgresql" | "mysql" | "sqlserver";
   tables: SampleTable[];
   relationships: SampleRelationship[];
   groups: SampleGroup[];

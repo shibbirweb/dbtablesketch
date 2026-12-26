@@ -143,6 +143,30 @@ describe("column templates", () => {
     }
   });
 
+  test("CO-07.4 on SQL Server a table with an identity column keeps it, and the id key does not count", async () => {
+    const { session, actions, table, column } = await openDiagram("sqlserver");
+    const accountsId = (await table("accounts")).id;
+    const identity = { seed: 100, increment: 5 };
+    const intType = { name: "int", params: [], array_dims: 0 };
+    await session.apply("Add number", [
+      {
+        op: "column.add",
+        table_id: accountsId,
+        column: { id: "accounts.number", name: "number", type: intType, identity },
+      },
+    ]);
+
+    expect(await actions.addTemplateColumns(accountsId, "id")).toBe(1);
+
+    const accounts = await table("accounts");
+    expect(column(accounts, "id")).toMatchObject({
+      primary_key: true,
+      auto_increment: false,
+      identity: null,
+    });
+    expect(column(accounts, "number")).toMatchObject({ auto_increment: true, identity });
+  });
+
   test("CO-21.1 on PostgreSQL the id key is a uuid with gen_random_uuid() and takes the primary key from the old one, as one undo step", async () => {
     const { session, actions, table, column } = await openDiagram("postgresql");
     const users = await table("users");

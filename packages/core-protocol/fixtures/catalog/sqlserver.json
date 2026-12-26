@@ -7,7 +7,8 @@
    "params": [],
    "family": "integer",
    "supports": [
-    "auto_increment"
+    "auto_increment",
+    "identity"
    ],
    "description": "1-byte integer, 0 to 255"
   },
@@ -17,7 +18,8 @@
    "params": [],
    "family": "integer",
    "supports": [
-    "auto_increment"
+    "auto_increment",
+    "identity"
    ],
    "description": "2-byte integer"
   },
@@ -29,7 +31,8 @@
    "params": [],
    "family": "integer",
    "supports": [
-    "auto_increment"
+    "auto_increment",
+    "identity"
    ],
    "description": "4-byte integer"
   },
@@ -39,7 +42,8 @@
    "params": [],
    "family": "integer",
    "supports": [
-    "auto_increment"
+    "auto_increment",
+    "identity"
    ],
    "description": "8-byte integer"
   },
@@ -63,7 +67,8 @@
    ],
    "family": "decimal",
    "supports": [
-    "auto_increment"
+    "auto_increment",
+    "identity"
    ],
    "description": "exact number with fixed digits"
   },

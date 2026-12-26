@@ -479,7 +479,7 @@ describe("type catalog", () => {
       "decimal",
     ]);
     expect(new Set(sqlserverTypes.flatMap((catalogType) => catalogType.supports))).toEqual(
-      new Set(["auto_increment"]),
+      new Set(["auto_increment", "identity"]),
     );
   });
 

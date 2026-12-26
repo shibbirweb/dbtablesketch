@@ -2161,8 +2161,9 @@ for (const side of sides) {
       // At 100%: a dot 1.5 px wide every 24 px.
       await page.locator("body").click({ position: { x: 1, y: 1 } });
       await page.keyboard.press("ControlOrMeta+0");
-      await expect.poll(dotGap).toBe(24);
-      expect(await dotRadius()).toBe(0.75);
+      // The zoom animation may end a rounding error away from 1 (0.7500000000000002).
+      await expect.poll(dotGap).toBeCloseTo(24, 6);
+      expect(await dotRadius()).toBeCloseTo(0.75, 6);
       await page.waitForTimeout(400);
       const usersWidthAtFull = (await boxOf(card(page, "users"))).width;
       const lightDots = await dotColor();

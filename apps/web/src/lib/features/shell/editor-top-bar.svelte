@@ -15,6 +15,7 @@
   import AppLogo from "#lib/components/app-logo.svelte";
   import CutText from "#lib/components/cut-text.svelte";
   import LinkedFileBadge from "#lib/features/diagrams/linked-file-badge.svelte";
+  import type { DiagramSwitch } from "#lib/features/diagrams/diagram-switch.ts";
   import type { LinkedFile } from "#lib/features/diagrams/save-places.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
@@ -30,6 +31,7 @@
     saveStatusHint,
     saveProblem,
     onSaveStatusClick,
+    diagramSwitch,
     afterName,
     afterViewSwitch,
   }: {
@@ -49,6 +51,8 @@
     saveProblem?: string;
     /** When given, the save status is a button that saves (PG-11.3). */
     onSaveStatusClick?: () => void;
+    /** When given, the File menu has Switch diagram (NV-08.1). */
+    diagramSwitch?: DiagramSwitch;
     /** Rendered after the diagram's name (the Public badge, DM-09.1). */
     afterName?: Snippet;
     /** Rendered beside the Canvas / Code / Split switch (the design preview's Present toggle). */
@@ -88,7 +92,7 @@
     </Tooltip.Root>
   </Tooltip.Provider>
 
-  <MenuBar />
+  <MenuBar {diagramSwitch} />
 
   <span aria-hidden="true" class="mx-1 hidden h-5 w-px bg-border md:block"></span>
 

@@ -1,0 +1,1378 @@
+[
+  {
+    "name": "auto increment alone sets both fields",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-id",
+        "set": {
+          "auto_increment": true
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "an identity alone sets both fields",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-id",
+        "set": {
+          "identity": {
+            "seed": 100,
+            "increment": 5
+          }
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 100,
+          "increment": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "auto increment off clears both fields",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 100,
+          "increment": 5
+        }
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-id",
+        "set": {
+          "auto_increment": false
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ]
+  },
+  {
+    "name": "an identity of null clears both fields",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 100,
+          "increment": 5
+        }
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-id",
+        "set": {
+          "identity": null
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ]
+  },
+  {
+    "name": "auto increment decides when both are set",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-id",
+        "set": {
+          "auto_increment": true,
+          "identity": null
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "a new seed and increment stay",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-id",
+        "set": {
+          "identity": {
+            "seed": -5,
+            "increment": -1
+          }
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": -5,
+          "increment": -1
+        }
+      }
+    ]
+  },
+  {
+    "name": "a file's column with only an identity keeps it when auto increment is set",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": {
+          "seed": 100,
+          "increment": 5
+        }
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-id",
+        "set": {
+          "auto_increment": true
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 100,
+          "increment": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "another change leaves a file's one field alone",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-id",
+        "set": {
+          "name": "number"
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "number",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null
+      }
+    ]
+  },
+  {
+    "name": "other dialects have no identity",
+    "dialect": "mysql",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-id",
+        "set": {
+          "auto_increment": true
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null
+      }
+    ]
+  },
+  {
+    "name": "a new type that counts keeps the identity",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 100,
+          "increment": 5
+        }
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-id",
+        "set": {
+          "type": {
+            "name": "numeric",
+            "params": [18, 0],
+            "array_dims": 0
+          }
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "numeric",
+          "params": [18, 0],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 100,
+          "increment": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "a new type that cannot count turns the identity off",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 100,
+          "increment": 5
+        }
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-id",
+        "set": {
+          "type": {
+            "name": "decimal",
+            "params": [18, 2],
+            "array_dims": 0
+          }
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "decimal",
+          "params": [18, 2],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ]
+  },
+  {
+    "name": "a decimal with decimals is refused",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "decimal",
+          "params": [18, 2],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-id",
+        "set": {
+          "auto_increment": true
+        }
+      }
+    ],
+    "error": {
+      "code": "conflict",
+      "message": "Column id cannot be an identity column; its type must be a whole number"
+    }
+  },
+  {
+    "name": "a text is refused",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.add",
+        "table_id": "t-orders",
+        "column": {
+          "id": "c-code",
+          "name": "code",
+          "type": {
+            "name": "nvarchar",
+            "params": [40],
+            "array_dims": 0
+          },
+          "auto_increment": true,
+          "identity": {
+            "seed": 1,
+            "increment": 1
+          }
+        }
+      }
+    ],
+    "error": {
+      "code": "conflict",
+      "message": "Column code cannot be an identity column; its type must be a whole number"
+    }
+  },
+  {
+    "name": "a second identity is refused",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      },
+      {
+        "id": "c-number",
+        "name": "number",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-number",
+        "set": {
+          "identity": {
+            "seed": 1,
+            "increment": 1
+          }
+        }
+      }
+    ],
+    "error": {
+      "code": "conflict",
+      "message": "Table orders already has an identity column (id); a table can have only one"
+    }
+  },
+  {
+    "name": "a second identity is refused beside a file's one field",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      },
+      {
+        "id": "c-number",
+        "name": "number",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-number",
+        "set": {
+          "auto_increment": true
+        }
+      }
+    ],
+    "error": {
+      "code": "conflict",
+      "message": "Table orders already has an identity column (id); a table can have only one"
+    }
+  },
+  {
+    "name": "a new column with a second identity is refused",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.add",
+        "table_id": "t-orders",
+        "column": {
+          "id": "c-number",
+          "name": "number",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "auto_increment": true,
+          "identity": null
+        }
+      }
+    ],
+    "error": {
+      "code": "conflict",
+      "message": "Table orders already has an identity column (id); a table can have only one"
+    }
+  },
+  {
+    "name": "an identity moves to another column in one step",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      },
+      {
+        "id": "c-number",
+        "name": "number",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-id",
+        "set": {
+          "auto_increment": false
+        }
+      },
+      {
+        "op": "column.update",
+        "id": "c-number",
+        "set": {
+          "auto_increment": true
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      },
+      {
+        "id": "c-number",
+        "name": "number",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "a new column gets both fields",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-code",
+        "name": "code",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.add",
+        "table_id": "t-orders",
+        "column": {
+          "id": "c-id",
+          "name": "id",
+          "type": {
+            "name": "int",
+            "params": [],
+            "array_dims": 0
+          },
+          "auto_increment": true,
+          "identity": null
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-code",
+        "name": "code",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      },
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "a file's two identities can still be changed",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      },
+      {
+        "id": "c-number",
+        "name": "number",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-number",
+        "set": {
+          "identity": {
+            "seed": 7,
+            "increment": 1
+          }
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      },
+      {
+        "id": "c-number",
+        "name": "number",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 7,
+          "increment": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "other dialects take a second counting column",
+    "dialect": "postgresql",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null
+      },
+      {
+        "id": "c-number",
+        "name": "number",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "column.update",
+        "id": "c-number",
+        "set": {
+          "auto_increment": true
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null
+      },
+      {
+        "id": "c-number",
+        "name": "number",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null
+      }
+    ]
+  },
+  {
+    "name": "an identity of (1,1) becomes auto increment and is not listed",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      }
+    ],
+    "ops": [
+      {
+        "op": "dialect.change",
+        "dialect": "mysql"
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null
+      }
+    ],
+    "listed": []
+  },
+  {
+    "name": "another seed or increment is listed on MySQL",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 100,
+          "increment": 5
+        }
+      }
+    ],
+    "ops": [
+      {
+        "op": "dialect.change",
+        "dialect": "mysql"
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null
+      }
+    ],
+    "listed": [["int identity(100,5)", "int auto_increment"]]
+  },
+  {
+    "name": "another increment is listed on PostgreSQL",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 2
+        }
+      }
+    ],
+    "ops": [
+      {
+        "op": "dialect.change",
+        "dialect": "postgresql"
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null
+      }
+    ],
+    "listed": [["int identity(1,2)", "integer auto_increment"]]
+  },
+  {
+    "name": "a file's column with only an identity becomes auto increment",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      }
+    ],
+    "ops": [
+      {
+        "op": "dialect.change",
+        "dialect": "mariadb"
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null
+      }
+    ],
+    "listed": []
+  },
+  {
+    "name": "an identity that is SQLite's key counts there",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 100,
+          "increment": 1
+        },
+        "primary_key": true
+      }
+    ],
+    "ops": [
+      {
+        "op": "dialect.change",
+        "dialect": "sqlite"
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null,
+        "primary_key": true
+      }
+    ],
+    "listed": [["int identity(100,1)", "integer auto_increment"]]
+  },
+  {
+    "name": "an identity that is no key of SQLite stops counting",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-number",
+        "name": "number",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 100,
+          "increment": 1
+        }
+      },
+      {
+        "id": "c-code",
+        "name": "code",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "dialect.change",
+        "dialect": "sqlite"
+      }
+    ],
+    "after": [
+      {
+        "id": "c-number",
+        "name": "number",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      },
+      {
+        "id": "c-code",
+        "name": "code",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "listed": [["int identity(100,1)", "int"]]
+  },
+  {
+    "name": "a decimal identity stops counting where a decimal cannot",
+    "dialect": "sqlserver",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "decimal",
+          "params": [18, 0],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      }
+    ],
+    "ops": [
+      {
+        "op": "dialect.change",
+        "dialect": "mysql"
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "decimal",
+          "params": [18, 0],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "listed": [["decimal(18,0) auto_increment", "decimal(18,0)"]]
+  },
+  {
+    "name": "auto increment becomes IDENTITY(1,1)",
+    "dialect": "mysql",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "dialect.change",
+        "dialect": "sqlserver"
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      }
+    ],
+    "listed": []
+  },
+  {
+    "name": "auto increment of a float stops counting",
+    "dialect": "mysql",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "double",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "dialect.change",
+        "dialect": "sqlserver"
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "float",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": false,
+        "identity": null
+      }
+    ],
+    "listed": [["double auto_increment", "float"]]
+  },
+  {
+    "name": "auto increment of PostgreSQL becomes IDENTITY(1,1)",
+    "dialect": "postgresql",
+    "columns": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "integer",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": null
+      }
+    ],
+    "ops": [
+      {
+        "op": "dialect.change",
+        "dialect": "sqlserver"
+      }
+    ],
+    "after": [
+      {
+        "id": "c-id",
+        "name": "id",
+        "type": {
+          "name": "int",
+          "params": [],
+          "array_dims": 0
+        },
+        "auto_increment": true,
+        "identity": {
+          "seed": 1,
+          "increment": 1
+        }
+      }
+    ],
+    "listed": []
+  }
+]

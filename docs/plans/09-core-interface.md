@@ -287,6 +287,14 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   `conflict` when the table already has a primary key (a flagged column or a primary index),
   with a message naming the table and the key it has. A batch that takes the old key off first
   passes. Files opened with two keep them, and validation reports `multiple_primary_keys`
+- One identity column per table on SQL Server (added 2026-12-26, CO-07): `column.add` and
+  `column.update` keep `auto_increment` and `identity` in step, whichever of them a request sets
+  (`auto_increment` decides when it sets both): on is `true` with the seed and increment given,
+  else 1 and 1, off is `false` with null. Turning it on fails with `conflict` when the type
+  cannot count (the catalog types with `identity`, a decimal only with scale 0) or another column
+  of the table is an identity; a new type that cannot count turns it off. `table.add` and
+  `objects.paste` fill in the missing field and refuse nothing; validation reports
+  `multiple_identity_columns`
 - `dialect.change { dialect }` switches the diagram's dialect and converts it, as the design
   preview's dialect switch does (DB-14.1, added 2026-12-04). Every column type becomes the
   other dialect's nearest type from a registry of mappings per dialect pair, which follows the
@@ -308,7 +316,11 @@ Operation rules (settled 2026-11-30, while building the TypeScript core):
   read them (`uuid`, `char(36)`, `text[]`, an enum's name). No exact match means the new type
   holds less or means something else (`uuid` as `char(36)`, `timestamptz` as `datetime`, a
   `set` as a named enum), the dialect does not know the type (kept), or it has array brackets
-  the new type does not take (DB-14.2)
+  the new type does not take (DB-14.2). From SQL Server an identity becomes `auto_increment` and
+  is listed when its seed or increment is not 1 (`int identity(100,5)` as `int auto_increment`);
+  to SQL Server `auto_increment` becomes an identity of 1 and 1. A column whose new type cannot
+  count there (a decimal on MySQL, a float on SQL Server) stops counting and is listed (CO-07.6,
+  added 2026-12-26)
 
 - `document.replace { json }` gives the open diagram everything the text of a `.dbts.json` file
   holds, its name, dialect, settings, layout and `meta.created_at` too, but keeps the open
@@ -396,7 +408,7 @@ Viewing details (settled 2026-11-30, while building the TypeScript core):
   type, so the canvas shows its icon (added 2026-12-01, IX-01.1). It also carries
   `enum_values`: an enum or set column's values (its own on MySQL, its named enum's on
   PostgreSQL), null for any other type, and its `type` writes inline values without spaces
-  (`enum('draft','paid')`, `enum()` with no values yet), as the design preview draws them (added 2026-12-02, CV-19). It also carries `auto_increment` and `default` for the canvas's AI and `=` badges, `checks` (the expressions of the column's own checks) for its check badge (added 2026-12-24, CO-20.3), and on MySQL and MariaDB `type` ends in `unsigned` for an unsigned column (added 2026-12-02, CO-04.3, the preview's). Relationship render data
+  (`enum('draft','paid')`, `enum()` with no values yet), as the design preview draws them (added 2026-12-02, CV-19). It also carries `auto_increment` and `default` for the canvas's AI and `=` badges, `checks` (the expressions of the column's own checks) for its check badge (added 2026-12-24, CO-20.3), `identity` (`{ seed, increment }`, only on a SQL Server identity column, left out for every other) for the AI badge's tooltip (added 2026-12-26, CO-07.3), and on MySQL and MariaDB `type` ends in `unsigned` for an unsigned column (added 2026-12-02, CO-04.3, the preview's). Relationship render data
   carries `bend` (`{ dx, dy }` or null), the bend point from `layout.relationships`, so the
   canvas routes the line through it (added 2026-12-01, RL-09.2), and `route` (the hand-shaped
   route as stored, or null; added 2026-12-04, RL-12)
@@ -718,7 +730,9 @@ Issue codes (settled 2026-11-30, `06-data-model.md`, Validation): errors
 `missing_reference`, `duplicate_table_name` (same schema, names compared
 without case; in a dialect without schemas every table counts, updated
 2026-12-24, DB-09.7), `duplicate_column_name`, `multiple_primary_keys` (column
-flags plus primary indexes above one), `relationship_column_count`,
+flags plus primary indexes above one), `multiple_identity_columns` (SQL Server
+diagrams only; object ids: the table and its identity columns; added
+2026-12-26, CO-07.4), `relationship_column_count`,
 `multiple_cascade_paths` (SQL Server diagrams only: a cascading foreign key
 that reaches a table twice or closes a circle, where a delete that sets null
 or the default goes on only by `ON UPDATE` keys; object ids: the relationship

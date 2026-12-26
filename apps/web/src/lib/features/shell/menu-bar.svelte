@@ -19,9 +19,12 @@
     exportFormatsIn,
     isExportFormatId,
   } from "#lib/features/import-export/export-formats.ts";
+  import type { DiagramSwitch } from "#lib/features/diagrams/diagram-switch.ts";
   import { editorMessages } from "#lib/i18n/editor-messages.ts";
   import { messages } from "#lib/i18n/en.ts";
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
+
+  import SwitchDiagramSubmenu from "./switch-diagram-submenu.svelte";
 
   type MenuItem =
     | {
@@ -36,22 +39,30 @@
     | { kind: "heading"; label: string }
     | "separator"
     | "exportSubmenu"
-    | "openSubmenu";
+    | "openSubmenu"
+    | "switchSubmenu";
 
   type CommandItem = Exclude<MenuItem, string | { kind: "heading" }>;
 
   type ThemeChoice = "system" | "light" | "dark";
 
+  /** `diagramSwitch` adds File > Switch diagram (NV-08.1), where the page has other diagrams. */
+  let { diagramSwitch }: { diagramSwitch?: DiagramSwitch } = $props();
+
   const commands = useCommandRegistry();
   const layout = useLayoutState();
   const menuLabels = messages.menus;
 
-  const menuCommandIds: Record<"file" | "edit" | "view" | "help", (CommandId | "|")[]> = {
+  const menuCommandIds: Record<
+    "file" | "edit" | "view" | "help",
+    (CommandId | "|" | "switchSubmenu")[]
+  > = {
     file: [
       "file.linkedFile",
       "|",
       "file.new",
       "file.open",
+      "switchSubmenu",
       "|",
       "file.import",
       "file.export",
@@ -147,12 +158,18 @@
   );
 
   /** The registered commands of a menu, with separators only between groups that have items. */
-  function menuItems(commandIds: (CommandId | "|")[]): MenuItem[] {
+  function menuItems(commandIds: (CommandId | "|" | "switchSubmenu")[]): MenuItem[] {
     const items: MenuItem[] = [];
     for (const commandId of commandIds) {
       if (commandId === "|") {
         if (items.length > 0 && items.at(-1) !== "separator") {
           items.push("separator");
+        }
+        continue;
+      }
+      if (commandId === "switchSubmenu") {
+        if (diagramSwitch) {
+          items.push(commandId);
         }
         continue;
       }
@@ -253,6 +270,13 @@
                 {/each}
               </DropdownMenu.SubContent>
             </DropdownMenu.Sub>
+          {:else if item === "switchSubmenu"}
+            {#if diagramSwitch}
+              <SwitchDiagramSubmenu
+                {diagramSwitch}
+                side={isNarrowScreen.current ? "bottom" : "right"}
+              />
+            {/if}
           {:else if item === "exportSubmenu"}
             <!-- File > Export (EX-11): Export... opens the dialog on the last format used; each
                  format opens it with that format picked. On a phone there is no room beside the

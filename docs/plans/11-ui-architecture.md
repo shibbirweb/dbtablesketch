@@ -475,7 +475,8 @@ storage.
   which restyles the whole canvas in each frame. In a diagram of more than
   100 tables, a table more than two screens away is gone to at once: the old
   drawing is taken away first, then the tables in view come a few a frame
-  (`drawing-steps.ts`), as many as the last frame had room for (CM-03.6). A
+  (`drawing-steps.ts`), as many as the last frame had room for and at most
+  24, each step in a task of its own after the frame (CM-03.6). A
   smaller diagram glides at any distance, as the design preview does
 - With more than 100 tables from the core (`mostTablesOfSmallView`) the
   tables are drawn in those steps, and a line does not put its tables that
@@ -629,6 +630,9 @@ images are not taken from it (EX-07, EX-08):
   autosave for browser and linked files (PG-17) are planned in D20; Save
   asks for a linked file's write permission on the click, before
   serializing (PG-09.9)
+- A recovery draft of 1 MB or more is stored by a worker
+  (`storage/draft-worker.ts`), since storing it holds its thread up for
+  about 35 ms with 2,000 tables (CM-03.6); a hidden page stores it itself
 - A recovery draft is written to browser storage shortly after every change
   (debounced), separate from the saved version, so a crash or a closed tab
   never loses work; reopening offers to restore it

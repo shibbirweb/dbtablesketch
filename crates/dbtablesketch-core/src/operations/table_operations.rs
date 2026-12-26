@@ -15,6 +15,7 @@ use crate::document_lookup::{
 use crate::field_checks::{
     TABLE_FIELD_CHECKS, is_finite_number, is_non_empty_text, with_field_changes,
 };
+use crate::identity_columns::complete_identity;
 use crate::model::{Diagram, Id, IndexPart, Table, TableLayout};
 use crate::protocol::{CoreFailure, ErrorCode, next_table_color};
 
@@ -216,6 +217,9 @@ impl Operation for TableAdd {
         let document = &*context.document;
         let given = operation.get("table");
         let mut table = build_table(given, "table.add", &document.settings.default_column_type)?;
+        for column in &mut table.columns {
+            complete_identity(column, document.dialect);
+        }
         // A new table without a color takes the diagram's default table color (TB-04.3, DM-05).
         if !given.is_some_and(|given| given.get("color").is_some()) {
             let default_color = &document.settings.default_table_color;

@@ -23,6 +23,7 @@ use crate::defaults::{build_table, name_key};
 use crate::field_checks::{
     FieldCheck, GROUP_FIELD_CHECKS, NOTE_FIELD_CHECKS, check_fields, is_non_empty_text, with_fields,
 };
+use crate::identity_columns::complete_identity;
 use crate::model::{
     ColumnType, Diagram, Enum, FontSize, Group, Id, IndexPart, Note, Records, RelationshipEnd,
     Schema, Table, TableLayout,
@@ -376,7 +377,9 @@ impl Paste<'_, '_, '_> {
                 let column_id = self.new_id();
                 self.id_map.set(&column.id, &column_id);
             }
+            let dialect = self.document().dialect;
             for column in &mut table.columns {
+                complete_identity(column, dialect);
                 column.id = self.id_map.mapped(&column.id);
                 if let ColumnType::NamedEnum { enum_id, .. } = &mut column.column_type {
                     let new_default = self.enum_names.get(enum_id).and_then(|(before, after)| {

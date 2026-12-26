@@ -1553,7 +1553,10 @@
             "primary_key": true,
             "unique": false,
             "auto_increment": true,
-            "identity": null,
+            "identity": {
+              "seed": 1,
+              "increment": 1
+            },
             "unsigned": false,
             "default": null,
             "checks": [],

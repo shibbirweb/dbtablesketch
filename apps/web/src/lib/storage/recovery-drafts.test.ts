@@ -36,6 +36,79 @@ describe("RecoveryDrafts", () => {
   });
 });
 
+describe("the drafts of large diagrams", () => {
+  const largeDraft = (writtenAt = "2026-12-26T10:00:00.000Z"): RecoveryDraft => ({
+    diagramId: "large",
+    bytes: new ArrayBuffer(1_000_000),
+    writtenAt,
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Drafts with a worker whose writes end when the test says so. */
+  function draftsWithWorker({ isReady = true, visibilityState = "visible" } = {}) {
+    vi.stubGlobal("document", { visibilityState });
+    const databaseFactory = new IDBFactory();
+    const steps: string[] = [];
+    let endWrite: (error?: StorageError) => void = () => {};
+    const drafts = new RecoveryDrafts(
+      sharedDatabaseConnection(() => openBrowserDatabase(databaseFactory, "drafts-database")),
+      {
+        isReady: async () => isReady,
+        write: (databaseName, draft) => {
+          steps.push(`${databaseName}: ${draft.diagramId}`);
+          return new Promise((resolve, reject) => {
+            endWrite = (error) => {
+              steps.push("written");
+              if (error) {
+                reject(error);
+              } else {
+                resolve();
+              }
+            };
+          });
+        },
+      },
+    );
+    return { drafts, steps, endWrite: (error?: StorageError) => endWrite(error) };
+  }
+
+  test("CM-03.6 PG-08.3 a large draft is written by the draft worker, and a removal waits for it", async () => {
+    const { drafts, steps, endWrite } = draftsWithWorker();
+    const written = drafts.writeAndGiveAway(largeDraft());
+    const removed = drafts.remove("large").then(() => steps.push("removed"));
+    await vi.waitFor(() => expect(steps).toEqual(["drafts-database: large"]));
+    endWrite();
+    await Promise.all([written, removed]);
+    expect(steps).toEqual(["drafts-database: large", "written", "removed"]);
+  });
+
+  test("PG-08.3 a large draft the worker cannot store fails with its problem, and the next is written", async () => {
+    const { drafts, steps, endWrite } = draftsWithWorker();
+    const written = drafts.writeAndGiveAway(largeDraft());
+    const problem = expect(written).rejects.toMatchObject({ problem: "full" });
+    await vi.waitFor(() => expect(steps).toHaveLength(1));
+    endWrite(new StorageError("full", "Full"));
+    await problem;
+    const next = drafts.writeAndGiveAway(largeDraft());
+    await vi.waitFor(() => expect(steps).toHaveLength(3));
+    endWrite();
+    await next;
+  });
+
+  test.each([
+    { name: "the worker does not start", options: { isReady: false } },
+    { name: "the page is hidden", options: { visibilityState: "hidden" } },
+  ])("PG-08.3 the page writes a large draft itself when $name", async ({ options }) => {
+    const { drafts, steps } = draftsWithWorker(options);
+    await drafts.writeAndGiveAway(largeDraft());
+    expect(steps).toEqual([]);
+    expect((await drafts.read("large"))?.bytes.byteLength).toBe(1_000_000);
+  });
+});
+
 describe("DraftWriter", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -52,7 +125,7 @@ describe("DraftWriter", () => {
     const writer = new DraftWriter({
       diagramId: "blog",
       drafts: {
-        write: async (draft) => {
+        writeAndGiveAway: async (draft) => {
           if (options.failWrites) {
             throw new DOMException("Full", "QuotaExceededError");
           }

@@ -20,6 +20,11 @@ const enumStandIn: ColumnType = { name: "varchar", params: [255], array_dims: 0 
 
 type RefusedAction = "on_delete" | "on_update";
 
+/** Whether the column counts: SQL Server's by either field of an identity column (CO-07). */
+function counts(column: Column, sql: SqlDialect): boolean {
+  return column.auto_increment || (sql.countsOneColumn && column.identity !== null);
+}
+
 /**
  * The actions of a foreign key the database refuses: MySQL and SQL Server take no `SET NULL` on a
  * column that is never null. Without it the row of the other table cannot be deleted, which is what
@@ -37,7 +42,7 @@ export function refusedActions(
   const isRequired = from.columns.some(
     (column) =>
       relationship.from.column_ids.includes(column.id) &&
-      (!column.nullable || column.auto_increment || primaryKey.includes(column.id)),
+      (!column.nullable || counts(column, sql) || primaryKey.includes(column.id)),
   );
   return isRequired
     ? (["on_delete", "on_update"] as const).filter((action) => relationship[action] === "set_null")
@@ -59,7 +64,7 @@ export function isRefusedEnum({ type }: Column, enums: readonly Enum[], sql: Sql
 function refusedCounters(table: Table, sql: SqlDialect): Column[] {
   return sql.countsOneColumn
     ? table.columns
-        .filter((column) => column.auto_increment && sql.autoIncrement(column) !== null)
+        .filter((column) => counts(column, sql) && sql.autoIncrement(column) !== null)
         .slice(1)
     : [];
 }
@@ -141,7 +146,7 @@ export function documentWithoutRefused(document: Diagram, sql: SqlDialect): Diag
       columns: table.columns.map((column) => ({
         ...column,
         ...(isRefusedEnum(column, enums, sql) ? { type: enumStandIn } : {}),
-        ...(counters.includes(column) ? { auto_increment: false } : {}),
+        auto_increment: counts(column, sql) && !counters.includes(column),
       })),
     };
   });

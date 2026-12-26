@@ -32,6 +32,8 @@
   import { CodePaneState } from "#lib/features/code-mode/code-pane-state.svelte.ts";
   import { withCanvasShown } from "#lib/features/code-mode/show-canvas-beside-code.ts";
   import CodeSplit from "#lib/features/code-mode/code-split.svelte";
+  import type { DiagramSwitch } from "#lib/features/diagrams/diagram-switch.ts";
+  import { sampleDiagrams } from "#lib/features/diagrams/sample-diagrams.ts";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
   import {
     dismissFileChangedNotice,
@@ -480,6 +482,18 @@
       () => window.open(diagramPath, "_blank"),
     );
   }
+
+  /** File > Switch diagram and the palette's Diagrams (NV-08), on the samples. */
+  const diagramSwitch: DiagramSwitch = {
+    readOthers: async () =>
+      sampleDiagrams
+        .filter((sample) => sample.id !== diagramId)
+        .map(({ id, name, dialect }) => ({ id, name, detail: dialect })),
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+    open: (sampleId) => void goto(place.diagramPath(sampleId)),
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+    openList: () => void goto(place.listPath),
+  };
 
   /** Version history (VH-01, VH-02, VH-04) on versions kept in memory. */
   const versions = new PreviewVersions(diagram);
@@ -1176,6 +1190,7 @@
       {savedState}
       linkedFile={saving.linkedFile}
       onSaveStatusClick={() => void saveFromPreview()}
+      {diagramSwitch}
     >
       {#snippet afterName()}
         {#if access && loadShareControls}
@@ -1397,7 +1412,7 @@
     isOpen={editor.isAboutDialogOpen}
     onOpenChange={(isOpen) => (editor.isAboutDialogOpen = isOpen)}
   />
-  <CommandPalette commands={previewCommands} />
+  <CommandPalette commands={previewCommands} {diagramSwitch} />
 
   <p class="sr-only" aria-live="polite">{diagram.announcement}</p>
 </div>

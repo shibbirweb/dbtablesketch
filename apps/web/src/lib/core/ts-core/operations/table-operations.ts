@@ -18,6 +18,7 @@ import {
   isRecord,
   tableFieldChecks,
 } from "../field-checks";
+import { withCompleteIdentity } from "../identity-columns";
 import { nameKey } from "../validation/validation-rule";
 import type { OperationHandlers } from "./operation-context";
 import { deleteTable, idsInTable } from "./delete-objects";
@@ -120,6 +121,7 @@ function requireTableReferences(document: Diagram, table: Table, where: string):
 export const tableOperations: OperationHandlers = {
   "table.add": (operation, { document, recorder, change }) => {
     const table = buildTable(operation.table, "table.add", document.settings.default_column_type);
+    table.columns = table.columns.map((column) => withCompleteIdentity(column, document.dialect));
     // A new table without a color takes the diagram's default table color (TB-04.3, DM-05).
     if (!("color" in (operation.table as object))) {
       const defaultColor = document.settings.default_table_color;

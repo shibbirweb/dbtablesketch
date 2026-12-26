@@ -1,7 +1,7 @@
 // SQL Server column types (DB-15.2), from Microsoft's Data types (Transact-SQL) and the page of each
 // type (https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-types-transact-sql, read
-// 2026-12-23). The types that take `auto_increment` are those that can be an identity column;
-// `decimal` can when its scale is 0. `cursor` and `table` are types of variables, not of columns,
+// 2026-12-23). The types that take `auto_increment` and `identity` are those that can be an
+// identity column, which has both; `decimal` can when its scale is 0. `cursor` and `table` are types of variables, not of columns,
 // so they are not here. The older types and those few columns use are search only.
 import type { TypeCatalog } from "@dbtablesketch/core-protocol";
 
@@ -14,7 +14,7 @@ import {
   searchOnlyType as searchOnly,
 } from "./catalog-type";
 
-const counting = ["auto_increment"] as const;
+const counting = ["auto_increment", "identity"] as const;
 
 export const sqlserverCatalog: Omit<TypeCatalog, "dialect"> = {
   types: [
