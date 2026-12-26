@@ -357,8 +357,8 @@
 
   /**
    * Jumps to a part the core's last answer has nothing of, after taking the drawing away: the
-   * lines, then the tables, each in two halves, a frame each, since removing a whole screen of them is
-   * much work too (CM-03.6). Kept, its far ends of lines would become full tables in the new view
+   * lines in quarters, then the tables in halves, a frame each, since removing a whole screen of them
+   * is much work too (CM-03.6). It begins a frame later, when the Tables list has gone to the table. Kept, its far ends of lines would become full tables in the new view
    * and its long lines would cross it, all in the first frame.
    */
   function leaveAndJump(next: Viewport): void {
@@ -371,9 +371,11 @@
     canvas.drawingProgress = null;
     const steps = [
       () => {
-        edges = edges.filter((_edge, position) => position % 2 === 0);
+        edges = edges.filter((_edge, position) => position % 4 !== 0);
         plainLines = [];
       },
+      () => (edges = edges.filter((_edge, position) => position % 3 !== 0)),
+      () => (edges = edges.filter((_edge, position) => position % 2 !== 0)),
       () => (edges = []),
       () => (nodes = nodes.filter((_node, position) => position % 2 === 0)),
       () => (nodes = []),
@@ -388,7 +390,7 @@
         afterFrame(runStep);
       }
     };
-    runStep();
+    afterFrame(runStep);
   }
 
   /** One request in flight; the newest view wins. */
@@ -792,10 +794,12 @@
       let shownCount = 0;
       let stepSize = firstStepSize;
       let steppedAt: number | null = null;
-      const drawStep = (time: number) => {
+      // In a task apart from the frame's drawing, so that neither waits for the other.
+      const drawStep = () => {
         if (generation !== drawGeneration) {
           return;
         }
+        const time = performance.now();
         if (steppedAt !== null) {
           stepSize = nextStepSize(stepSize, time - steppedAt);
         }
@@ -810,9 +814,9 @@
         measured(`step of ${stepSize}, ${shownCount} shown`, () =>
           showPart(added.filter((node) => !waitingNodes.has(node))),
         );
-        requestAnimationFrame(drawStep);
+        afterFrame(drawStep);
       };
-      requestAnimationFrame(drawStep);
+      afterFrame(drawStep);
       return;
     }
     isFillingIn = true;

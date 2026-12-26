@@ -129,7 +129,7 @@
     return rowOffsets(rows, heightOf);
   });
   /** Rows added in each frame after the list went to a far place (CM-03.6). */
-  const rowsPerStep = 8;
+  const rowsPerStep = 4;
   /** How many rows may be drawn now; all in view but for the first frames at a far place. */
   let rowLimit = $state(Infinity);
   const rangeInView = $derived(visibleRows(offsets, scrollTop, viewHeight, overscanRows));

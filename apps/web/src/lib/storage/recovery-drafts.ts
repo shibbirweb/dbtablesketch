@@ -9,6 +9,7 @@ import {
   storeNames,
   transactionDone,
 } from "./browser-database.ts";
+import { DraftWorkerClient } from "./draft-worker-client.ts";
 import { toStorageError, type StorageError } from "./storage-adapter.ts";
 
 export type RecoveryDraft = {
@@ -18,29 +19,78 @@ export type RecoveryDraft = {
   writtenAt: string;
 };
 
+/**
+ * A draft of this many bytes is written by the draft worker: storing it here would hold the page up
+ * for longer than a letter typed meanwhile may wait (CM-03.6).
+ */
+const largeDraftBytes = 1_000_000;
+
+/** Whether the page can be seen; a hidden one may be closing, and holding it up hurts nobody. */
+function isPageShown(): boolean {
+  return typeof document !== "undefined" && document.visibilityState === "visible";
+}
+
 export class RecoveryDrafts {
   readonly #database: () => Promise<IDBDatabase>;
+  readonly #draftWorker: Pick<DraftWorkerClient, "isReady" | "write">;
+  /** The worker's last write, over when it is stored or has failed; everything else waits for it. */
+  #workerWrite: Promise<void> = Promise.resolve();
 
   /** `database` is the connection shared with BrowserStorage (sharedDatabaseConnection). */
-  constructor(database: () => Promise<IDBDatabase> = sharedDatabaseConnection()) {
+  constructor(
+    database: () => Promise<IDBDatabase> = sharedDatabaseConnection(),
+    draftWorker: Pick<DraftWorkerClient, "isReady" | "write"> = new DraftWorkerClient(),
+  ) {
     this.#database = database;
+    this.#draftWorker = draftWorker;
   }
 
-  async write(draft: RecoveryDraft): Promise<void> {
+  /**
+   * Writes a draft whose bytes nothing else needs: a large one's are moved to the draft worker, so
+   * they are empty here afterwards.
+   */
+  async writeAndGiveAway(draft: RecoveryDraft): Promise<void> {
+    if (draft.bytes.byteLength < largeDraftBytes || !isPageShown()) {
+      return this.write(draft);
+    }
+    const earlierWrite = this.#workerWrite;
+    const written = (async () => {
+      await earlierWrite;
+      if (await this.#draftWorker.isReady()) {
+        const { name } = await this.#database();
+        await this.#draftWorker.write(name, draft);
+      } else {
+        await this.#put(draft);
+      }
+    })();
+    this.#workerWrite = written.catch(() => undefined);
     try {
-      const database = await this.#database();
-      const transaction = database.transaction(storeNames.recoveryDrafts, "readwrite");
-      const written = transactionDone(transaction);
-      transaction.objectStore(storeNames.recoveryDrafts).put(draft);
       await written;
     } catch (error) {
       throw toStorageError(error, "The recovery draft could not be written.");
     }
   }
 
-  /** The diagram's draft, or null when it has none. */
+  async write(draft: RecoveryDraft): Promise<void> {
+    try {
+      await this.#workerWrite;
+      await this.#put(draft);
+    } catch (error) {
+      throw toStorageError(error, "The recovery draft could not be written.");
+    }
+  }
+
+  async #put(draft: RecoveryDraft): Promise<void> {
+    const database = await this.#database();
+    const transaction = database.transaction(storeNames.recoveryDrafts, "readwrite");
+    const written = transactionDone(transaction);
+    transaction.objectStore(storeNames.recoveryDrafts).put(draft);
+    await written;
+  }
+
   async read(diagramId: string): Promise<RecoveryDraft | null> {
     try {
+      await this.#workerWrite;
       const database = await this.#database();
       const transaction = database.transaction(storeNames.recoveryDrafts, "readonly");
       const draft = await requestResult<RecoveryDraft | undefined>(
@@ -54,6 +104,7 @@ export class RecoveryDrafts {
 
   async remove(diagramId: string): Promise<void> {
     try {
+      await this.#workerWrite;
       const database = await this.#database();
       const transaction = database.transaction(storeNames.recoveryDrafts, "readwrite");
       const written = transactionDone(transaction);
@@ -68,8 +119,8 @@ export class RecoveryDrafts {
 type DraftWriterOptions = {
   /** The diagram the drafts belong to; it can change later through `diagramId`. */
   diagramId: string;
-  drafts: Pick<RecoveryDrafts, "write">;
-  /** The current document, for example from the core's `serialize`. */
+  drafts: Pick<RecoveryDrafts, "writeAndGiveAway">;
+  /** The current document in bytes of its own, for example from the core's `serialize`. */
   readDocument: () => Promise<ArrayBuffer>;
   /** How long after the last change the draft is written. */
   delayMilliseconds?: number;
@@ -138,7 +189,7 @@ export class DraftWriter {
       try {
         const bytes = await readDocument();
         const writtenAt = now();
-        await drafts.write({ diagramId, bytes, writtenAt });
+        await drafts.writeAndGiveAway({ diagramId, bytes, writtenAt });
         this.lastWrittenAt = writtenAt;
       } catch (error) {
         onProblem?.(toStorageError(error, "The recovery draft could not be written."));
