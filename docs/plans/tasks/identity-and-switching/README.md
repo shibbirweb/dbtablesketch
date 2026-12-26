@@ -48,6 +48,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 - Both cores give the same answers: a rule or an operation changes in Rust and in TypeScript with the shared fixtures.
 - The design preview gets each control as the real editor does, from shared components, and behavior tests run the same steps on both pages. Diagrams of other dialects look as before.
 - Code mode is on `develop`: a change of an identity column has to reach the DBML text as its other settings do, and what DBML cannot say is kept by id (D32 of `docs/plans/archive/dbml-parser/README.md`).
+- Do not wait for CI at the end of a part (owner, 2026-12-25). This goes before what the rules above and the part files say about waiting: run the local checks, push, tick the part, write in Handoff that CI on the commit is still open, and end. A part begins with the check runs of the commit it starts from: it fixes what failed there first, in a commit of its own, and says so in Handoff. The last part waits until every check on the head commit has passed before `gh pr ready`.
 
 ## Shared result files
 
