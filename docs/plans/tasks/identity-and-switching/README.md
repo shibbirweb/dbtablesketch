@@ -97,4 +97,5 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - Checked locally: every vitest of the app (3,141 passed), the built app's sizes and `bun run check`.
 - For the owner to look at: the preview's dialect menu has SQL Server (D7), and its File menu has Switch diagram.
 - Decisions: D1 to D9.
+- Files: those above, `menu-bar.svelte`, `editor-top-bar.svelte`, `diagram-editor.svelte`, `preview-editor.svelte`, both `command-palette.svelte`, `en.ts`, `columns-identity.spec.ts`, `CHANGELOG.md`.
 - Open questions: none.
