@@ -90,6 +90,7 @@ pub static VALIDATION_RULES: &[&dyn ValidationRule] = &[
     &error_rules::DuplicateTableName,
     &error_rules::DuplicateColumnName,
     &error_rules::MultiplePrimaryKeys,
+    &error_rules::MultipleIdentityColumns,
     &error_rules::RelationshipColumnCount,
     &error_rules::MultipleCascadePaths,
     &error_rules::EmptyCheck,

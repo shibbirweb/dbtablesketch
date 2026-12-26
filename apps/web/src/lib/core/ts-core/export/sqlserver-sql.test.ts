@@ -11,6 +11,7 @@ import generatedScript from "../import/sql/fixtures/sqlserver-scripts/generate-s
 import { detectSqlDialect } from "../import/sql/sql-importer";
 import { createTypescriptCore } from "../index";
 import hardCasesExportFile from "../../../../../../../packages/core-protocol/fixtures/export/sqlserver-hard-cases.json?raw";
+import identityScript from "../../../../../../../packages/core-protocol/fixtures/identity-columns/round-trip.sql?raw";
 import onlineShopFile from "../../../../../../../packages/core-protocol/fixtures/online-shop/sqlserver.dbts.json?raw";
 import { columnOf, tableOf, typeOf } from "./sqlite-hard-cases";
 import { sqlserverHardCases } from "./sqlserver-hard-cases";
@@ -152,6 +153,26 @@ describe("SQL Server SQL export", () => {
       const again = await openAndExport(bytesOf(source.sql));
       expect(schemaByNames(again.diagram)).toEqual(schemaByNames(source.diagram));
     }
+  });
+
+  test("CO-07.5 the seed and increment of a script come back in its export", async () => {
+    const { diagram, sql } = await openAndExport(bytesOf(identityScript));
+    expect(sql).toBe(identityScript);
+    const columns = diagram.schema.tables.flatMap((table) => table.columns);
+    expect(
+      columns.filter((column) => column.auto_increment).map(({ identity }) => identity),
+    ).toEqual([
+      { seed: 100, increment: 5 },
+      { seed: -1, increment: -2 },
+      { seed: 1, increment: 1 },
+    ]);
+  });
+
+  test("CO-07.5 a file's column with only an identity is exported with it", async () => {
+    const identity = { seed: 100, increment: 5 };
+    expect(await columnLines([columnOf("t.id", typeOf("int"), { identity })])).toEqual([
+      "[id] int IDENTITY(100,5) NOT NULL",
+    ]);
   });
 
   test("DB-15.7 a counting column is an identity where its type may be one", async () => {

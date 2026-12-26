@@ -27,6 +27,7 @@ import {
 } from "../field-checks";
 import { isDefaultSchemaName, schemaNameKey } from "../schema-names";
 import { nameKey } from "../validation/validation-rule";
+import { withCompleteIdentity } from "../identity-columns";
 import { columnDefaultWithRenamedEnum, enumTypeName, type EnumTypeName } from "./enum-casts";
 import type { OperationContext, OperationHandlers } from "./operation-context";
 import { requireEnd } from "./relationship-operations";
@@ -211,7 +212,7 @@ function pasteObjects(
         : column.default;
     };
     const columns: Column[] = source.columns.map((column) => ({
-      ...column,
+      ...withCompleteIdentity(column, document.dialect),
       id: mapped(column.id),
       type: remapType(column.type),
       default: remapDefault(column),

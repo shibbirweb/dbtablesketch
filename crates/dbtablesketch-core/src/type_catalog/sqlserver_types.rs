@@ -1,8 +1,8 @@
 //! SQL Server column types (DB-15.2; `sqlserver-types.ts` in the TypeScript core), from Microsoft's
 //! Data types (Transact-SQL) and the page of each type
 //! (<https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-types-transact-sql>, read
-//! 2026-12-23). The types that take `auto_increment` are those that can be an identity column;
-//! `decimal` can when its scale is 0. `cursor` and `table` are types of variables, not of columns,
+//! 2026-12-23). The types that take `auto_increment` and `identity` are those that can be an
+//! identity column, which has both; `decimal` can when its scale is 0. `cursor` and `table` are types of variables, not of columns,
 //! so they are not here. The older types and those few columns use are search only.
 
 use super::catalog_type::{
@@ -10,7 +10,7 @@ use super::catalog_type::{
     length, length_or_max, precision_and_scale, required_length,
 };
 
-const COUNTING: &[TypeAttribute] = &[TypeAttribute::AutoIncrement];
+const COUNTING: &[TypeAttribute] = &[TypeAttribute::AutoIncrement, TypeAttribute::Identity];
 
 const DECIMAL_PARAMS: [TypeParam; 2] = precision_and_scale(10.0, 2.0);
 const OPTIONAL_PRECISION: [TypeParam; 1] = [NO_DEFAULT_PRECISION];

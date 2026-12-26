@@ -147,7 +147,7 @@ instead (see ColumnType), because MySQL has no named enum types.
 | `primary_key` | boolean | Single-column primary key only |
 | `unique` | boolean | Single-column unique only |
 | `auto_increment` | boolean | MySQL `AUTO_INCREMENT`, PostgreSQL / SQLite equivalents |
-| `identity` | `{ seed, increment }` or null | SQL Server `IDENTITY(1,1)` (CO-07); its import sets `auto_increment` too |
+| `identity` | `{ seed, increment }` or null | SQL Server `IDENTITY(1,1)` (CO-07), null in every other dialect. An identity column has this and `auto_increment`; the core keeps them in step, and a file's column with only one of them counts as an identity, with 1 and 1 where the numbers are missing (2026-12-26) |
 | `unsigned` | boolean | MySQL integer, decimal and float types (CO-08) |
 | `default` | Default or null | See below |
 | `checks` | array of Check | Column-level checks |

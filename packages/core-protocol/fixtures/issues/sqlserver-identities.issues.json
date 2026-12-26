@@ -1,0 +1,10 @@
+{
+  "errors": [
+    {
+      "code": "multiple_identity_columns",
+      "message": "Table users has 3 identity columns, which SQL Server refuses",
+      "object_ids": ["t-users", "c-users-id", "c-users-id-number", "c-users-id-ticket"]
+    }
+  ],
+  "warnings": []
+}

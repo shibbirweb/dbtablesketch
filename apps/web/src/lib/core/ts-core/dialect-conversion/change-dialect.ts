@@ -3,7 +3,8 @@
 // column type becomes the nearest type in the registry (unknown types are kept), known default
 // functions are rewritten, and enums move between named enums, values on the column and a check of
 // the values, where a default's cast to the enum goes too. A column also loses `unsigned` and auto
-// increment where the dialect has no place for them (DB-10.8). Returns every column whose type had
+// increment where the dialect has no place for them (DB-10.8), and an identity column becomes an auto
+// increment one or the other way (CO-07.6). Returns every column whose type had
 // no exact match, that lost one of these or whose default still casts to its enum.
 import type {
   Check,
@@ -20,6 +21,12 @@ import type {
 
 import { columnTypeText } from "../column-type-text";
 import { CoreFailure } from "../core-failure";
+import {
+  canBeIdentity,
+  defaultIdentity,
+  hasIdentityColumns,
+  identityFields,
+} from "../identity-columns";
 import { defaultWithoutEnum, enumTypeName } from "../operations/enum-casts";
 import type { OperationContext } from "../operations/operation-context";
 import { findCatalogType, takesAnyTypeName } from "../type-catalog";
@@ -148,6 +155,21 @@ function isWholePrimaryKey(table: Table, column: Column): boolean {
   );
 }
 
+/** Whether the dialect counts in a column of this type; a type it does not know is left as it is. */
+function canCountByItself(dialect: Dialect, type: ColumnType): boolean {
+  return (
+    "name" in type &&
+    findCatalogType(dialect, type.name)?.supports.includes("auto_increment") !== false
+  );
+}
+
+function isDefaultIdentity(identity: Column["identity"]): boolean {
+  return (
+    identity === null ||
+    (identity.seed === defaultIdentity.seed && identity.increment === defaultIdentity.increment)
+  );
+}
+
 class DialectChange {
   private readonly enumNames = new Map<Id, string>();
   private readonly enumsById = new Map<Id, Enum>();
@@ -264,14 +286,29 @@ class DialectChange {
     const oldTypeText = columnTypeText(column.type, this.enumNames);
     const checkedValues = valuesBecomeChecks ? this.enumValues(column.type) : [];
     const converted = this.convertType(table, column);
+    const hadIdentities = hasIdentityColumns(this.conversion.from);
+    const getsIdentities = hasIdentityColumns(this.conversion.to);
+    const counts =
+      column.auto_increment || ((hadIdentities || getsIdentities) && column.identity !== null);
     const isCountingKey =
-      column.auto_increment &&
-      isWholePrimaryKey(table, column) &&
-      hasIntegerAffinity(converted.type);
+      counts && isWholePrimaryKey(table, column) && hasIntegerAffinity(converted.type);
     const newType = countsOnlyIntegerPrimaryKey && isCountingKey ? integerType() : converted.type;
     const losesUnsigned = dropsUnsigned === true && column.unsigned;
-    const stopsCounting =
-      countsOnlyIntegerPrimaryKey === true && column.auto_increment && !isCountingKey;
+    const canCount = countsOnlyIntegerPrimaryKey
+      ? isCountingKey
+      : getsIdentities
+        ? canBeIdentity(newType)
+        : !hadIdentities || canCountByItself(this.conversion.to, newType);
+    const stopsCounting = counts && !canCount;
+    const counted = getsIdentities
+      ? identityFields(column, counts && canCount)
+      : {
+          auto_increment: counts && canCount,
+          identity: hadIdentities ? null : column.identity,
+        };
+    // The seed and increment only SQL Server has (CO-07.6).
+    const lostIdentity =
+      hadIdentities && !isDefaultIdentity(column.identity) ? column.identity : null;
     const withoutEnum = this.defaultWithoutItsEnum(column);
     const newDefault = convertDefault(withoutEnum.newDefault, newType, this.conversion);
     if (JSON.stringify(newType) !== JSON.stringify(column.type)) {
@@ -282,8 +319,12 @@ class DialectChange {
       recorder.setField(column, "unsigned", false);
       change.touch(column.id, table.id);
     }
-    if (stopsCounting) {
-      recorder.setField(column, "auto_increment", false);
+    if (counted.auto_increment !== column.auto_increment) {
+      recorder.setField(column, "auto_increment", counted.auto_increment);
+      change.touch(column.id, table.id);
+    }
+    if (counted.identity !== column.identity) {
+      recorder.setField(column, "identity", counted.identity);
       change.touch(column.id, table.id);
     }
     if (newDefault !== column.default) {
@@ -293,8 +334,20 @@ class DialectChange {
     if (valuesBecomeChecks && checkedValues.length > 0) {
       this.addValuesCheck(table, column, checkedValues, valuesBecomeChecks.wordsNeedingQuotes);
     }
-    if (!converted.isExact || losesUnsigned || stopsCounting || withoutEnum.keepsCast) {
-      const lostAttributes = `${losesUnsigned ? " unsigned" : ""}${stopsCounting ? " auto_increment" : ""}`;
+    if (
+      !converted.isExact ||
+      losesUnsigned ||
+      stopsCounting ||
+      lostIdentity ||
+      withoutEnum.keepsCast
+    ) {
+      const oldCounter = lostIdentity
+        ? ` identity(${lostIdentity.seed},${lostIdentity.increment})`
+        : stopsCounting
+          ? " auto_increment"
+          : "";
+      const lostAttributes = `${losesUnsigned ? " unsigned" : ""}${oldCounter}`;
+      const newCounter = lostIdentity && !stopsCounting ? " auto_increment" : "";
       // A default that still casts to the enum is one the new dialect does not read.
       const keptDefault =
         withoutEnum.keepsCast && newDefault?.kind === "expression"
@@ -306,7 +359,7 @@ class DialectChange {
         table_name: table.name,
         column_name: column.name,
         old_type: `${oldTypeText}${lostAttributes}${keptDefault}`,
-        new_type: `${columnTypeText(newType, this.enumNames)}${keptDefault}`,
+        new_type: `${columnTypeText(newType, this.enumNames)}${newCounter}${keptDefault}`,
       });
     }
   }

@@ -7,6 +7,7 @@ use super::{
     RelationshipRender, RenderContext, TableRender,
 };
 use crate::geometry::{ViewOptions, index_entry_for};
+use crate::identity_columns::has_identity_columns;
 use crate::index_names::index_display_name;
 use crate::model::{Relationship, RelationshipEnd, Table};
 
@@ -33,7 +34,8 @@ pub fn table_render(
         has_comment: !column.comment.is_empty(),
         comment: column.comment.clone(),
         enum_values: context.enum_values_of(&column.column_type),
-        auto_increment: column.auto_increment,
+        auto_increment: column.auto_increment
+            || (has_identity_columns(document.dialect) && column.identity.is_some()),
         default: column.default.clone(),
         checks: column
             .checks

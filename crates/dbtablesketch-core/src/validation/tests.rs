@@ -56,7 +56,7 @@ fn every_rule_is_registered_once_errors_first() {
         .iter()
         .position(|rule| rule.severity() == Severity::Warning)
         .expect("a warning rule");
-    assert_eq!(first_warning, 8);
+    assert_eq!(first_warning, 9);
     assert!(
         VALIDATION_RULES[first_warning..]
             .iter()
@@ -71,7 +71,7 @@ fn every_rule_is_registered_once_errors_first() {
             rule.code()
         );
     }
-    assert_eq!(VALIDATION_RULES.len(), 20);
+    assert_eq!(VALIDATION_RULES.len(), 21);
 }
 
 #[test]

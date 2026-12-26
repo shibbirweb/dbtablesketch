@@ -1,6 +1,8 @@
 // DB-15.7: what SQL Server makes of the exported SQL beyond taking it (./sql-on-databases.test.ts
 // runs every fixture), and DB-15.8: it refuses the foreign keys the Issues panel lists, and no
 // others. Runs on the SQL Server of CI's `sql` job; without it every test is skipped.
+import { readFileSync } from "node:fs";
+
 import type { Diagram, Relationship } from "@dbtablesketch/core-protocol";
 import {
   blogDiagram,
@@ -132,6 +134,36 @@ describe("SQL export on SQL Server", () => {
       expect(
         linesOf("failed_script", "SELECT name FROM sys.schemas WHERE name = N'lending'"),
       ).toEqual([]);
+    },
+    60_000,
+  );
+});
+
+describe("identity columns on SQL Server", () => {
+  test.skipIf(!hasSqlServer)(
+    `CO-07.5 the exported identities count from their seed by their increment on ${databaseName}`,
+    async () => {
+      const script = readFileSync(
+        new URL(
+          "../../../../../../../packages/core-protocol/fixtures/identity-columns/round-trip.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      );
+      const client = new CoreClient(inProcessTransport(createTypescriptCore()));
+      const bytes = new TextEncoder().encode(script).buffer as ArrayBuffer;
+      await client.request("open", { bytes, name: "Diagram" });
+      const exported = await client.request("export", { format: "sql", scope: "all", options: {} });
+      client.close();
+      const sql = new TextDecoder().decode(exported.bytes);
+      const result = runScript(inFreshDatabase("identity_columns", sql));
+      expect(result.exitCode, result.output).toBe(0);
+      expect(
+        linesOf(
+          "identity_columns",
+          "SELECT CONCAT(OBJECT_NAME(object_id), N' ', name, N' ', CONVERT(int, seed_value), N' ', CONVERT(int, increment_value)) FROM sys.identity_columns WHERE OBJECTPROPERTY(object_id, 'IsUserTable') = 1",
+        ),
+      ).toEqual(["orders id 100 5", "returns number -1 -2", "visits id 1 1"]);
     },
     60_000,
   );

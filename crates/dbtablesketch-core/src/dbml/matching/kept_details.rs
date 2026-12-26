@@ -12,9 +12,10 @@ pub(super) fn generated_note_name(place: usize) -> String {
     format!("note_{}", place + 1)
 }
 
-/// DBML has only `increment` for a column that counts, so the seed and step stay while it does.
+/// DBML has only `increment` for a column that counts, so the seed and step stay while it does, and
+/// so does a file's column with one of the two fields.
 pub(super) fn keep_identity(column: &mut Column, known: &Column) {
-    if column.auto_increment && known.identity.is_some() {
+    if column.auto_increment && (known.auto_increment || known.identity.is_some()) {
         column.identity.clone_from(&known.identity);
         column.auto_increment = known.auto_increment;
     }

@@ -20,6 +20,7 @@ import type {
 } from "@dbtablesketch/core-protocol";
 
 import { defaultViewOptions, indexEntryFor, type ViewOptions } from "./geometry";
+import { hasIdentityColumns } from "./identity-columns";
 import { indexDisplayName } from "./index-names";
 
 /** What every render call needs once per document state: key columns and relationship counts. */
@@ -137,7 +138,9 @@ export function tableRender(
     has_comment: column.comment.length > 0,
     comment: column.comment,
     enum_values: context.enumValuesOf(column.type),
-    auto_increment: column.auto_increment,
+    auto_increment:
+      column.auto_increment ||
+      (hasIdentityColumns(context.document.dialect) && column.identity !== null),
     default: structuredClone(column.default),
     checks: column.checks.map((check) => check.expression),
   }));

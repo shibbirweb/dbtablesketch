@@ -13,6 +13,7 @@ use crate::document_lookup::{
     require_column, require_enum_reference, require_table, require_unused_ids,
 };
 use crate::field_checks::{COLUMN_FIELD_CHECKS, is_whole_number, with_field_changes};
+use crate::identity_columns::{settle_new_identity, settle_updated_identity};
 use crate::model::{Column, Diagram};
 use crate::protocol::{CoreFailure, ErrorCode};
 
@@ -60,7 +61,7 @@ impl Operation for ColumnAdd {
     ) -> Result<(), CoreFailure> {
         let document = &*context.document;
         let table_position = require_table(document, operation.get("table_id"))?;
-        let column = build_column(
+        let mut column = build_column(
             operation.get("column"),
             "column.add",
             &document.settings.default_column_type,
@@ -72,6 +73,7 @@ impl Operation for ColumnAdd {
         )?;
         require_enum_reference(document, &column)?;
         let table = &document.schema.tables[table_position];
+        settle_new_identity(table, &mut column, document.dialect)?;
         let column_count = table.columns.len();
         let position = match operation.get("index") {
             None => column_count,
@@ -119,8 +121,10 @@ impl Operation for ColumnUpdate {
                 },
             )?;
         }
-        let updated = with_field_changes(column, fields, &COLUMN_FIELD_CHECKS, "column.update")?;
+        let mut updated =
+            with_field_changes(column, fields, &COLUMN_FIELD_CHECKS, "column.update")?;
         require_enum_reference(document, &updated)?;
+        settle_updated_identity(table, column, &mut updated, fields, document.dialect)?;
         let touched = [column.id.clone(), table.id.clone()];
         let previous_name = column.name.clone();
         let column_position = place.column_position;

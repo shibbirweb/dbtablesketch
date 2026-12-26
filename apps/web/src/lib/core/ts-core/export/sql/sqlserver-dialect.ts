@@ -3,6 +3,7 @@
 // batches that end with `GO` lines, as `sqlcmd` and SQL Server Management Studio read them.
 import type { Column, Default, Schema } from "@dbtablesketch/core-protocol";
 
+import { canBeIdentity, defaultIdentity } from "../../identity-columns";
 import { sqlserverReservedWords } from "../../sqlserver-reserved-words";
 import { hasExpressionPart, usualSqlRules, type SqlDialect } from "./sql-dialect";
 
@@ -11,10 +12,6 @@ const plainWord = /^[a-z_][a-z0-9_]*$/i;
 /** Types of several words, such as `double precision`, are made of these (Data type synonyms). */
 const longTypeName =
   /^(double|national|char|character|binary) (precision|varying|char|character|text)( varying)?$/i;
-
-/** The types an identity may have; a decimal only without decimals (IDENTITY (Property)). */
-const countingTypes = new Set(["tinyint", "smallint", "int", "integer", "bigint"]);
-const decimalTypes = new Set(["decimal", "dec", "numeric"]);
 
 function quoteName(name: string): string {
   return `[${name.replaceAll("]", "]]")}]`;
@@ -59,13 +56,8 @@ export const sqlserverDialect: SqlDialect = {
     return `${typeName(type.name)}${params}`;
   },
   autoIncrement({ type, identity }: Column) {
-    if (!("name" in type) || type.array_dims > 0) {
-      return null;
-    }
-    const name = type.name.toLowerCase();
-    const canCount =
-      countingTypes.has(name) || (decimalTypes.has(name) && (type.params[1] ?? 0) === 0);
-    return canCount ? `IDENTITY(${identity?.seed ?? 1},${identity?.increment ?? 1})` : null;
+    const { seed, increment } = identity ?? defaultIdentity;
+    return canBeIdentity(type) ? `IDENTITY(${seed},${increment})` : null;
   },
   defaultValue(value: Default) {
     switch (value.kind) {

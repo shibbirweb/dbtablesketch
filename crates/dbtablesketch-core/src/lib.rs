@@ -17,6 +17,7 @@ pub mod export;
 pub mod field_checks;
 pub mod file_format;
 pub mod geometry;
+pub mod identity_columns;
 pub mod ids;
 pub mod import;
 pub mod index_names;

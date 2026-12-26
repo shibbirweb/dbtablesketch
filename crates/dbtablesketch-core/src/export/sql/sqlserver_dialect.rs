@@ -8,9 +8,10 @@ use super::sql_dialect::{
 };
 use super::type_parameters_text;
 use crate::file_format::javascript_number_text;
+use crate::identity_columns::{DEFAULT_IDENTITY, can_be_identity};
 use crate::model::{
-    Column, ColumnDefault, ColumnType, Dialect, Index, IndexKind, IndexPart, Schema, Table,
-    TypeParameter,
+    Column, ColumnDefault, ColumnType, Dialect, Identity, Index, IndexKind, IndexPart, Schema,
+    Table,
 };
 use crate::sqlserver_reserved_words::SQLSERVER_RESERVED_WORDS;
 
@@ -146,33 +147,13 @@ impl SqlDialect for SqlServerDialect {
         }
     }
 
-    /// The types an identity may have; a decimal only without decimals (IDENTITY (Property)).
     fn auto_increment(&self, column: &Column) -> Option<String> {
-        let ColumnType::Named {
-            name,
-            params,
-            array_dims: 0,
-            ..
-        } = &column.column_type
-        else {
-            return None;
-        };
-        let can_count = match name.to_ascii_lowercase().as_str() {
-            "tinyint" | "smallint" | "int" | "integer" | "bigint" => true,
-            "decimal" | "dec" | "numeric" => params
-                .get(1)
-                .is_none_or(|scale| *scale == TypeParameter::Number(0.0)),
-            _ => false,
-        };
-        let (seed, increment) = column
-            .identity
-            .as_ref()
-            .map_or((1.0, 1.0), |identity| (identity.seed, identity.increment));
-        can_count.then(|| {
+        let Identity { seed, increment } = column.identity.as_ref().unwrap_or(&DEFAULT_IDENTITY);
+        can_be_identity(&column.column_type).then(|| {
             format!(
                 "IDENTITY({},{})",
-                javascript_number_text(seed),
-                javascript_number_text(increment)
+                javascript_number_text(*seed),
+                javascript_number_text(*increment)
             )
         })
     }

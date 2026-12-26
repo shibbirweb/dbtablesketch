@@ -584,3 +584,44 @@ fn details_go_with_what_they_belong_to() {
     assert!(matches!(&column.column_type, ColumnType::Named { name, .. } if name == "bigint"));
     assert_eq!(column.identity, previous.tables[0].columns[0].identity);
 }
+
+// AC: CO-07.5
+#[test]
+fn increment_in_the_text_of_sql_server_gives_and_takes_both_identity_fields() {
+    let identity_of = |schema: &SchemaSection| {
+        let column = &schema.tables[0].columns[0];
+        let identity = column.identity.as_ref();
+        let numbers = identity.map(|identity| (identity.seed, identity.increment));
+        (column.auto_increment, numbers)
+    };
+    let sqlserver = Dialect::Sqlserver;
+    let nothing = schema_of("");
+    let counting_text = "Table t { id int [increment] }";
+    let counting = read_over(counting_text, &nothing, sqlserver);
+    assert_eq!(identity_of(&counting), (true, Some((1.0, 1.0))));
+    for (dialect, text) in [
+        (sqlserver, "Table t { id int }"),
+        (Dialect::Mysql, counting_text),
+    ] {
+        let read = read_over(text, &nothing, dialect);
+        assert_eq!(read.tables[0].columns[0].identity, None);
+    }
+
+    // The seed and increment stay with the column, whichever fields a file gave it.
+    let seeded = Some(Identity {
+        seed: 100.0,
+        increment: 5.0,
+    });
+    for (auto_increment, identity) in [(true, seeded.clone()), (false, seeded), (true, None)] {
+        let mut previous = counting.clone();
+        previous.tables[0].columns[0].auto_increment = auto_increment;
+        previous.tables[0].columns[0].identity = identity;
+        let written = write_dbml(&previous);
+        let same = read_over(&written, &previous, sqlserver);
+        assert_eq!(identity_of(&same), identity_of(&previous), "{written}");
+        let stopped = read_over("Table t { id int }", &previous, sqlserver);
+        assert_eq!(identity_of(&stopped), (false, None));
+        let started_again = read_over(counting_text, &stopped, sqlserver);
+        assert_eq!(identity_of(&started_again), (true, Some((1.0, 1.0))));
+    }
+}

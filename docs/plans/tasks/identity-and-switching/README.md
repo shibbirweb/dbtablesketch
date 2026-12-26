@@ -67,7 +67,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - [x] Plan drafted 2026-12-26.
 - [x] Part 1 A margin for typing in large code
-- [ ] Part 2 Identity in the core
+- [x] Part 2 Identity in the core
 - [ ] Part 3 Identity on both pages
 - [ ] Part 4 Switching diagrams
 
@@ -76,22 +76,25 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D1 (2026-12-26, adviser): standing approvals apply (owner, 2026-12-03, 2026-12-05): parts commit and push to `feat/identity-and-switching`, CI on every part, a draft pull request and part issues; the adviser merges on green. Reason: delivery mode.
 - D2 (2026-12-26, adviser): new controls go into the design preview and the app in one task, without waiting for a look (owner, 2026-12-24; the owner may change what they look like). Reason: the owner's answer.
 - D3 (2026-12-26, part 1): a recovery draft of 1 MB or more is stored by a worker whose script is inside the app's own (so it starts offline too); smaller ones, a hidden page and a browser that cannot start the worker store it on the page as before. Reason: the copy into IndexedDB was the long task, and small drafts cost nothing a person feels.
+- D4 (2026-12-26, part 2): when one request sets both fields, `auto_increment` decides. Turning an identity on for a type that cannot count is refused, and so is `column.add` of a second identity; a new type that cannot count turns it off without a message. `table.add` and `objects.paste` refuse nothing, since imports go through them, and only fill in the missing field. Reason: CO-07.1 and CO-07.4, and what the primary key rule does with files that have two.
+- D5 (2026-12-26, part 2): an identity whose type cannot count in the new dialect (a decimal on MySQL, MariaDB or PostgreSQL) stops counting and is listed, in place of an `auto_increment` those databases refuse; so does `auto_increment` of a type that cannot be an identity (a float) on the way to SQL Server. Reason: CO-07.6 speaks of columns the other database can count in.
+- D6 (2026-12-26, part 2): SQL Server's catalog types have both `auto_increment` and `identity` in `supports`, since the column has both fields. Reason: today's control keeps working until part 3 reads `identity`.
 
 ## Handoff
 
-- Done: part 1.
-- Checked by the adviser on 2026-12-26: checked from the diff and the logs of all three `performance` attempts on `60b67978` (longest tasks 36.7, 28.6 and 35.9 ms); every check there passed.
-- Left: parts 2 to 4.
-- For part 2: first read the check runs of the head commit, which were still open when part 1 ended. It only took the measuring out of `60b67978`; there every check but `acceptance`, still running, had passed.
-- Part 1: the guess in its Known facts was wrong. The message of 35 to 38 ms was not `viewport.set` (reading it, `replace` and building the elements take 16 to 33 ms together) but the answer to `serialize`: the page then stored the recovery draft in IndexedDB. Traces and CPU profiles of CI's `performance` job named the causes, and each got a fix:
-  1. The draft: `storage/draft-worker.ts`, `draft-worker-client.ts` and `draft-worker-messages.ts` (D3). Reading and removing a draft wait for the worker's write.
-  2. Taking the old drawing away shared a task with the Tables list's scroll: it begins a frame later, with the lines in quarters.
-  3. A drawing step shared a task with the frame's styling and painting: it has its own now (`afterFrame`), timed by the frame clock, with at most 24 tables, so the browser's largest cleaning up (25 ms) fits beside it.
-  4. The Tables list redrew itself inside the frame that measured its rows: above 100 rows it does so in a task of its own, and rows at a far place come four a frame, not eight.
-- Longest task, three attempts of `performance` in a row on the commit before the measuring came out, each on its first try, three pages of two rounds each: 36.7, 28.6 and 35.9 ms (19 to 29 ms in the other rounds). Before: 35 to 42 ms on most pages, 54.7 ms on one. Drawing after a far jump takes 1.4 s (1.5 to 1.7 s before). What is left is the page's handling of `changed` (27 to 37 ms).
-- PF-01 and CV-16 passed in all three attempts; pans of 2,000 tables at 15% dropped 1 to 7% of the frames (9 to 14% in the first run of this part).
-- `canvas-plain-lines.spec.ts` read its two counts at different moments; it reads both at once now.
-- No Rust changed, no limit was raised and no try was added.
-- Decisions: D1 to D3.
-- Files: in `apps/web/src/lib/`, `storage/` (the three above, `recovery-drafts.ts`), `features/canvas/` (`canvas-view.svelte`, `drawing-steps.ts`), `features/tables-panel/tables-panel.svelte`, `state/after-frame.ts`; `docs/plans/11-ui-architecture.md`, `CHANGELOG.md`.
+- Done: parts 1 and 2. All 62 check runs of `3b444b57`, the commit part 2 began from, passed; nothing had to be fixed there.
+- Left: parts 3 and 4.
+- For part 3: first read the check runs of the head commit. CI on part 2's commit is still open, and the test of CO-07.5 on a SQL Server (`sqlserver-on-database.test.ts`, the `sql` job) has only ever been skipped locally.
+- What the core does now, in both cores (`identity_columns.rs`, `identity-columns.ts`):
+  1. `column.update` with only `auto_increment` or only `identity` sets both fields. The control can send `{ auto_increment: true }`, `{ auto_increment: false }` or `{ identity: { seed, increment } }`; each is one undo step.
+  2. A second identity, or a type that cannot count, fails with `conflict` and a message for people ("Table orders already has an identity column (id); a table can have only one"). The templates and the Issues panel's Add primary key send `column.add` with `auto_increment`, so on a table with an identity they are refused too.
+  3. The core does not refuse an increment of 0 or numbers with decimals; CO-07.2's fields have to.
+  4. The catalog marks the types with `identity`, `decimal` whatever its scale: the control has to look at the scale itself (`canBeIdentity` in the TypeScript core is the rule).
+  5. Render data's `auto_increment` is true for a file's column with only an identity. It has no seed and increment yet, which the badge's tooltip (CO-07.3) needs.
+  6. The dialect report says `int identity(100,5)` became `int auto_increment`. The design preview's own switch (`setDialect`) does not do this yet.
+- Tests named CO-07.1 and CO-07.3 now exist for the core's side only; the page's side of both is part 3's.
+- Sizes on this laptop, gzip level 9: `core.wasm` 451,554 of 452,000 bytes (about 1,400 more than before), `import.wasm` 757,214, `dbml.wasm` 399,598, `export.wasm` 256,978. No budget was raised, but 446 bytes are left, so render data with a seed probably needs a higher one.
+- Checked locally: the Rust core with and without its features, clippy, the WebAssembly glue, every vitest of the app and `bun run check`.
+- Decisions: D1 to D6.
+- Files: the two identity files; in both cores column, table and paste operations, the error rules, the dialect change, the SQL Server dialect and catalog, `refused_by_database`, render data; in Rust also the DBML mapping and matching. Fixtures: `packages/core-protocol/fixtures/identity-columns/` (30 shared cases and a script), `issues/sqlserver-identities`. Docs: `06-data-model.md`, `09-core-interface.md`, `CHANGELOG.md`.
 - Open questions: none.

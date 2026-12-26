@@ -2,6 +2,7 @@
 import type { Check, Column, Diagram, Id, Issue, Table } from "@dbtablesketch/core-protocol";
 
 import { collectObjectIds } from "../document-lookup";
+import { hasIdentityColumns, identityColumns } from "../identity-columns";
 import { hasSchemas, schemaKeysById, shownTableName } from "../schema-names";
 import { CascadeTree, refusesCascadePaths } from "./cascade-tree";
 import { checkLabel, checksOf, nameKey, type ValidationRule } from "./validation-rule";
@@ -144,6 +145,26 @@ function multiplePrimaryKeys(document: Diagram): Issue[] {
   });
 }
 
+/** Tables with more than one identity column, which SQL Server refuses (CO-07.4). */
+function multipleIdentityColumns(document: Diagram): Issue[] {
+  if (!hasIdentityColumns(document.dialect)) {
+    return [];
+  }
+  return document.schema.tables.flatMap((table) => {
+    const columns = identityColumns(table);
+    if (columns.length <= 1) {
+      return [];
+    }
+    return [
+      {
+        code: "multiple_identity_columns",
+        message: `Table ${shownTableName(document, table)} has ${columns.length} identity columns, which SQL Server refuses`,
+        object_ids: [table.id, ...columns.map((column) => column.id)],
+      },
+    ];
+  });
+}
+
 function relationshipColumnCounts(document: Diagram): Issue[] {
   const tableIds = new Set(document.schema.tables.map((table) => table.id));
   return document.schema.relationships
@@ -239,6 +260,7 @@ export const errorRules: ValidationRule[] = [
   { code: "duplicate_table_name", severity: "error", check: duplicateTableNames },
   { code: "duplicate_column_name", severity: "error", check: duplicateColumnNames },
   { code: "multiple_primary_keys", severity: "error", check: multiplePrimaryKeys },
+  { code: "multiple_identity_columns", severity: "error", check: multipleIdentityColumns },
   { code: "relationship_column_count", severity: "error", check: relationshipColumnCounts },
   { code: "multiple_cascade_paths", severity: "error", check: multipleCascadePaths },
   { code: "empty_check", severity: "error", check: emptyChecks },

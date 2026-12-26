@@ -4,6 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::document_lookup::{ObjectKind, collect_object_ids};
+use crate::identity_columns::{has_identity_columns, identity_columns};
 use crate::model::{ColumnType, Diagram, Id, IndexKind, IndexPart, RelationshipKind, Table};
 use crate::schema_names::{has_schemas, schema_keys_by_id, shown_table_name};
 
@@ -305,6 +306,42 @@ impl ValidationRule for MultiplePrimaryKeys {
                 ))
             })
             .collect()
+    }
+}
+
+/// A table with more than one identity column, which SQL Server refuses (CO-07.4).
+pub struct MultipleIdentityColumns;
+
+impl ValidationRule for MultipleIdentityColumns {
+    fn code(&self) -> &'static str {
+        "multiple_identity_columns"
+    }
+
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    fn check(&self, document: &Diagram) -> Vec<Issue> {
+        if !has_identity_columns(document.dialect) {
+            return Vec::new();
+        }
+        let mut issues = Vec::new();
+        for table in &document.schema.tables {
+            let mut object_ids = vec![table.id.clone()];
+            object_ids.extend(identity_columns(table).map(|column| column.id.clone()));
+            let column_count = object_ids.len() - 1;
+            if column_count > 1 {
+                issues.push(Issue::new(
+                    self.code(),
+                    format!(
+                        "Table {} has {column_count} identity columns, which SQL Server refuses",
+                        shown_table_name(document, table)
+                    ),
+                    object_ids,
+                ));
+            }
+        }
+        issues
     }
 }
 
