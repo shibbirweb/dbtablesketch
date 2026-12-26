@@ -50,7 +50,6 @@ type RecorderWindow = { typingRecorder: TypingRecorder };
 
 /** Keeps the tasks over 50 ms and, for their causes, the scripts of the long frames. */
 function startRecorder(): void {
-  performance.mark("round starts");
   type FrameEntry = PerformanceEntry & {
     scripts: (PerformanceEntry & {
       invoker: string;
@@ -137,106 +136,9 @@ async function typeAndMeasure(page: Page, attempt: number): Promise<TypingRound>
   return page.evaluate(() => {
     const { typingRecorder } = window as unknown as RecorderWindow;
     typingRecorder.stop();
-    performance.mark("round ends");
     const { steps, longTasks, longFrames } = typingRecorder;
     return { steps, longTasks, longFrames };
   });
-}
-
-type TraceEvent = {
-  name: string;
-  ph: string;
-  ts: number;
-  dur?: number;
-  pid: number;
-  tid: number;
-  id2?: { local?: string };
-  id?: string;
-};
-
-/** Temporary (#1079): every task over 25 ms, with the work of 2 ms and more inside it. */
-function describeTrace(events: TraceEvent[]): string {
-  const measureStarts = new Map<string, TraceEvent>();
-  const measures: { name: string; from: number; to: number }[] = [];
-  const threads = new Set<string>();
-  for (const event of [...events].sort((first, second) => first.ts - second.ts)) {
-    if (!event.name.startsWith("measured ")) {
-      continue;
-    }
-    threads.add(`${event.pid}|${event.tid}`);
-    const key = `${event.name}|${event.id2?.local ?? event.id}`;
-    if (event.ph === "b") {
-      measureStarts.set(key, event);
-    } else if (event.ph === "e") {
-      const started = measureStarts.get(key);
-      if (started) {
-        measures.push({ name: event.name, from: started.ts, to: event.ts });
-      }
-    }
-  }
-  const onThread = events.filter(
-    (event) =>
-      event.ph === "X" && event.dur !== undefined && threads.has(`${event.pid}|${event.tid}`),
-  );
-  const marksOf = (name: string) =>
-    events
-      .filter((event) => event.name === name)
-      .map((event) => event.ts)
-      .sort((first, second) => first - second);
-  const roundEnds = marksOf("round ends");
-  const longestOfRounds = marksOf("round starts").map((start, round) =>
-    Math.max(
-      0,
-      ...onThread
-        .filter(
-          (event) => event.name === "RunTask" && event.ts >= start && event.ts <= roundEnds[round]!,
-        )
-        .map((event) => event.dur! / 1000),
-    ).toFixed(1),
-  );
-  const stepTimes = events
-    .filter((event) => event.ph === "b" && event.name.startsWith("measured step of"))
-    .map((event) => event.ts / 1000)
-    .sort((first, second) => first - second);
-  const fills: number[][] = [];
-  for (const time of stepTimes) {
-    const fill = fills.at(-1);
-    if (fill && time - fill.at(-1)! < 400) {
-      fill.push(time);
-    } else {
-      fills.push([time]);
-    }
-  }
-  const describedFills = fills.map(
-    (fill) => `${fill.length} steps in ${(fill.at(-1)! - fill[0]!).toFixed(0)} ms`,
-  );
-  console.log(`Drawing after the jumps: ${describedFills.join("; ")}`);
-  console.log(`Longest task of each round: ${longestOfRounds.join(" ms, ")} ms`);
-  const tasks = onThread
-    .filter((event) => event.name === "RunTask" && event.dur! >= 25_000)
-    .sort((first, second) => first.ts - second.ts);
-  return tasks
-    .map((task) => {
-      const end = task.ts + task.dur!;
-      const inside = [
-        ...onThread
-          .filter(
-            (event) =>
-              event !== task && event.dur! >= 2000 && event.ts >= task.ts && event.ts < end,
-          )
-          .map((event) => ({ name: event.name, from: event.ts, to: event.ts + event.dur! })),
-        ...measures.filter((measure) => measure.from >= task.ts && measure.from < end),
-      ].sort((first, second) => first.from - second.from || second.to - first.to);
-      const parts = inside.map(
-        ({ name, from, to }) =>
-          `    +${((from - task.ts) / 1000).toFixed(1)} ${name} ${((to - from) / 1000).toFixed(1)}`,
-      );
-      return [
-        `  TASK ${(task.dur! / 1000).toFixed(1)} ms at ${(task.ts / 1000).toFixed(0)}`,
-        ...parts,
-      ].join("\n");
-    })
-    .join("\n");
 }
 
 const longestTaskOf = ({ longTasks }: TypingRound) =>
@@ -266,38 +168,20 @@ async function openLargeCode(page: Page, filePath: string): Promise<void> {
 test(`CM-03.6 typing in a DBML text of ${tableTotal} tables makes no main-thread task over ${longestTaskMilliseconds} ms`, async ({
   browser,
 }, testInfo) => {
-  test.setTimeout(500_000);
+  test.setTimeout(240_000);
   const filePath = testInfo.outputPath("large.dbml");
   writeFileSync(filePath, generateLargeDbml(tableTotal));
   const attempts: TypingRound[][] = [];
   const isWithinBudget = (rounds: TypingRound[]) =>
     rounds.every((round) => longestTaskOf(round) <= longestTaskMilliseconds);
-  while (attempts.length < 3) {
+  while (attempts.length < 2 && !attempts.some(isWithinBudget)) {
     // A page of its own for each try, so its first typing is the first one there.
     const { baseURL, viewport, storageState } = testInfo.project.use;
     const context = await browser.newContext({ baseURL, viewport, storageState });
     try {
       const page = await context.newPage();
       await openLargeCode(page, filePath);
-      // The last pages carry a CPU profile too, which makes every task somewhat longer.
-      const isProfiled = false;
-      await browser.startTracing(page, {
-        path: testInfo.outputPath(`typing-${attempts.length}.json`),
-        categories: [
-          "blink.user_timing",
-          "devtools.timeline",
-          "disabled-by-default-devtools.timeline",
-          "v8",
-          ...(isProfiled ? ["disabled-by-default-v8.cpu_profiler"] : []),
-        ],
-      });
       attempts.push([await typeAndMeasure(page, 0), await typeAndMeasure(page, 1)]);
-      const trace = JSON.parse((await browser.stopTracing()).toString("utf8")) as {
-        traceEvents: TraceEvent[];
-      };
-      console.log(
-        `Page ${attempts.length}, profiled ${isProfiled}:\n${describeTrace(trace.traceEvents)}`,
-      );
     } finally {
       await context.close();
     }

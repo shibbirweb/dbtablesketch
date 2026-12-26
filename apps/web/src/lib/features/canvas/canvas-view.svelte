@@ -47,7 +47,6 @@
   import type { DiagramIndex } from "#lib/state/diagram-index.svelte.ts";
   import { useLayoutState } from "#lib/state/layout-state.svelte.ts";
   import { afterFrame } from "#lib/state/after-frame.ts";
-  import { measured } from "#lib/state/measured.ts";
   import type { RenderCache } from "#lib/state/render-cache.svelte.ts";
   import { useSelectionState } from "#lib/state/selection-state.svelte.ts";
   import { useTableSearch } from "#lib/state/table-search.svelte.ts";
@@ -358,8 +357,9 @@
   /**
    * Jumps to a part the core's last answer has nothing of, after taking the drawing away: the
    * lines in quarters, then the tables in halves, a frame each, since removing a whole screen of them
-   * is much work too (CM-03.6). It begins a frame later, when the Tables list has gone to the table. Kept, its far ends of lines would become full tables in the new view
-   * and its long lines would cross it, all in the first frame.
+   * is much work too (CM-03.6). Kept, its far ends of lines would become full tables in the new
+   * view and its long lines would cross it, all in the first frame. It begins a frame later, when
+   * the Tables list has gone to the table.
    */
   function leaveAndJump(next: Viewport): void {
     const move = moveCount;
@@ -410,7 +410,7 @@
     lastRequest = { rect, detail: level };
     try {
       const render = await session.setViewport({ rect, zoom: view.zoom, detail: level });
-      measured(`replace ${render.length}`, () => renderCache.replace(render, rect, level));
+      renderCache.replace(render, rect, level);
     } catch {
       // No document (closing) or a refused request: the next move asks again.
     } finally {
@@ -548,33 +548,29 @@
             (data) => data.kind === "group" || data.kind === "note",
           )
         : source.objects.values();
-      const built = measured("buildFlowElements", () =>
-        buildFlowElements(shownObjects, {
-          detail: source.level,
-          selectedIds,
-          selectedRelationshipId,
-          relationshipStyle: source.relationshipStyle,
-          areCommentsShown: source.areCommentsShown,
-          columnDisplay: source.columnDisplay,
-          lineLabels: source.lineLabels,
-          dialect: source.dialect,
-          tableChanges: canvas.changeMarks?.table,
-          groups: groupSources(),
-          rect: renderCache.rect,
-          localBoxes,
-          previousNodes: reusableNodes,
-          previousEdges: reusableEdges,
-          previousPlainLines: reusablePlainLines,
-        }),
-      );
+      const built = buildFlowElements(shownObjects, {
+        detail: source.level,
+        selectedIds,
+        selectedRelationshipId,
+        relationshipStyle: source.relationshipStyle,
+        areCommentsShown: source.areCommentsShown,
+        columnDisplay: source.columnDisplay,
+        lineLabels: source.lineLabels,
+        dialect: source.dialect,
+        tableChanges: canvas.changeMarks?.table,
+        groups: groupSources(),
+        rect: renderCache.rect,
+        localBoxes,
+        previousNodes: reusableNodes,
+        previousEdges: reusableEdges,
+        previousPlainLines: reusablePlainLines,
+      });
       reusableNodes = built.reusableNodes;
       reusableEdges = built.reusableEdges;
       reusablePlainLines = built.reusablePlainLines;
       builtFrom = source;
       buildContext = built.context;
-      measured(`showInBatches ${built.nodes.length} ${built.edges.length}`, () =>
-        showInBatches(built.nodes, built.edges, built.plainLines),
-      );
+      showInBatches(built.nodes, built.edges, built.plainLines);
     });
   });
 
@@ -810,9 +806,7 @@
         }
         const waitingNodes = new Set(ordered.slice(shownCount));
         // In the order of the build, so nothing that is drawn moves in the page.
-        measured(`step of ${stepSize}, ${shownCount} shown`, () =>
-          showPart(added.filter((node) => !waitingNodes.has(node))),
-        );
+        showPart(added.filter((node) => !waitingNodes.has(node)));
         afterFrame(drawStep);
       };
       afterFrame(drawStep);

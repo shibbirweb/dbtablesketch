@@ -134,6 +134,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 ### Fixed
 
 - Going to a table far away on a large diagram (more than 100 tables), from the code, the Tables list or the search, no longer stops the page for a moment: its tables are drawn a few at a time, the ones in the middle first, so typing goes on meanwhile.
+- Typing in the code of a large diagram no longer waits for a moment each time your unsaved changes are kept in the browser.
 - Importing a partitioned table of MySQL or MariaDB (`PARTITION BY`, also in the comment `mysqldump` writes it in) no longer skips the whole table: it comes in without its partitions, and the import log names them with their line.
 - The import log names the columns in the `INCLUDE (...)` of a PostgreSQL or SQL Server index, which were left out without a word.
 - Importing DBML with a table group whose name the diagram already has lists the group as a name clash, as a diagram file does: Keep both gives the imported group a new name, and Override existing replaces the one that was there. Before, there were two groups with one name.

@@ -66,7 +66,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 ## Status
 
 - [x] Plan drafted 2026-12-26.
-- [ ] Part 1 A margin for typing in large code
+- [x] Part 1 A margin for typing in large code
 - [ ] Part 2 Identity in the core
 - [ ] Part 3 Identity on both pages
 - [ ] Part 4 Switching diagrams
@@ -75,12 +75,22 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - D1 (2026-12-26, adviser): standing approvals apply (owner, 2026-12-03, 2026-12-05): parts commit and push to `feat/identity-and-switching`, CI on every part, a draft pull request and part issues; the adviser merges on green. Reason: delivery mode.
 - D2 (2026-12-26, adviser): new controls go into the design preview and the app in one task, without waiting for a look (owner, 2026-12-24; the owner may change what they look like). Reason: the owner's answer.
+- D3 (2026-12-26, part 1): a recovery draft of 1 MB or more is stored by a worker whose script is inside the app's own (so it starts offline too); smaller ones, a hidden page and a browser that cannot start the worker store it on the page as before. Reason: the copy into IndexedDB was the long task, and small drafts cost nothing a person feels.
 
 ## Handoff
 
-- Done: nothing yet. Part 1 is measuring (drawing steps are timed by the frame clock and at most 24 tables, since timing them by their own task made a jump fill in over 4.4 s instead of 1.6 s): temporary marks (`state/measured.ts`) and traces in `code-typing-speed.spec.ts` name what the long task does; they are taken out before the part ends. Named so far: the 35 ms message was the recovery draft being stored in IndexedDB, not `viewport.set`; it goes through a worker now (`storage/draft-worker.ts`). The second round's long task was the Tables list redrawing inside the frame that measured its rows.
-- Left: parts 1 to 4.
-- For part 1: start from this README and the part's Code section.
-- Decisions: D1 to D2.
-- Files: none yet.
+- Done: part 1.
+- Left: parts 2 to 4.
+- For part 2: first read the check runs of the head commit, which were still open when part 1 ended. It only took the measuring out of `60b67978`; there every check but `acceptance`, still running, had passed.
+- Part 1: the guess in its Known facts was wrong. The message of 35 to 38 ms was not `viewport.set` (reading it, `replace` and building the elements take 16 to 33 ms together) but the answer to `serialize`: the page then stored the recovery draft in IndexedDB. Traces and CPU profiles of CI's `performance` job named the causes, and each got a fix:
+  1. The draft: `storage/draft-worker.ts`, `draft-worker-client.ts` and `draft-worker-messages.ts` (D3). Reading and removing a draft wait for the worker's write.
+  2. Taking the old drawing away shared a task with the Tables list's scroll: it begins a frame later, with the lines in quarters.
+  3. A drawing step shared a task with the frame's styling and painting: it has its own now (`afterFrame`), timed by the frame clock, with at most 24 tables, so the browser's largest cleaning up (25 ms) fits beside it.
+  4. The Tables list redrew itself inside the frame that measured its rows: above 100 rows it does so in a task of its own, and rows at a far place come four a frame, not eight.
+- Longest task, three attempts of `performance` in a row on the commit before the measuring came out, each on its first try, three pages of two rounds each: 36.7, 28.6 and 35.9 ms (19 to 29 ms in the other rounds). Before: 35 to 42 ms on most pages, 54.7 ms on one. Drawing after a far jump takes 1.4 s (1.5 to 1.7 s before). What is left is the page's handling of `changed` (27 to 37 ms).
+- PF-01 and CV-16 passed in all three attempts; pans of 2,000 tables at 15% dropped 1 to 7% of the frames (9 to 14% in the first run of this part).
+- `canvas-plain-lines.spec.ts` read its two counts at different moments; it reads both at once now.
+- No Rust changed, no limit was raised and no try was added.
+- Decisions: D1 to D3.
+- Files: in `apps/web/src/lib/`, `storage/` (the three above, `recovery-drafts.ts`), `features/canvas/` (`canvas-view.svelte`, `drawing-steps.ts`), `features/tables-panel/tables-panel.svelte`, `state/after-frame.ts`; `docs/plans/11-ui-architecture.md`, `CHANGELOG.md`.
 - Open questions: none.
