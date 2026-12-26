@@ -32,7 +32,7 @@ This plan runs in delivery mode: every session also follows `.claude/skills/spli
 | Worktree | `worktrees/identity-and-switching` | 2026-12-26 |
 | Branch | `feat/identity-and-switching` from `origin/develop` at `5ea8d632`; each part pulls it first | 2026-12-26 |
 | Commits | `<type>:[#37] summary` | 2026-12-26 |
-| Pull request | PULL_REQUEST (draft; part 4 marks it ready) | 2026-12-26 |
+| Pull request | #1086 (draft; part 4 marks it ready) | 2026-12-26 |
 | CI | every part | 2026-12-26 |
 | Issues | #37 (CO-07), with #101 (NV-08, whose issue still has the name of its Later line) and #1079; part sub-issues #1082 to #1085 (label `part`) | 2026-12-26 |
 | Criteria | CO-07.1 to CO-07.6, NV-08.1 to NV-08.4, and CM-03.6 kept (tests name them; the adviser ticks them at the fold) | 2026-12-26 |
