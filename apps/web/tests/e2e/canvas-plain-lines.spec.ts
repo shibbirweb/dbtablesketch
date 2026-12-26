@@ -42,8 +42,12 @@ test("PF-01.5 below 25% with 500 or more lines the lines are paths on the plain 
   const plainLines = page.locator("[data-testid=plain-lines] path[data-plain-line]");
   expect(await plainLines.count()).toBeGreaterThan(100);
   await expect(page.locator(".svelte-flow__edge")).toHaveCount(0);
-  const drawnLines = Number(await page.getByTestId("plain-lines").getAttribute("data-drawn-lines"));
-  expect(drawnLines).toBe(await plainLines.count());
+  // Both read at the same moment, since the lines at the far ends may still be coming.
+  const { drawnLineCount, pathCount } = await page.getByTestId("plain-lines").evaluate((layer) => ({
+    drawnLineCount: Number(layer.getAttribute("data-drawn-lines")),
+    pathCount: layer.querySelectorAll("path[data-plain-line]").length,
+  }));
+  expect(drawnLineCount).toBe(pathCount);
 });
 
 test("PF-01.5 a selected table's lines are edges while it is selected, then plain lines again", async ({

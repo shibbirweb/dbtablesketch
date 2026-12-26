@@ -78,7 +78,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 ## Handoff
 
-- Done: nothing yet. Part 1 is measuring: temporary marks (`state/measured.ts`) and traces in `code-typing-speed.spec.ts` name what the long task does; they are taken out before the part ends. Named so far: the 35 ms message was the recovery draft being stored in IndexedDB, not `viewport.set`; it goes through a worker now (`storage/draft-worker.ts`). The second round's long task was the Tables list redrawing inside the frame that measured its rows.
+- Done: nothing yet. Part 1 is measuring (drawing steps are timed by the frame clock and at most 24 tables, since timing them by their own task made a jump fill in over 4.4 s instead of 1.6 s): temporary marks (`state/measured.ts`) and traces in `code-typing-speed.spec.ts` name what the long task does; they are taken out before the part ends. Named so far: the 35 ms message was the recovery draft being stored in IndexedDB, not `viewport.set`; it goes through a worker now (`storage/draft-worker.ts`). The second round's long task was the Tables list redrawing inside the frame that measured its rows.
 - Left: parts 1 to 4.
 - For part 1: start from this README and the part's Code section.
 - Decisions: D1 to D2.

@@ -18,10 +18,10 @@ test("CM-03.6 a step grows while frames are short and shrinks after a long one",
   expect(nextStepSize(6, 50)).toBe(3);
 });
 
-test("CM-03.6 a step always has a table, and never more than 150", () => {
+test("CM-03.6 a step always has a table, and never more than 24", () => {
   expect(nextStepSize(1, 400)).toBe(1);
   expect(nextStepSize(1, 33.3)).toBe(1);
-  expect(nextStepSize(150, 16.7)).toBe(150);
+  expect(nextStepSize(24, 16.7)).toBe(24);
 });
 
 test("CM-03.6 tables in the area come first, nearest to the middle of the view first", () => {

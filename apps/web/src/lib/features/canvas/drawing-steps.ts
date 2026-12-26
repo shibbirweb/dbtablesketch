@@ -5,7 +5,8 @@ import type { Rect } from "@dbtablesketch/core-protocol";
 
 /** Tables in the first step, and always added at once when there are no more. */
 export const firstStepSize = 2;
-const largestStepSize = 150;
+/** The browser's largest cleaning up (about 25 ms) still fits beside a step of this many. */
+const largestStepSize = 24;
 /** A frame shorter than this had room for more. */
 const shortFrameMilliseconds = 20;
 /** A frame longer than this missed more than one, so it had far too many. */

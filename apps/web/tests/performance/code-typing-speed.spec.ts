@@ -194,6 +194,23 @@ function describeTrace(events: TraceEvent[]): string {
         .map((event) => event.dur! / 1000),
     ).toFixed(1),
   );
+  const stepTimes = events
+    .filter((event) => event.ph === "b" && event.name.startsWith("measured step of"))
+    .map((event) => event.ts / 1000)
+    .sort((first, second) => first - second);
+  const fills: number[][] = [];
+  for (const time of stepTimes) {
+    const fill = fills.at(-1);
+    if (fill && time - fill.at(-1)! < 400) {
+      fill.push(time);
+    } else {
+      fills.push([time]);
+    }
+  }
+  const describedFills = fills.map(
+    (fill) => `${fill.length} steps in ${(fill.at(-1)! - fill[0]!).toFixed(0)} ms`,
+  );
+  console.log(`Drawing after the jumps: ${describedFills.join("; ")}`);
   console.log(`Longest task of each round: ${longestOfRounds.join(" ms, ")} ms`);
   const tasks = onThread
     .filter((event) => event.name === "RunTask" && event.dur! >= 25_000)

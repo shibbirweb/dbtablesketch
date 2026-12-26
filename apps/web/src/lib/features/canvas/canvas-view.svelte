@@ -795,11 +795,10 @@
       let stepSize = firstStepSize;
       let steppedAt: number | null = null;
       // In a task apart from the frame's drawing, so that neither waits for the other.
-      const drawStep = () => {
+      const drawStep = (time: number) => {
         if (generation !== drawGeneration) {
           return;
         }
-        const time = performance.now();
         if (steppedAt !== null) {
           stepSize = nextStepSize(stepSize, time - steppedAt);
         }
