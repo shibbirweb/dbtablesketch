@@ -84,6 +84,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 
 - Done: parts 1 and 2. All 62 check runs of `3b444b57`, the commit part 2 began from, passed; nothing had to be fixed there.
 - Checked by the adviser on 2026-12-26: the diff read in full, both cores; CI on `7d8ddd04` was still open (21 passed, none failed), so CO-07.5 on SQL Server is not yet proven.
+- Part 3 has begun: of the check runs of `98e2ac8e` only `e2e (app 1/6)` failed, on a rounding error in CV-02.3's test, which is fixed.
 - Left: parts 3 and 4.
 - For part 3: first read the check runs of the head commit. CI on part 2's commit is still open, and the test of CO-07.5 on a SQL Server (`sqlserver-on-database.test.ts`, the `sql` job) has only ever been skipped locally.
 - What the core does now, in both cores (`identity_columns.rs`, `identity-columns.ts`):
