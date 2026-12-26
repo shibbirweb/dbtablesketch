@@ -460,6 +460,13 @@ export const messages = {
     docs: "Documentation",
     about: "About DBTableSketch",
   },
+  /** File > Switch diagram (NV-08.1). */
+  switchDiagram: {
+    title: "Switch diagram",
+    allDiagrams: "All diagrams",
+    noOthers: "No other diagrams yet",
+    couldNotRead: "Your diagrams could not be read. Try again later.",
+  },
   themeChoices: { system: "System", light: "Light", dark: "Dark" },
   notBuiltYet: "Not built yet: this is a design preview of the editor.",
   viewSwitch: "Editor view",
@@ -828,12 +835,12 @@ export const messages = {
   },
   commandPalette: {
     title: "Command palette",
-    description: "Search actions, tables and columns. Enter runs or goes there.",
+    description: "Search actions, tables, columns and diagrams. Enter runs or goes there.",
     search: "Search actions, tables and columns",
     placeholder: "Type a command, a table or a column...",
     results: "Results",
     noResults: "Nothing matches.",
-    groups: { actions: "Actions", tables: "Tables", columns: "Columns" },
+    groups: { actions: "Actions", tables: "Tables", columns: "Columns", diagrams: "Diagrams" },
     actions: {
       present: "Present",
       focus: "Focus on the selection",

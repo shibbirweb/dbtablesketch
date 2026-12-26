@@ -69,7 +69,7 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - [x] Part 1 A margin for typing in large code
 - [x] Part 2 Identity in the core
 - [x] Part 3 Identity on both pages
-- [ ] Part 4 Switching diagrams
+- [x] Part 4 Switching diagrams
 
 ## Decisions
 
@@ -81,8 +81,20 @@ None: the output is the code and its tests. Handoff carries what the next part n
 - D6 (2026-12-26, part 2): SQL Server's catalog types have both `auto_increment` and `identity` in `supports`, since the column has both fields. Reason: today's control keeps working until part 3 reads `identity`.
 - D7 (2026-12-26, part 3): the design preview's dialect menu gains SQL Server, with its types and conversions, checked against the core for every type it lists; MariaDB and SQLite stay out. Reason: the preview had no SQL Server diagram, so neither the control nor CO-07.6 could be shown there, and the plan asks for both (D2).
 - D8 (2026-12-26, part 3): the seed and increment fields are saved together, on Enter or when they are left; Escape keeps what there was, and a refused text stays with its reason. Numbers beyond what the file's JSON numbers keep exactly (2^53) are refused as not whole. Reason: the check fields work the same way, and one undo step needs both.
+- D9 (2026-12-26, part 4): the palette's Diagrams group comes last and only once something is typed, as its columns do; the submenu and the group both show the dialect and when a diagram was saved (the preview's samples have no time). Reason: an empty search lists what the open diagram offers, and the time tells two diagrams with one name apart.
 
 ## Handoff
 
-- Part 4 has begun. Of the check runs of `6cdfcabc` only `e2e (app 3/6)` failed (with `passed`): CO-07.2 at 360 px, on both pages, clicked a control that the open right panel covers on a phone. The test now closes that panel first. Every other new test of part 3 passed.
-- Left: the rest of part 4.
+- Done: all four parts. Of the check runs of `6cdfcabc`, the commit part 4 began from, only `e2e (app 3/6)` failed (with `passed`): CO-07.2 at 360 px clicked a control the open right panel covers. Its test closes that panel first (a commit of its own); every other new test of part 3 passed.
+- Left: the adviser's check, the merge and the fold.
+- CI: part 4 waits for every check on its head commit, and marks #1086 ready only when all have passed; a draft #1086 means they had not.
+- What part 4 made:
+  1. `features/diagrams/diagram-switch.ts`: `DiagramSwitch` (`readOthers`, `open`, `openList`), which each editor makes: the real one from its place's storage, the preview from its samples. Opening only calls `goto`, so `beforeNavigate` alone decides on saving, asking and Cancel.
+  2. `features/shell/switch-diagram-submenu.svelte`, under Open in the File menu: the list is read each time the submenu opens, not with the File menu. No other diagram, or a list that cannot be read, says so above All diagrams. The menu bar has it only where a page gives `diagramSwitch`.
+  3. The palette's Diagrams group (D9): read once per opening; without a list it goes on without the group.
+- Tests: `switch-diagram.spec.ts` (preview and static build), `diagrams-switching.spec.ts` (server build and `/draw`), shared steps in `switch-diagram-pages.ts`, `diagram-switch.test.ts`.
+- Sizes on this laptop, gzip level 9: all JavaScript 829,173 of 830,000, code editor 136,272 of 150,000; no budget was raised, and about 800 bytes are left for the next task. Rust did not change.
+- Checked locally: every vitest of the app (3,141 passed), the built app's sizes and `bun run check`.
+- For the owner to look at: the preview's dialect menu has SQL Server (D7), and its File menu has Switch diagram.
+- Decisions: D1 to D9.
+- Open questions: none.

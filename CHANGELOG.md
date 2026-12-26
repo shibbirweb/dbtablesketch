@@ -8,6 +8,7 @@ Every user-visible change adds a line under `[Unreleased]` in the same pull requ
 
 ### Added
 
+- File > Switch diagram goes straight to another diagram: it lists the 10 edited last, with their database and when they were saved, and All diagrams. The command palette (Ctrl/Cmd+K) finds your diagrams by name too. Unsaved changes are saved or asked about first, as when you close a diagram.
 - File > Export has AdonisJS migrations: it downloads `<diagram>-adonis-migrations.zip`, with one Lucid migration per table for AdonisJS 7 or 6, with keys, indexes, foreign keys and checks, for diagrams of every database, for the whole diagram, the selected tables or one group.
 - A diagram kept in your browser can be shared with a link: Share in the editor's top bar opens Snapshot link, whose link holds a copy of the diagram as it is now, unsaved changes included. Whoever opens it gets the copy as a new diagram of their own; your later changes are not in it, and the diagram is in the part of the address a browser never sends to a server. A diagram too large for a link says so and offers Save as, to send the file instead.
 - On a server, a diagram drawn at /draw can be shared without an account: Share has Create snapshot link, and the server keeps a copy of the diagram as it is then. Whoever opens the link looks at the copy, with the date it was taken, and Open a copy makes it a new diagram of their own. Later changes are not in it.

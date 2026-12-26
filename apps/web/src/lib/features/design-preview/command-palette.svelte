@@ -9,15 +9,16 @@
     type PaletteColumn,
     type PaletteTable,
   } from "#lib/features/canvas-ui/command-palette-entries.ts";
+  import type { DiagramSwitch } from "#lib/features/diagrams/diagram-switch.ts";
   import { messages } from "#lib/i18n/en.ts";
 
   import { useEditorPreviewState } from "./editor-preview-state.svelte.ts";
   import { usePreviewDiagram } from "./preview-diagram.svelte.ts";
   import { searchedNameOf } from "./searched-name.ts";
 
-  type Props = { commands: EditorCommand[] };
+  type Props = { commands: EditorCommand[]; diagramSwitch: DiagramSwitch };
 
-  let { commands }: Props = $props();
+  let { commands, diagramSwitch }: Props = $props();
   const editor = useEditorPreviewState();
   const diagram = usePreviewDiagram();
   const labels = messages.commandPalette;
@@ -126,6 +127,7 @@
   {actions}
   {tables}
   {findColumns}
+  {diagramSwitch}
   onGoToTable={(tableId) => editor.locateTable(tableId)}
   onGoToColumn={(tableId, columnId) => {
     editor.locateTable(tableId);

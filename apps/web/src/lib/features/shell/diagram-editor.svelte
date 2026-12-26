@@ -75,6 +75,7 @@
   import ShortcutsSheet from "#lib/features/canvas-ui/shortcuts-sheet.svelte";
   import { loadOpenedLinkLog } from "#lib/features/diagram-links/load-diagram-links.ts";
   import { createDiagramCommands } from "#lib/features/diagrams/create-diagram-commands.ts";
+  import { otherDiagrams, type DiagramSwitch } from "#lib/features/diagrams/diagram-switch.ts";
   import DiagramSettingsDialog from "#lib/features/diagrams/diagram-settings-dialog.svelte";
   import {
     DiagramStorageController,
@@ -1707,6 +1708,15 @@
     }
   }
 
+  /** File > Switch diagram and the palette's Diagrams (NV-08); leaving asks in `beforeNavigate`. */
+  const diagramSwitch: DiagramSwitch = {
+    readOthers: async () => otherDiagrams(await storage.diagrams.list(), diagramId, new Date()),
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+    open: (otherDiagramId) => void goto(place.diagramPath(otherDiagramId)),
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the place's address, resolved
+    openList: () => void goto(place.listPath),
+  };
+
   /** File > Make a copy (DM-04.1, DM-04.2): a new diagram or another saved one. */
   let isMakeCopyOpen = $state(false);
   let copyTargets = $state<SavedDiagramChoice[]>([]);
@@ -1943,6 +1953,7 @@
           ? controller.saveStatus.reason
           : undefined}
         onSaveStatusClick={() => void diagramCommands.save()}
+        {diagramSwitch}
       >
         {#snippet afterName()}
           {#if access && loadShareControls}
@@ -2170,6 +2181,7 @@
       actions={paletteActions}
       tables={paletteTables}
       findColumns={findPaletteColumns}
+      {diagramSwitch}
       onGoToTable={(tableId) => {
         canvas.callbacks.revealTableInList(tableId);
         locateTable(tableId);
